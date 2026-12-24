@@ -1,0 +1,27 @@
+{
+ "versi": 2,
+ "tanggal": "2026-12-23",
+ "modal": {
+  "beli": {"nama": "Harga beli", "isi": "Rata-rata harga beli, ditambah ongkos belanja kalau dicatat.", "potong": "Saat dibayar atau diserahkan"},
+  "resep": {"nama": "Resep", "isi": "Bahan sesuai takaran, kemasan, dan susut. Upah serta gas boleh ditambah sebagai perkiraan.", "potong": "Saat pesanan mulai dibuat"},
+  "jasa": {"nama": "Bahan dan upah jasa", "isi": "Bahan habis pakai, upah per pekerjaan, dan jasa pihak lain.", "potong": "Saat pekerjaan dimulai"},
+  "servis": {"nama": "Suku cadang dan upah", "isi": "Harga beli suku cadang, upah mekanik, dan jasa pihak lain.", "potong": "Saat suku cadang dipasang"},
+  "sewa": {"nama": "Biaya pakai", "isi": "Perawatan, pembersihan, dan perkiraan penyusutan tiap kali disewa.", "potong": "Barang tidak berkurang, cuma keluar sementara"},
+  "produksi": {"nama": "Biaya bikin", "isi": "Bahan, upah, kemasan, dan bagian yang gagal, dibagi jumlah barang jadi.", "potong": "Bahan saat produksi dimulai, barang jadi saat dijual"},
+  "proyek": {"nama": "Biaya proyek", "isi": "Bahan, upah, sewa alat, dan pihak lain yang dicatat ke proyek itu.", "potong": "Saat bahan dikirim ke lokasi"},
+  "layanan": {"nama": "Biaya melayani", "isi": "Upah atau komisi petugas dan biaya langsung lain.", "potong": "Tidak ada stok yang dipotong"},
+  "saldo": {"nama": "Harga dari penyedia", "isi": "Saldo yang terpotong, ditambah biaya penyedia.", "potong": "Saldo turun saat transaksi berhasil"}
+ },
+ "pola": {
+  "retail": {"modal": "beli", "kasir": "Pindai atau pilih barang, isi jumlah atau rupiahnya, bayar.", "omzet": "Saat dibayar", "uang": "Lunas di kasir, atau masuk daftar belum bayar kalau pelanggannya dikenal.", "keluar": "Batal sebelum bayar, retur setelah bayar.", "pantau": ["Untung per barang", "Barang hampir habis", "Selisih uang laci"]},
+  "fnb": {"modal": "resep", "kasir": "Pilih menu, ukuran, dan tambahan. Bayar dulu atau setelah makan.", "omzet": "Saat pesanan selesai dan dibayar", "uang": "Bayar di depan, di belakang, pisah tagihan, atau uang muka pesanan besar.", "keluar": "Batal sebelum dimasak. Kalau sudah dimasak, bahannya dicatat terbuang.", "pantau": ["HPP dan untung per menu", "Bahan terbuang", "Lama masak"]},
+  "work": {"modal": "jasa", "kasir": "Catat barang pelanggan, hitung berat, jumlah, atau ukuran, beri tanggal selesai.", "omzet": "Saat barang diserahkan", "uang": "Uang muka, lunas di depan, atau bayar saat ambil.", "keluar": "Kerjakan ulang, ganti rugi, atau batal sebelum dikerjakan.", "pantau": ["Pekerjaan telat", "Belum diambil", "Untung per layanan"]},
+  "booking": {"modal": "layanan", "kasir": "Pilih jadwal, petugas, dan layanan. Produk bisa ikut satu nota.", "omzet": "Saat layanan selesai", "uang": "Uang muka booking, paket sekian kali, atau bayar setelah selesai.", "keluar": "Pindah jadwal, batal, atau pelanggan tidak datang.", "pantau": ["Jam kosong", "Yang tidak datang", "Untung per petugas"]},
+  "repair": {"modal": "servis", "kasir": "Catat keluhan, periksa, kirim perkiraan biaya, kerjakan setelah disetujui.", "omzet": "Saat barang diserahkan", "uang": "Biaya periksa, uang muka suku cadang, lalu pelunasan.", "keluar": "Pelanggan menolak biaya, suku cadang tidak ada, atau servis ulang garansi.", "pantau": ["Menunggu persetujuan", "Servis ulang", "Untung suku cadang dan jasa"]},
+  "rental": {"modal": "sewa", "kasir": "Pilih tanggal atau jam, cek yang tersedia, terima bayaran dan jaminan.", "omzet": "Sesuai waktu sewa yang sudah berjalan", "uang": "Biaya sewa dan uang jaminan dicatat terpisah.", "keluar": "Perpanjang, telat, rusak, hilang, atau batal.", "pantau": ["Barang belum kembali", "Seberapa sering disewa", "Biaya perawatan"]},
+  "wholesale": {"modal": "beli", "kasir": "Pilih pelanggan, harga ikut kelompok dan jumlahnya, buat surat jalan.", "omzet": "Saat barang diterima pelanggan", "uang": "Lunas, uang muka, atau tempo dengan batas per pelanggan.", "keluar": "Kiriman kurang, ditolak, retur, atau telat bayar.", "pantau": ["Tagihan lewat tempo", "Untung per pelanggan", "Selisih kiriman"]},
+  "production": {"modal": "produksi", "kasir": "Pilih barang jadi, atau terima pesanan dengan ukuran dan uang muka.", "omzet": "Saat barang diserahkan", "uang": "Lunas untuk barang jadi, bertahap untuk pesanan.", "keluar": "Hasil gagal, dikerjakan ulang, atau pesanan batal.", "pantau": ["Biaya bikin per barang", "Barang gagal", "Pesanan telat"]},
+  "project": {"modal": "proyek", "kasir": "Buat penawaran dari daftar layanan, lalu jadikan tagihan setelah disetujui.", "omzet": "Per tahap yang sudah diterima pelanggan", "uang": "Uang muka dan bayar bertahap.", "keluar": "Penawaran ditolak, revisi tambahan, atau berhenti di tengah.", "pantau": ["Tagihan belum dibayar", "Waktu dan biaya per pekerjaan", "Penawaran menunggu"]},
+  "digital": {"modal": "saldo", "kasir": "Pilih produk, isi nomor tujuan, terima uang, proses di aplikasi pemasok, lalu catat hasilnya.", "omzet": "Saat berhasil dan dibayar. Di v2 prosesnya dicatat manual, bukan transaksi otomatis.", "uang": "Tunai masuk laci, saldo aplikasi turun.", "keluar": "Tertunda, gagal, atau salah nomor.", "pantau": ["Saldo tiap aplikasi", "Transaksi tertunda", "Untung biaya admin"]}
+ }
+}

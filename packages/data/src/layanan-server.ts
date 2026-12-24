@@ -1,0 +1,335 @@
+/**
+ * Layanan yang bicara ke server (apps/api). Bentuk datanya dari contracts/openapi.yaml lewat server.gen.ts,
+ * lalu diterjemahkan ke bentuk yang dipakai layar. Tidak ada aturan usaha di sini: yang memutuskan selalu server.
+ * Fungsi yang belum sampai fasenya menjawab "belum_siap", bukan hasil pura-pura. Urutannya di docs/project/PETA_SERVER.md.
+ */
+import { jawabCerita } from './cerita';
+import { idBaru } from './hitung';
+import { PENGATURAN } from './pengaturan';
+import { PEMILIK } from './peran';
+import { cariModul, cariSub, peta } from './peta';
+import type { components } from './server.gen';
+import type { Bisnis, Cabang, Hak, Hasil, IsiPeran, IzinKhusus, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, Sesi } from './tipe';
+
+type S = components['schemas'];
+type Metode = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+type Pilihan = { isi?: unknown; /** Dipakai untuk yang membuat data baru, supaya kiriman ulang tidak jadi dua. */ sekali?: boolean };
+/** Yang dipasang layar supaya server bisa meminta sesuatu ke orangnya. */
+export type Kait = {
+  /** Menanyakan kode keamanan. true berarti berhasil, lalu perintahnya diulang sekali. */ mintaKode?: () => Promise<boolean>;
+  /** Sesinya sudah berakhir atau dicabut. */ belumMasuk?: () => void;
+  /** Datanya diubah orang lain, jadi yang di layar perlu diambil lagi. */ berubah?: () => void;
+};
+
+const TINGKAT = { view: 'lihat', own: 'sendiri', edit: 'buat', manage: 'kelola' } as const;
+const KHUSUS = { revenue: 'uang', cost: 'modal', price: 'harga', export: 'unduh' } as const;
+const PERAN = { owner: PEMILIK, manager: 'manajer', cashier: 'kasir', order_taker: 'pemesan', inventory: 'stok', finance: 'keuangan', operator: 'pelaksana' } as const;
+const STATUS = { trial: 'coba', active: 'aktif', grace: 'tenggang', read_only: 'baca_saja' } as const;
+const SAMPAH = { staff: 'karyawan', role: 'peran', outlet: 'cabang' } as const;
+const ISIAN: Record<string, string> = {
+  name: 'nama', phone: 'nomor_wa', password: 'kata_sandi', code: 'kode', title: 'jabatan', role_id: 'peran', outlet_id: 'cabang', schedule: 'jam', hours: 'jam',
+  timezone: 'zona_waktu', devices: 'perangkat', max_discount_pct: 'batas_diskon', business: 'usaha', accept_terms: 'setuju', plan: 'paket',
+};
+const KODE: Record<string, string> = {
+  LOGIN_REQUIRED: 'belum_masuk', BAD_CREDENTIALS: 'gagal_masuk', FORBIDDEN: 'tidak_diizinkan', NOT_FOUND: 'tidak_ada', MFA_REQUIRED: 'perlu_mfa', PLAN_REQUIRED: 'perlu_paket',
+  SUBSCRIPTION_ENDED: 'masa_habis', INVALID_INPUT: 'isian_salah', QUOTA_REACHED: 'jatah_habis', STILL_USED: 'masih_dipakai', BAD_CODE: 'kode_salah', VERSION_CONFLICT: 'berubah',
+  OUTLET_RESTING: 'cabang_istirahat', ALREADY_THERE: 'nama_dipakai', RESTORE_FIRST: 'pulihkan_dulu', NOT_ALLOWED: 'dilarang',
+};
+const balik = <K extends string, V extends string>(m: Record<K, V>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k])) as Record<V, K>;
+const [KE_TINGKAT, KE_KHUSUS, KE_SAMPAH] = [balik(TINGKAT), balik(KHUSUS), balik(SAMPAH)];
+const petakan = <V,>(m: Record<string, V>, k: string): V | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
+
+const gagal = (kode: string, pesan: string, isian: Record<string, string> = {}, request_id = ''): Hasil<never> => ({ ok: false, galat: { kode, pesan, isian, request_id } });
+const ok = <T,>(data: T): Hasil<T> => ({ ok: true, data });
+const BELUM = 'Bagian ini lagi kami siapin, jadi belum bisa dipakai.';
+const BATAS_TUNGGU = 25000;
+const PILIHAN_USAHA = 'bantuumkm-usaha';
+const ingatan = { baca: () => { try { return localStorage.getItem(PILIHAN_USAHA); } catch { return null; } }, tulis: (id: string) => { try { localStorage.setItem(PILIHAN_USAHA, id); } catch { /* Penyimpanannya dimatikan, jadi dibuka yang pertama. */ } } };
+
+const keHak = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).flatMap(([k, t]) => { const h = petakan<Hak>(TINGKAT, t); return h ? [[k, h]] : []; })) as Record<string, Hak>;
+const keKhusus = (s: string[]) => s.flatMap((k) => petakan<IzinKhusus>(KHUSUS, k) ?? []);
+const idPeran = (r: { id: string; code: string | null }) => (r.code && petakan<string>(PERAN, r.code)) || r.id;
+const kePeran = (r: S['Role']): PeranUsaha & { dipakai: number } => ({ id: idPeran(r), nama: r.name, keterangan: r.description, bawaan: r.code !== null, hak: keHak(r.modules), khusus: keKhusus(r.specials), batas_diskon: r.max_discount_pct, dipakai: r.used_by });
+const dariPeran = (p: IsiPeran): S['RoleInput'] => ({ name: p.nama, description: p.keterangan, modules: Object.fromEntries(Object.entries(p.hak).map(([k, h]) => [k, KE_TINGKAT[h]])), specials: p.khusus.map((k) => KE_KHUSUS[k]), max_discount_pct: p.batas_diskon ?? 0 });
+const keCabang = (bisnis: string, o: S['Outlet']): Cabang => ({
+  id: o.id, bisnis_id: bisnis, nama: o.name, jenis: o.kind === 'warehouse' ? 'gudang' : 'cabang', zona_waktu: o.timezone, istirahat: o.resting,
+  jam: o.opens_at && o.closes_at ? { buka: o.opens_at, tutup: o.closes_at } : null,
+  perangkat: o.devices.map((d) => ({ id: d.id, nama: d.name, printer: d.printer_mm === 58 ? '58' : d.printer_mm === 80 ? '80' : null, dicatat: d.created_at })),
+});
+const keBisnis = (ruang: string, b: S['Business']): Bisnis => ({
+  id: b.id, ruang_id: ruang, nama: b.name, subkategori: b.template_id, pola: cariSub(b.template_id)!.pola,
+  nota: { alamat: b.receipt_address, telepon: b.receipt_phone, penutup: b.receipt_footer }, cabang: b.outlets.map((o) => keCabang(b.id, o)),
+});
+const keTugas = (d: S['Duty']): Penugasan => ({ bisnis_id: d.business_id, cabang_id: d.outlet_id, peran: idPeran(d.role), jabatan: d.role.name, khusus: keKhusus(d.specials), batas_diskon: d.max_discount_pct });
+const keLangganan = (p: S['Plan']): Langganan => ({ paket: p.name, status: STATUS[p.status], berakhir: p.end_at });
+
+export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
+  let csrf = '';
+  let ruang = '';
+  let isiRuang: S['Workspace'] | null = null;
+  let kodeSandi = '';
+  let kodeEmail = '';
+  /** Versi terakhir yang dilihat layar. Server menolak kalau datanya sudah diubah orang lain. */
+  const versi = new Map<string, number>();
+  const peranServer = new Map<string, string>();
+  const nomorKirim = new Map<string, string>();
+
+  /** Satu kali kirim, tanpa mengulang apa pun. */
+  async function kirim<T>(metode: Metode, jalur: string, { isi, sekali }: Pilihan): Promise<Hasil<T> & { kode?: string }> {
+    const sidik = `${metode} ${jalur} ${JSON.stringify(isi)}`;
+    const kepala: Record<string, string> = {};
+    if (isi !== undefined) kepala['Content-Type'] = 'application/json';
+    if (metode !== 'GET' && csrf) kepala['X-CSRF-Token'] = csrf;
+    if (sekali) { if (!nomorKirim.has(sidik)) nomorKirim.set(sidik, idBaru()); kepala['Idempotency-Key'] = nomorKirim.get(sidik)!; }
+    let r: Response;
+    let j: unknown = null;
+    try {
+      r = await fetch(alamat + jalur, { method: metode, headers: kepala, body: isi === undefined ? undefined : JSON.stringify(isi), credentials: 'include', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(BATAS_TUNGGU) });
+      if (r.status !== 204) j = await r.json();
+    } catch { return gagal('jaringan', sekali || metode === 'GET' ? 'Koneksinya lagi bermasalah. Coba lagi, ya.' : 'Koneksinya putus, jadi belum pasti kesimpan. Muat ulang dulu buat ngecek.'); }
+    /* Sudah ada jawaban pasti, jadi kiriman berikutnya memang permintaan baru. Server sibuk belum tentu gagal. */
+    if (r.status < 500) nomorKirim.delete(sidik);
+    if (r.ok) return ok(j as T);
+    const e = j as S['Error'];
+    if (r.status === 429) return { ...gagal('kebanyakan', e.message, {}, e.request_id), kode: e.code };
+    const isian = Object.fromEntries(Object.entries(e.field_errors ?? {}).map(([k, v]) => [petakan(ISIAN, k) ?? k, v]));
+    if (e.code === 'PLAN_REQUIRED' && isian.paket) isian.paket = PENGATURAN.paket.find((p) => p.kunci === isian.paket)?.nama ?? isian.paket;
+    return { ...gagal(petakan(KODE, e.code) ?? e.code.toLowerCase(), e.message, isian, e.request_id), kode: e.code };
+  }
+  async function minta<T>(metode: Metode, jalur: string, pilihan: Pilihan = {}): Promise<Hasil<T>> {
+    let h = await kirim<T>(metode, jalur, pilihan);
+    /* Sesinya diganti di tab lain, misalnya habis memasukkan kode keamanan. */
+    if (h.kode === 'BAD_CSRF' && (await aku()).ok) h = await kirim<T>(metode, jalur, pilihan);
+    if (h.kode === 'MFA_REQUIRED' && metode !== 'GET' && (await kait.mintaKode?.())) h = await kirim<T>(metode, jalur, pilihan);
+    if (h.kode === 'LOGIN_REQUIRED') { csrf = ''; kait.belumMasuk?.(); }
+    if (h.kode === 'VERSION_CONFLICT') kait.berubah?.();
+    if (h.ok) return ok(h.data);
+    return { ok: false, galat: h.galat };
+  }
+  async function aku() {
+    const h = await kirim<S['Me']>('GET', '/v1/me', {});
+    if (h.ok) csrf = h.data.csrf_token;
+    return h;
+  }
+  const masukkan = (g: { csrf_token: string }) => { csrf = g.csrf_token; versi.clear(); peranServer.clear(); isiRuang = null; };
+  const di = (bisnis: string, sisa = '') => `/v1/tenants/${ruang}/businesses/${encodeURIComponent(bisnis)}${sisa}`;
+  const v = (id: string) => versi.get(id) ?? 1;
+  const usahanya = (bisnis: string) => isiRuang?.businesses.find((b) => b.id === bisnis);
+
+  async function bukaRuang(): Promise<Hasil<S['Workspace']>> {
+    const h = await minta<S['Workspace']>('GET', `/v1/tenants/${ruang}/businesses`);
+    if (!h.ok) return h;
+    isiRuang = h.data;
+    h.data.businesses.forEach((b) => { versi.set(b.id, b.version); b.outlets.forEach((o) => versi.set(o.id, o.version)); });
+    return h;
+  }
+  async function sesi(): Promise<Hasil<Sesi>> {
+    const m = await aku();
+    if (!m.ok) return { ok: false, galat: m.galat };
+    const semua = m.data.memberships;
+    if (!semua.length) return gagal('tanpa_usaha', 'Akunmu lagi nggak terhubung ke usaha mana pun. Minta pemilik usahamu ngaktifin lagi, ya.');
+    ruang = (semua.find((x) => x.tenant_id === ingatan.baca()) ?? semua[0]!).tenant_id;
+    const h = await bukaRuang();
+    if (!h.ok) return h;
+    const { user: u } = m.data;
+    if (!h.data.businesses.length || !h.data.duties.length) return gagal('tanpa_usaha', 'Kamu belum punya tugas di usaha ini. Hubungi pemiliknya, ya.');
+    return ok({
+      pengguna: { id: u.id, nama: h.data.name || u.name, nomor_wa: u.phone, nomor_dicek: false, email: u.email, email_dicek: u.email_verified, mfa_aktif: u.mfa_enabled },
+      bisnis: h.data.businesses.map((b) => keBisnis(ruang, b)), penugasan: h.data.duties.map(keTugas), langganan: keLangganan(h.data.plan),
+      usaha_lain: semua.filter((x) => x.tenant_id !== ruang).map((x) => ({ id: x.tenant_id, nama: x.tenant_name })),
+    });
+  }
+  async function masukKe(h: Hasil<S['LoginResult']>): Promise<Hasil<Sesi>> {
+    if (!h.ok) return h;
+    masukkan(h.data);
+    if (h.data.tenant_id) ingatan.tulis(h.data.tenant_id);
+    return sesi();
+  }
+
+  async function ambilPeran(bisnis: string): Promise<Hasil<S['Role'][]>> {
+    const h = await minta<S['RoleList']>('GET', di(bisnis, '/roles'));
+    if (!h.ok) return h;
+    h.data.roles.forEach((r) => { peranServer.set(idPeran(r), r.id); versi.set(r.id, r.version); });
+    return ok(h.data.roles);
+  }
+  /** Layar mengenal peran bawaan dari namanya, server dari nomornya. */
+  async function nomorPeran(bisnis: string, id: string): Promise<Hasil<string>> {
+    if (!peranServer.has(id)) { const h = await ambilPeran(bisnis); if (!h.ok) return h; }
+    const nomor = peranServer.get(id);
+    return nomor ? ok(nomor) : gagal('tidak_ada', 'Perannya udah nggak ada. Muat ulang dulu, ya.');
+  }
+  async function daftarKaryawan(bisnis: string): Promise<Hasil<Karyawan[]>> {
+    const [h, p] = await Promise.all([minta<S['StaffList']>('GET', di(bisnis, '/staff')), ambilPeran(bisnis)]);
+    if (!h.ok) return h;
+    if (!p.ok) return p;
+    const kunci = new Map(p.data.map((r) => [r.id, idPeran(r)]));
+    const cabang = new Map(usahanya(bisnis)?.outlets.map((o) => [o.id, o.name]));
+    return ok(h.data.staff.map((k) => {
+      versi.set(k.id, k.version);
+      return {
+        id: k.id, nama: k.name, nomor_wa: k.phone, jabatan: k.title || (p.data.find((r) => r.id === k.role_id)?.name ?? ''), peran: kunci.get(k.role_id) ?? k.role_id, cabang: cabang.get(k.outlet_id) ?? '', aktif: k.active,
+        gabung: k.joined_at, undangan: k.invited_until ? { kode: '', sampai: k.invited_until } : null, jam: k.schedule ? { hari: k.schedule.days, mulai: k.schedule.start, selesai: k.schedule.end } : null,
+      };
+    }));
+  }
+  /** Setelah mengubah satu hal, yang dikembalikan ke layar adalah isi terbarunya dari server. */
+  async function lalu<T>(h: Hasil<unknown>, ambil: () => Promise<Hasil<T[]>>, cocok: (x: T) => boolean): Promise<Hasil<T>> {
+    if (!h.ok) return h;
+    const isi = await ambil();
+    if (!isi.ok) return isi;
+    const x = isi.data.find(cocok);
+    return x ? ok(x) : gagal('tidak_ada', 'Udah kesimpan, tapi belum kebaca lagi. Muat ulang dulu, ya.');
+  }
+  const kosong = (h: Hasil<unknown>): Hasil<null> => (h.ok ? ok(null) : h);
+  const semuaCabang = (bisnis: string) => async (): Promise<Hasil<Cabang[]>> => { const h = await bukaRuang(); return h.ok ? ok(h.data.businesses.find((b) => b.id === bisnis)?.outlets.map((o) => keCabang(bisnis, o)) ?? []) : h; };
+  const semuaBisnis = async (): Promise<Hasil<Bisnis[]>> => { const h = await bukaRuang(); return h.ok ? ok(h.data.businesses.map((b) => keBisnis(ruang, b))) : h; };
+  const semuaPeran = (bisnis: string) => async () => { const h = await ambilPeran(bisnis); return h.ok ? ok(h.data.map(kePeran)) : h; };
+
+  const jadi: Partial<Layanan> = {
+    async petaUsaha() {
+      const h = await minta<S['TemplateList']>('GET', '/v1/templates');
+      if (!h.ok) return h;
+      const boleh = new Set(h.data.templates.map((t) => t.id));
+      return ok({ ...peta, kategori: peta.kategori.map((k) => ({ ...k, subkategori: k.subkategori.filter((s) => boleh.has(s.kunci)) })).filter((k) => k.subkategori.length) });
+    },
+    /* Pencocokan kata di perangkat ini, tanpa AI dan tanpa kirim ke mana pun. AI aslinya di Fase 9. */
+    async ceritakan(g) {
+      const pesan = g.pesan.trim();
+      return !pesan || pesan.length > 500 ? gagal('isian_salah', 'Ceritanya 1 sampai 500 huruf, ya.') : ok(jawabCerita({ ...g, pesan }));
+    },
+    async daftar(k) {
+      const { usaha: u, pengajuan: p } = k;
+      const zona = k.zona_waktu && ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'].includes(k.zona_waktu) ? k.zona_waktu as S['Timezone'] : 'Asia/Jakarta';
+      const isi: S['RegisterRequest'] = {
+        name: k.nama, phone: k.nomor_wa, email: k.email, password: k.kata_sandi, remember: true, accept_terms: k.setuju_syarat,
+        business: { name: u.nama_usaha ?? '', template_id: u.subkategori, outlets: Math.min(Math.max(u.jumlah_cabang ?? 1, 1), 50), modules: u.modul_tambahan, timezone: zona, request: p && { name: p.nama_usulan, story: p.cerita, pattern: p.pola_sementara } },
+      };
+      return masukKe(await minta('POST', '/v1/auth/register', { isi }));
+    },
+    masuk: async (nomorWa, kataSandi, ingat = true) => masukKe(await minta('POST', '/v1/auth/login', { isi: { phone: nomorWa, password: kataSandi, remember: ingat } satisfies S['LoginRequest'] })),
+    async keluar() {
+      const h = await minta('POST', '/v1/auth/logout');
+      if (h.ok || h.galat.kode === 'belum_masuk') { csrf = ''; isiRuang = null; versi.clear(); peranServer.clear(); nomorKirim.clear(); return ok(null); }
+      return h;
+    },
+    sesi,
+    async pilihUsaha(id) { ingatan.tulis(id); versi.clear(); peranServer.clear(); isiRuang = null; return ok(null); },
+    async mintaKodeSandi(email) {
+      const h = await minta<S['CodeSent']>('POST', '/v1/auth/recovery', { isi: { email } satisfies S['RecoveryRequest'] });
+      if (h.ok) kodeSandi = h.data.request_id;
+      return kosong(h);
+    },
+    gantiSandi: async (email, kode, kataSandi) => kosong(await minta('POST', '/v1/auth/recovery/confirm', { isi: { email, request_id: kodeSandi, code: kode, password: kataSandi } satisfies S['RecoveryConfirm'] })),
+    async siapkanMfa(kataSandi) {
+      const h = await minta<S['MfaSetup']>('POST', '/v1/auth/mfa/setup', { isi: { password: kataSandi } satisfies S['PasswordConfirm'] });
+      return h.ok ? ok({ rahasia: h.data.secret, tautan: h.data.otpauth_uri }) : h;
+    },
+    async aktifkanMfa(kode) {
+      const h = await minta<S['MfaActivated']>('POST', '/v1/auth/mfa/activate', { isi: { code: kode } satisfies S['CodeRequest'] });
+      if (!h.ok) return h;
+      csrf = h.data.csrf_token;
+      return ok({ cadangan: h.data.backup_codes });
+    },
+    async cekMfa(kode) {
+      const h = await minta<S['MfaVerified']>('POST', '/v1/auth/mfa/verify', { isi: { code: kode } satisfies S['CodeRequest'] });
+      if (!h.ok) return h;
+      csrf = h.data.csrf_token;
+      return ok({ cadangan_sisa: h.data.backup_codes_left });
+    },
+    async mintaKodeEmail(email, kataSandi) {
+      const h = await minta<S['CodeSent']>('POST', '/v1/me/email', { isi: { email, password: kataSandi } satisfies S['EmailRequest'] });
+      if (h.ok) kodeEmail = h.data.request_id;
+      return kosong(h);
+    },
+    cekEmail: async (kode) => kosong(await minta('POST', '/v1/me/email/confirm', { isi: { request_id: kodeEmail, code: kode } satisfies S['EmailConfirm'] })),
+    async lihatUndangan(kode) {
+      const h = await minta<S['InvitationPreview']>('POST', '/v1/invitations/preview', { isi: { code: kode } satisfies S['InvitationCode'] });
+      return h.ok ? ok({ usaha: h.data.business, cabang: h.data.outlet, nama: h.data.name, peran: h.data.title, keterangan: h.data.description }) : h;
+    },
+    terimaUndangan: async (kode, kataSandi) => masukKe(await minta('POST', '/v1/invitations/accept', { isi: { code: kode, password: kataSandi, remember: true } satisfies S['AcceptInvitation'] })),
+
+    async modul(bisnis, cabang) {
+      if (!isiRuang) { const h = await bukaRuang(); if (!h.ok) return h; }
+      const tugas = isiRuang!.duties.filter((d) => d.business_id === bisnis);
+      const d = tugas.find((x) => x.outlet_id === cabang) ?? tugas[0];
+      if (!d) return gagal('tidak_diizinkan', 'Bagian ini bukan buat peranmu. Minta izin ke pemilik usaha, ya.');
+      const hak = keHak(d.modules);
+      return ok(d.active_modules.flatMap((kunci) => { const h = cariModul(kunci)?.halaman ? hak[kunci] : 'lihat'; return h ? [{ kunci, hak: h }] : []; }));
+    },
+    async ubahBisnis(bisnis, { nama, nota }) {
+      const isi: S['UpdateBusinessRequest'] = { name: nama, receipt_address: nota.alamat, receipt_phone: nota.telepon, receipt_footer: nota.penutup, expected_version: v(bisnis) };
+      return lalu(await minta('PATCH', di(bisnis), { isi }), semuaBisnis, (b) => b.id === bisnis);
+    },
+    aturFitur: async (bisnis, modul, nyala) => kosong(await minta('PUT', di(bisnis, `/modules/${encodeURIComponent(modul)}`), { isi: { enabled: nyala } satisfies S['SetModuleRequest'] })),
+    async pratinjauJenis(bisnis, subkategori) {
+      const h = await minta<S['TemplateChange']>('POST', di(bisnis, '/template/preview'), { isi: { template_id: subkategori } satisfies S['PreviewTemplateRequest'] });
+      return h.ok ? ok({ masuk: h.data.added, hilang: h.data.removed, berhenti: h.data.stopped, halangan: h.data.blocked, bantuan: false }) : h;
+    },
+    gantiJenis: async (bisnis, subkategori) => lalu(await minta('PUT', di(bisnis, '/template'), { isi: { template_id: subkategori, expected_version: v(bisnis) } satisfies S['ChangeTemplateRequest'] }), semuaBisnis, (b) => b.id === bisnis),
+    async tambahCabang(bisnis, { nama }) {
+      const h = await minta<S['Created']>('POST', di(bisnis, '/outlets'), { isi: { name: nama } satisfies S['AddOutletRequest'], sekali: true });
+      return lalu(h, semuaCabang(bisnis), (c) => h.ok && c.id === h.data.id);
+    },
+    ubahCabang: async (bisnis, id, nama) => lalu(await minta('PATCH', di(bisnis, `/outlets/${id}`), { isi: { name: nama, expected_version: v(id) } satisfies S['RenameOutletRequest'] }), semuaCabang(bisnis), (c) => c.id === id),
+    istirahatkanCabang: async (bisnis, id, istirahat) => lalu(await minta('PUT', di(bisnis, `/outlets/${id}/rest`), { isi: { resting: istirahat, expected_version: v(id) } satisfies S['RestOutletRequest'] }), semuaCabang(bisnis), (c) => c.id === id),
+    async aturCabang(bisnis, id, { zona_waktu, jam, perangkat }) {
+      const lama = new Set(usahanya(bisnis)?.outlets.find((o) => o.id === id)?.devices.map((d) => d.id));
+      const isi: S['OutletSettingsRequest'] = { timezone: zona_waktu, opens_at: jam?.buka ?? null, closes_at: jam?.tutup ?? null, devices: perangkat.map((p) => ({ id: lama.has(p.id) ? p.id : null, name: p.nama, printer_mm: p.printer ? Number(p.printer) : null })), expected_version: v(id) };
+      return lalu(await minta('PUT', di(bisnis, `/outlets/${id}/settings`), { isi }), semuaCabang(bisnis), (c) => c.id === id);
+    },
+    hapusCabang: async (bisnis, id) => kosong(await minta('DELETE', di(bisnis, `/outlets/${id}?expected_version=${v(id)}`))),
+    async petugas(cabang) {
+      const b = isiRuang?.businesses.find((x) => x.outlets.some((o) => o.id === cabang));
+      if (!b) return gagal('tidak_ada', 'Cabangnya nggak ketemu. Muat ulang dulu, ya.');
+      const h = await minta<S['AssigneeList']>('GET', di(b.id, `/outlets/${cabang}/assignees`));
+      return h.ok ? ok(h.data.assignees.map((x) => x.name)) : h;
+    },
+
+    async karyawan(bisnis) { const h = await daftarKaryawan(bisnis); return h.ok ? ok({ isi: h.data, berikutnya: null }) : h; },
+    async tambahKaryawan(bisnis, k) {
+      const p = await nomorPeran(bisnis, k.peran);
+      if (!p.ok) return p;
+      const h = await minta<S['Created']>('POST', di(bisnis, '/staff'), { isi: { name: k.nama, phone: k.nomor_wa, title: k.jabatan, role_id: p.data, outlet_id: k.cabang_id } satisfies S['AddStaffRequest'], sekali: true });
+      return lalu(h, () => daftarKaryawan(bisnis), (x) => h.ok && x.id === h.data.id);
+    },
+    async ubahKaryawan(bisnis, id, k) {
+      const isi: S['UpdateStaffRequest'] = { name: k.nama, phone: k.nomor_wa, outlet_id: k.cabang_id, active: k.aktif, schedule: k.jam ? { days: k.jam.hari, start: k.jam.mulai, end: k.jam.selesai } : null, expected_version: v(id) };
+      return lalu(await minta('PATCH', di(bisnis, `/staff/${id}`), { isi }), () => daftarKaryawan(bisnis), (x) => x.id === id);
+    },
+    hapusKaryawan: async (bisnis, id) => kosong(await minta('DELETE', di(bisnis, `/staff/${id}`))),
+    async gantiPeranKaryawan(bisnis, id, peran) {
+      const p = await nomorPeran(bisnis, peran);
+      if (!p.ok) return p;
+      return lalu(await minta('PUT', di(bisnis, `/staff/${id}/role`), { isi: { role_id: p.data, expected_version: v(id) } satisfies S['SetStaffRoleRequest'] }), () => daftarKaryawan(bisnis), (x) => x.id === id);
+    },
+    async undang(bisnis, id) {
+      const h = await minta<S['Invitation']>('PUT', di(bisnis, `/staff/${id}/invitation`));
+      return h.ok ? ok({ kode: h.data.code, sampai: h.data.expires_at }) : h;
+    },
+    async daftarPeran(bisnis) { const h = await semuaPeran(bisnis)(); return h.ok ? ok({ isi: h.data, berikutnya: null }) : h; },
+    async simpanPeran(bisnis, id, isi) {
+      if (id === null) {
+        const h = await minta<S['Created']>('POST', di(bisnis, '/roles'), { isi: dariPeran(isi), sekali: true });
+        return lalu(h, semuaPeran(bisnis), (p) => h.ok && p.id === h.data.id);
+      }
+      const p = await nomorPeran(bisnis, id);
+      if (!p.ok) return p;
+      return lalu(await minta('PUT', di(bisnis, `/roles/${p.data}`), { isi: { role: dariPeran(isi), expected_version: v(p.data) } satisfies S['UpdateRoleRequest'] }), semuaPeran(bisnis), (x) => x.id === id);
+    },
+    async hapusPeran(bisnis, id) {
+      const p = await nomorPeran(bisnis, id);
+      if (!p.ok) return p;
+      const h = await minta('DELETE', di(bisnis, `/roles/${p.data}`));
+      if (h.ok) peranServer.delete(id);
+      return kosong(h);
+    },
+    async sampah(bisnis) {
+      const h = await minta<S['TrashList']>('GET', di(bisnis, '/trash'));
+      return h.ok ? ok(h.data.items.map((x) => ({ jenis: SAMPAH[x.kind], id: x.id, nama: x.name, dihapus: x.deleted_at, oleh: x.deleted_by }))) : h;
+    },
+    async pulihkan(bisnis, jenis, id) { const h = await minta('POST', di(bisnis, `/trash/${KE_SAMPAH[jenis as JenisSampah]}/${id}/restore`)); if (h.ok) peranServer.clear(); return kosong(h); },
+    hapusPermanen: async (bisnis, jenis, id) => kosong(await minta('DELETE', di(bisnis, `/trash/${KE_SAMPAH[jenis as JenisSampah]}/${id}`))),
+    async kabarTim() { return ok([]); },
+  };
+  return new Proxy(jadi, { get: (asal, nama) => (Object.hasOwn(asal, nama) ? asal[nama as keyof Layanan] : async () => gagal('belum_siap', BELUM)) }) as Layanan;
+}

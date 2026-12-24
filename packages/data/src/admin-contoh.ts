@@ -1,0 +1,1074 @@
+/**
+ * Pengganti server untuk aplikasi admin selama tampilan dibuat. Isinya di localStorage alamat admin, terpisah dari dashboard,
+ * jadi yang diubah di sini belum sampai ke dashboard orang lain. Kata sandi, kode, dan kunci layanan tidak pernah disimpan.
+ * Penjaga aslinya nanti server. Yang di sini supaya alur, izin, dan catatannya bisa dicoba.
+ */
+import { hargaPaket, isiAwal, lengkapiPerangkat, type Isi } from './admin-awal';
+import { cukup, MENU_KOLEKSI, UTAMA } from './admin-izin';
+import { alasanTetap, BISA_TAMBAH, periksaIsi } from './admin-periksa';
+import { isiPesanan, kurangStok, LANJUT, salahSeri, susunPesanan, ubahStok } from './admin-perangkat';
+import { alasanTolak, banyaknya, beriHak, bisaBanyak, bisaPakai, jatahTambahan, lengkapi, saldoKuota, statusPunya, tarikHak, yangKurang, type Keadaan, type Minta } from './admin-tambahan';
+import { angkaBenar, idBaru, rapikanWa } from './hitung';
+import { contoh, KODE_CONTOH, layananContoh } from './layanan-contoh';
+import { PENGATURAN } from './pengaturan';
+import { cariSub, modulAktif, pasangPeta, peta } from './peta';
+import { baca as bacaUsaha, HARI, ruangBaru, sekarang, susunBisnis, tulis as tulisUsaha, type Ruang } from './simpanan';
+import type { Bisnis, Galat, Hasil, Layanan } from './tipe';
+import type { Anggota, Antrean, BarisUsaha, Catatan, Dompet, HakAdmin, HasilSimpan, IsiKoleksi, JenisUang, Koleksi, LayananAdmin, MenuAdmin, ModulKhusus, OpsiSimpan, Pendapatan, PeranTim, PesananPerangkat, ProfilUsaha, SesiAdmin, StatusUsaha, TagihanAdmin, UsahaAdmin } from './tipe-admin';
+
+const KUNCI = 'bantuumkm-admin';
+const KUNCI_SESI = 'bantuumkm-admin-sesi';
+export { KODE_CONTOH };
+type Simpan = { versi: 3; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number };
+/** `langkah` kode berarti sandinya sudah benar tapi kodenya belum. */
+type Sesi = { anggota: string; langkah: 'kode' | 'masuk'; mulai: number; terakhir: number; kode: number };
+
+let kaliTunggu = 1;
+/** 0 berarti langsung dijawab. Dipakai halaman admin selama datanya masih di browser. */
+export const aturJedaAdmin = (kali: number) => { kaliTunggu = kali; };
+const tunggu = (lama = 180) => new Promise((r) => setTimeout(r, lama * kaliTunggu));
+const ok = <T,>(data: T): Hasil<T> => ({ ok: true, data: structuredClone(data) });
+type Gagal = { ok: false; galat: Galat };
+const gagal = (kode: string, pesan: string, isian: Record<string, string> = {}): Gagal => ({ ok: false, galat: { kode, pesan, isian, request_id: idBaru() } });
+const TANPA_IZIN = () => gagal('tidak_diizinkan', 'Peranmu belum boleh ngelakuin ini.');
+const TIDAK_ADA = () => gagal('tidak_ada', 'Datanya udah nggak ada. Muat ulang halamannya ya.');
+const MASUK_SALAH = () => gagal('masuk_salah', 'Email atau kata sandinya belum cocok.');
+const salahIsi = (isian: Record<string, string>) => gagal('isian_salah', Object.values(isian)[0] ?? 'Ada isian yang perlu dibetulin.', isian);
+const rapi = (t: string | null | undefined, maks: number) => (t ?? '').trim().slice(0, maks);
+
+/* Penyimpanan */
+function siapkanUsaha() {
+  const s = bacaUsaha();
+  if (contoh.usaha.every((u) => Object.values(s.ruang).some((r) => r.contoh === u.kunci))) return;
+  contoh.usaha.forEach((u) => contoh.buka(u.kunci));
+}
+let katalogTerpasang = '';
+const KATALOG_ASLI = structuredClone(peta);
+/** Katalog hasil suntingan langsung dipakai data usaha di admin, jadi pratinjau dan isinya selalu sama. */
+function pasangKatalog(isi: Isi) {
+  const teks = JSON.stringify([isi.kategori, isi.jenis, isi.pola, isi.modul]);
+  if (teks === katalogTerpasang) return;
+  katalogTerpasang = teks;
+  pasangPeta({
+    modul: isi.modul.map(({ id, nyala: _n, hanya: _h, buatan: _b, ...m }) => ({ ...m, kunci: id })), pola: isi.pola.map(({ id, ...p }) => ({ ...p, kunci: id })),
+    kategori: isi.kategori.map((k) => ({ kunci: k.id, nama: k.nama, keterangan: k.keterangan, subkategori: isi.jenis.filter((j) => j.kategori === k.id).map(({ id, kategori: _k, tampil: _t, ...j }) => ({ ...j, kunci: id })) })),
+  });
+}
+const ruangContoh = () => Object.values(bacaUsaha().ruang).filter((r) => r.contoh);
+/** Isi lama dilengkapi, bukan dibuang. Catatannya tetap ada, tapi yang bentuknya sudah beda tidak bisa dibalikin lagi. */
+function naikVersi(s: Simpan): Simpan {
+  const awal = isiAwal(ruangContoh());
+  const i = s.isi;
+  const lama = i.usaha as (UsahaAdmin & { tambahan?: string[] })[];
+  i.tambahan = i.tambahan.map((t) => lengkapi(t));
+  i.perangkat = i.perangkat.map((p) => lengkapiPerangkat(p));
+  Object.assign(i, { set: awal.set, pesanan: [], kuota: [], punya: lama.flatMap((u) => (u.tambahan ?? []).map((t) => ({ id: idBaru(), usaha_id: u.id, tambahan: t, cabang_id: null, sejak: sekarang(), sampai: null, jangkar: new Date().getDate(), gratis: true, harga: '0', tahan: null, lepas: null, tagihan: [] }))) });
+  lama.forEach((u) => { delete u.tambahan; });
+  for (const t of i.tagihan) if (t.dapat.jenis === 'tambahan') { const d = t.dapat; Object.assign(d, { cabang: [], jumlah: 1, isi: i.tambahan.find((x) => x.id === d.tambahan)?.isi ?? 1, punya: null }); }
+  for (const k of ['sistem', 'pesan'] as const) (i[k] as { id: string }[]).push(...(awal[k] as { id: string }[]).filter((x) => !(i[k] as { id: string }[]).some((y) => y.id === x.id)));
+  for (const p of i.peran) { const h = awal.peran.find((x) => x.id === p.id)?.hak.perangkat ?? p.hak.paket; if (h) p.hak.perangkat = h; }
+  const beda = new Set<Koleksi | null>(['usaha', 'tambahan', 'perangkat', 'peran']);
+  return { ...s, versi: 3, antrean: s.antrean.filter((q) => !beda.has(q.koleksi)), catatan: s.catatan.map((c) => (beda.has(c.koleksi) ? { ...c, bisa_balik: false } : c)) };
+}
+/** Data dari sebelum ada modul khusus dan isi paket. Yang belum ada diisi dari awal. */
+function lengkapiIsi(s: Simpan): Simpan {
+  const awal = isiAwal(ruangContoh()) as Record<string, { id: string }[]>;
+  const i = s.isi as unknown as Record<string, { id: string }[]>;
+  for (const k of Object.keys(awal)) i[k] ??= awal[k]!;
+  i.sistem!.push(...awal.sistem!.filter((x) => !i.sistem!.some((y) => y.id === x.id)));
+  return { ...s, versi: 3 };
+}
+/** Harga awal Paket Khusus pernah 120000. Yang sudah diganti sendiri oleh admin nggak disentuh. */
+function hargaKhususBaru(s: Simpan) {
+  const x = s.isi.sistem.find((y) => y.id === 'khusus_dari');
+  if (x?.awal !== '120000') return;
+  const baru = isiAwal(ruangContoh()).sistem.find((y) => y.id === 'khusus_dari')!;
+  Object.assign(x, baru, { nilai: x.nilai === x.awal ? baru.nilai : x.nilai });
+  for (const k of s.isi.khusus) if (k.nama === 'Cek kondisi alat pakai foto' && k.sewa === '180000' && k.status === 'dibuat') k.sewa = '275000';
+}
+function bacaAdmin(): Simpan {
+  siapkanUsaha();
+  let s: Simpan | null = null;
+  try { s = JSON.parse(localStorage.getItem(KUNCI) ?? 'null') as Simpan | null; } catch { /* Isinya rusak, mulai lagi dari awal. */ }
+  if ((s?.versi as number | undefined) === 1) s = naikVersi(s!);
+  if (s && [2, 3].includes(s.versi) && !s.isi.khusus) s = lengkapiIsi(s);
+  if (s?.versi !== 3) {
+    pasangPeta(structuredClone(KATALOG_ASLI));
+    s = { versi: 3, isi: isiAwal(ruangContoh()), catatan: [], antrean: [], salah: { kali: 0, sampai: 0 }, nomor: 100 };
+  }
+  hargaKhususBaru(s);
+  pasangKatalog(s.isi);
+  return s;
+}
+const tulisAdmin = (s: Simpan): boolean => { try { localStorage.setItem(KUNCI, JSON.stringify(s)); pasangKatalog(s.isi); return true; } catch { return false; } };
+const PENUH = () => gagal('penuh', 'Penyimpanan browsermu penuh, jadi yang barusan belum kesimpan.');
+const bacaSesi = (): Sesi | null => { try { return JSON.parse(sessionStorage.getItem(KUNCI_SESI) ?? 'null') as Sesi | null; } catch { return null; } };
+const tulisSesi = (s: Sesi | null) => { try { if (s) sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)); else sessionStorage.removeItem(KUNCI_SESI); } catch { /* Tanpa penyimpanan, sesinya berakhir saat halaman dimuat ulang. */ } };
+const setel = (s: Simpan, id: string) => s.isi.sistem.find((x) => x.id === id)?.nilai ?? '';
+const setelAngka = (s: Simpan, id: string) => Number(setel(s, id));
+
+/* Izin */
+type Saya = { s: Simpan; a: Anggota; p: PeranTim };
+function siapa(sentuh = true): Saya | Gagal {
+  const sesi = bacaSesi();
+  if (sesi?.langkah !== 'masuk') return gagal('belum_masuk', 'Masuk dulu ya.');
+  const s = bacaAdmin();
+  const a = s.isi.anggota.find((x) => x.id === sesi.anggota && x.aktif);
+  const p = s.isi.peran.find((x) => x.id === a?.peran);
+  if (!a || !p) { tulisSesi(null); return gagal('belum_masuk', 'Akunmu udah nggak aktif.'); }
+  const kini = Date.now();
+  if (kini - sesi.mulai > 12 * 3600000) { tulisSesi(null); return gagal('belum_masuk', 'Udah lama banget, masuk lagi ya.'); }
+  if (kini - sesi.terakhir > setelAngka(s, 'sesi_admin') * 60000) return gagal('terkunci', 'Layarnya kekunci. Isi kodemu buat lanjut.');
+  if (sentuh) tulisSesi({ ...sesi, terakhir: kini });
+  return { s, a, p };
+}
+const punyaKode = (s: Simpan) => Date.now() - (bacaSesi()?.kode ?? 0) < setelAngka(s, 'kode_admin') * 60000;
+const PERLU_KODE = () => gagal('perlu_kode', 'Isi kode dari aplikasi autentikatormu.');
+function izin(menu: MenuAdmin, perlu: HakAdmin, sensitif = false): Saya | Gagal {
+  const saya = siapa();
+  if ('ok' in saya) return saya;
+  if (!cukup(saya.p.hak[menu], perlu)) return TANPA_IZIN();
+  return sensitif && !punyaKode(saya.s) ? PERLU_KODE() : saya;
+}
+
+/* Catatan. Hanya ditambah. */
+type IsiCatatan = Pick<Catatan, 'menu' | 'aksi' | 'teks'> & Partial<Pick<Catatan, 'koleksi' | 'item' | 'alasan' | 'sebelum' | 'sesudah' | 'bisa_balik'>>;
+function catat(s: Simpan, oleh: string, c: IsiCatatan): string {
+  const id = idBaru();
+  s.catatan = [{ koleksi: null, item: null, sebelum: null, sesudah: null, bisa_balik: false, ...c, alasan: rapi(c.alasan, 200), id, waktu: sekarang(), oleh }, ...s.catatan].slice(0, 600);
+  return id;
+}
+
+/* Data usaha */
+const ruangUsaha = (id: string): Ruang | undefined => bacaUsaha().ruang[id];
+function profil(id: string): ProfilUsaha | null {
+  const r = ruangUsaha(id);
+  const b = r?.sesi.bisnis[0];
+  return r && b ? { id, nama: b.nama, pemilik: r.sesi.pengguna.nama, nomor_wa: r.sesi.pengguna.nomor_wa, email: r.sesi.pengguna.email ?? '', jenis: b.subkategori } : null;
+}
+/** Ganti jenis usaha menahan fitur yang masih ada isinya, supaya catatan lama tetap bisa dibuka. */
+function pasangProfil(x: ProfilUsaha): boolean {
+  const s = bacaUsaha();
+  const r = s.ruang[x.id];
+  const b = r?.sesi.bisnis[0];
+  const j = cariSub(x.jenis);
+  if (!r || !b || !j) return false;
+  if (b.subkategori !== x.jenis) {
+    const lama = modulAktif({ pola: b.pola, modul_tambahan: [] }, r.tambahan);
+    const berisi = new Set(Object.values(r.cabang).flatMap((d) => d.kerjaan.map((k) => k.modul)));
+    r.tambahan = [...new Set([...j.modul_tambahan, ...r.tambahan.filter((m) => j.modul_opsional.includes(m)), ...lama.filter((m) => berisi.has(m))])];
+    b.subkategori = x.jenis; b.pola = j.pola;
+  }
+  b.nama = rapi(x.nama, 80);
+  Object.assign(r.sesi.pengguna, { nama: rapi(x.pemilik, 60), nomor_wa: rapikanWa(x.nomor_wa) ?? x.nomor_wa, email: rapi(x.email, 120).toLowerCase() || null });
+  return tulisUsaha(s);
+}
+export function statusUsaha(u: UsahaAdmin, tenggang: number): StatusUsaha {
+  if (u.terhapus) return 'terhapus';
+  if (u.henti) return 'berhenti';
+  const lewat = Date.now() - +new Date(u.berakhir);
+  if (lewat <= 0) return u.coba ? 'coba' : 'aktif';
+  return !u.coba && lewat <= tenggang * HARI ? 'tenggang' : 'baca_saja';
+}
+/** Tanggal 31 jadi hari terakhir bulan tujuan, bukan lompat ke bulan berikutnya. */
+export function tambahBulan(dari: Date, bulan: number): Date {
+  const d = new Date(dari);
+  const hari = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + bulan);
+  d.setDate(Math.min(hari, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return d;
+}
+/** Jatah khusus cuma menambah. Naik ke paket yang lebih besar tidak boleh tertahan jatah lama. */
+const jatahPakai = (s: Simpan, u: UsahaAdmin, p?: { cabang: number; karyawan: number }) => { const t = jatahTambahan(keadaan(s, u)); return { cabang: Math.max(u.batas?.cabang ?? 0, p?.cabang ?? 0) + t.cabang, karyawan: Math.max(u.batas?.karyawan ?? 0, p?.karyawan ?? 0) + t.karyawan }; };
+function keadaan(s: Simpan, u: UsahaAdmin): Keadaan {
+  const b = ruangUsaha(u.id)?.sesi.bisnis[0];
+  return { isi: s.isi, u, status: statusUsaha(u, setelAngka(s, 'tenggang_hari')), jenis: b?.subkategori ?? '', kemampuan: s.isi.jenis.find((j) => j.id === b?.subkategori)?.kemampuan ?? [], cabang: b?.cabang.map((c) => ({ id: c.id, nama: c.nama })) ?? [] };
+}
+const ID_KHUSUS = PENGATURAN.khusus.kunci;
+/** Paket Khusus tidak punya jatah tetap, jadi dibaca dari kesepakatannya. */
+function paketUsaha(s: Simpan, u: UsahaAdmin): { nama: string; cabang: number; karyawan: number } | undefined {
+  if (u.paket !== ID_KHUSUS) return s.isi.paket.find((x) => x.id === u.paket);
+  const k = s.isi.khusus.find((x) => x.usaha_id === u.id && x.status === 'jalan');
+  return { nama: PENGATURAN.khusus.nama, cabang: k?.cabang ?? 1, karyawan: k?.karyawan ?? 0 };
+}
+function didahulukan(s: Simpan, u: UsahaAdmin): boolean {
+  const mulai = s.isi.fitur_paket.find((f) => f.id === 'dukungan')?.paket;
+  return u.paket === ID_KHUSUS || (!!mulai && s.isi.paket.findIndex((p) => p.id === u.paket) >= s.isi.paket.findIndex((p) => p.id === mulai));
+}
+function baris(s: Simpan, u: UsahaAdmin): BarisUsaha {
+  const r = ruangUsaha(u.id);
+  const p = profil(u.id) ?? { id: u.id, nama: 'Datanya nggak ada', pemilik: '', nomor_wa: '', email: '', jenis: '' };
+  const paket = paketUsaha(s, u);
+  return {
+    ...u, didahulukan: didahulukan(s, u), profil: p, status: statusUsaha(u, setelAngka(s, 'tenggang_hari')), cabang: r?.sesi.bisnis[0]!.cabang.length ?? 0, karyawan: r?.karyawan.filter((k) => k.aktif).length ?? 0,
+    jatah: jatahPakai(s, u, paket), daftar_cabang: keadaan(s, u).cabang, tambahan: s.isi.tambahan.filter((t) => bisaPakai(keadaan(s, u), t.id)).map((t) => t.id), nama_jenis: s.isi.jenis.find((j) => j.id === p.jenis)?.nama ?? p.jenis, nama_paket: paket?.nama ?? u.paket,
+    belum_dibayar: String(s.isi.tagihan.filter((t) => t.usaha_id === u.id && t.status === 'belum').reduce((n, t) => n + Number(t.total), 0)),
+  };
+}
+const kerjaanDi = (pola: string, langkah: string) => Object.values(bacaUsaha().ruang).filter((r) => r.sesi.bisnis[0]!.pola === pola).flatMap((r) => Object.values(r.cabang).flatMap((d) => d.kerjaan)).filter((k) => !k.dibatalkan && k.tahap === langkah).length;
+
+/* Mesin koleksi */
+const HARGA = new Set<Koleksi>(['paket', 'fitur_paket', 'tambahan', 'promo']);
+const SELALU_KODE = new Set<Koleksi>(['paket', 'fitur_paket', 'tambahan', 'set', 'promo', 'peran', 'anggota', 'sambungan', 'profil']);
+const perluKode = (k: Koleksi, lama: unknown) => SELALU_KODE.has(k) || (k === 'sistem' && !!(lama as IsiKoleksi['sistem'] | null)?.sensitif);
+/** Yang isinya diubah lewat fungsi khusus, karena menyangkut uang atau lebih dari satu data. */
+const LEWAT_KHUSUS = new Set<Koleksi>(['tagihan', 'punya', 'kuota', 'pesanan']);
+const USAHA_BOLEH = new Set(['catatan', 'batas']);
+const namaItem = (x: unknown): string => { const o = x as Record<string, unknown>; return String(o.judul ?? o.nama ?? o.tanya ?? o.nama_usaha ?? o.id ?? ''); };
+const SEBUTAN: Record<Koleksi, string> = { khusus: 'modul khusus', fitur_paket: 'isi paket', usaha: 'langganan', profil: 'data usaha', tiket: 'tiket', pengajuan: 'pengajuan', kategori: 'kelompok usaha', jenis: 'jenis usaha', pola: 'cara kerja', modul: 'fitur', paket: 'paket', tambahan: 'fitur tambahan', punya: 'fitur tambahan usaha', kuota: 'kuota', perangkat: 'perangkat', set: 'set perangkat', pesanan: 'pesanan perangkat', promo: 'kode promo', tagihan: 'tagihan', tulisan: 'tulisan', tanya: 'tanya jawab', pengumuman: 'pengumuman', pesan: 'pesan otomatis', sistem: 'pengaturan', sambungan: 'sambungan', insiden: 'gangguan', peran: 'peran', anggota: 'anggota' };
+const daftar = (s: Simpan, k: Koleksi) => s.isi[k as Exclude<Koleksi, 'profil'>] as { id: string }[];
+const ambil = (s: Simpan, k: Koleksi, id: string): unknown => (k === 'profil' ? profil(id) : daftar(s, k).find((x) => x.id === id) ?? null);
+function taruh(s: Simpan, k: Koleksi, id: string, isi: unknown): boolean {
+  if (k === 'profil') return !!isi && pasangProfil(isi as ProfilUsaha);
+  const d = daftar(s, k);
+  const n = d.findIndex((x) => x.id === id);
+  if (!isi) { if (n >= 0) d.splice(n, 1); } else if (n >= 0) d[n] = isi as { id: string }; else if (k === 'tiket' || k === 'khusus' || k === 'insiden' || k === 'pengumuman') d.unshift(isi as { id: string }); else d.push(isi as { id: string });
+  return true;
+}
+const periksa = (s: Simpan, saya: Saya, k: Koleksi, x: unknown, lama: unknown) => periksaIsi(k, x as never, { isi: s.isi, saya: { id: saya.a.id, peran: saya.p }, lama, kerjaan: kerjaanDi });
+const sama = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** Yang dijadwalkan dan sudah waktunya dipasang begitu ada yang membuka admin. Yang ternyata sudah tidak cocok dibuang dan dicatat. */
+function jalankanJadwal(s: Simpan) {
+  const kini = sekarang();
+  const siap = s.antrean.filter((q) => q.menunggu === 'waktu' && q.mulai! <= kini).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
+  if (!siap.length) return;
+  for (const q of siap) pasangAntrean(s, q);
+  s.antrean = s.antrean.filter((q) => !siap.includes(q));
+  tulisAdmin(s);
+}
+function pasangAntrean(s: Simpan, q: Antrean): Record<string, string> | null {
+  const lama = ambil(s, q.koleksi, q.item);
+  const pembuat = s.isi.anggota.find((a) => a.id === q.oleh_id);
+  const peran = s.isi.peran.find((p) => p.id === pembuat?.peran);
+  const salah = !pembuat?.aktif || !peran || !cukup(peran.hak[MENU_KOLEKSI[q.koleksi]], 'ubah') ? { umum: 'Yang membuat perubahan ini udah nggak punya izin.' } : periksa(s, { s, a: pembuat, p: peran }, q.koleksi, q.isi, lama);
+  const gugur = Object.keys(salah).length > 0;
+  if (!gugur) taruh(s, q.koleksi, q.item, q.isi);
+  catat(s, q.oleh, { menu: MENU_KOLEKSI[q.koleksi], aksi: 'ubah', koleksi: q.koleksi, item: q.item, teks: gugur ? `${q.teks}, tapi batal dipasang: ${Object.values(salah)[0]}` : `${q.teks}, sekarang berlaku`, sebelum: lama, sesudah: gugur ? lama : q.isi, bisa_balik: !gugur });
+  return gugur ? salah : null;
+}
+
+const terlihat = (saya: Saya, k: Koleksi): boolean => cukup(saya.p.hak[MENU_KOLEKSI[k]], 'lihat')
+  /* Nama paket, jenis, dan anggota dibutuhkan menu lain buat ditampilkan. */
+  || (['jenis', 'paket', 'tambahan', 'modul', 'pola', 'kategori'].includes(k) && cukup(saya.p.hak.usaha, 'lihat')) || (['paket', 'tambahan', 'promo'].includes(k) && cukup(saya.p.hak.tagihan, 'lihat')) || (k === 'tambahan' && cukup(saya.p.hak.jenis, 'lihat')) || (k === 'kategori' && cukup(saya.p.hak.tulisan, 'lihat')) || (k === 'anggota' && cukup(saya.p.hak.tiket, 'lihat')) || (k === 'tagihan' && cukup(saya.p.hak.usaha, 'lihat')) || (k === 'pola' && cukup(saya.p.hak.perangkat, 'lihat')) || (k === 'usaha' && cukup(saya.p.hak.paket, 'lihat')) || (['perangkat', 'pesanan'].includes(k) && cukup(saya.p.hak.tagihan, 'lihat'));
+
+async function simpanKoleksi<K extends Koleksi>(k: K, id: string | null, isi: Partial<IsiKoleksi[K]>, opsi: OpsiSimpan = {}): Promise<Hasil<HasilSimpan<IsiKoleksi[K]>>> {
+  await tunggu();
+  const awal = siapa();
+  if ('ok' in awal) return awal;
+  if (!cukup(awal.p.hak[MENU_KOLEKSI[k]], 'ubah')) return TANPA_IZIN();
+  if (LEWAT_KHUSUS.has(k)) return gagal('dilarang', 'Yang ini cuma bisa diubah lewat tombolnya sendiri.');
+  const lama = id === null ? null : ambil(awal.s, k, id);
+  if (id !== null && !lama) return TIDAK_ADA();
+  if (id === null && !BISA_TAMBAH.has(k)) return gagal('dilarang', 'Yang ini nggak bisa ditambah.');
+  if (perluKode(k, lama) && !punyaKode(awal.s)) return PERLU_KODE();
+  const { s, a } = awal;
+  /* Kolom yang menentukan akses atau asalnya data tidak diambil dari layar. */
+  const kiriman = { ...(isi as Record<string, unknown>) };
+  if (k === 'usaha' && Object.keys(kiriman).some((x) => !USAHA_BOLEH.has(x))) return gagal('dilarang', 'Masa aktif dan paket diubah lewat tombolnya sendiri.');
+  if (id !== null) for (const x of ['id', 'bawaan', 'buatan', 'nomor', 'dibuat', 'awal', 'sensitif', 'wajib', 'terakhir', 'halaman_asal']) delete kiriman[x];
+  if (k === 'modul') { delete kiriman.buatan; if (id !== null && !(lama as IsiKoleksi['modul']).buatan) for (const x of ['kunci', 'halaman', 'hak', 'butuh', 'alur', 'layar']) delete kiriman[x]; }
+  if (k === 'sambungan') { const pasang = kiriman.kunci_diganti; delete kiriman.kunci_diganti; if (pasang) kiriman.kunci_diganti = sekarang(); }
+  const idItem = id ?? (k === 'promo' ? String(kiriman.id ?? '') : idBaru());
+  /* Obrolan dan kabar cuma bisa ditambah. Nama dan waktunya dari sini, bukan dari layar. */
+  if (k === 'tiket' && kiriman.pesan) {
+    const dulu = (lama as IsiKoleksi['tiket'] | null)?.pesan ?? [];
+    kiriman.pesan = [...dulu, ...(kiriman.pesan as IsiKoleksi['tiket']['pesan']).slice(dulu.length).map((x) => ({ id: idBaru(), waktu: sekarang(), dari: 'tim' as const, oleh: a.nama, isi: rapi(x.isi, 2000), ...(x.dalam && { dalam: true }) })).filter((x) => x.isi)];
+  }
+  if (k === 'insiden' && kiriman.kabar) {
+    const dulu = (lama as IsiKoleksi['insiden'] | null)?.kabar ?? [];
+    kiriman.kabar = [...dulu, ...(kiriman.kabar as IsiKoleksi['insiden']['kabar']).slice(dulu.length).map((x) => ({ waktu: sekarang(), oleh: a.nama, isi: rapi(x.isi, 500) })).filter((x) => x.isi)];
+  }
+  const baru = { ...(lama as object | null), ...kiriman, id: idItem } as unknown as IsiKoleksi[K];
+  if (id === null && k === 'peran') Object.assign(baru, { bawaan: false });
+  if (id === null && k === 'modul') Object.assign(baru, { buatan: true, halaman: false, hak: {}, butuh: [], layar: [], fitur: [], kelompok: 'Inti', tahap: 'P1', catatan: null });
+  if (k === 'insiden') { const x = baru as unknown as IsiKoleksi['insiden']; x.mulai = (lama as typeof x | null)?.mulai ?? sekarang(); x.selesai = x.status === 'selesai' ? (lama as typeof x | null)?.selesai ?? sekarang() : null; }
+  if (k === 'khusus') { const x = baru as unknown as ModulKhusus; const dulu = lama as ModulKhusus | null; Object.assign(x, { status: dulu?.status ?? 'baru', dibuat: dulu?.dibuat ?? sekarang(), tiket: dulu ? dulu.tiket : x.tiket ?? null, nama: rapi(x.nama, 60), isi: (x.isi ?? []).map((y) => rapi(y, 80)).filter(Boolean).slice(0, 8) }); }
+  if (id === null && k === 'anggota') Object.assign(baru, { terakhir: null });
+  if (id === null && k === 'tiket') Object.assign(baru, { nomor: `T-${String(++s.nomor).padStart(4, '0')}`, dibuat: sekarang() });
+  if (k === 'profil') { const x = baru as ProfilUsaha; x.nomor_wa = rapikanWa(x.nomor_wa) ?? x.nomor_wa; }
+  const salah = periksa(s, awal, k, baru, lama);
+  if (Object.keys(salah).length) return salahIsi(salah);
+  if (lama && sama(lama, baru)) return ok({ item: baru, catatan: null, antre: null });
+  const teks = `${lama ? 'Ubah' : 'Tambah'} ${SEBUTAN[k]} ${namaItem(k === 'usaha' ? profil(idItem) : baru)}`.slice(0, 160);
+  const nanti = opsi.mulai && new Date(opsi.mulai) > new Date() ? new Date(opsi.mulai).toISOString() : null;
+  const lain = s.isi.anggota.some((x) => x.id !== a.id && x.aktif && cukup(s.isi.peran.find((p) => p.id === x.peran)?.hak.paket, 'atur'));
+  const antre = HARGA.has(k) && setel(s, 'dua_orang') === 'ya' && lain ? 'setuju' as const : nanti ? 'waktu' as const : null;
+  if (antre) {
+    s.antrean = [...s.antrean.filter((q) => !(q.koleksi === k && q.item === idItem)), { id: idBaru(), koleksi: k, item: idItem, isi: baru, teks, oleh: a.nama, oleh_id: a.id, dibuat: sekarang(), mulai: nanti, menunggu: antre }];
+    const c = catat(s, a.nama, { menu: MENU_KOLEKSI[k], aksi: 'ubah', koleksi: k, item: idItem, teks: `${teks}, ${antre === 'setuju' ? 'menunggu persetujuan' : 'dijadwalkan'}`, alasan: opsi.alasan });
+    return tulisAdmin(s) ? ok({ item: baru, catatan: c, antre }) : PENUH();
+  }
+  if (!taruh(s, k, idItem, baru)) return PENUH();
+  const c = catat(s, a.nama, { menu: MENU_KOLEKSI[k], aksi: lama ? 'ubah' : 'tambah', koleksi: k, item: idItem, teks, alasan: opsi.alasan, sebelum: lama, sesudah: k === 'profil' ? profil(idItem) : baru, bisa_balik: k !== 'tiket' && k !== 'insiden' && k !== 'khusus' });
+  return tulisAdmin(s) ? ok({ item: baru, catatan: c, antre: null }) : PENUH();
+}
+
+/* Langganan */
+async function ubahUsaha(id: string, perlu: HakAdmin, alasan: string | null, teks: (nama: string) => string, langkah: (u: UsahaAdmin, saya: Saya) => Gagal | void, sensitif = true): Promise<Hasil<BarisUsaha>> {
+  await tunggu();
+  const saya = izin('usaha', perlu, sensitif);
+  if ('ok' in saya) return saya;
+  const u = saya.s.isi.usaha.find((x) => x.id === id);
+  if (!u) return TIDAK_ADA();
+  if (alasan !== null && !rapi(alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
+  const lama = structuredClone(u);
+  const g = langkah(u, saya);
+  if (g) return g;
+  catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', koleksi: 'usaha', item: id, teks: teks(profil(id)?.nama ?? ''), alasan: alasan ?? '', sebelum: lama, sesudah: structuredClone(u), bisa_balik: true });
+  return tulisAdmin(saya.s) ? ok(baris(saya.s, u)) : PENUH();
+}
+/** Nilai hari yang sudah dibayar tapi belum kepakai. Hari gratis dari tim tidak ikut dihitung uangnya. */
+function sisaPaket(s: Simpan, u: UsahaAdmin): number {
+  let sisa = u.coba ? 0 : +new Date(u.berakhir) - Date.now();
+  let nilai = 0;
+  const lunas = s.isi.tagihan.filter((t) => t.usaha_id === u.id && t.dibayar && !t.lawan && !s.isi.tagihan.some((x) => x.lawan === t.id)).sort((a, b) => b.dibayar!.waktu.localeCompare(a.dibayar!.waktu));
+  for (const t of lunas) {
+    const d = t.dapat;
+    if (sisa <= 0 || (d.jenis !== 'paket' && d.jenis !== 'khusus')) { if (sisa <= 0) break; continue; }
+    if (d.jenis === 'paket' ? d.paket !== u.paket : u.paket !== ID_KHUSUS) break;
+    const lama = 30 * HARI * (d.jenis === 'paket' ? Number(d.siklus) : 1);
+    nilai += (Number(t.total) + Number(d.potong ?? 0)) * Math.min(sisa, lama) / lama;
+    sisa -= lama;
+  }
+  return Math.floor(nilai);
+}
+/** Pindah ke paket yang lebih kecil ditolak kalau cabang atau karyawannya sudah lebih banyak. */
+function lewatJatah(s: Simpan, u: UsahaAdmin, paket: string): Gagal | null {
+  const p = s.isi.paket.find((x) => x.id === paket);
+  if (!p) return salahIsi({ paket: 'Pilih paketnya.' });
+  return cekJatah(s, u, p);
+}
+function cekJatah(s: Simpan, u: UsahaAdmin, p: { nama: string; cabang: number; karyawan: number }): Gagal | null {
+  const b = baris(s, u);
+  const j = jatahPakai(s, u, p);
+  return b.cabang > j.cabang || b.karyawan > j.karyawan ? salahIsi({ paket: `Paket ${p.nama} cuma buat ${p.cabang} cabang dan ${p.karyawan} karyawan. Usaha ini punya ${b.cabang} cabang dan ${b.karyawan} karyawan.` }) : null;
+}
+function potongPromo(s: Simpan, kode: string, paket: string | null, total: number): { potongan: number } | Gagal {
+  const p = s.isi.promo.find((x) => x.id === kode.toUpperCase());
+  const kini = new Date().toLocaleDateString('sv');
+  const dipakai = s.isi.tagihan.filter((t) => t.promo === p?.id && t.status !== 'batal').length;
+  if (!p || !p.nyala || kini < p.mulai || kini > p.selesai) return salahIsi({ promo: 'Kodenya nggak berlaku.' });
+  if (p.paket.length && (!paket || !p.paket.includes(paket))) return salahIsi({ promo: 'Kodenya bukan buat pilihan ini.' });
+  if (p.jatah !== null && dipakai >= p.jatah) return salahIsi({ promo: 'Jatah kodenya udah habis.' });
+  return { potongan: Math.min(total, p.jenis === 'persen' ? Math.round(total * Number(p.nilai) / 100) : Number(p.nilai)) };
+}
+
+/* Data usaha langsung dari admin */
+const BACA_DATA = new Set<keyof Layanan>(['modul', 'ringkasan', 'laporan', 'kerjaan', 'petugas', 'barang', 'transaksi', 'riwayatStok', 'pindahan', 'pemasok', 'riwayatPelanggan', 'aktivitas', 'pengeluaran', 'belanja', 'pelanggan', 'karyawan', 'daftarPeran', 'shift', 'riwayatShift', 'riwayatWadah', 'biayaRutin']);
+/** Yang boleh diperbaiki. Berjualan, buka tutup kasir, dan menerima uang tetap dilakukan pedagangnya sendiri. */
+const TULIS_DATA: Partial<Record<keyof Layanan, string>> = {
+  tambahBarang: 'nambah barang', ubahBarang: 'ngubah barang', hapusBarang: 'hapus barang', pulihkanBarang: 'balikin barang', ubahStok: 'betulin stok', kembalikan: 'balikin nota', batalkanKerjaan: 'batalin kerjaan', ubahKerjaan: 'ngubah kerjaan', batalkanPengeluaran: 'batalin pengeluaran', batalkanBelanja: 'batalin belanja',
+  tambahPelanggan: 'nambah pelanggan', ubahPelanggan: 'ngubah pelanggan', hapusPelanggan: 'hapus pelanggan', tambahKaryawan: 'nambah karyawan', ubahKaryawan: 'ngubah karyawan', hapusKaryawan: 'hapus karyawan', gantiPeranKaryawan: 'ganti peran karyawan', simpanPeran: 'ngatur peran', hapusPeran: 'hapus peran',
+  ubahBisnis: 'ngubah nota usaha', aturFitur: 'ngatur fitur', aturMeja: 'ngatur meja', aturJeda: 'ngatur jeda janji', aturHarga: 'ngatur kelompok harga', tambahCabang: 'nambah cabang', aturJamRamai: 'ngatur jam ramai', aturWadah: 'ngatur wadah', aturBatch: 'betulin tanggal barang', simpanKelas: 'ngatur kelas', hapusKelas: 'hapus kelas', simpanPemasok: 'ngatur pemasok', hapusPemasok: 'hapus pemasok', simpanRutin: 'ngatur biaya rutin', hapusRutin: 'hapus biaya rutin', batalkanPindahan: 'batalin pindah stok', aturDiskon: 'ngatur diskon kerjaan', ubahCabang: 'ngubah cabang', aturCabang: 'ngatur cabang', hapusCabang: 'hapus cabang', imporBarang: 'masukin banyak barang',
+};
+const PERLU_JATAH: Partial<Record<keyof Layanan, 'cabang' | 'karyawan'>> = { tambahCabang: 'cabang', tambahKaryawan: 'karyawan' };
+function dataUsaha(usahaId: string): Layanan {
+  return new Proxy({} as Layanan, {
+    get: (_t, nama: string) => async (...isi: unknown[]) => {
+      const f = nama as keyof Layanan;
+      const saya = siapa();
+      if ('ok' in saya) return saya;
+      const u = saya.s.isi.usaha.find((x) => x.id === usahaId);
+      if (!saya.p.khusus.includes('data_usaha') || !cukup(saya.p.hak.usaha, 'lihat')) return TANPA_IZIN();
+      if (!BACA_DATA.has(f) && !TULIS_DATA[f]) return gagal('dilarang', 'Yang ini cuma bisa dilakukan pemilik usahanya.');
+      if (!u || !ruangUsaha(usahaId)) return TIDAK_ADA();
+      if (!punyaKode(saya.s)) return PERLU_KODE();
+      const jatah = PERLU_JATAH[f];
+      if (jatah) { const b = baris(saya.s, u); if (b[jatah] >= b.jatah[jatah]) return gagal('jatah_habis', `Jatah ${jatah} paketnya udah habis (${b.jatah[jatah]}). Tambah jatahnya dulu di bagian Langganan.`); }
+      /* Dibaca ulang tepat sebelum dipakai, jadi tidak menimpa perubahan yang baru saja tersimpan. */
+      const pasang = () => { const p = bacaUsaha(); p.aktif = usahaId; p.peran = 'pemilik'; p.bantuan = `${saya.a.nama}, tim BantuUMKM`; tulisUsaha(p); };
+      pasang();
+      const hasil = await (layananContoh[f] as (...x: unknown[]) => Promise<Hasil<unknown>>)(...isi);
+      if (hasil.ok && TULIS_DATA[f]) {
+        const s = bacaAdmin();
+        const nama = [isi[1], isi[2], hasil.data].find((x): x is { nama: string } => typeof (x as { nama?: unknown } | null)?.nama === 'string')?.nama;
+        catat(s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', koleksi: null, item: usahaId, teks: `${profil(usahaId)?.nama}: ${TULIS_DATA[f]}${nama ? ` ${nama}` : ''}`.slice(0, 160) });
+        tulisAdmin(s);
+      }
+      return hasil;
+    },
+  });
+}
+/** Dicatat di dua tempat: catatan admin dan aktivitas milik usahanya, jadi pemiliknya bisa melihat siapa yang masuk. */
+export async function bukaDataUsaha(usahaId: string): Promise<Hasil<{ bisnis: Bisnis; modul: string[] }>> {
+  await tunggu();
+  const saya = siapa();
+  if ('ok' in saya) return saya;
+  if (!saya.p.khusus.includes('data_usaha') || !cukup(saya.p.hak.usaha, 'lihat')) return TANPA_IZIN();
+  const r = ruangUsaha(usahaId);
+  if (!r) return TIDAK_ADA();
+  if (!punyaKode(saya.s)) return PERLU_KODE();
+  const terakhir = saya.s.catatan.find((c) => c.aksi === 'buka' && c.item === usahaId && c.oleh === saya.a.nama);
+  if (!terakhir || Date.now() - +new Date(terakhir.waktu) > 3600000) {
+    catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'buka', item: usahaId, teks: `Buka data ${r.sesi.bisnis[0]!.nama}` });
+    const p = bacaUsaha();
+    p.ruang[usahaId]!.aktivitas = [{ id: idBaru(), waktu: sekarang(), oleh: `${saya.a.nama}, tim BantuUMKM`, teks: 'Buka data usaha buat bantu' }, ...(p.ruang[usahaId]!.aktivitas ?? [])].slice(0, 300);
+    if (!tulisUsaha(p) || !tulisAdmin(saya.s)) return PENUH();
+  }
+  const b = r.sesi.bisnis[0]!;
+  return ok({ bisnis: b, modul: modulAktif({ pola: b.pola, modul_tambahan: [] }, r.tambahan) });
+}
+
+/* Masuk */
+const MAKS_SALAH = 5;
+function catatSalah(s: Simpan) { s.salah.kali += 1; if (s.salah.kali >= MAKS_SALAH) s.salah = { kali: 0, sampai: Date.now() + 5 * 60000 }; tulisAdmin(s); }
+const dikunci = (s: Simpan) => (s.salah.sampai > Date.now() ? gagal('terlalu_sering', `Kebanyakan salah. Coba lagi ${Math.ceil((s.salah.sampai - Date.now()) / 60000)} menit lagi.`) : null);
+function kodeCocok(s: Simpan, kode: string): Gagal | null {
+  const kunci = dikunci(s);
+  if (kunci) return kunci;
+  if (rapi(kode, 10) === KODE_CONTOH) { s.salah = { kali: 0, sampai: 0 }; return null; }
+  catatSalah(s);
+  return dikunci(s) ?? salahIsi({ kode: 'Kodenya belum cocok.' });
+}
+const susunSesi = ({ s, a, p }: Saya, terkunci = false): SesiAdmin => ({ anggota: a, peran: p, terkunci, kunci_menit: setelAngka(s, 'sesi_admin') });
+
+/* Fitur tambahan, perangkat, dan pendapatan */
+const jejak = (p: PesananPerangkat, status: PesananPerangkat['status'], oleh: string, ket: string) => { p.status = status; p.riwayat.push({ waktu: sekarang(), oleh, status, ket }); };
+/** Jasa bukan hak permanen, jadi jadinya satu tiket buat dikerjakan. */
+function bikinTiketJasa(s: Simpan, a: Anggota, usahaId: string, t: IsiKoleksi['tambahan'], jumlah: number, dari: string) {
+  s.isi.tiket.unshift({ id: idBaru(), nomor: `T-${String(++s.nomor).padStart(4, '0')}`, usaha_id: usahaId, judul: `${t.nama} buat ${profil(usahaId)?.nama}`, kelompok: 'Jasa', tingkat: 'biasa', status: 'baru', petugas: null, dibuat: sekarang(), pesan: [{ id: idBaru(), waktu: sekarang(), dari: 'tim', oleh: a.nama, isi: `${t.guna} Jumlah ${(jumlah * t.isi).toLocaleString('id-ID')}. ${dari}.`, dalam: true }] });
+}
+/** Harga dan ongkirnya udah pasti, jadi tagihannya dibikin. */
+function tagihPesanan(s: Simpan, p: PesananPerangkat, h: { baris: PesananPerangkat['baris']; total: number }, { ongkir, jatuh_tempo }: { ongkir: string; jatuh_tempo: string }, oleh: string) {
+  const id = idBaru();
+  Object.assign(p, { tagihan_id: id, baris: h.baris, ongkir, total: String(h.total) });
+  s.isi.tagihan.unshift({ id, nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, usaha_id: p.usaha_id, terbit: sekarang(), jatuh_tempo, baris: [...h.baris.map((b) => ({ nama: b.jumlah > 1 ? `${b.nama} x ${b.jumlah}` : b.nama, jumlah: String(Number(b.harga) * b.jumlah) })), ...(Number(ongkir) ? [{ nama: 'Ongkir', jumlah: ongkir }] : [])], total: p.total, promo: null, dapat: { jenis: 'perangkat', pesanan: p.id }, status: 'belum', dibayar: null, batal: null, lawan: null });
+  jejak(p, 'menunggu', oleh, '');
+}
+function dompet(s: Simpan): Dompet[] {
+  const d = new Map<string, Dompet>();
+  for (const b of s.isi.kuota) {
+    const kunci = `${b.usaha_id}|${b.tambahan}`;
+    if (!d.has(kunci)) {
+      const u = s.isi.usaha.find((x) => x.id === b.usaha_id);
+      const t = s.isi.tambahan.find((x) => x.id === b.tambahan);
+      if (!u || !t) continue;
+      const k = keadaan(s, u);
+      d.set(kunci, { usaha_id: u.id, nama_usaha: profil(u.id)?.nama ?? '', tambahan: t.id, saldo: 0, beku: !['coba', 'aktif', 'tenggang'].includes(k.status) || yangKurang(k, t).length > 0, buku: [] });
+    }
+    const x = d.get(kunci)!;
+    x.saldo += b.jumlah; x.buku.push(b);
+  }
+  return [...d.values()];
+}
+async function ubahPesanan(id: string, langkah: (p: PesananPerangkat, s: Simpan, oleh: string) => string | Gagal): Promise<Hasil<PesananPerangkat>> {
+  await tunggu();
+  const saya = izin('perangkat', 'ubah');
+  if ('ok' in saya) return saya;
+  const { s, a } = saya;
+  const p = s.isi.pesanan.find((x) => x.id === id);
+  if (!p) return TIDAK_ADA();
+  const lama = structuredClone(p);
+  const h = langkah(p, s, a.nama);
+  if (typeof h !== 'string') return h;
+  catat(s, a.nama, { menu: 'perangkat', aksi: 'ubah', koleksi: 'pesanan', item: id, teks: h, sebelum: lama, sesudah: structuredClone(p) });
+  return tulisAdmin(s) ? ok(p) : PENUH();
+}
+/** Uang balik dihitung ke jenis yang sama dengan tagihan aslinya. */
+const asalTagihan = (s: Simpan, t: TagihanAdmin) => (t.lawan ? s.isi.tagihan.find((x) => x.id === t.lawan) ?? t : t);
+function hitungPendapatan(s: Simpan): Pendapatan {
+  const jumlah = (x: number[]) => String(Math.round(x.reduce((a, b) => a + b, 0)));
+  const semua = s.isi.usaha.map((u) => ({ u, k: keadaan(s, u) }));
+  const bayar = semua.filter(({ k, u }) => !u.coba && (k.status === 'aktif' || k.status === 'tenggang'));
+  const sebulan = (u: UsahaAdmin) => Number(u.harga) / Number(u.siklus);
+  const bulan = Array.from({ length: 6 }, (_, n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + n); return { bulan: d.toLocaleDateString('sv').slice(0, 7), uang: { paket: '0', khusus: '0', tambahan: '0', perangkat: '0', lain: '0' } as Record<JenisUang, string> }; });
+  for (const t of s.isi.tagihan) { const b = t.dibayar && bulan.find((x) => x.bulan === new Date(t.dibayar!.waktu).toLocaleDateString('sv').slice(0, 7)); if (b) { const j = asalTagihan(s, t).dapat.jenis; b.uang[j] = String(Number(b.uang[j]) + Number(t.total)); } }
+  const sisa = new Map<string, number>();
+  for (const d of dompet(s)) sisa.set(d.tambahan, (sisa.get(d.tambahan) ?? 0) + d.saldo);
+  return {
+    berulang: { paket: jumlah(bayar.map(({ u }) => sebulan(u))), tambahan: jumlah(s.isi.punya.flatMap((p) => { const x = semua.find((y) => y.u.id === p.usaha_id); return x && !p.gratis && p.sampai && statusPunya(x.k, p) === 'aktif' ? [Number(p.harga)] : []; })) },
+    bulan, per_paket: [...s.isi.paket, ...(semua.some(({ u }) => u.paket === ID_KHUSUS) ? [{ id: ID_KHUSUS, nama: PENGATURAN.khusus.nama }] : [])].map((p) => { const x = bayar.filter(({ u }) => u.paket === p.id); return { nama: p.nama, usaha: x.length, berulang: jumlah(x.map(({ u }) => sebulan(u))) }; }),
+    pelanggan_bayar: bayar.length, mau_habis: bayar.filter(({ u }) => +new Date(u.berakhir) - Date.now() < setelAngka(s, 'ingat_hari') * HARI).length, lewat: semua.filter(({ u, k }) => !u.coba && k.status === 'baca_saja').length,
+    belum_dibayar: jumlah(s.isi.tagihan.filter((t) => t.status === 'belum').map((t) => Number(t.total))), kuota_sisa: [...sisa].map(([id, saldo]) => ({ nama: s.isi.tambahan.find((t) => t.id === id)?.nama ?? id, saldo })),
+    tiket_30_hari: s.isi.tiket.filter((t) => Date.now() - +new Date(t.dibuat) < 30 * HARI).length, cabang: semua.filter(({ k }) => ['aktif', 'coba', 'tenggang'].includes(k.status)).reduce((n, { k }) => n + k.cabang.length, 0),
+  };
+}
+
+/** Satu-satunya tempat tagihan jadi lunas, baik ditandai tim maupun kabar dari Midtrans. */
+function lunaskan({ s, a }: Saya, id: string, cara: string): Hasil<TagihanAdmin> {
+  const t = s.isi.tagihan.find((x) => x.id === id);
+  const u = s.isi.usaha.find((x) => x.id === t?.usaha_id);
+  if (!t || !u) return TIDAK_ADA();
+  if (t.status !== 'belum') return gagal('dilarang', t.status === 'lunas' ? 'Tagihannya udah lunas.' : 'Tagihannya udah dibatalin.');
+  if (!rapi(cara, 40)) return salahIsi({ cara: 'Isi uangnya masuk lewat apa.' });
+  if (t.dapat.jenis === 'paket') { const g = lewatJatah(s, u, t.dapat.paket); if (g) return g; }
+  const d = t.dapat;
+  const khusus = d.jenis === 'khusus' ? s.isi.khusus.find((x) => x.id === d.khusus) : undefined;
+  if (d.jenis === 'khusus') { const g = khusus ? cekJatah(s, u, { nama: PENGATURAN.khusus.nama, cabang: khusus.cabang, karyawan: khusus.karyawan }) : gagal('dilarang', 'Modulnya udah nggak ada. Batalin tagihannya.'); if (g) return g; }
+  const fitur = d.jenis === 'tambahan' ? s.isi.tambahan.find((x) => x.id === d.tambahan) : undefined;
+  if (d.jenis === 'tambahan') { const tolak = fitur ? alasanTolak(keadaan(s, u), fitur, d, 'lunas') : { umum: 'Fiturnya udah dihapus. Batalin tagihannya.' }; if (tolak) return gagal('dilarang', Object.values(tolak)[0]!); }
+  const pesanan = d.jenis === 'perangkat' ? s.isi.pesanan.find((x) => x.id === d.pesanan) : undefined;
+  if (d.jenis === 'perangkat') { const kurang = pesanan ? kurangStok(s.isi, isiPesanan(pesanan.baris)) : 'Pesanannya nggak ada.'; if (kurang) return gagal('dilarang', kurang); }
+  const lama = structuredClone(t);
+  const usahaLama = structuredClone(u);
+  Object.assign(t, { status: 'lunas', dibayar: { waktu: sekarang(), cara: rapi(cara, 40), oleh: a.nama } });
+  if (t.dapat.jenis === 'paket') {
+    const { paket, siklus } = t.dapat;
+    /* Sisa coba dan paket yang sama disambung. Pindah paket mulai sekarang, karena sisanya udah jadi potongan. */
+    const dari = u.coba || u.paket === paket ? Math.max(Date.now(), +new Date(u.berakhir)) : Date.now();
+    Object.assign(u, { paket, siklus, coba: false, harga: String(Number(t.baris[0]!.jumlah)), berakhir: tambahBulan(new Date(dari), Number(siklus)).toISOString() });
+  }
+  if (khusus) {
+    const lanjut = u.coba || (u.paket === ID_KHUSUS && khusus.status === 'jalan');
+    s.isi.khusus.forEach((x) => { if (x.usaha_id === u.id && x.id !== khusus.id && x.status === 'jalan') x.status = 'selesai'; });
+    khusus.status = 'jalan';
+    Object.assign(u, { paket: ID_KHUSUS, siklus: '1', coba: false, harga: khusus.sewa, berakhir: tambahBulan(new Date(lanjut ? Math.max(Date.now(), +new Date(u.berakhir)) : Date.now()), 1).toISOString() });
+  }
+  if (d.jenis === 'tambahan' && fitur) {
+    beriHak(keadaan(s, u), fitur, d, { oleh: a.nama, tagihan: t.id, ket: t.nomor, isi: d.isi, harga: fitur.tagihan === 'jasa' ? '0' : String(Math.round(Number(t.baris[0]!.jumlah) / banyaknya(fitur, d))) });
+    if (fitur.tagihan === 'jasa') bikinTiketJasa(s, a, u.id, fitur, d.jumlah, t.nomor);
+  }
+  if (pesanan) { ubahStok(s.isi, isiPesanan(pesanan.baris), -1); jejak(pesanan, 'dibayar', a.nama, t.nomor); }
+  catat(s, a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: id, teks: `Tandai lunas ${t.nomor}`, sebelum: lama, sesudah: structuredClone(t) });
+  if (!sama(usahaLama, u)) catat(s, a.nama, { menu: 'usaha', aksi: 'ubah', koleksi: 'usaha', item: u.id, teks: `Langganan ${profil(u.id)?.nama} ikut diperbarui dari ${t.nomor}`, sebelum: usahaLama, sesudah: structuredClone(u) });
+  return tulisAdmin(s) ? ok(t) : PENUH();
+}
+
+export const layananAdminContoh: LayananAdmin = {
+  async masuk(email, kataSandi) {
+    await tunggu(400);
+    const s = bacaAdmin();
+    const kunci = dikunci(s);
+    if (kunci) return kunci;
+    const a = s.isi.anggota.find((x) => x.aktif && x.email === email.trim().toLowerCase());
+    /* Tidak ada kata sandi asli di versi percobaan, jadi cukup diperiksa panjangnya. */
+    if (!a || kataSandi.length < 8) { catatSalah(s); return dikunci(s) ?? MASUK_SALAH(); }
+    tulisSesi({ anggota: a.id, langkah: 'kode', mulai: Date.now(), terakhir: Date.now(), kode: 0 });
+    return ok(null);
+  },
+  async kodeMasuk(kode) {
+    await tunggu();
+    const sesi = bacaSesi();
+    const s = bacaAdmin();
+    if (!sesi || Date.now() - sesi.mulai > 10 * 60000 && sesi.langkah === 'kode') { tulisSesi(null); return gagal('belum_masuk', 'Kelamaan. Isi email dan kata sandi lagi ya.'); }
+    const salah = kodeCocok(s, kode);
+    if (salah) return salah;
+    const a = s.isi.anggota.find((x) => x.id === sesi.anggota && x.aktif);
+    if (!a) { tulisSesi(null); return MASUK_SALAH(); }
+    a.terakhir = sekarang();
+    catat(s, a.nama, { menu: 'tim', aksi: 'masuk', item: a.id, teks: `${a.nama} masuk ke admin` });
+    tulisSesi({ anggota: a.id, langkah: 'masuk', mulai: Date.now(), terakhir: Date.now(), kode: Date.now() });
+    if (!tulisAdmin(s)) return PENUH();
+    const saya = siapa();
+    return 'ok' in saya ? saya : ok(susunSesi(saya));
+  },
+  async kodeBaru(kode) {
+    await tunggu();
+    const sesi = bacaSesi();
+    if (sesi?.langkah !== 'masuk') return gagal('belum_masuk', 'Masuk dulu ya.');
+    const s = bacaAdmin();
+    const salah = kodeCocok(s, kode);
+    if (salah) return salah;
+    tulisAdmin(s);
+    tulisSesi({ ...sesi, terakhir: Date.now(), kode: Date.now() });
+    const saya = siapa();
+    return 'ok' in saya ? saya : ok(susunSesi(saya));
+  },
+  async sesi() {
+    const saya = siapa(false);
+    if (!('ok' in saya)) { jalankanJadwal(saya.s); return ok(susunSesi(saya)); }
+    if (saya.galat.kode !== 'terkunci') return saya;
+    const s = bacaAdmin();
+    const a = s.isi.anggota.find((x) => x.id === bacaSesi()!.anggota)!;
+    return ok(susunSesi({ s, a, p: s.isi.peran.find((p) => p.id === a.peran)! }, true));
+  },
+  async sentuh() { const saya = siapa(); return 'ok' in saya ? saya : ok(null); },
+  async keluar() { tulisSesi(null); return ok(null); },
+  async beranda() {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    const { s, p } = saya;
+    const lihat = (m: MenuAdmin) => cukup(p.hak[m], 'lihat');
+    const semua = lihat('usaha') ? s.isi.usaha.map((u) => baris(s, u)) : [];
+    const hitung = { coba: 0, aktif: 0, tenggang: 0, baca_saja: 0, berhenti: 0, terhapus: 0 };
+    semua.forEach((u) => { hitung[u.status] += 1; });
+    const bulan = new Date(); bulan.setDate(1); bulan.setHours(0, 0, 0, 0);
+    const jumlah = (t: TagihanAdmin[]) => String(t.reduce((n, x) => n + Number(x.total), 0));
+    const uang = lihat('tagihan');
+    const kini = new Date().toLocaleDateString('sv');
+    const buka = s.isi.tiket.filter((t) => t.status === 'baru' || t.status === 'proses');
+    const telat = s.isi.tagihan.filter((t) => t.status === 'belum' && t.jatuh_tempo < kini && t.bayar?.status !== 'ditinjau');
+    const mauHabis = semua.filter((u) => u.status === 'coba' && +new Date(u.berakhir) - Date.now() < 3 * HARI);
+    const perlu = [
+      ...(lihat('kesehatan') ? s.isi.insiden.filter((x) => x.status !== 'selesai').map((x) => ({ id: x.id, teks: x.judul, ket: 'Gangguan belum selesai', penting: true, tautan: '/kesehatan' })) : []),
+      ...(lihat('tiket') ? buka.sort((a, b) => Number(b.tingkat === 'penting') - Number(a.tingkat === 'penting')).map((t) => ({ id: t.id, teks: t.judul, ket: `${profil(t.usaha_id ?? '')?.nama ?? 'Belum terhubung ke usaha'}, ${t.status === 'baru' ? 'belum dibalas' : 'lagi ditangani'}`, penting: t.tingkat === 'penting', tautan: `/tiket?buka=${t.id}` })) : []),
+      ...(uang ? telat.map((t) => ({ id: t.id, teks: `Tagihan ${profil(t.usaha_id)?.nama} lewat jatuh tempo`, ket: t.nomor, penting: false, tautan: `/tagihan?buka=${t.id}` })) : []),
+      ...(uang ? s.isi.tagihan.filter((t) => t.status === 'belum' && t.bayar?.status === 'ditinjau').map((t) => ({ id: `m${t.id}`, teks: `Pembayaran ${profil(t.usaha_id)?.nama} ditahan Midtrans`, ket: t.nomor, penting: true, tautan: `/tagihan?buka=${t.id}` })) : []),
+      ...(lihat('paket') ? s.isi.khusus.filter((x) => x.status === 'baru' || x.status === 'dibuat').map((x) => ({ id: x.id, teks: x.status === 'baru' ? `${profil(x.usaha_id)?.nama} minta modul khusus` : `Modul ${x.nama} lagi dibikin`, ket: x.status === 'baru' ? 'Nunggu tawaran' : profil(x.usaha_id)?.nama ?? '', penting: x.status === 'baru', tautan: `/paket?bagian=khusus&buka=${x.id}` })) : []),
+      ...(lihat('jenis') ? s.isi.pengajuan.filter((x) => x.status === 'baru').map((x) => ({ id: x.id, teks: `${x.nama_usaha} minta jenis usaha baru`, ket: 'Pengajuan', penting: false, tautan: '/jenis?bagian=pengajuan' })) : []),
+      ...(lihat('perangkat') ? s.isi.pesanan.flatMap((x) => [...(x.status === 'diminta' ? [{ id: x.id, teks: `${profil(x.usaha_id)?.nama} pesan perangkat`, ket: 'Nunggu harga dan ongkir', penting: true, tautan: `/perangkat?buka=${x.id}` }] : []), ...(x.status === 'dibayar' || x.status === 'disiapkan' ? [{ id: x.id, teks: `Pesanan ${x.nomor} nunggu ${x.status === 'dibayar' ? 'disiapin' : 'dikirim'}`, ket: profil(x.usaha_id)?.nama ?? '', penting: x.status === 'dibayar', tautan: `/perangkat?buka=${x.id}` }] : []), ...x.klaim.filter((k) => k.status === 'dicek').map((k) => ({ id: k.id, teks: `Klaim garansi ${x.nomor}`, ket: k.masalah, penting: true, tautan: `/perangkat?buka=${x.id}` }))]) : []),
+      ...semua.filter((u) => u.status !== 'terhapus' && (u.karyawan > u.jatah.karyawan || u.cabang > u.jatah.cabang)).map((u) => ({ id: `j${u.id}`, teks: `${u.profil.nama} lewat jatah`, ket: u.karyawan > u.jatah.karyawan ? `${u.karyawan} karyawan aktif, jatahnya ${u.jatah.karyawan}` : `${u.cabang} cabang, jatahnya ${u.jatah.cabang}`, penting: false, tautan: `/usaha/${u.id}` })),
+      ...(lihat('usaha') ? s.isi.punya.flatMap((x) => { const u = s.isi.usaha.find((y) => y.id === x.usaha_id); const t = s.isi.tambahan.find((y) => y.id === x.tambahan); return u && t && x.sampai && statusPunya(keadaan(s, u), x) === 'aktif' && +new Date(x.sampai) - Date.now() < setelAngka(s, 'ingat_hari') * HARI ? [{ id: x.id, teks: `${t.nama} di ${profil(u.id)?.nama} hampir habis`, ket: 'Fitur tambahan', penting: false, tautan: `/usaha/${u.id}?bagian=tambahan` }] : []; }) : []),
+      ...(lihat('usaha') ? dompet(s).filter((d) => !d.beku && d.saldo < setelAngka(s, 'kuota_tipis')).map((d) => ({ id: `${d.usaha_id}${d.tambahan}`, teks: `Kuota ${s.isi.tambahan.find((t) => t.id === d.tambahan)?.nama} ${d.nama_usaha} tinggal ${d.saldo}`, ket: 'Kuota tipis', penting: false, tautan: `/usaha/${d.usaha_id}?bagian=tambahan` })) : []),
+      ...mauHabis.map((u) => ({ id: u.id, teks: `Masa coba ${u.profil.nama} hampir habis`, ket: u.profil.pemilik, penting: false, tautan: `/usaha/${u.id}` })),
+      ...(s.antrean.some((q) => q.menunggu === 'setuju' && q.oleh_id !== saya.a.id) && lihat('paket') ? [{ id: 'antre', teks: 'Ada perubahan harga nunggu kamu setujui', ket: 'Persetujuan', penting: true, tautan: '/catatan?bagian=menunggu' }] : []),
+    ];
+    return ok({ hitung, langganan_bulan_ini: uang ? jumlah(s.isi.tagihan.filter((t) => t.dibayar && +new Date(t.dibayar.waktu) >= +bulan)) : '0', belum_dibayar: uang ? jumlah(s.isi.tagihan.filter((t) => t.status === 'belum')) : '0', perlu: perlu.sort((x, y) => Number(y.penting) - Number(x.penting)), terbaru: lihat('catatan') ? s.catatan.slice(0, 6) : [] });
+  },
+  async semua(k) {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    if (!terlihat(saya, k)) return TANPA_IZIN();
+    if (k === 'profil') return ok(saya.s.isi.usaha.flatMap((u) => profil(u.id) ?? []) as never);
+    return ok(daftar(saya.s, k) as never);
+  },
+  simpan: simpanKoleksi,
+  async hapus(k, id, alasan = '') {
+    await tunggu();
+    const awal = siapa();
+    if ('ok' in awal) return awal;
+    if (!cukup(awal.p.hak[MENU_KOLEKSI[k]], 'atur')) return TANPA_IZIN();
+    const lama = ambil(awal.s, k, id);
+    if (!lama) return TIDAK_ADA();
+    if (perluKode(k, lama) && !punyaKode(awal.s)) return PERLU_KODE();
+    const { s, a, p } = awal;
+    const tetap = alasanTetap(k, id, s.isi, s.isi.usaha.flatMap((u) => profil(u.id)?.jenis ?? []), { id: a.id, peran: p });
+    if (tetap) return gagal('masih_dipakai', tetap);
+    taruh(s, k, id, null);
+    s.antrean = s.antrean.filter((q) => !(q.koleksi === k && q.item === id));
+    const c = catat(s, a.nama, { menu: MENU_KOLEKSI[k], aksi: 'hapus', koleksi: k, item: id, teks: `Hapus ${SEBUTAN[k]} ${namaItem(lama)}`, alasan, sebelum: lama, bisa_balik: true });
+    return tulisAdmin(s) ? ok({ catatan: c }) : PENUH();
+  },
+  async kembalikan(catatanId, paksa = false) {
+    await tunggu();
+    const awal = siapa();
+    if ('ok' in awal) return awal;
+    const { s, a } = awal;
+    const c = s.catatan.find((x) => x.id === catatanId);
+    if (!c || !c.bisa_balik || !c.koleksi || !c.item) return gagal('dilarang', 'Yang ini nggak bisa dibalikin dari sini.');
+    const k = c.koleksi;
+    /* Membalikkan yang baru ditambah sama dengan menghapus, dan langganan hanya boleh diatur yang berhak penuh. */
+    if (!cukup(awal.p.hak[c.menu], c.sebelum === null || k === 'usaha' || k === 'punya' ? 'atur' : 'ubah')) return TANPA_IZIN();
+    if ((perluKode(k, c.sebelum ?? c.sesudah) || k === 'usaha' || k === 'punya') && !punyaKode(s)) return PERLU_KODE();
+    const kini = ambil(s, k, c.item);
+    if (!sama(kini, c.sesudah) && !paksa) return gagal('sudah_berubah', 'Udah ada perubahan lain sesudahnya. Kalau dibalikin, perubahan itu ikut hilang.');
+    if (c.sebelum === null) {
+      const tetap = alasanTetap(k, c.item, s.isi, s.isi.usaha.flatMap((u) => profil(u.id)?.jenis ?? []), { id: a.id, peran: awal.p });
+      if (tetap) return gagal('masih_dipakai', tetap);
+    } else {
+      const salah = periksa(s, awal, k, c.sebelum, kini);
+      if (Object.keys(salah).length) return salahIsi(salah);
+    }
+    /* Harga tidak boleh lolos dari persetujuan dua orang lewat tombol balikin. */
+    if (HARGA.has(k) && setel(s, 'dua_orang') === 'ya' && c.sebelum !== null) { const h = await simpanKoleksi(k, c.item, c.sebelum as never); return h.ok ? ok(null) : h; }
+    if (!taruh(s, k, c.item, structuredClone(c.sebelum))) return PENUH();
+    catat(s, a.nama, { menu: c.menu, aksi: 'balik', koleksi: k, item: c.item, teks: `Balikin: ${c.teks}`.slice(0, 160), sebelum: kini, sesudah: c.sebelum, bisa_balik: true });
+    return tulisAdmin(s) ? ok(null) : PENUH();
+  },
+  async catatan() {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    if (!cukup(saya.p.hak.catatan, 'lihat')) return TANPA_IZIN();
+    return ok(saya.s.catatan);
+  },
+  async antrean() {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    return ok(saya.s.antrean.filter((q) => cukup(saya.p.hak[MENU_KOLEKSI[q.koleksi]], 'lihat')));
+  },
+  async putuskan(id, setuju) {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    const { s, a, p } = saya;
+    const q = s.antrean.find((x) => x.id === id);
+    if (!q) return TIDAK_ADA();
+    const punyaku = q.oleh_id === a.id;
+    if (!cukup(p.hak[MENU_KOLEKSI[q.koleksi]], punyaku && !setuju ? 'ubah' : 'atur')) return TANPA_IZIN();
+    if (setuju && q.menunggu === 'setuju' && punyaku) return gagal('dilarang', 'Yang kamu bikin sendiri harus disetujui orang lain.');
+    if (setuju && !punyaKode(s)) return PERLU_KODE();
+    s.antrean = s.antrean.filter((x) => x.id !== id);
+    let salah: Record<string, string> | null = null;
+    if (!setuju) catat(s, a.nama, { menu: MENU_KOLEKSI[q.koleksi], aksi: 'ubah', koleksi: q.koleksi, item: q.item, teks: `${punyaku ? 'Batalin' : 'Tolak'}: ${q.teks}`.slice(0, 160) });
+    else {
+      catat(s, a.nama, { menu: MENU_KOLEKSI[q.koleksi], aksi: 'ubah', koleksi: q.koleksi, item: q.item, teks: `Setujui: ${q.teks}`.slice(0, 160) });
+      if (q.mulai && q.mulai > sekarang() && q.menunggu === 'setuju') s.antrean.push({ ...q, menunggu: 'waktu' }); else salah = pasangAntrean(s, q);
+    }
+    if (!tulisAdmin(s)) return PENUH();
+    return salah ? gagal('isian_salah', Object.values(salah)[0]!) : ok(null);
+  },
+  async daftarUsaha() {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    if (!cukup(saya.p.hak.usaha, 'lihat') && !cukup(saya.p.hak.tagihan, 'lihat') && !cukup(saya.p.hak.tiket, 'lihat') && !cukup(saya.p.hak.paket, 'lihat') && !cukup(saya.p.hak.perangkat, 'lihat')) return TANPA_IZIN();
+    return ok(saya.s.isi.usaha.map((u) => baris(saya.s, u)));
+  },
+  async buatUsaha(isi) {
+    await tunggu();
+    const saya = izin('usaha', 'ubah');
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const salah = periksa(s, saya, 'profil', { ...isi, id: '' }, null);
+    const paket = s.isi.paket.find((p) => p.id === isi.paket && p.dijual);
+    if (!paket) salah.paket = 'Pilih paketnya.';
+    if (Object.keys(salah).length) return salahIsi(salah);
+    const semua = bacaUsaha();
+    const wa = rapikanWa(isi.nomor_wa)!;
+    if (Object.values(semua.ruang).some((r) => r.sesi.pengguna.nomor_wa === wa)) return salahIsi({ nomor_wa: 'Nomor ini udah dipakai usaha lain.' });
+    const j = cariSub(isi.jenis)!;
+    const b = susunBisnis(0, rapi(isi.nama, 80), isi.jenis, ['Pusat']);
+    semua.ruang[b.id] = ruangBaru(rapi(isi.pemilik, 60), wa, isi.email.trim().toLowerCase() || null, b, j.modul_tambahan);
+    if (!tulisUsaha(semua)) return PENUH();
+    const u: UsahaAdmin = { id: b.id, paket: isi.paket, siklus: '1', harga: '0', coba: true, berakhir: new Date(Date.now() + (setelAngka(s, 'trial_hari') || PENGATURAN.trialHari) * HARI).toISOString(), henti: null, batas: null, dibuat: sekarang(), catatan: '', terhapus: null, sesi_dicabut: null };
+    s.isi.usaha.unshift(u);
+    catat(s, a.nama, { menu: 'usaha', aksi: 'tambah', koleksi: 'usaha', item: u.id, teks: `Daftarin usaha ${b.nama}`, sesudah: u });
+    return tulisAdmin(s) ? ok(baris(s, u)) : PENUH();
+  },
+  pindahPaket: (id, paket, siklus, alasan) => ubahUsaha(id, 'ubah', alasan, (n) => `Pindahin paket ${n}`, (u, { s }) => {
+    const g = lewatJatah(s, u, paket);
+    if (g) return g;
+    const p = s.isi.paket.find((x) => x.id === paket)!;
+    if (u.paket === paket && u.siklus === siklus) return salahIsi({ paket: 'Paketnya memang udah ini.' });
+    Object.assign(u, { paket, siklus, harga: u.coba ? '0' : hargaPaket(p, siklus) });
+  }),
+  perpanjang: (id, hari, alasan) => ubahUsaha(id, 'ubah', alasan, (n) => `Tambah ${hari} hari buat ${n}`, (u) => {
+    if (!Number.isInteger(hari) || hari < 1 || hari > 365) return salahIsi({ hari: 'Isi 1 sampai 365 hari.' });
+    u.berakhir = new Date(Math.max(+new Date(u.berakhir), Date.now()) + hari * HARI).toISOString();
+  }, false),
+  hentikan: (id, alasan) => ubahUsaha(id, 'atur', alasan, (n) => `Hentikan sementara ${n}`, (u) => { if (u.henti) return gagal('dilarang', 'Usahanya memang lagi dihentikan.'); u.henti = { waktu: sekarang(), alasan: rapi(alasan, 200) }; }),
+  lanjutkan: (id) => ubahUsaha(id, 'atur', null, (n) => `Aktifin lagi ${n}`, (u) => { u.henti = null; }),
+  hapusUsaha: (id, alasan) => ubahUsaha(id, 'atur', alasan, (n) => `Hapus usaha ${n}`, (u) => { u.terhapus = sekarang(); }),
+  pulihkanUsaha: (id) => ubahUsaha(id, 'atur', null, (n) => `Pulihin usaha ${n}`, (u) => { u.terhapus = null; }),
+  async bantuAkun(id, apa) {
+    await tunggu();
+    const saya = izin('usaha', 'lihat', true);
+    if ('ok' in saya) return saya;
+    if (!saya.p.khusus.includes('data_usaha')) return TANPA_IZIN();
+    const u = saya.s.isi.usaha.find((x) => x.id === id);
+    const semua = bacaUsaha();
+    const r = semua.ruang[id];
+    if (!u || !r) return TIDAK_ADA();
+    u.sesi_dicabut = sekarang();
+    if (apa === 'autentikator') { r.sesi.pengguna.mfa_aktif = false; if (!tulisUsaha(semua)) return PENUH(); }
+    catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', item: id, teks: `${r.sesi.bisnis[0]!.nama}: ${apa === 'keluarkan' ? 'keluarin pemilik dari semua perangkat' : 'lepas autentikator pemilik dan keluarin dari semua perangkat'}` });
+    return tulisAdmin(saya.s) ? ok(null) : PENUH();
+  },
+  async terbitkan(isi) {
+    await tunggu();
+    const saya = izin('tagihan', 'ubah');
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const u = s.isi.usaha.find((x) => x.id === isi.usaha_id && !x.terhapus);
+    if (!u) return salahIsi({ usaha_id: 'Pilih usahanya.' });
+    if (!/^\d{4}-\d\d-\d\d$/.test(isi.jatuh_tempo) || isi.jatuh_tempo < new Date().toLocaleDateString('sv')) return salahIsi({ jatuh_tempo: 'Pilih hari ini atau setelahnya.' });
+    let rinci: { nama: string; jumlah: number };
+    let dapat: TagihanAdmin['dapat'] = { jenis: 'lain' };
+    let potong = 0;
+    if ((isi.jenis === 'paket' || isi.jenis === 'khusus') && s.isi.tagihan.some((t) => t.usaha_id === u.id && t.status === 'belum' && (t.dapat.jenis === 'paket' || t.dapat.jenis === 'khusus'))) return salahIsi({ usaha_id: 'Masih ada tagihan paket yang belum dibayar. Batalin dulu yang lama.' });
+    if (isi.jenis === 'khusus') {
+      const k = s.isi.khusus.find((x) => x.id === isi.khusus && x.usaha_id === u.id && (x.status === 'siap' || x.status === 'jalan'));
+      if (!k) return salahIsi({ khusus: 'Usaha ini belum punya modul khusus yang siap.' });
+      const g = cekJatah(s, u, { nama: PENGATURAN.khusus.nama, cabang: k.cabang, karyawan: k.karyawan });
+      if (g) return g;
+      potong = k.status === 'jalan' && u.paket === ID_KHUSUS ? 0 : sisaPaket(s, u);
+      rinci = { nama: `Paket ${PENGATURAN.khusus.nama}, 1 bulan: ${k.nama}`, jumlah: Number(k.sewa) };
+      dapat = { jenis: 'khusus', khusus: k.id, potong: String(potong) };
+    } else if (isi.jenis === 'paket') {
+      const g = lewatJatah(s, u, isi.paket);
+      if (g) return g;
+      const p = s.isi.paket.find((x) => x.id === isi.paket)!;
+      potong = u.paket === isi.paket ? 0 : sisaPaket(s, u);
+      rinci = { nama: `Paket ${p.nama}, ${isi.siklus} bulan`, jumlah: Number(hargaPaket(p, isi.siklus)) };
+      dapat = { jenis: 'paket', paket: isi.paket, siklus: isi.siklus, potong: String(potong) };
+    } else if (isi.jenis === 'tambahan') {
+      const t = s.isi.tambahan.find((x) => x.id === isi.tambahan);
+      if (!t) return salahIsi({ tambahan: 'Pilih fiturnya.' });
+      const m: Minta = { cabang: isi.cabang ?? [], jumlah: isi.jumlah ?? 1, punya: isi.punya ?? null };
+      const tolak = alasanTolak(keadaan(s, u), t, m, 'bayar');
+      if (tolak) return salahIsi(tolak);
+      const samaTujuan = (d: TagihanAdmin['dapat']) => d.jenis === 'tambahan' && d.tambahan === t.id && (d.punya ?? '') === (m.punya ?? '') && (t.lingkup !== 'cabang' || d.cabang.some((c) => m.cabang.includes(c)));
+      if ((!bisaBanyak(t) || m.punya) && s.isi.tagihan.some((x) => x.usaha_id === u.id && x.status === 'belum' && samaTujuan(x.dapat))) return salahIsi({ tambahan: 'Masih ada tagihan fitur ini yang belum dibayar.' });
+      const n = banyaknya(t, m);
+      rinci = { nama: `${t.nama}, ${t.tagihan === 'bulan' ? 'sebulan' : `per ${t.per}`}${n > 1 ? ` x ${n}` : ''}`, jumlah: Number(t.harga) * n };
+      dapat = { jenis: 'tambahan', tambahan: t.id, cabang: t.lingkup === 'cabang' && !m.punya ? m.cabang : [], jumlah: m.jumlah, isi: t.isi, punya: m.punya };
+    } else {
+      if (!rapi(isi.nama, 80)) return salahIsi({ nama: 'Tulis buat apa.' });
+      if (!angkaBenar(isi.jumlah) || Number(isi.jumlah) === 0) return salahIsi({ jumlah: 'Isi pakai angka.' });
+      rinci = { nama: rapi(isi.nama, 80), jumlah: Number(isi.jumlah) };
+    }
+    if (potong >= rinci.jumlah) return salahIsi({ paket: `Sisa paketnya yang sekarang masih Rp${potong.toLocaleString('id-ID')}, lebih besar dari harganya. Tunggu habis dulu, atau pilih yang lebih lama.` });
+    const daftarBaris = [{ nama: rinci.nama, jumlah: String(rinci.jumlah) }, ...(potong ? [{ nama: 'Sisa paket yang lama', jumlah: String(-potong) }] : [])];
+    const kode = rapi(isi.promo, 20).toUpperCase();
+    let total = rinci.jumlah - potong;
+    if (kode) {
+      const h = potongPromo(s, kode, isi.jenis === 'paket' ? isi.paket : null, total);
+      if ('ok' in h) return h;
+      total -= h.potongan;
+      daftarBaris.push({ nama: `Potongan ${kode}`, jumlah: String(-h.potongan) });
+    }
+    const t: TagihanAdmin = { id: idBaru(), nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, usaha_id: u.id, terbit: sekarang(), jatuh_tempo: isi.jatuh_tempo, baris: daftarBaris, total: String(total), promo: kode || null, dapat, status: 'belum', dibayar: null, batal: null, lawan: null };
+    s.isi.tagihan.unshift(t);
+    catat(s, a.nama, { menu: 'tagihan', aksi: 'tambah', koleksi: 'tagihan', item: t.id, teks: `Bikin tagihan ${t.nomor} buat ${profil(u.id)?.nama}`, sesudah: t });
+    return tulisAdmin(s) ? ok(t) : PENUH();
+  },
+  async lunasi(id, cara) {
+    await tunggu();
+    const saya = izin('tagihan', 'ubah', true);
+    if ('ok' in saya) return saya;
+    return lunaskan(saya, id, cara);
+  },
+  async cekBayar(id) {
+    await tunggu(600);
+    const saya = izin('tagihan', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const t = saya.s.isi.tagihan.find((x) => x.id === id);
+    if (!t) return TIDAK_ADA();
+    if (t.status !== 'belum' || !t.bayar || t.bayar.status === 'gagal') return gagal('dilarang', 'Nggak ada pembayaran yang lagi ditunggu.');
+    /* Di versi jadi, jawabannya dari server Midtrans. Selama simulasi selalu dianggap udah masuk. */
+    t.bayar = { ...t.bayar, status: 'berhasil', waktu: sekarang() };
+    return lunaskan(saya, id, `Midtrans, ${t.bayar.cara}`);
+  },
+  async majukanKhusus(id, ke) {
+    await tunggu();
+    const saya = izin('paket', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const k = s.isi.khusus.find((x) => x.id === id);
+    if (!k) return TIDAK_ADA();
+    const DARI: Record<typeof ke, ModulKhusus['status'][]> = { ditawarkan: ['baru', 'ditolak'], dibuat: ['ditawarkan'], ditolak: ['baru', 'ditawarkan'], siap: ['dibuat'] };
+    if (!DARI[ke]?.includes(k.status)) return gagal('dilarang', 'Langkahnya udah lewat. Muat ulang halamannya ya.');
+    if (ke === 'ditawarkan') { const salah = periksa(s, saya, 'khusus', { ...k, status: ke }, k); if (Object.keys(salah).length) return salahIsi(salah); }
+    const lama = structuredClone(k);
+    k.status = ke;
+    const t = s.isi.tiket.find((x) => x.id === k.tiket);
+    const bilang = { ditawarkan: `Udah kami pelajari. Tawarannya ${k.nama}, sewanya Rp${Number(k.sewa).toLocaleString('id-ID')} per bulan. Cek dan setujui dari obrolan ini ya.`, siap: 'Modulnya udah siap. Tinggal bayar bulan pertama buat mulai pakai.' }[ke as 'siap'];
+    if (t && bilang) { t.pesan.push({ id: idBaru(), waktu: sekarang(), dari: 'tim', oleh: a.nama, isi: bilang }); Object.assign(t, { status: 'tunggu', petugas: t.petugas ?? a.id }); }
+    const kata = { ditawarkan: 'Kirim tawaran', dibuat: 'Catat setuju', ditolak: 'Tutup tawaran', siap: 'Siapin' }[ke];
+    catat(s, a.nama, { menu: 'paket', aksi: 'ubah', koleksi: 'khusus', item: id, teks: `${kata} modul khusus ${k.nama} buat ${profil(k.usaha_id)?.nama}`.slice(0, 160), sebelum: lama, sesudah: structuredClone(k) });
+    return tulisAdmin(s) ? ok(k) : PENUH();
+  },
+  async batalkanTagihan(id, alasan, cabut = false) {
+    await tunggu();
+    const saya = izin('tagihan', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const t = s.isi.tagihan.find((x) => x.id === id);
+    if (!t) return TIDAK_ADA();
+    if (!rapi(alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
+    if (t.status === 'batal' || t.lawan) return gagal('dilarang', 'Yang ini udah nggak bisa dibatalin.');
+    const batal = { waktu: sekarang(), alasan: rapi(alasan, 200), oleh: a.nama };
+    if (t.status === 'belum') {
+      const lama = structuredClone(t);
+      Object.assign(t, { status: 'batal', batal });
+      /* Ditutup juga di Midtrans, supaya nggak ada uang masuk ke tagihan yang udah batal. */
+      if (t.bayar && t.bayar.status !== 'berhasil') t.bayar = { ...t.bayar, status: 'gagal', waktu: sekarang() };
+      const p = t.dapat.jenis === 'perangkat' ? s.isi.pesanan.find((x) => t.dapat.jenis === 'perangkat' && x.id === t.dapat.pesanan) : null;
+      if (p) jejak(p, 'batal', a.nama, batal.alasan);
+      catat(s, a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: id, teks: `Batalin tagihan ${t.nomor}`, alasan, sebelum: lama, sesudah: structuredClone(t) });
+      return tulisAdmin(s) ? ok(t) : PENUH();
+    }
+    if (s.isi.tagihan.some((x) => x.lawan === id)) return gagal('dilarang', 'Uangnya udah pernah dibalikin.');
+    /* Uang yang sudah masuk tidak dihapus. Dibuat catatan lawannya, dan masa aktifnya diatur terpisah. */
+    const lawan: TagihanAdmin = { ...structuredClone(t), id: idBaru(), nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, terbit: sekarang(), jatuh_tempo: new Date().toLocaleDateString('sv'), baris: t.baris.map((b) => ({ nama: `Dibalikin: ${b.nama}`, jumlah: String(-Number(b.jumlah)) })), total: String(-Number(t.total)), promo: null, dapat: { jenis: 'lain' }, dibayar: { waktu: sekarang(), cara: t.dibayar!.cara, oleh: a.nama }, batal, lawan: t.id, bayar: null };
+    const d = t.dapat;
+    const p = d.jenis === 'perangkat' ? s.isi.pesanan.find((x) => x.id === d.pesanan) : null;
+    if (p && !['dibayar', 'disiapkan'].includes(p.status) && !cabut) return salahIsi({ cabut: 'Barangnya udah dikirim. Tandai dulu kalau udah balik ke kamu.' });
+    s.isi.tagihan.unshift(lawan);
+    const ditarik = cabut && d.jenis === 'tambahan' ? tarikHak(s.isi, t, a.nama) : [];
+    if (p) { ubahStok(s.isi, isiPesanan(p.baris), 1); jejak(p, 'batal', a.nama, batal.alasan); }
+    catat(s, a.nama, { menu: 'tagihan', aksi: 'tambah', koleksi: 'tagihan', item: lawan.id, teks: `Catat uang balik ${t.nomor} jadi ${lawan.nomor}${ditarik.length ? `, ${ditarik.join(', ')}` : ''}`, alasan, sesudah: lawan });
+    return tulisAdmin(s) ? ok(lawan) : PENUH();
+  },
+  async pantauTambahan() {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    if (!cukup(saya.p.hak.paket, 'lihat') && !cukup(saya.p.hak.usaha, 'lihat')) return TANPA_IZIN();
+    const { s } = saya;
+    const semua = new Map(s.isi.usaha.map((u) => [u.id, { k: keadaan(s, u), nama: profil(u.id)?.nama ?? '' }]));
+    const punya = s.isi.punya.flatMap((p) => { const x = semua.get(p.usaha_id); return x ? [{ ...p, nama_usaha: x.nama, nama_cabang: p.cabang_id && (x.k.cabang.find((c) => c.id === p.cabang_id)?.nama ?? 'Cabang yang udah dihapus'), status: statusPunya(x.k, p) }] : []; });
+    const uang: Record<string, string> = {};
+    if (cukup(saya.p.hak.tagihan, 'lihat')) for (const t of s.isi.tagihan) { const d = asalTagihan(s, t).dapat; if (t.dibayar && d.jenis === 'tambahan') uang[d.tambahan] = String(Number(uang[d.tambahan] ?? 0) + Number(t.total)); }
+    const harga: Record<string, { waktu: string; oleh: string; dari: string; ke: string }[]> = {};
+    for (const c of s.catatan) { const [x, y] = [c.sebelum, c.sesudah] as ({ harga?: string } | null)[]; if (c.koleksi === 'tambahan' && c.item && x?.harga && y?.harga && x.harga !== y.harga) (harga[c.item] ??= []).push({ waktu: c.waktu, oleh: c.oleh, dari: x.harga, ke: y.harga }); }
+    return ok({ punya, dompet: dompet(s), uang, harga });
+  },
+  async pasangTambahan(id, isi) {
+    await tunggu();
+    const saya = izin('usaha', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const u = s.isi.usaha.find((x) => x.id === id && !x.terhapus);
+    const t = s.isi.tambahan.find((x) => x.id === isi.tambahan);
+    if (!u) return TIDAK_ADA();
+    if (!t) return salahIsi({ tambahan: 'Pilih fiturnya.' });
+    if (!rapi(isi.alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
+    if (isi.hari !== null && (!Number.isInteger(isi.hari) || isi.hari < 1 || isi.hari > 365)) return salahIsi({ hari: 'Isi 1 sampai 365 hari.' });
+    const m: Minta = { cabang: isi.cabang, jumlah: isi.jumlah, punya: null };
+    const k = keadaan(s, u);
+    const tolak = alasanTolak(k, t, m, 'gratis');
+    if (tolak) return salahIsi(tolak);
+    beriHak(k, t, m, { oleh: a.nama, tagihan: null, ket: rapi(isi.alasan, 200), isi: t.isi, hari: isi.hari, harga: '0' });
+    if (t.tagihan === 'jasa') bikinTiketJasa(s, a, u.id, t, isi.jumlah, 'Gratis');
+    const n = banyaknya(t, m);
+    catat(s, a.nama, { menu: 'usaha', aksi: 'tambah', item: id, teks: `Kasih ${t.nama}${n > 1 ? ` x ${n}` : ''} gratis ke ${profil(id)?.nama}`, alasan: isi.alasan });
+    return tulisAdmin(s) ? ok(null) : PENUH();
+  },
+  async aturPunya(id, apa, { alasan, hari }) {
+    await tunggu();
+    const saya = izin('usaha', apa === 'lepas' ? 'atur' : 'ubah', true);
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const p = s.isi.punya.find((x) => x.id === id);
+    const t = s.isi.tambahan.find((x) => x.id === p?.tambahan);
+    if (!p || !t) return TIDAK_ADA();
+    if (!rapi(alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
+    if (p.lepas) return gagal('dilarang', 'Fiturnya udah dilepas. Kasih lagi kalau masih perlu.');
+    const lama = structuredClone(p);
+    const cap = { waktu: sekarang(), alasan: rapi(alasan, 200) };
+    if (apa === 'tahan') { if (p.tahan) return gagal('dilarang', 'Fiturnya memang lagi ditahan.'); p.tahan = cap; }
+    else if (apa === 'lanjut') { if (!p.tahan) return gagal('dilarang', 'Fiturnya nggak lagi ditahan.'); p.tahan = null; }
+    else if (apa === 'lepas') p.lepas = cap;
+    else {
+      if (!Number.isInteger(hari) || hari! < 1 || hari! > 365) return salahIsi({ hari: 'Isi 1 sampai 365 hari.' });
+      if (p.sampai === null) return gagal('dilarang', 'Yang ini nggak ada habisnya.');
+      const akhir = new Date(Math.max(+new Date(p.sampai), Date.now()) + hari! * HARI);
+      Object.assign(p, { sampai: akhir.toISOString(), jangkar: akhir.getDate() });
+    }
+    const kata = { tahan: 'Tahan', lanjut: 'Lanjutin', lepas: 'Lepas', tambah_hari: `Tambah ${hari} hari` }[apa];
+    catat(s, a.nama, { menu: 'usaha', aksi: 'ubah', koleksi: 'punya', item: id, teks: `${kata} ${t.nama} di ${profil(p.usaha_id)?.nama}`, alasan, sebelum: lama, sesudah: structuredClone(p), bisa_balik: true });
+    return tulisAdmin(s) ? ok(p) : PENUH();
+  },
+  async koreksiKuota(id, tambahan, jumlah, alasan) {
+    await tunggu();
+    const saya = izin('usaha', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const t = s.isi.tambahan.find((x) => x.id === tambahan && x.tagihan === 'kredit');
+    if (!t || !s.isi.usaha.some((x) => x.id === id)) return TIDAK_ADA();
+    if (!Number.isInteger(jumlah) || jumlah === 0 || Math.abs(jumlah) > 100000) return salahIsi({ jumlah: 'Isi angkanya, bukan nol.' });
+    if (!rapi(alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
+    const saldo = saldoKuota(s.isi, id, tambahan);
+    if (saldo + jumlah < 0) return salahIsi({ jumlah: `Sisanya cuma ${saldo}.` });
+    s.isi.kuota.unshift({ id: idBaru(), usaha_id: id, tambahan, waktu: sekarang(), jenis: 'koreksi', jumlah, oleh: a.nama, ket: rapi(alasan, 200), tagihan: null });
+    catat(s, a.nama, { menu: 'usaha', aksi: 'ubah', item: id, teks: `Kuota ${t.nama} ${profil(id)?.nama} ${jumlah > 0 ? 'ditambah' : 'dikurangi'} ${Math.abs(jumlah)}, sisa ${saldo + jumlah}`, alasan });
+    return tulisAdmin(s) ? ok(null) : PENUH();
+  },
+  async aturSaran(tambahan, jenis) {
+    await tunggu();
+    const saya = izin('jenis', 'ubah');
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const t = s.isi.tambahan.find((x) => x.id === tambahan);
+    if (!t) return TIDAK_ADA();
+    const pilih = new Set(jenis);
+    const penuh = s.isi.jenis.filter((j) => pilih.has(j.id) && !j.disarankan.includes(tambahan) && j.disarankan.length >= 3);
+    if (penuh.length) return salahIsi({ jenis: `${penuh.slice(0, 3).map((j) => j.nama).join(', ')}${penuh.length > 3 ? ` dan ${penuh.length - 3} lainnya` : ''} udah punya tiga tawaran. Kurangin dulu.` });
+    const nggakCocok = s.isi.jenis.find((j) => pilih.has(j.id) && (t.jenis.length ? !t.jenis.includes(j.id) : t.butuh.some((b) => !s.isi.tambahan.some((x) => x.id === b) && !j.kemampuan.includes(b))));
+    if (nggakCocok) return salahIsi({ jenis: `${nggakCocok.nama} nggak memenuhi syarat fitur ini.` });
+    const ubah = s.isi.jenis.filter((j) => pilih.has(j.id) !== j.disarankan.includes(tambahan));
+    if (!ubah.length) return ok(null);
+    ubah.forEach((j) => { j.disarankan = pilih.has(j.id) ? [...j.disarankan, tambahan] : j.disarankan.filter((d) => d !== tambahan); });
+    catat(s, a.nama, { menu: 'jenis', aksi: 'ubah', item: tambahan, teks: `Atur tawaran ${t.nama}, ${ubah.length} jenis usaha berubah` });
+    return tulisAdmin(s) ? ok(null) : PENUH();
+  },
+  async bikinPesanan(isi) {
+    await tunggu();
+    const saya = izin('perangkat', 'ubah');
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const u = s.isi.usaha.find((x) => x.id === isi.usaha_id && !x.terhapus);
+    if (!u) return salahIsi({ usaha_id: 'Pilih usahanya.' });
+    if (!/^\d{4}-\d\d-\d\d$/.test(isi.jatuh_tempo) || isi.jatuh_tempo < new Date().toLocaleDateString('sv')) return salahIsi({ jatuh_tempo: 'Pilih hari ini atau setelahnya.' });
+    const h = susunPesanan(s.isi, isi);
+    if ('salah' in h) return salahIsi(h.salah);
+    const p: PesananPerangkat = { id: idBaru(), nomor: `P-${String(++s.nomor).padStart(4, '0')}`, usaha_id: u.id, tagihan_id: '', dibuat: sekarang(), baris: [], alamat: rapi(isi.alamat, 300), ongkir: '0', total: '0', status: 'menunggu', kurir: '', resi: '', seri: [], garansi: [], klaim: [], riwayat: [] };
+    s.isi.pesanan.unshift(p);
+    tagihPesanan(s, p, h, isi, a.nama);
+    catat(s, a.nama, { menu: 'perangkat', aksi: 'tambah', koleksi: 'pesanan', item: p.id, teks: `Bikin pesanan ${p.nomor} buat ${profil(u.id)?.nama}`, sesudah: p });
+    return tulisAdmin(s) ? ok(p) : PENUH();
+  },
+  hargaiPesanan: (id, isi) => ubahPesanan(id, (p, s, oleh) => {
+    if (p.status !== 'diminta' || !p.minta) return gagal('dilarang', 'Pesanannya udah ada harganya.');
+    if (!/^\d{4}-\d\d-\d\d$/.test(isi.jatuh_tempo) || isi.jatuh_tempo < new Date().toLocaleDateString('sv')) return salahIsi({ jatuh_tempo: 'Pilih hari ini atau setelahnya.' });
+    const h = susunPesanan(s.isi, { ...p.minta, ...isi, usaha_id: p.usaha_id, alamat: p.alamat });
+    if ('salah' in h) return salahIsi(h.salah);
+    tagihPesanan(s, p, h, isi, oleh);
+    return `Kasih harga pesanan ${p.nomor}`;
+  }),
+  tolakPesanan: (id, alasan) => ubahPesanan(id, (p, _s, oleh) => {
+    if (p.status !== 'diminta') return gagal('dilarang', 'Yang udah ada tagihannya dibatalin dari halaman Tagihan.');
+    if (!rapi(alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
+    jejak(p, 'batal', oleh, rapi(alasan, 200));
+    return `Tolak pesanan ${p.nomor}`;
+  }),
+  majukanPesanan: (id, isi) => ubahPesanan(id, (p, s, oleh) => {
+    const ke = LANJUT[p.status];
+    if (!ke) return gagal('dilarang', p.status === 'menunggu' ? 'Tunggu tagihannya lunas dulu.' : 'Pesanannya udah beres.');
+    let ket = rapi(isi.ket, 200);
+    if (ke === 'disiapkan') {
+      const seri = (isi.seri ?? []).filter((x) => x.nomor.trim()).map((x) => ({ perangkat: x.perangkat, nomor: x.nomor.trim().toUpperCase().slice(0, 40) }));
+      const salah = salahSeri(s.isi, p, seri);
+      if (salah) return salahIsi({ seri: salah });
+      p.seri = seri;
+    }
+    if (ke === 'dikirim') {
+      if (!rapi(isi.kurir, 40)) return salahIsi({ kurir: 'Isi kurirnya.' });
+      if (!rapi(isi.resi, 60)) return salahIsi({ resi: 'Isi nomor resinya.' });
+      Object.assign(p, { kurir: rapi(isi.kurir, 40), resi: rapi(isi.resi, 60) });
+      ket ||= `${p.kurir}, ${p.resi}`;
+    }
+    if (ke === 'diterima') p.garansi = Object.keys(isiPesanan(p.baris)).flatMap((x) => { const n = s.isi.perangkat.find((y) => y.id === x)?.garansi_bulan ?? 0; return n ? [{ perangkat: x, sampai: tambahBulan(new Date(), n).toLocaleDateString('sv') }] : []; });
+    jejak(p, ke, oleh, ket);
+    return `${{ disiapkan: 'Siapin', dikirim: 'Kirim', diterima: 'Udah diterima', selesai: 'Beresin' }[ke as 'selesai']} pesanan ${p.nomor}`;
+  }),
+  klaimGaransi: (id, isi) => ubahPesanan(id, (p, s) => {
+    if (p.status !== 'diterima' && p.status !== 'selesai') return gagal('dilarang', 'Barangnya belum diterima.');
+    const g = p.garansi.find((x) => x.perangkat === isi.perangkat);
+    if (!g) return salahIsi({ perangkat: 'Barang ini nggak ada garansinya.' });
+    if (g.sampai < new Date().toLocaleDateString('sv')) return salahIsi({ perangkat: 'Garansinya udah habis.' });
+    if (s.isi.perangkat.find((x) => x.id === isi.perangkat)?.berseri && !p.seri.some((x) => x.perangkat === isi.perangkat && x.nomor === isi.seri)) return salahIsi({ seri: 'Pilih nomor serinya.' });
+    if (!rapi(isi.masalah, 300)) return salahIsi({ masalah: 'Tulis masalahnya.' });
+    if (p.klaim.some((x) => x.status === 'dicek' && x.perangkat === isi.perangkat && x.seri === isi.seri)) return salahIsi({ seri: 'Yang ini masih dicek.' });
+    p.klaim.unshift({ id: idBaru(), waktu: sekarang(), perangkat: isi.perangkat, seri: isi.seri, masalah: rapi(isi.masalah, 300), status: 'dicek', jawaban: '', seri_baru: '' });
+    return `Catat klaim garansi ${p.nomor}`;
+  }),
+  jawabKlaim: (id, klaimId, isi) => ubahPesanan(id, (p, s) => {
+    const k = p.klaim.find((x) => x.id === klaimId);
+    if (!k) return TIDAK_ADA();
+    if (k.status !== 'dicek') return gagal('dilarang', 'Klaimnya udah dijawab.');
+    if (isi.status === 'dicek') return salahIsi({ status: 'Pilih hasilnya.' });
+    if (!rapi(isi.jawaban, 300)) return salahIsi({ jawaban: 'Tulis penjelasannya buat pelanggan.' });
+    let baru = '';
+    if (isi.status === 'diganti') {
+      const kurang = kurangStok(s.isi, { [k.perangkat]: 1 });
+      if (kurang) return salahIsi({ status: kurang });
+      if (k.seri) {
+        baru = isi.seri_baru.trim().toUpperCase().slice(0, 40);
+        if (!baru || baru === k.seri || s.isi.pesanan.some((x) => x.seri.some((y) => y.nomor === baru))) return salahIsi({ seri_baru: baru ? 'Nomor serinya udah pernah dipakai.' : 'Isi nomor seri penggantinya.' });
+        p.seri = p.seri.map((x) => (x.perangkat === k.perangkat && x.nomor === k.seri ? { ...x, nomor: baru } : x));
+      }
+      ubahStok(s.isi, { [k.perangkat]: 1 }, -1);
+    }
+    Object.assign(k, { status: isi.status, jawaban: rapi(isi.jawaban, 300), seri_baru: baru });
+    return `Jawab klaim garansi ${p.nomor}`;
+  }),
+  async pendapatan() {
+    await tunggu();
+    const saya = izin('tagihan', 'lihat');
+    return 'ok' in saya ? saya : ok(hitungPendapatan(saya.s));
+  },
+  async catatUnduh(apa) {
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    if (!saya.p.khusus.includes('unduh')) return TANPA_IZIN();
+    if (!punyaKode(saya.s)) return PERLU_KODE();
+    catat(saya.s, saya.a.nama, { menu: 'catatan', aksi: 'buka', teks: `Unduh ${rapi(apa, 60)}` });
+    return tulisAdmin(saya.s) ? ok(null) : PENUH();
+  },
+  data: dataUsaha,
+};
+
+/** Hanya untuk versi percobaan. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
+export const cobaAdmin = {
+  anggota: () => { const s = bacaAdmin(); return s.isi.anggota.filter((a) => a.aktif).map((a) => ({ id: a.id, nama: a.nama, email: a.email, peran: s.isi.peran.find((p) => p.id === a.peran)?.nama ?? '' })); },
+  pilih(id: string) { tulisSesi({ anggota: id, langkah: 'kode', mulai: Date.now(), terakhir: Date.now(), kode: 0 }); },
+  ulangi() { try { localStorage.removeItem(KUNCI); } catch { /* Penyimpanannya memang dimatikan. */ } contoh.hapusSemua(); katalogTerpasang = ''; },
+};
+export { UTAMA };
+export const katalogKini = () => peta;

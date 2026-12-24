@@ -1,0 +1,7 @@
+@import "../../../packages/ui/src/styles/globals.css";
+@source "../../../packages/ui/src";
+
+@layer base {
+  body { background: var(--abu); }
+  h1, h2, h3 { text-wrap: balance; }
+}

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>BantuUMKM: urus usaha jadi lebih gampang</title>
+  <meta name="description" content="Catat jualan, stok, duit, sampai karyawan di satu aplikasi. Cocok buat warung, kafe, laundry, salon, bengkel, dan usaha kamu yang lain.">
+  <link rel="icon" href="../../assets/logo/BantuUMKM-Ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="gaya.css">
+  <script src="pengaturan.js" defer></script>
+  <script src="umum.js" defer></script>
+  <script src="halaman.js" defer></script>
+</head>
+<body>
+  <a class="lewati" href="#isi">Langsung ke isi</a>
+
+  <header class="atas">
+    <div class="atas__isi">
+      <a class="logo" href="index.html"><img src="../../assets/logo/BantuUMKM-Logo.svg" alt="BantuUMKM" width="1013" height="250"></a>
+      <nav id="menu" class="menu" aria-label="Menu utama">
+        <a href="jenis-usaha.html" style="--i:0">Jenis usaha</a>
+        <a href="kegunaan.html" style="--i:1">Kegunaan</a>
+        <a href="harga.html" style="--i:2">Harga</a>
+        <a href="cara-pakai.html" style="--i:3">Cara pakai</a>
+        <a href="bantuan.html" style="--i:4">Bantuan</a>
+        <span class="menu__alas" aria-hidden="true"></span>
+      </nav>
+      <a class="tombol tombol--kecil" href="disiapkan.html#pendaftaran"><span class="tombol__teks" data-teks="Coba gratis">Coba gratis</span></a>
+      <button class="tombol-menu" type="button" aria-expanded="false" aria-controls="menu" hidden><span class="tombol-menu__teks">Menu</span><i aria-hidden="true"></i></button>
+    </div>
+  </header>
+
+  <main id="isi" tabindex="-1">
+    <section class="pembuka" aria-labelledby="judul-utama">
+      <h1 id="judul-utama" class="judul judul--utama"><span class="kata"><span style="--i:0">Urus</span></span> <span class="kata"><span style="--i:1">usaha</span></span> <span class="kata"><span style="--i:2">jadi</span></span> <br class="lebar"> <span class="kata"><span style="--i:4">lebih</span></span> <span class="kata"><span style="--i:5">gampang</span></span></h1>
+      <p class="pembuka__ringkas masuk" style="--d:520ms">Catat jualan, stok, duit, sampai karyawan di satu aplikasi. Cocok buat warung, kafe, laundry, salon, bengkel, dan usaha kamu yang lain.</p>
+      <div class="pembuka__aksi masuk" style="--d:680ms">
+        <a class="tombol" href="disiapkan.html#pendaftaran"><span class="tombol__teks" data-teks="Coba gratis">Coba gratis</span></a>
+        <a class="tombol tombol--garis" href="#jenis-usaha"><span class="tombol__teks" data-teks="Cek usahaku">Cek usahaku</span></a>
+      </div>
+      <p class="pembuka__status masuk" style="--d:760ms">Nanti ada coba gratis <span data-trial>14</span> hari. Pendaftarannya belum dibuka ya.</p>
+      <div class="panggung" id="panggung">
+        <div aria-hidden="true">
+          <div class="benda benda--toko" data-dalam="1"><img src="gambar/toko.webp" alt="" width="640" height="640" decoding="async" draggable="false"></div><div class="benda benda--kopi" data-dalam="1.5"><img src="gambar/kopi.webp" alt="" width="640" height="640" decoding="async" draggable="false"></div><div class="benda benda--cuci" data-dalam="1"><img src="gambar/cuci.webp" alt="" width="640" height="640" decoding="async" draggable="false"></div><div class="benda benda--gunting" data-dalam="0.6"><img src="gambar/gunting.webp" alt="" width="640" height="640" decoding="async" draggable="false"></div><div class="benda benda--kamera" data-dalam="0.6"><img src="gambar/kamera.webp" alt="" width="640" height="640" decoding="async" draggable="false"></div><div class="benda benda--roti" data-dalam="1.5"><img src="gambar/roti.webp" alt="" width="640" height="640" decoding="async" draggable="false"></div>
+        </div>
+        <img class="hp" src="gambar/hp.svg" alt="Contoh tampilan aplikasi: uang masuk hari ini Rp1.240.000 dan catatan jualan terakhir" width="336" height="720" draggable="false">
+      </div>
+    </section>
+
+    <section id="jenis-usaha" class="bagian modul" aria-labelledby="judul-modul">
+      <h2 id="judul-modul" class="judul" data-tampak><span class="kata"><span style="--i:0">Usaha</span></span> <span class="kata"><span style="--i:1">kamu</span></span> <span class="kata"><span style="--i:2">yang</span></span> <span class="kata"><span style="--i:3">mana?</span></span></h2>
+      <p class="ringkas">Tiap usaha kerjanya beda, jadi menunya juga kami bedain.</p>
+      <fieldset class="modul__daftar"><legend class="hanya-pembaca">Jenis usaha</legend><label class="jenis"><input type="radio" name="jenis" value="toko" checked><span><img src="gambar/toko-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Toko</b></span></label><label class="jenis"><input type="radio" name="jenis" value="kafe"><span><img src="gambar/kopi-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Kafe</b></span></label><label class="jenis"><input type="radio" name="jenis" value="laundry"><span><img src="gambar/cuci-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Laundry</b></span></label><label class="jenis"><input type="radio" name="jenis" value="pakaian"><span><img src="gambar/baju-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Baju</b></span></label><label class="jenis"><input type="radio" name="jenis" value="salon"><span><img src="gambar/gunting-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Salon</b></span></label><label class="jenis"><input type="radio" name="jenis" value="servis"><span><img src="gambar/servis-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Bengkel</b></span></label><label class="jenis"><input type="radio" name="jenis" value="rental"><span><img src="gambar/kamera-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Rental</b></span></label><label class="jenis"><input type="radio" name="jenis" value="grosir"><span><img src="gambar/truk-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Grosir</b></span></label><label class="jenis"><input type="radio" name="jenis" value="produksi"><span><img src="gambar/roti-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Produksi</b></span></label><label class="jenis"><input type="radio" name="jenis" value="jasa"><span><img src="gambar/laptop-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Jasa</b></span></label></fieldset>
+      <div class="modul__isi" id="modul" data-warna="mint">
+        <div class="modul__gambar"><img src="gambar/toko.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div>
+        <div class="modul__teks">
+          <h3 id="m-nama">Toko dan warung</h3>
+          <p id="m-ringkas">Jual per bungkus, per kilo, atau per meter? Bisa semua.</p>
+          <dl id="m-daftar">
+            <div><dt>Kasir</dt><dd>Belanjaan sama kembalian langsung kehitung.</dd></div>
+            <div><dt>Stok barang</dt><dd>Tahu duluan barang mana yang mau habis.</dd></div>
+            <div><dt>Belanja barang</dt><dd>Barang baru datang? Tinggal catat.</dd></div>
+          </dl>
+          <p class="modul__tahap" id="m-tahap">Ini yang kami bikin duluan.</p>
+          <a class="tautan" id="m-tautan" href="jenis-usaha.html#toko">Lihat lebih lengkap</a>
+        </div>
+        <p class="hanya-pembaca" id="m-kabar" role="status"></p>
+      </div>
+    </section>
+
+    <section id="kelola" class="bagian kelola" aria-labelledby="judul-kelola">
+      <h2 id="judul-kelola" class="judul" data-tampak><span class="kata"><span style="--i:0">Bukan</span></span> <span class="kata"><span style="--i:1">cuma</span></span> <span class="kata"><span style="--i:2">buat</span></span> <span class="kata"><span style="--i:3">jualan</span></span></h2>
+      <p class="ringkas">Duit, stok, karyawan, sampai cabang juga bisa kamu urus di sini.</p>
+      <div class="lembaran">
+        <article class="lembar lembar--uang" data-tampak aria-labelledby="l-uang">
+          <div class="lembar__teks">
+            <img class="lembar__ikon" src="gambar/koin.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false">
+            <h3 id="l-uang">Uang di laci harus pas</h3>
+            <p>Mau tutup toko? Hitung dulu uangnya. Pas, kurang, atau lebih, langsung ketahuan.</p>
+          </div>
+          <div class="lembar__alat lembar__alat--putih">
+            <p class="harusnya"><span>Harusnya ada</span><b>Rp535.000</b></p>
+            <fieldset class="pilih pilih--tiga"><legend>Uang yang kamu hitung</legend><label><input type="radio" name="laci" value="530000" checked><span>Rp530.000</span></label><label><input type="radio" name="laci" value="535000"><span>Rp535.000</span></label><label><input type="radio" name="laci" value="540000"><span>Rp540.000</span></label></fieldset>
+            <p class="hasil" role="status"><span id="t-selisih">Kurang</span> <b id="n-selisih">Rp5.000</b></p>
+          </div>
+        </article>
+
+        <article class="lembar lembar--stok" data-tampak aria-labelledby="l-stok">
+          <div class="lembar__teks">
+            <h3 id="l-stok">Beli per dus, jual per bungkus</h3>
+            <p>Punya 5 dus mi, isinya 200 bungkus. Laku satu dus, satu pak, sama dua bungkus. Sisanya? Nggak usah hitung sendiri.</p>
+            <p class="sisa"><span class="hanya-pembaca">Sisa 153 bungkus.</span><span aria-hidden="true">Sisa <b id="sisa-mi">153</b> bungkus</span></p>
+          </div>
+          <ul class="kemasan">
+            <li style="--i:0"><img src="gambar/dus.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"><b>1 dus</b><span>40 bungkus</span></li>
+            <li style="--i:1"><img src="gambar/pak.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"><b>1 pak</b><span>5 bungkus</span></li>
+            <li style="--i:2"><img src="gambar/mi.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"><b>Satuan</b><span>2 bungkus</span></li>
+          </ul>
+        </article>
+
+        <article class="lembar lembar--staf" data-tampak aria-labelledby="l-staf">
+          <div class="lembar__teks">
+            <h3 id="l-staf">Karyawan cuma lihat yang perlu aja</h3>
+            <p>Kasir nggak bisa lihat harga modal kamu. Coba pilih orangnya, terus lihat bedanya.</p>
+            <fieldset class="pilih pilih--peran" id="peran"><legend class="hanya-pembaca">Siapa yang masuk</legend><label><input type="radio" name="peran" value="pemilik" checked><span>Pemilik</span></label><label><input type="radio" name="peran" value="manajer"><span>Manajer</span></label><label><input type="radio" name="peran" value="kasir"><span>Kasir</span></label><label><input type="radio" name="peran" value="stok"><span>Bagian stok</span></label><label><input type="radio" name="peran" value="keuangan"><span>Keuangan</span></label></fieldset>
+          </div>
+          <div class="lembar__alat lembar__alat--putih"><ul class="hak" id="hak"><li data-hak="omzet"><span>Lihat total penjualan</span><b>Semua cabang</b></li><li data-hak="jual"><span>Jualan di kasir</span><b>Boleh</b></li><li data-hak="stok"><span>Hitung dan terima barang</span><b>Boleh</b></li><li data-hak="modal"><span>Lihat harga modal</span><b>Boleh</b></li><li data-hak="keluar"><span>Catat pengeluaran</span><b>Boleh</b></li><li data-hak="staf"><span>Atur karyawan</span><b>Boleh</b></li></ul><p class="hanya-pembaca" id="kabar-hak" role="status"></p></div>
+        </article>
+
+        <article class="lembar lembar--cabang" data-tampak aria-labelledby="l-cabang">
+          <div class="lembar__teks">
+            <h3 id="l-cabang">Cabang banyak? Pantau dari satu tempat</h3>
+            <p>Mau lihat semua atau satu cabang aja, tinggal pilih.</p>
+            <fieldset class="pilih pilih--tiga"><legend class="hanya-pembaca">Cabang</legend><label><input type="radio" name="cabang" value="semua" checked><span>Semua</span></label><label><input type="radio" name="cabang" value="pasar"><span>Pasar</span></label><label><input type="radio" name="cabang" value="kampus"><span>Kampus</span></label></fieldset>
+          </div>
+          <div class="lembar__alat">
+            <dl class="batang">
+              <div><dt>Hasil jualan</dt><dd id="c-jual">Rp3.090.000</dd><span id="b-jual" aria-hidden="true"></span></div>
+              <div><dt>Modal barangnya</dt><dd id="c-modal">Rp2.101.000</dd><span id="b-modal" aria-hidden="true"></span></div>
+              <div><dt>Untung kotor</dt><dd id="c-laba">Rp989.000</dd><span id="b-laba" aria-hidden="true"></span></div>
+            </dl>
+            <p class="hanya-pembaca" id="kabar-cabang" role="status"></p>
+          </div>
+        </article>
+      </div>
+      <p class="catatan">Nama dan angka di sini cuma contoh, ya.</p>
+      <p class="lanjut"><a class="tombol" href="kegunaan.html"><span class="tombol__teks" data-teks="Lihat semua yang bisa">Lihat semua yang bisa</span></a></p>
+    </section>
+
+    <section id="kasir" class="bagian coba" aria-labelledby="judul-kasir">
+      <h2 id="judul-kasir" class="judul" data-tampak><span class="kata"><span style="--i:0">Coba</span></span> <span class="kata"><span style="--i:1">jadi</span></span> <span class="kata"><span style="--i:2">kasirnya</span></span></h2>
+      <p class="ringkas">Ada pembeli nih. Pilih belanjaannya, struknya langsung jadi.</p>
+      <noscript><p class="ringkas">Biar bisa dicoba, nyalain JavaScript dulu ya. Misalnya beras 250 gram: totalnya Rp4.000, dibayar Rp10.000, kembaliannya Rp6.000.</p></noscript>
+      <div class="coba__isi" id="coba" hidden>
+        <form class="meja" id="meja">
+          <fieldset class="barang"><legend><i aria-hidden="true">1</i>Beli apa?</legend>
+            <label><input type="radio" name="barang" value="beras" checked><span><img src="gambar/beras-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Beras</b><small>Rp16.000 per kg</small></span></label>
+            <label><input type="radio" name="barang" value="kopi"><span><img src="gambar/kopi-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Kopi susu</b><small>Rp18.000 per gelas</small></span></label>
+            <label><input type="radio" name="barang" value="cuci"><span><img src="gambar/cuci-kecil.webp" alt="" width="200" height="200" loading=lazy decoding="async" draggable="false"><b>Cuci baju</b><small>Rp7.000 per kg</small></span></label>
+          </fieldset>
+          <fieldset class="pilih pilih--empat" id="banyak"><legend><i aria-hidden="true">2</i><span id="t-banyak">Berapa banyak?</span></legend><label><input type="radio" name="banyak" value="0.1"><span>100 g</span></label><label><input type="radio" name="banyak" value="0.25" checked><span>250 g</span></label><label><input type="radio" name="banyak" value="0.5"><span>500 g</span></label><label><input type="radio" name="banyak" value="1"><span>1 kg</span></label></fieldset>
+          <fieldset class="pilih pilih--empat" id="uang"><legend><i aria-hidden="true">3</i>Bayarnya berapa?</legend><label><input type="radio" name="uang" value="pas"><span>Uang pas</span></label><label><input type="radio" name="uang" value="10000" checked><span>Rp10.000</span></label><label><input type="radio" name="uang" value="20000"><span>Rp20.000</span></label><label><input type="radio" name="uang" value="50000"><span>Rp50.000</span></label></fieldset>
+          <p class="salah" id="salah-uang" role="alert"></p>
+          <button class="tombol tombol--penuh" type="submit"><span class="tombol__teks" id="teks-simpan" data-teks="Terima uangnya">Terima uangnya</span></button>
+        </form>
+        <div class="cetak">
+          <div class="cetak__mesin" aria-hidden="true"></div>
+          <div class="nota" id="nota" role="group" aria-label="Struk">
+            <div class="nota__lipat" style="--i:0"><p class="nota__kepala"><b id="n-usaha">Toko Bu Sari</b><span>Jl. Melati No. 8</span><span>22 Des 2026, 10.15</span></p><p class="nota__barang"><b id="n-barang">Beras</b><b id="n-harga">Rp0</b><span id="n-rinci">250 g, Rp16.000 per kg</span></p></div>
+            <dl class="nota__lipat" style="--i:1"><div class="nota__total"><dt>Total</dt><dd id="n-total">Rp0</dd></div><div><dt>Dibayar</dt><dd id="n-uang">Rp0</dd></div></dl>
+            <div class="nota__lipat" style="--i:2"><dl><div class="nota__kembali"><dt>Kembalian</dt><dd id="n-kembali">Rp0</dd></div></dl><p class="nota__salam"><span>Makasih, datang lagi ya</span><span class="cap" aria-hidden="true">Lunas</span></p></div>
+          </div>
+        </div>
+        <p class="hanya-pembaca" id="kabar" role="status"></p>
+      </div>
+    </section>
+
+    <section id="cara-mulai" class="mulai" aria-labelledby="judul-mulai">
+      <div class="mulai__lekat">
+        <h2 id="judul-mulai" class="judul" data-tampak><span class="kata"><span style="--i:0">Mulainya</span></span> <span class="kata"><span style="--i:1">cuma</span></span> <span class="kata"><span style="--i:2">empat</span></span> <span class="kata"><span style="--i:3">langkah</span></span></h2>
+        <p class="ringkas">Nanti begini caranya kalau pendaftaran udah dibuka.</p>
+        <div class="jalan">
+          <svg class="jalan__garis jalan__garis--datar" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="samar" d="M125 60C200 0 300 0 375 60s175 60 250 0 175-60 250 0"/><path class="terang" d="M125 60C200 0 300 0 375 60s175 60 250 0 175-60 250 0"/></svg>
+          <svg class="jalan__garis jalan__garis--tegak" viewBox="0 0 40 400" preserveAspectRatio="none" aria-hidden="true"><path class="samar" d="M20 0v400"/><path class="terang" d="M20 0v400"/></svg>
+          <ol><li class="langkah"><span class="langkah__nomor" aria-hidden="true">1</span><h3>Daftar</h3><p>Cukup nama sama nomor HP.</p></li><li class="langkah"><span class="langkah__nomor" aria-hidden="true">2</span><h3>Pilih usaha</h3><p>Menunya langsung ngikutin.</p></li><li class="langkah"><span class="langkah__nomor" aria-hidden="true">3</span><h3>Masukin jualan</h3><p>Satu barang dulu juga nggak apa-apa.</p></li><li class="langkah"><span class="langkah__nomor" aria-hidden="true">4</span><h3>Coba jualan</h3><p>Latihan dulu, nggak masuk laporan kok.</p></li></ol>
+        </div>
+        <p class="lanjut"><a class="tombol" href="cara-daftar.html"><span class="tombol__teks" data-teks="Lihat cara daftar">Lihat cara daftar</span></a></p>
+      </div>
+    </section>
+
+    <section id="coba-gratis" class="trial trial--luar" aria-labelledby="judul-trial">
+      <div class="trial__isi">
+        <h2 id="judul-trial">Coba <b id="trial-angka" data-trial>14</b> hari, gratis</h2>
+        <p>Cobain dulu. Cocok? Baru pilih paket.</p>
+      </div>
+      <div class="trial__hari" aria-hidden="true"></div>
+      <ol>
+        <li><b>Hari pertama</b>Daftar, terus langsung coba jualan.</li>
+        <li><b>Sebelum habis</b>Kami ingetin dulu, jadi nggak kaget.</li>
+        <li><b>Hari ke-<span data-trial>14</span></b>Pilih paket kalau mau lanjut. Kalau nggak, catatannya masih bisa kamu lihat.</li>
+      </ol>
+    </section>
+
+    <section id="harga" class="bagian harga" aria-labelledby="judul-harga">
+      <div>
+        <h2 id="judul-harga" class="judul" data-tampak><span class="kata"><span style="--i:0">Bayar</span></span> <span class="kata"><span style="--i:1">sesuai</span></span> <span class="kata"><span style="--i:2">ukuran</span></span> <span class="kata"><span style="--i:3">usaha</span></span></h2>
+        <p class="ringkas">Ada tiga paket. Coba gratis <span data-trial>14</span> hari dulu, terus bayar tiap bulan, 6 bulan, atau langsung setahun.</p>
+        <a class="tombol" href="harga.html"><span class="tombol__teks" data-teks="Lihat harga">Lihat harga</span></a>
+      </div>
+      <div class="harga__gambar" aria-hidden="true"><img src="gambar/label.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div>
+    </section>
+
+    <section id="tanya-jawab" class="bagian tj" aria-labelledby="judul-tj">
+      <h2 id="judul-tj" class="judul" data-tampak><span class="kata"><span style="--i:0">Sering</span></span> <span class="kata"><span style="--i:1">ditanyakan</span></span></h2>
+      <div class="tj__daftar">
+        <div class="tanya">
+          <h3><button type="button" aria-expanded="true" aria-controls="jawab-0" id="tanya-0"><span>Ini cuma aplikasi kasir?</span><i aria-hidden="true"></i></button></h3>
+          <div class="tanya__jawab" id="jawab-0" role="region" aria-labelledby="tanya-0"><div><p>Bukan dong. Kasir cuma salah satunya. Nanti kamu juga bisa urus stok, uang masuk dan keluar, karyawan, cabang, sampai laporan.</p></div></div>
+        </div>
+        <div class="tanya">
+          <h3><button type="button" aria-expanded="true" aria-controls="jawab-1" id="tanya-1"><span>Usaha apa yang bisa pakai duluan?</span><i aria-hidden="true"></i></button></h3>
+          <div class="tanya__jawab" id="jawab-1" role="region" aria-labelledby="tanya-1"><div><p>Toko sama warung dulu, terus kafe dan laundry, baru usaha lainnya. Tanggal pastinya belum ada.</p></div></div>
+        </div>
+        <div class="tanya">
+          <h3><button type="button" aria-expanded="true" aria-controls="jawab-2" id="tanya-2"><span>Aku jualan barang, tapi terima jasa juga. Bisa?</span><i aria-hidden="true"></i></button></h3>
+          <div class="tanya__jawab" id="jawab-2" role="region" aria-labelledby="tanya-2"><div><p>Rencananya bisa digabung. Misalnya pet shop yang jual makanan hewan sekalian terima grooming.</p></div></div>
+        </div>
+        <div class="tanya">
+          <h3><button type="button" aria-expanded="true" aria-controls="jawab-3" id="tanya-3"><span>Cabangku lebih dari satu. Harus bikin akun lagi?</span><i aria-hidden="true"></i></button></h3>
+          <div class="tanya__jawab" id="jawab-3" role="region" aria-labelledby="tanya-3"><div><p>Nggak perlu. Cukup satu akun buat semua usaha dan cabang kamu.</p></div></div>
+        </div>
+        <div class="tanya">
+          <h3><button type="button" aria-expanded="true" aria-controls="jawab-4" id="tanya-4"><span>Kalau internet mati, masih bisa dipakai?</span><i aria-hidden="true"></i></button></h3>
+          <div class="tanya__jawab" id="jawab-4" role="region" aria-labelledby="tanya-4"><div><p>Sekarang belum. Rencananya nanti bisa di aplikasi Android, khusus buat bayar tunai.</p></div></div>
+        </div>
+        <div class="tanya">
+          <h3><button type="button" aria-expanded="true" aria-controls="jawab-5" id="tanya-5"><span>Kapan bisa daftar?</span><i aria-hidden="true"></i></button></h3>
+          <div class="tanya__jawab" id="jawab-5" role="region" aria-labelledby="tanya-5"><div><p>Tanggalnya belum ada. Makanya kami juga belum minta nomor HP atau email kamu.</p></div></div>
+        </div>
+      <p class="lanjut"><a class="tombol tombol--garis" href="bantuan.html"><span class="tombol__teks" data-teks="Cari jawaban lain">Cari jawaban lain</span></a></p></div>
+    </section>
+
+    <section class="penutup" aria-labelledby="judul-penutup">
+      <h2 id="judul-penutup" class="judul" data-tampak><span class="kata"><span style="--i:0">Kamu</span></span> <span class="kata"><span style="--i:1">jualan,</span></span> <br class="lebar"> <span class="kata"><span style="--i:3">kami</span></span> <span class="kata"><span style="--i:4">bantu</span></span> <span class="kata"><span style="--i:5">catat</span></span></h2>
+      <a class="tombol" href="disiapkan.html#pendaftaran"><span class="tombol__teks" data-teks="Coba gratis">Coba gratis</span></a>
+      <p>Pendaftarannya belum dibuka. Ketuk aja kalau mau tahu infonya.</p>
+      <div class="barisan" aria-hidden="true"><div style="--i:0"><img src="gambar/kamera.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div><div style="--i:1"><img src="gambar/baju.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div><div style="--i:2"><img src="gambar/kopi.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div><div style="--i:3"><img src="gambar/toko.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div><div style="--i:4"><img src="gambar/cuci.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div><div style="--i:5"><img src="gambar/roti.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div><div style="--i:6"><img src="gambar/truk.webp" alt="" width="640" height="640" loading=lazy decoding="async" draggable="false"></div></div>
+    </section>
+  </main>
+
+  <footer class="kaki">
+    <div class="kaki__atas">
+      <p>Teman urus usaha, dari warung sampai bengkel.</p>
+      <nav aria-label="Menu kaki halaman">
+        <div><p>Produk</p><a href="jenis-usaha.html">Jenis usaha</a><a href="kegunaan.html">Kegunaan</a><a href="harga.html">Harga</a><a href="index.html#kasir">Coba kasir</a></div>
+        <div><p>Bantuan</p><a href="cara-daftar.html">Cara daftar</a><a href="cara-pakai.html">Cara pakai</a><a href="bantuan.html">Tanya jawab</a><a href="kontak.html">Kontak</a></div>
+        <div><p>Aturan</p><a href="privasi.html">Kebijakan privasi</a><a href="syarat.html">Syarat pemakaian</a></div>
+      </nav>
+    </div>
+    <svg class="kata-besar" viewBox="0 -1 790 105" role="img" aria-label="BantuUMKM"><g fill="#005c3d" fill-rule="evenodd"><g transform="translate(0 0)"><path class="huruf" style="--i:0" d="M0 8Q0 0 8 0H45C83 0 87 34 68 47C92 57 86 100 47 100H8Q0 100 0 92ZM27 23V39H44C56 39 56 23 44 23ZM27 60V77H46C59 77 59 60 46 60Z"/></g><g transform="translate(88 0)"><path class="huruf" style="--i:1" d="M54 31Q54 24 61 24H72Q79 24 79 31V93Q79 100 72 100H61Q54 100 54 93C36 112 0 100 0 62C0 25 34 12 54 31ZM26 62C26 84 54 84 54 62C54 40 26 40 26 62Z"/></g><g transform="translate(173 0)"><path class="huruf" style="--i:2" d="M0 31Q0 24 7 24H19Q26 24 26 32C43 14 75 21 75 54V93Q75 100 68 100H55Q48 100 48 93V58C48 42 27 42 27 58V93Q27 100 20 100H7Q0 100 0 93Z"/></g><g transform="translate(254 0)"><path class="huruf" style="--i:3" d="M10 24V12Q10 5 17 5H30Q37 5 37 12V24H49Q56 24 56 31V41Q56 48 49 48H37V69Q37 79 49 77Q57 76 57 84V93Q57 101 42 101Q10 103 10 72V48H7Q0 48 0 41V31Q0 24 7 24Z"/></g><g transform="translate(317 0)"><path class="huruf" style="--i:4" d="M0 31Q0 24 7 24H20Q27 24 27 31V66C27 82 48 82 48 66V31Q48 24 55 24H68Q75 24 75 31V93Q75 100 68 100H56Q49 100 49 92C32 110 0 103 0 70Z"/></g><g transform="translate(398 0)"><path class="huruf" style="--i:5" d="M0 8Q0 0 8 0H20Q28 0 28 8V58C28 81 57 81 57 58V8Q57 0 65 0H77Q85 0 85 8V60C85 116 0 116 0 60Z"/></g><g transform="translate(489 0)"><path class="huruf" style="--i:6" d="M0 8Q0 0 8 0H19Q25 0 28 5L51 42 74 5Q77 0 83 0H94Q102 0 102 8V92Q102 100 94 100H83Q75 100 75 92V50L60 74Q57 79 51 79Q45 79 42 74L27 50V92Q27 100 19 100H8Q0 100 0 92Z"/></g><g transform="translate(597 0)"><path class="huruf" style="--i:7" d="M0 8Q0 0 8 0H20Q28 0 28 8V40L54 5Q58 0 64 0H79Q90 0 83 9L51 49 84 91Q91 100 80 100H62Q56 100 53 95L28 61V92Q28 100 20 100H8Q0 100 0 92Z"/></g><g transform="translate(687 0)"><path class="huruf" style="--i:8" d="M0 8Q0 0 8 0H19Q25 0 28 5L51 42 74 5Q77 0 83 0H94Q102 0 102 8V92Q102 100 94 100H83Q75 100 75 92V50L60 74Q57 79 51 79Q45 79 42 74L27 50V92Q27 100 19 100H8Q0 100 0 92Z"/></g></g></svg>
+    <p>© 2026 BantuUMKM</p>
+  </footer>
+</body>
+</html>

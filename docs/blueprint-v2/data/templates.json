@@ -1,0 +1,1540 @@
+[
+  {
+    "id": "retail",
+    "name": "Toko & perdagangan eceran",
+    "steps": [
+      "Pilih barang",
+      "Tentukan satuan",
+      "Periksa total",
+      "Bayar",
+      "Serahkan nota"
+    ],
+    "menu": [
+      "Jual",
+      "Riwayat",
+      "Kas",
+      "Lainnya"
+    ],
+    "included": "Barang, varian, penerimaan, kartu stok, kas dan retur",
+    "optional": "Timbang, kemasan, harga bertingkat, batch, nomor seri, pemasok",
+    "fields": "SKU, satuan dasar, konversi per varian, harga per satuan, saldo awal, outlet",
+    "rule": "Kasir menjual, petugas stok menerima, manajer mengesahkan selisih. Simpan perubahan harga sebagai versi baru. Stok keluar saat penjualan selesai. Retur rusak dipisah.",
+    "example": "Beli dua karung 25 kg. Jual 250 g seharga Rp4.000 pada tarif Rp16.000/kg. Laci bertambah Rp4.000, sisa 49.750 g. Input 0,25 kg memberi hasil identik.",
+    "templates": [
+      {
+        "id": "kelontong",
+        "name": "Kelontong & sembako",
+        "specific": "Aktifkan dus, pak, satuan dan berat untuk barang berbeda dalam satu nota",
+        "pricing": "gram, kg, pcs, dus",
+        "suggested": [
+          "scale_link",
+          "labels"
+        ],
+        "acceptance": "Beli 5 dus isi 40. Jual 1 dus, 1 pak isi 5 dan 2 pcs. Sisa 153 pcs.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "weight"
+        ],
+        "phase": "P1"
+      },
+      {
+        "id": "minimarket",
+        "name": "Minimarket",
+        "specific": "Pindai barcode kemasan, tahan keranjang, panggil kembali saat pembeli siap",
+        "pricing": "pcs, pak",
+        "suggested": [
+          "labels",
+          "advanced_stock"
+        ],
+        "acceptance": "Pindai pak 6 botol, satu kali scan mengurangi 6 botol.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P1"
+      },
+      {
+        "id": "buah",
+        "name": "Buah dan sayur",
+        "specific": "Pilih grade, tara wadah, catat penyusutan per lot",
+        "pricing": "gram, kg",
+        "suggested": [
+          "scale_link",
+          "advanced_stock"
+        ],
+        "acceptance": "Berat 850 g termasuk wadah 50 g menagihkan 800 g.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "weight"
+        ],
+        "phase": "P1"
+      },
+      {
+        "id": "kain",
+        "name": "Kain dan tekstil",
+        "specific": "Tentukan roll, warna dan panjang yang dipotong",
+        "pricing": "cm, m, roll",
+        "suggested": [
+          "labels",
+          "storefront"
+        ],
+        "acceptance": "Potong 1,75 m dari 20 m. Sisa roll 18,25 m.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "bangunan",
+        "name": "Bahan bangunan",
+        "specific": "Konversi per SKU, jual batang, keramik satu dus dan ongkir terpisah",
+        "pricing": "batang, sak, m²",
+        "suggested": [
+          "delivery",
+          "documents"
+        ],
+        "acceptance": "Dua dus isi 1,44 m² mencatat 2,88 m² tanpa mencampur dengan stok sak.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "fashion",
+        "name": "Pakaian dan sepatu",
+        "specific": "Pilih model, ukuran lalu warna. Tukar barang membuat retur dan nota pengganti",
+        "pricing": "pcs, pasang",
+        "suggested": [
+          "multichannel",
+          "labels"
+        ],
+        "acceptance": "Menjual M hitam tidak mengurangi M putih atau L hitam.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "kosmetik",
+        "name": "Kosmetik",
+        "specific": "Lacak warna, batch dan masa kedaluwarsa. Pilih batch layak yang paling dekat habis masa pakai",
+        "pricing": "pcs, set",
+        "suggested": [
+          "loyalty",
+          "labels"
+        ],
+        "acceptance": "Blok penjualan batch kedaluwarsa. Restok retur perlu cek kondisi.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "elektronik",
+        "name": "Elektronik & aksesori HP",
+        "specific": "Pindai nomor seri atau IMEI dan rekam garansi pada unit",
+        "pricing": "unit, pcs",
+        "suggested": [
+          "documents",
+          "storefront"
+        ],
+        "acceptance": "Nomor seri keluar tidak dapat dijual ulang sebelum retur sah.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "frozen",
+        "name": "Frozen food",
+        "specific": "Pilih lot, berat kemasan dan tanggal habis. Catat rusak saat penyimpanan",
+        "pricing": "pak, kg",
+        "suggested": [
+          "delivery",
+          "advanced_stock"
+        ],
+        "acceptance": "Barang rusak membuat mutasi susut, tidak menaikkan jumlah terjual.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "weight"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "parfum",
+        "name": "Parfum isi ulang",
+        "specific": "Tentukan volume cairan dan tipe botol, pisahkan harga botol",
+        "pricing": "ml, botol",
+        "suggested": [
+          "loyalty",
+          "labels"
+        ],
+        "acceptance": "Isi 30 ml dengan botol sendiri hanya mengurangi cairan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "petshop",
+        "name": "Pet shop",
+        "specific": "Jual pakan curah dan produk, buka jadwal grooming bila dipilih",
+        "pricing": "kg, pcs, sesi",
+        "suggested": [
+          "booking_online",
+          "scale_link"
+        ],
+        "acceptance": "Petugas grooming tidak dapat mengubah harga pakan. Booking butuh kalender aktif.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "booking",
+          "weight"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "pertanian",
+        "name": "Toko pertanian",
+        "specific": "Catat varietas benih, batch dan isi sak per produk",
+        "pricing": "sak, kg, liter",
+        "suggested": [
+          "advanced_stock",
+          "labels"
+        ],
+        "acceptance": "Ubah isi sak baru menjadi 20 kg tanpa mengubah histori sak lama 25 kg.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "weight"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "online",
+        "name": "Toko online barang fisik",
+        "specific": "Cocokkan ID kanal, stok, kemas, resi dan retur",
+        "pricing": "pcs, paket",
+        "suggested": [
+          "multichannel",
+          "delivery"
+        ],
+        "acceptance": "Impor ulang pesanan tidak mengurangi stok dua kali. Gunakan pengiriman fisik, bukan alur pulsa.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support",
+      "inventory"
+    ]
+  },
+  {
+    "id": "fnb",
+    "name": "Makanan & minuman",
+    "steps": [
+      "Catat pesanan",
+      "Konfirmasi",
+      "Siapkan",
+      "Siap disajikan",
+      "Serahkan",
+      "Tutup pesanan"
+    ],
+    "menu": [
+      "Pesanan",
+      "Dapur",
+      "Kas",
+      "Lainnya"
+    ],
+    "included": "Menu, varian, tambahan, catatan, tiket dapur dasar, resep sederhana",
+    "optional": "Meja, makan di tempat, bungkus, giliran, uang muka, bagi tagihan, pengantaran manual",
+    "fields": "Menu, harga, pilihan wajib, resep per ukuran, area dapur, nomor pesanan",
+    "rule": "Kasir boleh menagih sebelum atau sesudah masak sesuai konfigurasi. Dapur hanya melihat item dan catatan. Potong bahan saat mulai dibuat, satu kali per baris. Pembatalan setelah dibuat mencatat bahan terpakai tanpa potong kedua kali.",
+    "example": "Kopi Rp18.000 + es krim Rp5.000, dua gelas Rp46.000. Resep 18 g kopi dan 150 ml susu per gelas memakai 36 g dan 300 ml. Topping terpisah. Retry tiket tidak menggandakan stok.",
+    "templates": [
+      {
+        "id": "kafe",
+        "name": "Kafe & kedai kopi",
+        "specific": "Pilih ukuran, gula, es dan topping. Buat tiket minuman terpisah",
+        "pricing": "gelas, topping",
+        "suggested": [
+          "kds",
+          "loyalty"
+        ],
+        "acceptance": "Ukuran besar memakai resep besar. Opsi tanpa gula melewati gula.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "kitchen",
+          "table"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "restoran",
+        "name": "Restoran & rumah makan",
+        "specific": "Buka meja, tambah beberapa putaran, pindah meja dan pecah pembayaran",
+        "pricing": "porsi, meja",
+        "suggested": [
+          "qr_order",
+          "kds"
+        ],
+        "acceptance": "Satu meja Rp120.000 dibayar Rp70.000 dan Rp50.000, baru boleh tutup setelah keduanya sah.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "kitchen",
+          "table"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "gerobak",
+        "name": "Gerobak & jajanan",
+        "specific": "Tampilkan favorit, jumlah cepat dan antrean tanpa denah meja",
+        "pricing": "porsi, bungkus",
+        "suggested": [
+          "pay_auto",
+          "brand_receipt"
+        ],
+        "acceptance": "Bayar tunai untuk dua bungkus tidak meminta nama pembeli.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "kitchen"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "bakery",
+        "name": "Toko roti",
+        "specific": "Pilih hasil produksi per batch dan jam tarik produk dari etalase",
+        "pricing": "pcs, kotak",
+        "suggested": [
+          "storefront",
+          "labels"
+        ],
+        "acceptance": "Penjualan roti jadi tidak memotong tepung yang sudah dicatat saat produksi.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "kitchen"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "katering",
+        "name": "Katering",
+        "specific": "Tentukan tanggal acara, jumlah porsi, alamat, tenggat perubahan dan DP",
+        "pricing": "porsi, paket",
+        "suggested": [
+          "delivery",
+          "wa_auto"
+        ],
+        "acceptance": "100 porsi × Rp25.000 dikurangi DP Rp500.000 menyisakan Rp2.000.000.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "kitchen"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "cloud_kitchen",
+        "name": "Dapur pesanan online",
+        "specific": "Masuk dari beberapa kanal, cek ID sumber, siapkan, panggil kurir",
+        "pricing": "menu, paket",
+        "suggested": [
+          "storefront",
+          "delivery"
+        ],
+        "acceptance": "Pesanan ulang dari ID kanal sama hanya menghasilkan satu tiket.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "kitchen"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "depot",
+        "name": "Depot air minum",
+        "specific": "Catat galon kosong diterima, galon keluar dan jaminan wadah",
+        "pricing": "galon, isi ulang",
+        "suggested": [
+          "delivery",
+          "loyalty"
+        ],
+        "acceptance": "Tukar dua galon tanpa membeli wadah baru tidak menagih wadah.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "kitchen"
+        ],
+        "phase": "P3"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support",
+      "inventory",
+      "kitchen"
+    ]
+  },
+  {
+    "id": "work",
+    "name": "Jasa pengerjaan",
+    "steps": [
+      "Terima barang",
+      "Hitung tarif",
+      "Konfirmasi",
+      "Kerjakan",
+      "Periksa",
+      "Siap diambil",
+      "Serahkan"
+    ],
+    "menu": [
+      "Pesanan",
+      "Proses",
+      "Siap diambil",
+      "Lainnya"
+    ],
+    "included": "Tiket, layanan, tarif minimum, tenggat, DP, pelunasan dan bukti pengambilan",
+    "optional": "Foto kondisi, penanggung jawab, antar-jemput manual, tarif ekspres",
+    "fields": "Nomor order, jenis barang, satuan, kondisi, janji selesai, pembayaran awal",
+    "rule": "Penerima mencatat jumlah dan tanda pengenal. Pelaksana memperbarui progres. Kasir mencocokkan bukti dan sisa bayar sebelum serah terima. Hubungkan satu order dengan satu tagihan aktif, jangan buat penjualan kedua saat pelunasan.",
+    "example": "Cuci 3,5 kg × Rp7.000, total Rp24.500. Kas awal menerima DP Rp10.000. Ketika siap, sisa Rp14.500. Setelah lunas, penerima mengonfirmasi nomor tiket. Cetak ulang tidak mengubah status.",
+    "templates": [
+      {
+        "id": "laundry",
+        "name": "Laundry kiloan",
+        "specific": "Timbang bersih, tampilkan minimum, urutkan cuci, kering, setrika, kemas",
+        "pricing": "kg, layanan",
+        "suggested": [
+          "scale_link",
+          "wa_auto"
+        ],
+        "acceptance": "2,2 kg dengan minimum 3 kg ditagih 3 kg. Simpan keduanya pada nota.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "weight"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "laundry_item",
+        "name": "Laundry satuan",
+        "specific": "Identifikasi setiap kain, label tiket, catat perlakuan khusus",
+        "pricing": "pcs, set",
+        "suggested": [
+          "wa_auto",
+          "service_plan"
+        ],
+        "acceptance": "Tiga item masuk, satu tertinggal. Jangan tandai semua diserahkan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "shoes",
+        "name": "Cuci sepatu dan tas",
+        "specific": "Catat material, kerusakan awal dan foto atas izin",
+        "pricing": "pasang, tas",
+        "suggested": [
+          "documents",
+          "delivery"
+        ],
+        "acceptance": "Sepasang sepatu menjadi satu jasa, akses foto dibatasi petugas.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "print",
+        "name": "Percetakan dan fotokopi",
+        "specific": "Pilih ukuran, sisi, tinta, bahan, finishing dan persetujuan desain",
+        "pricing": "lembar, sisi, m²",
+        "suggested": [
+          "documents",
+          "wa_auto"
+        ],
+        "acceptance": "Banner 2 × 3 m dengan tarif Rp25.000/m² menjadi Rp150.000 sebelum finishing.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "tailor",
+        "name": "Penjahit dan permak",
+        "specific": "Catat ukuran yang perlu, jenis perubahan, jadwal pas dan koreksi",
+        "pricing": "potong, jasa",
+        "suggested": [
+          "documents",
+          "wa_auto"
+        ],
+        "acceptance": "Ubah ukuran pesanan berikutnya tanpa mengubah ukuran order selesai.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P3"
+      },
+      {
+        "id": "wash",
+        "name": "Cuci kendaraan",
+        "specific": "Pilih kelas kendaraan, paket, jalur cuci dan antrean",
+        "pricing": "kendaraan, paket",
+        "suggested": [
+          "commission",
+          "service_plan"
+        ],
+        "acceptance": "Mobil dan motor menggunakan tarif masing-masing. Antrean tidak mengekspos kontak.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P3"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support"
+    ]
+  },
+  {
+    "id": "booking",
+    "name": "Jasa reservasi",
+    "steps": [
+      "Pilih layanan",
+      "Cari slot",
+      "Tahan sementara",
+      "Konfirmasi",
+      "Hadir",
+      "Selesai"
+    ],
+    "menu": [
+      "Jadwal",
+      "Antrean",
+      "Layanan",
+      "Lainnya"
+    ],
+    "included": "Kalender internal, walk-in, durasi, staf dan kapasitas",
+    "optional": "Jeda antarjadwal, daftar tunggu, DP, pembatalan dan penjadwalan ulang",
+    "fields": "Layanan, sumber daya, waktu mulai/akhir, durasi jeda, zona outlet",
+    "rule": "Resepsionis menahan slot dengan batas waktu. Kunci sumber daya dan rentang waktu secara transaksional. Pelaksana melihat tugas sendiri. Bila batal atau lewat batas, lepaskan slot dan tinjau uang muka.",
+    "example": "Layanan 09.00–09.30 dan jeda 10 menit memakai kursi sampai 09.40. Dua konfirmasi bersamaan hanya satu berhasil. Pindah jadwal mengamankan slot baru sebelum melepaskan yang lama.",
+    "templates": [
+      {
+        "id": "barber",
+        "name": "Barbershop",
+        "specific": "Pilih barber, antre langsung atau pesan jam. Gabungkan potong dan cuci",
+        "pricing": "sesi, layanan",
+        "suggested": [
+          "booking_online",
+          "commission"
+        ],
+        "acceptance": "Satu barber tidak bisa menerima dua pelanggan bersamaan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "booking"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "salon",
+        "name": "Salon & spa",
+        "specific": "Gabungkan terapis, ruang, durasi dan bahan",
+        "pricing": "layanan, paket",
+        "suggested": [
+          "service_plan",
+          "booking_online"
+        ],
+        "acceptance": "Terapis bebas namun ruangan penuh tidak boleh dikonfirmasi.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "booking"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "studio",
+        "name": "Studio foto atau musik",
+        "specific": "Pilih ruangan, jam, alat tambahan dan jeda persiapan",
+        "pricing": "jam, sesi",
+        "suggested": [
+          "booking_online",
+          "pay_auto"
+        ],
+        "acceptance": "Waktu tambahan ditolak jika masuk waktu booking berikutnya.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "booking"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "sport",
+        "name": "Lapangan olahraga",
+        "specific": "Tetapkan lapangan dan tarif menurut jam ramai",
+        "pricing": "jam, lapangan",
+        "suggested": [
+          "booking_online",
+          "pay_auto"
+        ],
+        "acceptance": "Dua lapangan boleh digunakan bersamaan. Tarif per slot mengikuti waktunya.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "booking"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "groom",
+        "name": "Grooming hewan",
+        "specific": "Pilih ukuran hewan, groomer, catatan dan jadwal ambil",
+        "pricing": "sesi",
+        "suggested": [
+          "booking_online",
+          "wa_auto"
+        ],
+        "acceptance": "Pesanan grooming tidak mengurangi stok pakan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "booking"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "course",
+        "name": "Kursus dan kelas",
+        "specific": "Atur kapasitas kelas, paket pertemuan dan kehadiran",
+        "pricing": "pertemuan, paket",
+        "suggested": [
+          "service_plan",
+          "booking_online"
+        ],
+        "acceptance": "Kursi terakhir hanya bisa diklaim satu orang. Absen ganda tidak mengurangi dua sesi.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "booking"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support",
+      "booking"
+    ]
+  },
+  {
+    "id": "repair",
+    "name": "Bengkel & perbaikan",
+    "steps": [
+      "Terima",
+      "Periksa",
+      "Ajukan biaya",
+      "Disetujui",
+      "Perbaiki",
+      "Uji",
+      "Serahkan"
+    ],
+    "menu": [
+      "Pekerjaan",
+      "Suku cadang",
+      "Riwayat",
+      "Lainnya"
+    ],
+    "included": "Tiket servis, estimasi berversi, persetujuan, teknisi, komponen, jasa dan garansi",
+    "optional": "Foto kondisi, daftar pemeriksaan, nomor seri, servis berkala",
+    "fields": "Kode aset, keluhan, estimasi, versi persetujuan, bagian yang dipakai, hasil uji",
+    "rule": "Teknisi mengusulkan pekerjaan. Pelanggan menyetujui versi dan nominal. Perubahan nilai butuh persetujuan baru. Komponen keluar saat dipasang. Bila ditolak tagih hanya biaya pemeriksaan yang telah disetujui.",
+    "example": "Oli Rp55.000 + busi Rp25.000 + jasa Rp45.000 = Rp125.000. Satu nota, dua mutasi suku cadang. Klaim garansi menaut ke servis asal.",
+    "templates": [
+      {
+        "id": "moto",
+        "name": "Bengkel motor",
+        "specific": "Catat kendaraan, kilometer dan bagian yang diganti",
+        "pricing": "jasa, pcs",
+        "suggested": [
+          "commission",
+          "wa_auto"
+        ],
+        "acceptance": "Busi batal dipasang dilepas dari reservasi stok.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "car",
+        "name": "Bengkel mobil",
+        "specific": "Buat daftar pemeriksaan per bagian, jam teknisi dan persetujuan tambahan",
+        "pricing": "jam kerja, unit",
+        "suggested": [
+          "documents",
+          "commission"
+        ],
+        "acceptance": "Tambahan komponen mengubah estimasi, blok pemasangan sampai disetujui.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "phone",
+        "name": "Servis HP",
+        "specific": "Kode perangkat, kondisi layar, aksesori masuk. Jangan simpan PIN pelanggan",
+        "pricing": "jasa, komponen",
+        "suggested": [
+          "documents",
+          "wa_auto"
+        ],
+        "acceptance": "Nomor seri tidak muncul pada daftar publik atau pesan massal.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "computer",
+        "name": "Servis laptop dan komputer",
+        "specific": "Catat adaptor, izin tindakan pada data, hasil pengujian",
+        "pricing": "pekerjaan, jam",
+        "suggested": [
+          "documents",
+          "pay_auto"
+        ],
+        "acceptance": "Tanpa persetujuan pemilik, tindakan penghapusan data ditahan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "appliance",
+        "name": "Servis elektronik rumah",
+        "specific": "Jadwal kunjungan, hasil pemeriksaan dan biaya transport",
+        "pricing": "kunjungan, komponen",
+        "suggested": [
+          "wa_auto",
+          "documents"
+        ],
+        "acceptance": "Biaya kunjungan yang disetujui tetap terpisah dari suku cadang.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support",
+      "inventory"
+    ]
+  },
+  {
+    "id": "rental",
+    "name": "Penyewaan aset",
+    "steps": [
+      "Cek ketersediaan",
+      "Reservasi",
+      "Serah keluar",
+      "Dipakai",
+      "Dikembalikan",
+      "Periksa",
+      "Tutup"
+    ],
+    "menu": [
+      "Kalender",
+      "Keluar",
+      "Kembali",
+      "Lainnya"
+    ],
+    "included": "Unit aset, tarif waktu, kondisi, jaminan dan pengembalian",
+    "optional": "Denda, perpanjangan, perawatan, paket aksesori",
+    "fields": "ID aset, durasi, tarif, aturan terlambat, deposit, bukti kondisi",
+    "rule": "Petugas mengunci unit untuk rentang sewa. Deposit dicatat sebagai titipan. Penahanan sebagian perlu alasan dan persetujuan. Unit rusak pindah ke perawatan. Jangan mengurangi aset seperti barang jual.",
+    "example": "Kamera dua hari × Rp150.000 + deposit Rp500.000 menghasilkan penerimaan Rp800.000, jasa Rp300.000. Pengembalian normal mengembalikan Rp500.000.",
+    "templates": [
+      {
+        "id": "vehicle",
+        "name": "Rental motor & mobil",
+        "specific": "Pilih unit, jarak tempuh, bahan bakar dan jam kembali",
+        "pricing": "jam, hari",
+        "suggested": [
+          "documents",
+          "pay_auto"
+        ],
+        "acceptance": "Jangan izinkan perpanjangan yang bentrok reservasi lain.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "camera",
+        "name": "Kamera & lensa",
+        "specific": "Pilih nomor seri dan cek baterai serta aksesori",
+        "pricing": "unit per hari",
+        "suggested": [
+          "documents",
+          "wa_auto"
+        ],
+        "acceptance": "Lensa belum kembali menahan penutupan paket.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "camp",
+        "name": "Alat camping",
+        "specific": "Tentukan paket tenda, jumlah pasak dan waktu pengeringan",
+        "pricing": "paket, malam",
+        "suggested": [
+          "delivery",
+          "documents"
+        ],
+        "acceptance": "Tenda basah belum tersedia sampai selesai dikeringkan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "event",
+        "name": "Alat pesta",
+        "specific": "Sewa berdasarkan jumlah, jadwal kirim, pasang dan bongkar",
+        "pricing": "unit, acara",
+        "suggested": [
+          "delivery",
+          "documents"
+        ],
+        "acceptance": "90 dari 100 kursi kembali, 10 tetap tercatat di luar.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "costume",
+        "name": "Kostum",
+        "specific": "Ukuran, jadwal pas, perlengkapan, jadwal cuci setelah kembali",
+        "pricing": "set, hari",
+        "suggested": [
+          "wa_auto",
+          "documents"
+        ],
+        "acceptance": "Baju yang sedang dicuci tidak bisa diserahkan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support"
+    ]
+  },
+  {
+    "id": "wholesale",
+    "name": "Grosir & distribusi",
+    "steps": [
+      "Pesan",
+      "Periksa batas kredit",
+      "Alokasikan stok",
+      "Kirim",
+      "Terima",
+      "Tagih",
+      "Lunas"
+    ],
+    "menu": [
+      "Pesanan",
+      "Gudang",
+      "Tagihan",
+      "Lainnya"
+    ],
+    "included": "Harga bertingkat, konversi, surat jalan, kirim parsial, piutang dan jatuh tempo",
+    "optional": "Limit pelanggan, gudang, sales dan persetujuan potongan",
+    "fields": "Pelanggan, batas kredit, tingkat harga, satuan, lokasi, jatuh tempo",
+    "rule": "Sales membuat order. Manajer menangani batas terlampaui. Gudang mencatat barang aktual. Keuangan mencocokkan cicilan dengan faktur. Penjualan sesuai barang diserahkan.",
+    "example": "Pesan 10 dus, kirim 6 kemudian 4. Buka sisa 4 tanpa menggandakan tagihan. Setelah pembayaran Rp400.000 untuk faktur Rp600.000, tampilkan sisa Rp200.000.",
+    "templates": [
+      {
+        "id": "grocery_wh",
+        "name": "Grosir sembako",
+        "specific": "Tentukan ambang per produk, harga berjenjang dan konversi",
+        "pricing": "dus, karung",
+        "suggested": [
+          "advanced_stock",
+          "delivery"
+        ],
+        "acceptance": "Ambang 10 dus tidak diberikan untuk 9 dus kecuali aturan setara satuan terpenuhi.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "weight"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "drink",
+        "name": "Agen minuman",
+        "specific": "Pisahkan peti dan botol yang harus kembali, catat jaminan",
+        "pricing": "krat, botol",
+        "suggested": [
+          "delivery",
+          "reports_plus"
+        ],
+        "acceptance": "Peti yang dikembalikan mengurangi titipan tanpa mengubah penjualan minuman.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "b2b",
+        "name": "Pemasok restoran",
+        "specific": "Jadwal rutin, berat aktual, menu pengganti berdasarkan konfirmasi",
+        "pricing": "kg, lot",
+        "suggested": [
+          "delivery",
+          "wa_auto"
+        ],
+        "acceptance": "Pesan 10 kg namun diterima 9,8 kg, tagihan memakai kuantitas yang diterima sesuai akad.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory",
+          "weight"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "distributor",
+        "name": "Distributor umum",
+        "specific": "Daftar muat, sales, area pengiriman dan tagihan per toko",
+        "pricing": "karton, satuan",
+        "suggested": [
+          "commission",
+          "advanced_stock"
+        ],
+        "acceptance": "Satu pelanggan membayar dua faktur dengan alokasi eksplisit tanpa bayar ganda.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support",
+      "inventory"
+    ]
+  },
+  {
+    "id": "production",
+    "name": "Produksi sederhana",
+    "steps": [
+      "Rencana",
+      "Hitung bahan",
+      "Keluarkan bahan",
+      "Proses",
+      "Periksa hasil",
+      "Masukkan stok jadi"
+    ],
+    "menu": [
+      "Produksi",
+      "Bahan",
+      "Hasil",
+      "Lainnya"
+    ],
+    "included": "Komposisi, versi resep, batch, hasil baik, susut dan biaya",
+    "optional": "Tenaga kerja, produk samping, tanggal layak jual, kemasan",
+    "fields": "Kode batch, target, bahan aktual, biaya, hasil lolos dan rusak",
+    "rule": "Petugas produksi mengeluarkan bahan. Manajer mengesahkan hasil. Gunakan biaya batch dibagi unit lolos untuk satu jenis hasil tanpa produk samping. Nol hasil butuh pemeriksaan kerugian.",
+    "example": "Biaya Rp180.000, 100 dibuat, 90 lolos dan 10 rusak. Biaya per unit baik Rp2.000. Jual satu unit hanya mengurangi produk jadi.",
+    "templates": [
+      {
+        "id": "bread",
+        "name": "Produksi roti",
+        "specific": "Resep tepung, telur, batch panggang dan lot barang jadi",
+        "pricing": "batch, pcs",
+        "suggested": [
+          "labels",
+          "advanced_stock"
+        ],
+        "acceptance": "Posting batch sama dua kali tetap menambah hasil sekali.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "garment",
+        "name": "Konveksi",
+        "specific": "Catat kain, ukuran pesanan, hasil per ukuran dan sisa potong",
+        "pricing": "meter, potong",
+        "suggested": [
+          "documents",
+          "labels"
+        ],
+        "acceptance": "Jumlah hasil S M L sama dengan total hasil lolos.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "craft",
+        "name": "Kerajinan",
+        "specific": "Catat komponen, jam kerja dan barang pesanan khusus",
+        "pricing": "unit, jam",
+        "suggested": [
+          "storefront",
+          "documents"
+        ],
+        "acceptance": "Revisi desain memakai versi komposisi baru tanpa menghitung ulang batch lama.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "bottle",
+        "name": "Minuman kemasan",
+        "specific": "Produksi cairan, isi botol, catat tutup dan kemasan",
+        "pricing": "liter, ml, botol",
+        "suggested": [
+          "labels",
+          "advanced_stock"
+        ],
+        "acceptance": "10 liter menghasilkan paling banyak 40 botol 250 ml sebelum susut.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support",
+          "inventory"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support",
+      "inventory"
+    ]
+  },
+  {
+    "id": "project",
+    "name": "Jasa profesional & lapangan",
+    "steps": [
+      "Permintaan",
+      "Penawaran",
+      "Disepakati",
+      "Kerjakan",
+      "Tinjau",
+      "Serahkan",
+      "Tagih sisa"
+    ],
+    "menu": [
+      "Proyek",
+      "Tugas",
+      "Tagihan",
+      "Lainnya"
+    ],
+    "included": "Ruang lingkup, penawaran, termin, revisi dan persetujuan hasil",
+    "optional": "Jadwal kunjungan, waktu kerja, biaya tambahan dan lampiran",
+    "fields": "Nama proyek, kontak minimal, hasil, nominal, tenggat, tahap pembayaran",
+    "rule": "Pemilik menyetujui nilai. Petugas melihat pekerjaan sendiri. Perubahan ruang lingkup membuat versi penawaran. Termin mengurangi sisa kontrak, jangan catat nilai proyek dan tiap termin sebagai dua omzet.",
+    "example": "Pembuatan website Rp3 juta, DP 30% = Rp900.000. Setelah hasil disetujui, tagih sisa Rp2,1 juta. Revisi di luar kesepakatan punya persetujuan terpisah.",
+    "templates": [
+      {
+        "id": "design",
+        "name": "Desain grafis",
+        "specific": "Brief, jumlah konsep, revisi dan persetujuan berkas",
+        "pricing": "proyek, revisi",
+        "suggested": [
+          "documents",
+          "pay_auto"
+        ],
+        "acceptance": "Revisi dalam kuota tidak menambah tagihan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "webdev",
+        "name": "Pembuatan website",
+        "specific": "Tahap desain, implementasi, penerimaan dan masa pemeliharaan",
+        "pricing": "termin, proyek",
+        "suggested": [
+          "documents",
+          "pay_auto"
+        ],
+        "acceptance": "Serah akses melalui kanal aman. Jangan simpan sandi pada catatan proyek.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "photo",
+        "name": "Fotografi acara",
+        "specific": "Tanggal acara, kru, hasil foto, seleksi dan serah",
+        "pricing": "paket, jam",
+        "suggested": [
+          "documents",
+          "wa_auto"
+        ],
+        "acceptance": "Pelanggan A tidak bisa melihat galeri B.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "clean",
+        "name": "Jasa kebersihan",
+        "specific": "Lokasi, luas, tim, waktu kunjungan dan bukti selesai",
+        "pricing": "m², jam",
+        "suggested": [
+          "commission",
+          "wa_auto"
+        ],
+        "acceptance": "Alamat hanya terlihat oleh petugas kunjungan yang ditugaskan.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "consult",
+        "name": "Konsultasi",
+        "specific": "Catat jenis sesi, durasi dan hasil minimum",
+        "pricing": "jam, sesi",
+        "suggested": [
+          "service_plan",
+          "pay_auto"
+        ],
+        "acceptance": "Nota tidak mencetak catatan pribadi konsultasi.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support"
+    ]
+  },
+  {
+    "id": "digital",
+    "name": "Produk digital",
+    "steps": [
+      "Buat pesanan",
+      "Verifikasi tujuan",
+      "Konfirmasi pembayaran",
+      "Proses",
+      "Cek hasil",
+      "Selesai"
+    ],
+    "menu": [
+      "Pesanan",
+      "Diproses",
+      "Riwayat",
+      "Lainnya"
+    ],
+    "included": "Nomor referensi, tujuan tersamarkan, harga modal dan status pemenuhan",
+    "optional": "Koneksi pemasok terpisah, penanganan gagal, bukti pemenuhan",
+    "fields": "Jenis produk, tujuan minimal, referensi internal dan eksternal, harga, status",
+    "rule": "Pisahkan uang diterima dari pemenuhan pemasok. Periksa status bila timeout. Jangan mengirim ulang produk sampai usaha sebelumnya dipastikan gagal. Integrasi pemasok memerlukan kontrak tersendiri.",
+    "example": "Pembeli membayar Rp52.000 untuk pulsa Rp50.000. Pemasok belum menjawab. Tampilkan “Uang diterima, pulsa sedang diproses”. Selesaikan atau refund setelah konfirmasi.",
+    "templates": [
+      {
+        "id": "pulsa",
+        "name": "Pulsa dan kuota",
+        "specific": "Konfirmasi nomor tersamarkan, nominal dan operator",
+        "pricing": "nominal, paket",
+        "suggested": [
+          "pay_auto",
+          "brand_receipt"
+        ],
+        "acceptance": "Timeout pemasok tidak memicu top-up kedua.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      },
+      {
+        "id": "voucher",
+        "name": "Voucher digital",
+        "specific": "Alokasikan satu kode hanya kepada satu order terbayar",
+        "pricing": "kode, nominal",
+        "suggested": [
+          "pay_auto",
+          "storefront"
+        ],
+        "acceptance": "Kode tidak tercetak di log dan tidak dapat dialokasikan dua kali.",
+        "capabilities": [
+          "online",
+          "customers",
+          "staff",
+          "reports",
+          "receipt",
+          "support"
+        ],
+        "phase": "P4"
+      }
+    ],
+    "capabilities": [
+      "online",
+      "customers",
+      "staff",
+      "reports",
+      "receipt",
+      "support"
+    ]
+  }
+]

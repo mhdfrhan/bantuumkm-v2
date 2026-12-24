@@ -1,0 +1,99 @@
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { idBaru, keRibu } from '@bantu/data/hitung';
+import { daftarWadah } from '@bantu/data/khas';
+import { cariModul } from '@bantu/data/peta';
+import type { BagianBayar, CaraBayar, KirimJual, Pelanggan, Transaksi } from '@bantu/data/tipe';
+import { angkaSaja } from '@/lib/format';
+import { antrean, layanan } from '@/lib/layanan';
+import { B, Kotak, T, Tautan, Tekan, Tombol } from '@/ui/dasar';
+import { Lompat, rupiah, Samping } from '@/ui/gerak';
+import { GalatUmum, Isian, IsianPilih } from '@/ui/isian';
+import { getar } from '@/ui/kabar';
+import { Panel } from '@/ui/panel';
+import { Pilihan } from '@/ui/pilihan';
+import { W } from '@/ui/warna';
+import { useRuang } from './ruang';
+import { StrukNota } from './struk-nota';
+import { FormWadah, tulisWadah } from './wadah';
+
+const CARA = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }, { nilai: 'transfer', teks: 'Transfer' }] as const;
+type Cara = CaraBayar | 'campur';
+const pecahan = (t: number) => [...new Set([t, ...[10000, 20000, 50000, 100000].map((p) => Math.ceil(t / p) * p)])].slice(0, 4);
+type Props = { /** Meja yang sudah dipilih dari denah. */ meja?: string | null; buka: boolean; onBuka: (b: boolean) => void; nota: Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'sales' | 'tahan_id'>; total: number; pelanggan: Pelanggan[]; onTerjual: () => void; onSelesai: () => void };
+export function Bayar({ meja, buka, onBuka, nota: kiriman, total, pelanggan, onTerjual, onSelesai }: Props) {
+  const { cabang, bisnis, aktif, modul, boleh } = useRuang();
+  const [wadah, aturWadah] = useState<string | null>(null);
+  const router = useRouter();
+  const { putus } = antrean.usePakai();
+  const [cara, aturCara] = useState<Cara>('tunai');
+  const [sisanya, aturSisanya] = useState<CaraBayar>('qris');
+  const [sebagian, aturSebagian] = useState('');
+  const [uang, aturUang] = useState('');
+  const [orang, aturOrang] = useState(kiriman.pelanggan_id ?? '');
+  const [rincian, aturRincian] = useState<Record<string, string>>(meja ? { meja } : {});
+  const [galat, aturGalat] = useState<string | null>(null);
+  const [sibuk, aturSibuk] = useState(false);
+  const [nota, aturNota] = useState<{ t: Transaksi & { kembalian: string }; diterima: number } | null>(null);
+  /* State belum tentu sempat berubah kalau tombolnya ditekan dua kali cepat, jadi kuncinya di sini. */
+  const kunci = useRef(false);
+  /* Kuncinya tetap sama kalau tombolnya ditekan lagi, jadi satu pembayaran nggak mungkin jadi dua nota. */
+  const idKirim = useRef(idBaru());
+  const bisaNanti = aktif('bayar_nanti') && !putus;
+  const kolom = modul.map((m) => cariModul(m.kunci)!).filter((m) => m.isian?.di.includes('kasir'));
+  const campur = cara === 'campur';
+  const tunai = campur ? Number(sebagian || 0) : cara === 'tunai' ? total : 0;
+  const lain = total - tunai;
+  const adaNanti = cara === 'nanti' || (campur && sisanya === 'nanti');
+  const diterima = Number(uang || 0) || (total === 0 ? 0 : campur ? tunai : 0);
+  const kurang = (tunai > 0 && diterima < tunai) || (adaNanti && !orang) || (campur && (tunai <= 0 || lain <= 0));
+  async function kirim() {
+    if (kunci.current) return;
+    kunci.current = true; aturSibuk(true); aturGalat(null);
+    const bayar: BagianBayar[] | undefined = campur ? [{ cara: 'tunai', jumlah: String(tunai) }, { cara: sisanya, jumlah: String(lain) }] : undefined;
+    const h = await layanan.jual(cabang, { ...kiriman, id_kirim: idKirim.current, tagih: String(total), rincian, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) }).catch(() => ({ ok: false as const, galat: { kode: 'jaringan', pesan: 'Koneksinya putus. Tekan lagi, notanya nggak bakal dobel.', request_id: '', isian: {} } }));
+    kunci.current = false; aturSibuk(false);
+    if (!h.ok) { aturGalat(h.galat.kode === 'harga_berubah' ? `${h.galat.pesan} Tutup dulu, terus tekan Bayar lagi.` : Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
+    getar('beres');
+    aturNota({ t: h.data, diterima });
+    onTerjual();
+  }
+  if (nota) {
+    const kembali = Number(nota.t.kembalian);
+    const utang = Number(nota.t.utang);
+    const selesai = () => { onBuka(false); onSelesai(); };
+    return (
+      <Panel buka={buka} onBuka={(b) => { if (!b) selesai(); }} judul={utang ? 'Udah dicatat' : 'Lunas!'} ket={utang ? `${nota.t.pelanggan} masih punya sisa ${rupiah(utang)}.` : putus ? 'Kesimpen di HP ini, dikirim begitu internetnya nyambung.' : undefined} kaki={<Tombol u="besar" teks="Pembeli berikutnya" onTekan={selesai} />}>
+        {!utang && <Lompat><Kotak alas="terang" r={24} px={20} py={16}><T>{kembali ? 'Kembaliannya' : 'Uangnya pas'}</T>{kembali > 0 && <T x s={46} angka>{rupiah(kembali)}</T>}</Kotak></Lompat>}
+        {!putus && daftarWadah(bisnis).length > 0 && pelanggan.length > 0 && boleh('pelanggan') && (wadah === 'isi'
+          ? <Kotak alas="biru" r={24} p={16} gap={14}><T x s={20}>Wadahnya gimana?</T><FormWadah pelanggan={pelanggan} awal={{ pelanggan_id: nota.t.pelanggan_id, tukar: Math.min(Math.trunc(nota.t.baris.reduce((a, b) => a + keRibu(b.jumlah), 0) / 1000), 99) }} onBeres={(p) => { aturWadah(p.wadah?.length ? `${p.nama} sekarang bawa ${tulisWadah(p)}` : `${p.nama} nggak bawa wadah`); onTerjual(); }} /></Kotak>
+          : wadah ? <Kotak alas="mint" r={16} px={18} py={13}><B>{wadah}</B></Kotak> : <Tombol gaya="kedua" teks={`Catat ${daftarWadah(bisnis).map((w) => w.nama.toLowerCase()).join(' atau ')} yang dibawa`} onTekan={() => aturWadah('isi')} />)}
+        <StrukNota t={nota.t} tunai={nota.diterima} kembalian={kembali} />
+      </Panel>
+    );
+  }
+  /* Harga pelanggan ikut kelompoknya, jadi yang belum dipilih di keranjang cuma boleh yang tanpa kelompok. */
+  const bisaDipilih = pelanggan.filter((p) => !p.kelompok || p.id === kiriman.pelanggan_id);
+  const opsi: { nilai: Cara; teks: string }[] = putus ? [CARA[0]] : [...CARA, ...(bisaNanti ? [{ nilai: 'nanti' as const, teks: 'Bayar nanti' }] : []), { nilai: 'campur', teks: 'Dua cara' }];
+  return (
+    <Panel buka={buka} onBuka={(b) => { if (!sibuk) onBuka(b); }} judul="Bayar" kaki={<View style={{ gap: 10 }}><GalatUmum pesan={galat} /><Tombol u="besar" mati={kurang || sibuk} teks={sibuk ? 'Lagi dicatat' : cara === 'nanti' ? 'Catat bayar nanti' : cara === 'tunai' ? 'Terima uangnya' : 'Uangnya udah masuk'} onTekan={kirim} /></View>}>
+      <Kotak alas="mint" r={24} px={20} py={14}><T>Total</T><T x s={42} angka>{rupiah(total)}</T></Kotak>
+      {putus && <Kotak alas="krem" r={16} px={18} py={13}><T>Lagi tanpa internet, jadi cuma bisa terima tunai. Notanya kesimpen di HP ini dulu.</T></Kotak>}
+      {kolom.map((m) => <Isian key={m.kunci} label={m.isian!.label} opsional maks={160} contoh={m.isian!.contoh} jenis={m.isian!.jenis === 'nomor' || m.isian!.jenis === 'uang' ? 'angka' : m.isian!.jenis === 'angka' ? 'desimal' : 'teks'} nilai={rincian[m.kunci] ?? ''} onUbah={(t) => aturRincian((r) => ({ ...r, [m.kunci]: t }))} />)}
+      {!putus && <Pilihan label="Bayar pakai apa?" opsi={opsi} nilai={cara} kolom={3} onUbah={(c) => { aturCara(c); aturGalat(null); aturUang(''); }} />}
+      {campur && <Samping style={{ gap: 18 }}><Isian label="Tunainya berapa?" jenis="angka" contoh="Rp0" nilai={sebagian ? rupiah(Number(sebagian)) : ''} onUbah={(t) => aturSebagian(angkaSaja(t).slice(0, 11))} salah={sebagian && lain <= 0 ? 'Harus kurang dari totalnya.' : undefined} /><Pilihan label={`Sisanya ${lain > 0 && tunai > 0 ? `${rupiah(lain)} ` : ''}pakai`} opsi={[CARA[1], CARA[2], ...(bisaNanti ? [{ nilai: 'nanti' as const, teks: 'Bayar nanti' }] : [])]} nilai={sisanya as 'qris'} onUbah={(c) => aturSisanya(c)} /></Samping>}
+      {tunai > 0 && (!campur || lain > 0) && (
+        <View style={{ gap: 12 }}>
+          <Isian label="Uang tunai yang diterima" jenis="angka" nilai={uang ? rupiah(Number(uang)) : ''} onUbah={(t) => aturUang(angkaSaja(t).slice(0, 11))} contoh={campur ? rupiah(tunai) : 'Rp0'} />
+          {!campur && <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>{pecahan(tunai).map((p) => <View key={p} style={{ width: '50%', padding: 4 }}><Tekan keadaan={{ selected: diterima === p }} onTekan={() => { getar(); aturUang(String(p)); }} style={{ minHeight: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: diterima === p ? W.mint : W.abu }}><B>{p === tunai ? 'Uang pas' : rupiah(p)}</B></Tekan></View>)}</View>}
+          <Kotak baris antara accessibilityLiveRegion="polite"><T>{diterima < tunai && uang ? 'Masih kurang' : 'Kembalian'}</T><T x s={26} angka w={diterima < tunai && uang ? 'bahaya' : 'teks'}>{rupiah(uang ? Math.abs(diterima - tunai) : 0)}</T></Kotak>
+        </View>
+      )}
+      {adaNanti && (pelanggan.length
+        ? <IsianPilih label="Siapa yang bayar nanti?" nilai={orang} onUbah={aturOrang} bantu={bisaDipilih.length < pelanggan.length && !kiriman.pelanggan_id ? 'Pelanggan yang punya harga khusus dipilih dari keranjang.' : undefined} opsi={(kiriman.pelanggan_id ? bisaDipilih.filter((p) => p.id === kiriman.pelanggan_id) : bisaDipilih).map((p) => ({ nilai: p.id, teks: p.nama, ket: Number(p.belum_bayar) ? `Masih ${rupiah(Number(p.belum_bayar))}` : undefined }))} />
+        : <Kotak alas="krem" r={16} px={18} py={10}><T>Belum ada pelanggan yang dicatat.</T><Tautan teks="Tambah pelanggan" onTekan={() => { onBuka(false); router.replace('/pelanggan' as never); }} /></Kotak>)}
+      {((!campur && (cara === 'qris' || cara === 'transfer')) || (campur && sisanya !== 'nanti')) && <Kotak alas="krem" r={16} px={18} py={13}><T>Cek dulu uangnya udah masuk, baru tandai lunas. Pengecekan otomatis belum ada.</T></Kotak>}
+    </Panel>
+  );
+}

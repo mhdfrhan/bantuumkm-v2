@@ -1,0 +1,319 @@
+[
+  {
+    "id": "pay_auto",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "payments.create",
+    "roles": [
+      "owner",
+      "manager",
+      "cashier"
+    ],
+    "ui": "Bayar > Otomatis",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "delivery",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "shipping.book",
+    "roles": [
+      "owner",
+      "manager",
+      "operator"
+    ],
+    "ui": "Pesanan > Pengiriman",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "ai_dispatch",
+    "scope": "business",
+    "quantity": 100,
+    "permission": "shipping.suggest",
+    "roles": [
+      "owner",
+      "manager",
+      "operator"
+    ],
+    "ui": "Pengiriman > Bandingkan",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "ai_message",
+    "scope": "business",
+    "quantity": 100,
+    "permission": "messages.draft",
+    "roles": [
+      "owner",
+      "manager",
+      "operator"
+    ],
+    "ui": "Pesanan > Buat draf",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "wa_auto",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "messages.configure",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Pengaturan > Pesan",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "wa_credits",
+    "scope": "business",
+    "quantity": 100,
+    "permission": "messages.send",
+    "roles": [
+      "owner",
+      "manager",
+      "operator"
+    ],
+    "ui": "Pesanan > Pesan",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "ai_summary",
+    "scope": "business",
+    "quantity": 50,
+    "permission": "reports.summarize",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Ringkasan > Jelaskan angka",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "loyalty",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "loyalty.redeem",
+    "roles": [
+      "owner",
+      "manager",
+      "cashier"
+    ],
+    "ui": "Bayar > Poin",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "storefront",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "storefront.publish",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Barang > Terbitkan",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "qr_order",
+    "scope": "outlet",
+    "quantity": 1,
+    "permission": "tables.accept",
+    "roles": [
+      "owner",
+      "manager",
+      "cashier"
+    ],
+    "ui": "Pesanan > Permintaan meja",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "kds",
+    "scope": "outlet",
+    "quantity": 1,
+    "permission": "kitchen.update",
+    "roles": [
+      "owner",
+      "manager",
+      "operator"
+    ],
+    "ui": "Dapur > Layar",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "booking_online",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "booking.manage",
+    "roles": [
+      "owner",
+      "manager",
+      "operator"
+    ],
+    "ui": "Jadwal > Permintaan",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "commission",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "commission.review",
+    "roles": [
+      "owner",
+      "manager",
+      "finance"
+    ],
+    "ui": "Staf > Komisi",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "advanced_stock",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "stock.propose",
+    "roles": [
+      "owner",
+      "manager",
+      "inventory"
+    ],
+    "ui": "Stok > Rencana beli",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "multichannel",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "channels.manage",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Barang > Kanal jual",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "service_plan",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "service.redeem",
+    "roles": [
+      "owner",
+      "manager",
+      "cashier"
+    ],
+    "ui": "Layanan > Paket kunjungan",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "reports_plus",
+    "scope": "tenant",
+    "quantity": 1,
+    "permission": "reports.schedule",
+    "roles": [
+      "owner",
+      "finance"
+    ],
+    "ui": "Laporan > Jadwal",
+    "phase": "P4",
+    "default_released": false
+  },
+  {
+    "id": "staff5",
+    "scope": "tenant",
+    "quantity": 5,
+    "permission": "staff.manage",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Staf > Tambah kapasitas",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "brand_receipt",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "receipt.configure",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Pengaturan > Nota",
+    "phase": "P2",
+    "default_released": false
+  },
+  {
+    "id": "labels",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "labels.print",
+    "roles": [
+      "owner",
+      "manager",
+      "inventory"
+    ],
+    "ui": "Stok > Cetak label",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "documents",
+    "scope": "business",
+    "quantity": 1,
+    "permission": "documents.configure",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Pengaturan > Dokumen",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "scale_link",
+    "scope": "outlet",
+    "quantity": 1,
+    "permission": "scale.read",
+    "roles": [
+      "owner",
+      "manager",
+      "cashier"
+    ],
+    "ui": "Jumlah > Ambil berat",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
+    "id": "setup",
+    "scope": "tenant",
+    "quantity": 1,
+    "permission": "support.request",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Bantuan > Penyiapan",
+    "phase": "P2",
+    "default_released": false
+  },
+  {
+    "id": "migration",
+    "scope": "business",
+    "quantity": 1000,
+    "permission": "catalog.import_assisted",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Barang > Bantuan impor",
+    "phase": "P2",
+    "default_released": false
+  }
+]

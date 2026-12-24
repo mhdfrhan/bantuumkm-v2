@@ -1,0 +1,47 @@
+{
+ "versi": 2,
+ "tanggal": "2026-12-23",
+ "perangkat": [
+  {"kunci": "tablet", "nama": "Tablet kasir Android", "guna": "Layar utama kasir."},
+  {"kunci": "hp", "nama": "HP kasir Android", "guna": "Kasir kecil, keliling, dan kurir."},
+  {"kunci": "dudukan", "nama": "Dudukan tablet", "guna": "Tablet tegak dan nggak gampang jatuh."},
+  {"kunci": "printer58", "nama": "Printer struk 58 mm", "guna": "Struk kecil, gampang dibawa."},
+  {"kunci": "printer80", "nama": "Printer struk 80 mm", "guna": "Struk panjang dan toko ramai."},
+  {"kunci": "printer_label", "nama": "Printer label", "guna": "Label barang, cucian, dan kiriman."},
+  {"kunci": "kertas58", "nama": "Kertas struk 58 mm", "guna": "Isi ulang printer 58 mm.", "cocok": ["printer58"]},
+  {"kunci": "kertas80", "nama": "Kertas struk 80 mm", "guna": "Isi ulang printer 80 mm.", "cocok": ["printer80"]},
+  {"kunci": "kertas_label", "nama": "Kertas label", "guna": "Isi ulang printer label.", "cocok": ["printer_label"]},
+  {"kunci": "scanner", "nama": "Scanner barcode", "guna": "Pindai barang dan nomor seri."},
+  {"kunci": "laci", "nama": "Laci uang", "guna": "Terbuka saat bayar tunai.", "cocok": ["printer80"]},
+  {"kunci": "timbangan", "nama": "Timbangan digital", "guna": "Timbang barang atau cucian."},
+  {"kunci": "layar_pembeli", "nama": "Layar pembeli", "guna": "Pembeli lihat total dan QR bayar."},
+  {"kunci": "layar_besar", "nama": "Layar dapur atau antrean", "guna": "Tampilkan pesanan atau nomor giliran."},
+  {"kunci": "papan_qr", "nama": "Papan QR", "guna": "QR menu, meja, atau bayar."},
+  {"kunci": "daya", "nama": "Daya cadangan", "guna": "Kasir tetap nyala waktu listrik padam."}
+ ],
+ "set": [
+  {"kunci": "ringkas", "nama": "Set Ringkas", "untuk": "Baru mulai, booth, kaki lima, jasa kecil", "isi": {"hp": 1, "printer58": 1, "kertas58": 10}},
+  {"kunci": "toko", "nama": "Set Toko", "untuk": "Warung, minimarket, toko umum", "isi": {"tablet": 1, "dudukan": 1, "printer80": 1, "kertas80": 10, "scanner": 1, "laci": 1}},
+  {"kunci": "timbang", "nama": "Set Toko Timbang", "untuk": "Beras, buah, daging, dan bahan curah", "isi": {"tablet": 1, "dudukan": 1, "printer80": 1, "kertas80": 10, "scanner": 1, "laci": 1, "timbangan": 1}},
+  {"kunci": "kafe", "nama": "Set Kafe", "untuk": "Kafe dan restoran", "isi": {"tablet": 1, "dudukan": 1, "printer80": 2, "kertas80": 20, "laci": 1, "papan_qr": 1}},
+  {"kunci": "laundry", "nama": "Set Laundry", "untuk": "Laundry dan usaha terima barang", "isi": {"tablet": 1, "dudukan": 1, "printer58": 1, "kertas58": 10, "printer_label": 1, "kertas_label": 5, "timbangan": 1}},
+  {"kunci": "bengkel", "nama": "Set Bengkel", "untuk": "Bengkel, servis, dan sewa alat", "isi": {"tablet": 1, "dudukan": 1, "printer80": 1, "kertas80": 10, "scanner": 1, "printer_label": 1, "kertas_label": 5}},
+  {"kunci": "gudang", "nama": "Set Gudang", "untuk": "Grosir, produksi, dan distribusi", "isi": {"hp": 1, "scanner": 1, "printer80": 1, "kertas80": 10, "printer_label": 1, "kertas_label": 10}},
+  {"kunci": "layanan", "nama": "Set Meja Depan", "untuk": "Salon, klinik kecil, kelas, dan penginapan", "isi": {"tablet": 1, "dudukan": 1, "printer58": 1, "kertas58": 10, "papan_qr": 1}}
+ ],
+ "layanan": [
+  {"kunci": "pembayaran", "nama": "Penyedia pembayaran", "guna": "QRIS, transfer virtual, kartu, dan dompet digital", "calon": ["Midtrans", "Xendit", "DOKU"], "nilai": "Uang langsung ke pedagang, daftar mudah untuk usaha perorangan, biaya, lama uang cair, pengembalian dana, dan tanda bukti yang bisa diverifikasi", "cadangan": "Terima manual, kasir tandai lunas"},
+  {"kunci": "ongkir", "nama": "Pengiriman", "guna": "Cek ongkir, panggil kurir, cetak resi, lacak", "calon": ["Biteship", "RajaOngkir", "KiriminAja"], "nilai": "Pilihan kurir di kota kecil, kurir instan, COD, penyesuaian berat, asuransi, dan pembatalan", "cadangan": "Isi ongkir dan nomor resi sendiri"},
+  {"kunci": "pesan_wa", "nama": "WhatsApp resmi", "guna": "Nota, kabar pesanan, pengingat, promo, dan mungkin kode OTP", "calon": ["WhatsApp Business Platform langsung", "Mitra resmi Meta"], "nilai": "Resmi, biaya per pesan, nomor milik pedagang, persetujuan isi pesan, dan laporan terkirim", "cadangan": "Buka WA dengan pesan siap kirim"},
+  {"kunci": "email", "nama": "Pengirim email", "guna": "Lupa kata sandi, faktur langganan, laporan berkala", "calon": ["Belum ditentukan"], "nilai": "Sampai ke kotak masuk, biaya, dan catatan gagal kirim", "cadangan": "Tidak ada, wajib tersedia sebelum lupa kata sandi dibuka"},
+  {"kunci": "peta", "nama": "Peta dan alamat", "guna": "Titik alamat, jarak antar, dan rute", "calon": ["Google Maps", "Mapbox", "Peta berbasis OpenStreetMap"], "nilai": "Alamat Indonesia yang tepat, biaya, dan izin menyimpan data", "cadangan": "Tulis alamat dan tarif per wilayah"},
+  {"kunci": "marketplace", "nama": "Marketplace", "guna": "Sinkron barang, stok, dan pesanan", "calon": ["Shopee", "Tokopedia dan TikTok Shop", "Lazada"], "nilai": "Syarat jadi mitra, batas sinkron, dan pencegahan stok terjual dua kali", "cadangan": "Impor berkas pesanan"},
+  {"kunci": "pesan_antar", "nama": "Aplikasi pesan antar", "guna": "Pesanan makanan dan menu", "calon": ["GoFood", "GrabFood", "ShopeeFood"], "nilai": "Akses mitra tersedia atau tidak, potongan, dan perubahan menu", "cadangan": "Catat pesanan dengan asal aplikasinya"},
+  {"kunci": "pembukuan", "nama": "Akuntansi dan pajak", "guna": "Kirim jurnal, rekap, dan data faktur", "calon": ["Accurate", "Jurnal", "Ekspor berkas umum"], "nilai": "Dipakai pelanggan, cocok dengan retur, dan aturan pajak terkini", "cadangan": "Ekspor Excel atau CSV"},
+  {"kunci": "ai", "nama": "Model AI", "guna": "Baca cerita pendaftaran dan bantu baca laporan", "calon": ["NVIDIA NIM"], "nilai": "Izin untuk produksi, biaya, lokasi data, dan mutu bahasa Indonesia", "cadangan": "Isi manual dan laporan biasa"}
+ ],
+ "kategori": {
+  "retail": ["toko", "timbang"], "fnb": ["ringkas", "kafe"], "work": ["laundry"], "booking": ["layanan"], "repair": ["bengkel"],
+  "rental": ["bengkel", "layanan"], "wholesale": ["gudang"], "production": ["gudang"], "project": ["ringkas"], "digital": ["ringkas"]
+ }
+}

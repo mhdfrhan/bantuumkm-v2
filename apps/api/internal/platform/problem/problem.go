@@ -1,0 +1,47 @@
+// Package problem berisi penolakan yang aman ditampilkan ke pengguna.
+package problem
+
+import (
+	"net/http"
+	"time"
+)
+
+type Problem struct {
+	Status        int
+	Code, Message string
+	Fields        map[string]string
+	RetryAfter    time.Duration
+}
+
+func (p *Problem) Error() string { return p.Code }
+
+func New(status int, code, message string) *Problem {
+	return &Problem{Status: status, Code: code, Message: message}
+}
+
+// Rule dipakai saat permintaannya terbaca, tapi melanggar aturan usaha.
+func Rule(code, message string) *Problem { return New(http.StatusUnprocessableEntity, code, message) }
+
+// Fields kosong berarti semua isian benar.
+func Input(fields map[string]string) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	return &Problem{Status: http.StatusBadRequest, Code: "INVALID_INPUT", Message: "Ada isian yang perlu dibetulin.", Fields: fields}
+}
+
+// TooFast dipakai saat permintaannya terlalu rapat. Yang menebak sandi atau kode punya kalimat sendiri di internal/identity.
+func TooFast(wait time.Duration) *Problem {
+	p := New(http.StatusTooManyRequests, "TOO_MANY_REQUESTS", "Kecepetan. Tunggu sebentar, terus coba lagi.")
+	p.RetryAfter = wait
+	return p
+}
+
+func Field(name, message string) error { return Input(map[string]string{name: message}) }
+
+var (
+	Forbidden   = New(http.StatusForbidden, "FORBIDDEN", "Akunmu belum punya akses untuk ini. Hubungi pemilik.")
+	MFARequired = New(http.StatusForbidden, "MFA_REQUIRED", "Amanin akunmu dulu, ya.")
+	Conflict    = New(http.StatusConflict, "VERSION_CONFLICT", "Datanya baru diubah orang lain. Muat ulang dulu.")
+	ReadOnly    = New(http.StatusForbidden, "SUBSCRIPTION_ENDED", "Masa paketnya habis, jadi catatannya cuma bisa dilihat dan diunduh.")
+)

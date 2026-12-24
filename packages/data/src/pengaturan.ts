@@ -1,0 +1,39 @@
+/**
+ * Angka yang nanti diatur dari halaman admin. Sekarang masih data sementara (docs/project/SEBELUM_RILIS.md).
+ * Harga: usulan docs/blueprint-v2/bisnis/02-harga.md untuk 1, 6, dan 12 bulan.
+ */
+export const PENGATURAN = {
+  trialHari: 14,
+  paket: [
+    { kunci: 'mulai', nama: 'Mulai', isi: '1 cabang, sampai 3 karyawan', cabang: 1, karyawan: 3, harga: { 1: 69000, 6: 369000, 12: 649000 } },
+    { kunci: 'tumbuh', nama: 'Tumbuh', isi: '3 cabang, sampai 15 karyawan', cabang: 3, karyawan: 15, harga: { 1: 159000, 6: 859000, 12: 1499000 } },
+    { kunci: 'maju', nama: 'Maju', isi: '8 cabang, sampai 40 karyawan', cabang: 8, karyawan: 40, harga: { 1: 299000, 6: 1599000, 12: 2799000 } },
+  ],
+  /**
+   * Fitur yang perlu naik paket. Fitur bawaan jenis usaha nggak pernah dikunci, begitu juga kasir, stok, nota, laporan, dan unduh data.
+   * Keputusan pemilik 24 Des 2026. Yang `modul` ada di menu Fitur, sisanya kemampuan di dalam menu.
+   */
+  fiturPaket: [
+    { kunci: 'absensi', paket: 'Tumbuh', modul: true, nama: 'Absensi karyawan', guna: 'Jam masuk, pulang, izin, dan rekap sebulan.' },
+    { kunci: 'resep', paket: 'Tumbuh', modul: true, nama: 'Hitung bahan menu', guna: 'Bahan berkurang sendiri tiap menu terjual.' },
+    { kunci: 'batch', paket: 'Tumbuh', modul: true, nama: 'Nomor produksi', guna: 'Lacak barang jadi dari satu kali produksi.' },
+    { kunci: 'kirim_sebagian', paket: 'Tumbuh', modul: true, nama: 'Kirim sebagian', guna: 'Catat yang udah dikirim dan sisanya.' },
+    { kunci: 'termin', paket: 'Tumbuh', modul: true, nama: 'Bayar bertahap', guna: 'Atur pembayaran proyek beberapa kali.' },
+    { kunci: 'peran_sendiri', paket: 'Maju', modul: false, nama: 'Bikin peran sendiri', guna: 'Akses karyawan diatur sampai rinci.' },
+    { kunci: 'banding_cabang', paket: 'Maju', modul: false, nama: 'Bandingin cabang', guna: 'Lihat cabang mana yang paling ramai dan untung.' },
+    { kunci: 'dukungan', paket: 'Maju', modul: false, nama: 'Bantuan didahulukan', guna: 'Pertanyaanmu dijawab lebih dulu.' },
+  ],
+  /** Ada di semua paket. */
+  dasarPaket: ['Kasir, nota, dan cetak struk', 'Stok, belanja, dan pengeluaran', 'Laporan untung dan unduh data', 'Fitur khas jenis usahamu'],
+  /** Keputusan pemilik 24 Des 2026: paket sendiri buat modul khusus, terpisah dari tiga paket di atas. Disewa per bulan, harga mulainya Rp250.000 dan bisa lebih, tergantung fiturnya. */
+  khusus: { kunci: 'khusus', nama: 'Khusus', isi: 'Modul yang dibuat mengikuti alur usahamu', dari: 250000, ket: 'per bulan, bisa lebih sesuai fitur yang kamu butuhin' },
+} as const;
+
+declare const process: { env: Record<string, string | undefined> };
+/** Tiap aplikasi punya alamat sendiri. Lihat docs/decisions/0001-aplikasi-dan-alamat.md. */
+export const ALAMAT = {
+  web: process.env.NEXT_PUBLIC_ALAMAT_WEB ?? 'http://localhost:3000',
+  dashboard: process.env.NEXT_PUBLIC_ALAMAT_DASHBOARD ?? 'http://localhost:3001',
+  admin: process.env.NEXT_PUBLIC_ALAMAT_ADMIN ?? 'http://localhost:3002',
+};
+export const KELOMPOK_BANTUAN = ['Cara pakai', 'Data usaha', 'Tagihan', 'Perangkat', 'Akun', 'Modul khusus', 'Lainnya'];

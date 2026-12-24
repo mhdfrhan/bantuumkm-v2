@@ -1,0 +1,34 @@
+[
+  {
+    "base_idr": 69000,
+    "items": {
+      "brand_receipt": 1
+    },
+    "expected_idr": 118000
+  },
+  {
+    "base_idr": 159000,
+    "items": {
+      "pay_auto": 1,
+      "kds": 2
+    },
+    "expected_idr": 248000
+  },
+  {
+    "base_idr": 69000,
+    "items": {
+      "pay_auto": 1,
+      "delivery": 1,
+      "ai_dispatch": 1
+    },
+    "expected_idr": 162000
+  },
+  {
+    "base_idr": 649000,
+    "items": {
+      "wa_auto": 1,
+      "wa_credits": 1
+    },
+    "expected_idr": 709000
+  }
+]

@@ -1,0 +1,430 @@
+//go:build integration
+
+package integration
+
+import (
+	"context"
+	"fmt"
+	"net/http/httptest"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"bantuumkm/api/internal/api"
+)
+
+func roleBody(name, modules string) string {
+	return fmt.Sprintf(`{"name":%q,"description":"","modules":{%s},"specials":[],"max_discount_pct":0}`, name, modules)
+}
+
+func TestStaffAndInvitations(t *testing.T) {
+	ctx := context.Background()
+	o := securedOwner(t, "kelontong", 1)
+	cashier, here := o.role(t, "cashier"), o.outlets[0]
+
+	// Nomor kirim yang sama tetap satu orang.
+	phone := newPhone()
+	c := o.client
+	c.key = uuid.NewString()
+	first := read[api.Created](t, c.do("POST", o.at("/staff"), staffBody("Rina", phone, cashier, here)))
+	again := read[api.Created](t, c.do("POST", o.at("/staff"), staffBody("Rina", phone, cashier, here)))
+	if first.Id != again.Id {
+		t.Error("kirim ulang membuat dua orang")
+	}
+	want(t, "nomor kirim dipakai isi lain", c.do("POST", o.at("/staff"), staffBody("Lain", newPhone(), cashier, here)), 409, "IDEMPOTENCY_CONFLICT")
+	c.key = ""
+	want(t, "tanpa nomor kirim", c.do("POST", o.at("/staff"), staffBody("Lain", newPhone(), cashier, here)), 400, "INVALID_INPUT")
+	want(t, "nomor WA kembar", o.post("/staff", staffBody("Kembar", phone, cashier, here)), 400, "INVALID_INPUT")
+	want(t, "jadi pemilik kedua", o.post("/staff", staffBody("Bos", newPhone(), o.role(t, "owner"), here)), 403, "FORBIDDEN")
+	want(t, "cabang tidak ada", o.post("/staff", staffBody("Siapa", newPhone(), cashier, uuid.New())), 404, "NOT_FOUND")
+
+	invite := func() string {
+		return read[api.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", first.Id), "")).Code
+	}
+	accept := func(code, pass string) *httptest.ResponseRecorder {
+		return client{ip: newIP()}.do("POST", "/v1/invitations/accept", fmt.Sprintf(`{"code":%q,"password":%q}`, code, pass))
+	}
+	preview := func(code string) *httptest.ResponseRecorder {
+		return client{ip: newIP()}.do("POST", "/v1/invitations/preview", fmt.Sprintf(`{"code":%q}`, code))
+	}
+	stale, code := invite(), invite()
+	want(t, "undangan yang sudah diganti", accept(stale, otherPass), 404, "INVITATION_DEAD")
+	if w := preview(strings.ToLower(code)); w.Code != 200 || !strings.Contains(w.Body.String(), "Rina") || strings.Contains(w.Body.String(), phone) || strings.Contains(w.Body.String(), phone[3:]) {
+		t.Error("isi undangan:", w.Code, w.Body)
+	}
+	want(t, "sandi lemah", accept(code, "abc"), 400, "INVALID_INPUT")
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	codes := map[int]int{}
+	var joined uuid.UUID
+	for range 6 {
+		wg.Go(func() {
+			w := accept(code, otherPass)
+			mu.Lock()
+			if w.Code == 200 {
+				if v := read[api.LoginResult](t, w); v.TenantId != nil {
+					joined = *v.TenantId
+				}
+			}
+			codes[w.Code]++
+			mu.Unlock()
+		})
+	}
+	wg.Wait()
+	if joined != o.tenant {
+		t.Error("usaha yang dimasuki tidak disebut:", joined)
+	}
+	if codes[200] != 1 || codes[404] != 5 {
+		t.Error("satu undangan dipakai bersamaan:", codes)
+	}
+	want(t, "undang yang sudah gabung", o.do("PUT", o.at("/staff/%s/invitation", first.Id), ""), 422, "NOT_ALLOWED")
+
+	// Menebak kode undangan dari satu alamat.
+	guess := client{ip: newIP()}
+	last := 0
+	for range 21 {
+		last = guess.do("POST", "/v1/invitations/preview", fmt.Sprintf(`{"code":%q}`, strings.ToUpper(uuid.NewString()[:8])+"ZZ")).Code
+	}
+	if last != 429 {
+		t.Error("kode undangan bisa ditebak terus:", last)
+	}
+
+	// Jatah paket Mulai tiga orang, ditekan bersamaan.
+	codes = map[int]int{}
+	for i := range 6 {
+		wg.Go(func() {
+			w := o.post("/staff", staffBody(fmt.Sprint("Orang ", i), newPhone(), cashier, here))
+			mu.Lock()
+			codes[w.Code]++
+			mu.Unlock()
+		})
+	}
+	wg.Wait()
+	if codes[201] != 2 || codes[422] != 4 {
+		t.Error("jatah karyawan tertembus:", codes)
+	}
+
+	// Undangan yang belum dipakai mati begitu orangnya dinonaktifkan.
+	var waiting uuid.UUID
+	for _, s := range read[api.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
+		if s.Id != first.Id {
+			waiting = s.Id
+		}
+	}
+	code = read[api.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", waiting), "")).Code
+	if w := o.do("PATCH", o.at("/staff/%s", waiting), updateBody(o.staff(t, waiting), here, false)); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want(t, "undangan orang yang dinonaktifkan", accept(code, otherPass), 404, "INVITATION_DEAD")
+	want(t, "undang orang nonaktif", o.do("PUT", o.at("/staff/%s/invitation", waiting), ""), 422, "NOT_ALLOWED")
+	admin.Exec(ctx, `UPDATE identity.invitations SET used_at = NULL WHERE membership_id = $1`, waiting)
+	want(t, "undangan nonaktif walau barisnya hidup", accept(code, otherPass), 404, "INVITATION_DEAD")
+}
+
+func TestAccessStopsAtOnce(t *testing.T) {
+	o := securedOwner(t, "kelontong", 2)
+	cashier := o.role(t, "cashier")
+	k := o.hire(t, "Rina", cashier, o.outlets[0])
+	context := func(c client, outlet uuid.UUID) *httptest.ResponseRecorder {
+		return c.do("GET", o.at("/outlets/%s/context", outlet), "")
+	}
+	if w := context(k.client, o.outlets[0]); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want(t, "cabang lain", context(k.client, o.outlets[1]), 404, "NOT_FOUND")
+	if v := read[api.Workspace](t, k.do("GET", o.space(), "")); len(v.Businesses[0].Outlets) != 1 || v.Usage != nil || v.Name != "Rina" || v.Duties[0].Role.IsOwner {
+		t.Errorf("kasir melihat terlalu banyak: %+v", v)
+	}
+
+	// Pindah cabang langsung berlaku.
+	if w := o.do("PATCH", o.at("/staff/%s", k.id), updateBody(o.staff(t, k.id), o.outlets[1], true)); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want(t, "cabang lama", context(k.client, o.outlets[0]), 404, "NOT_FOUND")
+	if context(k.client, o.outlets[1]).Code != 200 {
+		t.Error("cabang baru belum terbuka")
+	}
+	want(t, "versi lama", o.do("PATCH", o.at("/staff/%s", k.id), strings.Replace(updateBody(o.staff(t, k.id), o.outlets[0], true), `"expected_version":`, `"expected_version":9`, 1)), 409, "VERSION_CONFLICT")
+
+	// Ganti peran langsung berlaku.
+	s := o.staff(t, k.id)
+	if w := o.do("PUT", o.at("/staff/%s/role", k.id), fmt.Sprintf(`{"role_id":%q,"expected_version":%d}`, o.role(t, "inventory"), s.Version)); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if c := read[api.OutletContext](t, context(k.client, o.outlets[1])); slices.Contains(c.Actions, "sales.create") || !slices.Contains(c.Actions, "inventory.adjust") {
+		t.Error("izin lama masih hidup:", c.Actions)
+	}
+
+	// Dinonaktifkan: semua sesinya mati. Diaktifkan lagi: harus masuk sendiri.
+	s = o.staff(t, k.id)
+	o.do("PATCH", o.at("/staff/%s", k.id), updateBody(s, o.outlets[1], false))
+	want(t, "sesi orang nonaktif", k.do("GET", "/v1/me", ""), 401, "LOGIN_REQUIRED")
+	back := client{ip: newIP()}
+	back = back.enter(t, back.do("POST", "/v1/auth/login", fmt.Sprintf(`{"phone":%q,"password":%q}`, k.phone, otherPass)))
+	want(t, "masuk lagi waktu nonaktif", back.do("GET", o.space(), ""), 404, "NOT_FOUND")
+
+	// Lewat Sampah: pulih nonaktif, baru bisa bekerja setelah dinyalakan.
+	if w := o.do("DELETE", o.at("/staff/%s", k.id), ""); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if n := len(read[api.TrashList](t, o.do("GET", o.at("/trash"), "")).Items); n != 1 {
+		t.Error("isi Sampah:", n)
+	}
+	if w := o.do("POST", o.at("/trash/staff/%s/restore", k.id), ""); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want(t, "sesi orang yang dibuang", back.do("GET", "/v1/me", ""), 401, "LOGIN_REQUIRED")
+	back = back.enter(t, back.do("POST", "/v1/auth/login", fmt.Sprintf(`{"phone":%q,"password":%q}`, k.phone, otherPass)))
+	want(t, "pulih tidak langsung hidup", back.do("GET", o.space(), ""), 404, "NOT_FOUND")
+	if s = o.staff(t, k.id); s.Active || s.JoinedAt == nil {
+		t.Errorf("pulih: %+v", s)
+	}
+	o.do("PATCH", o.at("/staff/%s", k.id), updateBody(s, o.outlets[1], true))
+	if back.do("GET", o.space(), "").Code != 200 {
+		t.Error("setelah dinyalakan belum bisa masuk")
+	}
+
+	// Hapus permanen: datanya hilang dari database, akun orangnya tetap miliknya.
+	o.do("DELETE", o.at("/staff/%s", k.id), "")
+	want(t, "hapus permanen yang belum di Sampah", o.do("DELETE", o.at("/trash/staff/%s", uuid.New()), ""), 404, "NOT_FOUND")
+	if w := o.do("DELETE", o.at("/trash/staff/%s", k.id), ""); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if n := scalar[int](t, `SELECT count(*) FROM memberships WHERE tenant_id = $1 AND (phone_e164 = $2 OR display_name = 'Rina')`, o.tenant, k.phone); n != 0 {
+		t.Error("data orangnya masih ada")
+	}
+	want(t, "pulihkan yang sudah dibuang", o.do("POST", o.at("/trash/staff/%s/restore", k.id), ""), 404, "NOT_FOUND")
+}
+
+// Perubahan di satu usaha bergantian. Yang aksesnya dicabut selagi antre harus ikut ditolak, dan jatah tidak bisa ditembus dengan menekan bersamaan.
+func TestChangesTakeTurns(t *testing.T) {
+	ctx := context.Background()
+	o := securedOwner(t, "kelontong", 4)
+	light := read[api.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
+	hr := read[api.Created](t, o.post("/roles", roleBody("Kepala orang", `"karyawan":"manage","kasir":"own"`))).Id
+	m := o.hire(t, "Budi", hr, o.outlets[0])
+	m.client, _, _ = secure(t, m.client, otherPass)
+	mine := owner{client: m.client, tenant: o.tenant, business: o.business}
+	if w := mine.post("/staff", staffBody("Sah", newPhone(), light, o.outlets[0])); w.Code != 201 {
+		t.Fatal(w.Code, w.Body)
+	}
+
+	tx, err := admin.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(3, hashtext($1::uuid::text))`, o.tenant); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		done <- mine.post("/staff", staffBody("Selundupan", newPhone(), light, o.outlets[0]))
+	}()
+	select {
+	case w := <-done:
+		t.Fatal("tidak ikut antre:", w.Code, w.Body)
+	case <-time.After(700 * time.Millisecond):
+	}
+	if _, err := tx.Exec(ctx, `UPDATE memberships SET status = 'inactive' WHERE id = $1`, m.id); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	want(t, "dicabut selagi antre", <-done, 404, "NOT_FOUND")
+}
+
+// Inti Fase 2: tidak ada yang bisa menaikkan aksesnya sendiri.
+func TestNobodyClimbs(t *testing.T) {
+	small := securedOwner(t, "kelontong", 1)
+	w := small.post("/roles", roleBody("Kepala", `"karyawan":"manage"`))
+	want(t, "peran sendiri di paket Mulai", w, 403, "PLAN_REQUIRED")
+	if !strings.Contains(w.Body.String(), `"plan":"maju"`) {
+		t.Error("paket yang dibutuhkan tidak disebut:", w.Body)
+	}
+
+	o := securedOwner(t, "kelontong", 4)
+	a, b := o.outlets[0], o.outlets[1]
+	for name, body := range map[string]string{
+		"menu tak dikenal":   roleBody("X", `"rahasia":"view"`),
+		"tingkat ngawur":     roleBody("X", `"kasir":"pemilik"`),
+		"izin khusus ngawur": strings.Replace(roleBody("X", ""), `"specials":[]`, `"specials":["owner"]`, 1),
+		"diskon 101":         strings.Replace(roleBody("X", ""), `"max_discount_pct":0`, `"max_discount_pct":101`, 1),
+		"nama kembar":        roleBody("KASIR", ""),
+	} {
+		want(t, name, o.post("/roles", body), 400, "INVALID_INPUT")
+	}
+	// Menu Cabang, Fitur, dan Pengaturan sengaja ikut dicentang: melihatnya boleh, mengubahnya tetap cuma pemilik.
+	hr := read[api.Created](t, o.post("/roles", roleBody("Kepala orang", `"karyawan":"manage","kasir":"own","katalog":"view","cabang":"manage","fitur":"manage","pengaturan":"manage"`))).Id
+	light := read[api.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
+	cashier := o.role(t, "cashier")
+	boss := o.hire(t, "Kepala", hr, a)
+	want(t, "tanpa kode keamanan", boss.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
+	boss.client, _, _ = secure(t, boss.client, otherPass)
+	mine := owner{client: boss.client, tenant: o.tenant, business: o.business}
+	self := mine.staff(t, boss.id)
+	far := o.hire(t, "Jauh", light, b)
+	strong := o.hire(t, "Kasir", cashier, a)
+
+	if w := mine.post("/staff", staffBody("Bawahan", newPhone(), light, a)); w.Code != 201 {
+		t.Fatal("kepala harusnya boleh memberi peran di bawahnya:", w.Code, w.Body)
+	}
+	for name, w := range map[string]*httptest.ResponseRecorder{
+		"beri peran lebih tinggi":        mine.post("/staff", staffBody("Teman", newPhone(), cashier, a)),
+		"beri peran pemilik":             mine.post("/staff", staffBody("Teman", newPhone(), o.role(t, "owner"), a)),
+		"naikkan diri sendiri":           mine.do("PUT", o.at("/staff/%s/role", boss.id), fmt.Sprintf(`{"role_id":%q,"expected_version":%d}`, cashier, self.Version)),
+		"tukar peran sendiri":            mine.do("PUT", o.at("/staff/%s/role", boss.id), fmt.Sprintf(`{"role_id":%q,"expected_version":%d}`, light, self.Version)),
+		"pindahkan diri sendiri":         mine.do("PATCH", o.at("/staff/%s", boss.id), updateBody(self, b, true)),
+		"hapus diri sendiri":             mine.do("DELETE", o.at("/staff/%s", boss.id), ""),
+		"ubah orang yang lebih tinggi":   mine.do("DELETE", o.at("/staff/%s", strong.id), ""),
+		"undang orang yang lebih tinggi": mine.do("PUT", o.at("/staff/%s/invitation", strong.id), ""),
+		"buat peran":                     mine.post("/roles", roleBody("Baru", `"kasir":"manage"`)),
+		"ubah isi peran sendiri":         mine.do("PUT", o.at("/roles/%s", hr), `{"role":`+roleBody("Kepala orang", `"kas":"manage","karyawan":"manage"`)+`,"expected_version":1}`),
+		"hapus peran":                    mine.do("DELETE", o.at("/roles/%s", light), ""),
+		"nyalakan fitur":                 mine.do("PUT", o.at("/modules/absensi"), `{"enabled":true}`),
+		"ganti nama usaha":               mine.do("PATCH", o.at(""), `{"name":"Punyaku","receipt_address":"","receipt_phone":"","receipt_footer":"","expected_version":1}`),
+		"tambah cabang":                  mine.post("/outlets", `{"name":"Punyaku"}`),
+	} {
+		want(t, name, w, 403, "FORBIDDEN")
+	}
+	want(t, "taruh orang di cabang lain", mine.post("/staff", staffBody("Teman", newPhone(), light, b)), 404, "NOT_FOUND")
+	want(t, "hapus orang di cabang lain", mine.do("DELETE", o.at("/staff/%s", far.id), ""), 404, "NOT_FOUND")
+	if s := mine.staff(t, far.id); s.Id != uuid.Nil {
+		t.Error("karyawan cabang lain terlihat")
+	}
+	below := mine.staff(t, strong.id)
+	if below.Id == uuid.Nil {
+		t.Error("kasir satu cabang harusnya terlihat")
+	}
+
+	// Sampah kepala cuma berisi orang yang memang boleh dia atur.
+	o.do("DELETE", o.at("/staff/%s", far.id), "")
+	o.do("DELETE", o.at("/staff/%s", strong.id), "")
+	o.do("DELETE", o.at("/outlets/%s?expected_version=1", o.outlets[3]), "")
+	if items := read[api.TrashList](t, mine.do("GET", o.at("/trash"), "")).Items; len(items) != 0 {
+		t.Errorf("Sampah kepala: %+v", items)
+	}
+	if items := read[api.TrashList](t, o.do("GET", o.at("/trash"), "")).Items; len(items) != 3 {
+		t.Errorf("Sampah pemilik: %+v", items)
+	}
+	want(t, "pulihkan orang yang lebih tinggi", mine.do("POST", o.at("/trash/staff/%s/restore", strong.id), ""), 403, "FORBIDDEN")
+	want(t, "pulihkan cabang", mine.do("POST", o.at("/trash/outlet/%s/restore", o.outlets[3]), ""), 403, "FORBIDDEN")
+	want(t, "jenis Sampah ngawur", o.do("POST", o.at("/trash/uang/%s/restore", strong.id), ""), 404, "NOT_FOUND")
+
+	// Pemilik menurunkan peran kepala: permintaan berikutnya langsung ditolak.
+	want(t, "hapus peran yang dipakai", o.do("DELETE", o.at("/roles/%s", hr), ""), 422, "STILL_USED")
+	if w := o.do("PUT", o.at("/roles/%s", hr), `{"role":`+roleBody("Kepala orang", `"kasir":"own"`)+`,"expected_version":1}`); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want(t, "setelah perannya diturunkan", mine.do("GET", o.at("/staff"), ""), 403, "FORBIDDEN")
+	want(t, "ubah peran pemilik", o.do("PUT", o.at("/roles/%s", o.role(t, "owner")), `{"role":`+roleBody("Bos", `"kasir":"own"`)+`,"expected_version":1}`), 403, "FORBIDDEN")
+	want(t, "hapus peran bawaan", o.do("DELETE", o.at("/roles/%s", cashier), ""), 403, "FORBIDDEN")
+	self2 := o.overview(t).MembershipId
+	want(t, "pemilik lewat jalur karyawan", o.do("DELETE", o.at("/staff/%s", self2), ""), 404, "NOT_FOUND")
+
+	// Peran di Sampah tidak bisa dibuang selama masih ada orang di Sampah yang memakainya.
+	if w := o.do("DELETE", o.at("/staff/%s", mine.staffNamed(t, o, "Bawahan")), ""); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := o.do("DELETE", o.at("/roles/%s", light), ""); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want(t, "buang peran yang masih dipegang orang di Sampah", o.do("DELETE", o.at("/trash/role/%s", light), ""), 422, "STILL_USED")
+	want(t, "pulihkan orang sebelum perannya", o.do("POST", o.at("/trash/staff/%s/restore", far.id), ""), 422, "RESTORE_FIRST")
+	if w := o.do("POST", o.at("/trash/role/%s/restore", light), ""); w.Code != 204 {
+		t.Error("pulihkan peran:", w.Code, w.Body)
+	}
+	if w := o.do("POST", o.at("/trash/staff/%s/restore", far.id), ""); w.Code != 204 {
+		t.Error("pulihkan orang:", w.Code, w.Body)
+	}
+}
+
+func (owner) staffNamed(t *testing.T, o owner, name string) uuid.UUID {
+	t.Helper()
+	for _, s := range read[api.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
+		if s.Name == name {
+			return s.Id
+		}
+	}
+	t.Fatal("tidak ada:", name)
+	return uuid.Nil
+}
+
+// Semua jalur di kontrak dicoba dari luar, dari usaha lain, dan dari kasir. Jalur baru yang lupa diuji membuat uji ini gagal.
+func TestEveryRouteIsClosed(t *testing.T) {
+	o, b := securedOwner(t, "kelontong", 2), securedOwner(t, "kelontong", 2)
+	cashier := o.role(t, "cashier")
+	k := o.hire(t, "Rina", cashier, o.outlets[0])
+	victim := o.hire(t, "Budi", cashier, o.outlets[1])
+	routes := []struct{ method, path, body string }{
+		{"PATCH", "", `{"name":"X","receipt_address":"","receipt_phone":"","receipt_footer":"","expected_version":1}`},
+		{"PUT", "/modules/varian", `{"enabled":true}`},
+		{"POST", "/template/preview", `{"template_id":"kelontong"}`},
+		{"PUT", "/template", `{"template_id":"kelontong","expected_version":1}`},
+		{"POST", "/outlets", `{"name":"X"}`},
+		{"PATCH", "/outlets/{outlet}", `{"name":"X","expected_version":1}`},
+		{"DELETE", "/outlets/{outlet}?expected_version=1", ""},
+		{"PUT", "/outlets/{outlet}/settings", `{"timezone":"Asia/Jakarta","devices":[],"expected_version":1}`},
+		{"PUT", "/outlets/{outlet}/rest", `{"resting":true,"expected_version":1}`},
+		{"GET", "/outlets/{outlet}/context", ""},
+		{"GET", "/outlets/{outlet}/assignees", ""},
+		{"GET", "/roles", ""},
+		{"POST", "/roles", roleBody("X", "")},
+		{"PUT", "/roles/{role}", `{"role":` + roleBody("X", "") + `,"expected_version":1}`},
+		{"DELETE", "/roles/{role}", ""},
+		{"GET", "/staff", ""},
+		{"POST", "/staff", staffBody("X", "081299990000", cashier, o.outlets[1])},
+		{"PATCH", "/staff/{staff}", fmt.Sprintf(`{"name":"X","phone":"081299990000","outlet_id":%q,"active":true,"expected_version":1}`, o.outlets[1])},
+		{"DELETE", "/staff/{staff}", ""},
+		{"PUT", "/staff/{staff}/role", fmt.Sprintf(`{"role_id":%q,"expected_version":1}`, cashier)},
+		{"PUT", "/staff/{staff}/invitation", ""},
+		{"GET", "/trash", ""},
+		{"POST", "/trash/staff/{staff}/restore", ""},
+		{"DELETE", "/trash/staff/{staff}", ""},
+	}
+	contract, err := os.ReadFile("../../../../contracts/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, inside, _ := strings.Cut(string(contract), "/v1/tenants/{tenantId}/businesses/{businessId}:")
+	if n := len(regexp.MustCompile(`operationId:`).FindAllString(inside, -1)); n != len(routes) {
+		t.Errorf("kontrak punya %d jalur usaha, yang diuji %d", n, len(routes))
+	}
+	audits := func() int { return scalar[int](t, `SELECT count(*) FROM audit_events WHERE tenant_id = $1`, o.tenant) }
+	before := audits()
+	for _, r := range routes {
+		fill := strings.NewReplacer("{outlet}", o.outlets[1].String(), "{role}", cashier.String(), "{staff}", victim.id.String())
+		path := fill.Replace(r.path)
+		send := func(c client, tenant, business uuid.UUID) *httptest.ResponseRecorder {
+			c.key = uuid.NewString()
+			return c.do(r.method, fmt.Sprintf("/v1/tenants/%s/businesses/%s%s", tenant, business, path), r.body)
+		}
+		name := r.method + " " + r.path
+		want(t, name+" tanpa masuk", send(client{ip: newIP()}, o.tenant, o.business), 401, "LOGIN_REQUIRED")
+		want(t, name+" dari pemilik usaha lain", send(b.client, o.tenant, o.business), 404, "NOT_FOUND")
+		want(t, name+" usaha orang lewat ruang sendiri", send(b.client, b.tenant, o.business), 404, "NOT_FOUND")
+		if strings.Contains(r.path, "{") {
+			if w := send(b.client, b.tenant, b.business); w.Code != 404 {
+				t.Errorf("%s dengan nomor milik usaha lain: %d %s", name, w.Code, w.Body)
+			}
+		}
+		if w := send(k.client, o.tenant, o.business); w.Code != 403 && w.Code != 404 {
+			t.Errorf("%s dari kasir: %d %s", name, w.Code, w.Body)
+		}
+		if r.method != "GET" {
+			c := o.client
+			c.csrf = b.csrf
+			want(t, name+" dengan CSRF orang lain", send(c, o.tenant, o.business), 403, "BAD_CSRF")
+		}
+	}
+	if audits() != before {
+		t.Error("ada percobaan yang berhasil mengubah sesuatu")
+	}
+}

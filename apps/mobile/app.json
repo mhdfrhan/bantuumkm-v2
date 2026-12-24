@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "BantuUMKM",
+    "slug": "bantuumkm",
+    "version": "0.1.0",
+    "scheme": "bantuumkm",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#eff4f0",
+    "icon": "./gambar/ikon.png",
+    "platforms": ["android", "ios", "web"],
+    "android": { "package": "id.bantuumkm.kasir", "allowBackup": false, "softwareKeyboardLayoutMode": "resize", "adaptiveIcon": { "foregroundImage": "./gambar/ikon.png", "backgroundColor": "#005c3d" } },
+    "ios": { "bundleIdentifier": "id.bantuumkm.kasir", "supportsTablet": true },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": ["expo-router", "expo-sqlite", "expo-font", ["expo-splash-screen", { "backgroundColor": "#eff4f0", "image": "./gambar/ikon.png", "imageWidth": 160 }]],
+    "experiments": { "typedRoutes": false, "reactCompiler": true }
+  }
+}

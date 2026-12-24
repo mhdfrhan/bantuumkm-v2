@@ -1,0 +1,58 @@
+import type { ComponentType } from 'react';
+import { alurModul } from '@bantu/data/peta';
+import { Halaman } from '@/komponen/kerangka';
+import { TanpaIzin, useMenuKini, useRuang } from '@/komponen/ruang';
+import { Keadaan } from '@/ui/daftar';
+
+import Absensi from './absensi';
+import Alat from './alat';
+import Bantuan from './bantuan';
+import Beranda from './beranda';
+import Cabang from './cabang';
+import Fitur from './fitur';
+import Karyawan from './karyawan';
+import Kas from './kas';
+import Kasir from './kasir';
+import Katalog from './katalog';
+import Laporan from './laporan';
+import Paket from './paket';
+import Pelanggan from './pelanggan';
+import Pembelian from './pembelian';
+import Pengeluaran from './pengeluaran';
+import Pengaturan from './pengaturan';
+import Perangkat from './perangkat';
+import Stok from './stok';
+import Tambahan from './tambahan';
+import Transaksi from './transaksi';
+import { Papan } from './papan';
+import { Dapur } from './kerja/dapur';
+import { Digital } from './kerja/digital';
+import { Grosir } from './kerja/grosir';
+import { Jadwal } from './kerja/jadwal';
+import { Pengerjaan } from './kerja/pengerjaan';
+import { Produksi } from './kerja/produksi';
+import { Proyek } from './kerja/proyek';
+import { Servis } from './kerja/servis';
+import { Sewa } from './kerja/sewa';
+
+const HALAMAN: Record<string, ComponentType> = { ringkasan: Beranda, kasir: Kasir, transaksi: Transaksi, kas: Kas, stok: Stok, pembelian: Pembelian, katalog: Katalog, pelanggan: Pelanggan, pengeluaran: Pengeluaran, laporan: Laporan, karyawan: Karyawan, cabang: Cabang, fitur: Fitur, pengaturan: Pengaturan, perangkat: Perangkat, absensi: Absensi };
+/* Cuma buat pemilik, dan nggak ikut izin menu. */
+const URUSAN: Record<string, ComponentType> = { paket: Paket, tambahan: Tambahan, alat: Alat, bantuan: Bantuan };
+/* Tiap pola kerja punya layarnya sendiri. Modul `pesanan` dipakai dua pola dengan cara kerja yang beda. */
+const KERJA: Record<string, ComponentType<{ bagian: string | null }>> = { dapur: Dapur, pekerjaan: Pengerjaan, jadwal: Jadwal, servis: Servis, sewa: Sewa, produksi: Produksi, proyek: Proyek, 'wholesale|pesanan': Grosir, 'digital|pesanan': Digital };
+export function HalamanModul({ modul }: { modul: string }) {
+  const { hak, bisnis, cabang, urusan } = useRuang();
+  const kini = useMenuKini();
+  const U = URUSAN[modul];
+  if (U) return urusan.length ? <U key={bisnis.id} /> : <Halaman><TanpaIzin /></Halaman>;
+  if (modul !== 'perangkat' && !hak(modul)) return <Halaman><TanpaIzin /></Halaman>;
+  const kunci = `${bisnis.id}|${cabang}`;
+  const H = HALAMAN[modul];
+  if (H) return <H key={kunci} />;
+  if (alurModul(bisnis.pola, modul)) {
+    const K = KERJA[`${bisnis.pola}|${modul}`] ?? KERJA[modul];
+    const layar = `${kunci}|${kini?.kunci}`;
+    return K ? <K key={layar} bagian={kini?.bagian ?? null} /> : <Papan key={layar} modul={modul} tahapSaja={kini?.tahap} />;
+  }
+  return <Halaman><Keadaan gambar="dus" judul="Belum ada di aplikasi">Sementara buka lewat web dulu, ya.</Keadaan></Halaman>;
+}

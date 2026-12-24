@@ -1,0 +1,3 @@
+import { ActivityIcon, BoxIcon, HistoryIcon, HouseIcon, LayersIcon, MessageCircleIcon, PackageIcon, ReceiptTextIcon, SettingsIcon, StoreIcon, TypeIcon, UsersIcon, type LucideIcon } from 'lucide-react';
+const IKON: Record<string, LucideIcon> = { beranda: HouseIcon, usaha: StoreIcon, tiket: MessageCircleIcon, tagihan: ReceiptTextIcon, jenis: LayersIcon, paket: PackageIcon, perangkat: BoxIcon, tulisan: TypeIcon, sistem: SettingsIcon, tim: UsersIcon, catatan: HistoryIcon, kesehatan: ActivityIcon };
+export function Ikon({ menu, className }: { menu: string; className?: string }) { const I = IKON[menu] ?? PackageIcon; return <I className={className} aria-hidden />; }

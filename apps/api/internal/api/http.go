@@ -1,0 +1,395 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"math"
+	"mime"
+	"net"
+	"net/http"
+	"net/netip"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/identity"
+	"bantuumkm/api/internal/modules/industry"
+	"bantuumkm/api/internal/platform/config"
+	"bantuumkm/api/internal/platform/db"
+	"bantuumkm/api/internal/platform/idempotency"
+	"bantuumkm/api/internal/platform/limit"
+	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/staff"
+	"bantuumkm/api/internal/tenant"
+	"bantuumkm/api/internal/workspace"
+)
+
+const (
+	cookieName   = "__Host-bantu_session"
+	deviceCookie = "__Host-bantu_device"
+	maxBody      = 64 << 10
+	maxInFlight  = 256
+)
+
+// public adalah satu-satunya jalur yang boleh lewat tanpa sesi. Jalur baru di luar daftar ini otomatis tertutup.
+var public = map[string]bool{
+	"POST /v1/auth/login":            true,
+	"POST /v1/auth/register":         true,
+	"POST /v1/auth/recovery":         true,
+	"POST /v1/auth/recovery/confirm": true,
+	"POST /v1/invitations/preview":   true,
+	"POST /v1/invitations/accept":    true,
+	"GET /v1/templates":              true,
+}
+
+type ctxKey int
+
+const (
+	keyRequestID ctxKey = iota
+	keyUser
+)
+
+func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Handler {
+	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now}
+	s := server{
+		cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
+		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), slots: make(chan struct{}, maxInFlight),
+	}
+	r := chi.NewRouter()
+	r.Use(s.baseline)
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) { notFound(w, r) })
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		fail(w, r, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "Cara memanggilnya belum pas.", nil)
+	})
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		if d == nil || d.Ping(r.Context()) != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Use(s.authenticate)
+		HandlerWithOptions(s, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: badParameter})
+	})
+	return r
+}
+
+// baseline berlaku untuk semua permintaan: ID, log, header, batas waktu, dan pemeriksaan Origin.
+func (s server) baseline(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start, id := time.Now(), uuid.NewString()
+		ctx, cancel := context.WithTimeout(context.WithValue(r.Context(), keyRequestID, id), 10*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
+		rec := &recorder{ResponseWriter: w}
+		h := rec.Header()
+		h.Set("X-Request-Id", id)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Strict-Transport-Security", "max-age=31536000")
+		h.Set("Cache-Control", "no-store")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Add("Vary", "Origin")
+		defer func() {
+			if v := recover(); v != nil {
+				slog.ErrorContext(ctx, "panic", "request_id", id, "value", v)
+				if rec.status == 0 {
+					fail(rec, r, http.StatusInternalServerError, "INTERNAL", "Ada yang salah di server. Coba lagi sebentar.", nil)
+				}
+			}
+			slog.InfoContext(ctx, "http", "request_id", id, "method", r.Method, "path", r.URL.Path, "status", rec.status, "ms", time.Since(start).Milliseconds())
+		}()
+
+		origin := r.Header.Get("Origin")
+		allowed := s.cfg.AllowedOrigins[origin]
+		if allowed {
+			h.Set("Access-Control-Allow-Origin", origin)
+			h.Set("Access-Control-Allow-Credentials", "true")
+			h.Set("Access-Control-Expose-Headers", "X-Request-Id, Retry-After")
+		}
+		switch r.Method {
+		case http.MethodOptions:
+			if allowed {
+				h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE")
+				h.Set("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token, Idempotency-Key")
+				h.Set("Access-Control-Max-Age", "600")
+			}
+			rec.WriteHeader(http.StatusNoContent)
+			return
+		case http.MethodGet, http.MethodHead:
+		default:
+			if !allowed {
+				fail(rec, r, http.StatusForbidden, "BAD_ORIGIN", "Permintaan ini datang dari alamat yang tidak dikenal.", nil)
+				return
+			}
+		}
+		if ok, wait := s.perIP.Allow(clientIP(r, s.cfg.TrustedProxies).String()); !ok {
+			respond(rec, r, problem.TooFast(wait), nil)
+			return
+		}
+		select {
+		case s.slots <- struct{}{}:
+			defer func() { <-s.slots }()
+		default:
+			unavailable(rec, r, errors.New("terlalu banyak permintaan bersamaan"))
+			return
+		}
+		next.ServeHTTP(rec, r)
+	})
+}
+
+// badParameter membedakan nomor di alamat yang salah dari isian yang salah. Yang pertama dijawab sama dengan yang tidak ada.
+func badParameter(w http.ResponseWriter, r *http.Request, err error) {
+	var name string
+	if e := new(InvalidParamFormatError); errors.As(err, &e) {
+		name = e.ParamName
+	}
+	if e := new(RequiredHeaderError); errors.As(err, &e) {
+		name = e.ParamName
+	}
+	if e := new(RequiredParamError); errors.As(err, &e) {
+		name = e.ParamName
+	}
+	if name == "Idempotency-Key" || name == "expected_version" {
+		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Permintaannya kurang lengkap. Muat ulang, lalu coba lagi.", nil)
+		return
+	}
+	notFound(w, r)
+}
+
+// authenticate menolak secara default. Hanya yang ada di public yang boleh lewat tanpa sesi.
+func (s server) authenticate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if public[r.Method+" "+r.URL.Path] {
+			next.ServeHTTP(w, r)
+			return
+		}
+		token := sessionToken(r)
+		if token == "" {
+			unauthorized(w, r)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !token.CheckCSRF(r.Header.Get("X-CSRF-Token")) {
+			fail(w, r, http.StatusForbidden, "BAD_CSRF", "Halamannya sudah lama terbuka. Muat ulang, lalu coba lagi.", nil)
+			return
+		}
+		u, err := s.identity.Authenticate(r.Context(), token)
+		if errors.Is(err, identity.ErrNoSession) {
+			unauthorized(w, r)
+			return
+		}
+		if err != nil {
+			unavailable(w, r, err)
+			return
+		}
+		if ok, wait := s.perUser.Allow(u.ID.String()); !ok {
+			respond(w, r, problem.TooFast(wait), nil)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), keyUser, u)))
+	})
+}
+
+type recorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *recorder) WriteHeader(code int) {
+	if r.status == 0 {
+		r.status = code
+	}
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *recorder) Write(b []byte) (int, error) {
+	if r.status == 0 {
+		r.status = http.StatusOK
+	}
+	return r.ResponseWriter.Write(b)
+}
+
+// currentUser kosong di jalur public.
+func currentUser(r *http.Request) identity.User {
+	u, _ := r.Context().Value(keyUser).(identity.User)
+	return u
+}
+func requestID(r *http.Request) string { s, _ := r.Context().Value(keyRequestID).(string); return s }
+
+func token(r *http.Request, name string) identity.Token {
+	c, err := r.Cookie(name)
+	if err != nil || len(c.Value) != 43 {
+		return ""
+	}
+	return identity.Token(c.Value)
+}
+
+func sessionToken(r *http.Request) identity.Token { return token(r, cookieName) }
+
+// maxAge nol berarti cookie-nya hilang saat browser ditutup, minus berarti dibuang sekarang.
+func cookie(name, value string, maxAge int) *http.Cookie {
+	return &http.Cookie{Name: name, Value: value, Path: "/", MaxAge: maxAge, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}
+}
+
+func (s server) browser(r *http.Request, remember *bool) identity.Browser {
+	return identity.Browser{Session: sessionToken(r), Device: token(r, deviceCookie), IP: clientIP(r, s.cfg.TrustedProxies), RequestID: requestID(r), Remember: remember == nil || *remember}
+}
+
+func setCookies(w http.ResponseWriter, g identity.Granted) {
+	if g.Session != "" {
+		age := 0
+		if g.Remember {
+			age = int(identity.SessionAge.Seconds())
+		}
+		http.SetCookie(w, cookie(cookieName, string(g.Session), age))
+	}
+	if g.Device != "" {
+		http.SetCookie(w, cookie(deviceCookie, string(g.Device), int(identity.DeviceAge.Seconds())))
+	}
+}
+
+func (s server) caller(r *http.Request) workspace.Caller {
+	u := currentUser(r)
+	return workspace.Caller{User: u.ID, MFAValid: s.identity.MFAValid(u), RequestID: requestID(r), Admit: func(tenant uuid.UUID) error {
+		if ok, wait := s.perTenant.Allow(tenant.String()); !ok {
+			return problem.TooFast(wait)
+		}
+		return nil
+	}}
+}
+
+// clientIP hanya percaya X-Forwarded-For dari proxy yang didaftarkan, dan mengambil alamat terakhir yang bukan proxy.
+// Satu pelanggan IPv6 memegang satu blok /64 utuh, jadi seluruh blok itu dihitung satu alamat.
+func clientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.IPv6Unspecified()
+	}
+	ip = ip.Unmap().WithZone("")
+	isProxy := func(a netip.Addr) bool {
+		return slices.ContainsFunc(trusted, func(p netip.Prefix) bool { return p.Contains(a) })
+	}
+	hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(hops) - 1; i >= 0 && isProxy(ip); i-- {
+		next, err := netip.ParseAddr(strings.TrimSpace(hops[i]))
+		if err != nil {
+			break
+		}
+		ip = next.Unmap().WithZone("")
+	}
+	if ip.Is6() {
+		block, _ := ip.Prefix(64)
+		return block.Addr()
+	}
+	return ip
+}
+
+func decode(w http.ResponseWriter, r *http.Request, into any) bool {
+	if t, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); t != "application/json" {
+		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Isian tidak bisa dibaca.", nil)
+		return false
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if err != nil || d.Decode(into) != nil || d.Decode(&struct{}{}) != io.EOF || !complete(raw, reflect.TypeOf(into).Elem()) {
+		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Isian tidak bisa dibaca.", nil)
+		return false
+	}
+	return true
+}
+
+// complete menolak isian wajib yang tidak dikirim. Tanpa ini, "active" yang ketinggalan akan dibaca sebagai false dan menonaktifkan orang.
+func complete(raw []byte, t reflect.Type) bool {
+	var sent map[string]json.RawMessage
+	if json.Unmarshal(raw, &sent) != nil || sent == nil {
+		return false
+	}
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if f.Type.Kind() == reflect.Pointer {
+			continue
+		}
+		v, ok := sent[f.Tag.Get("json")]
+		if !ok || string(v) == "null" || (f.Type.Kind() == reflect.Struct && !complete(v, f.Type)) {
+			return false
+		}
+	}
+	return true
+}
+
+func reply(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func respond(w http.ResponseWriter, r *http.Request, err error, v any) {
+	respondAs(w, r, http.StatusOK, err, v)
+}
+
+// respondAs adalah satu-satunya tempat kesalahan diterjemahkan jadi jawaban.
+func respondAs(w http.ResponseWriter, r *http.Request, status int, err error, v any) {
+	p := new(problem.Problem)
+	switch {
+	case err == nil && status == http.StatusNoContent:
+		w.WriteHeader(status)
+	case err == nil:
+		reply(w, status, v)
+	case errors.As(err, &p):
+		if p.Status == http.StatusForbidden || p.Status == http.StatusTooManyRequests {
+			slog.WarnContext(r.Context(), "ditolak", "request_id", requestID(r), "user_id", currentUser(r).ID, "code", p.Code)
+		}
+		if p.RetryAfter > 0 {
+			w.Header().Set("Retry-After", strconv.Itoa(max(int(math.Ceil(p.RetryAfter.Seconds())), 1)))
+		}
+		fail(w, r, p.Status, p.Code, p.Message, p.Fields)
+	case errors.Is(err, identity.ErrNoSession):
+		unauthorized(w, r)
+	case errors.Is(err, access.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
+		slog.WarnContext(r.Context(), "akses ditolak", "request_id", requestID(r), "user_id", currentUser(r).ID)
+		notFound(w, r)
+	case errors.Is(err, idempotency.ErrMismatch):
+		slog.WarnContext(r.Context(), "nomor kirim dipakai ulang", "request_id", requestID(r), "user_id", currentUser(r).ID)
+		fail(w, r, http.StatusConflict, "IDEMPOTENCY_CONFLICT", "Permintaan ini udah pernah dikirim dengan isi lain. Muat ulang, lalu cek riwayatnya dulu.", nil)
+	case errors.Is(err, industry.ErrPaused), errors.Is(err, industry.ErrUpdating), errors.Is(err, industry.ErrBusy), errors.Is(err, industry.ErrBroken):
+		slog.ErrorContext(r.Context(), "kategori tidak siap", "request_id", requestID(r), "error", err)
+		fail(w, r, http.StatusServiceUnavailable, "INDUSTRY_UNAVAILABLE", "Bagian ini lagi dibenerin. Riwayat dan catatan uangmu tetap aman. Coba lagi sebentar.", nil)
+	default:
+		unavailable(w, r, err)
+	}
+}
+
+func fail(w http.ResponseWriter, r *http.Request, status int, code, message string, fields map[string]string) {
+	e := Error{Code: code, Message: message, RequestId: requestID(r)}
+	if fields != nil {
+		e.FieldErrors = &fields
+	}
+	reply(w, status, e)
+}
+
+func notFound(w http.ResponseWriter, r *http.Request) {
+	fail(w, r, http.StatusNotFound, "NOT_FOUND", "Yang kamu cari nggak ketemu.", nil)
+}
+func unauthorized(w http.ResponseWriter, r *http.Request) {
+	fail(w, r, http.StatusUnauthorized, "LOGIN_REQUIRED", "Masuk dulu, ya.", nil)
+}
+
+// unavailable mencatat penyebabnya di log dan tidak mengirimnya ke pengguna.
+func unavailable(w http.ResponseWriter, r *http.Request, err error) {
+	slog.ErrorContext(r.Context(), "gagal", "request_id", requestID(r), "error", err)
+	fail(w, r, http.StatusServiceUnavailable, "UNAVAILABLE", "Server lagi sibuk. Coba lagi sebentar.", nil)
+}

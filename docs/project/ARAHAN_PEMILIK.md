@@ -1,0 +1,152 @@
+# Arahan pemilik yang melengkapi Blueprint v2
+Diperbarui 24 Des 2026. Isinya keputusan pemilik setelah paket v1, dipindahkan dari dokumen lama sebelum dokumen itu dihapus.
+
+**Urutan kalau ada yang bertentangan:** instruksi terbaru pemilik → dokumen ini → [Blueprint v2](../blueprint-v2/README.md) → [bahan rancangan](../rancangan/). Untuk izin dan uang, pilih yang paling aman lalu laporkan.
+
+## Fokus sekarang
+Arahan 23 Des 2026: semua isi tampilan memakai v2, desain yang ada dipertahankan, dan **frontend didahulukan** supaya alurnya bisa dicoba. Halaman daftar dan masuk punya tombol coba cepat. Tambah, ubah, dan hapus hanya tersimpan di localStorage browser orang itu. Pintasan ini cuma untuk data contoh dan tidak boleh ikut ke produksi.
+
+Cara kerja tiap jenis usaha berbeda, jadi **layar, alur, dan berandanya juga harus berbeda**, dengan gaya yang tetap satu. Lihat [layar kerja](../rancangan/layar-kerja.md).
+
+Tampilan harus rapi di **tablet Advan A10** (10,1 inci, 1280×800, Android 14) dan tablet sejenis, posisi tidur dan berdiri.
+
+## Pendaftaran dan akun
+| Arahan | Beda dari v2 | Akibat |
+|---|---|---|
+| Daftar cukup nomor WA dan kata sandi, tanpa OTP | v2 meminta verifikasi kontak | Nomor WA dianggap belum terbukti. Tidak boleh dipakai memulihkan akun atau mengirim data usaha |
+| MFA pemilik diminta saat pertama membuka ekspor, karyawan, paket, atau perangkat | v2 meminta MFA saat daftar | Server menahan tindakan itu sampai MFA aktif |
+| Lupa kata sandi memakai kode ke email dulu, bisa berubah ke WA | v2 tidak menentukan salurannya | Email harus dicek sebelum dipakai memulihkan akun. Ingatkan pemilik sebelum rilis |
+| MFA memakai TOTP dulu, passkey menyusul | v2 mengutamakan passkey | Rancang tabel faktor supaya passkey bisa ditambah |
+| Kata sandi dikelola sendiri dengan Argon2id | Sejalan | Tidak memakai penyedia identitas luar |
+| **Jangan mempersulit orang UMKM, apa pun perannya** (24 Des 2026). Ditinggal sebentar lalu antrean ramai, kasir harus bisa langsung melayani | v2 meminta kunci otomatis saat tidak aktif dan MFA untuk tiap peran yang menyetujui uang | Tidak ada keluar atau kunci otomatis yang pendek. Sesi bertahan selama perangkatnya dipakai. Kunci layar di aplikasi mati dari awal dan cuma menyala kalau dipilih sendiri. Kode keamanan hanya untuk karyawan, peran, paket, pembayaran, dan ekspor, sekali untuk satu hari kerja. Menyetujui diskon dan retur tidak meminta kode. Pengaman yang ketat ditaruh di server, admin, dan pembayaran |
+| **Ingat saya nyala dari awal** (24 Des 2026). Buka aplikasi langsung masuk | v2 meminta sesi pendek | Sesi bertahan selama dipakai. Yang disimpan di perangkat tanda masuknya, bukan kata sandinya. Kalau dimatikan, sesinya berakhir saat browser ditutup atau setelah 24 jam. Web di Fase 2, aplikasi HP di Fase 8 |
+| **Masuk pakai sidik jari**, dinyalakan sendiri di Pengaturan, terutama buat pemilik (24 Des 2026) | v2 mengutamakan passkey, tidak menyebut sidik jari | Fase 8. Kuncinya dibuat dan tinggal di HP, server cuma memegang kunci publiknya. Sesi habis, cukup tempel jari. Sandi tidak pernah disimpan di HP. Mengganti kata sandi atau mencabut perangkat mematikannya |
+| Pendaftaran dibantu AI, formulir biasa tetap ada | Tidak ada di v2 | Cerita usaha adalah masukan tak tepercaya. Hapus kontak sebelum dikirim, cek jawaban terhadap katalog, kunci hanya di server. Rinciannya di [pendaftaran](../rancangan/pendaftaran.md) |
+
+## Sampah, tidak ada yang langsung hilang
+Arahan 24 Des 2026: semua data di sisi customer dan admin yang dihapus masuk ke **tab Sampah** dulu, lalu bisa **dipulihkan** atau **dihapus permanen**.
+
+| Data | Aturan | Fase |
+|---|---|---|
+| Karyawan, peran buatan, cabang | Masuk Sampah. Karyawan pulih dalam keadaan nonaktif, cabang pulih dalam keadaan istirahat, jadi tidak menembus jatah paket dan akses tidak hidup lagi tanpa sengaja | 2 |
+| Barang, pelanggan, pemasok, biaya rutin, pesanan yang ditahan | Masuk Sampah | 3 |
+| Kerjaan, kelas, dan data khas kategori | Masuk Sampah | 5 |
+| Semua data yang bisa dihapus di admin | Masuk Sampah | 7 |
+| Aplikasi HP | Tab Sampah yang sama, dari server yang sama | 8 |
+| **Uang yang sudah terjadi**: nota, retur, kas, pengeluaran, belanja, utang, tagihan, dan jejak aktivitas | Tidak bisa dihapus sama sekali. Salah catat diperbaiki dengan pembatalan, supaya laporan dan kas tidak selisih | Semua |
+
+- Hapus permanen hanya oleh pemilik (di admin oleh Admin Utama), selalu ditanya ulang, dan tidak bisa dibatalkan. Isi dan data orangnya benar-benar dibuang. Yang tersisa hanya baris kosong supaya catatan lama yang menunjuk ke sana tidak rusak.
+- Tidak ada yang terhapus permanen sendiri karena waktu, sampai pemilik menentukan batas harinya.
+- Tiap fitur baru yang punya tombol hapus wajib ikut aturan ini.
+
+## Hak akses
+v2 memakai enam peran tetap. Arahan pemilik: peran itu cuma titik awal. Pemilik bebas mengubah, menyalin, membuat, dan menghapus peran buatannya. Admin sistem juga begitu untuk timnya. Lihat [keputusan 0003](../decisions/0003-hak-akses-fleksibel.md).
+
+| Pilihan per menu | Artinya |
+|---|---|
+| Nggak bisa | Menu tidak muncul dan server menolak |
+| Lihat aja | Membaca, tidak mengubah |
+| Punya sendiri | Hanya catatan miliknya atau yang belum ada petugasnya |
+| Catat dan ubah | Membuat dan mengubah |
+| Atur semuanya | Semua tindakan di menu itu |
+
+| Izin angka penting | Awalnya menyala untuk |
+|---|---|
+| Lihat total uang masuk | Pemilik, Manajer, Keuangan |
+| Lihat modal dan untung | Pemilik, Keuangan |
+| Unduh laporan | Pemilik |
+
+Pagar yang tidak bisa dimatikan:
+- Peran Pemilik tidak bisa diubah, dihapus, atau diberikan lewat menu karyawan. Alih pemilik punya jalur sendiri.
+- Hanya pemilik yang mengubah isi peran. Orang lain hanya bisa memberi peran yang aksesnya tidak melebihi miliknya.
+- Mengubah peran perlu MFA, dicatat sebelum dan sesudahnya, lalu versi izin naik supaya langsung berlaku.
+- Peran yang masih dipakai tidak bisa dihapus. Peran satu usaha tidak berlaku di usaha lain dan tetap mengikuti cabang penugasan.
+- Peran hanya membuka fitur yang aktif di usaha itu.
+
+Usulan peran ketujuh, **Penerima pesanan**, untuk pelayan, sales, dan resepsionis: boleh membuat pesanan, tidak menerima uang, tidak melihat omzet atau modal.
+
+### Peran tim BantuUMKM
+| Menu admin | Admin Utama | Operasional | Dukungan | Keuangan | Konten |
+|---|---|---|---|---|---|
+| Daftar usaha, paket, masa coba | Atur | Ubah | Lihat | Lihat | · |
+| Kategori, modul, pengajuan kategori | Atur | Ubah | · | · | Ubah |
+| Add-on dan perangkat | Atur | Ubah | Lihat | Lihat | · |
+| Tagihan BantuUMKM | Atur | · | · | Ubah | · |
+| Tiket bantuan | Atur | Ubah | Ubah | · | · |
+| Pengaturan AI | Atur | Lihat | · | · | · |
+| Kesehatan sistem dan insiden | Atur | Lihat | · | · | · |
+| Audit | Lihat | · | · | · | · |
+| Tim dan peran | Atur | · | · | · | · |
+
+- Izin tim dan izin pedagang disimpan terpisah. Data usaha pelanggan bisa dibuka dan diperbaiki langsung dari admin tanpa persetujuan pelanggan (keputusan pemilik 23 Des 2026, menggantikan aturan akses bantuan di [v2 docs/03](../blueprint-v2/docs/03-akses.md)). Hanya anggota tim yang diberi izin, dan semuanya tercatat.
+- Minimal satu Admin Utama aktif. Tidak ada yang bisa memberi akses melebihi miliknya atau mengubah perannya sendiri.
+- Semua anggota tim wajib MFA. Audit hanya bisa dibaca.
+
+## Aplikasi dan alamat
+Situs publik, dashboard, admin, dan kasir dipisah. `apps/web`, `apps/dashboard`, `apps/admin`, `apps/mobile`, dengan alamat sendiri-sendiri. Lihat [keputusan 0001](../decisions/0001-aplikasi-dan-alamat.md). `packages/ui` berisi komponen bersama, `packages/data` berisi katalog dan data contoh. Menu admin tambahan: Kategori dan modul, Pengajuan kategori, Pengaturan AI. Kunci penyedia tidak pernah ditampilkan.
+
+## Kasir, harga, dan pendapatan
+- Kasir punya diskon, ganti harga, beli ¼ atau ½ kg, rincian HPP, dan harga sales. Rancangannya di [kasir dan untung](../rancangan/kasir-dan-untung.md).
+- Pemilik bebas menentukan siapa yang melihat modal dan untung, termasuk kasir. Selama belum dinyalakan, server tidak mengirim modal.
+- Pendapatan juga dari add-on dan perangkat ([0002](../decisions/0002-addon-dan-perangkat.md)). Daftar dan harga add-on mengikuti [24 SKU v2](../blueprint-v2/bisnis/01-addon.md). Perangkat dan setnya masih memakai [bahan rancangan](../rancangan/tambahan-perangkat-layanan.md).
+- Penyedia pengiriman, WA, dan pembayaran pedagang diriset di akhir. Pembayaran langganan sudah dipilih, lihat bagian bawah.
+
+### Tambahan database untuk kebutuhan ini
+| Kelompok | Tabel dan kolom kunci | Kendala |
+|---|---|---|
+| Harga | price_lists, price_rules(list_id,unit_id,min_qty,amount_idr,valid_from,valid_to), discount_limits(role,percent,amount_idr) | satu harga terpilih per baris, batas diperiksa server |
+| HPP | cost_versions(variant_id,version,yield_qty,waste_pct), cost_lines(version_id,kind,component_variant_id,qty,cost_idr) | versi terpakai tidak diubah, tolak rincian memutar |
+| Rincian nota | list_price_idr, price_source, line_discount_idr, allocated_discount_idr, cost_version_id, changed_by, approved_by, reason | total baris cocok dengan total nota |
+| Perangkat dijual | hardware_products, hardware_bundles, hardware_orders, hardware_order_items(serial_no,warranty_until) | terpisah dari stok pedagang, nomor seri unik |
+
+## Gaya
+- Tulisan santai dan akrab seperti aplikasi GoPay. Pakai “kamu”. Kalimat pendek, kata sehari-hari. Tanpa slang yang cepat basi, emoji, atau tanda seru beruntun. Soal uang, keamanan, dan kesalahan tetap santai tapi maksudnya lengkap.
+- Gambar 3D, jarak lapang, modern, tidak kaku. Isi halaman ikut bergerak, bukan cuma judul. Grafik dan angka tumbuh dari 0. Setiap gerak masuk jalan sekali. Mode kurangi gerak langsung menampilkan hasil akhir.
+- Selama tahap desain, situs publik boleh memperlihatkan semua jenis usaha dengan label tahap dan data contoh.
+
+## Urutan dan admin (23 Des 2026)
+- Urutan: dashboard pelanggan sesuai planning, tampilan admin, desain aplikasi, baru server.
+- Admin punya subdomain sendiri dan sefleksibel mungkin. Menambah, mengganti, dan menghapus apa pun di sistem dilakukan dari admin, tanpa coding, database, atau hosting, dan tanpa banyak konfirmasi.
+- Keamanan dashboard dan admin wajib ketat. Rancangannya di [admin](../rancangan/admin.md).
+- Sesudah perbaikan, uji fitur yang diubah saja, jangan ulang semuanya.
+
+## Paket dan fitur yang dikunci (24 Des 2026)
+Menggantikan tabel manfaat di [harga v2](../blueprint-v2/bisnis/02-harga.md). Harga dan jatahnya tetap.
+
+| Paket | Per bulan | Jatah | Tambahan fiturnya |
+|---|---|---|---|
+| Mulai | Rp69.000 | 1 cabang, 3 karyawan | Kasir, nota, stok, belanja, pengeluaran, laporan untung, unduh data, dan fitur khas jenis usahanya |
+| Tumbuh | Rp159.000 | 3 cabang, 15 karyawan | Absensi karyawan, hitung bahan menu, nomor produksi, kirim sebagian, bayar bertahap |
+| Maju | Rp299.000 | 8 cabang, 40 karyawan | Bikin peran sendiri, bandingin cabang, bantuan didahulukan |
+| Khusus | mulai Rp250.000 | Ikut tawaran | Modul yang dibuat mengikuti alur usaha itu |
+
+- Beda paket bukan cuma jumlah cabang dan karyawan. Yang dasar selalu ada di Mulai, yang lebih rumit butuh naik paket.
+- Fitur yang belum terbuka tetap kelihatan, diberi tanda paketnya. Kalau diklik muncul ajakan naik paket. Karyawan tidak pernah melihat harga atau tawaran.
+- Fitur yang tidak semua usaha butuh awalnya mati, pemilik yang menyalakan.
+- Tim bisa mengubah isi paket dari admin. Sumber kodenya `packages/data/src/pengaturan.ts`.
+- Naik paket langsung berlaku dan sisa nilai paket lama jadi potongan. Turun paket menunggu masa sekarang habis. Sisa masa coba tidak hangus.
+- Telat bayar: 3 hari masih bisa dipakai, setelah itu catatan cuma bisa dilihat dan diunduh.
+
+## Absensi (24 Des 2026)
+- Masuk paket Tumbuh, awalnya mati. Tawaran menyalakannya ada di halaman Karyawan milik pemilik.
+- Karyawan absen masuk dan pulang dari akunnya, serta mengajukan izin atau sakit. Tidak ada yang menyetujui izin atau membetulkan jamnya sendiri.
+- Tampilan harian bisa pindah tanggal lewat panah, dan tanggalnya bisa ditekan untuk memilih dari kalender.
+
+## Fitur tambahan dan modul khusus (24 Des 2026)
+- Aplikasi punya menu beli fitur tambahan. Halaman publik menampilkan semua fitur tambahan yang direncanakan.
+- Modul khusus dijual sebagai **paket Khusus**, terpisah dari Mulai, Tumbuh, dan Maju. Tidak perlu membeli paket lain dulu. Disewakan per bulan, bukan beli putus.
+- Harganya mulai dari Rp250.000 per bulan dan bisa lebih, sesuai fitur yang dibutuhkan. Kalimatnya singkat, ramah, dan jelas, tanpa rentang harga. Sumbernya `PENGATURAN.khusus`.
+- Alurnya: pelanggan cerita, tim mengirim tawaran, pelanggan setuju, tim membuat, pelanggan membayar bulan pertama setelah modulnya siap, lalu perpanjang tiap bulan.
+- Usaha lain yang alurnya sama boleh menyewa modul itu.
+- Belum diputuskan: siapa pemilik modulnya dan lama sewa paling pendek.
+
+## Pembayaran langganan (24 Des 2026)
+- Memakai **Midtrans** untuk pelanggan membayar BantuUMKM. Alur tampilannya sudah jadi, sambungannya belum dipasang.
+- Paket atau fitur baru aktif setelah pemberitahuan resmi dari Midtrans diterima dan dicocokkan server, bukan dari layar “berhasil”.
+- Penyedia untuk pembeli membayar pedagang belum dipilih.
+
+## Tampilan (24 Des 2026)
+- Menu atas situs terbuka saat disorot di komputer dan saat ditekan di HP.
+- Angka uang harus tetap lega sampai miliaran.
+- Gambar HP di halaman depan memperagakan beberapa fitur dengan tampilan yang sama seperti aplikasi, pelan, dan ikut gerakan mouse. Kalau layar aplikasi berubah, `apps/web/komponen/peraga.tsx` ikut diubah.
+- Semua alur tampilan di web, aplikasi, dan admin diselesaikan dan disetujui dulu, baru server.

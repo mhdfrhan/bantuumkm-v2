@@ -1,0 +1,98 @@
+/*
+  Satu sumber warna, huruf, dan gerak untuk semua aplikasi BantuUMKM.
+  Hijau dari logo jadi warna utama. Mint, krem, peach, dan biru hanya jadi alas.
+*/
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "../";
+
+/* Tampilannya terang saja. Tanpa ini, gaya gelap shadcn ikut tema perangkat. */
+@custom-variant dark { &:where(.dark *) { @slot; } }
+/* Radix memakai data-state, sedangkan komponen shadcn menulis data-open dan data-checked. */
+@custom-variant data-open { &:where([data-state="open"]) { @slot; } }
+@custom-variant data-closed { &:where([data-state="closed"]) { @slot; } }
+@custom-variant data-checked { &:where([data-state="checked"]) { @slot; } }
+@custom-variant data-unchecked { &:where([data-state="unchecked"]) { @slot; } }
+
+:root {
+  --hijau: #005c3d; --hijau-gelap: #00452e; --terang: #13e886;
+  --mint: #dcf7e7; --krem: #fdf0d5; --peach: #ffe2d8; --biru: #dceffb; --abu: #eff4f0;
+  --teks: #14261f; --sekunder: #476057; --garis: #d5dfd8; --tepi-isian: #7d9388; --bahaya: #b42318;
+  --lepas: cubic-bezier(0.16, 1, 0.3, 1); --pegas: cubic-bezier(0.34, 1.5, 0.64, 1);
+  --background: #fff; --foreground: var(--teks);
+  --popover: #fff; --popover-foreground: var(--teks);
+  --primary: var(--hijau); --primary-foreground: #fff;
+  --secondary: var(--mint); --secondary-foreground: var(--teks);
+  --muted: var(--abu); --muted-foreground: var(--sekunder);
+  --accent: var(--mint); --accent-foreground: var(--teks);
+  --destructive: var(--bahaya); --border: var(--garis); --input: var(--tepi-isian); --ring: var(--teks);
+  --radius: 1rem;
+}
+
+@theme inline {
+  --font-sans: var(--huruf-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-hijau: var(--hijau); --color-hijau-gelap: var(--hijau-gelap); --color-terang: var(--terang);
+  --color-mint: var(--mint); --color-krem: var(--krem); --color-peach: var(--peach); --color-biru: var(--biru); --color-abu: var(--abu);
+  --color-teks: var(--teks); --color-sekunder: var(--sekunder); --color-garis: var(--garis); --color-tepi-isian: var(--tepi-isian); --color-bahaya: var(--bahaya);
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --radius-sm: 0.625rem; --radius-md: 0.75rem; --radius-lg: 1rem; --radius-xl: 1.25rem; --radius-2xl: 1.5rem; --radius-3xl: 2rem;
+  --ease-lepas: var(--lepas); --ease-pegas: var(--pegas);
+  /* Pendek, supaya pindah halaman terasa langsung. Isi kedua dan seterusnya menyusul sedikit. */
+  --animate-naik: naik 340ms var(--lepas) calc(min(var(--u, 0), 6) * 24ms) backwards;
+  --animate-samping: samping 300ms var(--lepas) calc(min(var(--u, 0), 8) * 20ms) backwards;
+  --animate-lompat: lompat 380ms var(--pegas) calc(min(var(--u, 0), 6) * 24ms) backwards;
+  --animate-tumbuh: tumbuh 480ms var(--lepas) calc(min(var(--u, 0), 12) * 18ms) backwards;
+  --animate-panjang: panjang 480ms var(--lepas) calc(min(var(--u, 0), 12) * 20ms) backwards;
+  --animate-tunda: tunda 1ms linear 160ms backwards;
+  --animate-goyang: goyang 420ms ease-in-out;
+  --animate-denyut: denyut 1.4s ease-in-out infinite;
+}
+@keyframes naik { from { opacity: 0; translate: 0 14px; } }
+@keyframes tunda { from { visibility: hidden; } }
+@keyframes samping { from { opacity: 0; translate: -24px 0; } }
+@keyframes lompat { from { opacity: 0; scale: 0.6; translate: 0 18px; } }
+@keyframes tumbuh { from { transform: scaleY(0); } }
+@keyframes panjang { from { transform: scaleX(0); } }
+@keyframes goyang { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+@keyframes turun { from { transform: translateY(-100%); } }
+@keyframes denyut { 50% { opacity: 0.45; } }
+
+@layer base {
+  * { border-color: var(--garis); }
+  html { -webkit-text-size-adjust: 100%; }
+  fieldset, :where(.grid) > * { min-width: 0; }
+  body { margin: 0; background: #fff; color: var(--teks); font: 500 1.0625rem/1.55 var(--font-sans); overflow-wrap: break-word; }
+  img, svg { -webkit-user-select: none; user-select: none; }
+  button:not(:disabled), [role="button"], summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--teks); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  /* Scroll bar: pil hijau tipis tanpa panah dan tanpa jalur. Firefox memakai aturan paling bawah. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-track { margin: 12px; }
+  ::-webkit-scrollbar-thumb { min-height: 48px; border: 3px solid transparent; border-radius: 999px; background: var(--tepi-isian) content-box; }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--hijau); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--tepi-isian) transparent; } }
+}
+
+@layer components {
+  /* Teks tombol yang bergulir saat disentuh penunjuk */
+  .teks-gulir { position: relative; display: block; overflow: clip; }
+  .teks-gulir > span { display: block; transition: transform 420ms var(--lepas); }
+  .teks-gulir::after { content: attr(data-teks); content: attr(data-teks) / ""; position: absolute; inset: 0; text-align: center; transform: translateY(110%); transition: transform 420ms var(--lepas); }
+  @media (hover: hover) and (pointer: fine) {
+    :is(a, button):not(:disabled):hover > .teks-gulir > span { transform: translateY(-110%); }
+    :is(a, button):not(:disabled):hover > .teks-gulir::after { transform: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,1342 @@
+openapi: 3.0.3
+info:
+  title: BantuUMKM API
+  version: 0.2.0
+  description: |
+    Kontrak T01 dan T02. ID di alamat tidak pernah menjadi bukti akses, server memeriksa setiap tingkat.
+    Permintaan yang mengubah data wajib membawa Origin yang terdaftar dan, setelah masuk, X-CSRF-Token.
+    Urutan pemeriksaannya selalu sama: 404 kalau tidak ada atau tidak boleh terlihat, 403 FORBIDDEN kalau kurang izin,
+    403 MFA_REQUIRED kalau kode keamanan perlu dimasukkan dulu, lalu aturan usaha.
+    403 PLAN_REQUIRED menyebut paket terkecil di field_errors.plan. 403 SUBSCRIPTION_ENDED berarti masa paket habis.
+servers:
+  - url: http://localhost:8080
+security:
+  - session: []
+paths:
+  /v1/auth/register:
+    post:
+      operationId: register
+      summary: Buat akun, usaha, cabang, dan masa coba 14 hari. Diulang dengan sandi yang sama cuma masuk ke usaha yang sudah ada
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+            example: { name: "Sari", phone: "0812 0000 0009", password: "contoh-sandi-uji", accept_terms: true, business: { name: "Toko Bu Sari", template_id: kelontong, outlets: 1, modules: [], timezone: Asia/Jakarta } }
+      responses:
+        '200':
+          description: Berhasil. Cookie sesi dipasang.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/login:
+    post:
+      operationId: login
+      summary: Masuk dengan nomor WA dan kata sandi
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { phone: "0812 0000 0001", password: "contoh-sandi-uji", remember: true }
+      responses:
+        '200':
+          description: Berhasil. Cookie sesi dipasang.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+              example: { csrf_token: "J1c0x9w2Qm" }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Keluar dan matikan sesi ini
+      responses:
+        '204': { description: Sesi dimatikan }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/recovery:
+    post:
+      operationId: requestRecovery
+      summary: Minta kode ganti kata sandi. Jawabannya sama, terdaftar atau tidak
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryRequest' }
+            example: { email: "sari@example.com" }
+      responses:
+        '200':
+          description: Nomor permintaannya, dipakai lagi waktu memasukkan kode
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodeSent' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/recovery/confirm:
+    post:
+      operationId: confirmRecovery
+      summary: Ganti kata sandi pakai kode dari email. Semua sesi lama mati
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryConfirm' }
+            example: { email: "sari@example.com", request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678", password: "sandi-baru-uji" }
+      responses:
+        '204': { description: Kata sandi diganti. Masuk lagi pakai yang baru. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/mfa/setup:
+    post:
+      operationId: setupMfa
+      summary: Siapkan kode keamanan. Belum berlaku sampai diaktifkan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordConfirm' }
+            example: { password: "contoh-sandi-uji" }
+      responses:
+        '200':
+          description: Cuma ditampilkan sekali ini
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MfaSetup' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/mfa/activate:
+    post:
+      operationId: activateMfa
+      summary: Aktifkan kode keamanan dengan kode pertama dari HP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeRequest' }
+            example: { code: "123456" }
+      responses:
+        '200':
+          description: Aktif. Sesi diganti yang baru, kode cadangan cuma terlihat sekali.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MfaActivated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/mfa/verify:
+    post:
+      operationId: verifyMfa
+      summary: Masukkan kode keamanan atau satu kode cadangan. Berlaku 12 jam di perangkat ini
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CodeRequest' }
+            example: { code: "123456" }
+      responses:
+        '200':
+          description: Cocok. Sesi diganti yang baru.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MfaVerified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/invitations/preview:
+    post:
+      operationId: previewInvitation
+      summary: Lihat isi undangan sebelum diterima
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationCode' }
+            example: { code: "ABCDEFGH23" }
+      responses:
+        '200':
+          description: Nomor WA tidak ikut dikirim
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationPreview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Terima undangan. Yang nomornya sudah punya akun memakai sandi akun itu
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcceptInvitation' }
+            example: { code: "ABCDEFGH23", password: "contoh-sandi-uji" }
+      responses:
+        '200':
+          description: Berhasil. Cookie sesi dipasang.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/templates:
+    get:
+      operationId: listTemplates
+      summary: Jenis usaha yang sudah bisa dipakai pendaftar
+      security: []
+      responses:
+        '200':
+          description: Yang belum lulus uji tidak disebut
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TemplateList' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Akun yang masuk dan daftar ruang usahanya sendiri
+      responses:
+        '200':
+          description: Tidak memuat data toko
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/email:
+    post:
+      operationId: requestEmail
+      summary: Kirim kode ke email yang mau dipasang
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+            example: { email: "sari@example.com", password: "contoh-sandi-uji" }
+      responses:
+        '200':
+          description: Kode dikirim
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodeSent' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/email/confirm:
+    post:
+      operationId: confirmEmail
+      summary: Pasang email setelah kodenya cocok
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailConfirm' }
+            example: { request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678" }
+      responses:
+        '204': { description: Email terpasang }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+    get:
+      operationId: listBusinesses
+      summary: Semua yang dibutuhkan layar waktu dibuka. Usaha, cabang, tugas, dan paket
+      responses:
+        '200':
+          description: Cabang di luar penugasan tidak disebut
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workspace' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+    patch:
+      operationId: updateBusiness
+      summary: Ganti nama usaha dan isi nota
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateBusinessRequest' }
+            example: { name: "Toko Bu Sari", receipt_address: "Jl. Pasar 1", receipt_phone: "0812", receipt_footer: "Makasih", expected_version: 1 }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/modules/{moduleKey}:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/ModuleKey'
+    put:
+      operationId: setModule
+      summary: Nyalakan atau matikan satu fitur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetModuleRequest' }
+            example: { enabled: true }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/template/preview:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+    post:
+      operationId: previewTemplate
+      summary: Lihat menu yang berubah kalau jenis usahanya diganti
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PreviewTemplateRequest' }
+            example: { template_id: laundry }
+      responses:
+        '200':
+          description: blocked terisi kalau belum bisa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TemplateChange' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/template:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+    put:
+      operationId: changeTemplate
+      summary: Ganti jenis usaha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeTemplateRequest' }
+            example: { template_id: laundry, expected_version: 1 }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+    post:
+      operationId: addOutlet
+      summary: Tambah cabang
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddOutletRequest' }
+            example: { name: "Pasar Baru" }
+      responses:
+        '201':
+          description: Diulang dengan nomor kirim yang sama tetap satu cabang
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Created' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/OutletId'
+    patch:
+      operationId: renameOutlet
+      summary: Ganti nama cabang
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RenameOutletRequest' }
+            example: { name: "Pasar Baru", expected_version: 1 }
+      responses:
+        '204': { description: Nama tersimpan dan dicatat di jejak audit }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: deleteOutlet
+      summary: Pindahkan cabang ke Sampah
+      parameters:
+        - $ref: '#/components/parameters/ExpectedVersion'
+      responses:
+        '204': { description: Bisa dipulihkan dari Sampah }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/settings:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/OutletId'
+    put:
+      operationId: setOutletSettings
+      summary: Jam buka, zona waktu, dan perangkat kasir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OutletSettingsRequest' }
+            example: { timezone: Asia/Jakarta, opens_at: "08:00", closes_at: "21:00", devices: [{ name: "Kasir depan", printer_mm: 58 }], expected_version: 1 }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/rest:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/OutletId'
+    put:
+      operationId: restOutlet
+      summary: Istirahatkan atau buka lagi cabang
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RestOutletRequest' }
+            example: { resting: true, expected_version: 1 }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/context:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/OutletId'
+    get:
+      operationId: getOutletContext
+      summary: Menu dan tindakan akun ini di satu cabang
+      responses:
+        '200':
+          description: Tidak memuat modal, harga paket, atau alasan penolakan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutletContext' }
+              example: 
+                template_id: kelontong
+                industry: { id: retail, state: ready }
+                access_version: 1
+                outlet: { id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c0101", name: "Pasar", kind: branch, timezone: "Asia/Jakarta", resting: false, opens_at: null, closes_at: null, devices: [], version: 1 }
+                menu: [sell, history, cash, more]
+                actions: [cash.operate, cash.read, sales.create, sales.read_own]
+                can_manage_billing: false
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/assignees:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/OutletId'
+    get:
+      operationId: listAssignees
+      summary: Nama yang bisa dipilih sebagai petugas
+      responses:
+        '200':
+          description: Cuma nama, tanpa nomor WA dan peran
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssigneeList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/roles:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+    get:
+      operationId: listRoles
+      summary: Daftar peran. Perlu kode keamanan
+      responses:
+        '200':
+          description: Peran pemilik ikut disebut, tapi tidak bisa diberikan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: addRole
+      summary: Buat peran sendiri. Cuma pemilik
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleInput' }
+            example: { name: "Kasir malam", description: "", modules: { kasir: edit, kas: own }, specials: [], max_discount_pct: 5 }
+      responses:
+        '201':
+          description: Peran dibuat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Created' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/roles/{roleId}:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/RoleId'
+    put:
+      operationId: updateRole
+      summary: Ubah isi peran. Langsung berlaku untuk semua pemegangnya
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateRoleRequest' }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: deleteRole
+      summary: Pindahkan peran ke Sampah
+      responses:
+        '204': { description: Bisa dipulihkan dari Sampah }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/staff:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+    get:
+      operationId: listStaff
+      summary: Karyawan di cabang yang boleh diatur akun ini. Perlu kode keamanan
+      responses:
+        '200':
+          description: Pemilik tidak ikut disebut
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: addStaff
+      summary: Tambah karyawan
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddStaffRequest' }
+            example: { name: "Rina", phone: "0812 0000 0002", title: "Kasir", role_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c2002", outlet_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c0101" }
+      responses:
+        '201':
+          description: Belum bisa masuk sampai undangannya diterima
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Created' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/staff/{staffId}:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/StaffId'
+    patch:
+      operationId: updateStaff
+      summary: Ubah data, cabang, jam kerja, atau status aktif
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateStaffRequest' }
+      responses:
+        '204': { description: Dinonaktifkan berarti semua sesinya langsung mati }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: deleteStaff
+      summary: Pindahkan karyawan ke Sampah. Aksesnya langsung berhenti
+      responses:
+        '204': { description: Bisa dipulihkan dari Sampah }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/staff/{staffId}/role:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/StaffId'
+    put:
+      operationId: setStaffRole
+      summary: Ganti peran karyawan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetStaffRoleRequest' }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/staff/{staffId}/invitation:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/StaffId'
+    put:
+      operationId: inviteStaff
+      summary: Buat kode undangan. Kode yang lama langsung mati
+      responses:
+        '200':
+          description: Kodenya cuma terlihat sekali
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/trash:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+    get:
+      operationId: listTrash
+      summary: Isi Sampah yang boleh dilihat akun ini. Perlu kode keamanan
+      responses:
+        '200':
+          description: Yang baru dihapus di atas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrashList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/trash/{trashKind}/{trashId}:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/TrashKind'
+      - $ref: '#/components/parameters/TrashId'
+    delete:
+      operationId: purgeTrash
+      summary: Hapus permanen. Cuma pemilik, dan tidak bisa dibalikin
+      responses:
+        '204': { description: Datanya dibuang }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/trash/{trashKind}/{trashId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/BusinessId'
+      - $ref: '#/components/parameters/TrashKind'
+      - $ref: '#/components/parameters/TrashId'
+    post:
+      operationId: restoreTrash
+      summary: Pulihkan dari Sampah
+      responses:
+        '204': { description: Karyawan pulih nonaktif, cabang pulih istirahat }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-bantu_session }
+  parameters:
+    TenantId: { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    BusinessId: { name: businessId, in: path, required: true, schema: { type: string, format: uuid } }
+    OutletId: { name: outletId, in: path, required: true, schema: { type: string, format: uuid } }
+    RoleId: { name: roleId, in: path, required: true, schema: { type: string, format: uuid } }
+    StaffId: { name: staffId, in: path, required: true, schema: { type: string, format: uuid } }
+    TrashId: { name: trashId, in: path, required: true, schema: { type: string, format: uuid } }
+    TrashKind: { name: trashKind, in: path, required: true, schema: { $ref: '#/components/schemas/TrashKind' } }
+    ModuleKey: { name: moduleKey, in: path, required: true, schema: { type: string } }
+    ExpectedVersion: { name: expected_version, in: query, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
+      schema: { type: string, format: uuid }
+  schemas:
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [phone, password]
+      properties:
+        phone: { type: string, maxLength: 24 }
+        password: { type: string, maxLength: 512 }
+        remember: { type: boolean, default: true, description: Ingat saya. Kalau false, sesinya paling lama 24 jam dan hilang waktu browser ditutup. }
+    LoginResult:
+      type: object
+      required: [csrf_token]
+      properties:
+        csrf_token: { type: string }
+        tenant_id: { type: string, format: uuid, description: Cuma diisi waktu menerima undangan. Usaha yang baru dimasuki. }
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [name, phone, password, accept_terms, business]
+      properties:
+        name: { type: string, maxLength: 80 }
+        phone: { type: string, maxLength: 24 }
+        email: { type: string, maxLength: 254, nullable: true, description: Baru berlaku setelah dicek lewat /v1/me/email. }
+        password: { type: string, maxLength: 512 }
+        remember: { type: boolean, default: true }
+        accept_terms: { type: boolean }
+        business: { $ref: '#/components/schemas/NewBusiness' }
+    NewBusiness:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 80 }
+        template_id: { type: string, nullable: true }
+        outlets: { type: integer, minimum: 1, maximum: 50, default: 1 }
+        modules: { type: array, items: { type: string }, maxItems: 60 }
+        timezone: { $ref: '#/components/schemas/Timezone' }
+        request:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: Diisi kalau jenis usahanya belum ada. Usahanya jalan dulu dengan cara kerja yang paling mirip.
+          required: [name, story, pattern]
+          properties:
+            name: { type: string, maxLength: 80 }
+            story: { type: string, maxLength: 500 }
+            pattern: { type: string }
+    Timezone: { type: string, enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura] }
+    RecoveryRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, maxLength: 254 }
+    CodeSent:
+      type: object
+      required: [request_id]
+      properties:
+        request_id: { type: string, format: uuid }
+    RecoveryConfirm:
+      type: object
+      additionalProperties: false
+      required: [email, request_id, code, password]
+      properties:
+        email: { type: string, maxLength: 254 }
+        request_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 16 }
+        password: { type: string, maxLength: 512 }
+    PasswordConfirm:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password: { type: string, maxLength: 512 }
+    CodeRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, maxLength: 24 }
+    MfaSetup:
+      type: object
+      required: [secret, otpauth_uri]
+      properties:
+        secret: { type: string }
+        otpauth_uri: { type: string }
+    MfaActivated:
+      type: object
+      required: [csrf_token, backup_codes]
+      properties:
+        csrf_token: { type: string }
+        backup_codes: { type: array, items: { type: string } }
+    MfaVerified:
+      type: object
+      required: [csrf_token, backup_codes_left]
+      properties:
+        csrf_token: { type: string }
+        backup_codes_left: { type: integer, format: int64 }
+    InvitationCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, maxLength: 24 }
+    AcceptInvitation:
+      type: object
+      additionalProperties: false
+      required: [code, password]
+      properties:
+        code: { type: string, maxLength: 24 }
+        password: { type: string, maxLength: 512 }
+        remember: { type: boolean, default: true }
+    InvitationPreview:
+      type: object
+      required: [business, outlet, name, title, description]
+      properties:
+        business: { type: string }
+        outlet: { type: string }
+        name: { type: string }
+        title: { type: string }
+        description: { type: string }
+    TemplateList:
+      type: object
+      required: [templates]
+      properties:
+        templates:
+          type: array
+          items:
+            type: object
+            required: [id, name, group]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              group: { type: string }
+    Me:
+      type: object
+      required: [user, csrf_token, memberships]
+      properties:
+        user:
+          type: object
+          required: [id, name, phone, email, email_verified, mfa_enabled, mfa_until]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            phone: { type: string }
+            email: { type: string, nullable: true }
+            email_verified: { type: boolean }
+            mfa_enabled: { type: boolean }
+            mfa_until: { type: string, format: date-time, nullable: true, description: Sampai kapan sesi ini tidak ditanya kode lagi. }
+        csrf_token: { type: string }
+        memberships:
+          type: array
+          items: { $ref: '#/components/schemas/Membership' }
+    Membership:
+      type: object
+      required: [tenant_id, tenant_name]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+    EmailRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, maxLength: 254 }
+        password: { type: string, maxLength: 512 }
+    EmailConfirm:
+      type: object
+      additionalProperties: false
+      required: [request_id, code]
+      properties:
+        request_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 16 }
+    Workspace:
+      type: object
+      required: [name, membership_id, access_version, businesses, duties, plan, usage]
+      properties:
+        name: { type: string, description: Nama orang ini di usaha ini. }
+        membership_id: { type: string, format: uuid }
+        access_version: { type: integer, format: int32 }
+        businesses: { type: array, items: { $ref: '#/components/schemas/Business' } }
+        duties: { type: array, items: { $ref: '#/components/schemas/Duty' } }
+        plan: { $ref: '#/components/schemas/Plan' }
+        usage:
+          type: object
+          nullable: true
+          description: Cuma untuk pemilik.
+          required: [outlets, staff]
+          properties:
+            outlets: { type: integer, format: int64 }
+            staff: { type: integer, format: int64 }
+    Business:
+      type: object
+      required: [id, name, template_id, receipt_address, receipt_phone, receipt_footer, chosen_modules, outlets, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        template_id: { type: string }
+        receipt_address: { type: string }
+        receipt_phone: { type: string }
+        receipt_footer: { type: string }
+        chosen_modules: { type: array, items: { type: string }, description: Fitur yang dinyalakan pemilik. Yang terkunci paket tetap disebut. }
+        outlets: { type: array, items: { $ref: '#/components/schemas/Outlet' } }
+        version: { type: integer, format: int32 }
+    Outlet:
+      type: object
+      required: [id, name, kind, timezone, resting, opens_at, closes_at, devices, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [branch, warehouse] }
+        timezone: { type: string }
+        resting: { type: boolean }
+        opens_at: { type: string, nullable: true }
+        closes_at: { type: string, nullable: true }
+        devices: { type: array, items: { $ref: '#/components/schemas/Device' } }
+        version: { type: integer, format: int32 }
+    Device:
+      type: object
+      required: [id, name, printer_mm, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        printer_mm: { type: integer, nullable: true }
+        created_at: { type: string, format: date-time }
+    Duty:
+      type: object
+      description: Tugas akun ini di satu usaha atau satu cabang. outlet_id kosong berarti semua cabang.
+      required: [business_id, outlet_id, role, modules, specials, max_discount_pct, active_modules, permissions]
+      properties:
+        business_id: { type: string, format: uuid }
+        outlet_id: { type: string, format: uuid, nullable: true }
+        role:
+          type: object
+          required: [id, code, name, is_owner]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string, nullable: true }
+            name: { type: string }
+            is_owner: { type: boolean }
+        modules: { type: object, additionalProperties: { type: string } }
+        specials: { type: array, items: { type: string } }
+        max_discount_pct: { type: integer }
+        active_modules: { type: array, items: { type: string } }
+        permissions: { type: array, items: { type: string } }
+    Plan:
+      type: object
+      required: [key, name, status, start_at, end_at, outlet_limit, staff_limit]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [trial, active, grace, read_only] }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        outlet_limit: { type: integer, format: int32 }
+        staff_limit: { type: integer, format: int32 }
+    UpdateBusinessRequest:
+      type: object
+      additionalProperties: false
+      required: [name, receipt_address, receipt_phone, receipt_footer, expected_version]
+      properties:
+        name: { type: string, maxLength: 80 }
+        receipt_address: { type: string, maxLength: 120 }
+        receipt_phone: { type: string, maxLength: 30 }
+        receipt_footer: { type: string, maxLength: 80 }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    SetModuleRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    PreviewTemplateRequest:
+      type: object
+      additionalProperties: false
+      required: [template_id]
+      properties:
+        template_id: { type: string }
+    ChangeTemplateRequest:
+      type: object
+      additionalProperties: false
+      required: [template_id, expected_version]
+      properties:
+        template_id: { type: string }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    TemplateChange:
+      type: object
+      required: [added, removed, stopped, blocked]
+      properties:
+        added: { type: array, items: { type: string } }
+        removed: { type: array, items: { type: string } }
+        stopped: { type: array, items: { type: string } }
+        blocked: { type: string, nullable: true }
+    AddOutletRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 60 }
+    RenameOutletRequest:
+      type: object
+      additionalProperties: false
+      required: [name, expected_version]
+      properties:
+        name: { type: string, maxLength: 60 }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    RestOutletRequest:
+      type: object
+      additionalProperties: false
+      required: [resting, expected_version]
+      properties:
+        resting: { type: boolean }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    OutletSettingsRequest:
+      type: object
+      additionalProperties: false
+      required: [timezone, devices, expected_version]
+      properties:
+        timezone: { type: string }
+        opens_at: { type: string, nullable: true }
+        closes_at: { type: string, nullable: true }
+        devices:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [name]
+            properties:
+              id: { type: string, format: uuid, nullable: true }
+              name: { type: string, maxLength: 40 }
+              printer_mm: { type: integer, nullable: true }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    Created:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+    OutletContext:
+      type: object
+      required: [template_id, industry, access_version, outlet, menu, actions, can_manage_billing]
+      properties:
+        template_id: { type: string }
+        industry: { $ref: '#/components/schemas/Industry' }
+        access_version: { type: integer, format: int32 }
+        outlet: { $ref: '#/components/schemas/Outlet' }
+        menu: { type: array, items: { type: string } }
+        actions: { type: array, items: { type: string } }
+        can_manage_billing: { type: boolean }
+    Industry:
+      type: object
+      description: |
+        Kategori usaha cabang ini. Kalau bukan ready, menu hanya berisi yang tidak memakai kode kategori,
+        dan perintah khas kategori dijawab 503 INDUSTRY_UNAVAILABLE.
+      required: [id, state]
+      properties:
+        id: { type: string }
+        state: { type: string, enum: [ready, paused, updating] }
+    AssigneeList:
+      type: object
+      required: [assignees]
+      properties:
+        assignees:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+    RoleInput:
+      type: object
+      additionalProperties: false
+      required: [name, description, modules, specials, max_discount_pct]
+      properties:
+        name: { type: string, maxLength: 40 }
+        description: { type: string, maxLength: 500 }
+        modules: { type: object, additionalProperties: { type: string }, description: Tingkatnya view, own, edit, atau manage. }
+        specials: { type: array, maxItems: 10, items: { type: string } }
+        max_discount_pct: { type: integer, minimum: 0, maximum: 100 }
+    UpdateRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [role, expected_version]
+      properties:
+        role: { $ref: '#/components/schemas/RoleInput' }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    RoleList:
+      type: object
+      required: [roles]
+      properties:
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+    Role:
+      type: object
+      required: [id, code, name, description, is_owner, modules, specials, max_discount_pct, used_by, version]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, nullable: true }
+        name: { type: string }
+        description: { type: string }
+        is_owner: { type: boolean }
+        modules: { type: object, additionalProperties: { type: string } }
+        specials: { type: array, items: { type: string } }
+        max_discount_pct: { type: integer }
+        used_by: { type: integer, format: int64 }
+        version: { type: integer, format: int32 }
+    WorkSchedule:
+      type: object
+      additionalProperties: false
+      required: [days, start, end]
+      properties:
+        days: { type: array, maxItems: 7, items: { type: integer }, description: 0 adalah Minggu. }
+        start: { type: string }
+        end: { type: string }
+    AddStaffRequest:
+      type: object
+      additionalProperties: false
+      required: [name, phone, title, role_id, outlet_id]
+      properties:
+        name: { type: string, maxLength: 80 }
+        phone: { type: string, maxLength: 24 }
+        title: { type: string, maxLength: 60 }
+        role_id: { type: string, format: uuid }
+        outlet_id: { type: string, format: uuid }
+    UpdateStaffRequest:
+      type: object
+      additionalProperties: false
+      required: [name, phone, outlet_id, active, expected_version]
+      properties:
+        name: { type: string, maxLength: 80 }
+        phone: { type: string, maxLength: 24 }
+        outlet_id: { type: string, format: uuid }
+        active: { type: boolean }
+        schedule: { allOf: [{ $ref: '#/components/schemas/WorkSchedule' }], nullable: true }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    SetStaffRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [role_id, expected_version]
+      properties:
+        role_id: { type: string, format: uuid }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    StaffList:
+      type: object
+      required: [staff]
+      properties:
+        staff: { type: array, items: { $ref: '#/components/schemas/Staff' } }
+    Staff:
+      type: object
+      required: [id, name, phone, title, role_id, outlet_id, active, joined_at, invited_until, schedule, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        title: { type: string }
+        role_id: { type: string, format: uuid }
+        outlet_id: { type: string, format: uuid }
+        active: { type: boolean }
+        joined_at: { type: string, format: date-time, nullable: true }
+        invited_until: { type: string, format: date-time, nullable: true }
+        schedule: { allOf: [{ $ref: '#/components/schemas/WorkSchedule' }], nullable: true }
+        version: { type: integer, format: int32 }
+    Invitation:
+      type: object
+      required: [code, expires_at]
+      properties:
+        code: { type: string }
+        expires_at: { type: string, format: date-time }
+    TrashKind: { type: string, enum: [staff, role, outlet] }
+    TrashList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/TrashItem' } }
+    TrashItem:
+      type: object
+      required: [kind, id, name, deleted_at, deleted_by]
+      properties:
+        kind: { $ref: '#/components/schemas/TrashKind' }
+        id: { type: string, format: uuid }
+        name: { type: string }
+        deleted_at: { type: string, format: date-time }
+        deleted_by: { type: string }
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        request_id: { type: string }
+        field_errors:
+          type: object
+          additionalProperties: { type: string }
+  responses:
+    BadRequest: { description: Isian salah, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Perlu masuk, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Tidak punya izin untuk tindakan ini, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Tidak ada atau tidak boleh terlihat, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Rule: { description: Melanggar aturan usaha, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Data sudah berubah, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TooMany:
+      description: Terlalu banyak percobaan
+      headers: { Retry-After: { schema: { type: integer } } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unavailable: { description: Server lagi sibuk, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }

@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { View } from 'react-native';
+import { CalendarClockIcon, LockIcon } from 'lucide-react-native';
+import { jamDi, menitKerja, tanggalDi, tulisLama } from '@bantu/data/absensi';
+import type { FiturPaket } from '@bantu/data/langganan';
+import type { Absen } from '@bantu/data/tipe';
+import { layanan } from '@/lib/layanan';
+import { Judul, Kotak, T, Tombol } from '@/ui/dasar';
+import { Naik } from '@/ui/gerak';
+import { Formulir, Isian, IsianTanggal } from '@/ui/isian';
+import { getar, ingatkan, kabari } from '@/ui/kabar';
+import { Pilihan } from '@/ui/pilihan';
+import { W } from '@/ui/warna';
+import { PanelNaikPaket } from './beli-paket';
+import { useAmbil, useRuang } from './ruang';
+
+/** Satu tombol besar: absen masuk, lalu absen pulang. Nggak muncul buat pemilik. */
+export function KartuAbsen({ onUbah }: { onUbah?: () => void }) {
+  const { bisnis } = useRuang();
+  const bulan = tanggalDi(bisnis.cabang[0]!.zona_waktu).slice(0, 7);
+  const dari = useAmbil(`absensi|${bulan}`, () => layanan.absensi(bisnis.id, bulan));
+  const [sibuk, aturSibuk] = useState(false);
+  const d = dari.data;
+  const aku = d?.orang.find((o) => o.id === d.aku);
+  if (!d || !aku) return null;
+  const zona = (bisnis.cabang.find((c) => c.nama === aku.cabang) ?? bisnis.cabang[0]!).zona_waktu;
+  const a = d.isi.find((x) => x.karyawan_id === aku.id && x.tanggal === d.hari_ini && x.status !== 'ditolak');
+  const jam = (w: string) => jamDi(zona, w).replace(':', '.');
+  async function absen(aksi: 'masuk' | 'pulang') {
+    aturSibuk(true);
+    const h = await layanan.absenKerja(bisnis.id, aksi);
+    aturSibuk(false);
+    dari.ulang(); onUbah?.();
+    if (h.ok) { getar('beres'); kabari(aksi === 'masuk' ? `Masuk jam ${jam(h.data.masuk!)}` : 'Makasih buat hari ini'); } else ingatkan(h.galat.pesan);
+  }
+  const [judul, ket, tombol] = !a ? ['Udah siap kerja?', aku.jam ? `Jadwalmu ${aku.jam.mulai.replace(':', '.')} sampai ${aku.jam.selesai.replace(':', '.')}` : 'Absen dulu, ya.', 'masuk' as const]
+    : a.jenis !== 'hadir' ? [a.jenis === 'izin' ? 'Hari ini kamu izin' : 'Cepat sembuh, ya', a.status === 'menunggu' ? 'Masih nunggu disetujui.' : 'Udah disetujui.', null]
+      : a.pulang ? ['Kerjamu hari ini beres', `${jam(a.masuk!)} sampai ${jam(a.pulang)}, ${tulisLama(menitKerja(a))}`, null] : ['Lagi kerja', `Masuk jam ${jam(a.masuk!)}${a.telat ? `, telat ${tulisLama(a.telat)}` : ''}`, 'pulang' as const];
+  return (
+    <Naik style={{ backgroundColor: W.krem, borderRadius: 28, padding: 20, gap: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexShrink: 1 }}><Judul s={26}>{judul}</Judul><T>{ket}</T></View>
+      {tombol && <Tombol u="besar" mati={sibuk} teks={tombol === 'masuk' ? 'Absen masuk' : 'Absen pulang'} luar={{ flexGrow: 1, maxWidth: 260 }} onTekan={() => void absen(tombol)} />}
+    </Naik>
+  );
+}
+export function FormIzin({ onBeres }: { onBeres: () => void }) {
+  const { bisnis } = useRuang();
+  const [jenis, aturJenis] = useState<'izin' | 'sakit'>('izin');
+  return (
+    <Formulir<Absen> tombol="Kirim" onBeres={onBeres} kirim={(d) => layanan.ajukanIzin(bisnis.id, { tanggal: d('tanggal'), jenis, alasan: d('alasan') })}>{(salah) => <>
+      <Pilihan label="Kenapa?" opsi={[{ nilai: 'izin', teks: 'Izin' }, { nilai: 'sakit', teks: 'Sakit' }] as const} nilai={jenis} onUbah={aturJenis} />
+      <IsianTanggal label="Tanggalnya" name="tanggal" awal={tanggalDi(bisnis.cabang[0]!.zona_waktu)} salah={salah.tanggal} />
+      <Isian label="Alasannya" name="alasan" maks={200} salah={salah.alasan} />
+    </>}</Formulir>
+  );
+}
+/** Ajakan di halaman Karyawan. Absensi mati dari awal, jadi yang nggak butuh nggak perlu lihat menunya. */
+export function AjakanAbsensi() {
+  const { bisnis, aktif, kunciPaket, muatUlang } = useRuang();
+  const router = useRouter();
+  const [naik, aturNaik] = useState<FiturPaket | null>(null);
+  const [sibuk, aturSibuk] = useState(false);
+  const kunci = kunciPaket('absensi');
+  const nyala = aktif('absensi');
+  async function nyalain() {
+    aturSibuk(true);
+    const h = await layanan.aturFitur(bisnis.id, 'absensi', true);
+    if (h.ok) await muatUlang();
+    aturSibuk(false);
+    if (h.ok) kabari('Absensi udah nyala'); else ingatkan(h.galat.pesan);
+  }
+  return <>
+    <Naik style={{ backgroundColor: W.putih, borderRadius: 28, padding: 18, gap: 14, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+      <Kotak tengah alas="krem" r={18} style={{ width: 52, height: 52 }}><CalendarClockIcon size={26} color={W.teks} strokeWidth={2.2} /></Kotak>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 190 }}><Judul s={19}>Absensi karyawan</Judul><T s={16} w="sekunder">{nyala ? 'Lihat siapa yang masuk, telat, atau izin.' : 'Catat jam masuk, pulang, dan izin. Nyalain kalau kamu butuh.'}</T></View>
+      {nyala ? <Tombol gaya="kedua" teks="Buka absensi" onTekan={() => router.replace('/absensi' as never)} /> : kunci ? <Tombol gaya="kedua" Ikon={LockIcon} teks={`Paket ${kunci.paket}`} onTekan={() => aturNaik(kunci)} /> : <Tombol mati={sibuk} teks="Nyalain" onTekan={() => void nyalain()} />}
+    </Naik>
+    <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={nyalain} />
+  </>;
+}

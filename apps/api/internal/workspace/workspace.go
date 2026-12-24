@@ -1,0 +1,177 @@
+// Package workspace membuka satu ruang usaha: siapa orangnya, paketnya, dan menu yang hidup, semuanya dari transaksi yang sama.
+package workspace
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/catalog"
+	"bantuumkm/api/internal/plan"
+	"bantuumkm/api/internal/platform/db"
+	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/problem"
+)
+
+type Caller struct {
+	User      uuid.UUID
+	MFAValid  bool
+	RequestID string
+	// Admit membatasi permintaan per ruang usaha. Dipanggil setelah keanggotaannya terbukti, jadi orang luar tidak bisa menghabiskan jatahnya.
+	Admit func(tenant uuid.UUID) error
+}
+
+func (c Caller) admit(tenant uuid.UUID) error {
+	if c.Admit == nil {
+		return nil
+	}
+	return c.Admit(tenant)
+}
+
+// Space hanya berlaku di dalam Open.
+type Space struct {
+	*dbgen.Queries
+	Caller
+	Tenant uuid.UUID
+	Actor  access.Actor
+	Plan   plan.Current
+}
+
+// Open memeriksa keanggotaan sebelum membaca apa pun.
+func Open(ctx context.Context, d *db.DB, c Caller, tenant uuid.UUID, fn func(context.Context, *Space) error) error {
+	return d.InTenant(ctx, c.User, tenant, func(q *dbgen.Queries) error {
+		s, err := Enter(ctx, q, c, tenant)
+		if err != nil {
+			return err
+		}
+		return fn(ctx, s)
+	})
+}
+
+// Enter dipakai yang sudah punya transaksi sendiri. Transaksinya harus sudah berada di ruang usaha itu.
+func Enter(ctx context.Context, q *dbgen.Queries, c Caller, tenant uuid.UUID) (*Space, error) {
+	s := &Space{Queries: q, Caller: c, Tenant: tenant}
+	var err error
+	if s.Actor, err = access.Load(ctx, q, c.User, tenant); err != nil {
+		return nil, err
+	}
+	if err = c.admit(tenant); err != nil {
+		return nil, err
+	}
+	s.Plan, err = plan.Load(ctx, q, tenant, time.Now())
+	return s, err
+}
+
+// OpenToChange sama dengan Open, tapi perubahan di satu ruang usaha berjalan bergantian.
+// Izin dibaca sesudah antre, jadi orang yang baru dicabut di antrean depannya tidak ikut lolos.
+func OpenToChange(ctx context.Context, d *db.DB, c Caller, tenant uuid.UUID, fn func(context.Context, *Space) error) error {
+	return d.InTenant(ctx, c.User, tenant, func(q *dbgen.Queries) error {
+		if _, err := access.Load(ctx, q, c.User, tenant); err != nil {
+			return err
+		}
+		if err := q.LockTenant(ctx, tenant); err != nil {
+			return err
+		}
+		s, err := Enter(ctx, q, c, tenant)
+		if err != nil {
+			return err
+		}
+		return fn(ctx, s)
+	})
+}
+
+type Business struct {
+	dbgen.FindBusinessRow
+	Template catalog.Template
+	// Chosen adalah fitur yang dinyalakan pemilik, Active yang benar-benar hidup setelah kunci paket.
+	Chosen, Active []string
+}
+
+// Business menjawab tidak ada kalau orang ini tidak bekerja di sana.
+func (s *Space) Business(ctx context.Context, id uuid.UUID) (b Business, err error) {
+	if !s.Actor.Belongs(id) {
+		return b, access.ErrNotFound
+	}
+	b.FindBusinessRow, err = s.FindBusiness(ctx, dbgen.FindBusinessParams{TenantID: s.Tenant, ID: id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return b, access.ErrNotFound
+	}
+	if err != nil {
+		return b, err
+	}
+	var ok bool
+	if b.Template, ok = catalog.FindTemplate(b.TemplateID); !ok {
+		return b, errors.New("jenis usaha tidak ada di peta: " + b.TemplateID)
+	}
+	rows, err := s.ListEnabledModules(ctx, s.Tenant)
+	for _, r := range rows {
+		if r.BusinessID == id {
+			b.Chosen = append(b.Chosen, r.ModuleKey)
+		}
+	}
+	b.Active = s.Plan.Active(b.Template, b.Chosen)
+	return b, err
+}
+
+// At mengembalikan akses orang ini di satu cabang, tanpa menu yang fiturnya mati.
+func (s *Space) At(b Business, outlet uuid.UUID) (access.Assignment, bool) {
+	a, ok := s.Actor.At(b.ID, outlet)
+	a.Grant = a.Grant.Within(b.Active)
+	return a, ok
+}
+
+// Owner memastikan yang memanggil adalah pemilik untuk seluruh usaha ini.
+func (s *Space) Owner(ctx context.Context, business uuid.UUID) (Business, error) {
+	b, err := s.Business(ctx, business)
+	if err != nil {
+		return b, err
+	}
+	if a, ok := s.Actor.In(business); !ok || !a.Grant.Owner {
+		return b, problem.Forbidden
+	}
+	return b, nil
+}
+
+// NotEnded menahan catatan baru setelah masa paket habis. Mengurangi akses dan keluar tetap boleh, jadi tidak memakai ini.
+func (s *Space) NotEnded() error {
+	if s.Plan.Status == plan.ReadOnly {
+		return problem.ReadOnly
+	}
+	return nil
+}
+
+func (s *Space) NeedMFA() error {
+	if !s.MFAValid {
+		return problem.MFARequired
+	}
+	return nil
+}
+
+type Change struct {
+	Action           string
+	Object           uuid.UUID
+	Business, Outlet *uuid.UUID
+	Before, After    any
+}
+
+// Audit menyimpan sebelum dan sesudahnya. Jangan memasukkan sandi, kode, atau nomor WA.
+func (s *Space) Audit(ctx context.Context, c Change) error {
+	raw, err := json.Marshal(map[string]any{"before": c.Before, "after": c.After})
+	if err != nil {
+		return err
+	}
+	return s.InsertAudit(ctx, dbgen.InsertAuditParams{TenantID: s.Tenant, ActorUserID: s.User, BusinessID: c.Business, OutletID: c.Outlet, Action: c.Action, ObjectID: c.Object, Changes: raw, RequestID: s.RequestID})
+}
+
+// Changed mengubah nol baris menjadi bentrok versi.
+func Changed(n int64, err error) error {
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && n == 0) {
+		return problem.Conflict
+	}
+	return err
+}

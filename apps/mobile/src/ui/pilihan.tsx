@@ -1,0 +1,45 @@
+import { useEffect, type ReactNode } from 'react';
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { B, Kotak, T, Tekan } from './dasar';
+import { PEGAS } from './gerak';
+import { W, type Warna } from './warna';
+
+/** Pilihan satu dari beberapa, dibagi rata sesuai jumlah kolomnya. */
+export function Pilihan<X extends string>({ label, opsi, nilai, onUbah, tanpaLabel, alas = 'abu', kolom = opsi.length, style }: { label: string; opsi: readonly { nilai: X; teks: string }[]; nilai: X; onUbah: (n: X) => void; tanpaLabel?: boolean; alas?: Warna; kolom?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={style} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {!tanpaLabel && <B style={{ paddingBottom: 9 }}>{label}</B>}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>
+        {opsi.map((o) => {
+          const ya = o.nilai === nilai;
+          return <View key={o.nilai} style={{ width: `${100 / kolom}%`, padding: 4 }}><Tekan peran="radio" keadaan={{ checked: ya }} onTekan={() => onUbah(o.nilai)} style={{ minHeight: 50, borderRadius: 16, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: ya ? W.hijau : W[alas] }}><B rata="center" w={ya ? 'putih' : 'teks'}>{o.teks}</B></Tekan></View>;
+        })}
+      </View>
+    </View>
+  );
+}
+/** Deretan pilihan bulat yang bisa digeser ke samping kalau tidak muat. */
+export function Keping<X extends string | null>({ label, opsi, nilai, onUbah, tepi = 0, alas = 'putih', nyala = 'teks', banyak }: { /** Kalau diisi, boleh lebih dari satu yang nyala. */ banyak?: readonly X[]; label: string; opsi: readonly { nilai: X; teks: string }[]; nilai: X; onUbah: (n: X) => void; tepi?: number; alas?: Warna; nyala?: Warna }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityLabel={label} style={{ flexGrow: 0, marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
+      {opsi.map((o) => { const ya = banyak ? banyak.includes(o.nilai) : o.nilai === nilai; return <Tekan key={o.nilai ?? 'semua'} keadaan={{ selected: ya }} onTekan={() => onUbah(o.nilai)} style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: W[ya ? nyala : alas] }}><B s={16} w={ya ? 'putih' : 'teks'}>{o.teks}</B></Tekan>; })}
+    </ScrollView>
+  );
+}
+function Geser({ nyala }: { nyala: boolean }) {
+  const diam = useReducedMotion();
+  const v = useSharedValue(nyala ? 1 : 0);
+  useEffect(() => { v.value = withTiming(nyala ? 1 : 0, { duration: diam ? 0 : 280, easing: PEGAS }); }, [nyala, diam, v]);
+  const alas = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(Math.min(Math.max(v.value, 0), 1), [0, 1], [W.tepi, W.hijau]) }));
+  const bulat = useAnimatedStyle(() => ({ transform: [{ translateX: v.value * 22 }] }));
+  return <Animated.View style={[{ width: 56, height: 34, borderRadius: 17, padding: 4, justifyContent: 'center' }, alas]}><Animated.View style={[{ width: 26, height: 26, borderRadius: 13, backgroundColor: W.putih }, bulat]} /></Animated.View>;
+}
+/** Satu baris dengan sakelar. Seluruh barisnya bisa ditekan. */
+export function Saklar({ judul, ket, nyala, onUbah, mati, alas = 'abu' }: { judul: ReactNode; ket?: string; nyala: boolean; onUbah: (n: boolean) => void; mati?: boolean; alas?: Warna }) {
+  return (
+    <Tekan skala={0.985} peran="switch" keadaan={{ checked: nyala }} mati={mati} onTekan={() => onUbah(!nyala)} style={{ minHeight: 62, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: nyala ? W.mint : W[alas], flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <Kotak isi gap={1}><B>{judul}</B>{ket && <T s={16} w="sekunder">{ket}</T>}</Kotak><Geser nyala={nyala} />
+    </Tekan>
+  );
+}

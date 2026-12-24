@@ -1,0 +1,134 @@
+/** Isi awal aplikasi admin. Katalognya diambil dari sumber yang sama dengan dashboard, sisanya data karangan. */
+import { GARANSI_BULAN, HABIS_PAKAI } from './alat';
+import tambahanIsi from '../../../contracts/tambahan.json' with { type: 'json' };
+import { ANGGOTA_CONTOH, PERAN_TIM } from './admin-izin';
+import { contohTambahan, lengkapi } from './admin-tambahan';
+import { idBaru } from './hitung';
+import { PENGATURAN } from './pengaturan';
+import { peta } from './peta';
+import { HARI, type Ruang } from './simpanan';
+import { BANTUAN, TANYA_BAYAR, TANYA_DEPAN, TULISAN } from './tulisan';
+import type { IsiKoleksi, Koleksi, ModulKhusus, PaketAdmin, PerangkatAdmin, PesananPerangkat, PesanOtomatis, Setelan, SetPerangkat, Siklus, TagihanAdmin, Tiket, UsahaAdmin } from './tipe-admin';
+
+/** `profil` tidak disimpan di sini karena dibaca langsung dari data usahanya. */
+export type Isi = { [K in Exclude<Koleksi, 'profil'>]: IsiKoleksi[K][] };
+const lalu = (hari: number) => new Date(Date.now() - hari * HARI).toISOString();
+const tgl = (hari: number) => new Date(Date.now() + hari * HARI).toLocaleDateString('sv');
+
+const S = (id: string, kelompok: string, nama: string, keterangan: string, jenis: Setelan['jenis'], awal: string, lebih: Partial<Setelan> = {}): Setelan => ({ id, kelompok, nama, keterangan, jenis, awal, nilai: awal, ...lebih });
+const setelan = (): Setelan[] => [
+  S('daftar_buka', 'Pendaftaran', 'Pendaftaran dibuka', 'Kalau mati, halaman daftar menampilkan kabar bahwa pendaftaran lagi ditutup.', 'saklar', 'ya'),
+  S('trial_hari', 'Pendaftaran', 'Lama masa coba', 'Berlaku buat yang daftar setelah ini.', 'angka', String(PENGATURAN.trialHari), { min: 1, maks: 90, akhiran: 'hari' }),
+  S('coba_cepat', 'Pendaftaran', 'Tombol coba cepat', 'Orang bisa lihat usaha contoh tanpa daftar. Matikan sebelum rilis.', 'saklar', 'ya'),
+  S('ajukan_jenis', 'Pendaftaran', 'Boleh ajukan jenis usaha', 'Pendaftar bisa minta jenis usaha yang belum ada.', 'saklar', 'ya'),
+  S('kode_lewat', 'Akun pelanggan', 'Kode lupa sandi lewat', 'WA baru bisa dipakai setelah sambungannya nyala.', 'pilih', 'email', { opsi: [{ nilai: 'email', teks: 'Email' }, { nilai: 'wa', teks: 'WA' }], sensitif: true }),
+  S('kode_menit', 'Akun pelanggan', 'Umur kode', 'Setelah itu kodenya hangus.', 'angka', '10', { min: 3, maks: 30, akhiran: 'menit', sensitif: true }),
+  S('coba_masuk', 'Akun pelanggan', 'Batas salah sandi', 'Lebih dari ini akunnya dikunci sebentar.', 'angka', '5', { min: 3, maks: 10, akhiran: 'kali', sensitif: true }),
+  S('sesi_hari', 'Akun pelanggan', 'Tetap masuk selama', 'Setelah itu harus masuk lagi.', 'angka', '30', { min: 1, maks: 90, akhiran: 'hari', sensitif: true }),
+  S('diskon_kasir', 'Aturan awal usaha baru', 'Batas diskon kasir', 'Pemilik usaha tetap bisa menggantinya sendiri.', 'angka', '5', { min: 0, maks: 100, akhiran: '%' }),
+  S('diskon_manajer', 'Aturan awal usaha baru', 'Batas diskon manajer', 'Pemilik usaha tetap bisa menggantinya sendiri.', 'angka', '20', { min: 0, maks: 100, akhiran: '%' }),
+  S('penutup_nota', 'Aturan awal usaha baru', 'Kalimat penutup nota', 'Muncul di bagian bawah struk.', 'teks', 'Makasih, datang lagi ya', { maks: 60 }),
+  S('ingat_hari', 'Langganan', 'Ingatkan sebelum habis', 'Pengingat dikirim sebelum masa aktifnya selesai.', 'angka', '7', { min: 1, maks: 30, akhiran: 'hari' }),
+  S('tenggang_hari', 'Langganan', 'Masa tenggang', 'Setelah lewat, usahanya cuma bisa lihat dan unduh data.', 'angka', '3', { min: 0, maks: 30, akhiran: 'hari' }),
+  S('khusus_dari', 'Langganan', 'Harga mulai Paket Khusus', 'Muncul di situs dan halaman paket. Harga akhirnya bisa lebih, sesuai fiturnya.', 'angka', String(PENGATURAN.khusus.dari), { min: 1000, maks: 100000000, akhiran: 'rupiah' }),
+  S('ai_nyala', 'AI', 'AI pendaftaran', 'Kalau mati, orang tetap bisa pilih jenis usahanya sendiri.', 'saklar', 'ya'),
+  S('ai_model', 'AI', 'Nama model', 'Sesuai daftar di penyedianya.', 'teks', '', { maks: 80, sensitif: true }),
+  S('ai_batas', 'AI', 'Batas pakai sehari', 'Semua pendaftar digabung, supaya tagihannya nggak kebobolan.', 'angka', '500', { min: 0, maks: 100000, akhiran: 'kali' }),
+  S('rawat', 'Perawatan', 'Mode perawatan', 'Semua dashboard pelanggan ditutup sementara dengan kabar di bawah ini.', 'saklar', 'tidak', { sensitif: true }),
+  S('rawat_kabar', 'Perawatan', 'Kabar saat perawatan', 'Tulis perkiraan selesainya juga.', 'teks', 'Kami lagi beres-beres sebentar. Datamu aman.', { maks: 160 }),
+  S('aplikasi_min', 'Perawatan', 'Versi aplikasi paling lama', 'Aplikasi yang lebih tua diminta memperbarui.', 'teks', '1.0.0', { maks: 12, sensitif: true }),
+  S('alarm_lambat', 'Batas pantauan', 'Jawaban server paling lama', 'Dipakai di halaman Kesehatan setelah servernya jalan.', 'angka', '250', { min: 50, maks: 5000, akhiran: 'milidetik' }),
+  S('alarm_antrean', 'Batas pantauan', 'Antrean paling tua', 'Lebih dari ini berarti ada yang macet.', 'angka', '15', { min: 1, maks: 240, akhiran: 'menit' }),
+  S('alarm_cadangan', 'Batas pantauan', 'Umur cadangan data', 'Data yang mungkin hilang kalau ada gangguan, paling lama segini.', 'angka', '15', { min: 5, maks: 1440, akhiran: 'menit' }),
+  S('alarm_pulih', 'Batas pantauan', 'Waktu pulih', 'Dari gangguan sampai jalan lagi.', 'angka', '120', { min: 15, maks: 1440, akhiran: 'menit' }),
+  S('kuota_tipis', 'Batas pantauan', 'Kuota dibilang tipis', 'Sisa kredit di bawah ini muncul di Beranda.', 'angka', '20', { min: 1, maks: 1000, akhiran: 'kredit' }),
+  S('sesi_admin', 'Keamanan admin', 'Kunci layar admin', 'Terkunci sendiri kalau nggak dipakai selama ini.', 'angka', '15', { min: 5, maks: 60, akhiran: 'menit', sensitif: true }),
+  S('kode_admin', 'Keamanan admin', 'Kode berlaku selama', 'Sekali isi kode, tindakan penting berikutnya nggak ditanya lagi selama ini.', 'angka', '10', { min: 1, maks: 30, akhiran: 'menit', sensitif: true }),
+  S('dua_orang', 'Keamanan admin', 'Harga disetujui dua orang', 'Perubahan harga dan paket menunggu anggota tim lain. Cocok dinyalakan saat timmu udah lebih dari satu.', 'saklar', 'tidak', { sensitif: true }),
+];
+const pesan = (): PesanOtomatis[] => [
+  { id: 'kode_sandi', nama: 'Kode lupa sandi', lewat: 'email', subjek: 'Kode ganti kata sandi', isi: 'Kode kamu {kode}. Berlaku {menit} menit. Jangan kasih ke siapa pun, termasuk ke tim BantuUMKM.', wajib: ['{kode}', '{menit}'], nyala: true },
+  { id: 'coba_habis', nama: 'Masa coba hampir habis', lewat: 'email', subjek: 'Masa cobamu tinggal {hari} hari', isi: 'Halo {nama}, masa coba {usaha} selesai {tanggal}. Pilih paket supaya bisa lanjut jualan.', wajib: ['{tanggal}'], nyala: true },
+  { id: 'tagihan', nama: 'Tagihan baru', lewat: 'email', subjek: 'Tagihan {nomor}', isi: 'Halo {nama}, tagihan {nomor} sebesar {jumlah} jatuh tempo {tanggal}.', wajib: ['{nomor}', '{jumlah}'], nyala: true },
+  { id: 'lunas', nama: 'Pembayaran diterima', lewat: 'email', subjek: 'Pembayaran {nomor} udah masuk', isi: 'Makasih {nama}. {usaha} aktif sampai {tanggal}.', wajib: ['{tanggal}'], nyala: true },
+  { id: 'perangkat_baru', nama: 'Masuk dari perangkat baru', lewat: 'email', subjek: 'Ada yang masuk ke akunmu', isi: 'Akunmu dipakai masuk dari {perangkat} jam {jam}. Kalau bukan kamu, ganti kata sandi sekarang.', wajib: ['{perangkat}'], nyala: true },
+  { id: 'tambahan_habis', nama: 'Fitur tambahan hampir habis', lewat: 'email', subjek: '{fitur} tinggal {hari} hari', isi: 'Halo {nama}, {fitur} di {usaha} selesai {tanggal}. Perpanjang kalau masih mau dipakai. Kalau nggak, datanya tetap aman.', wajib: ['{fitur}', '{tanggal}'], nyala: true },
+  { id: 'kuota_tipis', nama: 'Kuota tinggal sedikit', lewat: 'email', subjek: 'Kuota {fitur} tinggal {sisa}', isi: 'Halo {nama}, kuota {fitur} di {usaha} tinggal {sisa}. Isi lagi supaya nggak berhenti di tengah jalan.', wajib: ['{fitur}', '{sisa}'], nyala: true },
+  { id: 'perangkat_dikirim', nama: 'Perangkat dikirim', lewat: 'email', subjek: 'Pesanan {nomor} lagi di jalan', isi: 'Halo {nama}, pesanan {nomor} dikirim lewat {kurir}. Nomor resinya {resi}.', wajib: ['{nomor}', '{resi}'], nyala: true },
+];
+
+/** Keadaan langganan tiap usaha contoh, urut seperti usahanya. Angka negatif berarti sudah lewat. */
+const LANGGANAN: [paket: string, siklus: Siklus, coba: boolean, sisaHari: number][] = [
+  ['tumbuh', '12', false, 212], ['mulai', '1', true, 9], ['mulai', '1', false, 4], ['tumbuh', '6', false, 96], ['mulai', '1', true, 2], ['mulai', '1', false, -2], ['maju', '12', false, 301], ['tumbuh', '1', false, 18], ['mulai', '6', false, -21], ['mulai', '1', true, 13],
+];
+export const lengkapiPerangkat = (p: Omit<PerangkatAdmin, 'cocok' | 'garansi_bulan' | 'berseri'>): PerangkatAdmin => ({ ...p, cocok: tambahanIsi.perangkat.find((x) => x.kunci === p.id)?.cocok ?? [], garansi_bulan: HABIS_PAKAI.test(p.id) ? 0 : GARANSI_BULAN, berseri: !HABIS_PAKAI.test(p.id) });
+export const setAwal = (): SetPerangkat[] => tambahanIsi.set.map((s) => ({ id: s.kunci, nama: s.nama, untuk: s.untuk, isi: Object.fromEntries(Object.entries(s.isi).filter((x): x is [string, number] => typeof x[1] === 'number')), harga: null, pola: Object.entries(tambahanIsi.kategori).filter(([, x]) => (x as string[]).includes(s.kunci)).map(([k]) => k), dijual: false }));
+export const hargaPaket = (p: PaketAdmin, s: Siklus) => p.harga[s];
+
+export function isiAwal(ruang: Ruang[]): Isi {
+  const paket: PaketAdmin[] = PENGATURAN.paket.map((p, n) => ({ id: p.kunci, nama: p.nama, harga: { 1: String(p.harga[1]), 6: String(p.harga[6]), 12: String(p.harga[12]) }, cabang: [1, 3, 8][n]!, karyawan: [3, 15, 40][n]!, dijual: true }));
+  const cariPaket = (id: string) => paket.find((p) => p.id === id)!;
+  const usaha = ruang.map((r, n): UsahaAdmin => {
+    const [pk, siklus, coba, sisa] = LANGGANAN[n % LANGGANAN.length]!;
+    const b = r.sesi.bisnis[0]!;
+    const p = cariPaket(pk);
+    const lewat = b.cabang.length > p.cabang || r.karyawan.length > p.karyawan;
+    return { id: b.id, paket: pk, siklus, harga: coba ? '0' : hargaPaket(p, siklus), coba, berakhir: new Date(Date.now() + sisa * HARI).toISOString(), henti: null, batas: lewat ? { cabang: Math.max(b.cabang.length, p.cabang), karyawan: Math.max(r.karyawan.length, p.karyawan) } : null, dibuat: lalu(coba ? PENGATURAN.trialHari - sisa : 380 - n * 20), catatan: '', terhapus: null, sesi_dicabut: null };
+  });
+  let nomor = 0;
+  const tagihan: TagihanAdmin[] = [];
+  const buat = (u: UsahaAdmin, hari: number, tempo: number, dibayar: number | null) => {
+    const p = cariPaket(u.paket);
+    const total = hargaPaket(p, u.siklus);
+    tagihan.unshift({ id: idBaru(), nomor: `BU-${String(++nomor).padStart(4, '0')}`, usaha_id: u.id, terbit: lalu(hari), jatuh_tempo: tgl(tempo), baris: [{ nama: `Paket ${p.nama}, ${u.siklus} bulan`, jumlah: total }], total, promo: null, dapat: { jenis: 'paket', paket: u.paket, siklus: u.siklus }, status: dibayar === null ? 'belum' : 'lunas', dibayar: dibayar === null ? null : { waktu: lalu(dibayar), cara: 'Transfer bank', oleh: 'Tari' }, batal: null, lawan: null });
+  };
+  usaha.filter((u) => !u.coba).forEach((u) => { const sisa = Math.round((+new Date(u.berakhir) - Date.now()) / HARI); const mulai = Number(u.siklus) * 30 - sisa; buat(u, mulai + 3, -mulai, mulai); });
+  usaha.filter((u) => !u.coba && +new Date(u.berakhir) - Date.now() < 7 * HARI).forEach((u) => { const sisa = Math.round((+new Date(u.berakhir) - Date.now()) / HARI); buat(u, 7 - Math.min(sisa, 7), sisa, null); });
+  const cariUsaha = (nama: string) => ruang.find((r) => r.sesi.bisnis[0]!.nama === nama)?.sesi;
+  const tiket = ([
+    ['Toko Bu Sari', 'Harga telur kepencet, jadinya salah', 'Data usaha', 'penting', 'baru', 0.1, ['Kak, harga telur per peti kepencet jadi salah. Bisa tolong dibenerin?']],
+    ['Kopi Pojok', 'Bisa nambah meja nggak?', 'Cara pakai', 'biasa', 'baru', 0.4, ['Aku mau nambah meja di teras. Caranya gimana ya?']],
+    ['Lensa Sewa', 'Udah transfer tapi masih ditagih', 'Tagihan', 'penting', 'proses', 1.2, ['Aku udah transfer kemarin sore, tapi masih muncul tagihannya.', '>Makasih kabarnya. Kami cek dulu ke bagian keuangan ya.']],
+    ['Laundry Bersih', 'Printer struk hurufnya kepotong', 'Perangkat', 'biasa', 'tunggu', 2.6, ['Struknya kepotong di kanan.', '>Coba cek di menu Cabang, ukuran printernya 58 atau 80 mm?']],
+    ['Laundry Bersih', 'Antar jemput buat langganan bulanan', 'Modul khusus', 'biasa', 'baru', 0.3, ['Pelangganku bayar bulanan, dijemput tiap Senin sama Kamis. Bisa dibikinin jadwal jemputnya sekalian sisa jatah kilonya?']],
+    ['Grosir Sumber Jaya', 'Minta faktur tahun lalu', 'Tagihan', 'biasa', 'selesai', 6, ['Bisa minta faktur langganan tahun lalu?', '>Bisa, udah kami siapin di menu Paket dan tagihan.']],
+  ] as const).map(([nama, judul, kelompok, tingkat, status, hari, isi], n): Tiket => {
+    const s = cariUsaha(nama);
+    return { id: idBaru(), nomor: `T-${String(n + 1).padStart(4, '0')}`, usaha_id: s?.bisnis[0]!.id ?? null, judul, kelompok, tingkat, status, petugas: status === 'baru' ? null : ANGGOTA_CONTOH[2]!.id, dibuat: lalu(hari), pesan: isi.map((x, i) => ({ id: idBaru(), waktu: lalu(hari - i * 0.05), dari: x.startsWith('>') ? 'tim' : 'pelanggan', oleh: x.startsWith('>') ? 'Bimo' : s?.pengguna.nama ?? 'Pelanggan', isi: x.replace('>', '') })) };
+  });
+  /* Satu yang ditahan Midtrans dan satu yang masih ditunggu, supaya alurnya kelihatan. */
+  tagihan.filter((t) => t.status === 'belum').slice(0, 2).forEach((t, n) => { t.bayar = { status: n ? 'menunggu' : 'ditinjau', cara: n ? 'Virtual account' : 'Kartu', nomor: t.nomor, waktu: lalu(0.2) }; });
+  const khusus = ([
+    ['Laundry Bersih', 'Antar jemput langganan', ['Jadwal jemput per hari', 'Sisa jatah kilo tiap pelanggan'], '0', 'baru'],
+    ['Lensa Sewa', 'Cek kondisi alat pakai foto', ['Foto sebelum dan sesudah', 'Hitungan ganti rugi'], '275000', 'dibuat'],
+  ] as const).flatMap(([nama, judul, rinci, sewa, status]): ModulKhusus[] => {
+    const u = usaha.find((x) => x.id === cariUsaha(nama)?.bisnis[0]!.id);
+    const r = ruang.find((x) => x.sesi.bisnis[0]!.id === u?.id);
+    return u && r ? [{ id: idBaru(), usaha_id: u.id, tiket: tiket.find((t) => t.usaha_id === u.id && t.kelompok === 'Modul khusus')?.id ?? null, nama: judul, isi: [...rinci], sewa, cabang: Math.max(1, r.sesi.bisnis[0]!.cabang.length), karyawan: Math.max(3, r.karyawan.length), status, dibuat: lalu(status === 'baru' ? 0.3 : 5), catatan: '' }] : [];
+  });
+  const kopi = cariUsaha('Kopi Pojok')?.bisnis[0];
+  const minta = { barang: { printer58: 1, kertas58: 2 }, set: {} };
+  const pesanan: PesananPerangkat[] = kopi ? [{ id: idBaru(), nomor: 'P-0001', usaha_id: kopi.id, tagihan_id: '', dibuat: lalu(0.2), minta, baris: Object.entries(minta.barang).map(([id, jumlah]) => ({ nama: tambahanIsi.perangkat.find((p) => p.kunci === id)?.nama ?? id, jumlah, harga: '0', isi: { [id]: 1 } })), alamat: 'Jalan Contoh nomor 8, sebelah pos ronda', ongkir: '0', total: '0', status: 'diminta', kurir: '', resi: '', seri: [], garansi: [], klaim: [], riwayat: [{ waktu: lalu(0.2), oleh: cariUsaha('Kopi Pojok')!.pengguna.nama, status: 'diminta', ket: '' }] }] : [];
+  const isi: Isi = {
+    khusus, fitur_paket: PENGATURAN.fiturPaket.map((f) => ({ id: f.kunci, nama: f.nama, guna: f.guna, paket: PENGATURAN.paket.find((p) => p.nama === f.paket)!.kunci })), usaha, tagihan, tiket, paket, punya: [], kuota: [], pesanan,
+    pengajuan: [
+      { id: idBaru(), waktu: lalu(0.7), nama_usaha: 'Depot Ikan Hias Biru', cerita: 'Aku jual ikan hias, akuarium, sama pakan. Kadang ada yang minta akuariumnya dikurasin.', sementara: 'petshop', status: 'baru', jawaban: '' },
+      { id: idBaru(), waktu: lalu(3), nama_usaha: 'Tukang Kunci Pak Amin', cerita: 'Duplikat kunci sama panggilan buka pintu rumah.', sementara: 'laundry_item', status: 'baru', jawaban: '' },
+    ],
+    kategori: peta.kategori.map((k) => ({ id: k.kunci, nama: k.nama, keterangan: k.keterangan, tampil: true })),
+    jenis: peta.kategori.flatMap((k) => k.subkategori.map(({ kunci, ...s }) => ({ ...structuredClone(s), id: kunci, kategori: k.kunci, tampil: true }))),
+    pola: peta.pola.map(({ kunci, ...p }) => ({ ...structuredClone(p), id: kunci })),
+    modul: peta.modul.map(({ kunci, ...m }) => ({ ...structuredClone(m), id: kunci, nyala: true, hanya: [], buatan: false })),
+    tambahan: peta.tambahan.map((t) => lengkapi({ id: t.kunci, nama: t.nama, guna: t.guna, tagihan: t.tagihan, harga: t.harga, per: t.per, butuh: t.butuh, dijual: false })),
+    perangkat: tambahanIsi.perangkat.map((p) => lengkapiPerangkat({ id: p.kunci, nama: p.nama, guna: p.guna, harga: null, stok: null, dijual: false })),
+    set: setAwal(),
+    promo: [],
+    tulisan: structuredClone(TULISAN),
+    tanya: [...TANYA_DEPAN.map((t) => ['Halaman depan', 'Sering ditanyakan', t] as const), ...TANYA_BAYAR.map((t) => ['Harga', 'Soal bayar', t] as const), ...BANTUAN.flatMap((b) => b.isi.map((t) => ['Bantuan', b.judul, t] as const))].map(([halaman, kelompok, t], n) => ({ id: `t${n + 1}`, halaman, kelompok, ...t })),
+    pengumuman: [], pesan: pesan(), sistem: setelan(),
+    sambungan: tambahanIsi.layanan.map((l) => ({ id: l.kunci, nama: l.nama, guna: l.guna, calon: l.calon, cadangan: l.cadangan, penyedia: '', status: 'mati', kunci_diganti: null })),
+    insiden: [], peran: structuredClone(PERAN_TIM), anggota: structuredClone(ANGGOTA_CONTOH),
+  };
+  contohTambahan(isi, (nama) => { const b = cariUsaha(nama)?.bisnis[0]; const u = usaha.find((x) => x.id === b?.id); return b && u && { u, cabang: b.cabang[0]!.id }; });
+  return isi;
+}

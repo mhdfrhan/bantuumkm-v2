@@ -1,0 +1,17 @@
+@import "../../../packages/ui/src/styles/globals.css";
+@source "../../../packages/ui/src";
+
+@layer base {
+  body { background: var(--abu); }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+#cetak { display: none; }
+@media print {
+  body { background: #fff; }
+  body > *:not(#cetak) { display: none !important; }
+  #cetak { display: block; }
+  #cetak * { animation: none !important; mask: none !important; -webkit-mask: none !important; box-shadow: none !important; color: #000 !important; }
+  #cetak [data-hiasan] { display: none; }
+  @page { margin: 4mm; }
+}

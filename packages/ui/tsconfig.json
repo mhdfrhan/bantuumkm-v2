@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "paths": { "@bantu/ui/*": ["./src/*"] } }, "include": ["src"] }
