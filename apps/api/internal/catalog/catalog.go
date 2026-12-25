@@ -43,6 +43,8 @@ type Template struct {
 	Pattern  string   `json:"pola"`
 	Included []string `json:"modul_tambahan"`
 	Optional []string `json:"modul_opsional"`
+	// Abilities dipakai mencocokkan fitur tambahan dengan jenis usahanya.
+	Abilities []string `json:"kemampuan"`
 }
 
 type roleSeed struct {
@@ -67,6 +69,7 @@ var (
 	patterns  = map[string]Pattern{}
 	templates = map[string]Template{}
 	order     = map[string]int{}
+	abilities = map[string]bool{}
 	own       = map[string]map[string]string{}
 )
 
@@ -87,9 +90,18 @@ func init() {
 		for _, t := range c.Templates {
 			templates[t.Key] = t
 			order[t.Key] = len(order)
+			for _, a := range t.Abilities {
+				abilities[a] = true
+			}
 		}
 	}
 }
+
+// Able berarti jenis usaha ini punya kemampuan yang dibutuhkan satu fitur tambahan, misalnya dapur atau stok.
+func (t Template) Able(ability string) bool { return slices.Contains(t.Abilities, ability) }
+
+// IsAbility membedakan kemampuan jenis usaha dari kode fitur tambahan lain.
+func IsAbility(key string) bool { return abilities[key] }
 
 func FindModule(key string) (Module, bool) { m, ok := modules[key]; return m, ok }
 

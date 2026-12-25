@@ -1,20 +1,56 @@
-import { useState } from 'react';
-import { LinkIcon } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Linking, View } from 'react-native';
+import { MessageCircleIcon, SendIcon, Share2Icon } from 'lucide-react-native';
+import { rapikanWa } from '@bantu/data/hitung';
+import { nomorOrang, pesanNota, tautanWa } from '@bantu/data/nota';
 import { ALAMAT } from '@bantu/data/pengaturan';
+import type { Transaksi } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
-import { Tombol } from '@/ui/dasar';
+import { Kotak, T, Tombol } from '@/ui/dasar';
+import { Naik } from '@/ui/gerak';
+import { Isian } from '@/ui/isian';
 import { ingatkan } from '@/ui/kabar';
-import { useRuang } from './ruang';
+import { useAmbil, useRuang } from './ruang';
 
-/** Tautan nota atau status pesanan buat pembeli. Halamannya di web, jadi pembeli nggak perlu pasang aplikasi. */
-export function KirimNota({ jenis, id, teks, onKirim }: { jenis: 'transaksi' | 'kerjaan'; id: string; teks: string; onKirim: (judul: string, isi: string) => Promise<void> }) {
-  const { cabang, bisnis } = useRuang();
-  const [sibuk, aturSibuk] = useState(false);
-  async function kirim() {
-    aturSibuk(true);
-    const h = await layanan.bagikanNota(cabang, jenis, id);
-    aturSibuk(false);
-    if (h.ok) await onKirim(`Nota ${bisnis.nama}`, `Nota dari ${bisnis.nama}: ${ALAMAT.dashboard}/nota#${h.data.kode}`); else ingatkan(h.galat.pesan);
-  }
-  return <Tombol gaya="kedua" Ikon={LinkIcon} mati={sibuk} teks={teks} onTekan={() => void kirim()} />;
+type Untuk = { jenis: 'transaksi'; nota: Transaksi } | { jenis: 'kerjaan'; nota: { id: string; nomor: string; pelanggan: string | null } };
+type Props = Untuk & { onKirim: (judul: string, isi: string) => Promise<void>; /** Isi notanya dalam tulisan, buat yang belum sampai ke server. */ polos?: string };
+
+/** Nota atau status pesanan digital buat pelanggan. Halamannya di web, jadi pelanggan nggak perlu pasang aplikasi. */
+export function KirimNota({ teks, ...sisa }: Props & { teks: string }) {
+  const [buka, aturBuka] = useState(false);
+  return <View style={{ gap: 10 }}>
+    <Tombol gaya="kedua" Ikon={SendIcon} teks={teks} onTekan={() => aturBuka(!buka)} />
+    {buka && <IsiKirim {...sisa} />}
+  </View>;
+}
+
+export function IsiKirim({ jenis, nota, onKirim, polos }: Props) {
+  const { cabang, bisnis, hak } = useRuang();
+  const [siap, aturSiap] = useState<{ kode?: string; galat?: string } | null>(null);
+  const [putaran, putar] = useState(0);
+  useEffect(() => {
+    if (polos) return;
+    let hidup = true;
+    layanan.bagikanNota(cabang, jenis, nota.id).then((h) => (h.ok ? { kode: h.data.kode } : { galat: h.galat.pesan }), () => ({ galat: 'Koneksinya lagi bermasalah. Coba lagi, ya.' })).then((h) => { if (hidup) aturSiap(h); });
+    return () => { hidup = false; };
+  }, [cabang, jenis, nota.id, polos, putaran]);
+  const [ketik, aturKetik] = useState<string | null>(null);
+  const [salah, aturSalah] = useState<string>();
+  const lihatOrang = hak('pelanggan') !== null;
+  const kenal = useAmbil(`kenal|${bisnis.id}`, async () => (lihatOrang ? layanan.pelanggan(bisnis.id) : { ok: true as const, data: { isi: [], berikutnya: null } }));
+  const nomor = ketik ?? nomorOrang(kenal.data?.isi ?? [], { id: 'pelanggan_id' in nota ? nota.pelanggan_id : null, nama: nota.pelanggan });
+  const pesan = polos ?? (siap?.kode ? pesanNota(bisnis.nama, jenis === 'transaksi' ? { jenis, nota: nota as Transaksi } : { jenis, nomor: nota.nomor }, `${ALAMAT.dashboard}/nota#${siap.kode}`) : null);
+  const kirim = () => {
+    const rapi = rapikanWa(nomor);
+    if (!pesan) return;
+    if (nomor.trim() && !rapi) { aturSalah('Nomornya belum pas. Contohnya 0812 3456 7890.'); return; }
+    Linking.openURL(tautanWa(rapi, pesan)).catch(() => ingatkan('WA belum bisa dibuka dari HP ini.'));
+  };
+  return (
+    <Naik><Kotak alas="biru" r={24} p={16} gap={12}>
+      <Isian label="Nomor WA pelanggan" jenis="tel" contoh="0812 3456 7890" maks={20} nilai={nomor} salah={salah} onUbah={(t) => { aturKetik(t); aturSalah(undefined); }} bantu="Boleh kosong, nanti pilih kontaknya di WA." />
+      {siap?.galat ? <><T b w="bahaya">{siap.galat}</T><Tombol gaya="putih" teks="Coba lagi" onTekan={() => { aturSiap(null); putar(putaran + 1); }} /></>
+        : <><Tombol u="besar" Ikon={MessageCircleIcon} mati={!pesan} teks={pesan ? 'Kirim lewat WA' : 'Nyiapin tautannya'} onTekan={kirim} />{!!pesan && <Tombol gaya="putih" Ikon={Share2Icon} teks="Kirim ke lain" onTekan={() => void onKirim(`Nota ${bisnis.nama}`, pesan)} />}</>}
+    </Kotak></Naik>
+  );
 }

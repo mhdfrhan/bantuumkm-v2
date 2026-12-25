@@ -9,6 +9,8 @@ import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { peta, semuaSub } from '@bantu/data/peta';
+import { jenisTampil, kategoriTampil } from '@bantu/data/sembunyi';
+import { isiSetelan } from '@bantu/data/setelan';
 import { temaPola } from '@/komponen/tema';
 import type { Pengajuan } from './pendaftaran';
 
@@ -18,11 +20,12 @@ export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<
   const [kategori, aturKategori] = useState<string | null>(null);
   const [ajukan, aturAjukan] = useState(false);
   const kata = useDeferredValue(cari).trim().toLowerCase();
-  const boleh = (s: { kunci: string }) => !dibuka || dibuka.has(s.kunci);
-  const kelompok = peta.kategori.map((x) => ({ ...x, subkategori: x.subkategori.filter(boleh) })).filter((x) => x.subkategori.length);
+  const boleh = (s: { kunci: string; kategori?: string }) => (!dibuka || dibuka.has(s.kunci)) && jenisTampil(s);
+  const kelompok = peta.kategori.filter((x) => kategoriTampil(x.kunci)).map((x) => ({ ...x, subkategori: x.subkategori.filter(boleh) })).filter((x) => x.subkategori.length);
   const k = kelompok.find((x) => x.kunci === kategori);
   const hasil = kata ? semuaSub.filter((s) => boleh(s) && [s.nama, ...s.kata_kunci].some((x) => x.toLowerCase().includes(kata))) : null;
   const daftar = hasil ?? k?.subkategori ?? null;
+  if (isiSetelan('daftar_buka') === 'tidak') return <Keadaan gambar="toko" judul="Pendaftarannya lagi ditutup">Kami lagi beresin sesuatu. Coba lagi nanti, ya.</Keadaan>;
   if (dibuka?.size === 0) return <Keadaan gambar="toko" judul="Pendaftarannya belum dibuka">Lagi kami siapin. Coba lagi nanti, ya.</Keadaan>;
   return (
     <>
@@ -57,12 +60,12 @@ export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<
               </li>
             ))}
           </ul>
-          {!daftar.length && <p className="py-6 text-center text-lg">Belum ketemu. Coba kata lain, atau ajukan aja.</p>}
+          {!daftar.length && <p className="py-6 text-center text-lg">Belum ketemu. Coba kata lain, ya.</p>}
         </div>
       )}
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-center">
+      {isiSetelan('ajukan_jenis') !== 'tidak' && <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-center">
         <p className="text-lg">Nggak ada yang cocok?</p><Button variant="secondary" onClick={() => aturAjukan(true)}>Ajukan usahamu</Button>
-      </div>
+      </div>}
       <Panel buka={ajukan} onBuka={aturAjukan} tengah judul="Ajukan jenis usaha" ket="Tim kami bakal cek. Sambil nunggu, kamu udah bisa pakai menu yang paling mirip."><Ajukan awal={cari} onKirim={onAjukan} /></Panel>
     </>
   );

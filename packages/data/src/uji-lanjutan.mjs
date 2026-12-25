@@ -97,7 +97,7 @@ for (const [u, modul, lebih] of [['konter', 'pesanan', { rincian: { tujuan: '081
   cek(!!p && kode(await L.hapusPelanggan(b.id, p.id)) === 'masih_dipakai', 'pelanggan yang masih punya sisa pesanan terhapus');
   const angka = (await L.ringkasan(b.id, null, 'hari')).data.angka.find((x) => /belum bayar/i.test(x.label));
   cek(!angka || Number(angka.nilai) === orang.reduce((a, x) => a + Number(x.belum_bayar) + Number(x.sisa_pesanan), 0), `beranda beda dari daftar pelanggan: ${angka?.nilai}`);
-  await L.aktifkanMfa('123456');
+ 
   const awal = (await L.aktivitas(b.id)).data.isi.length;
   const k = (await L.karyawan(b.id)).data.isi[0]; await L.hapusKaryawan(b.id, k.id); await L.aturHarga(b.id, { kelompok: b.kelompok_harga, sales: { cara: 'usaha', persen: 50 } });
   const catatan = (await L.aktivitas(b.id)).data.isi;

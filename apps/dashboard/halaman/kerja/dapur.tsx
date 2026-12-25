@@ -4,13 +4,18 @@ import { Button } from '@bantu/ui/components/button';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
+import { cariAlur } from '@bantu/data/alur';
 import { angkaBiasa } from '@bantu/data/hitung';
+import { PESANAN_APP } from '@bantu/data/khas';
+import { AREA_MEJA } from '@bantu/data/meja';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { Ambil } from '@/komponen/ruang';
 import { isiKerjaan, JudulBagian, lama, useKerja, useKini, type Kerja } from './dasar';
 
+/** Pembeli atau kurir yang ambil sendiri, jadi dipanggil nomornya, bukan diantar. */
+export const diambil = (k: Kerjaan) => !!cariAlur(k.alur)?.diambil;
 const GERIGI = 'conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%';
-export const namaMeja = (k: Kerjaan) => { const n = k.rincian.meja ?? k.pelanggan ?? ''; return /^\d+$/.test(n) ? `Meja ${n}` : n || 'Bungkus'; };
+export const namaMeja = (k: Kerjaan) => { const n = k.rincian.meja ?? k.pelanggan ?? ''; return k.rincian[PESANAN_APP] ? k.rincian[PESANAN_APP] : !k.rincian.meja && diambil(k) ? k.nomor : /^\d+$/.test(n) ? `Meja ${n}` : n || 'Bungkus'; };
 const umur = (k: Kerjaan, kini: number) => kini - +new Date(k.jejak?.Konfirmasi ?? k.dibuat ?? kini);
 
 /** Layar koki: tiket urut dari yang paling lama menunggu. Harganya sengaja tidak ada. */
@@ -31,12 +36,12 @@ export function Dapur() {
             {!masak.length && <p className="rounded-[2rem] bg-white px-6 py-9 text-center">Semua udah dibikin.</p>}
           </section>
           <section className="xl:sticky xl:top-6">
-            <JudulBagian jumlah={siap.length}>Siap diantar</JudulBagian>
+            <JudulBagian jumlah={siap.length}>{siap.some(diambil) ? 'Udah siap' : 'Siap diantar'}</JudulBagian>
             <ul className="grid gap-3 sm:max-xl:grid-cols-2">{siap.map((k) => (
               <li key={k.id} className="animate-lompat rounded-[2rem] bg-terang p-5">
-                <b className="block text-3xl leading-none font-extrabold tracking-[-0.045em]">{namaMeja(k)}</b>
+                {(diambil(k) || k.rincian[AREA_MEJA]) && <span className="text-base">{diambil(k) ? 'Panggil' : k.rincian[AREA_MEJA]}</span>}<b className="block text-3xl leading-none font-extrabold tracking-[-0.045em]">{namaMeja(k)}</b>
                 <p className="pt-2 leading-snug">{isiKerjaan(k).map((b) => `${b.jumlah ? `${angkaBiasa(b.jumlah)} ` : ''}${b.nama}`).join(', ')}</p>
-                {kerja.bisaGerak && <Button variant="putih" className="mt-4 w-full" disabled={kerja.sibuk === k.id} onClick={() => kerja.majukan(k, k.status_bayar === 'lunas' ? 'Tutup pesanan' : 'Serahkan', `${namaMeja(k)} udah diantar`)}>Udah diantar</Button>}
+                {kerja.bisaGerak && <Button variant="putih" className="mt-4 w-full" disabled={kerja.sibuk === k.id} onClick={() => kerja.majukan(k, k.status_bayar === 'lunas' ? 'Tutup pesanan' : 'Serahkan', `${namaMeja(k)} udah ${diambil(k) ? 'diambil' : 'diantar'}`)}>Udah {diambil(k) ? 'diambil' : 'diantar'}</Button>}
               </li>
             ))}</ul>
             {!siap.length && <p className="rounded-[2rem] border-2 border-dashed border-garis px-5 py-8 text-center text-sekunder">Belum ada yang siap</p>}
@@ -57,7 +62,7 @@ function Tiket({ k, n, kini, kerja }: { k: Kerjaan; n: number; kini: number; ker
   return (
     <li className="animate-naik overflow-hidden rounded-t-[1.75rem]" style={{ ...urut(n), mask: GERIGI, WebkitMask: GERIGI }}>
       <div className={cn('flex items-end justify-between gap-3 px-5 pt-5 pb-4', menit >= 20 ? 'bg-peach' : menit >= 10 ? 'bg-krem' : 'bg-mint')}>
-        <span><span className="text-base">{k.nomor}</span><b className="block text-3xl leading-none font-extrabold tracking-[-0.045em]">{namaMeja(k)}</b></span>
+        <span><span className="text-base">{[namaMeja(k) === k.nomor ? 'Nomor' : k.nomor, k.rincian[AREA_MEJA]].filter(Boolean).join(', ')}</span><b className="block text-3xl leading-none font-extrabold tracking-[-0.045em]">{namaMeja(k)}</b></span>
         <b className="text-lg whitespace-nowrap tabular-nums">{lama(menit * 60000)}</b>
       </div>
       <div className="bg-white px-3 pt-2 pb-8">
@@ -70,7 +75,7 @@ function Tiket({ k, n, kini, kerja }: { k: Kerjaan; n: number; kini: number; ker
             </button></li>
           );
         })}</ul>
-        {kerja.bisaGerak && <Button size="lg" className="mt-3 w-full" variant={mulai && sisa ? 'secondary' : 'default'} disabled={kerja.sibuk === k.id} onClick={() => (mulai ? kerja.majukan(k, 'Siap disajikan', `${namaMeja(k)} siap diantar`) : kerja.majukan(k, 'Siapkan'))}>{!mulai ? 'Mulai bikin' : sisa ? `Siap semua, sisa ${sisa}` : 'Siap diantar'}</Button>}
+        {kerja.bisaGerak && <Button size="lg" className="mt-3 w-full" variant={mulai && sisa ? 'secondary' : 'default'} disabled={kerja.sibuk === k.id} onClick={() => (mulai ? kerja.majukan(k, 'Siap disajikan', `${namaMeja(k)} udah siap`) : kerja.majukan(k, 'Siapkan'))}>{!mulai ? 'Mulai bikin' : sisa ? `Siap semua, sisa ${sisa}` : diambil(k) ? 'Udah siap' : 'Siap diantar'}</Button>}
       </div>
     </li>
   );

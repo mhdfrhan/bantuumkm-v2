@@ -47,8 +47,7 @@ func TooFast(wait time.Duration) *Problem {
 func Field(name, message string) error { return Input(map[string]string{name: message}) }
 
 var (
-	Forbidden   = New(http.StatusForbidden, "FORBIDDEN", "Akunmu belum punya akses untuk ini. Hubungi pemilik.")
-	MFARequired = New(http.StatusForbidden, "MFA_REQUIRED", "Amanin akunmu dulu, ya.")
-	Conflict    = New(http.StatusConflict, "VERSION_CONFLICT", "Datanya baru diubah orang lain. Muat ulang dulu.")
-	ReadOnly    = New(http.StatusForbidden, "SUBSCRIPTION_ENDED", "Masa paketnya habis, jadi catatannya cuma bisa dilihat dan diunduh.")
+	Forbidden = New(http.StatusForbidden, "FORBIDDEN", "Akunmu belum punya akses untuk ini. Hubungi pemilik.")
+	Conflict  = New(http.StatusConflict, "VERSION_CONFLICT", "Datanya baru diubah orang lain. Muat ulang dulu.")
+	ReadOnly  = New(http.StatusForbidden, "SUBSCRIPTION_ENDED", "Masa paketnya habis, jadi catatannya cuma bisa dilihat dan diunduh.")
 )

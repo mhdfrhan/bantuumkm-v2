@@ -111,7 +111,7 @@ func (q *Queries) ClearPeaks(ctx context.Context, arg ClearPeaksParams) error {
 }
 
 const countSeats = `-- name: CountSeats :one
-SELECT count(*) FROM industry_booking.seats WHERE tenant_id = $1 AND class_id = $2 AND taken AND order_id <> $3::uuid
+SELECT count(*) FROM industry_booking.seats WHERE tenant_id = $1 AND class_id = $2::uuid AND taken AND order_id <> $3::uuid
 `
 
 type CountSeatsParams struct {
@@ -166,7 +166,7 @@ type FindSeatsParams struct {
 
 type FindSeatsRow struct {
 	OrderID uuid.UUID
-	ClassID uuid.UUID
+	ClassID *uuid.UUID
 }
 
 func (q *Queries) FindSeats(ctx context.Context, arg FindSeatsParams) ([]FindSeatsRow, error) {
@@ -348,7 +348,7 @@ func (q *Queries) ListPeaks(ctx context.Context, arg ListPeaksParams) ([]ListPea
 }
 
 const listSeats = `-- name: ListSeats :many
-SELECT class_id, order_id FROM industry_booking.seats WHERE tenant_id = $1 AND outlet_id = $2 AND taken ORDER BY class_id, order_id
+SELECT class_id::uuid AS class_id, order_id FROM industry_booking.seats WHERE tenant_id = $1 AND outlet_id = $2 AND taken AND class_id IS NOT NULL ORDER BY class_id, order_id
 `
 
 type ListSeatsParams struct {
@@ -484,7 +484,7 @@ type TakeSeatParams struct {
 	TenantID uuid.UUID
 	OutletID uuid.UUID
 	OrderID  uuid.UUID
-	ClassID  uuid.UUID
+	ClassID  *uuid.UUID
 	Meetings int16
 }
 

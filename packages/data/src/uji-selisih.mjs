@@ -275,7 +275,7 @@ cek(kode(await L.pesan(k2, { isi: mauBeli, rincian: { meja: 'Meja 7' } })) === '
 // Jadwal: jeda dan jam kerja petugas.
 const bb = await masuk('barbershop');
 const k3 = bb.cabang[0].id;
-await L.aktifkanMfa('123456');
+
 const orang = (await L.karyawan(bb.id)).data.isi.find((x) => x.aktif && (x.cabang === bb.cabang[0].nama));
 const hari = new Date(Date.now() + 40 * 86400000); hari.setHours(10, 0, 0, 0);
 const janji = (menit, lama = 30) => ({ judul: 'Potong', pelanggan: 'Uji', total: '0', dibayar: '0', petugas: orang.nama, mulai: new Date(+hari + menit * 60000).toISOString(), tenggat: new Date(+hari + (menit + lama) * 60000).toISOString() });

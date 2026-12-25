@@ -25,7 +25,10 @@ func (s Service) board(ctx context.Context, p *workspace.Place) (out contract.Bo
 	if err != nil {
 		return out, err
 	}
-	out = contract.Board{Tables: setup.Tables, GapMinutes: setup.GapMinutes, PeakHours: []contract.PeakHour{}, Classes: []contract.Class{}}
+	out = contract.Board{Areas: []contract.TableArea{}, GapMinutes: setup.GapMinutes, PeakHours: []contract.PeakHour{}, Classes: []contract.Class{}}
+	for _, x := range setup.Areas {
+		out.Areas = append(out.Areas, contract.TableArea{Name: x.Name, Tables: x.Tables})
+	}
 	for _, x := range setup.Peaks {
 		kind := contract.PeakHourKind("amount")
 		if x.Percent {
@@ -76,7 +79,7 @@ func (s Service) Board(ctx context.Context, c workspace.Caller, at workspace.At)
 }
 
 // set mengubah satu pengaturan papan. allowed diperiksa di dalam, supaya izinnya selalu yang terbaru.
-func (s Service) set(ctx context.Context, c workspace.Caller, at workspace.At, need workspace.Need, allowed func(*workspace.Place) bool, change any, what string, after map[string]any) (out contract.Board, err error) {
+func (s Service) set(ctx context.Context, c workspace.Caller, at workspace.At, need workspace.Need, allowed func(*workspace.Place) bool, check func(context.Context, *workspace.Place) error, change any, what string, after map[string]any) (out contract.Board, err error) {
 	err = workspace.OpenOutlet(ctx, s.DB, c, at, need, func(ctx context.Context, p *workspace.Place) error {
 		if !allowed(p) {
 			return problem.Forbidden
@@ -84,6 +87,11 @@ func (s Service) set(ctx context.Context, c workspace.Caller, at workspace.At, n
 		// Berlaku untuk semua cabang usahanya, jadi cabang lain ikut menunggu.
 		if err := p.LockShared(ctx); err != nil {
 			return err
+		}
+		if check != nil {
+			if err := check(ctx, p); err != nil {
+				return err
+			}
 		}
 		if err := s.Rooms.Inside(ctx, p, func(ctx context.Context, d industry.Desk, r industry.Room) error { return d.Change(ctx, r, change) }); err != nil {
 			return err
@@ -99,13 +107,8 @@ func (s Service) set(ctx context.Context, c workspace.Caller, at workspace.At, n
 
 func owner(p *workspace.Place) bool { return p.IsOwner() }
 
-func (s Service) SetTables(ctx context.Context, c workspace.Caller, at workspace.At, in contract.SetTablesRequest) (contract.Board, error) {
-	n := min(max(in.Tables, 1), 60)
-	return s.set(ctx, c, at, workspace.Write(access.SalesCreate), func(p *workspace.Place) bool { return p.Level("kasir") >= access.Edit }, industry.SetTables{Tables: n}, "board.tables", map[string]any{"tables": n})
-}
-
 func (s Service) SetGap(ctx context.Context, c workspace.Caller, at workspace.At, in contract.SetGapRequest) (contract.Board, error) {
-	return s.set(ctx, c, at, workspace.Write(access.OrdersRead, access.OrdersCreate), owner, industry.SetGap{Minutes: in.Minutes}, "board.gap", map[string]any{"minutes": in.Minutes})
+	return s.set(ctx, c, at, workspace.Write(access.OrdersRead, access.OrdersCreate), owner, nil, industry.SetGap{Minutes: in.Minutes}, "board.gap", map[string]any{"minutes": in.Minutes})
 }
 
 // span membaca hari dan jamnya. Jam selesai harus sesudah mulainya di hari yang sama.
@@ -149,7 +152,7 @@ func (s Service) SetPeaks(ctx context.Context, c workspace.Caller, at workspace.
 	if err := f.Err(); err != nil {
 		return out, err
 	}
-	return s.set(ctx, c, at, workspace.Write(access.OrdersRead, access.OrdersCreate), owner, industry.SetPeaks{Peaks: peaks}, "board.peaks", map[string]any{"rules": len(peaks)})
+	return s.set(ctx, c, at, workspace.Write(access.OrdersRead, access.OrdersCreate), owner, nil, industry.SetPeaks{Peaks: peaks}, "board.peaks", map[string]any{"rules": len(peaks)})
 }
 
 /* Kelas */

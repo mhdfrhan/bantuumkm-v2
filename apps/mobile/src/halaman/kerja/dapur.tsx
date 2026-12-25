@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { CheckIcon } from 'lucide-react-native';
+import { cariAlur } from '@bantu/data/alur';
 import { angkaBiasa } from '@bantu/data/hitung';
+import { PESANAN_APP } from '@bantu/data/khas';
+import { AREA_MEJA } from '@bantu/data/meja';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { B, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Keadaan } from '@/ui/daftar';
@@ -12,11 +15,12 @@ import { Halaman } from '@/komponen/kerangka';
 import { Ambil } from '@/komponen/ruang';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, Sepi, useKerja, useKini, type Kerja } from './dasar';
 
-export const namaMeja = (k: Kerjaan) => { const n = k.rincian.meja ?? k.pelanggan ?? ''; return /^\d+$/.test(n) ? `Meja ${n}` : n || 'Bungkus'; };
-export const nomorMeja = (k: Kerjaan) => { const m = /\d+/.exec(k.rincian.meja ?? (/^meja/i.test(k.pelanggan ?? '') ? k.pelanggan! : '')); return m ? Number(m[0]) : null; };
+/** Pembeli atau kurir yang ambil sendiri, jadi dipanggil nomornya, bukan diantar. */
+export const diambil = (k: Kerjaan) => !!cariAlur(k.alur)?.diambil;
+export const namaMeja = (k: Kerjaan) => { const n = k.rincian.meja ?? k.pelanggan ?? ''; return k.rincian[PESANAN_APP] ? k.rincian[PESANAN_APP] : !k.rincian.meja && diambil(k) ? k.nomor : /^\d+$/.test(n) ? `Meja ${n}` : n || 'Bungkus'; };
 /** Meja, dapur, dan bayaran dibaca jadi satu keadaan yang gampang dilihat pelayan. */
 export function keadaan(k: Kerjaan): { teks: string; alas: Warna; urutan: number } {
-  if (k.tahap === 'Siap disajikan') return { teks: 'Siap diantar', alas: 'terang', urutan: 3 };
+  if (k.tahap === 'Siap disajikan') return { teks: diambil(k) ? 'Tinggal dipanggil' : 'Siap diantar', alas: 'terang', urutan: 3 };
   if (k.tahap === 'Serahkan') return sisaBayar(k) ? { teks: 'Tinggal bayar', alas: 'peach', urutan: 2 } : { teks: 'Udah bayar', alas: 'mint', urutan: 0 };
   return { teks: 'Lagi dibikin', alas: 'krem', urutan: 1 };
 }
@@ -37,12 +41,13 @@ export function Dapur() {
       if (!masak.length && !siap.length) return <Keadaan gambar="kopi" judul="Dapurnya lagi santai">Pesanan dari kasir langsung muncul di sini, lengkap sama catatannya.</Keadaan>;
       const antar = (
         <View style={{ gap: 12 }}>
-          <JudulBagian jumlah={siap.length}>Siap diantar</JudulBagian>
+          <JudulBagian jumlah={siap.length}>{siap.some(diambil) ? 'Udah siap' : 'Siap diantar'}</JudulBagian>
           {siap.map((k) => (
             <Lompat key={k.id}><Kotak alas="terang" r={26} p={18} gap={6}>
+              {(diambil(k) || !!k.rincian[AREA_MEJA]) && <T s={16}>{diambil(k) ? 'Panggil' : k.rincian[AREA_MEJA]}</T>}
               <T x s={28}>{namaMeja(k)}</T>
               <T>{isiKerjaan(k).map((b) => `${b.jumlah ? `${angkaBiasa(b.jumlah)} ` : ''}${b.nama}`).join(', ')}</T>
-              {kerja.bisaGerak && <Tombol gaya="putih" teks="Udah diantar" mati={kerja.sibuk === k.id} onTekan={() => kerja.majukan(k, k.status_bayar === 'lunas' ? 'Tutup pesanan' : 'Serahkan', `${namaMeja(k)} udah diantar`)} style={{ marginTop: 8 }} />}
+              {kerja.bisaGerak && <Tombol gaya="putih" teks={diambil(k) ? 'Udah diambil' : 'Udah diantar'} mati={kerja.sibuk === k.id} onTekan={() => kerja.majukan(k, k.status_bayar === 'lunas' ? 'Tutup pesanan' : 'Serahkan', `${namaMeja(k)} udah ${diambil(k) ? 'diambil' : 'diantar'}`)} style={{ marginTop: 8 }} />}
             </Kotak></Lompat>
           ))}
           {!siap.length && <Sepi>Belum ada yang siap</Sepi>}
@@ -76,7 +81,7 @@ function Tiket({ k, n, kini, kerja }: { k: Kerjaan; n: number; kini: number; ker
     <Naik n={n}>
       <View onLayout={(e) => ukur(e.nativeEvent.layout.width)} style={{ borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden' }}>
         <Kotak baris antara gap={12} alas={menit >= 20 ? 'peach' : menit >= 10 ? 'krem' : 'mint'} px={18} py={14}>
-          <Kotak isi><T s={16}>{k.nomor}</T><T x s={28}>{namaMeja(k)}</T></Kotak><B s={18} angka>{lama(menit * 60000)}</B>
+          <Kotak isi><T s={16}>{[namaMeja(k) === k.nomor ? 'Nomor' : k.nomor, k.rincian[AREA_MEJA]].filter(Boolean).join(', ')}</T><T x s={28}>{namaMeja(k)}</T></Kotak><B s={18} angka>{lama(menit * 60000)}</B>
         </Kotak>
         <View style={{ backgroundColor: W.putih, padding: 10, paddingBottom: 14, gap: 2 }}>
           {isi.map((b, i) => {
@@ -88,7 +93,7 @@ function Tiket({ k, n, kini, kerja }: { k: Kerjaan; n: number; kini: number; ker
               </Tekan>
             );
           })}
-          {kerja.bisaGerak && <Tombol u="besar" gaya={mulai && sisa ? 'kedua' : 'utama'} mati={kerja.sibuk === k.id} teks={!mulai ? 'Mulai bikin' : sisa ? `Siap semua, sisa ${sisa}` : 'Siap diantar'} onTekan={() => (mulai ? kerja.majukan(k, 'Siap disajikan', `${namaMeja(k)} siap diantar`) : kerja.majukan(k, 'Siapkan'))} style={{ marginTop: 8 }} />}
+          {kerja.bisaGerak && <Tombol u="besar" gaya={mulai && sisa ? 'kedua' : 'utama'} mati={kerja.sibuk === k.id} teks={!mulai ? 'Mulai bikin' : sisa ? `Siap semua, sisa ${sisa}` : diambil(k) ? 'Udah siap' : 'Siap diantar'} onTekan={() => (mulai ? kerja.majukan(k, 'Siap disajikan', `${namaMeja(k)} udah siap`) : kerja.majukan(k, 'Siapkan'))} style={{ marginTop: 8 }} />}
         </View>
       </View>
       <Gerigi l={l} />

@@ -128,6 +128,13 @@ export function modalBarang(b: Barang, semua: Barang[], jalur: string[] = []): n
   return Number(b.modal) > 0 ? Number(b.modal) : null;
 }
 /** Takaran bahan untuk membuat sekian (seperseribu satuan), sudah termasuk susut dan hasil sekali bikin. */
+/** Bahan yang nggak dipakai menurut catatan pembelinya, misalnya "Tanpa gula". Sama dengan server. */
+const kataDari = (t: string) => t.toLowerCase().split(/[^\p{L}\p{Nd}]+/u).filter(Boolean);
+export function dilewati(catatan: string | null | undefined, bahan: string): boolean {
+  const kata = kataDari(catatan ?? '');
+  const tanpa = kata.filter((_, n) => kata[n - 1] === 'tanpa');
+  return tanpa.length > 0 && kataDari(bahan).some((x) => tanpa.includes(x));
+}
 export const takaran = (b: Pick<Barang, 'resep' | 'hpp' | 'bikin'>, banyak: number): { barang_id: string; perlu: number }[] => {
   const [hasil, susut] = [keRibu((b.hpp ?? b.bikin)?.hasil ?? '1') || 1000, keRibu((b.hpp ?? b.bikin)?.susut ?? '0')];
   return b.resep.map((r) => ({ barang_id: r.barang_id, perlu: Math.round(keRibu(r.jumlah) * banyak / hasil * (100000 + susut) / 100000) }));

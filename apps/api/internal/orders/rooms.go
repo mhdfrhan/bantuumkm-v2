@@ -115,6 +115,9 @@ func (s Service) HandOver(ctx context.Context, c workspace.Caller, at workspace.
 				if !w.p.Can(access.CashOperate) {
 					f.Wrong("deposit", noCash)
 				}
+				if w.way != nil && w.way.Driver {
+					f.Wrong("deposit", "Sewa pakai sopir nggak perlu jaminan.")
+				}
 				extra["jaminan"] = x.Deposit.String()
 			}
 		}

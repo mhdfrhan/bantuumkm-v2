@@ -37,9 +37,6 @@ func (s Service) PurgeOutlet(ctx context.Context, c workspace.Caller, tenant, bu
 		if _, err := w.FindDeletedOutlet(ctx, dbgen.FindDeletedOutletParams{TenantID: tenant, BusinessID: business, ID: id}); err != nil {
 			return err
 		}
-		if err := w.NeedMFA(); err != nil {
-			return err
-		}
 		n, err := w.CountTrashedStaff(ctx, dbgen.CountTrashedStaffParams{TenantID: tenant, ID: id})
 		if err != nil {
 			return err

@@ -7,9 +7,10 @@ import { useLayar, W } from './warna';
 
 export const Daftar = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <Kotak alas="putih" r={28} p={8} gap={2} style={style}>{children}</Kotak>;
 /** Satu baris daftar. Kalau `onTekan` diisi, seluruh barisnya jadi tombol. */
-export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void }) {
-  const gaya = { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 12, minHeight: 60 } as const;
-  const isi = <>{depan}<Kotak isi gap={2}><B>{judul}</B>{typeof ket === 'string' ? <T s={16} w="sekunder">{ket}</T> : ket}</Kotak>{kanan && <View style={{ alignItems: 'flex-end', gap: 4, maxWidth: '46%' }}>{kanan}</View>}</>;
+export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan, ringkas }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void; /** Sebaris pendek. Gambar dan batangnya disembunyikan, angka dan tandanya tetap ada. */ ringkas?: boolean }) {
+  if (ringkas) { depan = undefined; bawah = undefined; }
+  const gaya = { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, paddingHorizontal: 12, paddingVertical: ringkas ? 5 : 12, minHeight: ringkas ? 48 : 60 } as const;
+  const isi = <>{depan}<Kotak isi gap={2}><B>{judul}</B>{typeof ket === 'string' ? <T s={16} w="sekunder">{ket}</T> : ket}</Kotak>{kanan && <View style={ringkas ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 8, rowGap: 2, maxWidth: '58%' } : { alignItems: 'flex-end', gap: 4, maxWidth: '46%' }}>{kanan}</View>}</>;
   return <Samping n={n}>{onTekan ? <Tekan skala={0.985} onTekan={onTekan} style={gaya}>{isi}</Tekan> : <View style={gaya}>{isi}</View>}{bawah && <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>{bawah}</View>}</Samping>;
 }
 const NADA = { aman: 'mint', tunggu: 'krem', penting: 'peach', biasa: 'abu' } as const;

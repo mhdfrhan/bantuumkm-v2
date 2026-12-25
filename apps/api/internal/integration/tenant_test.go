@@ -32,8 +32,7 @@ func (o owner) rest(t *testing.T, id uuid.UUID, on bool) *httptest.ResponseRecor
 }
 
 func TestOutlets(t *testing.T) {
-	ctx := context.Background()
-	o := securedOwner(t, "kelontong", 2) // paket Tumbuh, jatah 3 cabang
+	o := signup(t, "kelontong", 2) // paket Tumbuh, jatah 3 cabang
 	one, two := o.outlets[0], o.outlets[1]
 
 	c := o.client
@@ -113,20 +112,18 @@ func TestOutlets(t *testing.T) {
 	}
 	want(t, "buang dua kali", o.do("DELETE", o.at("/trash/outlet/%s", two), ""), 404, "NOT_FOUND")
 
-	// Hapus permanen minta kode keamanan, walau hapus biasa tidak.
+	// Hapus permanen cuma pemilik, dan cukup dari sesi yang sudah masuk.
 	o.do("DELETE", o.at("/outlets/%s?expected_version=%d", spare, o.outlet(t, spare).Version), "")
-	admin.Exec(ctx, `UPDATE identity.sessions SET mfa_at = NULL`)
-	want(t, "hapus permanen tanpa kode", o.do("DELETE", o.at("/trash/outlet/%s", spare), ""), 403, "MFA_REQUIRED")
+	is(t, "hapus permanen", o.do("DELETE", o.at("/trash/outlet/%s", spare), "").Code, 204)
 }
 
 // Masa paket habis: tidak ada catatan baru, tapi pemilik tetap bisa mengurangi supaya muat di paket yang lebih kecil.
 func TestEndedSubscription(t *testing.T) {
-	ctx := context.Background()
-	o := securedOwner(t, "kelontong", 2)
+	o := signup(t, "kelontong", 2)
 	k := o.hire(t, "Rina", o.role(t, "cashier"), o.outlets[0])
 	gone := o.hire(t, "Budi", o.role(t, "cashier"), o.outlets[0])
 	o.do("DELETE", o.at("/staff/%s", gone.id), "")
-	admin.Exec(ctx, `UPDATE subscriptions SET start_at = start_at - interval '20 days', end_at = end_at - interval '20 days' WHERE tenant_id = $1`, o.tenant)
+	o.later(t, 20)
 	if v := o.overview(t); v.Plan.Status != "read_only" {
 		t.Error("masa coba habis:", v.Plan.Status)
 	}
@@ -154,7 +151,7 @@ func TestEndedSubscription(t *testing.T) {
 
 func TestFeaturesAndTemplate(t *testing.T) {
 	open(t, "laundry")
-	o := securedOwner(t, "kelontong", 1)
+	o := signup(t, "kelontong", 1)
 	admin.Exec(context.Background(), `UPDATE business_templates SET status = 'pilot' WHERE id = 'laundry'`)
 	set := func(module string, on bool) *httptest.ResponseRecorder {
 		return o.do("PUT", o.at("/modules/%s", module), fmt.Sprintf(`{"enabled":%v}`, on))

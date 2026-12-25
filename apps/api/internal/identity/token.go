@@ -50,7 +50,7 @@ func NewToken() Token {
 	return Token(base64.RawURLEncoding.EncodeToString(b))
 }
 
-func (t Token) hash() []byte { h := sha256.Sum256([]byte(t)); return h[:] }
+func (t Token) Hash() []byte { h := sha256.Sum256([]byte(t)); return h[:] }
 
 // CSRF diturunkan satu arah dari token sesi, jadi tidak perlu disimpan dan ikut berganti saat masuk ulang.
 func (t Token) CSRF() string {

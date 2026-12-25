@@ -1,5 +1,5 @@
 /* Data rekaan untuk sepuluh usaha contoh, satu untuk tiap kategori v2. Semua nama, nomor, dan angka tidak nyata. */
-import type { Barang, Belanja, CaraBayar, Hpp, KunciPeran, Rupiah } from './tipe';
+import type { AreaMeja, Barang, Belanja, CaraBayar, Hpp, KunciPeran, Rupiah } from './tipe';
 
 export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -10,12 +10,13 @@ type BarisKerjaan = [judul: string, pelanggan: string | null, tahap: number, tot
   barang?: [nama: string, jumlah: string, catatan?: string][]; rincian?: Record<string, string>; termin?: [nama: string, jumlah: number][]; kiriman?: [jam: number, jumlah: string[]][];
 }];
 export type UsahaContoh = {
-  kunci: string; nama: string; pemilik: string; subkategori: string; modul_tambahan: string[]; cabang: string[];
+  kunci: string; nama: string; pemilik: string; subkategori: string; /** Cara usahanya jalan, yang pertama jadi alur utama. */ alur: string[]; modul_tambahan: string[]; cabang: string[];
   /** Rata-rata penjualan sehari per cabang dan bagian modalnya, untuk grafik. */
   harian: number[]; bagianModal: number;
   minimum?: Record<string, string>; grosir?: Record<string, [min: string, harga: Rupiah][]>; resep?: Record<string, [bahan: string, jumlah: string][]>;
   /** Rincian modal. `naik` berarti modalnya sudah naik sekian sejak harganya terakhir ditetapkan. */
   hpp?: Record<string, { biaya: [jenis: Hpp['biaya'][number]['jenis'], nama: string, biaya: Rupiah][]; susut?: string; naik?: number }>;
+  area_meja?: AreaMeja[];
   kelompok?: { nama: string; asal?: boolean; harga: Record<string, Rupiah>; pelanggan?: string[] }[];
   /** Berlaku seminggu sejak contohnya dibuka. */
   promo?: Record<string, Rupiah>;
@@ -31,7 +32,7 @@ export type UsahaContoh = {
 
 export const USAHA_CONTOH: UsahaContoh[] = [
   {
-    kunci: 'warung', nama: 'Toko Bu Sari', kode: { 'Mi goreng': ['2000000000015', '2000000000022'], 'Kopi sachet': ['2000000000039'], 'Sabun cuci': ['2000000000046'] }, pemilik: 'Sari', subkategori: 'kelontong', modul_tambahan: ['bayar_nanti', 'harga_bertingkat'], grosir: { Beras: [['10', '15500']], 'Mi goreng': [['3', '3200'], ['5', '3000']] }, promo: { 'Sabun cuci': '5000' }, kelompok: [{ nama: 'Langganan', harga: { Beras: '15700', 'Telur ayam': '28500' }, pelanggan: ['Warung Mbak Ning'] }], cabang: ['Pasar', 'Kampus'], harian: [1850000, 1240000], bagianModal: 0.81,
+    kunci: 'warung', nama: 'Toko Bu Sari', kode: { 'Mi goreng': ['2000000000015', '2000000000022'], 'Kopi sachet': ['2000000000039'], 'Sabun cuci': ['2000000000046'] }, pemilik: 'Sari', subkategori: 'kelontong', alur: ['T1'], modul_tambahan: ['bayar_nanti', 'harga_bertingkat'], grosir: { Beras: [['10', '15500']], 'Mi goreng': [['3', '3200'], ['5', '3000']] }, promo: { 'Sabun cuci': '5000' }, kelompok: [{ nama: 'Langganan', harga: { Beras: '15700', 'Telur ayam': '28500' }, pelanggan: ['Warung Mbak Ning'] }], cabang: ['Pasar', 'Kampus'], harian: [1850000, 1240000], bagianModal: 0.81,
     barang: [
       ['Beras', 'barang', 'Sembako', 'kg', [['kg', '1', '16000'], ['karung 25 kg', '25', '385000']], '86.5', '20', '14200'],
       ['Telur ayam', 'barang', 'Sembako', 'kg', [['kg', '1', '29000'], ['peti 15 kg', '15', '420000']], '12.25', '15', '26500'],
@@ -51,12 +52,12 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Rina', 'Kasir', 'kasir', 0, true], ['Dodi', 'Penjaga stok', 'stok', 0, true], ['Ayu', 'Kasir', 'kasir', 1, true], ['Bayu', 'Kepala toko', 'manajer', 1, true]],
   },
   {
-    kunci: 'kafe', nama: 'Kopi Pojok', pemilik: 'Raka', subkategori: 'kafe', modul_tambahan: ['meja', 'resep'], resep: { 'Kopi susu': [['Biji kopi', '0.018'], ['Susu segar', '0.12']], Americano: [['Biji kopi', '0.018']], 'Matcha latte': [['Susu segar', '0.18']] },
+    kunci: 'kafe', nama: 'Kopi Pojok', pemilik: 'Raka', subkategori: 'kafe', alur: ['M3'], modul_tambahan: ['meja', 'resep'], resep: { 'Kopi susu': [['Biji kopi', '0.018'], ['Susu segar', '0.12']], Americano: [['Biji kopi', '0.018']], 'Matcha latte': [['Susu segar', '0.18']] },
     hpp: {
       'Kopi susu': { biaya: [['kemasan', 'Gelas, tutup, sedotan', '900'], ['upah', 'Upah barista', '800']], susut: '2', naik: 350 }, Americano: { biaya: [['kemasan', 'Gelas dan tutup', '800'], ['upah', 'Upah barista', '700']] },
       'Matcha latte': { biaya: [['bahan', 'Bubuk matcha', '4500'], ['kemasan', 'Gelas, tutup, sedotan', '900'], ['upah', 'Upah barista', '800']] },
     },
-    kelompok: [{ nama: 'Aplikasi antar', asal: true, harga: { 'Kopi susu': '22000', Americano: '20000', 'Matcha latte': '29000', 'Nasi goreng': '32000' } }], cabang: ['Kopi Pojok'], harian: [2150000], bagianModal: 0.41,
+    kelompok: [{ nama: 'Aplikasi antar', asal: true, harga: { 'Kopi susu': '22000', Americano: '20000', 'Matcha latte': '29000', 'Nasi goreng': '32000' } }], area_meja: [{ nama: 'Dalam', meja: [1, 2, 3, 4, 5] }, { nama: 'Teras', meja: [6, 7, 8] }], cabang: ['Kopi Pojok'], harian: [2150000], bagianModal: 0.41,
     barang: [
       ['Kopi susu', 'barang', 'Kopi', 'gelas', [['gelas', '1', '18000']], null, null, '7200'], ['Americano', 'barang', 'Kopi', 'gelas', [['gelas', '1', '16000']], null, null, '5200'],
       ['Matcha latte', 'barang', 'Bukan kopi', 'gelas', [['gelas', '1', '24000']], null, null, '10500'], ['Es teh lemon', 'barang', 'Bukan kopi', 'gelas', [['gelas', '1', '12000']], null, null, '3500'],
@@ -79,7 +80,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Sinta', 'Koki atau barista', 'pelaksana', 0, true], ['Deni', 'Koki atau barista', 'pelaksana', 0, true], ['Lala', 'Kasir', 'kasir', 0, true], ['Fajar', 'Pelayan', 'pemesan', 0, false]],
   },
   {
-    kunci: 'laundry', minimum: { 'Cuci kering setrika': '3', 'Cuci kering lipat': '3' }, nama: 'Laundry Bersih', pemilik: 'Mira', subkategori: 'laundry', modul_tambahan: ['kirim', 'uang_muka'], cabang: ['Sudirman', 'Panam'], harian: [780000, 540000], bagianModal: 0.34,
+    kunci: 'laundry', minimum: { 'Cuci kering setrika': '3', 'Cuci kering lipat': '3' }, nama: 'Laundry Bersih', pemilik: 'Mira', subkategori: 'laundry', alur: ['K1', 'K4'], modul_tambahan: ['kirim', 'uang_muka'], cabang: ['Sudirman', 'Panam'], harian: [780000, 540000], bagianModal: 0.34,
     barang: [
       ['Cuci kering setrika', 'jasa', 'Kiloan', 'kg', [['kg', '1', '7000'], ['kg, sehari jadi', '1', '12000']], null, null, '2400'], ['Cuci kering lipat', 'jasa', 'Kiloan', 'kg', [['kg', '1', '5500']], null, null, '1800'],
       ['Bed cover', 'jasa', 'Satuan', 'lembar', [['lembar', '1', '30000']], null, null, '9000'], ['Jas', 'jasa', 'Satuan', 'potong', [['potong', '1', '25000']], null, null, '8000'],
@@ -88,7 +89,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     kerjaan: [
       ['Cuci kering setrika 5 kg', 'Bu Ani', 0, 35000, 0, 26, null, { dibuat: -0.5, barang: [['Cuci kering setrika', '5']], rincian: { 'khas.potong': '21', 'khas.pesan': 'Yang putih dipisah' } }],
       ['Bed cover 2 lembar', 'Pak Dedi', 2, 60000, 30000, 48, null, { dibuat: -3, barang: [['Bed cover', '2']] }],
-      ['Kiloan 3,5 kg, sehari jadi', 'Rio', 3, 42000, 42000, 2, 'Santi', { dibuat: -5, langkah: 2, rincian: { timbang: '3.5', 'khas.potong': '14' } }],
+      ['Kiloan 3,5 kg, sehari jadi', 'Rio', 3, 42000, 42000, 2, 'Santi', { dibuat: -5, langkah: 2, rincian: { 'khas.potong': '14' } }],
       ['Cuci kering lipat 8 kg', 'Kos Melati', 3, 44000, 0, 20, 'Santi', { dibuat: -9, langkah: 1, barang: [['Cuci kering lipat', '8']], rincian: { 'khas.potong': '38' } }],
       ['Jas 1 potong', 'Pak Hendra', 5, 25000, 25000, -3, 'Yuni', { dibuat: -52, jejak: { 'Siap diambil': -5 }, barang: [['Jas', '1']] }],
       ['Cuci kering setrika 4 kg', 'Mbak Lia', 5, 28000, 0, -30, 'Yuni', { dibuat: -80, jejak: { 'Siap diambil': -54 }, barang: [['Cuci kering setrika', '4']], rincian: { 'khas.potong': '17' } }],
@@ -101,7 +102,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Santi', 'Petugas kerja', 'pelaksana', 0, true], ['Yuni', 'Petugas kerja', 'pelaksana', 0, true], ['Eko', 'Kurir', 'pelaksana', 0, true], ['Nanda', 'Kasir', 'kasir', 1, true]],
   },
   {
-    kunci: 'bengkel', nama: 'Bengkel Maju Jaya', pemilik: 'Agus', subkategori: 'moto', modul_tambahan: ['kasir', 'persetujuan', 'garansi'], cabang: ['Bengkel Maju Jaya'], harian: [1620000], bagianModal: 0.57,
+    kunci: 'bengkel', nama: 'Bengkel Maju Jaya', pemilik: 'Agus', subkategori: 'moto', alur: ['B1', 'B2'], modul_tambahan: ['kasir', 'persetujuan', 'garansi'], cabang: ['Bengkel Maju Jaya'], harian: [1620000], bagianModal: 0.57,
     barang: [
       ['Oli mesin 0,8 liter', 'barang', 'Oli', 'botol', [['botol', '1', '52000']], '24', '10', '43000'], ['Kampas rem depan', 'barang', 'Rem', 'set', [['set', '1', '65000']], '6', '8', '48000'],
       ['Busi', 'barang', 'Mesin', 'buah', [['buah', '1', '22000']], '31', '10', '15500'], ['Ban dalam 17', 'barang', 'Ban', 'buah', [['buah', '1', '38000']], '3', '6', '28000'],
@@ -123,7 +124,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Wawan', 'Mekanik atau teknisi', 'pelaksana', 0, true], ['Heri', 'Mekanik atau teknisi', 'pelaksana', 0, true], ['Dewi', 'Kasir', 'kasir', 0, true]],
   },
   {
-    kunci: 'barbershop', nama: 'Pangkas Rapi', pemilik: 'Dimas', subkategori: 'barber', modul_tambahan: ['antrean'], cabang: ['Pangkas Rapi'], harian: [890000], bagianModal: 0.38,
+    kunci: 'barbershop', nama: 'Pangkas Rapi', pemilik: 'Dimas', subkategori: 'barber', alur: ['J2', 'J1'], modul_tambahan: ['antrean'], cabang: ['Pangkas Rapi'], harian: [890000], bagianModal: 0.38,
     barang: [['Potong rambut', 'jasa', 'Layanan', 'kali', [['kali', '1', '35000']], null, null, '14000'], ['Cukur jenggot', 'jasa', 'Layanan', 'kali', [['kali', '1', '20000']], null, null, '8000'], ['Potong dan keramas', 'jasa', 'Paket', 'kali', [['kali', '1', '50000']], null, null, '20000'], ['Semir rambut', 'jasa', 'Layanan', 'kali', [['kali', '1', '85000']], null, null, '38000']],
     modulKerja: 'jadwal',
     kerjaan: [
@@ -141,7 +142,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Ucok', 'Petugas', 'pelaksana', 0, true], ['Reza', 'Petugas', 'pelaksana', 0, true], ['Intan', 'Kasir', 'kasir', 0, true]],
   },
   {
-    kunci: 'rental', nama: 'Lensa Sewa', pemilik: 'Bima', subkategori: 'camera', modul_tambahan: ['tarif_jam', 'cek_kondisi'], cabang: ['Lensa Sewa'], harian: [640000], bagianModal: 0.29,
+    kunci: 'rental', nama: 'Lensa Sewa', pemilik: 'Bima', subkategori: 'camera', alur: ['S1'], modul_tambahan: ['tarif_jam', 'cek_kondisi'], cabang: ['Lensa Sewa'], harian: [640000], bagianModal: 0.29,
     barang: [['Kamera mirrorless', 'jasa', 'Kamera', 'hari', [['hari', '1', '250000']], '3', null, '60000'], ['Lensa 50 mm', 'jasa', 'Lensa', 'hari', [['hari', '1', '85000']], '2', null, '18000'], ['Tripod', 'jasa', 'Aksesori', 'hari', [['hari', '1', '30000']], '4', null, '5000'], ['Lampu studio', 'jasa', 'Lampu', 'hari', [['hari', '1', '95000']], '2', null, '20000']],
     modulKerja: 'sewa',
     kerjaan: [
@@ -157,13 +158,13 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Yoga', 'Petugas barang', 'pelaksana', 0, true], ['Lina', 'Kasir', 'kasir', 0, true]],
   },
   {
-    kunci: 'grosir', nama: 'Grosir Sumber Jaya', pemilik: 'Hendra', subkategori: 'grocery_wh', modul_tambahan: ['harga_bertingkat', 'bayar_nanti', 'kirim_sebagian', 'kirim'], cabang: ['Gudang utama'], harian: [6800000], bagianModal: 0.9, grosir: { Beras: [['250', '13800']], 'Gula pasir': [['100', '15400']] }, kelompok: [{ nama: 'Toko langganan', harga: { Beras: '14000', 'Gula pasir': '15700' }, pelanggan: ['Toko Berkah'] }, { nama: 'Rumah makan', harga: { Beras: '14200' }, pelanggan: ['RM Sederhana'] }],
+    kunci: 'grosir', nama: 'Grosir Sumber Jaya', pemilik: 'Hendra', subkategori: 'grocery_wh', alur: ['G1', 'G2'], modul_tambahan: ['harga_bertingkat', 'bayar_nanti', 'kirim_sebagian', 'kirim'], cabang: ['Gudang utama'], harian: [6800000], bagianModal: 0.9, grosir: { Beras: [['250', '13800']], 'Gula pasir': [['100', '15400']] }, kelompok: [{ nama: 'Toko langganan', harga: { Beras: '14000', 'Gula pasir': '15700' }, pelanggan: ['Toko Berkah'] }, { nama: 'Rumah makan', harga: { Beras: '14200' }, pelanggan: ['RM Sederhana'] }],
     barang: [['Beras', 'barang', 'Sembako', 'kg', [['kg', '1', '14400'], ['karung 25 kg', '25', '352000']], '1850', '500', '13100'], ['Gula pasir', 'barang', 'Sembako', 'kg', [['kg', '1', '16000'], ['karung 50 kg', '50', '785000']], '620', '200', '14700'], ['Minyak goreng', 'barang', 'Sembako', 'dus', [['dus isi 12', '1', '205000']], '74', '30', '191000'], ['Mi instan', 'barang', 'Makanan', 'dus', [['dus isi 40', '1', '112000']], '26', '40', '104500']],
     modulKerja: 'pesanan',
     kerjaan: [
       ['Mi instan 10 dus', 'Warung Mbak Ning', 0, 1120000, 0, 24, null, { barang: [['Mi instan', '10']], rincian: { 'khas.tempo': '7 hari' } }],
       ['Minyak goreng 6 dus', 'Toko Berkah', 1, 1230000, 0, 30, null, { barang: [['Minyak goreng', '6']], rincian: { 'khas.tempo': '14 hari' } }],
-      ['Beras 500 kg, Gula pasir 100 kg', 'RM Sederhana', 3, 8500000, 2000000, 6, 'Karyo', { dibuat: -30, barang: [['Beras', '500'], ['Gula pasir', '100']], kiriman: [[-5, ['300', '100']]], rincian: { kirim: 'Jalan Melati 12', 'khas.tempo': '14 hari' } }],
+      ['Beras 500 kg, Gula pasir 100 kg', 'RM Sederhana', 3, 8440000, 2000000, 6, 'Karyo', { dibuat: -30, barang: [['Beras', '500'], ['Gula pasir', '100']], kiriman: [[-5, ['300', '100']]], rincian: { kirim: 'Jalan Melati 12', 'khas.tempo': '14 hari' } }],
       ['Gula pasir 100 kg', 'Toko Berkah', 5, 1540000, 0, -180, null, { dibuat: -230, jejak: { Terima: -200 }, barang: [['Gula pasir', '100']], kiriman: [[-201, ['100']]], rincian: { 'khas.tempo': '7 hari' } }],
       ['Minyak goreng 4 dus', 'Kantin Sekolah', 5, 820000, 300000, -40, null, { dibuat: -70, jejak: { Terima: -48 }, barang: [['Minyak goreng', '4']], kiriman: [[-49, ['4']]], rincian: { 'khas.tempo': '14 hari' } }],
     ],
@@ -173,7 +174,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Karyo', 'Sopir', 'pelaksana', 0, true], ['Wulan', 'Admin gudang', 'stok', 0, true]],
   },
   {
-    kunci: 'roti', nama: 'Dapur Roti Hana', pemilik: 'Hana', subkategori: 'bread', modul_tambahan: ['batch', 'hasil_rusak'], cabang: ['Dapur Roti Hana'], harian: [1350000], bagianModal: 0.52,
+    kunci: 'roti', nama: 'Dapur Roti Hana', pemilik: 'Hana', subkategori: 'bread', alur: ['P1'], modul_tambahan: ['batch', 'hasil_rusak'], cabang: ['Dapur Roti Hana'], harian: [1350000], bagianModal: 0.52,
     resep: { 'Roti tawar': [['Tepung terigu', '0.3'], ['Mentega', '0.04']], 'Roti cokelat': [['Tepung terigu', '0.06'], ['Mentega', '0.01'], ['Cokelat', '0.012']] },
     hpp: { 'Roti tawar': { biaya: [['kemasan', 'Plastik dan label', '500'], ['upah', 'Upah pembuat', '1200'], ['lain', 'Gas dan listrik', '600']] }, 'Roti cokelat': { biaya: [['kemasan', 'Plastik', '150'], ['upah', 'Upah pembuat', '300'], ['lain', 'Gas dan listrik', '120']] } },
     barang: [['Roti tawar', 'barang', 'Roti', 'bungkus', [['bungkus', '1', '18000']], '24', '10', '8900'], ['Roti cokelat', 'barang', 'Roti', 'buah', [['buah', '1', '6500']], '60', '20', '3100'], ['Tepung terigu', 'bahan', 'Bahan', 'kg', [['kg', '1', '12500']], '48', '20', '12500'], ['Mentega', 'bahan', 'Bahan', 'kg', [['kg', '1', '68000']], '6.5', '3', '68000'], ['Cokelat', 'bahan', 'Bahan', 'kg', [['kg', '1', '92000']], '2.2', '3', '92000']],
@@ -189,7 +190,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Sari', 'Petugas produksi', 'pelaksana', 0, true], ['Tono', 'Petugas produksi', 'pelaksana', 0, true], ['Mega', 'Staf bahan', 'stok', 0, true]],
   },
   {
-    kunci: 'desain', nama: 'Studio Garis', pemilik: 'Kirana', subkategori: 'design', modul_tambahan: ['penawaran', 'termin', 'revisi'], cabang: ['Studio Garis'], harian: [720000], bagianModal: 0.3,
+    kunci: 'desain', nama: 'Studio Garis', pemilik: 'Kirana', subkategori: 'design', alur: ['R1'], modul_tambahan: ['penawaran', 'termin', 'revisi'], cabang: ['Studio Garis'], harian: [720000], bagianModal: 0.3,
     barang: [['Desain logo', 'jasa', 'Desain', 'proyek', [['proyek', '1', '1500000']], null, null, '450000'], ['Konten media sosial', 'jasa', 'Desain', 'gambar', [['gambar', '1', '75000']], null, null, '25000'], ['Desain kemasan', 'jasa', 'Desain', 'proyek', [['proyek', '1', '1200000']], null, null, '380000']],
     modulKerja: 'proyek',
     kerjaan: [
@@ -204,7 +205,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Vino', 'Petugas', 'pelaksana', 0, true], ['Tasya', 'Petugas', 'pelaksana', 0, true]],
   },
   {
-    kunci: 'konter', nama: 'Konter Jempol', pemilik: 'Rizal', subkategori: 'pulsa', modul_tambahan: ['referensi'], cabang: ['Konter Jempol'], harian: [1120000], bagianModal: 0.94,
+    kunci: 'konter', nama: 'Konter Jempol', pemilik: 'Rizal', subkategori: 'pulsa', alur: ['D1'], modul_tambahan: ['referensi'], cabang: ['Konter Jempol'], harian: [1120000], bagianModal: 0.94,
     barang: [['Pulsa 25 ribu', 'jasa', 'Pulsa', 'kali', [['kali', '1', '27000']], null, null, '25200'], ['Pulsa 50 ribu', 'jasa', 'Pulsa', 'kali', [['kali', '1', '52000']], null, null, '49900'], ['Kuota 10 GB', 'jasa', 'Kuota', 'kali', [['kali', '1', '62000']], null, null, '56500'], ['Token listrik 100 ribu', 'jasa', 'Token', 'kali', [['kali', '1', '102500']], null, null, '100500']],
     modulKerja: 'pesanan',
     kerjaan: [

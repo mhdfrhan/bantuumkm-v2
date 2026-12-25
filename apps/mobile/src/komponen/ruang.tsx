@@ -2,6 +2,7 @@ import { createContext, Fragment, use, useCallback, useEffect, useMemo, useRef, 
 import { View } from 'react-native';
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { terkunci, type FiturPaket } from '@bantu/data/langganan';
+import { alurCabang, menuAlur } from '@bantu/data/alur';
 import { cariModul, cariPola, peta } from '@bantu/data/peta';
 import { PEMILIK } from '@bantu/data/peran';
 import type { Bisnis, Galat, Hak, Hasil, IzinKhusus, ModulEfektif, Pola, Sesi } from '@bantu/data/tipe';
@@ -11,7 +12,6 @@ import { Tombol } from '@/ui/dasar';
 import { Gagal, Keadaan, Memuat } from '@/ui/daftar';
 import { Denyut } from '@/ui/gerak';
 import { Logo } from '@/ui/gambar';
-import { PasangMfa } from './pasang-mfa';
 
 /** Satu modul bisa punya beberapa layar, misalnya cucian yang diproses dan yang siap diambil. */
 export type MenuItem = { kunci: string; modul: string; label: string; bagian: string | null; tahap?: string[] };
@@ -65,7 +65,7 @@ export function PenyediaRuang({ children }: { children: ReactNode }) {
     const zona = (bisnis.cabang.find((c) => c.id === cabangId) ?? bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).zona_waktu;
     pakaiZona(zona);
     const hak = (k: string) => modul.find((m) => m.kunci === k)?.hak ?? null;
-    const menu = [item('ringkasan', 'Beranda'), ...pola.menu_utama.filter((m) => hak(m.modul)).map((m) => item(m.modul, m.label, m.tahap))];
+    const menu = [item('ringkasan', 'Beranda'), ...menuAlur(pola, alurCabang(bisnis, cabangId ?? (bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).id)).filter((m) => hak(m.modul)).map((m) => item(m.modul, m.label, m.tahap))];
     const sisanya = [...modul.filter((m) => cariModul(m.kunci)!.halaman && !menu.some((x) => x.modul === m.kunci)).map((m) => item(m.kunci, cariModul(m.kunci)!.nama))
       .sort((a, b) => Number(peta.modul_inti.includes(a.modul)) - Number(peta.modul_inti.includes(b.modul))), PERANGKAT];
     const urusan = tugas.peran === PEMILIK ? URUSAN : [];
@@ -134,7 +134,6 @@ export function Ambil<T>({ dari, children }: { dari: Ambilan<T>; children: (data
   const router = useRouter();
   if (dari.data !== null) return children(dari.data);
   if (!dari.galat) return <Memuat />;
-  if (dari.galat.kode === 'perlu_mfa') return <PasangMfa onBeres={async () => { await muatUlang(); dari.ulang(); }} />;
   if (dari.galat.kode === 'tidak_diizinkan') return <TanpaIzin />;
   if (dari.galat.kode === 'tanpa_internet') return <Keadaan gambar="laptop" judul="Lagi nggak ada internet" tindakan={boleh('kasir') ? <Tombol teks="Lanjut jualan" onTekan={() => router.replace('/kasir' as never)} /> : undefined}>{dari.galat.pesan}</Keadaan>;
   return <Gagal pesan={dari.galat.pesan} onUlang={dari.ulang} />;

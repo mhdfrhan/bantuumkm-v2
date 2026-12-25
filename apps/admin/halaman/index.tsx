@@ -16,11 +16,12 @@ const HALAMAN = {
   tagihan: muat(() => import('./tagihan').then((m) => m.HalamanTagihan)), jenis: muat(() => import('./jenis').then((m) => m.HalamanJenis)), paket: muat(() => import('./paket').then((m) => m.HalamanPaket)),
   tulisan: muat(() => import('./tulisan').then((m) => m.HalamanTulisan)), sistem: muat(() => import('./sistem').then((m) => m.HalamanSistem)), tim: muat(() => import('./tim').then((m) => m.HalamanTim)),
   perangkat: muat(() => import('./perangkat').then((m) => m.HalamanPerangkat)),
+  artikel: muat(() => import('./artikel').then((m) => m.HalamanArtikel)), sampah: muat(() => import('./sampah').then((m) => m.HalamanSampah)),
   catatan: muat(() => import('./catatan').then((m) => m.HalamanCatatan)), kesehatan: muat(() => import('./kesehatan').then((m) => m.HalamanKesehatan)),
 };
 export function HalamanAdmin({ menu }: { menu: string }) {
   useEffect(siapkanLayar, []);
   const { boleh } = useAdmin();
   const Isi = HALAMAN[menu as keyof typeof HALAMAN];
-  return menu === 'beranda' || boleh(menu as MenuAdmin) ? <Isi /> : <TanpaIzin />;
+  return menu === 'beranda' || menu === 'sampah' || boleh(menu as MenuAdmin) ? <Isi /> : <TanpaIzin />;
 }

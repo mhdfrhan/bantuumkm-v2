@@ -65,6 +65,10 @@ CREATE POLICY tenant_scope ON industry_rental.returns USING (tenant_id = app_ten
 GRANT SELECT, INSERT, UPDATE (care) ON industry_rental.returns TO bantu_industry_rental;
 
 -- +goose Down
+-- Ditolak selama masih ada satu catatan pun. Pulihkan dari cadangan, jangan dipaksa mundur.
+ALTER TABLE industry_rental.returns ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_rental.handovers ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_rental.bookings ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
 DROP TABLE industry_rental.returns;
 DROP TABLE industry_rental.handovers;
 DROP TABLE industry_rental.bookings;

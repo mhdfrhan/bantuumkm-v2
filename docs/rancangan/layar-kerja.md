@@ -21,3 +21,9 @@ Tablet acuan: Advan A10, 10,1 inci, 1280×800, Android 14. Ukuran yang dipakai m
 - Tombol dan kotak jadwal minimal 44 piksel.
 - Tombol kirim dan bayar selalu terlihat, hanya daftar isi keranjang yang bergulir.
 - Kalender sewa 7 hari di bawah lebar 1440, 14 hari di atasnya.
+
+## Layar ikut alur usahanya (25 Des 2026)
+- Kategori menentukan bentuk layarnya, [alur usaha](alur-usaha.md) menentukan tahap, isian, dan waktu bayarnya.
+- Kolom uang muka dimulai **kosong**, supaya tidak kecatat lunas karena langsung ditekan. Kolom pelunasan tetap terisi sisanya.
+- Harga yang disebut waktu menerima servis ikut terbawa ke rincian biaya. Tombol setuju baru bisa dipakai kalau harganya ada.
+- Centang memakai satu komponen: `Centang` di `packages/ui` untuk web dan di `src/ui/pilihan.tsx` untuk aplikasi. Hijaunya mengembang, lalu centangnya tergambar. Seluruh barisnya bisa ditekan, dan geraknya mati kalau perangkatnya diatur tanpa animasi.

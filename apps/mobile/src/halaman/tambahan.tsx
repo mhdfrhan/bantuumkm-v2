@@ -2,18 +2,18 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { cariSub } from '@bantu/data/peta';
-import { bisaDitambah, cocokBuat, induknya, KELOMPOK_TAMBAHAN, katalogTambahan, masihJalan, PALING_BANYAK, satuanHarga, type TambahanJual } from '@bantu/data/tambahan';
+import { bisaDitambah, cariTambahan, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, PALING_BANYAK, satuanHarga, type TambahanJual } from '@bantu/data/tambahan';
 import type { Pembayaran, TambahanKu, TambahanUsaha } from '@bantu/data/tipe';
 import { formatPanjang } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
-import { B, Judul, Kotak, Petak, T, Tekan, Tombol } from '@/ui/dasar';
+import { B, Judul, Kotak, Petak, T, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Kartu, Keadaan, Lencana, Memuat, Rinci } from '@/ui/daftar';
 import { Gambar } from '@/ui/gambar';
 import { rupiah } from '@/ui/gerak';
 import { Bingkai, GalatUmum } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
-import { Keping, Pilihan, Saklar } from '@/ui/pilihan';
+import { Centang, Keping, Pilihan, Saklar } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
 import { Catatan } from '@/komponen/alat';
 import { BayarTagihan, MulaiBayar, RincianBayar } from '@/komponen/bayar-tagihan';
@@ -21,8 +21,7 @@ import { Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { Hitungan } from '@/komponen/wadah';
 
-const SEMUA = katalogTambahan();
-const cari = (k: string) => SEMUA.find((t) => t.kunci === k)!;
+const cari = cariTambahan;
 const ALAS = ['krem', 'biru', 'peach'] as const;
 type Buka = { t: TambahanJual; langkah: 'lihat' | 'beli'; punya?: TambahanKu };
 
@@ -39,21 +38,21 @@ export default function Tambahan() {
     <Halaman>
       <Pilihan tanpaLabel label="Bagian" alas="putih" opsi={[{ nilai: 'pilih', teks: 'Pilih fitur' }, { nilai: 'punya', teks: jalan.length ? `Punyaku (${jalan.length})` : 'Punyaku' }]} nilai={tab} onUbah={aturTab} style={{ maxWidth: 420, width: '100%' }} />
       <Catatan>{tab === 'pilih' ? 'Masih simulasi, nggak ada uang yang kepotong.' : 'Masih simulasi, jadi fiturnya belum jalan beneran.'}</Catatan>
-      <Ambil dari={dari}>{(d) => (tab === 'pilih' ? <Pilih punya={jalan} onLihat={(t) => aturBuka({ t, langkah: 'lihat' })} /> : <Punyaku d={d} onPilih={() => aturTab('pilih')} onBeli={(p) => aturBuka({ t: cari(p.kunci), langkah: 'beli', punya: p })} onUbah={(x) => dari.ubah(() => x)} />)}</Ambil>
+      <Ambil dari={dari}>{(d) => (tab === 'pilih' ? <Pilih dijual={d.dijual} punya={jalan} onLihat={(t) => aturBuka({ t, langkah: 'lihat' })} /> : <Punyaku d={d} onPilih={() => aturTab('pilih')} onBeli={(p) => aturBuka({ t: cari(p.kunci), langkah: 'beli', punya: p })} onUbah={(x) => dari.ubah(() => x)} />)}</Ambil>
       <PanelFitur buka={buka} punya={jalan} onBuka={aturBuka} onBeres={beres} />
     </Halaman>
   );
 }
 
-function Pilih({ punya, onLihat }: { punya: TambahanKu[]; onLihat: (t: TambahanJual) => void }) {
+function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanKu[]; onLihat: (t: TambahanJual) => void }) {
   const { bisnis } = useRuang();
   const { isi: lebar } = useLayar();
   const [kelompok, aturKelompok] = useState<string>('semua');
   const { tepi } = useLayar();
   const sub = cariSub(bisnis.subkategori)!;
-  const cocok = SEMUA.filter((t) => cocokBuat(t, sub));
+  const cocok = katalogTambahan().filter((t) => layakTampil(t, dijual) && cocokBuat(t, sub));
   const saran = sub.disarankan.map(cari).filter((t) => !punya.some((p) => p.kunci === t.kunci)).slice(0, 3);
-  const isi = KELOMPOK_TAMBAHAN.map((k) => ({ ...k, isi: cocok.filter((t) => (k.isi as readonly string[]).includes(t.kunci)) })).filter((k) => k.isi.length);
+  const isi = perKelompok(cocok);
   const dua = lebar >= 720;
   const tampil = isi.filter((k) => kelompok === 'semua' || k.kunci === kelompok);
   const kartu = (k: (typeof isi)[number]) => (
@@ -64,7 +63,7 @@ function Pilih({ punya, onLihat }: { punya: TambahanKu[]; onLihat: (t: TambahanJ
   );
   return <>
     {saran.length > 0 && <View style={{ gap: 12 }}><Judul style={{ paddingHorizontal: 12, paddingTop: 4 }}>Cocok buat {sub.nama}</Judul>
-      <Petak kolom={lebar >= 900 ? saran.length : lebar >= 600 ? 2 : 1}>{saran.map((t, n) => <Kartu key={t.kunci} n={n} alas={ALAS[n]} judul={t.nama} kanan={<Gambar nama={KELOMPOK_TAMBAHAN.find((k) => (k.isi as readonly string[]).includes(t.kunci))!.gambar} u={52} />}><T>{t.guna}</T><Kotak baris antara lipat gap={12} style={{ marginTop: 'auto' }}><View><T x s={26} angka>{rupiah(t.harga)}</T><T s={16}>{satuanHarga(t)}</T></View><Tombol gaya="putih" teks="Lihat" label={`Lihat ${t.nama}`} onTekan={() => onLihat(t)} /></Kotak></Kartu>)}</Petak></View>}
+      <Petak kolom={lebar >= 900 ? saran.length : lebar >= 600 ? 2 : 1}>{saran.map((t, n) => <Kartu key={t.kunci} n={n} alas={ALAS[n]} judul={t.nama} kanan={<Gambar nama={kelompokTambahan(t.kunci).gambar} u={52} />}><T>{t.guna}</T><Kotak baris antara lipat gap={12} style={{ marginTop: 'auto' }}><View><T x s={26} angka>{rupiah(t.harga)}</T><T s={16}>{satuanHarga(t)}</T></View><Tombol gaya="putih" teks="Lihat" label={`Lihat ${t.nama}`} onTekan={() => onLihat(t)} /></Kotak></Kartu>)}</Petak></View>}
     <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>Semua fitur tambahan</Judul>
     <Keping label="Kelompok" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, ...isi.map((k) => ({ nilai: k.kunci as string, teks: k.nama }))]} nilai={kelompok} onUbah={aturKelompok} />
     {dua ? <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>{[0, 1].map((x) => <View key={x} style={{ flex: 1, minWidth: 0, gap: 14 }}>{tampil.filter((_, n) => n % 2 === x).map(kartu)}</View>)}</View> : tampil.map(kartu)}
@@ -87,7 +86,7 @@ function Punyaku({ d, onPilih, onBeli, onUbah }: { d: TambahanUsaha; onPilih: ()
     return (
       <Kartu key={p.id} judul={t.nama} kanan={<Lencana nada={jalan ? 'aman' : 'biasa'} teks={jalan ? 'Aktif' : 'Selesai'} />}>
         <View><B>{ket}</B>{!!cabang && <T w="sekunder">{cabang}</T>}</View>
-        {p.sampai && jalan && <Saklar judul="Perpanjang otomatis" ket={p.perpanjang ? `Tagihan berikutnya ${formatPanjang(p.sampai)}, ${rupiah(t.harga)}` : 'Mati. Berhenti sendiri di tanggal itu.'} nyala={p.perpanjang} mati={sibuk} onUbah={(n) => void atur(p, n)} />}
+        {p.sampai && jalan && <Saklar judul="Ingatkan perpanjang" ket={p.perpanjang ? 'Kami ingatkan 3 hari sebelum habis. Kamu tetap bayar sendiri, nggak kepotong otomatis.' : 'Mati. Berhenti sendiri di tanggal itu.'} nyala={p.perpanjang} mati={sibuk} onUbah={(n) => void atur(p, n)} />}
         {t.tagihan === 'bulan' ? <Tombol gaya="kedua" teks={jalan ? 'Tambah sebulan' : 'Beli lagi'} luar={{ alignSelf: 'flex-start' }} onTekan={() => onBeli(p)} /> : t.tagihan === 'kredit' && <Tombol gaya="kedua" teks="Isi kuota" luar={{ alignSelf: 'flex-start' }} onTekan={() => onBeli(p)} />}
       </Kartu>
     );
@@ -97,7 +96,7 @@ function Punyaku({ d, onPilih, onBeli, onUbah }: { d: TambahanUsaha; onPilih: ()
     <Petak kolom={lebar >= 720 ? 2 : 1}>{urut.map(satu)}</Petak>
     <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>Riwayat bayar</Judul>
     <Daftar>{d.tagihan.map((x, n) => <Baris key={x.id} n={n} judul={x.baris[0]!.judul} ket={`${x.nomor}, ${formatPanjang(x.waktu)}`} kanan={<B angka>{rupiah(Number(x.total))}</B>} onTekan={() => bukaNota(x)} />)}</Daftar>
-    <Panel buka={!!nota} onBuka={() => bukaNota(null)} judul={nota?.nomor ?? ''} ket={nota ? formatPanjang(nota.waktu) : undefined}>{nota && <><RincianBayar baris={nota.baris} total={nota.total} label="Totalnya" /><Lencana nada="tunggu" teks="Simulasi, nggak ada uang masuk" /></>}</Panel>
+    <Panel buka={!!nota} onBuka={() => bukaNota(null)} judul={nota?.nomor ?? ''} ket={nota ? formatPanjang(nota.waktu) : undefined}>{nota && <><RincianBayar isi={nota} label="Totalnya" /><Lencana nada="tunggu" teks="Simulasi, nggak ada uang masuk" /></>}</Panel>
   </>;
 }
 function PanelFitur({ buka, punya, onBuka, onBeres }: { buka: Buka | null; punya: TambahanKu[]; onBuka: (b: Buka | null) => void; onBeres: (pesan: string) => void }) {
@@ -141,15 +140,15 @@ function Beli({ t, milik, punya, onBeres }: { t: TambahanJual; milik: TambahanKu
   const h = tawar.data ?? akhir;
   if (tagihan) return <BayarTagihan key={tagihan.id} awal={tagihan} onLunas={onBeres} onUlang={() => { aturTagihan(null); tawar.ulang(); }} />;
   return <>
-    {pilihCabang && bisnis.cabang.length > 1 && <Bingkai label="Buat cabang mana?"><Petak kolom={1} gap={8}>{bebas.map((c) => { const ya = cabang.includes(c.id); return <Tekan key={c.id} peran="checkbox" keadaan={{ checked: ya }} skala={0.985} onTekan={() => aturCabang(ya ? cabang.filter((x) => x !== c.id) : [...cabang, c.id])} style={{ minHeight: 56, borderRadius: 20, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: ya ? W.mint : W.abu }}><B>{c.nama}</B></Tekan>; })}</Petak></Bingkai>}
+    {pilihCabang && bisnis.cabang.length > 1 && <Bingkai label="Buat cabang mana?"><Petak kolom={1} gap={8}>{bebas.map((c) => <Centang key={c.id} judul={c.nama} nyala={cabang.includes(c.id)} onUbah={(ya) => aturCabang(ya ? [...cabang, c.id] : cabang.filter((x) => x !== c.id))} />)}</Petak></Bingkai>}
     {bisaDitambah(t) && !(punya && perBulan) && <Hitungan label={t.tagihan === 'kredit' ? `Berapa kali ${t.per}?` : t.jatah ? 'Berapa kali 5 karyawan?' : `Berapa kali ${t.per.replace('1000', '1.000')}?`} nilai={jumlah} maks={PALING_BANYAK} onUbah={(n) => aturJumlah(Math.max(1, n))} />}
-    {perBulan && <Saklar judul="Perpanjang otomatis" ket={perpanjang ? 'Ditagih lagi tiap bulan. Bisa dimatiin kapan aja.' : 'Mati. Berhenti sendiri kalau masanya habis.'} nyala={perpanjang} onUbah={aturPerpanjang} />}
+    {perBulan && <Saklar judul="Ingatkan perpanjang" ket={perpanjang ? 'Kami ingatkan 3 hari sebelum habis. Kamu tetap bayar sendiri, nggak kepotong otomatis.' : 'Mati. Berhenti sendiri kalau masanya habis.'} nyala={perpanjang} onUbah={aturPerpanjang} />}
     {!siap ? <Catatan alas="abu">Pilih dulu cabangnya, nanti totalnya muncul di sini.</Catatan> : h ? <>
-      <RincianBayar baris={h.baris} total={h.total} label="Bayar hari ini" />
-      <Rinci isi={[...(h.sampai ? [['Aktif sampai', formatPanjang(h.sampai)] as const] : []), ['Tagihan berikutnya', h.berikutnya ? rupiah(Number(h.berikutnya.jumlah)) : 'Nggak ada', h.berikutnya ? formatPanjang(h.berikutnya.tanggal) : undefined] as const]} />
+      <RincianBayar isi={h} label="Bayar hari ini" />
+      <Rinci isi={[...(h.sampai ? [['Aktif sampai', formatPanjang(h.sampai)] as const] : []), ...(h.berikutnya ? [['Kalau mau lanjut', rupiah(Number(h.berikutnya.jumlah)), formatPanjang(h.berikutnya.tanggal)] as const] : [])]} />
       {h.biaya_lain && <T s={16} w="sekunder">{h.biaya_lain}</T>}
     </> : tawar.galat ? null : <Memuat />}
     <GalatUmum pesan={siap && tawar.galat ? Object.values(tawar.galat.isian)[0] ?? tawar.galat.pesan : null} />
-    <MulaiBayar key={JSON.stringify(isi)} untuk={{ jenis: 'tambahan', ...isi }} total={siap ? tawar.data?.total : undefined} berlaku={tawar.data?.berlaku} onTagihan={aturTagihan} onBasi={tawar.ulang} />
+    <MulaiBayar key={JSON.stringify(isi)} untuk={{ jenis: 'tambahan', ...isi }} tawaran={siap ? tawar.data : undefined} onTagihan={aturTagihan} onBasi={tawar.ulang} />
   </>;
 }

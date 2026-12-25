@@ -28,7 +28,7 @@ export function Formulir<X>({ kirim, onBeres, tombol, children }: { kirim: (d: (
     if (h.ok) { onBeres(h.data); return; }
     aturSalah(h.galat.isian);
     const awal = Object.keys(h.galat.isian)[0];
-    if (awal && kolom.current.has(awal)) kolom.current.get(awal)!.fokus?.(); else aturUmum(awal ? h.galat.isian[awal]! : h.galat.pesan);
+    if (awal && kolom.current.has(awal)) kolom.current.get(awal)!.fokus?.(); else aturUmum(awal && h.galat.isian[awal]!.includes(' ') ? h.galat.isian[awal]! : h.galat.pesan); /* Isinya kadang kode, misalnya nama fitur tambahan. */
   }
   return <KonteksFormulir value={useMemo(() => ({ daftar }), [daftar])}><View style={{ gap: 20 }}>{children(salah)}<GalatUmum pesan={umum} /><Tombol u="besar" mati={sibuk} teks={sibuk ? 'Lagi disimpan' : tombol} onTekan={ajukan} /></View></KonteksFormulir>;
 }

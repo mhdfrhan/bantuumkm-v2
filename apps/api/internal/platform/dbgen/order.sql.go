@@ -299,6 +299,38 @@ func (q *Queries) FindDeletedOrder(ctx context.Context, arg FindDeletedOrderPara
 	return i, err
 }
 
+const findDriverClash = `-- name: FindDriverClash :one
+SELECT count(*) FROM orders WHERE tenant_id = $1 AND outlet_id = $2 AND module = 'sewa' AND flow = ANY($3::text[]) AND assignee_id = $4::uuid AND id <> $5::uuid AND closed_at IS NULL AND deleted_at IS NULL
+  AND CASE WHEN stage IN ('Dipakai', 'Dikembalikan', 'Periksa') THEN least(starts_at, now()) ELSE starts_at END < $6::timestamptz
+  AND CASE WHEN stage IN ('Dipakai', 'Dikembalikan', 'Periksa') THEN greatest(ends_at, now()) ELSE ends_at END > $7::timestamptz
+`
+
+type FindDriverClashParams struct {
+	TenantID   uuid.UUID
+	OutletID   uuid.UUID
+	Flows      []string
+	AssigneeID uuid.UUID
+	ID         uuid.UUID
+	Until      time.Time
+	Since      time.Time
+}
+
+// Sopir yang sama tidak bisa jalan dua kali di waktu yang sama. Yang telat balik masih dihitung di jalan sampai sekarang.
+func (q *Queries) FindDriverClash(ctx context.Context, arg FindDriverClashParams) (int64, error) {
+	row := q.db.QueryRow(ctx, findDriverClash,
+		arg.TenantID,
+		arg.OutletID,
+		arg.Flows,
+		arg.AssigneeID,
+		arg.ID,
+		arg.Until,
+		arg.Since,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const findOrderOfSale = `-- name: FindOrderOfSale :one
 SELECT id FROM orders WHERE tenant_id = $1 AND sale_id = $2::uuid AND cancelled_at IS NULL AND closed_at IS NULL
 `
@@ -338,8 +370,8 @@ func (q *Queries) FindOrderRef(ctx context.Context, arg FindOrderRefParams) (Fin
 }
 
 const findPublicOrder = `-- name: FindPublicOrder :one
-SELECT b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, u.name AS outlet, u.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
-  b.template_id, o.module, o.number, o.created_at, o.title, o.total, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
+SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, u.name AS outlet, u.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
+  b.template_id, o.module, o.flow, o.sealed_details, o.number, o.created_at, o.title, o.total, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
 FROM orders o JOIN businesses b ON b.tenant_id = o.tenant_id AND b.id = o.business_id JOIN outlets u ON u.tenant_id = o.tenant_id AND u.id = o.outlet_id
 WHERE o.tenant_id = $1 AND o.id = $2 AND b.status = 'active' AND o.deleted_at IS NULL
 `
@@ -350,6 +382,7 @@ type FindPublicOrderParams struct {
 }
 
 type FindPublicOrderRow struct {
+	BusinessID     uuid.UUID
 	Business       string
 	ReceiptAddress string
 	ReceiptPhone   string
@@ -359,6 +392,8 @@ type FindPublicOrderRow struct {
 	Outlets        int64
 	TemplateID     string
 	Module         string
+	Flow           *string
+	SealedDetails  []byte
 	Number         string
 	CreatedAt      time.Time
 	Title          string
@@ -373,6 +408,7 @@ func (q *Queries) FindPublicOrder(ctx context.Context, arg FindPublicOrderParams
 	row := q.db.QueryRow(ctx, findPublicOrder, arg.TenantID, arg.ID)
 	var i FindPublicOrderRow
 	err := row.Scan(
+		&i.BusinessID,
 		&i.Business,
 		&i.ReceiptAddress,
 		&i.ReceiptPhone,
@@ -382,6 +418,8 @@ func (q *Queries) FindPublicOrder(ctx context.Context, arg FindPublicOrderParams
 		&i.Outlets,
 		&i.TemplateID,
 		&i.Module,
+		&i.Flow,
+		&i.SealedDetails,
 		&i.Number,
 		&i.CreatedAt,
 		&i.Title,
@@ -438,6 +476,36 @@ func (q *Queries) FindSaleNumber(ctx context.Context, arg FindSaleNumberParams) 
 	return number, err
 }
 
+const findSameAppNumber = `-- name: FindSameAppNumber :one
+SELECT number FROM orders
+WHERE tenant_id = $1 AND outlet_id = $2 AND id <> $3::uuid AND details ? 'khas.pesanan_app' AND translate(details ->> 'khas.pesanan_app', '-./_', '') = translate($4::text, '-./_', '')
+  AND (price_group_id IS NULL OR $5::uuid IS NULL OR price_group_id = $5::uuid)
+  AND deleted_at IS NULL AND cancelled_at IS NULL AND (closed_at IS NULL OR created_at > clock_timestamp() - interval '24 hours')
+LIMIT 1
+`
+
+type FindSameAppNumberParams struct {
+	TenantID     uuid.UUID
+	OutletID     uuid.UUID
+	ID           uuid.UUID
+	AppNumber    string
+	PriceGroupID *uuid.UUID
+}
+
+// Nomor aplikasi bisa dipakai lagi di hari lain, jadi yang dihitung sama cuma yang masih jalan atau yang masuk dalam sehari terakhir.
+func (q *Queries) FindSameAppNumber(ctx context.Context, arg FindSameAppNumberParams) (string, error) {
+	row := q.db.QueryRow(ctx, findSameAppNumber,
+		arg.TenantID,
+		arg.OutletID,
+		arg.ID,
+		arg.AppNumber,
+		arg.PriceGroupID,
+	)
+	var number string
+	err := row.Scan(&number)
+	return number, err
+}
+
 const findStaffClash = `-- name: FindStaffClash :one
 SELECT count(*) FROM orders WHERE tenant_id = $1 AND outlet_id = $2 AND module = 'jadwal' AND assignee_id = $3::uuid AND id <> $4::uuid AND NOT in_class AND closed_at IS NULL AND deleted_at IS NULL
   AND starts_at < $5::timestamptz AND ends_at > $6::timestamptz AND (hold_until IS NULL OR hold_until > now())
@@ -486,8 +554,8 @@ func (q *Queries) HasOrders(ctx context.Context, arg HasOrdersParams) (bool, err
 const insertOrder = `-- name: InsertOrder :exec
 
 INSERT INTO orders (tenant_id, business_id, outlet_id, id, module, number, title, customer_id, customer_name, stage, starts_at, ends_at, hold_until, assignee_id, in_class, details, sealed_details, total, extra, paid,
-  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
+  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by, flow, made_for, made_for_line)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
 `
 
 type InsertOrderParams struct {
@@ -519,6 +587,9 @@ type InsertOrderParams struct {
 	ApprovalBy     *uuid.UUID
 	SaleID         *uuid.UUID
 	CreatedBy      uuid.UUID
+	Flow           *string
+	MadeFor        *uuid.UUID
+	MadeForLine    *int16
 }
 
 // Kerjaan di papan. Semua perubahan ditulis sekaligus lewat SaveOrder, jadi versinya selalu ikut naik.
@@ -552,6 +623,9 @@ func (q *Queries) InsertOrder(ctx context.Context, arg InsertOrderParams) error 
 		arg.ApprovalBy,
 		arg.SaleID,
 		arg.CreatedBy,
+		arg.Flow,
+		arg.MadeFor,
+		arg.MadeForLine,
 	)
 	return err
 }
@@ -581,6 +655,36 @@ func (q *Queries) InsertRoomTrash(ctx context.Context, arg InsertRoomTrashParams
 		arg.DeletedBy,
 	)
 	return err
+}
+
+const listBusyTables = `-- name: ListBusyTables :many
+SELECT DISTINCT (details ->> 'meja')::text AS table_name FROM orders
+WHERE tenant_id = $1 AND outlet_id = $2 AND module = 'dapur' AND details ? 'meja' AND closed_at IS NULL AND cancelled_at IS NULL AND deleted_at IS NULL
+`
+
+type ListBusyTablesParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+}
+
+func (q *Queries) ListBusyTables(ctx context.Context, arg ListBusyTablesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listBusyTables, arg.TenantID, arg.OutletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var table_name string
+		if err := rows.Scan(&table_name); err != nil {
+			return nil, err
+		}
+		items = append(items, table_name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCustomerOrders = `-- name: ListCustomerOrders :many
@@ -818,8 +922,9 @@ func (q *Queries) ListOrderStages(ctx context.Context, arg ListOrderStagesParams
 }
 
 const listOrders = `-- name: ListOrders :many
-SELECT o.tenant_id, o.business_id, o.outlet_id, o.id, o.module, o.number, o.title, o.customer_id, o.customer_name, o.stage, o.starts_at, o.ends_at, o.hold_until, o.assignee_id, o.in_class, o.details, o.sealed_details, o.ticks, o.total, o.extra, o.paid, o.discount_kind, o.discount_value, o.price_group_id, o.approval, o.approval_reason, o.approval_by, o.decided_by, o.stock_in, o.sale_id, o.earned_from, o.earned_until, o.closed_at, o.created_by, o.created_at, o.version, o.cancelled_at, o.cancelled_by, o.cancel_reason, o.deleted_at, o.deleted_by, o.purged_at, coalesce(c.name, o.customer_name, '')::text AS customer, m.display_name AS assignee, q.display_name AS asker, d.display_name AS decider, x.display_name AS canceller,
-  EXISTS (SELECT 1 FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.stock_out) AS stock_out
+SELECT o.tenant_id, o.business_id, o.outlet_id, o.id, o.module, o.number, o.title, o.customer_id, o.customer_name, o.stage, o.starts_at, o.ends_at, o.hold_until, o.assignee_id, o.in_class, o.details, o.sealed_details, o.ticks, o.total, o.extra, o.paid, o.discount_kind, o.discount_value, o.price_group_id, o.approval, o.approval_reason, o.approval_by, o.decided_by, o.stock_in, o.sale_id, o.earned_from, o.earned_until, o.closed_at, o.created_by, o.created_at, o.version, o.cancelled_at, o.cancelled_by, o.cancel_reason, o.deleted_at, o.deleted_by, o.purged_at, o.flow, o.made_for, o.made_for_line, coalesce(c.name, o.customer_name, '')::text AS customer, m.display_name AS assignee, q.display_name AS asker, d.display_name AS decider, x.display_name AS canceller,
+  EXISTS (SELECT 1 FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.stock_out) AS stock_out,
+  ARRAY(SELECT p.made_for_line FROM orders p WHERE p.tenant_id = o.tenant_id AND p.made_for = o.id AND p.cancelled_at IS NULL AND p.deleted_at IS NULL ORDER BY p.made_for_line)::smallint[] AS planned
 FROM orders o LEFT JOIN customers c ON c.tenant_id = o.tenant_id AND c.id = o.customer_id
 LEFT JOIN memberships m ON m.tenant_id = o.tenant_id AND m.id = o.assignee_id
 LEFT JOIN memberships q ON q.tenant_id = o.tenant_id AND q.id = o.approval_by
@@ -891,12 +996,16 @@ type ListOrdersRow struct {
 	DeletedAt      *time.Time
 	DeletedBy      *uuid.UUID
 	PurgedAt       *time.Time
+	Flow           *string
+	MadeFor        *uuid.UUID
+	MadeForLine    *int16
 	Customer       string
 	Assignee       *string
 	Asker          *string
 	Decider        *string
 	Canceller      *string
 	StockOut       bool
+	Planned        []int16
 }
 
 func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]ListOrdersRow, error) {
@@ -963,12 +1072,16 @@ func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]ListO
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.PurgedAt,
+			&i.Flow,
+			&i.MadeFor,
+			&i.MadeForLine,
 			&i.Customer,
 			&i.Assignee,
 			&i.Asker,
 			&i.Decider,
 			&i.Canceller,
 			&i.StockOut,
+			&i.Planned,
 		); err != nil {
 			return nil, err
 		}
@@ -1092,6 +1205,16 @@ func (q *Queries) LoadOrderLines(ctx context.Context, arg LoadOrderLinesParams) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockAppNumbers = `-- name: LockAppNumbers :exec
+SELECT pg_advisory_xact_lock(5, hashtext($1::uuid::text))
+`
+
+// Dua kasir yang mencatat pesanan aplikasi yang sama bersamaan harus antre.
+func (q *Queries) LockAppNumbers(ctx context.Context, outletID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockAppNumbers, outletID)
+	return err
 }
 
 const moveClassOrders = `-- name: MoveClassOrders :exec

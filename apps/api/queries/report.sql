@@ -120,7 +120,7 @@ WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
 
 -- name: ListActivity :many
 -- Yang cuma memegang sebagian cabang tidak melihat catatan setingkat usaha.
-SELECT e.id, e.occurred_at, e.action, e.changes, e.object_id, coalesce(m.display_name, 'Akun lama')::text AS actor, coalesce(o.name, '')::text AS outlet, coalesce(t.display_name, '')::text AS person
+SELECT e.id, e.occurred_at, e.action, e.changes, e.object_id, CASE WHEN e.team_name IS NOT NULL THEN 'Tim BantuUMKM' WHEN e.actor_user_id IS NULL THEN 'BantuUMKM' ELSE coalesce(m.display_name, 'Akun lama') END::text AS actor, coalesce(o.name, '')::text AS outlet, coalesce(t.display_name, '')::text AS person
 FROM audit_events e LEFT JOIN memberships m ON m.tenant_id = e.tenant_id AND m.user_id = e.actor_user_id
 LEFT JOIN outlets o ON o.tenant_id = e.tenant_id AND o.id = e.outlet_id
 LEFT JOIN memberships t ON t.tenant_id = e.tenant_id AND t.id = e.object_id AND (e.action LIKE 'staff.%' OR e.action LIKE 'attendance.%')

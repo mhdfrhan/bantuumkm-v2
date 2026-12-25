@@ -132,7 +132,7 @@ func (s Service) Accept(ctx context.Context, code, password string, b identity.B
 		if err := succeed(ctx, q); err != nil {
 			return err
 		}
-		return q.InsertAudit(ctx, dbgen.InsertAuditParams{TenantID: i.TenantID, ActorUserID: user, BusinessID: now.BusinessID, OutletID: now.OutletID, Action: "staff.join", ObjectID: i.MembershipID, Changes: []byte(`{}`), RequestID: b.RequestID})
+		return q.InsertAudit(ctx, dbgen.InsertAuditParams{TenantID: i.TenantID, ActorUserID: &user, BusinessID: now.BusinessID, OutletID: now.OutletID, Action: "staff.join", ObjectID: i.MembershipID, Changes: []byte(`{}`), RequestID: b.RequestID})
 	})
 	if pg := new(pgconn.PgError); errors.As(err, &pg) && pg.Code == "23505" {
 		err = problem.Rule("NOT_ALLOWED", "Akun ini udah terdaftar di usaha itu.")

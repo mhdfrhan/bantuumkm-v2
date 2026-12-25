@@ -24,9 +24,9 @@ export function IsianUang({ awal = '', nilai, onUbah, ...sisa }: Omit<Parameters
 const CARA_UANG = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }, { nilai: 'transfer', teks: 'Transfer' }] as const;
 export type CaraUang = (typeof CARA_UANG)[number]['nilai'];
 export const PilihCara = ({ nilai, onUbah, label = 'Bayar pakai apa?' }: { nilai: CaraUang; onUbah: (c: CaraUang) => void; label?: string }) => <Pilihan label={label} opsi={CARA_UANG} nilai={nilai} onUbah={onUbah} />;
-export function TerimaBayaran<X>({ sisa, kirim, onBeres }: { sisa: number; kirim: (jumlah: string, cara: CaraUang) => Promise<Hasil<X>>; onBeres: (d: X) => void }) {
+export function TerimaBayaran<X>({ sisa, muka, kirim, onBeres }: { sisa: number; /** Cukup uang mukanya dulu. */ muka?: boolean; kirim: (jumlah: string, cara: CaraUang) => Promise<Hasil<X>>; onBeres: (d: X) => void }) {
   const [cara, aturCara] = useState<CaraUang>('tunai');
-  return <Formulir<X> tombol="Uangnya udah diterima" kirim={(d) => kirim(angkaSaja(d('jumlah')), cara)} onBeres={onBeres}>{(salah) => <><IsianUang label="Berapa yang dibayar?" name="jumlah" awal={String(sisa)} pilihIsi bantu={`Sisa tagihannya ${rupiah(sisa)}. Boleh dibayar sebagian.`} salah={salah.jumlah} /><PilihCara nilai={cara} onUbah={aturCara} /></>}</Formulir>;
+  return <Formulir<X> tombol="Uangnya udah diterima" kirim={(d) => kirim(angkaSaja(d('jumlah')), cara)} onBeres={onBeres}>{(salah) => <><IsianUang label={muka ? 'Uang mukanya berapa?' : 'Berapa yang dibayar?'} name="jumlah" awal={muka ? '' : String(sisa)} pilihIsi bantu={muka ? `Biayanya ${rupiah(sisa)}. Langsung lunas juga boleh.` : `Sisa tagihannya ${rupiah(sisa)}. Boleh dibayar sebagian.`} salah={salah.jumlah} /><PilihCara nilai={cara} onUbah={aturCara} /></>}</Formulir>;
 }
 /** Kolom ketik dengan usulan dari yang sudah pernah dicatat, supaya tidak perlu mengetik ulang. */
 export function IsianSaran({ saran, awal = '', onUbah, ...sisa }: Omit<Parameters<typeof Isian>[0], 'nilai'> & { saran: string[] }) {

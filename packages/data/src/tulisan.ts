@@ -19,6 +19,11 @@ export const TULISAN: Isi[] = [
 export const isikan = (teks: string) => teks.replaceAll('{hari}', String(PENGATURAN.trialHari));
 const PETA = new Map(TULISAN.map((x) => [x.id, x.nilai]));
 export const tulisan = (id: string): string => isikan(PETA.get(id) ?? '');
+/** Tulisan yang diganti tim dari admin. Yang nggak disebut balik ke bawaannya. */
+export function pasangTulisan(ubah: Record<string, unknown>[]) {
+  TULISAN.forEach((x) => PETA.set(x.id, x.nilai));
+  ubah.forEach((x) => { if (typeof x.id === 'string' && typeof x.nilai === 'string') PETA.set(x.id, x.nilai); });
+}
 
 export type IsiTanya = { tanya: string; jawab: string };
 export const TANYA_DEPAN: IsiTanya[] = [
@@ -59,3 +64,17 @@ export const BANTUAN: { judul: string; isi: IsiTanya[] }[] = [
     { tanya: 'Ada yang minta kode masukku. Boleh dikasih?', jawab: 'Jangan, ya. Kami nggak pernah minta kode masuk atau kata sandi kamu.' },
   ] },
 ];
+
+export type BarisTanya = { id: string; halaman: string; kelompok: string; tanya: string; jawab: string };
+/** Tetap sama walau urutannya berubah, jadi suntingan admin nggak nyasar ke pertanyaan lain. */
+export const idTanya = (halaman: string, tanya: string) => { let h = 2166136261; for (const c of `${halaman}|${tanya}`) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); return `t${(h >>> 0).toString(36)}`; };
+export const TANYA_AWAL: BarisTanya[] = [...TANYA_DEPAN.map((t) => ['Halaman depan', 'Sering ditanyakan', t] as const), ...TANYA_BAYAR.map((t) => ['Harga', 'Soal bayar', t] as const), ...BANTUAN.flatMap((b) => b.isi.map((t) => ['Bantuan', b.judul, t] as const))]
+  .map(([halaman, kelompok, t]) => ({ id: idTanya(halaman, t.tanya), halaman, kelompok, ...t }));
+let tanya = TANYA_AWAL;
+export function pasangTanya(ubah: Record<string, unknown>[]) {
+  const jadi = new Map(TANYA_AWAL.map((x) => [x.id, x]));
+  for (const { hapus, ...x } of ubah) { const id = String(x.id); if (hapus) jadi.delete(id); else jadi.set(id, { ...jadi.get(id), ...x } as BarisTanya); }
+  tanya = [...jadi.values()];
+}
+/** Tanya jawab satu halaman, sudah termasuk yang diubah tim. */
+export const tanyaDi = (halaman: string): BarisTanya[] => tanya.filter((x) => x.halaman === halaman).map((x) => ({ ...x, tanya: isikan(x.tanya), jawab: isikan(x.jawab) }));

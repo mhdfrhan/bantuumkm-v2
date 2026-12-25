@@ -53,6 +53,7 @@ type work struct {
 	details          map[string]string
 	facts            industry.Facts
 	flow             industry.Flow
+	way              *catalog.Flow // alur waktu kerjaannya dicatat, kosong berarti urutan lengkap kategorinya
 	path             []string
 	moves            []dbgen.InsertOrderStagesParams
 	units            product.Set
@@ -116,6 +117,7 @@ func (s Service) load(ctx context.Context, p *workspace.Place, id uuid.UUID) (*w
 		return nil, err
 	}
 	w.details, err = s.open(o)
+	w.way = wayOf(o.Flow)
 	return w, err
 }
 
@@ -149,7 +151,11 @@ func (w *work) know(ctx context.Context) error {
 func (w *work) job(ctx context.Context) (*industry.Job, error) {
 	o := w.o
 	j := &industry.Job{Facts: w.facts, ID: o.ID, Module: o.Module, Stage: o.Stage, Last: w.last(), Total: o.Total, Paid: o.Paid, Start: o.StartsAt, End: o.EndsAt, Hold: o.HoldUntil, Staff: o.AssigneeID, Details: w.details,
-		StockMoved: o.StockOut, Now: time.Now(), Zone: w.p.Zone(), On: w.p.On, Meetings: meetings(w.details), SkipConflict: w.skip}
+		StockMoved: o.StockOut, Now: time.Now(), Zone: w.p.Zone(), On: w.p.On, Meetings: meetings(w.details), SkipConflict: w.skip, OnSpot: w.skips("Disetujui")}
+	if w.pack() {
+		j.Package, j.Until = true, money.Day(w.details[until])
+		j.Expired = j.Until < w.p.Today()
+	}
 	rows := w.lines()
 	if o.Module == "sewa" {
 		if err := w.stockOf(ctx); err != nil {
@@ -300,9 +306,11 @@ func (s Service) head(p *workspace.Place, r dbgen.ListOrdersRow) (contract.Order
 	if err != nil {
 		return contract.Order{}, err
 	}
+	template, _ := catalog.FindTemplate(p.Business.TemplateID)
+	stages := walk(template.Stages(r.Module), wayOf(r.Flow), details)
 	conceal(p, r, details)
 	x := contract.Order{Id: r.ID, Module: r.Module, Number: r.Number, Title: r.Title, Stage: r.Stage, StartsAt: r.StartsAt, EndsAt: r.EndsAt, AssigneeId: r.AssigneeID, Assignee: r.Assignee, CustomerId: r.CustomerID, GroupId: r.PriceGroupID,
-		Details: details, Ticks: r.Ticks, Total: r.Total, Extra: r.Extra, Paid: r.Paid, Discount: discountOf(r), StockOut: r.StockOut, StockIn: r.StockIn, CreatedAt: r.CreatedAt, Version: r.Version, Lines: []contract.SaleLine{}, Trail: []contract.StageTime{}}
+		Details: details, Ticks: r.Ticks, Total: r.Total, Extra: r.Extra, Paid: r.Paid, Discount: discountOf(r), StockOut: r.StockOut, StockIn: r.StockIn, CreatedAt: r.CreatedAt, Version: r.Version, Flow: r.Flow, Stages: stages, Lines: []contract.SaleLine{}, Trail: []contract.StageTime{}}
 	if x.Ticks == nil {
 		x.Ticks = []string{}
 	}
@@ -311,6 +319,9 @@ func (s Service) head(p *workspace.Place, r dbgen.ListOrdersRow) (contract.Order
 	}
 	if r.HoldUntil != nil && r.HoldUntil.After(time.Now()) {
 		x.HoldUntil = r.HoldUntil
+	}
+	if len(r.Planned) > 0 {
+		x.Planned = &r.Planned
 	}
 	if r.SaleID != nil {
 		yes := true
@@ -339,7 +350,7 @@ func moved(all []industry.Move, names map[uuid.UUID]string) *[]contract.OrderMov
 // own menambahkan catatan khas kategorinya.
 func own(x *contract.Order, f *industry.Facts, names map[uuid.UUID]string) {
 	x.Shipments, x.Pickups, x.Returns, x.ClassId, x.OriginId = moved(f.Shipments, names), moved(f.Pickups, names), moved(f.Returns, names), f.Class, f.Origin
-	if f.Class != nil {
+	if f.Class != nil || f.Attended != nil {
 		days := append([]money.Day{}, f.Attended...)
 		x.Attended = &days
 	}
@@ -418,13 +429,13 @@ func (s Service) Get(ctx context.Context, c workspace.Caller, at workspace.At, i
 /* Isian pribadi */
 
 func purpose(p uuid.UUID, id uuid.UUID) string {
-	return "order.private:" + p.String() + ":" + id.String()
+	return sales.OrderPurpose(p, id)
 }
 
 // private adalah isian yang disimpan terenkripsi: alamat orang dan nomor tujuannya.
 func private(t catalog.Template, key string) bool {
 	switch key {
-	case "kirim", "tujuan", "khas.alamat", "khas.tempat":
+	case "kirim", "tujuan", "khas.alamat", "khas.tempat", "khas.tujuan":
 		return true
 	case "khas.acara":
 		return t.Own(key) == "teks"

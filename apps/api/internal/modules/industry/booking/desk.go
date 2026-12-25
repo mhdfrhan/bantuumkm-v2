@@ -56,8 +56,8 @@ func (desk) Save(ctx context.Context, r industry.Room, _, now *industry.Job) (e 
 	if now.Module != "jadwal" {
 		return e, nil
 	}
-	if now.Class != nil {
-		if err := store.New(r.DB).TakeSeat(ctx, store.TakeSeatParams{TenantID: r.Tenant, OutletID: r.Outlet, OrderID: now.ID, ClassID: *now.Class, Meetings: int16(now.Meetings)}); err != nil {
+	if now.Class != nil || now.Package {
+		if err := store.New(r.DB).TakeSeat(ctx, store.TakeSeatParams{TenantID: r.Tenant, OutletID: r.Outlet, OrderID: now.ID, ClassID: now.Class, Meetings: int16(now.Meetings)}); err != nil {
 			return e, err
 		}
 	}
@@ -72,6 +72,8 @@ func (desk) Enter(ctx context.Context, r industry.Room, j *industry.Job, to stri
 		return reserve(ctx, r, j, true)
 	case to != j.Last:
 		return nil
+	case j.Package && len(j.Attended) < j.Meetings && !j.Expired:
+		return industry.Refuse("IN_PROGRESS", "Jatahnya belum habis. Kalau berhenti di tengah, batalin aja.")
 	case j.Class != nil && len(j.Attended) < j.Meetings:
 		return industry.Refuse("IN_PROGRESS", "Paketnya belum habis. Kalau berhenti di tengah, batalin aja.")
 	}
@@ -93,6 +95,9 @@ func (desk) Cancel(ctx context.Context, r industry.Room, j *industry.Job) error 
 
 // seat mengambil lagi kursi yang sudah dilepas, asal belum diisi orang lain.
 func seat(ctx context.Context, r industry.Room, j *industry.Job, full string) error {
+	if j.Class == nil {
+		return store.New(r.DB).SetSeat(ctx, store.SetSeatParams{TenantID: r.Tenant, OrderID: j.ID, Taken: true})
+	}
 	c, err := class(ctx, r, *j.Class)
 	if err != nil {
 		return err
@@ -112,7 +117,11 @@ func (desk) Back(ctx context.Context, r industry.Room, j *industry.Job, _ string
 	if j.Module != "jadwal" || j.Stage != j.Last {
 		return nil
 	}
-	if j.Class != nil {
+	if j.Package && len(j.Attended) < j.Meetings {
+		// Ditutup karena masa berlakunya lewat, lalu ternyata diperpanjang.
+		return seat(ctx, r, j, "")
+	}
+	if j.Class != nil || j.Package {
 		// Paket yang sudah habis cuma bisa dibuka lagi dengan membatalkan absennya.
 		return industry.Refuse("ALREADY_DONE", "Paketnya udah habis. Batalin absennya kalau salah catat.")
 	}
@@ -134,7 +143,7 @@ func class(ctx context.Context, r industry.Room, id uuid.UUID) (c store.ListClas
 
 func (desk) Act(ctx context.Context, r industry.Room, j *industry.Job, act any) (e industry.Effect, err error) {
 	x, ok := act.(industry.Attend)
-	if !ok || j.Class == nil {
+	if !ok || (j.Class == nil && !j.Package) {
 		return e, industry.NotHere()
 	}
 	q := store.New(r.DB)
@@ -164,9 +173,14 @@ func (desk) Act(ctx context.Context, r industry.Room, j *industry.Job, act any) 
 	if len(j.Attended) >= j.Meetings {
 		return e, industry.Refuse("QUOTA_USED", "Jatah pertemuannya udah habis.")
 	}
-	c, err := class(ctx, r, *j.Class)
-	if err != nil {
-		return e, err
+	if j.Package && x.Day > j.Until {
+		return e, industry.Refuse("EXPIRED", "Masa berlaku paketnya udah lewat.")
+	}
+	var c store.ListClassesRow
+	if j.Class != nil {
+		if c, err = class(ctx, r, *j.Class); err != nil {
+			return e, err
+		}
 	}
 	if err := q.Attend(ctx, store.AttendParams{TenantID: r.Tenant, OrderID: j.ID, Day: x.Day, ActorID: r.Me}); err != nil {
 		return e, err
@@ -176,6 +190,11 @@ func (desk) Act(ctx context.Context, r industry.Room, j *industry.Job, act any) 
 		return e, nil
 	}
 	e.To = attended
+	if j.Package {
+		// Jam yang tadi sudah terpakai, jadi orang dan ruangannya bebas lagi. Janji berikutnya diisi belakangan.
+		e.Unschedule = true
+		return e, q.FreePlace(ctx, store.FreePlaceParams{TenantID: r.Tenant, OrderID: j.ID})
+	}
 	today := j.Now.In(j.Zone)
 	e.Start, e.End = industry.NextSession(c.Days, c.Starts, c.Ends, time.Date(today.Year(), today.Month(), today.Day()+1, 0, 0, 0, 0, j.Zone), j.Zone)
 	return e, nil
@@ -188,7 +207,7 @@ func (desk) Facts(ctx context.Context, r industry.Room, ids []uuid.UUID) (map[uu
 		return out, err
 	}
 	for _, x := range seats {
-		out[x.OrderID].Class = &x.ClassID
+		out[x.OrderID].Class = x.ClassID
 	}
 	days, err := q.ListAttendance(ctx, store.ListAttendanceParams{TenantID: r.Tenant, Ids: ids})
 	for _, x := range days {

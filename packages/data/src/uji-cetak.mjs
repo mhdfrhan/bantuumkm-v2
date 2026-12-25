@@ -12,7 +12,7 @@ const isi = {
     { judul: 'Kopi sachet 1 sachet', nilai: '' },
   ],
   total: [['Sebelum diskon', 'Rp20.012.500'], ['Diskon', '-Rp1.000'], ['Total', 'Rp20.011.500'], ['Dibayar pakai', 'Tunai'], ['Kembalian', 'Rp0']],
-  bawah: [['Pelanggan', 'Bu Wati']], penutup: 'Makasih, datang lagi ya',
+  bawah: [['Pelanggan', 'Bu Wati']], penutup: 'Makasih, datang lagi ya', tagline: 'Sembako lengkap buat sekampung, harga selalu bersahabat', kaki: ['Instagram @tokobusari', 'Web tokobusari.com'],
 };
 for (const kertas of ['58', '80']) {
   const b = susunStruk(isi, kertas);
@@ -20,6 +20,8 @@ for (const kertas of ['58', '80']) {
   const semua = b.map((x) => x.teks).join('\n');
   for (const n of [...isi.baris, ...isi.total.map(([, nilai]) => ({ nilai })), { nilai: 'Bu Wati' }]) if (n.nilai) cek(semua.includes(n.nilai), `${kertas}: ${n.nilai} kepotong`);
   cek(b.some((x) => x.tebal && x.tinggi && x.teks.startsWith('Total') && x.teks.endsWith('Rp20.011.500') && x.teks.length === KOLOM[kertas]), `${kertas}: total`);
+  for (const n of ['Sembako lengkap', 'Instagram @tokobusari', 'Web tokobusari.com']) cek(b.some((x) => x.tengah && x.teks.startsWith(n)), `${kertas}: ${n} nggak ada`);
+  cek(susunStruk({ ...isi, tagline: undefined, kaki: undefined }, kertas).every((x) => x.teks !== undefined), `${kertas}: tanpa hiasan`);
   const byte = keEscPos(b, kertas);
   cek(byte[0] === 0x1b && byte[1] === 0x40, `${kertas}: printer disetel ulang dulu`);
   cek(byte.filter((x) => x === 0x0a).length === b.length, `${kertas}: jumlah baris`);

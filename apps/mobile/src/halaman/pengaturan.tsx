@@ -17,9 +17,10 @@ import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { Catatan, TombolYakin } from '@/komponen/alat';
+import { AturNota } from '@/komponen/atur-nota';
 import { AturJeda, AturRamai, AturWadah } from '@/komponen/atur-jadwal';
+import { AturAlur } from '@/komponen/pilih-alur';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
-import { PasangMfa } from '@/komponen/pasang-mfa';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 
 const CARA_SALES = [{ nilai: 'usaha', teks: 'Usaha' }, { nilai: 'bagi', teks: 'Dibagi' }, { nilai: 'sales', teks: 'Sales' }] as const;
@@ -50,8 +51,8 @@ export default function Pengaturan() {
   const { sesi, bisnis, peran, modul, muatUlang } = useRuang();
   const router = useRouter();
   const { isi: antre } = antrean.usePakai();
-  const [mfa, aturMfa] = useState(false);
   const [ubah, aturUbah] = useState(false);
+  const [nota, aturNota] = useState(false);
   const [jenis, aturJenis] = useState(false);
   const [dariContoh] = useState(() => contoh.dibuka() !== null);
   const pemilik = peran === PEMILIK;
@@ -61,21 +62,22 @@ export default function Pengaturan() {
   const keluar = async () => { const h = await layanan.keluar(); if (h.ok) router.replace('/masuk'); else ingatkan(h.galat.pesan); };
   /* Nota yang belum terkirim ikut hilang kalau datanya dihapus, jadi harus dikirim dulu. */
   const tertahan = () => { if (antre.length) ingatkan(`Masih ada ${antre.length} nota yang belum terkirim. Kirim dulu, ya.`); return antre.length > 0; };
-  const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Penutup nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa], ['Email', pengguna.email ?? 'Belum diisi']];
+  const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Ucapan di nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa], ['Email', pengguna.email ?? 'Belum diisi']];
   return (
     <Halaman>
       <DuaKolom
         kiri={<>
           {/* Karyawan tidak perlu tahu urusan paket. */}
           {pemilik && <Kartu alas={kata.nada === 'penting' ? 'peach' : 'krem'}><View><T>Paket {langganan.paket}</T><T x s={34}>{kata.judul}</T><T style={{ paddingTop: 4 }}>{kata.ket}</T></View><Kotak baris lipat gap={8}><Tombol gaya="putih" teks="Paket dan tagihan" onTekan={() => router.replace('/paket' as never)} /><Tombol gaya="putih" teks="Fitur tambahan" onTekan={() => router.replace('/tambahan' as never)} /></Kotak></Kartu>}
-          <Kartu n={1} judul="Profil usaha"><Rinci isi={profil} />{pemilik && <Kotak baris lipat gap={8}><Tombol gaya="kedua" teks="Ubah profil dan nota" onTekan={() => aturUbah(true)} /><Tombol gaya="kedua" teks="Ganti jenis usaha" onTekan={() => aturJenis(true)} /></Kotak>}</Kartu>
+          <Kartu n={1} judul="Profil usaha"><Rinci isi={profil} />{pemilik && <Kotak baris lipat gap={8}><Tombol gaya="kedua" teks="Ganti nama usaha" onTekan={() => aturUbah(true)} /><Tombol gaya="kedua" teks="Atur nota" onTekan={() => aturNota(true)} /><Tombol gaya="kedua" teks="Ganti jenis usaha" onTekan={() => aturJenis(true)} /></Kotak>}</Kartu>
+          {pemilik && <AturAlur />}
           {pemilik && <AturHarga />}
           {pemilik && jadwal && <AturJeda />}
           {pemilik && jadwal && !khas(bisnis.subkategori).kelas && <AturRamai />}
           {pemilik && (khas(bisnis.subkategori).wadah.length > 0 || !!bisnis.wadah?.length) && <AturWadah />}
         </>}
         kanan={<>
-          <Kartu n={1} judul="Keamanan akun"><T w="sekunder">Kode dari aplikasi autentikator dipakai buat buka bagian penting, kayak karyawan dan bagikan laporan.</T>{pengguna.mfa_aktif ? <Lencana nada="aman" teks="Udah aktif" /> : <Tombol teks="Pasang sekarang" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturMfa(true)} />}<Tombol gaya="kedua" teks="Keluar dari akun" luar={{ alignSelf: 'flex-start' }} onTekan={() => void keluar()} /></Kartu>
+          <Kartu n={1} judul="Keamanan akun"><Tombol gaya="kedua" teks="Keluar dari akun" luar={{ alignSelf: 'flex-start' }} onTekan={() => void keluar()} /></Kartu>
           <Kartu n={2} judul="Menu yang aktif"><T w="sekunder">Disusun dari jenis usahamu.</T><Kotak baris lipat gap={8}>{modul.filter((m) => cariModul(m.kunci)!.halaman).map((m, n) => <Lompat key={m.kunci} n={n}><Kotak alas="mint" r={12} px={13} py={7}><B s={16}>{cariModul(m.kunci)!.nama}</B></Kotak></Lompat>)}</Kotak>{pemilik && <Tombol gaya="kedua" teks="Atur fitur" luar={{ alignSelf: 'flex-start' }} onTekan={() => router.replace('/fitur' as never)} />}</Kartu>
           {/* Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */}
           <Kartu n={3} judul="Data di HP ini"><T w="sekunder">Selama masa uji coba, semua yang kamu catat cuma tersimpan di HP ini. Orang lain nggak bisa lihat, dan datanya hilang kalau aplikasinya dihapus.</T>
@@ -83,13 +85,13 @@ export default function Pengaturan() {
             <TombolYakin teks="Hapus semua data" yakin="Yakin? Semua usaha di HP ini hilang" onYakin={async () => { if (tertahan()) return; contoh.hapusSemua(); router.replace('/masuk'); }} />
           </Kartu>
         </>} />
-      <Panel buka={ubah} onBuka={aturUbah} judul="Profil dan nota">
-        <Formulir tombol="Simpan" kirim={(d) => layanan.ubahBisnis(bisnis.id, { nama: d('nama'), nota: { alamat: d('alamat'), telepon: d('telepon'), penutup: d('penutup') } })} onBeres={async () => { aturUbah(false); await muatUlang(); kabari('Udah disimpan'); }}>
-          {(salah) => <><Isian label="Nama usaha" name="nama" maks={80} awal={bisnis.nama} salah={salah.nama} /><Isian label="Alamat" opsional name="alamat" maks={120} awal={bisnis.nota.alamat} salah={salah.alamat} /><Isian label="Nomor di nota" opsional name="telepon" jenis="tel" maks={30} awal={bisnis.nota.telepon} salah={salah.telepon} /><Isian label="Kalimat penutup" opsional name="penutup" maks={100} contoh="Makasih, datang lagi ya" awal={bisnis.nota.penutup} salah={salah.penutup} /></>}
+      <Panel buka={ubah} onBuka={aturUbah} judul="Ganti nama usaha">
+        <Formulir tombol="Simpan" kirim={(d) => layanan.ubahBisnis(bisnis.id, { nama: d('nama'), nota: { alamat: bisnis.nota.alamat, telepon: bisnis.nota.telepon, penutup: bisnis.nota.penutup } })} onBeres={async () => { aturUbah(false); await muatUlang(); kabari('Udah disimpan'); }}>
+          {(salah) => <><Isian label="Nama usaha" name="nama" maks={80} awal={bisnis.nama} salah={salah.nama} /></>}
         </Formulir>
       </Panel>
+      <Panel buka={nota} onBuka={aturNota} judul="Atur nota" ket="Kepakai di nota cetak dan nota digital.">{nota && <AturNota onBeres={async () => { aturNota(false); await muatUlang(); }} />}</Panel>
       <Panel buka={jenis} onBuka={aturJenis} judul="Ganti jenis usaha" ket="Catatan lamamu nggak ada yang hilang.">{jenis && <GantiJenis onBeres={async (nama) => { aturJenis(false); await muatUlang(); kabari(`Menunya udah ngikutin ${nama}`); }} />}</Panel>
-      <Panel buka={mfa} onBuka={aturMfa} judul="Aplikasi autentikator"><PasangMfa onBeres={() => { aturMfa(false); void muatUlang(); }} /></Panel>
     </Halaman>
   );
 }

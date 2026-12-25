@@ -4,6 +4,7 @@ package access
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -27,7 +28,9 @@ type Actor struct {
 	UserID, TenantID, MembershipID uuid.UUID
 	Name                           string
 	AccessVersion                  int32
-	Assignments                    []Assignment
+	// Ahead adalah jumlah karyawan aktif yang lebih dulu ditambahkan. Dipakai waktu jatah paketnya menyusut.
+	Ahead       int64
+	Assignments []Assignment
 }
 
 // Load wajib dipanggil di dalam db.InTenant, di transaksi yang sama dengan datanya.
@@ -43,7 +46,7 @@ func Load(ctx context.Context, q *dbgen.Queries, user, tenant uuid.UUID) (Actor,
 	if err != nil {
 		return Actor{}, err
 	}
-	a := Actor{UserID: user, TenantID: tenant, MembershipID: m.ID, Name: m.DisplayName, AccessVersion: m.AccessVersion}
+	a := Actor{UserID: user, TenantID: tenant, MembershipID: m.ID, Name: m.DisplayName, AccessVersion: m.AccessVersion, Ahead: m.Ahead}
 	for _, r := range rows {
 		a.Assignments = append(a.Assignments, Assignment{r.BusinessID, r.OutletID, r.RoleID, r.Code, r.Name, ParseGrant(r.IsOwner != nil && *r.IsOwner, r.Modules, r.Specials, r.MaxDiscountPct)})
 	}
@@ -73,6 +76,11 @@ func (a Actor) At(business, outlet uuid.UUID) (best Assignment, ok bool) {
 		}
 	}
 	return best, ok
+}
+
+// Owner berarti pemilik ruang usaha ini.
+func (a Actor) Owner() bool {
+	return slices.ContainsFunc(a.Assignments, func(s Assignment) bool { return s.Grant.Owner })
 }
 
 // In dipakai untuk hal yang milik satu usaha, bukan satu cabang. Yang ditugaskan di satu cabang tidak ikut.

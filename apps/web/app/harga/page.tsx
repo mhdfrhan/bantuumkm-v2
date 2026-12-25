@@ -5,11 +5,13 @@ import { DaftarHarga } from '@/komponen/daftar-harga';
 import { MasaCoba } from '@/komponen/masa-coba';
 import { Ajak, Sampul } from '@/komponen/sampul';
 import { TanyaJawab } from '@/komponen/tanya-jawab';
-import { TANYA_BAYAR } from '@/isi/tanya';
+import { siapkan } from '@/isi/setelan';
+import { tanyaBayar } from '@/isi/tanya';
 
 export const metadata: Metadata = { title: 'Harga', description: 'Paket BantuUMKM menurut ukuran usaha, plus paket Khusus buat alur yang beda sendiri.' };
 
-export default function Harga() {
+export default async function Harga() {
+  await siapkan();
   return (
     <>
       <Sampul judul="Bayar sesuai ukuran usaha" gambar="label" warna="peach">Makin lama langganannya, makin hemat per bulannya.</Sampul>
@@ -24,7 +26,7 @@ export default function Harga() {
       </section>
       <section className="isi" aria-labelledby="judul-tj">
         <h2 id="judul-tj" className="mb-7!" data-masuk="naik">Soal pembayaran</h2>
-        <div className="tj__daftar"><TanyaJawab isi={TANYA_BAYAR} /></div>
+        <div className="tj__daftar"><TanyaJawab isi={tanyaBayar()} /></div>
       </section>
       <Ajak judul="Masih bingung pilih yang mana?" tombol="Tanya kami aja" href="/kontak" />
     </>

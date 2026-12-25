@@ -58,7 +58,7 @@ function UsahaBaru({ onBeres }: { onBeres: (id: string) => void }) {
       <Isian label="Nama usaha" name="nama" maxLength={80} autoComplete="off" salah={salah.nama} />
       <Isian label="Nama pemilik" name="pemilik" maxLength={60} autoComplete="off" salah={salah.pemilik} />
       <Isian label="Nomor WA" name="nomor_wa" type="tel" autoComplete="off" placeholder="0812 0000 0000" salah={salah.nomor_wa} />
-      <Isian label="Email" opsional name="email" type="email" autoComplete="off" bantu="Dipakai kalau lupa kata sandi." salah={salah.email} />
+      <Isian label="Email" name="email" type="email" autoComplete="off" bantu="Tautan buat bikin kata sandinya dikirim ke sini." salah={salah.email} />
       <IsianPilih label="Jenis usaha" name="jenis" defaultValue="" salah={salah.jenis}><option value="" disabled>Pilih dulu</option>{kategori.map((k) => <optgroup key={k.id} label={k.nama}>{jenis.filter((j) => j.kategori === k.id).map((j) => <option key={j.id} value={j.id}>{j.nama}</option>)}</optgroup>)}</IsianPilih>
       <IsianPilih key={paket.length} label="Paket" name="paket" salah={salah.paket}>{paket.filter((p) => p.dijual).map((p) => <option key={p.id} value={p.id}>{p.nama}, {p.cabang} cabang dan {p.karyawan} karyawan</option>)}</IsianPilih>
     </>}</Formulir>

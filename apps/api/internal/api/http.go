@@ -24,9 +24,12 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/ai"
 	"bantuumkm/api/internal/attendance"
+	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
 	"bantuumkm/api/internal/customer"
+	"bantuumkm/api/internal/hardware"
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/inventory"
 	"bantuumkm/api/internal/modules/industry"
@@ -42,6 +45,7 @@ import (
 	"bantuumkm/api/internal/reporting"
 	"bantuumkm/api/internal/sales"
 	"bantuumkm/api/internal/staff"
+	"bantuumkm/api/internal/support"
 	"bantuumkm/api/internal/tenant"
 	"bantuumkm/api/internal/workspace"
 
@@ -65,6 +69,8 @@ var public = map[string]bool{
 	"POST /v1/invitations/preview":   true,
 	"POST /v1/invitations/accept":    true,
 	"GET /v1/templates":              true,
+	"GET /v1/config":                 true,
+	"GET /v1/articles":               true,
 	"POST /v1/receipts":              true,
 }
 
@@ -75,17 +81,27 @@ const (
 	keyUser
 )
 
-func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Handler {
+func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now}
 	till := sales.Service{DB: d, Box: cfg.Box}
 	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box}
 	till.Kitchen = board
-	s := server{
-		cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
+	return server{
+		ai: ai.New(d, ai.NewClient(cfg.AIURL, cfg.AIKey)), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
 		products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
 		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
+		billing: billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note}, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},
 		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), slots: make(chan struct{}, maxInFlight),
 	}
+}
+
+// routes adalah semua jalur di kontrak, tanpa penjaga pintunya.
+func (s server) routes() http.Handler {
+	return HandlerWithOptions(s, ChiServerOptions{ErrorHandlerFunc: badParameter})
+}
+
+func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Handler {
+	s := newServer(cfg, d, industries)
 	r := chi.NewRouter()
 	r.Use(s.baseline)
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { notFound(w, r) })
@@ -101,7 +117,7 @@ func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Hand
 		w.WriteHeader(http.StatusNoContent)
 	})
 	r.Group(func(r chi.Router) {
-		r.Use(s.authenticate)
+		r.Use(s.team, s.authenticate)
 		HandlerWithOptions(s, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: badParameter})
 	})
 	return r
@@ -110,8 +126,11 @@ func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Hand
 // baseline berlaku untuk semua permintaan: ID, log, header, batas waktu, dan pemeriksaan Origin.
 func (s server) baseline(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start, id := time.Now(), uuid.NewString()
-		ctx, cancel := context.WithTimeout(context.WithValue(r.Context(), keyRequestID, id), 10*time.Second)
+		start, id, patience := time.Now(), uuid.NewString(), 10*time.Second
+		if strings.HasSuffix(r.URL.Path, "/assist") {
+			patience = 18 * time.Second // Menunggu model AI dan cadangannya, tapi tetap di bawah WriteTimeout.
+		}
+		ctx, cancel := context.WithTimeout(context.WithValue(r.Context(), keyRequestID, id), patience)
 		defer cancel()
 		r = r.WithContext(ctx)
 		rec := &recorder{ResponseWriter: w}
@@ -150,12 +169,13 @@ func (s server) baseline(next http.Handler) http.Handler {
 			return
 		case http.MethodGet, http.MethodHead:
 		default:
-			if !allowed {
+			// Browser selalu mengirim Origin, jadi halaman orang lain tetap tidak bisa menembak jalur kabar bayar.
+			if !allowed && !(origin == "" && webhook(r)) {
 				fail(rec, r, http.StatusForbidden, "BAD_ORIGIN", "Permintaan ini datang dari alamat yang tidak dikenal.", nil)
 				return
 			}
 		}
-		if ok, wait := s.perIP.Allow(clientIP(r, s.cfg.TrustedProxies).String()); !ok {
+		if ok, wait := s.perIP.Allow(ClientIP(r, s.cfg.TrustedProxies).String()); !ok {
 			respond(rec, r, problem.TooFast(wait), nil)
 			return
 		}
@@ -192,7 +212,7 @@ func badParameter(w http.ResponseWriter, r *http.Request, err error) {
 // authenticate menolak secara default. Hanya yang ada di public yang boleh lewat tanpa sesi.
 func (s server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if public[r.Method+" "+r.URL.Path] {
+		if public[r.Method+" "+r.URL.Path] || webhook(r) || published(r) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -264,7 +284,7 @@ func cookie(name, value string, maxAge int) *http.Cookie {
 }
 
 func (s server) browser(r *http.Request, remember *bool) identity.Browser {
-	return identity.Browser{Session: sessionToken(r), Device: token(r, deviceCookie), IP: clientIP(r, s.cfg.TrustedProxies), RequestID: requestID(r), Remember: remember == nil || *remember}
+	return identity.Browser{Session: sessionToken(r), Device: token(r, deviceCookie), IP: ClientIP(r, s.cfg.TrustedProxies), RequestID: requestID(r), Remember: remember == nil || *remember}
 }
 
 func setCookies(w http.ResponseWriter, g identity.Granted) {
@@ -282,7 +302,7 @@ func setCookies(w http.ResponseWriter, g identity.Granted) {
 
 func (s server) caller(r *http.Request) workspace.Caller {
 	u := currentUser(r)
-	return workspace.Caller{User: u.ID, MFAValid: s.identity.MFAValid(u), RequestID: requestID(r), Admit: func(tenant uuid.UUID) error {
+	return workspace.Caller{User: u.ID, RequestID: requestID(r), Admit: func(tenant uuid.UUID) error {
 		if ok, wait := s.perTenant.Allow(tenant.String()); !ok {
 			return problem.TooFast(wait)
 		}
@@ -290,9 +310,9 @@ func (s server) caller(r *http.Request) workspace.Caller {
 	}}
 }
 
-// clientIP hanya percaya X-Forwarded-For dari proxy yang didaftarkan, dan mengambil alamat terakhir yang bukan proxy.
+// ClientIP hanya percaya X-Forwarded-For dari proxy yang didaftarkan, dan mengambil alamat terakhir yang bukan proxy.
 // Satu pelanggan IPv6 memegang satu blok /64 utuh, jadi seluruh blok itu dihitung satu alamat.
-func clientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
+func ClientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	ip, err := netip.ParseAddr(host)
 	if err != nil {

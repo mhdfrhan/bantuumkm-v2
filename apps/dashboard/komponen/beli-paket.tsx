@@ -36,9 +36,9 @@ export function BeliPaket({ paket, onBeres }: { paket: string; onBeres: () => vo
     <Pilihan nama="lama_paket" label="Mau berapa lama?" opsi={LAMA} nilai={lama} onUbah={aturLama} className="grid-cols-3 [&>legend]:col-span-3" />
     {hemat > 0 && <p className="-mt-2 text-base font-bold text-hijau">Lebih hemat {rupiah(hemat)} dibanding bayar tiap bulan.</p>}
     {bisaNaik && <Pilihan nama="kapan_paket" label="Mulainya kapan?" opsi={[{ nilai: 'kini', teks: 'Hari ini' }, { nilai: 'nanti', teks: 'Setelah masa ini' }] as const} nilai={kapan} onUbah={aturKapan} className="grid-cols-2 [&>legend]:col-span-2" />}
-    {h ? <><RincianBayar baris={h.baris} total={h.total} label="Bayar hari ini" /><p className="text-sekunder">{h.langsung ? 'Aktif' : `Jalan mulai ${formatPanjang(h.mulai)},`} sampai {formatPanjang(h.sampai)}. Tagihan berikutnya nggak ada, karena nggak diperpanjang otomatis.</p></> : dari.galat ? null : <Memuat />}
+    {h ? <><RincianBayar isi={h} label="Bayar hari ini" /><p className="text-sekunder">{h.langsung ? 'Aktif' : `Jalan mulai ${formatPanjang(h.mulai)},`} sampai {formatPanjang(h.sampai)}. Nggak diperpanjang otomatis.</p></> : dari.galat ? null : <Memuat />}
     <GalatUmum pesan={dari.galat ? Object.values(dari.galat.isian)[0] ?? dari.galat.pesan : null} />
-    <MulaiBayar key={JSON.stringify(minta)} untuk={{ jenis: 'paket', ...minta }} total={h?.total} berlaku={h?.berlaku} onTagihan={aturTagihan} onBasi={dari.ulang} />
+    <MulaiBayar key={JSON.stringify(minta)} untuk={{ jenis: 'paket', ...minta }} tawaran={h} onTagihan={aturTagihan} onBasi={dari.ulang} />
   </>;
 }
 

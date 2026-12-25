@@ -1,6 +1,105 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 25 Des 2026 — Bayar, untung, dan masuk tanpa autentikator
+- **Status:** TESTED di mode uji. Webhook dari luar menunggu alamat server
+- **Pekerjaan yang selesai:** SumoPod dan Midtrans dipilih dari admin, halaman bayar sendiri, uang balik, modal dan untung tiap jualan, biaya per penyedia, celah 1 sampai 4, autentikator UMKM dihapus.
+- **Perubahan database/API:** Migrasi sampai 00018, jalur `/v1/auth/mfa/*` hilang, `/v1/admin/caraBayar` baru.
+- **Keputusan teknis:** [0015](../decisions/0015-dua-penyedia-bayar.md), [0016](../decisions/0016-umkm-tanpa-autentikator.md).
+- **Testing:** 147 uji integrasi, simulasi bayar 12 jenis jualan (Midtrans 164, SumoPod 152 cek), admin 150, toko 222, sepuluh jalur usaha, semua uji data, tsc lima paket, govulncheck. Satu tagihan dibayar di simulator Midtrans dengan halaman ditutup: server menemukannya sendiri dalam 35 detik.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: kode QR Midtrans terlalu panjang sehingga kotaknya kosong.
+- **Kendala tersisa:** Tampilan sesudah autentikator dihapus baru dilihat sebagian, sisanya dicek pemilik. Aplikasi HP perlu penjaga harga naik dan QR panjang di Fase 8.
+- **Cara mundur:** Lihat 0015 dan 0016.
+
+## 25 Des 2026 — ADM-01, Fase 7 — Admin tersambung penuh dan artikel
+- **Status:** TESTED di server, admin, situs, dan dashboard. Cadangan ke Cloudflare R2 di Fase 9
+- **Tujuan:** Laporan pelanggan soal data, tagihan, dan transaksi bisa dibereskan dari admin, tanpa membuka database atau kode.
+- **Pekerjaan yang selesai:** Server admin sendiri, akun tim lewat undangan dan autentikator, peran termasuk Penulis, semua menu lewat server, data usaha yang bisa dibetulkan untuk semua kategori, Sampah admin, pantauan server, cadangan terkunci yang bisa dipulihkan, perawatan terjadwal per hari dan jam, artikel dengan editor sendiri, halaman artikel di situs, dan tombol bagikan. Situs dan dashboard membaca harga, tulisan, dan jenis usaha dari admin.
+- **File/modul utama:** `apps/api/cmd/admin`, `cmd/backup`, `internal/backoffice`, `internal/settings`, `internal/api/assist.go`, `internal/platform/vault`, `packages/data/src/layanan-admin-server.ts`, `apps/admin`, `apps/web/app/artikel`, `komponen/bagikan.tsx`.
+- **Perubahan database/API:** Migrasi inti 00015, `contracts/openapi-admin.yaml`, akun database `bantu_admin` dan `bantu_backup`. Jalankan ulang `infrastructure/db/roles.sql` sebelum migrasi.
+- **Keputusan teknis:** [0014](../decisions/0014-server-admin.md), TD-47, TD-48.
+- **Testing:** 140 uji integrasi, 149 cek semua fungsi admin lewat server, 10 pengaman sengaja dirusak, semua uji data, toko, tagihan, dan sepuluh jalur usaha lewat server, tsc lima paket, govulncheck, dan layar yang baru.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: layar admin macet kalau permintaan bantuan ditolak, harga di situs tidak ikut berubah karena tersimpan waktu dibangun, dan tiga pengaman belum punya uji.
+- **Kendala tersisa:** Email undangan, tiket, dan tagihan belum terkirim ke luar. Cadangan masih satu tempat dengan server. Pembatasan jaringan admin belum dipasang.
+- **Cara mundur:** Lihat 0014.
+- **Langkah berikutnya:** Fase 8, menunggu aba-aba pemilik.
+
+## 25 Des 2026 — T06-N — Nota digital dan desain nota
+- **Status:** TESTED di server dan web. Aplikasi HP jalan dengan data contoh, disambungkan di Fase 8
+- **Tujuan:** Nota bisa dicetak atau dikirim ke WA pelanggan, dengan identitas usahanya sendiri.
+- **Pekerjaan yang selesai:** Tombol Cetak nota dan Kirim nota di web dan aplikasi, isi nota pelanggan yang lengkap, layar Atur nota dengan contoh yang langsung berubah, logo, tagline, sosmed, serta bentuk halus dan bergerigi. Yang custom ikut Desain nota premium. Garis kotak di nota dibuang, gaya Lembut ditambahkan, dan Bingkai tinggal jadi pilihan.
+- **File/modul utama:** `apps/api/internal/tenant/receipt.go`, `internal/sales/refund.go`, `internal/platform/picture`, `packages/data/src/nota.ts`, `packages/ui/src/components/struk.tsx`, `apps/dashboard/komponen/atur-nota.tsx`, `komponen/kirim-nota.tsx`, `apps/mobile/src/komponen/atur-nota.tsx`.
+- **Perubahan database/API:** Migrasi inti 00014, jalur logo, dan isian baru di nota publik. Isian baru semuanya boleh kosong, jadi aplikasi lama tetap jalan.
+- **Keputusan teknis:** [0013](../decisions/0013-nota-digital.md), TD-46.
+- **Testing:** 131 uji integrasi, uji unit, 7 pengaman sengaja dirusak, migrasi mundur dan naik lagi, semua uji data, toko, tagihan, dan sepuluh jalur usaha lewat server, tsc lima paket, govulncheck, dan layar yang berubah.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: pesan foto absen yang rusak berubah jadi "Server lagi sibuk" sesudah pemeriksa gambarnya dipakai bareng logo, dan ganti logo belum punya kalimat di Aktivitas.
+- **Kendala tersisa:** Logo belum dicoba di printer thermal asli. Tautan baru bisa dibuka dari HP pelanggan setelah server dipasang.
+- **Cara mundur:** Lihat 0013.
+- **Langkah berikutnya:** Fase 7, menunggu aba-aba pemilik.
+
+## 25 Des 2026 — T06, Fase 6 — Paket, tagihan, dan fitur tambahan
+- **Status:** TESTED di server dan web, dengan penyedia bayar tiruan. Aplikasi HP masih data contoh, Midtrans asli di Fase 9
+- **Tujuan:** Yang berbayar baru jalan setelah lunas, dan tidak ada yang terbayar dua kali atau aktif tanpa bayar.
+- **Pekerjaan yang selesai:** Paket naik, turun, dan perpanjang, tagihan, penerima kabar bayar, 5 fitur tambahan yang dijual, kuota, paket Khusus, alat kasir, bantuan, kabar tim, dan empat gaya nota. Karyawan dan cabang yang kelebihan jatah berhenti sementara, datanya utuh. Fitur yang bisa dibeli tampil di atas yang masih "Segera".
+- **File/modul utama:** `apps/api/internal/billing`, `internal/plan`, `internal/support`, `internal/hardware`, `cmd/pay`, `packages/data/src/layanan-server-bayar.ts`, `apps/dashboard/halaman/paket.tsx`, `halaman/tambahan.tsx`, `komponen/gaya-nota.tsx`.
+- **Perubahan database/API:** Migrasi inti 00013 dan akun database `bantu_billing`. Jalankan ulang `infrastructure/db/roles.sql` sebelum migrasi.
+- **Keputusan teknis:** [0012](../decisions/0012-paket-dan-tagihan.md), TD-44, TD-45.
+- **Testing:** 130 uji integrasi, 14 pengaman sengaja dirusak di salinan, migrasi mundur dan naik lagi, 79 cek lewat penerjemah layar, sepuluh jalur kategori lama, tsc lima paket, govulncheck, dan layar yang berubah di 360 dan 1280.
+- **Hasil testing:** Lulus. Di putaran penuh terakhir 129 dari 130, karena uji banjir permintaan kalah cepat waktu laptop sibuk. Ujinya dibetulkan supaya menghitung waktu, lalu lulus. Batasnya sendiri tidak berubah.
+- **Kendala tersisa:** Uang yang ditahan, tiket, tawaran Khusus, dan alat kasir belum punya layar tim. Itu bagian Fase 7.
+- **Cara mundur:** Lihat 0012.
+- **Langkah berikutnya:** Fase 7, menunggu aba-aba pemilik.
+
+## 25 Des 2026 — T07-M langkah 3 — Alur usaha di server, web, dan aplikasi
+- **Status:** TESTED di server dan web. Aplikasi HP jalan dengan data contoh, disambungkan di Fase 8
+- **Tujuan:** Alur yang dipilih pemilik benar-benar dijaga server, dan semua layar mengikutinya.
+- **Pekerjaan yang selesai:** Alur per usaha dan per cabang, dicatat di tiap kerjaan. Makanan dibuat dan diuji dulu, baru delapan kategori lain. Paket beberapa kali datang (J6) dan rencana produksi dari pesanan (P2). Aplikasi HP: pilihan waktu daftar, kartu di pengaturan, dan layar kerja semua kategori.
+- **File/modul utama:** `apps/api/internal/catalog/flow.go`, `cara-usaha.json`, `internal/orders/way.go`, `internal/workspace/place.go`, `apps/dashboard/halaman/kerja/paket.tsx`, `apps/mobile/src/komponen/pilih-alur.tsx`, `apps/mobile/src/halaman/kerja/paket.tsx`.
+- **Perubahan database/API:** Migrasi inti 00012 dan migrasi booking 00003. Kontrak bertambah jalur alur dan rencana produksi.
+- **Keputusan teknis:** [0011](../decisions/0011-alur-usaha.md), TD-43.
+- **Testing:** 118 uji integrasi, gofmt, vet, govulncheck, semua uji data termasuk 1.177 cek alur, sepuluh jalur lewat server, tsc enam paket, dan layar HP yang baru di browser.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: keranjang di aplikasi mati waktu dibuka, kolom nomor pulsa hilang di usaha lama tanpa alur, kartu barang kepotong di tablet, pesan tolak yang masih berupa kode, dan harga paket yang bisa disangka harga sekali datang.
+- **Kendala tersisa:** J6 tertutup di server asli sampai fitur tambahan bisa dibeli di Fase 6. HP asli belum dicoba.
+- **Cara mundur:** Lihat 0011.
+- **Langkah berikutnya:** Fase 6, menunggu aba-aba pemilik.
+
+## 25 Des 2026 — T07-M langkah 2 — Alur usaha bisa dipilih, data contoh
+- **Status:** PARTIAL. Layar web jalan dengan data contoh. Server dan aplikasi HP belum
+- **Tujuan:** Satu subkategori bisa punya beberapa cara kerja, dipilih waktu daftar dan bisa diganti di pengaturan.
+- **Pekerjaan yang selesai:** Tabel 49 alur (43 ditawarkan), pilihan waktu daftar, pengaturan per usaha dan per cabang, dan layar kerja sembilan kategori ikut alurnya. Kotak centang didesain ulang jadi satu komponen di web dan aplikasi.
+- **File/modul utama:** `packages/data/src/alur.ts`, `uji-alur.mjs`, `apps/dashboard/komponen/pilih-alur.tsx`, `atur-alur.tsx`, `packages/ui/src/components/checkbox.tsx`.
+- **Perubahan database/API:** Belum ada. Kebutuhannya dicatat di [alur usaha](../rancangan/alur-usaha.md).
+- **Testing:** 1.126 pemeriksaan alur (uang, stok, laporan, laci, ganti alur di tengah jalan, izin), semua uji data lain, tsc enam paket, dan layar yang berubah dilihat di ukuran HP dan laptop.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: kolom uang muka terisi harga penuh, harga servis jadi nol waktu dibuka lagi, dan centang di aplikasi tertutup warnanya di browser.
+- **Kendala tersisa:** Animasi centang di aplikasi baru dilihat lewat browser, belum di HP asli.
+- **Langkah berikutnya:** T07-M langkah 3.
+
+## 25 Des 2026 — T07-L dan pilihan tampilan — Isi pakai AI, detail atau ringkas
+- **Status:** IMPLEMENTED. AI teruji dengan model tiruan, model asli belum pernah dipanggil
+- **Tujuan:** Mengisi form yang panjang cukup dengan menulis atau bicara, dan orang bisa memilih daftar yang lengkap atau yang rapat.
+- **Pekerjaan yang selesai:** AI di tambah barang (banyak barang sekaligus), catat belanja, dan atur meja. Denah meja, barang, stok, transaksi, dan pelanggan punya tampilan detail (bawaan) dan ringkas. Pilihannya diingat di perangkat itu.
+- **File/modul utama:** `apps/api/internal/ai`, `packages/data/src/isi-ai.ts`, `apps/dashboard/komponen/isi-ai.tsx`, `barang-ai.tsx`, `packages/ui/src/components/tampilan.tsx`, `apps/mobile/src/ui/tampilan.tsx`.
+- **Perubahan database/API:** Migrasi inti 00011 (`ai_usage`). Kontrak bertambah jalur `assist`.
+- **Keputusan teknis:** [0010](../decisions/0010-isi-otomatis-pakai-ai.md), TD-41, TD-42.
+- **Testing:** 100 uji integrasi, 5 pengaman AI sengaja dirusak, govulncheck, 17 berkas uji data, tiga jenis toko dan sembilan alur lewat server.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: jalur AI belum ikut uji jalur tertutup, dan nama pelanggan kejepit di tampilan ringkas.
+- **Kendala tersisa:** Ketepatan dan lamanya model asli belum diketahui. Suara belum dicoba dengan mikrofon asli. AI belum ada di aplikasi HP, menyusul di Fase 8.
+- **Cara mundur:** Kosongkan `NVIDIA_API_KEY`. Lihat 0010.
+- **Langkah berikutnya:** T07-M.
+
+## 25 Des 2026 — T07-A sampai T07-K, T07-N — Sembilan kategori lewat server
+- **Status:** TESTED di server dan penerjemah layar. Dashboard versi server belum dicoba lagi di browser
+- **Tujuan:** Tiap jenis usaha punya alur kerja sendiri, dan uang, stok, serta laporannya tetap cocok.
+- **Pekerjaan yang selesai:** Kerjaan sembilan kategori, uangnya di laporan, harga bertingkat, pindai barcode, klaim garansi, nomor pesanan aplikasi, dan area meja. Denah meja dirapatkan, Bungkus pindah ke atas. Panel pendek jadi modal di tengah. Absensi menanyakan foto atau PIN di awal, dan animasi kameranya dibuat tegak.
+- **File/modul utama:** `apps/api/internal/orders`, `internal/modules/industry/*`, `packages/data/src/layanan-server-kerja.ts`, `meja.ts`, `apps/dashboard/halaman/kerja`, `apps/mobile/src/halaman/kerja`.
+- **Perubahan database/API:** Migrasi inti 00007 sampai 00010 dan migrasi 00002 di sembilan kategori. Kontrak bertambah jalur pesanan, dapur, papan, dan kelas.
+- **Keputusan teknis:** [0009](../decisions/0009-kerjaan-sembilan-kategori.md), TD-36 sampai TD-40.
+- **Testing:** 98 uji di PostgreSQL 18.3 waktu itu, 39 pengaman sengaja dirusak, govulncheck, semua uji data, dan sembilan alur lewat server.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: pagar mundur migrasi buta karena RLS, pesanan aplikasi bisa tercatat dua kali, tiga pengaman belum punya uji, dan total contoh grosir tidak cocok dengan isinya.
+- **Kendala tersisa:** Aplikasi HP masih data contoh sampai Fase 8. Scanner, HP asli, `-race`, dan uji beban belum. Belum ditinjau pihak luar.
+- **Cara mundur:** Lihat 0009. Belum ada data nyata.
+- **Langkah berikutnya:** T07-L, lalu T07-M.
+
 ## 25 Des 2026 — T04 bagian laporan, T05 bagian server — Laporan, absensi, dan nota tanpa internet
 - **Status:** TESTED di server dan dashboard lokal. Penerima nota tanpa internet BACKEND_ONLY
 - **Tujuan:** Angka laporan selalu cocok dengan notanya, absensi tidak gampang dicurangi, dan nota tanpa internet tidak dobel.

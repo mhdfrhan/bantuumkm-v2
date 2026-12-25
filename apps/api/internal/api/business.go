@@ -19,7 +19,24 @@ func (s server) UpdateBusiness(w http.ResponseWriter, r *http.Request, tenantId 
 	if !decode(w, r, &in) {
 		return
 	}
-	s.done(w, r, s.tenants.EditBusiness(r.Context(), s.caller(r), tenantId, businessId, tenant.BusinessInput{Name: in.Name, ReceiptAddress: in.ReceiptAddress, ReceiptPhone: in.ReceiptPhone, ReceiptFooter: in.ReceiptFooter, ExpectedVersion: in.ExpectedVersion}))
+	s.done(w, r, s.tenants.EditBusiness(r.Context(), s.caller(r), tenantId, businessId, tenant.BusinessInput{Name: in.Name, ReceiptAddress: in.ReceiptAddress, ReceiptPhone: in.ReceiptPhone, ReceiptFooter: in.ReceiptFooter, Design: (*string)(in.ReceiptDesign), Identity: in.ReceiptIdentity, ExpectedVersion: in.ExpectedVersion}))
+}
+
+func (s server) GetLogo(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	out, err := s.tenants.Logo(r.Context(), s.caller(r), tenantId, businessId)
+	respond(w, r, err, out)
+}
+
+func (s server) SetLogo(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	var in Logo
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.tenants.SetLogo(r.Context(), s.caller(r), tenantId, businessId, in))
+}
+
+func (s server) DropLogo(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	s.done(w, r, s.tenants.DropLogo(r.Context(), s.caller(r), tenantId, businessId))
 }
 
 func (s server) SetModule(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, moduleKey ModuleKey) {
@@ -28,6 +45,14 @@ func (s server) SetModule(w http.ResponseWriter, r *http.Request, tenantId Tenan
 		return
 	}
 	s.done(w, r, s.tenants.SetModule(r.Context(), s.caller(r), tenantId, businessId, moduleKey, in.Enabled))
+}
+
+func (s server) SetFlows(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	var in SetFlowsRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.tenants.SetFlows(r.Context(), s.caller(r), tenantId, businessId, in.OutletId, in.Flows, in.ExpectedVersion))
 }
 
 func (s server) PreviewTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {

@@ -26,7 +26,7 @@ type till struct {
 
 func newTill(t *testing.T) *till {
 	t.Helper()
-	s := newSecuredShop(t, "kelontong", 2).branch(0)
+	s := newShop(t, "kelontong", 2).branch(0)
 	s.zone("Asia/Makassar")
 	k := &till{shop: s.open("0"), cashier: s.hire(t, "Rina", s.role(t, "cashier"), s.out), device: s.outlet(t, s.out).Devices[0].Id}
 	k.allow()

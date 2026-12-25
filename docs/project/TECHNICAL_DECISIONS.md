@@ -38,8 +38,23 @@ Diperbarui 24 Des 2026. Keputusan besar punya berkas sendiri di [decisions](../d
 | TD-33 | Wajah dicari di HP karyawan dengan kode sendiri dan pola OpenCV, tanpa pustaka tambahan. Fotonya baru dikirim setelah pas | Ringan, dan video kamera tidak pernah keluar dari HP. Rinciannya di [0008](../decisions/0008-laporan-absensi-tanpa-internet.md) | Berlaku untuk web |
 | TD-34 | Nota tanpa internet butuh izin dari server sebelum internetnya putus. Yang janggal tetap dicatat dan menunggu pemilik | Uang yang sudah diterima tidak hilang dari catatan. Rinciannya di 0008 | Berlaku di server |
 | TD-35 | Keterangan "boleh kosong" pindah ke bawah kolom kalau kolomnya sempit | Label kolom yang berdampingan tetap sejajar | Berlaku untuk web |
-| TD-23 | Fitur per paket ditentukan satu daftar (`fiturPaket`), dipakai layar, layanan, admin, dan halaman harga | Tidak ada tempat yang bilang beda | Berlaku, ditulis ulang di server saat T06 |
+| TD-36 | Uang, stok, dan harga kerjaan dipegang inti. Kamar kategori cuma menyimpan yang khas | Satu kategori rusak tidak bisa mengacak uang atau kategori lain. Rinciannya di [0009](../decisions/0009-kerjaan-sembilan-kategori.md) | Berlaku |
+| TD-37 | Uang muka baru jadi hasil jualan waktu diserahkan | Laporan tidak menghitung uang yang barangnya belum jadi | Berlaku |
+| TD-38 | Kategori mencegah mundur dengan `CHECK (false)` di tabelnya sendiri | Memeriksa semua baris tanpa membuka kunci per usaha dan tanpa keluar kamar | Berlaku |
+| TD-39 | Nomor pesanan aplikasi ditolak kalau sama dengan yang masih jalan atau 24 jam terakhir | Nomor pendek dipakai lagi di hari lain, tapi dalam sehari hampir pasti kiriman ulang | Berlaku |
+| TD-40 | Nomor meja tetap dan unik di satu cabang, areanya cuma pengelompokan | Menambah meja di satu area tidak menggeser pesanan di area lain | Berlaku |
+| TD-41 | AI cuma mengisi form, tidak menyimpan dan tidak membaca data usaha. Jawabannya dicocokkan lagi dengan tulisan orangnya | Tidak bisa disalahgunakan untuk hal lain, dan angka karangan ketahuan. Lihat 0010 | Berlaku |
+| TD-42 | Pilihan tampilan detail atau ringkas disimpan di perangkat, per halaman | HP kasir dan laptop pemilik butuh tampilan beda, dan tidak perlu bolak-balik ke server | Berlaku |
+| TD-43 | Alur usaha cuma melewati tahap dan menambah syarat, dan tiap kerjaan menyimpan alurnya sendiri | Uang, stok, dan laporan tetap satu aturan. Ganti alur tidak menyentuh yang masih jalan. Lihat 0011 | Berlaku |
+| TD-44 | Hak berbayar cuma ditulis akun database `bantu_billing`, dari kabar lunas yang sah. Yang janggal ditahan untuk tim | Salah satu bagian server bocor tidak bisa memberi paket gratis. Lihat [0012](../decisions/0012-paket-dan-tagihan.md) | Berlaku |
+| TD-45 | Harga dan katalog fitur di layar dibandingkan dengan server lewat `cek-peta-server.mjs` | Harga yang tampil tidak boleh beda dengan yang ditagih | Berlaku |
+| TD-46 | Gambar kecil seperti logo digambar ulang server lalu disimpan di database, lewat `internal/platform/picture` | Isi tempelan terbuang, belum butuh penyimpanan berkas | Berlaku |
+| TD-47 | Pengaturan admin disimpan sebagai suntingan di atas isi bawaan `internal/settings/bawaan.json`, yang dibuat dari `packages/data` | Pembaruan aplikasi tetap terbawa, dan layar serta server tidak bisa beda isi | Berlaku |
+| TD-48 | Artikel disimpan sebagai susunan, bukan HTML | Tidak ada kode yang bisa diselipkan ke situs | Berlaku |
+| TD-23 | Fitur per paket ditentukan satu daftar (`fiturPaket`), dipakai layar, layanan, admin, dan halaman harga | Tidak ada tempat yang bilang beda | Berlaku, juga di server sejak T06 |
 | TD-24 | Sisa paket lama dihitung jadi rupiah, bukan jadi hari di paket baru | Hari paket murah tidak berubah jadi hari paket mahal | Berlaku |
 
 ## Perlu keputusan pemilik
 Lihat bagian terakhir [GAP_ANALYSIS](GAP_ANALYSIS.md) dan tabel di [SEBELUM_RILIS](SEBELUM_RILIS.md).
+
+Tambahan 25 Des 2026: [0015](../decisions/0015-dua-penyedia-bayar.md) dua penyedia bayar, [0016](../decisions/0016-umkm-tanpa-autentikator.md) UMKM tanpa autentikator.

@@ -1,14 +1,18 @@
 /** Isi awal aplikasi admin. Katalognya diambil dari sumber yang sama dengan dashboard, sisanya data karangan. */
 import { GARANSI_BULAN, HABIS_PAKAI } from './alat';
 import tambahanIsi from '../../../contracts/tambahan.json' with { type: 'json' };
-import { ANGGOTA_CONTOH, PERAN_TIM } from './admin-izin';
+import { PERAN_TIM, UTAMA } from './admin-izin';
 import { contohTambahan, lengkapi } from './admin-tambahan';
 import { idBaru } from './hitung';
 import { PENGATURAN } from './pengaturan';
 import { peta } from './peta';
 import { HARI, type Ruang } from './simpanan';
-import { BANTUAN, TANYA_BAYAR, TANYA_DEPAN, TULISAN } from './tulisan';
-import type { IsiKoleksi, Koleksi, ModulKhusus, PaketAdmin, PerangkatAdmin, PesananPerangkat, PesanOtomatis, Setelan, SetPerangkat, Siklus, TagihanAdmin, Tiket, UsahaAdmin } from './tipe-admin';
+import { TANYA_AWAL, TULISAN } from './tulisan';
+import type { Anggota, IsiKoleksi, Koleksi, ModulKhusus, PaketAdmin, PerangkatAdmin, PesananPerangkat, PesanOtomatis, Setelan, SetPerangkat, Siklus, TagihanAdmin, Tiket, UsahaAdmin } from './tipe-admin';
+
+const ANGGOTA_CONTOH: Anggota[] = [
+  ['11', 'Raka', 'raka', UTAMA], ['12', 'Dewi', 'dewi', 'operasional'], ['13', 'Bimo', 'bimo', 'dukungan'], ['14', 'Tari', 'tari', 'keuangan'], ['15', 'Gilang', 'gilang', 'konten'], ['16', 'Sinta', 'sinta', 'penulis'],
+].map(([n, nama, e, peran]) => ({ id: `00000000-0000-4000-9000-0000000000${n}`, nama: nama!, email: `${e}@contoh.test`, peran: peran!, aktif: true, terakhir: null }));
 
 /** `profil` tidak disimpan di sini karena dibaca langsung dari data usahanya. */
 export type Isi = { [K in Exclude<Koleksi, 'profil'>]: IsiKoleksi[K][] };
@@ -22,24 +26,32 @@ const setelan = (): Setelan[] => [
   S('coba_cepat', 'Pendaftaran', 'Tombol coba cepat', 'Orang bisa lihat usaha contoh tanpa daftar. Matikan sebelum rilis.', 'saklar', 'ya'),
   S('ajukan_jenis', 'Pendaftaran', 'Boleh ajukan jenis usaha', 'Pendaftar bisa minta jenis usaha yang belum ada.', 'saklar', 'ya'),
   S('kode_lewat', 'Akun pelanggan', 'Kode lupa sandi lewat', 'WA baru bisa dipakai setelah sambungannya nyala.', 'pilih', 'email', { opsi: [{ nilai: 'email', teks: 'Email' }, { nilai: 'wa', teks: 'WA' }], sensitif: true }),
-  S('kode_menit', 'Akun pelanggan', 'Umur kode', 'Setelah itu kodenya hangus.', 'angka', '10', { min: 3, maks: 30, akhiran: 'menit', sensitif: true }),
-  S('coba_masuk', 'Akun pelanggan', 'Batas salah sandi', 'Lebih dari ini akunnya dikunci sebentar.', 'angka', '5', { min: 3, maks: 10, akhiran: 'kali', sensitif: true }),
-  S('sesi_hari', 'Akun pelanggan', 'Tetap masuk selama', 'Setelah itu harus masuk lagi.', 'angka', '30', { min: 1, maks: 90, akhiran: 'hari', sensitif: true }),
+  S('kode_menit', 'Akun pelanggan', 'Umur kode', 'Setelah itu kodenya hangus.', 'angka', '15', { min: 5, maks: 30, akhiran: 'menit', sensitif: true }),
+  S('coba_masuk', 'Akun pelanggan', 'Batas salah sandi', 'Lebih dari ini akunnya dikunci 15 menit.', 'angka', '10', { min: 5, maks: 20, akhiran: 'kali', sensitif: true }),
+  S('sesi_hari', 'Akun pelanggan', 'Tetap masuk selama', 'Kalau nggak dibuka selama ini, harus masuk lagi.', 'angka', '30', { min: 1, maks: 90, akhiran: 'hari', sensitif: true }),
   S('diskon_kasir', 'Aturan awal usaha baru', 'Batas diskon kasir', 'Pemilik usaha tetap bisa menggantinya sendiri.', 'angka', '5', { min: 0, maks: 100, akhiran: '%' }),
   S('diskon_manajer', 'Aturan awal usaha baru', 'Batas diskon manajer', 'Pemilik usaha tetap bisa menggantinya sendiri.', 'angka', '20', { min: 0, maks: 100, akhiran: '%' }),
   S('penutup_nota', 'Aturan awal usaha baru', 'Kalimat penutup nota', 'Muncul di bagian bawah struk.', 'teks', 'Makasih, datang lagi ya', { maks: 60 }),
   S('ingat_hari', 'Langganan', 'Ingatkan sebelum habis', 'Pengingat dikirim sebelum masa aktifnya selesai.', 'angka', '7', { min: 1, maks: 30, akhiran: 'hari' }),
   S('tenggang_hari', 'Langganan', 'Masa tenggang', 'Setelah lewat, usahanya cuma bisa lihat dan unduh data.', 'angka', '3', { min: 0, maks: 30, akhiran: 'hari' }),
   S('khusus_dari', 'Langganan', 'Harga mulai Paket Khusus', 'Muncul di situs dan halaman paket. Harga akhirnya bisa lebih, sesuai fiturnya.', 'angka', String(PENGATURAN.khusus.dari), { min: 1000, maks: 100000000, akhiran: 'rupiah' }),
-  S('ai_nyala', 'AI', 'AI pendaftaran', 'Kalau mati, orang tetap bisa pilih jenis usahanya sendiri.', 'saklar', 'ya'),
-  S('ai_model', 'AI', 'Nama model', 'Sesuai daftar di penyedianya.', 'teks', '', { maks: 80, sensitif: true }),
-  S('ai_batas', 'AI', 'Batas pakai sehari', 'Semua pendaftar digabung, supaya tagihannya nggak kebobolan.', 'angka', '500', { min: 0, maks: 100000, akhiran: 'kali' }),
+  S('bayar_lewat', 'Langganan', 'Pembayaran lewat', 'Berlaku buat kode bayar yang baru dibuka. Yang udah terbuka tetap diselesaikan di penyedia asalnya.', 'pilih', 'sumopod', { opsi: [{ nilai: 'sumopod', teks: 'SumoPod' }, { nilai: 'midtrans', teks: 'Midtrans' }], sensitif: true }),
+  S('ai_nyala', 'AI', 'Isi otomatis pakai AI', 'Kalau mati, orang tetap bisa isi sendiri.', 'saklar', 'ya'),
+  S('ai_model', 'AI', 'Nama model', 'Dipakai duluan. Kosong berarti pakai pilihan bawaan.', 'teks', '', { maks: 80, sensitif: true }),
+  S('ai_batas', 'AI', 'Batas pakai sehari', 'Tiap usaha, supaya tagihannya nggak kebobolan.', 'angka', '100', { min: 0, maks: 1000, akhiran: 'kali' }),
   S('rawat', 'Perawatan', 'Mode perawatan', 'Semua dashboard pelanggan ditutup sementara dengan kabar di bawah ini.', 'saklar', 'tidak', { sensitif: true }),
   S('rawat_kabar', 'Perawatan', 'Kabar saat perawatan', 'Tulis perkiraan selesainya juga.', 'teks', 'Kami lagi beres-beres sebentar. Datamu aman.', { maks: 160 }),
   S('aplikasi_min', 'Perawatan', 'Versi aplikasi paling lama', 'Aplikasi yang lebih tua diminta memperbarui.', 'teks', '1.0.0', { maks: 12, sensitif: true }),
-  S('alarm_lambat', 'Batas pantauan', 'Jawaban server paling lama', 'Dipakai di halaman Kesehatan setelah servernya jalan.', 'angka', '250', { min: 50, maks: 5000, akhiran: 'milidetik' }),
+  S('rawat_auto', 'Perawatan', 'Perawatan otomatis', 'Bersihin sesi lama, kode hangus, dan sisa berkas yang udah nggak dipakai.', 'saklar', 'ya'),
+  S('rawat_hari', 'Perawatan', 'Hari perawatan', 'Pilih hari yang paling sepi.', 'pilih', 'senin', { opsi: ['setiap hari', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'].map((h) => ({ nilai: h, teks: h[0]!.toUpperCase() + h.slice(1) })) }),
+  S('rawat_jam', 'Perawatan', 'Jam perawatan', 'Waktu Jakarta, dari 0 sampai 23.', 'angka', '3', { min: 0, maks: 23, akhiran: 'WIB' }),
+  S('rawat_tutup', 'Perawatan', 'Tutup layanan selama perawatan', 'Pelanggan lihat kabar perawatan sampai selesai. Biasanya nggak perlu.', 'saklar', 'tidak', { sensitif: true }),
+  S('cadangan_auto', 'Cadangan data', 'Cadangan otomatis', 'Semua data disalin sekali sehari dan langsung dikunci.', 'saklar', 'ya', { sensitif: true }),
+  S('cadangan_jam', 'Cadangan data', 'Jam cadangan', 'Waktu Jakarta, dari 0 sampai 23.', 'angka', '2', { min: 0, maks: 23, akhiran: 'WIB' }),
+  S('cadangan_simpan', 'Cadangan data', 'Simpan selama', 'Yang lebih lama dihapus sendiri. Tiga yang terakhir selalu disisain.', 'angka', '14', { min: 3, maks: 365, akhiran: 'hari', sensitif: true }),
+  S('alarm_lambat', 'Batas pantauan', 'Jawaban server paling lama', 'Lebih dari ini ditandai di halaman Server.', 'angka', '250', { min: 50, maks: 5000, akhiran: 'milidetik' }),
   S('alarm_antrean', 'Batas pantauan', 'Antrean paling tua', 'Lebih dari ini berarti ada yang macet.', 'angka', '15', { min: 1, maks: 240, akhiran: 'menit' }),
-  S('alarm_cadangan', 'Batas pantauan', 'Umur cadangan data', 'Data yang mungkin hilang kalau ada gangguan, paling lama segini.', 'angka', '15', { min: 5, maks: 1440, akhiran: 'menit' }),
+  S('alarm_cadangan', 'Batas pantauan', 'Umur cadangan data', 'Lebih tua dari ini, Beranda langsung ngasih tahu.', 'angka', '26', { min: 1, maks: 168, akhiran: 'jam' }),
   S('alarm_pulih', 'Batas pantauan', 'Waktu pulih', 'Dari gangguan sampai jalan lagi.', 'angka', '120', { min: 15, maks: 1440, akhiran: 'menit' }),
   S('kuota_tipis', 'Batas pantauan', 'Kuota dibilang tipis', 'Sisa kredit di bawah ini muncul di Beranda.', 'angka', '20', { min: 1, maks: 1000, akhiran: 'kredit' }),
   S('sesi_admin', 'Keamanan admin', 'Kunci layar admin', 'Terkunci sendiri kalau nggak dipakai selama ini.', 'angka', '15', { min: 5, maks: 60, akhiran: 'menit', sensitif: true }),
@@ -96,8 +108,8 @@ export function isiAwal(ruang: Ruang[]): Isi {
     const s = cariUsaha(nama);
     return { id: idBaru(), nomor: `T-${String(n + 1).padStart(4, '0')}`, usaha_id: s?.bisnis[0]!.id ?? null, judul, kelompok, tingkat, status, petugas: status === 'baru' ? null : ANGGOTA_CONTOH[2]!.id, dibuat: lalu(hari), pesan: isi.map((x, i) => ({ id: idBaru(), waktu: lalu(hari - i * 0.05), dari: x.startsWith('>') ? 'tim' : 'pelanggan', oleh: x.startsWith('>') ? 'Bimo' : s?.pengguna.nama ?? 'Pelanggan', isi: x.replace('>', '') })) };
   });
-  /* Satu yang ditahan Midtrans dan satu yang masih ditunggu, supaya alurnya kelihatan. */
-  tagihan.filter((t) => t.status === 'belum').slice(0, 2).forEach((t, n) => { t.bayar = { status: n ? 'menunggu' : 'ditinjau', cara: n ? 'Virtual account' : 'Kartu', nomor: t.nomor, waktu: lalu(0.2) }; });
+  /* Satu yang ditahan penyedia bayar dan satu yang masih ditunggu, supaya alurnya kelihatan. */
+  tagihan.filter((t) => t.status === 'belum').slice(0, 2).forEach((t, n) => { t.bayar = { nama: 'Simulasi', biaya: '0', status: n ? 'menunggu' : 'ditinjau', cara: n ? 'Virtual account' : 'Kartu', nomor: t.nomor, waktu: lalu(0.2) }; });
   const khusus = ([
     ['Laundry Bersih', 'Antar jemput langganan', ['Jadwal jemput per hari', 'Sisa jatah kilo tiap pelanggan'], '0', 'baru'],
     ['Lensa Sewa', 'Cek kondisi alat pakai foto', ['Foto sebelum dan sesudah', 'Hitungan ganti rugi'], '275000', 'dibuat'],
@@ -124,7 +136,7 @@ export function isiAwal(ruang: Ruang[]): Isi {
     set: setAwal(),
     promo: [],
     tulisan: structuredClone(TULISAN),
-    tanya: [...TANYA_DEPAN.map((t) => ['Halaman depan', 'Sering ditanyakan', t] as const), ...TANYA_BAYAR.map((t) => ['Harga', 'Soal bayar', t] as const), ...BANTUAN.flatMap((b) => b.isi.map((t) => ['Bantuan', b.judul, t] as const))].map(([halaman, kelompok, t], n) => ({ id: `t${n + 1}`, halaman, kelompok, ...t })),
+    tanya: structuredClone(TANYA_AWAL),
     pengumuman: [], pesan: pesan(), sistem: setelan(),
     sambungan: tambahanIsi.layanan.map((l) => ({ id: l.kunci, nama: l.nama, guna: l.guna, calon: l.calon, cadangan: l.cadangan, penyedia: '', status: 'mati', kunci_diganti: null })),
     insiden: [], peran: structuredClone(PERAN_TIM), anggota: structuredClone(ANGGOTA_CONTOH),

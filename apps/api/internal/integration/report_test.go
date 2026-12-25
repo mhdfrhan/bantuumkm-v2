@@ -41,7 +41,7 @@ func rp(r *money.Rupiah) money.Rupiah {
 
 // Selesainya Fase 4: angka dua cabang cocok dengan notanya.
 func TestReportMatchesTheNotes(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 5)
+	s := newShop(t, "kelontong", 5)
 	a, b := s.branch(0), s.branch(1)
 	b.zone("Asia/Jayapura")
 	a, b = a.open("100000"), b.open("50000")
@@ -114,7 +114,7 @@ func TestReportMatchesTheNotes(t *testing.T) {
 
 // Uang jaminan galon masih milik pelanggan, jadi tidak boleh terlihat sebagai pemasukan.
 func TestDepositIsNotIncome(t *testing.T) {
-	s := newSecuredShop(t, "depot", 1).open("0")
+	s := newShop(t, "depot", 1).open("0")
 	tini := read[contract.Customer](t, s.do("POST", "~/customers", m{"name": "Bu Tini"}))
 	if w := s.do("POST", "/container-moves", m{"customer_id": tini.Id, "name": "Galon", "given": 1, "back": 0, "lost": 0, "deposit": "40000", "method": "cash"}); w.Code != 200 {
 		t.Fatal(w.Code, w.Body)
@@ -124,7 +124,7 @@ func TestDepositIsNotIncome(t *testing.T) {
 }
 
 func TestReportShowsOnlyWhatTheRoleMay(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 5)
+	s := newShop(t, "kelontong", 5)
 	a, b := s.branch(0).open("0"), s.branch(1).open("0")
 	tea, rice := a.add("Teh", "pcs", "5000", "9", m{"cost": "3000", "low_stock": "20"}), b.add("Beras", "kg", "16000", "9", m{"cost": "14000"})
 	a.sold(sell(cart(line(tea, 0, "1", nil)), "cash", "5000", nil))
@@ -164,9 +164,7 @@ func TestReportShowsOnlyWhatTheRoleMay(t *testing.T) {
 
 	// Yang memegang satu cabang tidak melihat kejadian cabang lain atau setingkat usaha, dan harga belinya tidak ikut.
 	read[contract.Purchase](t, a.do("POST", "/purchases", m{"supplier": "Pak Teh", "lines": []m{{"product_id": tea.Id, "quantity": "2", "total": "77777"}}}))
-	want(t, "aktivitas tanpa kode keamanan", s.as(clerk.client, "GET", "~/activity", nil), 403, "MFA_REQUIRED")
-	secure, _, _ := secure(t, clerk.client, otherPass)
-	log := s.as(secure, "GET", "~/activity", nil).Body.String()
+	log := s.as(clerk.client, "GET", "~/activity", nil).Body.String()
 	if !strings.Contains(log, "Pesan ke Pak Teh") || strings.Contains(log, "77.777") || strings.Contains(log, "Tambah peran") || strings.Contains(log, "Beras") {
 		t.Error("aktivitas:", log)
 	}

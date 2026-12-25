@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/modules/industry"
@@ -78,12 +79,21 @@ func (s Service) Restore(ctx context.Context, c workspace.Caller, tenant, busine
 		if p.Level(o.Module) < access.Edit {
 			return problem.Forbidden
 		}
-		if err := workspace.Changed(p.RestoreOrder(ctx, dbgen.RestoreOrderParams{TenantID: tenant, ID: id})); err != nil {
+		err := workspace.Changed(p.RestoreOrder(ctx, dbgen.RestoreOrderParams{TenantID: tenant, ID: id}))
+		if pg := new(pgconn.PgError); errors.As(err, &pg) && pg.ConstraintName == "orders_made_once_idx" {
+			return problem.Rule("ALREADY_DONE", "Barang di pesanan ini udah punya rencana produksi yang baru.")
+		}
+		if err != nil {
 			return err
 		}
 		w, err := s.load(ctx, p, id)
 		if err != nil {
 			return err
+		}
+		if w.o.ClosedAt == nil {
+			if err := w.unseen(ctx); err != nil {
+				return err
+			}
 		}
 		if w.o.ClosedAt == nil && (o.Module == "jadwal" || o.Module == "sewa") {
 			if err := w.reserve(ctx); err != nil {
@@ -99,6 +109,9 @@ func (w *work) reserve(ctx context.Context) error {
 		return err
 	}
 	o := &w.o
+	if err := w.driver(ctx); err != nil {
+		return err
+	}
 	if o.Module == "jadwal" {
 		setup, err := w.setup(ctx)
 		if err != nil {

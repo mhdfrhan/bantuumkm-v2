@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import { CheckIcon, PlusIcon } from 'lucide-react-native';
+import { PlusIcon } from 'lucide-react-native';
+import { tanpaTahap } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
 import type { Kerjaan } from '@bantu/data/tipe';
-import { angkaSaja } from '@/lib/format';
+import { angkaSaja, kapanKecil } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, Petak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana } from '@/ui/daftar';
@@ -11,7 +12,7 @@ import { Batang, Naik, rupiah } from '@/ui/gerak';
 import { Cari, Formulir, Isian } from '@/ui/isian';
 import { getar, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
-import { Keping } from '@/ui/pilihan';
+import { Centang, Keping } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
 import { IsianUang, PilihCara, type CaraUang } from '@/komponen/alat';
 import { Halaman } from '@/komponen/kerangka';
@@ -105,19 +106,22 @@ function Semua({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
           })}</Petak> : <Sepi>Belum ada proyek yang jalan.</Sepi>}
         {beres.length > 0 && <Lipat judul="Udah beres" ket={`${beres.length} proyek, lunas`}><Daftar>{beres.slice(0, 30).map((k) => <Baris key={k.id} judul={k.judul} ket={k.pelanggan} kanan={<B angka>{rupiah(Number(k.total))}</B>} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar></Lipat>}
       </>}
-      <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Proyek baru" ket="Belum tahu biayanya? Kosongin dulu." sesudah={(k) => { kabari('Permintaannya kecatat'); aturTab('nego'); if (Number(k.total)) void kerja.majukan(k, 'Penawaran'); }} />
+      <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Proyek baru" ket="Belum tahu biayanya? Kosongin dulu." sesudah={(k) => { kabari('Permintaannya kecatat'); if (tanpaTahap(k, 'Penawaran')) { void kerja.majukan(k, 'Disepakati'); return; } aturTab('nego'); if (Number(k.total)) void kerja.majukan(k, 'Penawaran'); }} />
     </>
   );
 }
 /** Penawaran digambar seperti lembar yang dikirim ke klien. */
 function Nego({ k, n, kerja }: { k: Kerjaan; n: number; kerja: Kerja }) {
   const kirim = k.tahap === 'Penawaran';
+  /* Harganya udah tetap, jadi nggak lewat penawaran. */
+  const langsung = tanpaTahap(k, 'Penawaran');
   const mati = kerja.sibuk === k.id;
   return (
     <Naik n={Math.min(n, 6)} style={{ flex: 1 }}><Kotak alas="putih" r={26} p={18} gap={14} style={{ flex: 1, justifyContent: 'space-between' }}>
-      <Tekan skala={0.985} label={`Buka ${k.judul}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} style={{ gap: 3 }}><Judul s={21}>{k.judul}</Judul><T s={16} w="sekunder">{k.pelanggan}, {kirim ? 'nunggu jawaban' : 'belum ada harga'}</T></Tekan>
+      <Tekan skala={0.985} label={`Buka ${k.judul}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} style={{ gap: 3 }}><Judul s={21}>{k.judul}</Judul><T s={16} w="sekunder">{k.pelanggan}, {kirim ? 'nunggu jawaban' : langsung ? 'siap dimulai' : 'belum ada harga'}</T></Tekan>
       {kirim && <Kotak alas="krem" r={22} p={16} gap={5}><T x s={28} angka>{rupiah(Number(k.total))}</T>{!!k.rincian.penawaran && <T s={16} numberOfLines={3}>{k.rincian.penawaran}</T>}{k.termin?.map((t, i) => <Kotak key={i} baris antara gap={10}><T s={16} style={{ flex: 1 }}>{t.nama}</T><B s={16} angka>{rupiah(Number(t.jumlah))}</B></Kotak>)}</Kotak>}
       {kerja.bisaAtur && (kirim ? <View style={{ gap: 8 }}><Tombol u="besar" mati={mati} teks="Klien setuju" onTekan={() => void kerja.majukan(k, 'Disepakati', `${k.pelanggan} setuju`)} /><Kotak baris gap={8}><Tombol penuh gaya="kedua" mati={mati} teks="Nego lagi" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })} /><Tombol penuh gaya="abu" mati={mati} teks="Nggak jadi" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'batal' })} /></Kotak></View>
+        : langsung ? <View style={{ gap: 8 }}><Tombol u="besar" mati={mati} teks={k.alur === 'R3' ? 'Kunci tanggalnya' : 'Udah pas, lanjut'} onTekan={() => void kerja.majukan(k, 'Disepakati', `${k.judul} siap dikerjain`)} /><Tombol gaya="kedua" mati={mati} teks="Ubah" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })} /></View>
         : <Tombol u="besar" mati={mati} teks={Number(k.total) ? 'Penawarannya siap' : 'Isi harga'} onTekan={() => (Number(k.total) ? void kerja.majukan(k, 'Penawaran', 'Tinggal dikirim ke klien') : kerja.aturBuka({ id: k.id, mode: 'ubah', lalu: 'Penawaran' }))} />)}
     </Kotak></Naik>
   );
@@ -151,9 +155,10 @@ function Tugas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
         const mati = kerja.sibuk === k.id;
         return (
           <Naik key={k.id} n={Math.min(n, 6)} style={{ flex: 1 }}><Kotak alas="putih" r={26} p={16} gap={8} style={{ flex: 1 }}>
-            <Tekan skala={0.985} label={`Buka ${k.judul}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} style={{ paddingHorizontal: 4, gap: 5 }}><B s={19}>{k.judul}</B><Kotak baris antara lipat gap={8}><T s={16} w="sekunder" style={{ flexShrink: 1 }}>{[k.pelanggan, k.petugas].filter(Boolean).join(', ')}</T><Tenggat k={k} kini={kini} /></Kotak></Tekan>
-            <View>{langkah.map((l) => { const s = !!k.centang?.includes(l); return <Tekan key={l} skala={0.985} peran="checkbox" keadaan={{ checked: s }} label={l} mati={!kerja.bisaGerak || tinjau} onTekan={() => void tandai(k, l)} style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 4 }}><Kotak tengah alas={s ? 'hijau' : 'abu'} r={11} style={{ width: 32, height: 32 }}>{s && <CheckIcon size={19} color={W.putih} strokeWidth={3} />}</Kotak><B w={s ? 'sekunder' : 'teks'} style={[{ flex: 1 }, s && { textDecorationLine: 'line-through' }]}>{l}</B></Tekan>; })}</View>
+            <Tekan skala={0.985} label={`Buka ${k.judul}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} style={{ paddingHorizontal: 4, gap: 5 }}><B s={19}>{k.judul}</B><Kotak baris antara lipat gap={8}><T s={16} w="sekunder" style={{ flexShrink: 1 }}>{[k.pelanggan, k.petugas].filter(Boolean).join(', ')}</T><Tenggat k={k} kini={kini} /></Kotak>{!!k.mulai && <T s={16}>{[kapanKecil(k.mulai), k.rincian['khas.alamat']].filter(Boolean).join(', ')}</T>}</Tekan>
+            <View style={{ gap: 6 }}>{langkah.map((l) => <Centang key={l} coret judul={l} nyala={!!k.centang?.includes(l)} mati={!kerja.bisaGerak || tinjau} onUbah={() => void tandai(k, l)} />)}</View>
             {kerja.bisaGerak && (tinjau ? <Kotak baris gap={8}><Tombol penuh mati={mati} teks="Klien cocok" onTekan={() => void kerja.majukan(k, 'Serahkan', 'Kliennya cocok, tinggal ditagih')} /><Tombol penuh gaya="kedua" mati={mati} teks="Minta revisi" onTekan={async () => { if (await kerja.catat(k, { revisi: (k.revisi ?? 0) + 1, centang: k.centang?.filter((x) => x !== langkah.at(-1)) })) await kerja.jalankan(k, () => layanan.ubahTahap(kerja.cabang, k.id, 'Kerjakan'), 'Balik dikerjain, revisinya dicatat'); }} /></Kotak>
+              : semua && tanpaTahap(k, 'Tinjau') ? <Tombol u="besar" mati={mati} teks="Udah beres" onTekan={() => void kerja.majukan(k, 'Serahkan', 'Beres, tinggal ditagih')} />
               : semua && <Tombol u="besar" mati={mati} teks="Kasih ke klien" onTekan={() => void kerja.majukan(k, 'Tinjau', 'Tinggal nunggu kata klien')} />)}
           </Kotak></Naik>
         );

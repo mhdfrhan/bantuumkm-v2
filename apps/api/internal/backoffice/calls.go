@@ -1,0 +1,349 @@
+package backoffice
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"bantuumkm/api/internal/settings"
+)
+
+// call adalah satu fungsi di LayananAdmin. Yang tidak punya baris di calls tidak bisa dipanggil sama sekali.
+type call struct {
+	// menu bisa beberapa, dipisah garis tegak. Kosong berarti fungsinya memeriksa haknya sendiri dari isinya.
+	menu, need string
+	special    string
+	code       bool // minta kode autentikator yang masih baru
+	write      bool
+	size       int64
+	// open jalan tanpa sesi yang sudah masuk, atau mengatur transaksinya sendiri.
+	open func(a *args) func(context.Context, *Service, *Visit, call) (any, error)
+	run  func(a *args) func(*Desk) (any, error)
+}
+
+func (c call) allowed(d *Desk) error {
+	switch {
+	case c.menu != "" && !d.can(c.menu, c.need), c.special != "" && !d.special(c.special):
+		return noAccess
+	case c.code && !d.coded:
+		return needCode
+	}
+	return nil
+}
+
+const (
+	smallBody   = 64 << 10
+	articleBody = 1 << 20
+	imageBody   = 4 << 20
+)
+
+type (
+	plain = func(context.Context, *Service, *Visit, call) (any, error)
+	desk  = func(*Desk) (any, error)
+)
+
+// calls menulis siapa boleh memanggil apa. contracts/openapi-admin.yaml dijaga sama dengan daftar ini oleh uji.
+var calls map[string]call
+
+func init() {
+	calls = map[string]call{
+		/* Masuk */
+		"masuk": {open: func(a *args) plain {
+			email, password := a.text(0), a.text(1)
+			return func(ctx context.Context, s *Service, v *Visit, _ call) (any, error) {
+				return nil, s.login(ctx, v, email, password)
+			}
+		}},
+		"kodeMasuk": {open: func(a *args) plain {
+			code := a.text(0)
+			return func(ctx context.Context, s *Service, v *Visit, _ call) (any, error) {
+				if err := s.enterCode(ctx, v, code); err != nil {
+					return nil, err
+				}
+				return s.info(ctx, v)
+			}
+		}},
+		"kodeBaru": {open: func(a *args) plain {
+			code := a.text(0)
+			return func(ctx context.Context, s *Service, v *Visit, _ call) (any, error) {
+				if err := s.freshCode(ctx, v, code); err != nil {
+					return nil, err
+				}
+				return s.info(ctx, v)
+			}
+		}},
+		"sesi": {open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, _ call) (any, error) { return s.info(ctx, v) }
+		}},
+		"keluar": {open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, _ call) (any, error) { return nil, s.logout(ctx, v) }
+		}},
+		"bukaUndangan": {open: func(a *args) plain {
+			code := a.text(0)
+			return func(ctx context.Context, s *Service, v *Visit, _ call) (any, error) {
+				return s.openInvite(ctx, v, code)
+			}
+		}},
+		"siapkanAkun": {open: func(a *args) plain {
+			code, password, digits := a.text(0), a.text(1), a.text(2)
+			return func(ctx context.Context, s *Service, v *Visit, _ call) (any, error) {
+				return s.setUp(ctx, v, code, password, digits)
+			}
+		}},
+		"sentuh":  {run: func(*args) desk { return func(*Desk) (any, error) { return nil, nil } }},
+		"beranda": {run: func(*args) desk { return (*Desk).home }},
+
+		/* Isi semua menu. Haknya ikut koleksinya, diperiksa di dalam. */
+		"semua": {run: func(a *args) desk { k := a.text(0); return func(d *Desk) (any, error) { return d.all(k) } }},
+		"simpan": {write: true, run: func(a *args) desk {
+			var id *string
+			var change settings.Object
+			var o saveOptions
+			k := a.text(0)
+			a.into(1, &id)
+			a.into(2, &change)
+			a.into(3, &o)
+			return func(d *Desk) (any, error) { return d.save(k, id, change, o) }
+		}},
+		"hapus": {write: true, run: func(a *args) desk {
+			k, id, why := a.text(0), a.text(1), a.text(2)
+			return func(d *Desk) (any, error) { return d.remove(k, id, why) }
+		}},
+		"kembalikan": {write: true, run: func(a *args) desk {
+			id, force := a.id(0), a.flag(1)
+			return func(d *Desk) (any, error) { return nil, d.restore(id, force) }
+		}},
+		"catatan": {menu: "catatan", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.entries(2000) } }},
+		"antrean": {run: func(*args) desk { return (*Desk).queue }},
+		"putuskan": {write: true, run: func(a *args) desk {
+			id, yes := a.id(0), a.flag(1)
+			return func(d *Desk) (any, error) { return nil, d.decide(id, yes) }
+		}},
+		"sampah": {run: func(*args) desk { return func(d *Desk) (any, error) { return d.trash() } }},
+		"pulihkan": {write: true, run: func(a *args) desk {
+			k, id := a.text(0), a.text(1)
+			return func(d *Desk) (any, error) { return nil, d.unbury(k, id) }
+		}},
+		"buang": {write: true, code: true, run: func(a *args) desk {
+			k, id := a.text(0), a.text(1)
+			return func(d *Desk) (any, error) { return nil, d.purge(k, id) }
+		}},
+		"undang": {menu: "tim", need: "atur", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.invite(id) }
+		}},
+
+		/* Usaha */
+		"daftarUsaha": {menu: "usaha|tagihan|tiket|paket|perangkat", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.tenants(nil) } }},
+		"buatUsaha": {menu: "usaha", need: "ubah", write: true, run: func(a *args) desk {
+			var in newTenant
+			a.into(0, &in)
+			return func(d *Desk) (any, error) { return d.create(in) }
+		}},
+		// Parameter ketiga, siklus, tidak dipakai: pindah paket tidak mengubah sampai kapan masa yang sudah dibayar.
+		"pindahPaket": {menu: "usaha", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id, key, why := a.id(0), a.text(1), a.text(3)
+			return func(d *Desk) (any, error) { return d.movePlan(id, key, why) }
+		}},
+		"perpanjang": {menu: "usaha", need: "ubah", write: true, run: func(a *args) desk {
+			id, days, why := a.id(0), a.number(1), a.text(2)
+			return func(d *Desk) (any, error) { return d.extend(id, days, why) }
+		}},
+		"hentikan": {menu: "usaha", need: "atur", code: true, write: true, run: func(a *args) desk {
+			id, why := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.stop(id, why) }
+		}},
+		"lanjutkan": {menu: "usaha", need: "atur", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.resume(id) }
+		}},
+		"hapusUsaha": {menu: "usaha", need: "atur", code: true, write: true, run: func(a *args) desk {
+			id, why := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.removeTenant(id, why) }
+		}},
+		"pulihkanUsaha": {menu: "usaha", need: "atur", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.restoreTenant(id) }
+		}},
+		"bantuAkun": {menu: "usaha", need: "lihat", special: "data_usaha", code: true, write: true, run: func(a *args) desk {
+			id, what := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.helpAccount(id, what) }
+		}},
+
+		/* Uang */
+		"terbitkan": {menu: "tagihan", need: "ubah", write: true, run: func(a *args) desk {
+			var in newInvoice
+			a.into(0, &in)
+			return func(d *Desk) (any, error) { return d.issue(in) }
+		}},
+		"lunasi": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id, how := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.paid(id, how) }
+		}},
+		"cekBayar": {menu: "tagihan", need: "ubah", code: true, open: func(a *args) plain {
+			id := a.id(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.checkPay(ctx, v, c, id) }
+		}},
+		"pasangUlang": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.settle(id) }
+		}},
+		"batalkanTagihan": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id, why, take := a.id(0), a.text(1), a.flag(2)
+			amount := a.rupiah(3, "jumlah")
+			return func(d *Desk) (any, error) { return d.void(id, why, take, amount) }
+		}},
+		"kirimUangBalik": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id, how, proof := a.id(0), a.text(1), a.text(2)
+			return func(d *Desk) (any, error) { return d.backSent(id, how, proof) }
+		}},
+		"ulangUangBalik": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) {
+				return d.moveBack(id, "Uang balik gagal terkirim", func(tenant uuid.UUID) error { return d.money().RefundFailed(d.ctx, tenant, id) })
+			}
+		}},
+		"batalUangBalik": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) {
+				return d.moveBack(id, "Nggak jadi balikin uang", func(tenant uuid.UUID) error { return d.money().RefundDropped(d.ctx, tenant, id) })
+			}
+		}},
+		"caraBayar":  {menu: "tagihan", need: "lihat", run: func(*args) desk { return (*Desk).payWays }},
+		"pendapatan": {menu: "tagihan", need: "lihat", run: func(*args) desk { return (*Desk).income }},
+		"untung": {menu: "tagihan", need: "lihat", run: func(a *args) desk {
+			months := a.number(0)
+			return func(d *Desk) (any, error) { return d.profit(months) }
+		}},
+		"aturModal": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			var in costInput
+			a.into(0, &in)
+			return func(d *Desk) (any, error) { return d.setCost(in) }
+		}},
+
+		/* Fitur tambahan dan modul khusus */
+		"majukanKhusus": {menu: "paket", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id, to := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.moveOffer(id, to) }
+		}},
+		"pantauTambahan": {menu: "paket|usaha", need: "lihat", run: func(*args) desk { return (*Desk).watchAddons }},
+		"pasangTambahan": {menu: "usaha", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			var in gift
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.give(id, in) }
+		}},
+		"aturPunya": {menu: "usaha", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			var in struct {
+				Reason string `json:"alasan"`
+				Days   int    `json:"hari"`
+			}
+			id, what := a.id(0), a.text(1)
+			a.into(2, &in)
+			return func(d *Desk) (any, error) {
+				if what == "lepas" && !d.can("usaha", "atur") {
+					return nil, noAccess
+				}
+				return d.manageGrant(id, what, in.Reason, in.Days)
+			}
+		}},
+		"koreksiKuota": {menu: "usaha", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id, sku, n, why := a.id(0), a.text(1), a.number(2), a.text(3)
+			return func(d *Desk) (any, error) { return d.fixCredit(id, sku, n, why) }
+		}},
+		"aturSaran": {menu: "jenis", need: "ubah", write: true, run: func(a *args) desk {
+			var kinds []string
+			sku := a.text(0)
+			a.into(1, &kinds)
+			return func(d *Desk) (any, error) { return d.suggest(sku, kinds) }
+		}},
+
+		/* Perangkat */
+		"hargaiPesanan": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			var in orderInput
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.quote(id, in) }
+		}},
+		"tolakPesanan": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			id, why := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.refuseOrder(id, why) }
+		}},
+		"bikinPesanan": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			var in orderInput
+			a.into(0, &in)
+			return func(d *Desk) (any, error) { return d.makeOrder(in) }
+		}},
+		"majukanPesanan": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			var in orderStep
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.advance(id, in) }
+		}},
+		"klaimGaransi": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			var in claimInput
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.claim(id, in) }
+		}},
+		"jawabKlaim": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			var in claimAnswer
+			id, claim := a.id(0), a.id(1)
+			a.into(2, &in)
+			return func(d *Desk) (any, error) { return d.answerClaim(id, claim, in) }
+		}},
+
+		/* Artikel */
+		"daftarArtikel": {menu: "artikel", need: "lihat", run: func(*args) desk { return (*Desk).articles }},
+		"bukaArtikel": {menu: "artikel", need: "lihat", run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.openArticle(id) }
+		}},
+		"simpanArtikel": {menu: "artikel", need: "ubah", write: true, size: articleBody, run: func(a *args) desk {
+			var in articleInput
+			if len(a.raw) > 0 && string(a.raw[0]) != "null" {
+				id := a.id(0)
+				a.into(1, &in)
+				return func(d *Desk) (any, error) { return d.saveArticle(&id, in) }
+			}
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.saveArticle(nil, in) }
+		}},
+		"aturArtikel": {menu: "artikel", need: "ubah", write: true, run: func(a *args) desk {
+			id, what := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return nil, d.moveArticle(id, what) }
+		}},
+		"unggahGambar": {menu: "artikel", need: "ubah", size: imageBody, run: func(a *args) desk {
+			jpeg := a.text(0)
+			return func(d *Desk) (any, error) { return d.upload(jpeg) }
+		}},
+
+		/* Server */
+		"keadaanServer":  {menu: "kesehatan", need: "lihat", run: func(*args) desk { return (*Desk).health }},
+		"daftarCadangan": {menu: "kesehatan", need: "lihat", run: func(*args) desk { return (*Desk).backups }},
+		"buatCadangan": {menu: "kesehatan", need: "ubah", open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.makeBackup(ctx, v, c) }
+		}},
+		"cekCadangan": {menu: "kesehatan", need: "ubah", open: func(a *args) plain {
+			id := a.id(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.checkBackup(ctx, v, c, id)
+			}
+		}},
+		"daftarPerawatan": {menu: "kesehatan", need: "lihat", run: func(*args) desk { return (*Desk).upkeeps }},
+		"rawatSekarang": {menu: "kesehatan", need: "atur", code: true, open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.maintainNow(ctx, v, c) }
+		}},
+
+		"catatUnduh": {special: "unduh", code: true, run: func(a *args) desk {
+			what := cut(a.text(0), 80)
+			return func(d *Desk) (any, error) {
+				if what == "" {
+					return nil, badArgs
+				}
+				_, err := d.log(line{menu: "catatan", action: "unduh", text: "Unduh " + what})
+				return nil, err
+			}
+		}},
+	}
+}

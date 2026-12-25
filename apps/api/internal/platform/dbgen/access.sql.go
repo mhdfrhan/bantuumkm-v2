@@ -89,7 +89,9 @@ func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) (int64, 
 }
 
 const findActiveMembership = `-- name: FindActiveMembership :one
-SELECT m.id, m.access_version, m.display_name
+SELECT m.id, m.access_version, m.display_name,
+  (SELECT count(*) FROM memberships x WHERE x.tenant_id = m.tenant_id AND x.status = 'active' AND (x.created_at, x.id) < (m.created_at, m.id)
+    AND NOT EXISTS (SELECT 1 FROM role_assignments a JOIN roles r ON r.tenant_id = a.tenant_id AND r.id = a.role_id WHERE a.tenant_id = x.tenant_id AND a.membership_id = x.id AND r.is_owner)) AS ahead
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
 WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND t.status = 'active'
 `
@@ -103,12 +105,19 @@ type FindActiveMembershipRow struct {
 	ID            uuid.UUID
 	AccessVersion int32
 	DisplayName   string
+	Ahead         int64
 }
 
+// ahead adalah jumlah karyawan aktif yang lebih dulu ditambahkan, dipakai waktu jatah paketnya menyusut.
 func (q *Queries) FindActiveMembership(ctx context.Context, arg FindActiveMembershipParams) (FindActiveMembershipRow, error) {
 	row := q.db.QueryRow(ctx, findActiveMembership, arg.TenantID, arg.UserID)
 	var i FindActiveMembershipRow
-	err := row.Scan(&i.ID, &i.AccessVersion, &i.DisplayName)
+	err := row.Scan(
+		&i.ID,
+		&i.AccessVersion,
+		&i.DisplayName,
+		&i.Ahead,
+	)
 	return i, err
 }
 
@@ -261,7 +270,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 
 type InsertAuditParams struct {
 	TenantID    uuid.UUID
-	ActorUserID uuid.UUID
+	ActorUserID *uuid.UUID
 	BusinessID  *uuid.UUID
 	OutletID    *uuid.UUID
 	Action      string

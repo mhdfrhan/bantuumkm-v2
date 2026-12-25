@@ -96,7 +96,7 @@ func start(m *testing.M) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	if _, err = admin.Exec(ctx, string(roles)+"; ALTER ROLE bantu_migrator PASSWORD '"+rolePass+"'; ALTER ROLE bantu_app PASSWORD '"+rolePass+"'"); err != nil {
+	if _, err = admin.Exec(ctx, string(roles)+"; ALTER ROLE bantu_migrator PASSWORD '"+rolePass+"'; ALTER ROLE bantu_app PASSWORD '"+rolePass+"'; ALTER ROLE bantu_admin PASSWORD '"+rolePass+"'; ALTER ROLE bantu_backup PASSWORD '"+rolePass+"'"); err != nil {
 		return 1, err
 	}
 	rawURL = raw
@@ -129,7 +129,7 @@ func start(m *testing.M) (int, error) {
 	if box, err = secret.New(base64.StdEncoding.EncodeToString([]byte("kunci-khusus-uji-32-byte-panjang"))); err != nil {
 		return 1, err
 	}
-	handler = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box}, d, industry.NewSet(d.MaxConns(), all.Modules))
+	handler = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{{Name: "fake", Keys: []string{payKey}}}}, d, industry.NewSet(d.MaxConns(), all.Modules))
 	return m.Run(), nil
 }
 
@@ -251,7 +251,7 @@ func TestCashierCannotLeaveOutlet(t *testing.T) {
 	ok := c.do("GET", outlet(sample.TenantA, sample.Toko, sample.A1)+"/context", "")
 	var ctx contract.OutletContext
 	json.Unmarshal(ok.Body.Bytes(), &ctx)
-	if ok.Code != 200 || ctx.TemplateId != "kelontong" || strings.Join(ctx.Menu, ",") != "sell,history,cash,more" || ctx.CanManageBilling || ctx.Industry != (contract.Industry{Id: "retail", State: contract.Ready}) {
+	if ok.Code != 200 || ctx.TemplateId != "kelontong" || strings.Join(ctx.Menu, ",") != "sell,history,cash,more" || ctx.CanManageBilling || ctx.Industry != (contract.Industry{Id: "retail", State: contract.IndustryStateReady}) {
 		t.Error("konteks A1:", ok.Code, ok.Body)
 	}
 	missing := outlet(sample.TenantA, sample.Toko, uuid.New())
@@ -290,7 +290,7 @@ func TestCashierCannotLeaveOutlet(t *testing.T) {
 // SEC02: langsung ke database dengan akun server dan satu koneksi yang dipakai bergantian.
 func TestRowSecurity(t *testing.T) {
 	ctx := context.Background()
-	tables := []string{"tenants", "memberships", "businesses", "outlets", "roles", "role_modules", "role_specials", "role_assignments", "audit_events", "idempotency_keys", "outlet_devices", "enabled_modules", "subscriptions"}
+	tables := []string{"tenants", "memberships", "businesses", "outlets", "roles", "role_modules", "role_specials", "role_assignments", "audit_events", "idempotency_keys", "outlet_devices", "enabled_modules", "subscriptions", "billing_invoices", "addon_grants", "addon_periods", "credit_wallets", "credit_entries", "support_tickets", "support_messages", "custom_offers", "hardware_orders", "hardware_history", "hardware_warranties", "hardware_claims"}
 	scope := func(tx pgx.Tx, tenant string) {
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, tenant); err != nil {
 			t.Fatal(err)
@@ -355,6 +355,17 @@ func TestRowSecurity(t *testing.T) {
 		"coba lebih lama":    {`INSERT INTO subscriptions (tenant_id, plan_version_id, kind, start_at, end_at) VALUES ($1,'maju-1','trial',now() - interval '1 hour',now() + interval '300 days')`, []any{sample.TenantA}},
 		"panjangin paket":    {`UPDATE subscriptions SET end_at = end_at + interval '1 year'`, nil},
 		"ubah paket":         {`UPDATE plan_versions SET staff_limit = 999`, nil},
+		"lunasin sendiri":    {`UPDATE billing_invoices SET status = 'paid', paid_at = now()`, nil},
+		"bikin tagihan":      {`INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, created_by, expires_at) VALUES ($1, gen_random_uuid(), $2, 'BU261225-AAAAAA', 'BU-' || gen_random_uuid(), 'plan', 'plan', '{}', '[]', 1, $3, now() + interval '1 day')`, []any{sample.TenantA, sample.Toko, sample.OwnerA}},
+		"pasang fitur":       {`INSERT INTO addon_grants (tenant_id, sku, quantity, many, bought_at, anchor_day) VALUES ($1,'staff5',1,true,now(),1)`, []any{sample.TenantA}},
+		"isi kuota":          {`INSERT INTO credit_wallets (tenant_id, business_id, sku, balance) VALUES ($1,$2,'wa_credits',100)`, []any{sample.TenantA, sample.Toko}},
+		"baca kabar bayar":   {`SELECT * FROM billing_events`, nil},
+		"baca nomor tagihan": {`SELECT * FROM billing_order_refs`, nil},
+		"ngaku tim":          {`INSERT INTO support_messages (tenant_id, ticket_id, sender, author_name, body) VALUES ($1, gen_random_uuid(), 'team', 'BantuUMKM', 'x')`, []any{sample.TenantA}},
+		"nawar sendiri":      {`UPDATE custom_offers SET rent = 1`, nil},
+		"harga alat sendiri": {`UPDATE hardware_orders SET total = 1`, nil},
+		"ubah harga fitur":   {`UPDATE addon_versions SET price = 1`, nil},
+		"bikin kabar":        {`INSERT INTO announcements (title, body, starts_at, ends_at) VALUES ('x','x',now(),now() + interval '1 day')`, nil},
 		"baca surat":         {`SELECT * FROM identity.mail_outbox`, nil},
 		"hapus jejak akun":   {`DELETE FROM identity.security_events`, nil},
 		"buka jenis usaha":   {`UPDATE business_templates SET status = 'public'`, nil},

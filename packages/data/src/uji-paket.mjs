@@ -102,7 +102,7 @@ await L.ubahPesananAlat(id, 'p1', 'terima'); const jadi = await L.ubahPesananAla
 const g = jadi.data.garansi[0]?.alat; cek(jadi.ok && g, 'garansi jalan');
 cek((await L.klaimAlat(id, 'p1', { alat: g, masalah: 'Kertasnya nyangkut terus' })).ok && !(await L.klaimAlat(id, 'p1', { alat: g, masalah: 'Kertasnya nyangkut terus' })).ok, 'klaim sekali');
 // Undangan
-await L.aktifkanMfa('123456');
+
 const o = await L.tambahKaryawan(id, { nama: 'Uji Kasir', nomor_wa: '081234500009', jabatan: 'Kasir', peran: 'kasir', cabang_id: cab }); cek(o.ok, 'karyawan ' + kode(o));
 const u1 = (await L.undang(id, o.data.id)).data; const u2 = (await L.undang(id, o.data.id)).data;
 cek(kode(await L.lihatUndangan(u1.kode)) === 'undangan_mati', 'undangan lama mati');

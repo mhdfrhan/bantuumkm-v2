@@ -402,7 +402,7 @@ Harga usulan v2, pembeliannya belum dibuka.
 | Paket kunjungan | Paket sekian kali datang, sisanya kecatat. | Rp29.000 bulan | usaha | customers |
 | Analisis lanjutan | Bandingin cabang, jam ramai, dan untung lebih dalam. | Rp35.000 bulan | ruang | reports |
 | Tambahan 5 staf | Tambah lima akun karyawan. | Rp19.000 bulan | ruang | staff |
-| Desain nota premium | Nota pakai logo dan warna usahamu. | Rp49.000 sekali | usaha | receipt |
+| Desain nota premium | Pasang logo, tagline, dan sosmed di nota, plus pilih desainnya. | Rp49.000 sekali | usaha | receipt |
 | Cetak label lanjutan | Cetak label harga dan barcode sesuai ukuranmu. | Rp79.000 sekali | usaha | inventory |
 | Dokumen usaha khusus | Penawaran, surat jalan, dan tanda terima pakai nama usahamu. | Rp69.000 sekali | usaha | receipt |
 | Koneksi timbangan | Berat dari timbangan langsung masuk ke kasir. | Rp119.000 sekali | outlet | weight |

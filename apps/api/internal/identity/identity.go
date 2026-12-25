@@ -18,13 +18,11 @@ import (
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/platform/secret"
+	"bantuumkm/api/internal/settings"
 )
 
 // SessionAge sama dengan masa sesi di queries/identity.sql. DeviceAge untuk perangkat yang dikenal.
 const SessionAge, DeviceAge = 180 * 24 * time.Hour, 180 * 24 * time.Hour
-
-// MFAFresh membuat kode keamanan cukup dimasukkan sekali untuk satu hari kerja.
-const MFAFresh = 12 * time.Hour
 
 var (
 	ErrNoSession   = errors.New("sesi tidak berlaku")
@@ -56,9 +54,8 @@ type Granted struct {
 }
 
 type User struct {
-	ID    uuid.UUID
-	Name  string
-	MFAAt *time.Time
+	ID   uuid.UUID
+	Name string
 }
 
 func (s Service) event(ctx context.Context, q *dbgen.Queries, user uuid.UUID, name string, b Browser) error {
@@ -72,13 +69,13 @@ func (s Service) verify(ctx context.Context, phone, password string, b Browser) 
 	if b.Device != "" {
 		var known bool
 		if err := s.DB.Identity(ctx, func(q *dbgen.Queries) (err error) {
-			known, err = q.FindKnownDevice(ctx, dbgen.FindKnownDeviceParams{TokenHash: b.Device.hash(), PhoneE164: phone})
+			known, err = q.FindKnownDevice(ctx, dbgen.FindKnownDeviceParams{TokenHash: b.Device.Hash(), PhoneE164: phone})
 			return err
 		}); err != nil {
 			return uuid.Nil, err
 		}
 		if known {
-			account += "|" + hex.EncodeToString(b.Device.hash())
+			account += "|" + hex.EncodeToString(b.Device.Hash())
 		}
 	}
 	attempt, err := s.attempt(ctx, "login", account, b.IP)
@@ -94,7 +91,7 @@ func (s Service) verify(ctx context.Context, phone, password string, b Browser) 
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, err
 	}
-	hash := dummyHash
+	hash := DummyHash
 	if found {
 		hash = user.PasswordHash
 	}
@@ -109,9 +106,9 @@ func (s Service) verify(ctx context.Context, phone, password string, b Browser) 
 }
 
 // open membuat sesi baru dan mematikan sesi lama di browser itu, jadi token yang pernah bocor sebelum masuk tidak berguna.
-func (s Service) open(ctx context.Context, q *dbgen.Queries, user uuid.UUID, b Browser, mfaAt *time.Time) (Granted, error) {
+func (s Service) open(ctx context.Context, q *dbgen.Queries, user uuid.UUID, b Browser) (Granted, error) {
 	if b.Session != "" {
-		if _, err := q.RevokeSession(ctx, b.Session.hash()); err != nil {
+		if _, err := q.RevokeSession(ctx, b.Session.Hash()); err != nil {
 			return Granted{}, err
 		}
 	}
@@ -119,10 +116,10 @@ func (s Service) open(ctx context.Context, q *dbgen.Queries, user uuid.UUID, b B
 	if g.Device == "" {
 		g.Device = NewToken()
 	}
-	if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.hash(), UserID: user}); err != nil {
+	if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.Hash(), UserID: user}); err != nil {
 		return Granted{}, err
 	}
-	return g, q.InsertSession(ctx, dbgen.InsertSessionParams{TokenHash: g.Session.hash(), UserID: user, MfaAt: mfaAt, Remember: b.Remember})
+	return g, q.InsertSession(ctx, dbgen.InsertSessionParams{TokenHash: g.Session.Hash(), UserID: user, Remember: b.Remember})
 }
 
 func (s Service) Login(ctx context.Context, phone, password string, b Browser) (g Granted, err error) {
@@ -134,7 +131,7 @@ func (s Service) Login(ctx context.Context, phone, password string, b Browser) (
 		return g, err
 	}
 	err = s.DB.AsUser(ctx, user, func(q *dbgen.Queries) (err error) {
-		g, err = s.open(ctx, q, user, b, nil)
+		g, err = s.open(ctx, q, user, b)
 		return err
 	})
 	return g, err
@@ -218,7 +215,7 @@ func (s Service) enter(ctx context.Context, p Person, tenant uuid.UUID, b Browse
 			if err := fn(ctx, q, user); err != nil {
 				return err
 			}
-			g, err = s.open(ctx, q, user, b, nil)
+			g, err = s.open(ctx, q, user, b)
 			return err
 		})
 		if !errors.Is(err, errRaced) {
@@ -267,13 +264,13 @@ func (s Service) Join(ctx context.Context, p Person, tenant uuid.UUID, b Browser
 func (s Service) Authenticate(ctx context.Context, t Token) (User, error) {
 	var u User
 	err := s.DB.Identity(ctx, func(q *dbgen.Queries) error {
-		r, err := q.FindSession(ctx, t.hash())
+		r, err := q.FindSession(ctx, dbgen.FindSessionParams{TokenHash: t.Hash(), IdleDays: int32(settings.Now().Int("sesi_hari"))})
 		if err != nil {
 			return err
 		}
-		u = User{r.UserID, r.DisplayName, r.MfaAt}
+		u = User{r.UserID, r.DisplayName}
 		if r.NeedsTouch {
-			return q.TouchSession(ctx, t.hash())
+			return q.TouchSession(ctx, t.Hash())
 		}
 		return nil
 	})
@@ -283,9 +280,6 @@ func (s Service) Authenticate(ctx context.Context, t Token) (User, error) {
 	return u, err
 }
 
-// MFAValid menjawab apakah sesi ini baru saja membuktikan kode keamanannya.
-func (s Service) MFAValid(u User) bool { return u.MFAAt != nil && s.Now().Sub(*u.MFAAt) < MFAFresh }
-
 func (s Service) Logout(ctx context.Context, t Token) error {
-	return s.DB.Identity(ctx, func(q *dbgen.Queries) error { _, err := q.RevokeSession(ctx, t.hash()); return err })
+	return s.DB.Identity(ctx, func(q *dbgen.Queries) error { _, err := q.RevokeSession(ctx, t.Hash()); return err })
 }

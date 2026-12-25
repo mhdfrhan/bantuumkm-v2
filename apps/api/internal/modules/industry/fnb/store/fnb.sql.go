@@ -37,6 +37,22 @@ func (q *Queries) AddRound(ctx context.Context, arg AddRoundParams) error {
 	return err
 }
 
+const areas = `-- name: Areas :one
+SELECT areas FROM industry_fnb.settings WHERE tenant_id = $1 AND outlet_id = $2
+`
+
+type AreasParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+}
+
+func (q *Queries) Areas(ctx context.Context, arg AreasParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, areas, arg.TenantID, arg.OutletID)
+	var areas []byte
+	err := row.Scan(&areas)
+	return areas, err
+}
+
 const lastRound = `-- name: LastRound :one
 SELECT coalesce(max(round), 0)::integer AS round, coalesce(max(first_line + lines), 0)::integer AS next_line FROM industry_fnb.rounds WHERE tenant_id = $1 AND order_id = $2
 `
@@ -99,33 +115,23 @@ func (q *Queries) ListRounds(ctx context.Context, arg ListRoundsParams) ([]ListR
 	return items, nil
 }
 
-const setTables = `-- name: SetTables :exec
-INSERT INTO industry_fnb.settings (tenant_id, business_id, tables) VALUES ($1, $2, $3) ON CONFLICT (tenant_id, business_id) DO UPDATE SET tables = EXCLUDED.tables
+const setAreas = `-- name: SetAreas :exec
+INSERT INTO industry_fnb.settings (tenant_id, business_id, outlet_id, areas) VALUES ($1, $2, $3, $4) ON CONFLICT (tenant_id, outlet_id) DO UPDATE SET areas = EXCLUDED.areas
 `
 
-type SetTablesParams struct {
+type SetAreasParams struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID
-	Tables     int16
+	OutletID   uuid.UUID
+	Areas      []byte
 }
 
-func (q *Queries) SetTables(ctx context.Context, arg SetTablesParams) error {
-	_, err := q.db.Exec(ctx, setTables, arg.TenantID, arg.BusinessID, arg.Tables)
+func (q *Queries) SetAreas(ctx context.Context, arg SetAreasParams) error {
+	_, err := q.db.Exec(ctx, setAreas,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.OutletID,
+		arg.Areas,
+	)
 	return err
-}
-
-const tables = `-- name: Tables :one
-SELECT tables FROM industry_fnb.settings WHERE tenant_id = $1 AND business_id = $2
-`
-
-type TablesParams struct {
-	TenantID   uuid.UUID
-	BusinessID uuid.UUID
-}
-
-func (q *Queries) Tables(ctx context.Context, arg TablesParams) (int16, error) {
-	row := q.db.QueryRow(ctx, tables, arg.TenantID, arg.BusinessID)
-	var tables int16
-	err := row.Scan(&tables)
-	return tables, err
 }

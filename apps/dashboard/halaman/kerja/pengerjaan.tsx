@@ -11,6 +11,7 @@ import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
+import { cariAlur, kolomAlur } from '@bantu/data/alur';
 import { hargaBerlaku } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
@@ -22,15 +23,20 @@ import { angkaSaja, Cari, desimal, formatTanggal, Formulir, kapan, PilihCara, ty
 import { JumlahBaris, teksJumlah } from '@/komponen/jumlah-baris';
 import { layanan } from '@/komponen/layanan';
 import { jumlahSah } from '@/komponen/keranjang';
+import { CaraIni, useCara } from '@/komponen/pilih-alur';
 import { useHitungPilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { temaPola } from '@/komponen/tema';
-import { bacaKhas, IsianKhas, KolomFitur } from '../papan';
+import { bacaKhas, Cara, IsianKhas, KolomFitur } from '../papan';
 import { JAM, JudulBagian, lama, PanelKerja, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
 
 /** Sebutan barangnya ikut jenis usaha, jadi bengkel jahit tidak melihat kata cucian. */
 const BENDA: Record<string, string> = { laundry: 'cucian', laundry_item: 'cucian', shoes: 'sepatu atau tas', print: 'cetakan', tailor: 'jahitan', wash: 'kendaraan' };
 export const benda = (sub: string) => BENDA[sub] ?? 'barang';
+
+/** Yang masih harus dijemput, atau yang masih nunggu pelanggannya setuju. Dua-duanya belum boleh dikerjain. */
+const perluJemput = (k: Kerjaan) => k.tahap === 'Terima barang' && !!cariAlur(k.alur)?.wajib?.kirim;
+const nungguSetuju = (k: Kerjaan) => ['Terima barang', 'Hitung tarif'].includes(k.tahap) && !!cariAlur(k.alur)?.setuju;
 
 export function Pengerjaan({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('pekerjaan');
@@ -51,7 +57,9 @@ function Loket({ semua, isi, kerja }: { semua: Kerjaan[]; isi: Kerjaan[]; kerja:
   const [cari, aturCari] = useState('');
   const nama = benda(bisnis.subkategori);
   const kata = cari.trim().toLowerCase();
-  const belum = isi.filter((k) => k.tahap !== 'Siap diambil' && `${k.nomor} ${k.pelanggan} ${k.judul}`.toLowerCase().includes(kata));
+  const cocok = isi.filter((k) => k.tahap !== 'Siap diambil' && `${k.nomor} ${k.pelanggan} ${k.judul}`.toLowerCase().includes(kata));
+  const [jemput, setuju] = [cocok.filter(perluJemput), cocok.filter(nungguSetuju)];
+  const belum = cocok.filter((k) => !perluJemput(k) && !nungguSetuju(k));
   const besok = awalHari(kini, 1);
   const bagi: [string, Kerjaan[], string][] = [
     ['Telat', belum.filter((k) => k.tenggat && +new Date(k.tenggat) < kini), 'bg-peach'],
@@ -59,13 +67,19 @@ function Loket({ semua, isi, kerja }: { semua: Kerjaan[]; isi: Kerjaan[]; kerja:
     ['Besok dan seterusnya', belum.filter((k) => !k.tenggat || +new Date(k.tenggat) >= besok), 'bg-abu'],
   ];
   const batal = semua.filter((k) => k.dibatalkan);
-  const sukses = (k: Kerjaan) => { kerja.taruh(k); aturTerima(false); aturBaru(k); void kerja.majukan(k, 'Konfirmasi'); };
+  const sukses = (k: Kerjaan) => { kerja.taruh(k); aturTerima(false); aturBaru(k); if (!perluJemput(k)) void kerja.majukan(k, nungguSetuju(k) ? 'Hitung tarif' : 'Konfirmasi'); };
   return (
     <div className={cn('grid items-start gap-6', kerja.bisaAtur && 'xl:grid-cols-[440px_1fr]')}>
       {kerja.bisaAtur && <section className="rounded-[2rem] bg-white p-6 max-xl:hidden"><h2 className="pb-5 text-2xl font-extrabold tracking-[-0.035em]">Terima {nama}</h2>{baru ? <Label k={baru} onLagi={() => aturBaru(null)} /> : <TerimaBarang kerja={kerja} onBeres={sukses} />}</section>}
       <section className="min-w-0">
         <div className="mb-5 flex flex-wrap gap-3"><Cari nilai={cari} onUbah={aturCari} teks="Cari nama atau nomor" />{kerja.bisaAtur && <Button className="min-h-[52px] xl:hidden" onClick={() => { aturBaru(null); aturTerima(true); }}><PlusIcon />Terima {nama}</Button>}</div>
-        {!belum.length && !kata && <Keadaan gambar={temaPola(bisnis.pola).gambar} judul={`Belum ada ${nama} masuk`}>Begitu diterima, langsung kelihatan harus selesai kapan.</Keadaan>}
+        {jemput.length > 0 && <div className="pb-6"><JudulBagian jumlah={jemput.length}>Perlu dijemput</JudulBagian><ul className="grid gap-3">{jemput.map((k, n) => <Tunggu key={k.id} k={k} n={n} ket={k.rincian.kirim}>
+          {kerja.bisaAtur && <Button disabled={kerja.sibuk === k.id} onClick={() => kerja.aturBuka({ id: k.id, mode: 'ubah', lalu: 'Konfirmasi' })}>Udah dijemput, isi jumlahnya</Button>}
+        </Tunggu>)}</ul></div>}
+        {setuju.length > 0 && <div className="pb-6"><JudulBagian jumlah={setuju.length}>Nunggu pelanggan setuju</JudulBagian><ul className="grid gap-3">{setuju.map((k, n) => <Tunggu key={k.id} k={k} n={n} ket={Number(k.total) ? rupiah(Number(k.total)) : 'Biayanya belum diisi'}>
+          {kerja.bisaAtur && <><Button disabled={kerja.sibuk === k.id} onClick={() => kerja.majukan(k, 'Konfirmasi', `${k.pelanggan} setuju`)}>Pelanggan setuju</Button><Button variant="secondary" onClick={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })}>Ubah</Button></>}
+        </Tunggu>)}</ul></div>}
+        {!cocok.length && !kata && <Keadaan gambar={temaPola(bisnis.pola).gambar} judul={`Belum ada ${nama} masuk`}>Begitu diterima, langsung kelihatan harus selesai kapan.</Keadaan>}
         {bagi.map(([judul, k, alas]) => k.length > 0 && (
           <div key={judul} className="pb-6"><JudulBagian jumlah={k.length}>{judul}</JudulBagian>
             <ul className="grid gap-2.5">{k.sort((a, b) => (a.tenggat ?? 'z').localeCompare(b.tenggat ?? 'z')).map((x, n) => (
@@ -83,12 +97,15 @@ function Loket({ semua, isi, kerja }: { semua: Kerjaan[]; isi: Kerjaan[]; kerja:
     </div>
   );
 }
+const Tunggu = ({ k, n, ket, children }: { k: Kerjaan; n: number; ket?: string; children: React.ReactNode }) => (
+  <li className="flex animate-samping flex-wrap items-center justify-between gap-4 rounded-[1.75rem] bg-white p-5" style={urut(n)}><span className="min-w-0 flex-1 basis-56"><b className="block text-lg leading-snug">{k.pelanggan}</b><span className="block text-base text-sekunder">{k.judul}</span>{ket && <span className="block pt-1 font-bold">{ket}</span>}</span><span className="flex flex-wrap gap-2">{children}</span></li>
+);
 const tahapKini = (k: Kerjaan, sub: string) => (k.tahap === 'Kerjakan' ? khas(sub).langkah.find((l) => !k.centang?.includes(l)) ?? 'Dicek' : k.tahap === 'Periksa' ? 'Dicek' : 'Antre');
 
 function Label({ k, onLagi }: { k: Kerjaan; onLagi: () => void }) {
   return (
     <div className="grid gap-4"><div className="animate-lompat rounded-[1.75rem] bg-terang p-6 text-center"><p>Tempel nomor ini</p><b className="block text-6xl font-extrabold tracking-[-0.055em] tabular-nums">{k.nomor}</b><p className="pt-1 text-lg font-bold">{k.pelanggan}</p><p>{k.judul}</p>{k.tenggat && <p className="pt-2">Janji selesai <b>{kapan(k.tenggat)}</b></p>}</div>
-      <p className="flex justify-between px-1 text-lg"><span>{sisaBayar(k) ? 'Dibayar waktu ambil' : 'Udah lunas'}</span><b className="tabular-nums">{rupiah(sisaBayar(k) || Number(k.total))}</b></p><Button size="lg" onClick={onLagi}>Terima berikutnya</Button></div>
+      <p className="flex justify-between px-1 text-lg"><span>{!sisaBayar(k) ? 'Udah lunas' : cariAlur(k.alur)?.bayar ?? 'Dibayar waktu ambil'}</span><b className="tabular-nums">{rupiah(sisaBayar(k) || Number(k.total))}</b></p><Button size="lg" onClick={onLagi}>Terima berikutnya</Button></div>
   );
 }
 
@@ -108,7 +125,7 @@ function TerimaBarang({ kerja, onBeres }: { kerja: Kerja; onBeres: (k: Kerjaan) 
   const kenal = useAmbil(`kenal|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const [pilih, aturPilih] = useState<Record<string, string>>({});
   const [janji, aturJanji] = useState<(typeof JANJI)[number]['nilai']>('48');
-  const [muka, aturMuka] = useState('');
+  const [muka, aturMuka] = useState<string | null>(null);
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const layananku = (katalog.data?.isi ?? []).filter((b) => !b.arsip && b.jenis !== 'bahan').flatMap((b) => b.satuan.map((s) => ({ kunci: `${b.id}|${s.id}`, b, s, minimum: s.faktor === '1' ? b.minimum ?? null : null })));
   const terpilih = layananku.filter((x) => pilih[x.kunci] !== undefined);
@@ -119,13 +136,19 @@ function TerimaBarang({ kerja, onBeres }: { kerja: Kerja; onBeres: (k: Kerjaan) 
   const total = hitung.total;
   const geser = (k: string, beda: number) => aturPilih((p) => ({ ...p, [k]: dariRibu(Math.max(keRibu(jumlahSah(p[k]!) ? desimal(p[k]!) : '0') + beda, 0)).replace('.', ',') }));
   const kolom = khas(bisnis.subkategori).isian;
+  const pilihan = useCara('pekerjaan');
+  const alur = pilihan.cara;
+  /* Di cara bayar di awal, uangnya langsung diisi penuh. Tetap bisa diganti. */
+  const diawal = !!alur?.lunas;
   const bolehMuka = boleh('kas') && total > 0;
+  const uangnya = bolehMuka ? muka ?? (diawal ? String(total) : '') : '';
   return (
     <Formulir tombol="Terima" onBeres={onBeres} kirim={(d) => layanan.tambahKerjaan(cabang, 'pekerjaan', {
-      judul: '', pelanggan: d('pelanggan'), total: terpilih.length ? '' : '0', dibayar: angkaSaja(muka) || '0', cara_bayar: cara, barang: terpilih.map((x) => ({ barang_id: x.b.id, satuan_id: x.s.id, jumlah: desimal(pilih[x.kunci]!) })),
+      ...(pilihan.opsi.length > 1 && { alur: alur!.kunci }), judul: '', pelanggan: d('pelanggan'), total: terpilih.length ? '' : '0', dibayar: angkaSaja(uangnya) || '0', cara_bayar: cara, barang: terpilih.map((x) => ({ barang_id: x.b.id, satuan_id: x.s.id, jumlah: desimal(pilih[x.kunci]!) })),
       tenggat: aktif('tenggat') ? new Date(Date.now() + Number(janji) * JAM).toISOString() : null, rincian: { ...bacaKhas(kolom, d), kirim: d('rincian.kirim') },
     })}>
       {(salah) => <>
+        <CaraIni {...pilihan} />
         <Isian label="Punya siapa?" name="pelanggan" list="kenal-loket" autoComplete="off" maxLength={80} value={punya} onChange={(e) => aturPunya(e.target.value)} salah={salah.pelanggan} /><datalist id="kenal-loket">{kenal.data?.isi.map((p) => <option key={p.id} value={p.nama} />)}</datalist>
         <fieldset className="min-w-0"><legend className="pb-2.5 font-bold">Mau diapain?</legend>
           <div className="grid grid-cols-2 gap-2">{layananku.map((x) => (
@@ -151,10 +174,10 @@ function TerimaBarang({ kerja, onBeres }: { kerja: Kerja; onBeres: (k: Kerjaan) 
           );
         })}
         {kolom.map((m) => <IsianKhas key={m.kunci} m={m} salah={salah[`rincian.${m.kunci}`]} />)}
-        {aktif('kirim') && <KolomFitur m={cariModul('kirim')!} />}
+        {aktif('kirim') && kolomAlur(bisnis, cabang, alur, 'kirim') && <KolomFitur m={cariModul('kirim')!} wajib={!!alur?.wajib?.kirim} salah={salah['rincian.kirim']} />}
         {aktif('tenggat') && <Pilihan nama="janji" label="Selesai kapan?" opsi={JANJI} nilai={janji} onUbah={aturJanji} className="grid-cols-2 sm:grid-cols-4" />}
         {total > 0 && <p className="flex items-baseline justify-between"><span>Total</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums" aria-live="polite">{rupiah(total)}</b></p>}
-        {bolehMuka && <><Isian label="Dibayar sekarang" opsional name="dibayar" inputMode="numeric" placeholder="Rp0, dibayar waktu ambil" value={muka ? rupiah(Number(muka)) : ''} onChange={(e) => aturMuka(angkaSaja(e.target.value).slice(0, 11))} salah={salah.dibayar} />{muka && <PilihCara nilai={cara} onUbah={aturCara} />}</>}
+        {bolehMuka && <><Isian label="Dibayar sekarang" opsional name="dibayar" inputMode="numeric" placeholder={alur?.kunci === 'K1' || !alur ? 'Rp0, dibayar waktu ambil' : 'Rp0'} bantu={diawal ? 'Di cara ini baru dikerjain setelah lunas.' : alur?.muka ? 'Uang mukanya diterima setelah pelanggan setuju juga boleh.' : undefined} value={uangnya ? rupiah(Number(uangnya)) : ''} onChange={(e) => aturMuka(angkaSaja(e.target.value).slice(0, 11))} salah={salah.dibayar} />{uangnya && <PilihCara nilai={cara} onUbah={aturCara} />}</>}
         {kerja.sibuk && <span className="sr-only" role="status">Lagi disimpan</span>}
       </>}
     </Formulir>
@@ -168,7 +191,7 @@ function Proses({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const langkah = khas(bisnis.subkategori).langkah;
   const di = (k: Kerjaan) => (k.tahap === 'Periksa' ? 'Cek akhir' : k.tahap === 'Kerjakan' ? langkah.find((l) => !k.centang?.includes(l)) ?? 'Cek akhir' : 'Antre');
   const rak = ['Antre', ...langkah, 'Cek akhir'];
-  const jalan = isi.filter((k) => k.tahap !== 'Siap diambil').sort((a, b) => (a.tenggat ?? 'z').localeCompare(b.tenggat ?? 'z'));
+  const jalan = isi.filter((k) => k.tahap !== 'Siap diambil' && !perluJemput(k) && !nungguSetuju(k)).sort((a, b) => (a.tenggat ?? 'z').localeCompare(b.tenggat ?? 'z'));
   const [dipilih, pilih] = useState<string | null>(null);
   const tampil = dipilih ?? rak.find((r) => jalan.some((k) => di(k) === r)) ?? rak[0]!;
   async function maju(k: Kerjaan) {
@@ -188,7 +211,7 @@ function Proses({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
             <h2 className="hidden items-baseline justify-between px-2 pb-2 text-lg font-extrabold xl:flex">{r}<span className="tabular-nums">{k.length}</span></h2>
             <ul className="grid flex-1 content-end gap-2.5 sm:max-xl:grid-cols-2">{k.map((x, n) => { const telat = !!x.tenggat && +new Date(x.tenggat) < kini; return (
               <li key={x.id} className="animate-lompat rounded-[1.5rem] bg-white p-4" style={urut(n)}>
-                <button type="button" onClick={() => kerja.aturBuka({ id: x.id, mode: 'lihat' })} className="w-full text-left"><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums">{x.nomor.split('-').at(-1)}</b><span className="block font-bold">{x.pelanggan}</span><span className="block text-base leading-snug text-sekunder">{x.judul}</span>{x.rincian['khas.pesan'] && <span className="mt-2 block w-fit rounded-lg bg-krem px-2.5 py-0.5 font-bold">{x.rincian['khas.pesan']}</span>}</button>
+                <button type="button" onClick={() => kerja.aturBuka({ id: x.id, mode: 'lihat' })} className="w-full text-left"><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums">{x.nomor.split('-').at(-1)}</b><span className="block font-bold">{x.pelanggan}</span><span className="block text-base leading-snug text-sekunder">{x.judul}</span><Cara k={x} />{x.rincian['khas.pesan'] && <span className="mt-2 block w-fit rounded-lg bg-krem px-2.5 py-0.5 font-bold">{x.rincian['khas.pesan']}</span>}</button>
                 {x.tenggat && <p className={cn('pt-2 text-base', telat && 'font-bold text-bahaya')}>{telat ? `Telat ${lama(kini - +new Date(x.tenggat))}` : `${lama(+new Date(x.tenggat) - kini)} lagi`}</p>}
                 {kerja.bisaGerak && <Button className="mt-3 h-auto min-h-12 w-full px-3 py-2 leading-tight whitespace-normal" variant={r === 'Antre' ? 'default' : 'secondary'} disabled={kerja.sibuk === x.id} onClick={() => maju(x)}>{r === 'Antre' ? `Mulai ${langkah[0]!.toLowerCase()}` : <><CheckIcon />{r === 'Cek akhir' ? 'Lolos, siap diambil' : `${r} beres`}</>}</Button>}
               </li>); })}</ul>
@@ -219,9 +242,9 @@ function RakAmbil({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       {cocok.length ? <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{cocok.map((k, n) => { const hari = (kini - sejak(k)) / 86400000; const sisa = sisaBayar(k); return (
         <li key={k.id} className="relative flex animate-naik flex-col rounded-[2rem] bg-white p-6 pt-9" style={urut(n)}>
           <span aria-hidden className="absolute top-3 left-1/2 h-3 w-14 -translate-x-1/2 rounded-full bg-abu" />
-          <button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="text-left"><b className="text-5xl leading-none font-extrabold tracking-[-0.055em] tabular-nums">{k.nomor}</b><span className="block pt-2 text-xl font-bold">{k.pelanggan}</span><span className="text-sekunder">{k.diambil?.length ? `Tinggal ${tulisSisa(k, sisaDiambil(k))}` : k.judul}</span></button>
+          <button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="text-left"><b className="text-5xl leading-none font-extrabold tracking-[-0.055em] tabular-nums">{k.nomor}</b><span className="block pt-2 text-xl font-bold">{k.pelanggan}</span><span className="text-sekunder">{k.diambil?.length ? `Tinggal ${tulisSisa(k, sisaDiambil(k))}` : k.judul}</span>{k.rincian.kirim && <span className="block pt-2 font-bold">Diantar ke {k.rincian.kirim}</span>}</button>
           <p className="flex flex-wrap items-center gap-2 pt-3">{!!k.diambil?.length && <Lencana nada="tunggu">Baru diambil sebagian</Lencana>}{hari >= 2 ? <Lencana nada="penting">Udah {lama(kini - sejak(k))} belum diambil</Lencana> : <Lencana>Jadi {formatTanggal(new Date(sejak(k)).toISOString())}</Lencana>}{sisa > 0 ? <Lencana nada="tunggu">Kurang {rupiah(sisa)}</Lencana> : <Lencana nada="aman">Lunas</Lencana>}</p>
-          {kerja.bisaGerak && <Button size="lg" className="mt-5 w-full" disabled={kerja.sibuk === k.id} onClick={() => (sisa && kerja.bisaTerimaUang ? kerja.aturBuka({ id: k.id, mode: 'bayar', lalu: 'Serahkan' }) : kerja.majukan(k, 'Serahkan', `${k.nomor} udah diserahin ke ${k.pelanggan}`))}>{sisa ? 'Bayar dan serahin' : k.diambil?.length ? 'Serahin sisanya' : 'Serahin'}</Button>}
+          {kerja.bisaGerak && <Button size="lg" className="mt-5 w-full" disabled={kerja.sibuk === k.id} onClick={() => (sisa && kerja.bisaTerimaUang ? kerja.aturBuka({ id: k.id, mode: 'bayar', lalu: 'Serahkan' }) : kerja.majukan(k, 'Serahkan', `${k.nomor} udah diserahin ke ${k.pelanggan}`))}>{sisa ? 'Bayar dan serahin' : k.rincian.kirim && cariAlur(k.alur)?.wajib?.kirim ? 'Udah diantar' : k.diambil?.length ? 'Serahin sisanya' : 'Serahin'}</Button>}
           {kerja.bisaGerak && !sisa && sisaDiambil(k).reduce((a, n) => a + n, 0) > 1000 && <Button variant="ghost" className="mt-2 w-full" onClick={() => aturSebagian(k)}>Diambil sebagian</Button>}
         </li>); })}</ul> : <div className="grid justify-items-center gap-3 rounded-[2rem] bg-white py-12 text-center"><SearchXIcon className="size-10" aria-hidden /><p>Nomor itu belum ada di rak. Cek di menu Proses, ya.</p></div>}
       <Panel buka={!!sebagian} onBuka={() => aturSebagian(null)} tengah judul={`${sebagian?.pelanggan ?? ''} ambil sebagian`} ket="Isi yang beneran dibawa. Sisanya tetap di rak.">{sebagian && <AmbilSebagian k={sebagian} onBeres={(h) => { aturSebagian(null); kerja.taruh(h); kabari(h.tahap === 'Serahkan' ? `${h.nomor} udah diambil semua` : `${tulisSisa(h, sisaDiambil(h))} masih di rak`); }} />}</Panel>

@@ -23,4 +23,6 @@ CREATE POLICY tenant_scope ON industry_digital.fulfilments USING (tenant_id = ap
 GRANT SELECT, INSERT, UPDATE (state, reference, settled_at) ON industry_digital.fulfilments TO bantu_industry_digital;
 
 -- +goose Down
+-- Ditolak selama masih ada satu catatan pun. Pulihkan dari cadangan, jangan dipaksa mundur.
+ALTER TABLE industry_digital.fulfilments ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
 DROP TABLE industry_digital.fulfilments;

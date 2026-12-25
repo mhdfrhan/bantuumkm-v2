@@ -1,7 +1,7 @@
 # Backlog
 Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implementasi/04-aturan-agent.md), dipecah supaya sekali kerja selesai. Status: NOT_STARTED, UI_ONLY, MOCK_IMPLEMENTED, BACKEND_ONLY, PARTIAL, IMPLEMENTED, TESTED, DEFERRED, BLOCKED.
 
-**Berikutnya:** Fase 5 di [PETA_SERVER](PETA_SERVER.md), dimulai dari T07-A (kafe). Fase 4 selesai 25 Des 2026.
+**Berikutnya:** pemilik minta alur bisnisnya dibahas dulu, 25 Des 2026. [Rencana bisnis](../rancangan/rencana-bisnis.md) menunggu persetujuannya. Sesudah itu Fase 8 (aplikasi HP, T05 dan MOB-03) di [PETA_SERVER](PETA_SERVER.md). Fase 7 (admin, ADM-01) selesai 25 Des 2026.
 
 ## Ringkasan
 | ID | Tugas | Fase | Prioritas | Status | Menunggu |
@@ -9,7 +9,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | T01-A | Fondasi server dan database | P0 | Kritis | TESTED | — |
 | T01-B | Login, sesi, dan GET /me | P0 | Kritis | TESTED | T01-A |
 | T01-F | Kamar kategori, katalog, nomor kirim, dan mesin hitung | P0 | Kritis | TESTED | T01-A |
-| T01-C | MFA pemilik (TOTP) | P0 | Tinggi | TESTED | T01-B |
+| T01-C | MFA pemilik (TOTP), dibatalkan pemilik, lihat 0016 | P0 | Tinggi | DIBATALKAN | T01-B |
 | T01-D | Pemulihan akun | P0 | Tinggi | TESTED | Pengirim email (D04) |
 | T01-E | Dashboard masuk lewat server | P0 | Tinggi | TESTED | T01-B |
 | FE-01 | Katalog usaha memakai v2 | P0 | Tinggi | TESTED | — |
@@ -30,20 +30,25 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | T03-E | Diskon, ganti harga, dan rincian HPP | P1 | Sedang | TESTED | T03-C |
 | T04 | Dashboard, karyawan, cabang, laporan | P2 | Tinggi | TESTED | T03-C, T01-C |
 | T05 | Android offline dan printer | P2 | Tinggi | PARTIAL | T04 |
-| T07-A | Kafe | P2 | Sedang | MOCK_IMPLEMENTED | T03, T06 |
-| T07-B | Laundry | P2 | Sedang | MOCK_IMPLEMENTED | T03, T06 |
-| T07-C | Reservasi | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
-| T07-D | Bengkel dan servis | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
-| T07-E | Penyewaan | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
-| T07-F | Grosir | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
-| T07-G | Produksi | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
-| T07-H | Proyek | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
-| T07-I | Produk digital | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
+| T07-A | Kafe | P2 | Sedang | TESTED | T03, T06 |
+| T07-B | Laundry | P2 | Sedang | TESTED | T03, T06 |
+| T07-C | Reservasi | P2 | Sedang | TESTED | T03 |
+| T07-D | Bengkel dan servis | P2 | Sedang | TESTED | T03 |
+| T07-E | Penyewaan | P2 | Sedang | TESTED | T03 |
+| T07-F | Grosir | P2 | Sedang | TESTED | T03 |
+| T07-G | Produksi | P2 | Sedang | TESTED | T03 |
+| T07-H | Proyek | P2 | Sedang | TESTED | T03 |
+| T07-I | Produk digital | P2 | Sedang | TESTED | T03 |
+| T07-J | Harga bertingkat lebih dari satu | P2 | Tinggi | TESTED | T07 |
+| T07-K | Scan barcode di tambah barang | P2 | Tinggi | TESTED | T07 |
+| T07-L | Isi otomatis pakai AI | P2 | Tinggi | IMPLEMENTED | T07-J |
+| T07-M | Alur usaha yang bisa dipilih | P2 | Tinggi | TESTED | T07 |
+| T07-N | Area meja | P2 | Sedang | TESTED | T07-A |
 | OPS-04 | Cadangan dan pemulihan | P2 | Tinggi | DEFERRED | T03 |
-| T06 | Paket, tagihan, dan hak | P3 | Sedang | NOT_STARTED | T02 |
-| ADM-01 | Aplikasi admin | P3 | Sedang | NOT_STARTED | T06, T01-C |
-| ADM-02 | Tampilan admin dengan data contoh | P0 | Tinggi | MOCK_IMPLEMENTED | — |
-| ADM-03 | Fitur tambahan, perangkat, dan pendapatan di admin | P0 | Tinggi | MOCK_IMPLEMENTED | ADM-02 |
+| T06 | Paket, tagihan, dan hak | P3 | Sedang | TESTED | T02. Midtrans asli di Fase 9 |
+| ADM-01 | Aplikasi admin | P3 | Sedang | TESTED | T06, T01-C. Cadangan ke R2 di Fase 9 |
+| ADM-02 | Tampilan admin dengan data contoh | P0 | Tinggi | TESTED | Lewat server di ADM-01 |
+| ADM-03 | Fitur tambahan, perangkat, dan pendapatan di admin | P0 | Tinggi | TESTED | Lewat server di ADM-01 |
 | MOB-01 | Kerangka aplikasi dan alur Toko dengan data contoh | P0 | Tinggi | MOCK_IMPLEMENTED | FE-06 |
 | MOB-02 | Alur sembilan jenis usaha lain di aplikasi | P0 | Tinggi | MOCK_IMPLEMENTED | MOB-01 |
 | MOB-03 | Sambungan printer thermal Bluetooth | P2 | Tinggi | NOT_STARTED | MOB-01, izin pemilik, printer asli |
@@ -277,7 +282,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T07-A · Kafe
 - **Deskripsi:** Satu template: pesanan, dapur, bahan. Yang dihapus masuk Sampah, berlaku untuk semua T07.
-- **Prioritas:** Sedang · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03, T06
+- **Prioritas:** Sedang · **Status:** TESTED · **Bergantung pada:** T03, T06
 - **Lingkup:** modul fnb
 - **Diterima bila:** Bahan berkurang sekali per pesanan.
 - **Risiko:** Tiket dapur ganda
@@ -285,7 +290,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T07-B · Laundry
 - **Deskripsi:** Satu template: terima, proses, uang muka, ambil.
-- **Prioritas:** Sedang · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03, T06
+- **Prioritas:** Sedang · **Status:** TESTED · **Bergantung pada:** T03, T06
 - **Lingkup:** modul work
 - **Diterima bila:** 3,5 kg × Rp7.000 = Rp24.500, DP Rp10.000, sisa Rp14.500.
 - **Risiko:** Status bayar tercampur status kerja
@@ -293,7 +298,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T07-C sampai T07-I · Tujuh kategori lain
 - **Deskripsi:** Aturan khas booking, repair, rental, wholesale, production, project, dan digital di kamar masing-masing. Satu kategori satu tugas, isinya di [PETA_SERVER](PETA_SERVER.md).
-- **Prioritas:** Sedang · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03
+- **Prioritas:** Sedang · **Status:** TESTED · **Bergantung pada:** T03
 - **Lingkup:** internal/modules/industry
 - **Diterima bila:** Contoh di `docs/blueprint-v2/usaha` lulus, dan uji kategori sebelumnya tetap lulus.
 - **Risiko:** Jaminan, tagihan, atau bahan salah catat
@@ -311,7 +316,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T06 · Paket, tagihan, dan hak
 - **Deskripsi:** Katalog berversi, quote 15 menit, invoice, hak, penghentian, kunci fitur per paket, paket Khusus, dan Midtrans (D05). Aturan yang ditiru ada di `packages/data/src/langganan.ts` dan `uji-paket.mjs`. Add-on pertama brand_receipt.
-- **Prioritas:** Sedang · **Status:** NOT_STARTED · **Bergantung pada:** T02
+- **Prioritas:** Sedang · **Status:** TESTED · **Bergantung pada:** T02
 - **Lingkup:** internal/billing, admin
 - **Diterima bila:** Dua checkout bersamaan hanya membuat satu invoice.
 - **Risiko:** Hak diberikan tanpa bayar
@@ -319,7 +324,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T07-J · Harga bertingkat lebih dari satu
 - **Deskripsi:** Permintaan pemilik 25 Des 2026. Satu barang boleh punya beberapa tingkat, tiap tingkat berisi minimal beli dan harga satuannya. Sekarang database, kontrak, dan formnya cuma punya satu tingkat.
-- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** T07
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T07
 - **Lingkup:** migrations, contracts, internal/product, packages/data, apps/dashboard
 - **Diterima bila:** Mi goreng satuan 3.500, beli 3 satuannya 3.200, beli 5 satuannya 3.000. Beli 3 jadi 9.600, beli 4 jadi 12.800, beli 5 jadi 15.000. Tingkat yang lebih banyak harus lebih murah. Barang lama dengan satu tingkat tidak berubah harganya.
 - **Risiko:** Harga di layar beda dengan server
@@ -327,19 +332,31 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T07-K · Scan barcode di tambah barang
 - **Deskripsi:** Permintaan pemilik 25 Des 2026. Scanner langsung jalan tanpa klik kolom dulu, dan enak dipakai untuk banyak barang berurutan. Cuma di usaha yang barangnya punya barcode, daftarnya ditentukan lewat audit kategori.
-- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** T07
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T07
 - **Lingkup:** packages/data, apps/dashboard
 - **Diterima bila:** Scan di mana saja pada layar Barang membuka barangnya kalau sudah ada, atau membuka tambah barang dengan barcode terisi kalau belum. Ketikan biasa tidak dianggap scan.
 - **Risiko:** Ketikan orang terbaca sebagai barcode
 - **Uji:** Scan cepat, ketikan biasa, barcode yang sudah dipakai
 
 ### T07-L · Isi otomatis pakai AI
-- **Deskripsi:** Permintaan pemilik 25 Des 2026, dikerjakan di akhir Fase 5 sesudah planning diperbarui. Diawali audit form yang isiannya banyak. Orang mengetik atau bicara, bisa banyak barang sekaligus, lalu hasilnya diperiksa dulu sebelum disimpan. Pakai NVIDIA NIM dengan urutan model di [pendaftaran](../rancangan/pendaftaran.md).
-- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** T07-J, `NVIDIA_API_KEY` di server
+- **Deskripsi:** Termasuk pengaturan meja, cukup ditulis "lantai 1 ada 10 meja, teras 6". Permintaan pemilik 25 Des 2026, dikerjakan di akhir Fase 5 sesudah planning diperbarui. Diawali audit form yang isiannya banyak. Orang mengetik atau bicara, bisa banyak barang sekaligus, lalu hasilnya diperiksa dulu sebelum disimpan. Pakai NVIDIA NIM dengan urutan model di [pendaftaran](../rancangan/pendaftaran.md).
+- **Prioritas:** Tinggi · **Status:** IMPLEMENTED di server dan web, teruji dengan model tiruan. Model asli menunggu `NVIDIA_API_KEY` dari pemilik · **Bergantung pada:** T07-J
 - **Lingkup:** internal/ai, contracts, apps/dashboard
 - **Diterima bila:** Model yang gagal digantikan cadangannya. Kalau semuanya mati, orang diberi tahu dengan jelas dan tetap bisa isi manual. AI cuma mengembalikan isian form, tidak punya alat, dan tidak bisa menyimpan sendiri.
 - **Risiko:** Disalahgunakan untuk hal lain, biaya bocor, harga salah baca
 - **Uji:** Perintah tersembunyi, permintaan di luar form, jawaban rusak, batas pemakaian, semua model mati
+
+### T07-M · Alur usaha yang bisa dipilih
+
+- **Prioritas:** Tinggi · **Status:** TESTED di server dan web 25 Des 2026, aplikasi HP dengan data contoh. Rancangannya di [alur usaha](../rancangan/alur-usaha.md), keputusannya di [0011](../decisions/0011-alur-usaha.md) · **Bergantung pada:** Fase 5 selesai · **Dikerjakan:** sebelum Fase 6 (permintaan pemilik 25 Des 2026)
+- **Masalahnya:** satu subkategori bisa punya beberapa alur. Contoh dari pemilik: kafe kebanyakan pesan dan bayar dulu di kasir, dapat nomor meja, lalu diantar atau diambil sendiri. Restoran pilih meja dulu, pesan, dimasak, diantar, bayar di akhir. Yang sekarang jadi baru satu alur per kategori.
+- **Urutannya:** 1) jabarkan semua kategori dan subkategori, khusus alur usahanya, lalu tunjukkan ke pemilik. 2) Setelah disetujui, desain ulang alurnya. 3) Baru dibuat.
+- **Selesai bila:** waktu daftar, sesudah memilih kategori dan subkategori, pemilik memilih alur usahanya. Alurnya bisa diganti lagi di pengaturan tanpa merusak pesanan yang masih jalan. Tiap alur terpisah, jadi yang satu rusak tidak menjalar ke alur, modul, atau kategori lain. Uang, stok, dan laporan tetap cocok di semua alur.
+
+### T07-N · Area meja
+
+- **Prioritas:** Sedang · **Status:** TESTED di server dan web · **Bergantung pada:** T07-A (permintaan pemilik 25 Des 2026)
+- **Selesai bila:** tiap cabang punya area sendiri (lantai, teras, ruangan) berisi nomor meja. Semua area diisi di satu layar dan disimpan sekali, tidak satu-satu. Nomor meja tetap walau area lain ditambah. Area ikut tercatat di pesanan dan kelihatan di dapur. Bisa juga diisi lewat T07-L.
 
 ### ADM-02 · Tampilan admin dengan data contoh
 - **Deskripsi:** Layar admin di alamat sendiri sesuai [rancangan admin](../rancangan/admin.md). Data contoh di browser, belum ada server.
@@ -359,8 +376,8 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### ADM-01 · Aplikasi admin
 - **Deskripsi:** Origin terpisah, peran tim, kategori, paket, audit. Semua yang bisa dihapus masuk Sampah.
-- **Prioritas:** Sedang · **Status:** NOT_STARTED · **Bergantung pada:** T06, T01-C
-- **Lingkup:** apps/admin
+- **Prioritas:** Sedang · **Status:** TESTED · **Bergantung pada:** T06, T01-C
+- **Lingkup:** apps/admin, cmd/admin, cmd/backup, internal/backoffice, internal/settings, halaman artikel di apps/web
 - **Diterima bila:** Tim tidak bisa membuka data jualan tanpa akses bantuan.
 - **Risiko:** Akun admin dibajak
 - **Uji:** SEC06

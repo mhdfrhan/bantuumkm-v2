@@ -192,7 +192,7 @@ Nama di kolom calon hanya bahan riset. Biaya, syarat, dan fiturnya **belum dicek
 
 | Layanan | Dipakai untuk | Calon | Yang dinilai | Kalau mati atau belum ada |
 |---|---|---|---|---|
-| **Penyedia pembayaran** | QRIS, transfer virtual, kartu, dan dompet digital | Midtrans, Xendit, DOKU | Uang langsung ke pedagang, daftar mudah untuk usaha perorangan, biaya, lama uang cair, pengembalian dana, dan tanda bukti yang bisa diverifikasi | Terima manual, kasir tandai lunas |
+| **Penyedia pembayaran** | QRIS, transfer virtual, kartu, dan dompet digital | SumoPod, Midtrans, Xendit, DOKU | Uang langsung ke pedagang, daftar mudah untuk usaha perorangan, biaya, lama uang cair, pengembalian dana, dan tanda bukti yang bisa diverifikasi | Terima manual, kasir tandai lunas |
 | **Pengiriman** | Cek ongkir, panggil kurir, cetak resi, lacak | Biteship, RajaOngkir, KiriminAja | Pilihan kurir di kota kecil, kurir instan, COD, penyesuaian berat, asuransi, dan pembatalan | Isi ongkir dan nomor resi sendiri |
 | **WhatsApp resmi** | Nota, kabar pesanan, pengingat, promo, dan mungkin kode OTP | WhatsApp Business Platform langsung, Mitra resmi Meta | Resmi, biaya per pesan, nomor milik pedagang, persetujuan isi pesan, dan laporan terkirim | Buka WA dengan pesan siap kirim |
 | **Pengirim email** | Lupa kata sandi, faktur langganan, laporan berkala | Belum ditentukan | Sampai ke kotak masuk, biaya, dan catatan gagal kirim | Tidak ada, wajib tersedia sebelum lupa kata sandi dibuka |

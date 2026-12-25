@@ -49,6 +49,13 @@ export function Formulir<T>({ kirim, onBeres, tombol, children, ragam }: { kirim
   return <form onSubmit={ajukan} noValidate className="grid gap-6">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" variant={ragam} disabled={sibuk}>{sibuk ? 'Lagi diproses' : tombol}</Button></form>;
 }
 
+/** Tindakan yang nggak bisa dibalikin. Tekan pertama cuma nanya. */
+export function TombolYakin({ teks, yakin, onYakin, disabled, className }: { teks: string; yakin: string; onYakin: () => Promise<unknown> | void; disabled?: boolean; className?: string }) {
+  const [tanya, aturTanya] = useState(false);
+  const [sibuk, aturSibuk] = useState(false);
+  return <Button type="button" variant="ghost" className={cn('shrink py-2.5 leading-snug whitespace-normal text-bahaya', className)} disabled={disabled || sibuk} onBlur={() => aturTanya(false)} onClick={async () => { if (!tanya) { aturTanya(true); return; } aturSibuk(true); await onYakin(); aturSibuk(false); aturTanya(false); }}>{tanya ? yakin : teks}</Button>;
+}
+
 /** Daftar yang bisa ditambah, diurutkan, dan dikurangi. Yang terkunci tetap di tempatnya. */
 export function DaftarUrut<T>({ judul, bantu, isi, atur, baru, tambah, terkunci, salah, maks = 14, lebar, children }: { judul: string; bantu?: string; isi: T[]; atur: (x: T[]) => void; baru: () => T; tambah: string; terkunci?: (x: T) => boolean; salah?: string; maks?: number; /** Isiannya lebih dari satu, jadi tombolnya ditaruh di bawah. */ lebar?: boolean; children: (x: T, ubah: (x: T) => void, n: number) => ReactNode }) {
   const tukar = (a: number, b: number) => { const x = [...isi]; [x[a], x[b]] = [x[b]!, x[a]!]; atur(x); };

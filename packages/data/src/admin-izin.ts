@@ -1,4 +1,4 @@
-import type { Anggota, HakAdmin, IzinAdmin, Koleksi, MenuAdmin, PeranTim } from './tipe-admin';
+import type { HakAdmin, IzinAdmin, Koleksi, MenuAdmin, PeranTim } from './tipe-admin';
 
 export const UTAMA = 'utama';
 export const MENU_ADMIN: { kunci: MenuAdmin; nama: string; guna: string }[] = [
@@ -9,10 +9,11 @@ export const MENU_ADMIN: { kunci: MenuAdmin; nama: string; guna: string }[] = [
   { kunci: 'perangkat', nama: 'Perangkat', guna: 'Pesanan, set komplit, stok, dan garansi' },
   { kunci: 'tagihan', nama: 'Tagihan', guna: 'Uang langganan BantuUMKM' },
   { kunci: 'tulisan', nama: 'Tulisan', guna: 'Isi situs, pengumuman, dan pesan otomatis' },
+  { kunci: 'artikel', nama: 'Artikel', guna: 'Tulisan panjang di situs' },
   { kunci: 'sistem', nama: 'Pengaturan sistem', guna: 'Aturan umum, AI, dan sambungan layanan luar' },
   { kunci: 'tim', nama: 'Tim', guna: 'Anggota tim dan perannya' },
   { kunci: 'catatan', nama: 'Catatan', guna: 'Semua perubahan dan yang masih menunggu' },
-  { kunci: 'kesehatan', nama: 'Kesehatan', guna: 'Keadaan layanan dan gangguan' },
+  { kunci: 'kesehatan', nama: 'Server', guna: 'Pantauan, cadangan data, perawatan, dan gangguan' },
 ];
 export const NAMA_HAK_ADMIN: Record<HakAdmin, string> = { lihat: 'Lihat aja', ubah: 'Tambah dan ubah', atur: 'Atur semuanya' };
 export const pilihanHakAdmin = (m: MenuAdmin): HakAdmin[] => (m === 'catatan' ? ['lihat'] : ['lihat', 'ubah', 'atur']);
@@ -36,8 +37,6 @@ export const PERAN_TIM: PeranTim[] = [
   { id: 'operasional', nama: 'Operasional', keterangan: 'Ngurus usaha, jenis usaha, dan paket.', bawaan: true, hak: { usaha: 'ubah', tiket: 'ubah', jenis: 'ubah', paket: 'ubah', perangkat: 'ubah', tulisan: 'ubah', sistem: 'lihat', kesehatan: 'lihat' }, khusus: ['data_usaha'] },
   { id: 'dukungan', nama: 'Dukungan', keterangan: 'Jawab tiket dan bantu pelanggan.', bawaan: true, hak: { usaha: 'lihat', tiket: 'ubah', paket: 'lihat', perangkat: 'lihat' }, khusus: ['data_usaha'] },
   { id: 'keuangan', nama: 'Keuangan', keterangan: 'Tagihan langganan.', bawaan: true, hak: { usaha: 'lihat', paket: 'lihat', tagihan: 'ubah', perangkat: 'lihat' }, khusus: ['unduh'] },
-  { id: 'konten', nama: 'Konten', keterangan: 'Tulisan dan jenis usaha.', bawaan: true, hak: { jenis: 'ubah', tulisan: 'atur' }, khusus: [] },
+  { id: 'konten', nama: 'Konten', keterangan: 'Tulisan, artikel, dan jenis usaha.', bawaan: true, hak: { jenis: 'ubah', tulisan: 'atur', artikel: 'atur' }, khusus: [] },
+  { id: 'penulis', nama: 'Penulis', keterangan: 'Nulis artikel. Yang menerbitkan Konten atau Admin Utama.', bawaan: true, hak: { artikel: 'ubah' }, khusus: [] },
 ];
-export const ANGGOTA_CONTOH: Anggota[] = [
-  ['11', 'Raka', 'raka', UTAMA], ['12', 'Dewi', 'dewi', 'operasional'], ['13', 'Bimo', 'bimo', 'dukungan'], ['14', 'Tari', 'tari', 'keuangan'], ['15', 'Gilang', 'gilang', 'konten'],
-].map(([n, nama, e, peran]) => ({ id: `00000000-0000-4000-9000-0000000000${n}`, nama: nama!, email: `${e}@contoh.test`, peran: peran!, aktif: true, terakhir: null }));

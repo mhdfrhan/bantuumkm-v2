@@ -24,10 +24,113 @@ func TestLoad(t *testing.T) {
 		}
 	}
 	set("x", "http://localhost:3001", "")
+	for _, x := range []string{"http://contoh.id/v1", "ftp://contoh.id", "https://a:b@contoh.id", "bukan alamat"} {
+		t.Setenv("NVIDIA_BASE_URL", x)
+		if _, err := Load(); err == nil {
+			t.Errorf("alamat AI diterima: %q", x)
+		}
+	}
+	t.Setenv("NVIDIA_BASE_URL", "")
+	if c, err := Load(); err != nil || c.AIURL != "https://integrate.api.nvidia.com/v1" {
+		t.Error(c.AIURL, err)
+	}
 	for _, key := range []string{"", "rahasia-pendek", base64.StdEncoding.EncodeToString(make([]byte, 16))} {
 		t.Setenv("SECRET_KEY", key)
 		if _, err := Load(); err == nil || (key != "" && strings.Contains(err.Error(), key)) {
 			t.Errorf("kunci %q: %v", key, err)
+		}
+	}
+}
+
+// Penyedia bayar tiruan tidak boleh bisa menyala di server yang dipakai orang.
+func TestFakePaymentStaysLocal(t *testing.T) {
+	key := strings.Repeat("k", 32)
+	try := func(provider, key, listen, origins, proxies string) (Config, error) {
+		for k, v := range map[string]string{"SECRET_KEY": base64.StdEncoding.EncodeToString(make([]byte, 32)), "DATABASE_URL": "x", "PAYMENT_PROVIDER": provider, "PAYMENT_SIGNATURE_KEY": key, "LISTEN_ADDR": listen, "ALLOWED_ORIGINS": origins, "TRUSTED_PROXIES": proxies} {
+			t.Setenv(k, v)
+		}
+		return Load()
+	}
+	if c, err := try("", "sisa", "0.0.0.0:8080", "https://app.contoh.id", ""); err != nil || len(c.Payments) != 0 {
+		t.Error("bawaannya harus tertutup:", err)
+	}
+	if c, err := try("fake", key, "127.0.0.1:8080", "http://localhost:3001", ""); err != nil || len(c.Payments) != 1 || c.Payments[0].Name != "fake" {
+		t.Error(err)
+	}
+	for _, x := range [][5]string{
+		{"fake", "pendek", "127.0.0.1:8080", "http://localhost:3001", ""}, {"fake", key, "0.0.0.0:8080", "http://localhost:3001", ""}, {"fake", key, ":8080", "http://localhost:3001", ""},
+		{"fake", key, "127.0.0.1:8080", "https://app.contoh.id", ""}, {"fake", key, "127.0.0.1:8080", "http://localhost:3001,https://app.contoh.id", ""}, {"fake", key, "127.0.0.1:8080", "http://localhost:3001", "10.0.0.0/8"},
+		{"fake,sumopod", key, "127.0.0.1:8080", "http://localhost:3001", ""}, {"xendit", key, "127.0.0.1:8080", "http://localhost:3001", ""}, {"FAKE", key, "127.0.0.1:8080", "http://localhost:3001", ""},
+	} {
+		if _, err := try(x[0], x[1], x[2], x[3], x[4]); err == nil || strings.Contains(err.Error(), key) {
+			t.Errorf("diterima: %v %v", x, err)
+		}
+	}
+
+	// SumoPod: mode uji ikut aturan yang sama, dan kuncinya tidak pernah muncul di pesan kesalahan.
+	secret, token := "whsec_"+base64.StdEncoding.EncodeToString([]byte(strings.Repeat("s", 24))), strings.Repeat("t", 40)
+	const here, away = "http://localhost:3001", "https://app.contoh.id"
+	for _, x := range []struct {
+		mode, token, secret, listen, origins, back string
+		ok                                         bool
+	}{
+		{"sandbox", token, secret, "127.0.0.1:8080", here, here + "/paket", true},
+		{"live", token, secret, "0.0.0.0:8080", away, away + "/paket", true},
+		{"live", token, secret, "0.0.0.0:8080", away, "", true},
+		{"sandbox", token, secret, "0.0.0.0:8080", here, "", false},
+		{"sandbox", token, secret, "127.0.0.1:8080", away, "", false},
+		{"", token, secret, "127.0.0.1:8080", here, "", false},
+		{"LIVE", token, secret, "127.0.0.1:8080", here, "", false},
+		{"live", "", secret, "0.0.0.0:8080", away, "", false},
+		{"live", token, key, "0.0.0.0:8080", away, "", false},
+		{"live", token, "whsec_bukan base64 yang benar!!!!!!!!", "0.0.0.0:8080", away, "", false},
+		{"live", token, secret, "0.0.0.0:8080", away, "https://jahat.example/paket", false},
+	} {
+		t.Setenv("SUMOPOD_MODE", x.mode)
+		t.Setenv("SUMOPOD_API_KEY", x.token)
+		t.Setenv("PAYMENT_BACK_URL", x.back)
+		t.Setenv("SUMOPOD_SIGNATURE_KEY", x.secret)
+		c, err := try("sumopod", "", x.listen, x.origins, "")
+		if (err == nil) != x.ok || (err != nil && (strings.Contains(err.Error(), token) || strings.Contains(err.Error(), x.secret))) {
+			t.Errorf("sumopod %s %s %s: %v", x.mode, x.listen, x.origins, err)
+		}
+		if err == nil && (c.Payments[0].URL == sumoPodLive) != (x.mode == "live") {
+			t.Error("alamatnya tertukar:", x.mode, c.Payments[0].URL)
+		}
+	}
+
+	// Midtrans ikut aturan yang sama, dan dua penyedia bisa dipasang bersamaan.
+	server, sign := "SB-Mid-server-"+strings.Repeat("a", 20), strings.Repeat("g", 24)
+	t.Setenv("PAYMENT_BACK_URL", "")
+	t.Setenv("SUMOPOD_MODE", "sandbox")
+	t.Setenv("SUMOPOD_API_KEY", token)
+	t.Setenv("SUMOPOD_SIGNATURE_KEY", secret)
+	for _, x := range []struct {
+		names, mode, key, sign, listen, origins string
+		ok                                      bool
+	}{
+		{"midtrans", "sandbox", server, sign, "127.0.0.1:8080", here, true},
+		{"midtrans", "live", "Mid-server-" + strings.Repeat("a", 20), sign + "," + sign + "2", "0.0.0.0:8080", away, true},
+		{"sumopod,midtrans", "sandbox", server, sign, "127.0.0.1:8080", here, true},
+		{"midtrans", "sandbox", server, sign, "0.0.0.0:8080", here, false},
+		{"midtrans", "sandbox", server, sign, "127.0.0.1:8080", away, false},
+		{"midtrans", "live", server, sign, "0.0.0.0:8080", away, false},
+		{"midtrans", "", server, sign, "127.0.0.1:8080", here, false},
+		{"midtrans", "sandbox", "", sign, "127.0.0.1:8080", here, false},
+		{"midtrans", "sandbox", "SB-Mid-client-" + strings.Repeat("a", 20), sign, "127.0.0.1:8080", here, false},
+		{"midtrans", "sandbox", server, "", "127.0.0.1:8080", here, false},
+		{"midtrans", "sandbox", server, "pendek", "127.0.0.1:8080", here, false},
+		{"midtrans,midtrans", "sandbox", server, sign, "127.0.0.1:8080", here, false},
+	} {
+		t.Setenv("MIDTRANS_MODE", x.mode)
+		t.Setenv("MIDTRANS_SERVER_KEY", x.key)
+		t.Setenv("MIDTRANS_SIGNATURE_KEY", x.sign)
+		c, err := try(x.names, "", x.listen, x.origins, "")
+		if (err == nil) != x.ok || (err != nil && strings.Contains(err.Error(), "aaaa")) {
+			t.Errorf("midtrans %s %s %s: %v", x.names, x.mode, x.listen, err)
+		}
+		if err == nil && (len(c.Payments) != len(strings.Split(x.names, ",")) || (c.Payments[len(c.Payments)-1].URL == midtransLive) != (x.mode == "live")) {
+			t.Error("penyedianya salah:", x.names, x.mode)
 		}
 	}
 }

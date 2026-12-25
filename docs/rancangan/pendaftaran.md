@@ -128,3 +128,6 @@ Saat kontrak OpenAPI dibuat, berkas tipe sementara ini diganti dengan tipe hasil
 - Empat layar pola dipakai lintas modul: daftar dan detail, papan tahap kerja, kalender, serta kasir. Itu menutup sebagian besar dari modul di peta.
 - Gerak mengikuti [13](../blueprint-v2/docs/13-desain.md): panel, pindah halaman, angka, dan perpindahan kartu. Kasir tidak boleh menunggu animasi.
 - Halaman contoh pertama: daftar, masuk, lalu dashboard untuk warung kelontong, kafe, laundry, dan bengkel. Setelah pas, pola lain mengikuti.
+
+## Pilih cara kerja (25 Des 2026)
+Urutannya: kategori, subkategori, **cara kerja**, cek usaha, lalu akun. Tiap pilihan menunjukkan urutan langkahnya dan di mana uangnya diterima. Rinciannya di [alur usaha](alur-usaha.md).

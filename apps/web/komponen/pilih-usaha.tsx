@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { LEPAS, PEGAS, sedangDiam, useIsoEfek } from '@bantu/ui/gerak';
-import { USAHA } from '@/isi/usaha';
+import { usahaTampil } from '@/isi/usaha';
 
 export function PilihUsaha() {
   const [i, aturI] = useState(0);
-  const u = USAHA[i]!;
+  const semua = usahaTampil();
+  const u = semua[i]!;
   const daftar = useRef<HTMLDivElement>(null);
   const isi = useRef<HTMLDivElement>(null);
   const pertama = useRef(true);
@@ -27,7 +28,7 @@ export function PilihUsaha() {
       <fieldset>
         <legend className="sr-only">Jenis usaha</legend>
         <div className="modul__daftar" ref={daftar}>
-          {USAHA.map((x, n) => (
+          {semua.map((x, n) => (
             <label key={x.kunci} className="jenis" data-masuk="muncul">
               <input type="radio" name="jenis" checked={n === i} onChange={() => aturI(n)} />
               <span><Gambar nama={x.gambar} kecil /><b>{x.singkat}</b></span>

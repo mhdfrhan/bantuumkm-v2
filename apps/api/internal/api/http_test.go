@@ -102,7 +102,7 @@ func TestIndustryErrors(t *testing.T) {
 		{industry.ErrPaused, 503, "INDUSTRY_UNAVAILABLE"}, {industry.ErrUpdating, 503, "INDUSTRY_UNAVAILABLE"},
 		{industry.ErrBusy, 503, "INDUSTRY_UNAVAILABLE"}, {fmt.Errorf("fnb: %w", industry.ErrBroken), 503, "INDUSTRY_UNAVAILABLE"},
 		{idempotency.ErrMismatch, 409, "IDEMPOTENCY_CONFLICT"},
-		{problem.Forbidden, 403, "FORBIDDEN"}, {problem.MFARequired, 403, "MFA_REQUIRED"}, {identity.ErrNoSession, 401, "LOGIN_REQUIRED"},
+		{problem.Forbidden, 403, "FORBIDDEN"}, {identity.ErrNoSession, 401, "LOGIN_REQUIRED"},
 		{fmt.Errorf("pgx: rahasia fnb"), 503, "UNAVAILABLE"},
 	} {
 		r := httptest.NewRequest("POST", "/", nil)
@@ -181,7 +181,7 @@ func TestClientIP(t *testing.T) {
 		r := httptest.NewRequest("GET", "/", nil)
 		r.RemoteAddr = c.remote
 		r.Header.Set("X-Forwarded-For", c.forwarded)
-		if got := clientIP(r, proxies); got.String() != c.want {
+		if got := ClientIP(r, proxies); got.String() != c.want {
 			t.Errorf("%+v: %s", c, got)
 		}
 	}

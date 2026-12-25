@@ -130,7 +130,7 @@ peran('pemilik');
 cek((await L.laporan(b.id, null, 'hari')).data.cabang.length === 2 && (await L.sesi()).data.penugasan[0].cabang_id === null, 'pemilik ikut terbatas');
 
 // Harga yang diam-diam diganti lalu dibalikin tetap ada jejaknya.
-await L.aktifkanMfa('123456');
+
 const jejak = async () => (await L.aktivitas(b.id)).data.isi.length;
 const [mi, j0] = [(await isi()).find((x) => x.nama === 'Mi goreng'), await jejak()];
 await L.ubahBarang(c, mi.id, ubahan(mi, { promo: { harga: '1', mulai: '2026-01-01', selesai: '2099-01-01' } }));

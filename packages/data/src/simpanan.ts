@@ -3,7 +3,7 @@
  * dan tetap ada setelah halaman dimuat ulang. Tidak ada yang dikirim ke server. Dihapus saat server disambungkan.
  */
 import { USAHA_CONTOH, uuid, type UsahaContoh } from './contoh';
-import { hitungHpp, modalBarang } from './harga';
+import { hargaBerlaku, hitungHpp, modalBarang } from './harga';
 import { awalHari, hariIniTeks } from './waktu';
 import { dariRibu, idBaru, keRibu } from './hitung';
 import { lengkapiPeran, PEMILIK, peranAwal } from './peran';
@@ -11,6 +11,7 @@ import { cariPola, cariSub } from './peta';
 import { khas } from './khas';
 import { paketCukup, naikPaket, jatahPaket, segarkan } from './langganan';
 import { PENGATURAN } from './pengaturan';
+import { AREA_MEJA, areaCabang, areaDari, nomorDari } from './meja';
 import type { Absen, Bantuan, Pembayaran, PesananAlat, Batch, GerakWadah, Aktivitas, Barang, BarisNota, Belanja, BiayaRutin, Bisnis, Cabang, GerakLaci, Karyawan, Kelas, Kerjaan, KirimRetur, MutasiStok, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Pindahan, Sesi, Shift, Tahanan, Transaksi, TambahanUsaha } from './tipe';
 
 export type IsiCabang = {
@@ -28,7 +29,7 @@ export type IsiCabang = {
 /** Isi Sampah beserta datanya, supaya bisa dibalikin utuh. */
 export type Buangan = { id: string; nama: string; dihapus: string; oleh: string } & ({ jenis: 'karyawan'; isi: Karyawan } | { jenis: 'peran'; isi: PeranUsaha } | { jenis: 'cabang'; isi: Cabang; data: IsiCabang } | { jenis: 'pelanggan'; isi: Pelanggan } | { jenis: 'pemasok'; isi: Pemasok }
   | ({ cabang_id: string } & ({ jenis: 'barang'; isi: Barang } | { jenis: 'rutin'; isi: BiayaRutin } | { jenis: 'tahanan'; isi: Tahanan } | { jenis: 'kerjaan'; isi: Kerjaan } | { jenis: 'kelas'; isi: Kelas })));
-export type Ruang = { contoh: string | null; sampah?: Buangan[]; bantuan?: Bantuan[]; pesananAlat?: PesananAlat[]; pembayaran?: Pembayaran[]; absen?: Absen[]; pinAbsen?: Record<string, { pin: string; setuju: boolean }>; fotoAbsen?: { id: string; saat: 'masuk' | 'pulang'; isi: string }[]; paketDicek?: boolean; /** Nota yang pernah dibagikan ke pembeli. */ tautan?: { kode: string; cabang_id: string; jenis: 'transaksi' | 'kerjaan'; id: string }[]; sesi: Sesi; tambahan: string[]; daftarPeran: PeranUsaha[]; cabang: Record<string, IsiCabang>; pelanggan: Pelanggan[]; karyawan: Karyawan[]; pemasok?: Pemasok[]; pindahan?: Pindahan[]; aktivitas?: Aktivitas[]; wadah?: GerakWadah[]; tambahanku?: TambahanUsaha };
+export type Ruang = { contoh: string | null; sampah?: Buangan[]; bantuan?: Bantuan[]; pesananAlat?: PesananAlat[]; pembayaran?: Pembayaran[]; absen?: Absen[]; pinAbsen?: Record<string, { pin: string; setuju: boolean }>; fotoAbsen?: { id: string; saat: 'masuk' | 'pulang'; isi: string }[]; logo?: string; paketDicek?: boolean; /** Nota yang pernah dibagikan ke pembeli. */ tautan?: { kode: string; cabang_id: string; jenis: 'transaksi' | 'kerjaan'; id: string }[]; sesi: Sesi; tambahan: string[]; daftarPeran: PeranUsaha[]; cabang: Record<string, IsiCabang>; pelanggan: Pelanggan[]; karyawan: Karyawan[]; pemasok?: Pemasok[]; pindahan?: Pindahan[]; aktivitas?: Aktivitas[]; wadah?: GerakWadah[]; tambahanku?: TambahanUsaha };
 export type Simpanan = { versi: 2; aktif: string | null; peran: string; ruang: Record<string, Ruang>; /** Karyawan yang masuk lewat undangannya sendiri. */ orang?: string; /** Nama petugas BantuUMKM yang sedang membantu dari admin. */ bantuan?: string };
 
 const KUNCI = 'bantuumkm-contoh';
@@ -43,6 +44,8 @@ export function baca(): Simpanan {
     if (s?.versi !== 2 || typeof s.ruang !== 'object') return kosong();
     /* Data contoh lama cuma punya satu tingkat harga grosir. */
     Object.values(s.ruang).forEach((r) => Object.values(r.cabang).forEach((d) => d.barang.forEach((b) => { if (!Array.isArray(b.grosir)) b.grosir = b.grosir ? [b.grosir] : []; })));
+    /* Usaha contoh yang dibuka sebelum ada pilihan alur. */
+    Object.values(s.ruang).forEach((r) => { const b = r.sesi.bisnis[0]!; if (r.contoh) b.alur ??= USAHA_CONTOH.find((u) => u.kunci === r.contoh)?.alur.slice(); });
     Object.values(s.ruang).forEach((r) => { r.daftarPeran.forEach(lengkapiPeran); r.sesi.langganan = langgananKini(r); });
     return s;
   } catch { return kosong(); }
@@ -76,7 +79,7 @@ export function ruangBaru(nama: string, wa: string, email: string | null, bisnis
   return {
     contoh, tambahan: [...new Set(tambahan)], daftarPeran: peranAwal(), cabang: Object.fromEntries(bisnis.cabang.map((c) => [c.id, cabangKosong()])), pelanggan: [], karyawan: [],
     sesi: {
-      pengguna: { id: idBaru(), nama, nomor_wa: wa, nomor_dicek: false, email, mfa_aktif: false }, bisnis: [bisnis],
+      pengguna: { id: idBaru(), nama, nomor_wa: wa, nomor_dicek: false, email }, bisnis: [bisnis],
       penugasan: [{ bisnis_id: bisnis.id, cabang_id: null, peran: PEMILIK, jabatan: 'Pemilik', khusus: [] }],
       langganan: { paket: paketCukup(bisnis.cabang.length, 0, tambahan, bisnis.subkategori).nama, status: 'coba', berakhir: new Date(Date.now() + PENGATURAN.trialHari * HARI).toISOString() },
     },
@@ -114,22 +117,27 @@ function isiContoh(u: UsahaContoh, bisnis: Bisnis, n: number, c: Cabang): IsiCab
   }
   for (const k of u.kelompok ?? []) for (const [nama, harga] of Object.entries(k.harga)) cari(nama).harga_kelompok = { ...cari(nama).harga_kelompok, [bisnis.kelompok_harga!.find((x) => x.nama === k.nama)!.id]: harga };
   for (const [nama, harga] of Object.entries(u.promo ?? {})) cari(nama).promo = { harga, mulai: hariIniTeks(), selesai: hariIniTeks(Date.now() + 7 * HARI) };
-  const baris = (isi: [string, string, string?][] = []): BarisNota[] => isi.map(([nama, jumlah, catatan]) => { const b = cari(nama); const s = b.satuan[0]!; return { barang_id: b.id, nama, jumlah, satuan: s.nama, faktor: s.faktor, harga: s.harga, total: String(Number(s.harga) * keRibu(jumlah) / 1000), kembali: '0', modal: b.modal ?? null, ...(catatan && { catatan }) }; });
+  const baris = (isi: [string, string, string?][] = []): BarisNota[] => isi.map(([nama, jumlah, catatan]) => { const b = cari(nama); const s = b.satuan[0]!; const { harga } = hargaBerlaku(b, s, jumlah, { bertingkat: !!u.modul_tambahan?.includes('harga_bertingkat') }); return { barang_id: b.id, nama, jumlah, satuan: s.nama, faktor: s.faktor, harga, total: String(Number(harga) * keRibu(jumlah) / 1000), kembali: '0', modal: b.modal ?? null, ...(catatan && { catatan }) }; });
   const lewat = Date.now() - awalHari();
   const jam = (n: number) => new Date(Date.now() + n * 3600000).toISOString();
   const jualan = n ? u.jualan.slice(0, 4) : u.jualan;
   const kerja = n ? u.kerjaan.slice(0, 4) : u.kerjaan;
+  const denganArea = (r: Record<string, string>) => { const area = areaDari(areaCabang(bisnis, c.id), nomorDari(r.meja ?? '')); return area ? { ...r, [AREA_MEJA]: area } : r; };
   const keluar = alur.findIndex((t) => ['Perbaiki', 'Alokasikan stok', 'Keluarkan bahan', 'Kerjakan', 'Proses'].includes(t));
   return {
     ...cabangKosong(u.bagianModal), barang, urut: jualan.length + kerja.length,
     riwayat: Array.from({ length: 60 }, (_, i) => Math.round(u.harian[n]! * (0.82 + 0.3 * Math.abs(Math.sin((i + 2) * 1.7 + n)) + ((new Date(Date.now() - (i + 1) * HARI).getDay() % 6) === 0 ? 0.18 : 0)) / 500) * 500),
-    kerjaan: kerja.map(([judul, pelanggan, t, total, dibayar, j, petugas, lebih], i) => ({
-      id: idBaru(), cabang_id: c.id, modul: u.modulKerja!, nomor: `${new Date().getDate()}-${String(i + 1).padStart(3, '0')}`, judul, pelanggan, tahap: alur[t]!, mulai: lebih?.mulai === undefined ? null : jam(lebih.mulai), tenggat: jam(j), petugas,
-      barang: baris(lebih?.barang), rincian: lebih?.rincian ?? {}, total: String(total), dibayar: String(dibayar), status_bayar: dibayar === 0 ? 'belum' : dibayar < total ? 'sebagian' : 'lunas', stok_keluar: keluar >= 0 && t >= keluar, stok_masuk: t === alur.length - 1 && bisnis.pola === 'production', dibatalkan: null,
-      dibuat: jam(lebih?.dibuat ?? Math.min(-1 - i, (lebih?.mulai ?? 0) - 2)), jejak: Object.fromEntries(Object.entries(lebih?.jejak ?? {}).map(([x, n]) => [x, jam(n)])),
-      centang: lebih?.langkah ? khas(u.subkategori).langkah.slice(0, lebih.langkah) : lebih?.centang ?? [], revisi: lebih?.revisi ?? 0, termin: lebih?.termin?.map(([nama, jumlah]) => ({ nama, jumlah: String(jumlah) })) ?? [],
-      kiriman: lebih?.kiriman?.map(([n, jumlah]) => ({ waktu: jam(n), jumlah })) ?? [], titipan: lebih?.titipan ? { jumlah: String(lebih.titipan), cara: 'transfer', kembali: null } : null,
-    })),
+    kerjaan: kerja.map(([judul, pelanggan, t, total, dibayar, j, petugas, lebih], i) => {
+      const isi = baris(lebih?.barang);
+      const lain = isi.length && bisnis.pola !== 'production' ? total - isi.reduce((a, x) => a + Number(x.total), 0) : 0;
+      return {
+        id: idBaru(), cabang_id: c.id, modul: u.modulKerja!, nomor: `${new Date().getDate()}-${String(i + 1).padStart(3, '0')}`, judul, pelanggan, tahap: alur[t]!, mulai: lebih?.mulai === undefined ? null : jam(lebih.mulai), tenggat: jam(j), petugas,
+        barang: isi, ...(lain > 0 && { biaya_lain: String(lain) }), rincian: denganArea(lebih?.rincian ?? {}), total: String(total), dibayar: String(dibayar), status_bayar: dibayar === 0 ? 'belum' : dibayar < total ? 'sebagian' : 'lunas', stok_keluar: keluar >= 0 && t >= keluar, stok_masuk: t === alur.length - 1 && bisnis.pola === 'production', dibatalkan: null,
+        dibuat: jam(lebih?.dibuat ?? Math.min(-1 - i, (lebih?.mulai ?? 0) - 2)), jejak: Object.fromEntries(Object.entries(lebih?.jejak ?? {}).map(([x, n]) => [x, jam(n)])),
+        centang: lebih?.langkah ? khas(u.subkategori).langkah.slice(0, lebih.langkah) : lebih?.centang ?? [], revisi: lebih?.revisi ?? 0, termin: lebih?.termin?.map(([nama, jumlah]) => ({ nama, jumlah: String(jumlah) })) ?? [],
+        kiriman: lebih?.kiriman?.map(([n, jumlah]) => ({ waktu: jam(n), jumlah })) ?? [], titipan: lebih?.titipan ? { jumlah: String(lebih.titipan), cara: 'transfer', kembali: null } : null,
+      };
+    }),
     transaksi: jualan.map(([ringkas, total, cara_bayar], i) => ({ id: idBaru(), nomor: `A${String(jualan.length - i).padStart(3, '0')}`, waktu: new Date(awalHari() + lewat * (1 - (i + 0.6) / (jualan.length + 1.5) * 0.8)).toISOString(), oleh: u.karyawan.find((k) => k[2] === 'kasir' && k[3] === n)?.[0] ?? u.pemilik, ringkas, total: String(total), cara_bayar, status: 'selesai', jenis: 'jual', baris: [], rincian: {}, pelanggan: null, kerjaan_id: null, asal: null, catatan: null, contoh: true })),
     pengeluaran: n ? [] : u.keluar.map(([untuk, kelompok, jumlah], i) => ({ id: idBaru(), waktu: new Date(awalHari() + lewat * (0.5 - i * 0.2)).toISOString(), untuk, kelompok, jumlah: String(jumlah), oleh: u.pemilik, dibatalkan: null })),
     belanja: n ? [] : u.belanja.map(([dari, ringkas, total, status, hari]) => ({ id: idBaru(), waktu: new Date(Date.now() - hari * HARI - 3600000).toISOString(), dari, ringkas, total: String(total), status, baris: barisBelanja(barang, ringkas, total), ...(status === 'dipesan' && { bayar: [] }) })),
@@ -140,6 +148,8 @@ function susunContoh(n: number): Ruang {
   const u = USAHA_CONTOH[n]!;
   const bisnis = susunBisnis(n + 1, u.nama, u.subkategori, u.cabang);
   const r = ruangBaru(u.pemilik, `+62812000000${n + 1}0`, null, bisnis, [...cariSub(u.subkategori)!.modul_tambahan, ...u.modul_tambahan], u.kunci);
+  bisnis.alur = [...u.alur];
+  if (u.area_meja) bisnis.area_meja = { [bisnis.cabang[0]!.id]: u.area_meja };
   if (u.kelompok) bisnis.kelompok_harga = u.kelompok.map((k) => ({ id: idBaru(), nama: k.nama, asal: !!k.asal }));
   bisnis.cabang.forEach((c, i) => { r.cabang[c.id] = isiContoh(u, bisnis, i, c); });
   r.pelanggan = u.pelanggan.map(([nama, nomor_wa, b, batas], i) => ({ id: idBaru(), nama, nomor_wa, terakhir: new Date(Date.now() - (i + 0.2) * HARI).toISOString(), belum_bayar: String(b), batas: batas ? String(batas) : null, kelompok: bisnis.kelompok_harga?.find((k) => u.kelompok!.find((x) => x.nama === k.nama)!.pelanggan?.includes(nama))?.id ?? null }));

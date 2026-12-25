@@ -1,7 +1,7 @@
 /** Kelas berkapasitas dan tarif jam ramai. Dipakai layanan dan layar, supaya hitungannya sama. */
 import { keRibu } from './hitung';
 import type { JamRamai, Kelas, Kerjaan } from './tipe';
-import { awalHari, hariMinggu, setempat } from './waktu';
+import { awalHari, hariIniTeks, hariMinggu, setempat } from './waktu';
 
 const MENIT = 60000;
 const keMenit = (jam: string) => Number(jam.slice(0, 2)) * 60 + Number(jam.slice(3));
@@ -18,6 +18,10 @@ export function sesiBerikut(k: Pick<Kelas, 'hari' | 'mulai' | 'selesai'>, dari =
 export const jamBeririsan = (a: { mulai: string; selesai: string }, b: { mulai: string; selesai: string }) => a.mulai < b.selesai && b.mulai < a.selesai;
 export const JATAH = 'khas.jatah';
 export const jatahKelas = (k: Pick<Kerjaan, 'rincian'>) => Math.max(Math.trunc(keRibu(/^\d+$/.test(k.rincian[JATAH] ?? '') ? k.rincian[JATAH]! : '1') / 1000), 1);
+/** Paket beberapa kali datang: hari terakhirnya boleh dipakai. */
+export const SAMPAI = 'khas.sampai';
+export const sisaPaket = (k: Pick<Kerjaan, 'rincian' | 'hadir'>) => Math.max(jatahKelas(k) - (k.hadir?.length ?? 0), 0);
+export const paketHangus = (k: Pick<Kerjaan, 'rincian'>) => (k.rincian[SAMPAI] ?? '') < hariIniTeks();
 /** Yang masih memegang kursi: belum dibatalkan dan paketnya belum habis. */
 export const pesertaKelas = (isi: Kerjaan[], id: string, akhir = 'Selesai') => isi.filter((k) => k.kelas_id === id && !k.dibatalkan && k.tahap !== akhir);
 

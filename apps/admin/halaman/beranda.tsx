@@ -8,7 +8,7 @@ import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Angka } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import type { StatusUsaha } from '@bantu/data/tipe-admin';
-import { layanan } from '@/komponen/layanan';
+import { DARI_SERVER, layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil } from '@/komponen/ruang';
 import { Judul } from '@/komponen/alat';
 import { STATUS } from './usaha/status';
@@ -32,7 +32,7 @@ export function Beranda() {
             {boleh('usaha') && <section aria-labelledby="usaha" className="rounded-[2rem] bg-white p-6"><h2 id="usaha" className="text-xl font-extrabold tracking-[-0.03em]">Usaha sekarang</h2><dl className="grid gap-1 pt-3">{(Object.keys(STATUS) as StatusUsaha[]).filter((s) => b.hitung[s]).map((s) => <button key={s} type="button" onClick={() => router.push(`/usaha?status=${s}`)} className="-mx-3 flex min-h-12 items-center justify-between gap-3 rounded-2xl px-3 text-left hover:bg-abu"><dt><Lencana nada={STATUS[s].nada}>{STATUS[s].nama}</Lencana></dt><dd className="text-xl font-extrabold tabular-nums"><Angka nilai={b.hitung[s]} format={biasa} /></dd></button>)}</dl></section>}
             {b.terbaru.length > 0 && <section aria-labelledby="terbaru" className="rounded-[2rem] bg-white p-6"><h2 id="terbaru" className="text-xl font-extrabold tracking-[-0.03em]">Baru aja diubah</h2><ul className="grid gap-3 pt-3">{b.terbaru.map((c) => <li key={c.id} className="leading-snug">{c.teks}<span className="block text-base text-sekunder">{c.oleh}, {kapan(c.waktu)}</span></li>)}</ul></section>}
           </div>
-          <p className="text-base text-sekunder xl:col-span-2">Semua nama dan angka di sini masih data contoh.</p>
+          {!DARI_SERVER && <p className="text-base text-sekunder xl:col-span-2">Semua nama dan angka di sini masih data contoh.</p>}
         </div>
       )}</Ambil>
     </>

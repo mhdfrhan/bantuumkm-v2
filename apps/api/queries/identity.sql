@@ -42,14 +42,14 @@ UPDATE identity.users SET email = sqlc.arg(email)::text, email_verified_at = now
 -- name: InsertSession :exec
 -- Sesi bertahan selama dipakai, supaya kasir tidak perlu masuk lagi di tengah antrean.
 -- Tanpa "ingat saya" sesinya paling lama 24 jam.
-INSERT INTO identity.sessions (token_hash, user_id, mfa_at, remember, expires_at)
-VALUES (sqlc.arg(token_hash), sqlc.arg(user_id), sqlc.narg(mfa_at), sqlc.arg(remember)::boolean, now() + CASE WHEN sqlc.arg(remember)::boolean THEN interval '180 days' ELSE interval '24 hours' END);
+INSERT INTO identity.sessions (token_hash, user_id, remember, expires_at)
+VALUES (sqlc.arg(token_hash), sqlc.arg(user_id), sqlc.arg(remember)::boolean, now() + CASE WHEN sqlc.arg(remember)::boolean THEN interval '180 days' ELSE interval '24 hours' END);
 
 -- name: FindSession :one
-SELECT s.user_id, u.display_name, s.mfa_at, (s.last_seen_at < now() - interval '1 minute')::boolean AS needs_touch
+SELECT s.user_id, u.display_name, (s.last_seen_at < now() - interval '1 minute')::boolean AS needs_touch
 FROM identity.sessions s JOIN identity.users u ON u.id = s.user_id
 WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
-  AND s.last_seen_at > now() - interval '30 days' AND u.status = 'active';
+  AND s.last_seen_at > now() - make_interval(days => sqlc.arg(idle_days)::integer) AND u.status = 'active';
 
 -- name: TouchSession :exec
 UPDATE identity.sessions SET last_seen_at = now() WHERE token_hash = $1 AND revoked_at IS NULL;
@@ -71,42 +71,11 @@ ON CONFLICT (token_hash, user_id) DO UPDATE SET last_used_at = now(), revoked_at
 -- name: RevokeKnownDevices :exec
 UPDATE identity.known_devices SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL;
 
--- name: HasFactor :one
-SELECT EXISTS (SELECT 1 FROM identity.factors WHERE user_id = $1 AND confirmed_at IS NOT NULL);
-
--- name: FindFactor :one
-SELECT id, sealed_secret, confirmed_at, last_step, (created_at > now() - interval '15 minutes')::boolean AS is_fresh
-FROM identity.factors WHERE user_id = $1 AND kind = 'totp';
-
--- name: SavePendingFactor :execrows
--- Faktor yang sudah aktif tidak bisa ditimpa.
-INSERT INTO identity.factors (user_id, kind, sealed_secret) VALUES ($1, 'totp', $2)
-ON CONFLICT (user_id, kind) DO UPDATE SET sealed_secret = excluded.sealed_secret, created_at = now(), last_step = 0 WHERE factors.confirmed_at IS NULL;
-
--- name: ConfirmFactor :execrows
-UPDATE identity.factors SET confirmed_at = now(), last_step = $2 WHERE id = $1 AND confirmed_at IS NULL AND sealed_secret = $3;
-
--- name: UseFactorStep :execrows
--- Kode yang sama atau yang lebih lama tidak bisa dipakai lagi, juga saat dikirim bersamaan.
-UPDATE identity.factors SET last_step = $2 WHERE id = $1 AND confirmed_at IS NOT NULL AND last_step < $2;
-
--- name: DeleteBackupCodes :exec
-DELETE FROM identity.backup_codes WHERE user_id = $1;
-
--- name: InsertBackupCodes :exec
-INSERT INTO identity.backup_codes (user_id, code_hash) SELECT $1, unnest(sqlc.arg(hashes)::bytea[]);
-
--- name: UseBackupCode :execrows
-UPDATE identity.backup_codes SET used_at = now() WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL;
-
--- name: CountBackupCodes :one
-SELECT count(*) FROM identity.backup_codes WHERE user_id = $1 AND used_at IS NULL;
-
 -- name: CloseEmailCodes :exec
 UPDATE identity.email_codes SET closed_at = now() WHERE user_id = $1 AND purpose = $2 AND closed_at IS NULL;
 
 -- name: InsertEmailCode :one
-INSERT INTO identity.email_codes (user_id, purpose, email, code_hash, expires_at) VALUES ($1, $2, $3, $4, now() + interval '15 minutes') RETURNING id;
+INSERT INTO identity.email_codes (user_id, purpose, email, code_hash, expires_at) VALUES ($1, $2, $3, $4, now() + make_interval(mins => sqlc.arg(minutes)::integer)) RETURNING id;
 
 -- name: TryEmailCode :one
 -- Percobaannya dihitung sebelum dibandingkan, jadi tebakan bersamaan tetap paling banyak lima.

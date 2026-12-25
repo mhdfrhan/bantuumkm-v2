@@ -8,6 +8,7 @@ import { Isian, IsianPilih } from '@bantu/ui/components/isian';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
+import { PilihTampilan, useTampilan } from '@bantu/ui/components/tampilan';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { batchUrut, hariIni, layakJual, lewatTanggal } from '@bantu/data/batch';
@@ -35,20 +36,21 @@ export default function Stok() {
   const [buka, aturBuka] = useState<{ b: Barang; mode: Mode } | null>(null);
   const [fisik, aturFisik] = useState(false);
   const [pindah, aturPindah] = useState(false);
+  const tampilan = useTampilan('stok');
   const b = buka?.b;
   const beres = (x: Barang) => { aturBuka(null); dari.ulang(); kabari(`Stok ${x.nama} jadi ${angkaBiasa(x.stok!)} ${x.satuan_dasar}`); };
   const punya = (dari.data?.isi ?? []).filter((x) => x.stok !== null && !x.arsip);
   usePindai(pakaiKode(bisnis) && !buka && !fisik && !pindah, (kode) => { const x = cariKode(punya, kode); if (x) aturBuka({ b: x.barang, mode: 'lihat' }); else ingatkan('Kode ini belum ada di daftar stok'); });
   return (
     <>
-      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari barang" /><Pilihan nama="saring" label="Tampilkan" labelTersembunyi alas="putih" opsi={PILIH} nilai={saring} onUbah={aturSaring} className="grid-cols-[auto_auto]" kelasOpsi="px-5" />
+      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari barang" /><PilihTampilan dari={tampilan} /><Pilihan nama="saring" label="Tampilkan" labelTersembunyi alas="putih" opsi={PILIH} nilai={saring} onUbah={aturSaring} className="grid-cols-[auto_auto]" kelasOpsi="px-5" />
         {bisnis.cabang.length > 1 && <Button variant="putih" className="min-h-[52px]" onClick={() => aturPindah(true)}><ArrowLeftRightIcon />Antar cabang</Button>}{boleh('stok') && punya.length > 0 && <Button variant="putih" className="min-h-[52px]" onClick={() => aturFisik(true)}><ClipboardListIcon />Hitung semua</Button>}</Bilah>
       <Ambil dari={dari}>{() => {
         if (!punya.length) return <Keadaan gambar="dus" judul="Belum ada stok yang dihitung" tindakan={boleh('katalog') && <Button asChild><Link href="/katalog">Tambah barang</Link></Button>}>Isi jumlah stoknya waktu kamu nambah jualan atau bahan.</Keadaan>;
         const tampil = punya.filter((x) => (saring === 'semua' || tipis(x)) && x.nama.toLowerCase().includes(cari.trim().toLowerCase())).sort((x, y) => Number(pakaiTanggal && jumlahLewat(y) > 0) - Number(pakaiTanggal && jumlahLewat(x) > 0) || Number(tipis(y)) - Number(tipis(x)));
         return tampil.length ? (
           <Daftar key={saring}>{tampil.map((x, n) => { const batas = x.batas_menipis ? keRibu(x.batas_menipis) : 0; return (
-            <Baris key={x.id} n={n} depan={<FotoBarang nama={x.nama} />} judul={x.nama} ket={batas ? `Ingatkan kalau tinggal ${angkaBiasa(x.batas_menipis!)} ${x.satuan_dasar}` : x.satuan_dasar} kanan={<><b className="text-lg">{angkaBiasa(x.stok!)} {x.satuan_dasar}</b>{pakaiTanggal && jumlahLewat(x) > 0 ? <Lencana nada="penting">Lewat tanggal {angkaBiasa(dariRibu(jumlahLewat(x)))}</Lencana> : tipis(x) && <Lencana nada="penting">Mau habis</Lencana>}</>}
+            <Baris key={x.id} n={n} ringkas={tampilan.ringkas} depan={<FotoBarang nama={x.nama} />} judul={x.nama} ket={tampilan.ringkas ? undefined : batas ? `Ingatkan kalau tinggal ${angkaBiasa(x.batas_menipis!)} ${x.satuan_dasar}` : x.satuan_dasar} kanan={<><b className="text-lg">{angkaBiasa(x.stok!)} {x.satuan_dasar}</b>{pakaiTanggal && jumlahLewat(x) > 0 ? <Lencana nada="penting">Lewat tanggal {angkaBiasa(dariRibu(jumlahLewat(x)))}</Lencana> : tipis(x) && <Lencana nada="penting">Mau habis</Lencana>}</>}
               bawah={batas > 0 && <Batang bagian={Math.min(keRibu(x.stok!) / (batas * 4), 1)} n={n} warna={tipis(x) ? 'bg-[#e0765a]' : 'bg-hijau'} />} onTekan={() => aturBuka({ b: x, mode: 'lihat' })} />); })}</Daftar>
         ) : <p className="py-10 text-center text-lg">{saring === 'tipis' ? 'Aman, belum ada yang mau habis.' : 'Nggak ketemu. Coba kata lain.'}</p>;
       }}</Ambil>

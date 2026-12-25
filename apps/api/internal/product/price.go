@@ -2,6 +2,8 @@ package product
 
 import (
 	"slices"
+	"strings"
+	"unicode"
 
 	"github.com/google/uuid"
 
@@ -193,8 +195,27 @@ func (s Set) Needs(lines []Part, recipes bool) ([]stock.Need, error) {
 // Materials menghitung bahan untuk membuat barangnya. Barang jadinya sendiri tidak ikut berkurang walau stoknya dihitung.
 func (s Set) Materials(lines []Part) ([]stock.Need, error) { return s.needs(lines, true, true) }
 
+// skipped adalah bahan yang tidak dipakai menurut catatan pembelinya, misalnya "Tanpa gula".
+func skipped(note *string) (out []string) {
+	if note == nil {
+		return nil
+	}
+	w := words(*note)
+	for i := 1; i < len(w); i++ {
+		if w[i-1] == "tanpa" {
+			out = append(out, w[i])
+		}
+	}
+	return out
+}
+
+func words(s string) []string {
+	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+}
+
 func (s Set) needs(lines []Part, recipes, making bool) ([]stock.Need, error) {
 	var out []stock.Need
+	var skip []string
 	var take func(id uuid.UUID, n money.Qty, path []uuid.UUID) error
 	take = func(id uuid.UUID, n money.Qty, path []uuid.UUID) error {
 		x := s[id]
@@ -227,6 +248,9 @@ func (s Set) needs(lines []Part, recipes, making bool) ([]stock.Need, error) {
 		}
 		yield, waste := x.yield()
 		for _, r := range x.Ingredients {
+			if part := s[r.ID]; part != nil && len(skip) > 0 && slices.ContainsFunc(words(part.Row.Name), func(w string) bool { return slices.Contains(skip, w) }) {
+				continue
+			}
 			m, err := money.Ratio(int64(r.Qty), int64(n), int64(100_000+waste), int64(yield), 100_000)
 			if err == nil {
 				err = take(r.ID, money.Qty(m), path)
@@ -238,6 +262,7 @@ func (s Set) needs(lines []Part, recipes, making bool) ([]stock.Need, error) {
 		return nil
 	}
 	for _, l := range lines {
+		skip = skipped(l.Note)
 		if err := take(l.ID, l.Qty, nil); err != nil {
 			return nil, err
 		}

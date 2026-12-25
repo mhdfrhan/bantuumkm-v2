@@ -6,7 +6,6 @@ import { cariPola, cariSub, peta } from './peta';
 import type { Langganan, MintaPaket, PaketKhususKu, TambahanKu, TawaranPaket } from './tipe';
 
 const HARI = 86400000;
-export const HARI_TENGGANG = 3;
 export const LAMA_PAKET = [1, 6, 12] as const;
 export const KHUSUS = PENGATURAN.khusus.nama;
 export const cariPaket = (nama: string) => PENGATURAN.paket.find((p) => p.nama === nama) ?? PENGATURAN.paket[0];
@@ -37,7 +36,7 @@ export const naikPaket = (dari: string, ke: string) => tingkat(ke) > tingkat(dar
 export function segarkan(l: Langganan, kini = Date.now()): Langganan {
   if (kini < +new Date(l.berakhir)) return l;
   if (l.berikut) return segarkan({ paket: l.berikut.paket, status: 'aktif', berakhir: l.berikut.berakhir, nilai: l.berikut.nilai, khusus: l.khusus }, kini);
-  return { ...l, status: l.status !== 'coba' && kini < +new Date(l.berakhir) + HARI_TENGGANG * HARI ? 'tenggang' : 'baca_saja' };
+  return { ...l, status: l.status !== 'coba' && kini < +new Date(l.berakhir) + PENGATURAN.tenggangHari * HARI ? 'tenggang' : 'baca_saja' };
 }
 export function tawarkanPaket(minta: MintaPaket, l: Langganan, dipakai: { cabang: number; karyawan: number }, punya: TambahanKu[], kini = new Date()): { ok: true; tawaran: TawaranPaket; langganan: Langganan } | { ok: false; isian: Record<string, string> } {
   const salah = (n: string, teks: string) => ({ ok: false as const, isian: { [n]: teks } });
@@ -113,7 +112,7 @@ export function kataLangganan(l: Langganan, kini = Date.now()): { judul: string;
   const sisa = Math.max(0, Math.ceil((+new Date(l.berakhir) - kini) / HARI));
   if (l.status === 'coba') return { judul: `${sisa} hari gratis lagi`, ket: `Masa coba sampai ${tgl}. Selama itu kamu nggak ditagih.`, nada: sisa <= 3 ? 'tunggu' : 'biasa' };
   if (l.status === 'aktif') return { judul: `${sisa} hari lagi`, ket: `Aktif sampai ${tgl}.`, nada: sisa <= 3 && !l.berikut ? 'tunggu' : 'biasa' };
-  if (l.status === 'tenggang') { const n = Math.max(1, HARI_TENGGANG - Math.floor((kini - +new Date(l.berakhir)) / HARI)); return { judul: 'Masanya habis', ket: `Masih bisa dipakai ${n} hari lagi. Setelah itu catatannya cuma bisa dilihat dan diunduh.`, nada: 'penting' }; }
+  if (l.status === 'tenggang') { const n = Math.max(1, PENGATURAN.tenggangHari - Math.floor((kini - +new Date(l.berakhir)) / HARI)); return { judul: 'Masanya habis', ket: `Masih bisa dipakai ${n} hari lagi. Setelah itu catatannya cuma bisa dilihat dan diunduh.`, nada: 'penting' }; }
   return { judul: 'Lagi berhenti', ket: 'Catatanmu aman dan masih bisa dilihat atau diunduh. Perpanjang buat nyatet lagi.', nada: 'penting' };
 }
 /** Fitur khas satu paket yang memang kepakai di jenis usaha ini. */

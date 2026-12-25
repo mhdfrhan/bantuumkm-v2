@@ -146,7 +146,7 @@ func TestEveryTableIsGuarded(t *testing.T) {
 	if _, err := rooms(); err != nil {
 		t.Fatal(err)
 	}
-	global := []string{"public.business_groups", "public.business_templates", "public.plan_versions", "public.tenants", "identity.sessions", "identity.login_attempts", "identity.known_devices", "identity.signups", "identity.invitations", "identity.mail_outbox", "identity.security_events", "identity.receipt_links"}
+	global := []string{"public.business_groups", "public.business_templates", "public.plan_versions", "public.addon_versions", "public.announcements", "public.billing_events", "public.billing_order_refs", "public.tenants", "identity.sessions", "identity.login_attempts", "identity.known_devices", "identity.signups", "identity.invitations", "identity.mail_outbox", "identity.security_events", "identity.receipt_links"}
 	personal := []string{"identity.users", "identity.factors", "identity.backup_codes", "identity.email_codes"} // dijaga per orang, bukan per ruang usaha
 	rows, _ := admin.Query(context.Background(), `
 		SELECT n.nspname || '.' || c.relname, c.relrowsecurity AND c.relforcerowsecurity,
@@ -342,8 +342,8 @@ func TestPauseOneCategory(t *testing.T) {
 		err            error
 		state          contract.IndustryState
 	}{
-		"dijeda":            {`paused_at = now(), pause_reason = 'uji jeda'`, `paused_at = NULL, pause_reason = NULL`, industry.ErrPaused, contract.Paused},
-		"tabel ketinggalan": {`schema_version = 0`, `schema_version = CASE id WHEN 'retail' THEN 1 ELSE 2 END`, industry.ErrUpdating, contract.Updating},
+		"dijeda":            {`paused_at = now(), pause_reason = 'uji jeda'`, `paused_at = NULL, pause_reason = NULL`, industry.ErrPaused, contract.IndustryStatePaused},
+		"tabel ketinggalan": {`schema_version = 0`, `schema_version = CASE id WHEN 'retail' THEN 1 ELSE 2 END`, industry.ErrUpdating, contract.IndustryStateUpdating},
 	} {
 		for _, id := range []string{"retail", "work"} {
 			full := context_(id).Menu
@@ -356,12 +356,12 @@ func TestPauseOneCategory(t *testing.T) {
 			if got.Industry.State != c.state || strings.Join(got.Menu, ",") != want {
 				t.Errorf("%s %s: %+v %v", id, name, got.Industry, got.Menu)
 			}
-			if x := context_("fnb"); x.Industry.State != contract.Ready {
+			if x := context_("fnb"); x.Industry.State != contract.IndustryStateReady {
 				t.Errorf("fnb ikut %s: %+v", name, x.Industry)
 			}
 			othersWork(t, places, d, s, id)
 			admin.Exec(ctx, `UPDATE business_groups SET `+c.fixIt+` WHERE id = $1`, id)
-			if back := context_(id); back.Industry.State != contract.Ready || !slices.Equal(back.Menu, full) {
+			if back := context_(id); back.Industry.State != contract.IndustryStateReady || !slices.Equal(back.Menu, full) {
 				t.Errorf("%s tidak kembali normal: %+v", id, back)
 			}
 		}
@@ -405,8 +405,9 @@ func TestBrokenMigrationHoldsOneCategory(t *testing.T) {
 		}
 		return strings.Join(v, " ")
 	}
+	core, _ := fs.Glob(migrations.FS, "*.sql")
 	n, err := migrations.Up(ctx, at(as("bantu_migrator")), next("fnb"))
-	if err == nil || !strings.Contains(err.Error(), "fnb") || strings.Contains(err.Error(), "work") || n != 28 {
+	if err == nil || !strings.Contains(err.Error(), "fnb") || strings.Contains(err.Error(), "work") || n != len(core)+2*len(all.Modules)-1 {
 		t.Errorf("%d migrasi, error %v", n, err)
 	}
 	want := "booking2true digital2true fnb1false production2true project2true rental2true repair2true retail2true wholesale2true work2true"

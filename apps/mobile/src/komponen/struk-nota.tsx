@@ -1,21 +1,22 @@
 import { Platform, Share, View } from 'react-native';
-import { PrinterIcon, Share2Icon } from 'lucide-react-native';
+import { PrinterIcon, SendIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { bagianBayar, nilaiAwal, potonganBaris, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa } from '@bantu/data/hitung';
+import { sosmedNota } from '@bantu/data/nota';
 import { type IsiStruk } from '@bantu/data/cetak';
 import { cariKhas } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
 import type { CaraBayar, Transaksi } from '@bantu/data/tipe';
 import { formatJam, formatPanjang } from '@/lib/format';
-import { perangkat } from '@/lib/layanan';
+import { layanan, perangkat } from '@/lib/layanan';
 import { Kotak, T, Tombol } from '@/ui/dasar';
 import { rupiah } from '@/ui/gerak';
 import { kabari } from '@/ui/kabar';
 import { KertasCetak, Struk } from '@/ui/struk';
-import { KirimNota } from './kirim-nota';
-import { useRuang } from './ruang';
+import { IsiKirim } from './kirim-nota';
+import { useAmbil, useRuang } from './ruang';
 
 export const NAMA_CARA: Record<CaraBayar, string> = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', nanti: 'Bayar nanti' };
 export const namaBayar = (t: Pick<Transaksi, 'bayar' | 'cara_bayar' | 'total'>) => bagianBayar(t).map((b) => NAMA_CARA[b.cara]).join(' + ');
@@ -28,10 +29,12 @@ export async function bagikan(judul: string, teks: string) {
   } catch (g) { if ((g as Error).name !== 'AbortError') kabari('Belum bisa dibagikan dari sini.'); }
 }
 /** Isi nota dibaca dari catatan transaksinya, bukan dari keranjang yang sedang terbuka. */
-export function StrukNota({ t, tunai, kembalian = 0 }: { t: Transaksi; tunai?: number; kembalian?: number }) {
+export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tunai?: number; kembalian?: number; /** Dibuka dari riwayat, bukan yang barusan dibayar. */ lama?: boolean }) {
   const { bisnis, cabang } = useRuang();
   const { printer } = perangkat.usePakai();
   const router = useRouter();
+  const { hias, logo: ada } = bisnis.nota;
+  const logo = useAmbil(`logo|${ada ?? ''}`, async () => (ada ? layanan.logoUsaha(bisnis.id) : { ok: true as const, data: '' })).data || undefined;
   const total = Number(t.total);
   const hemat = t.baris.reduce((a, b) => a + potonganBaris(b), 0);
   const awal = t.baris.reduce((a, b) => a + nilaiAwal(b) + tambahanBaris(b), 0);
@@ -44,22 +47,28 @@ export function StrukNota({ t, tunai, kembalian = 0 }: { t: Transaksi; tunai?: n
     baris: t.baris.length ? t.baris.map((b) => ({ judul: b.nama, ket: `${angkaBiasa(b.jumlah)} ${b.satuan} x ${rupiah(Number(b.harga_awal && Number(b.harga_awal) > Number(b.harga) ? b.harga_awal : b.harga))}`, nilai: rupiah(t.jenis === 'retur' ? Number(b.total) : nilaiAwal(b) + tambahanBaris(b)) })) : t.ringkas.split(', ').map((r) => ({ judul: r, nilai: '' })),
     total: [...(hemat > 0 && t.jenis !== 'retur' ? [['Sebelum diskon', rupiah(awal)], ['Diskon', `-${rupiah(hemat)}`]] as [string, string][] : []), ['Total', rupiah(total)], ...(t.bayar ? t.bayar.map((b): [string, string] => [NAMA_CARA[b.cara], rupiah(Number(b.jumlah))]) : [['Dibayar pakai', NAMA_CARA[t.cara_bayar]] as [string, string]]), ...(tunai ? [['Uang tunai', rupiah(tunai)], ['Kembalian', rupiah(kembalian)]] as [string, string][] : [])],
     bawah: [...(t.pelanggan ? [['Pelanggan', t.pelanggan] as [string, string]] : []), ...rincian.map(([m, n]): [string, string] => [cariModul(m)?.isian?.label ?? cariKhas(bisnis.subkategori, m)?.label ?? m, n])],
-    penutup: bisnis.nota.penutup,
+    penutup: bisnis.nota.penutup, tagline: hias?.tagline, kaki: sosmedNota(hias).map((x) => `${x.nama} ${x.isi}`),
   };
   /* Printernya belum disambungin, jadi yang muncul contoh hasil cetaknya. Gagal mencetak tidak pernah membatalkan notanya. */
   const [lihat, aturLihat] = useState(false);
+  const [kirim, aturKirim] = useState(false);
   const cetak = () => { if (printer) aturLihat(!lihat); else kabari('Printernya belum dipilih', { teks: 'Pilih', jalankan: () => router.replace('/perangkat' as never) }); };
   const kecil = (label: string, n: string) => <Kotak key={label} baris antara gap={12}><T s={15}>{label}</T><T s={15} rata="right" style={{ flexShrink: 1 }}>{n}</T></Kotak>;
+  /* Yang barusan dibayar tombolnya di atas, karena itu yang ditunggu pembelinya. */
+  const aksi = <>
+    <Kotak baris gap={8}><Tombol gaya="kedua" Ikon={PrinterIcon} teks={lihat ? 'Tutup' : 'Cetak nota'} onTekan={cetak} penuh />{t.jenis !== 'titipan' && <Tombol gaya="kedua" Ikon={SendIcon} teks="Kirim nota" onTekan={() => aturKirim(!kirim)} penuh />}</Kotak>
+    {kirim && <IsiKirim jenis="transaksi" nota={t} onKirim={bagikan} polos={t.nomor === 'Belum terkirim' ? teks : undefined} />}
+  </>;
   return (
     <View style={{ gap: 10 }}>
+      {!lama && aksi}
       {lihat && printer ? <KertasCetak isi={isi} kertas={printer} /> : <Struk
-        nama={isi.nama} ket={isi.ket.join('\n')} baris={isi.baris} total={isi.total}
+        bentuk={hias?.bentuk} logo={logo} tagline={isi.tagline} kaki={isi.kaki} nama={isi.nama} ket={isi.ket.join('\n')} baris={isi.baris} total={isi.total}
       >
         {isi.bawah.length > 0 && <View style={{ gap: 4, paddingTop: 14 }}>{isi.bawah.map(([a, n]) => kecil(a, n))}</View>}
         {!!isi.penutup && <T s={16} w="sekunder" rata="center" style={{ paddingTop: 16 }}>{isi.penutup}</T>}
       </Struk>}
-      <Kotak baris gap={8}><Tombol gaya="kedua" Ikon={PrinterIcon} teks={lihat ? 'Tutup' : 'Cetak'} onTekan={cetak} penuh /><Tombol gaya="kedua" Ikon={Share2Icon} teks="Bagikan" onTekan={() => void bagikan(`Nota ${t.nomor}`, teks)} penuh /></Kotak>
-      {t.jenis !== 'titipan' && t.nomor !== 'Belum terkirim' && <KirimNota jenis="transaksi" id={t.id} teks="Kirim tautan nota" onKirim={bagikan} />}
+      {lama && aksi}
     </View>
   );
 }

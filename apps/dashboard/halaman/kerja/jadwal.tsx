@@ -10,6 +10,7 @@ import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
+import { alurCabang, berpaket, tertahan } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
 import { hargaBerlaku } from '@bantu/data/harga';
 import { tambahanRamai } from '@bantu/data/kelas';
@@ -20,6 +21,7 @@ import { layanan } from '@/komponen/layanan';
 import { dariNota, kirimPilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { DaftarKelas } from './kelas';
+import { DaftarPaket, Datang } from './paket';
 import { JAM, JudulBagian, lama, PanelKerja, PanelTambah, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
 
 const [BUKA, TUTUP, TINGGI] = [7, 22, 96];
@@ -40,28 +42,45 @@ function jejer(isi: Kerjaan[]) {
   return rapi;
 }
 
-const LIHAT = [{ nilai: 'kelas', teks: 'Kelas' }, { nilai: 'kalender', teks: 'Privat' }] as const;
+type Lihat = 'kelas' | 'kalender' | 'paket';
 export function Jadwal({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('jadwal');
-  const { bisnis } = useRuang();
+  const { bisnis, cabang } = useRuang();
   const berkelas = !!khas(bisnis.subkategori).kelas;
-  const [lihat, aturLihat] = useState<'kelas' | 'kalender'>('kelas');
+  const [pilih, aturLihat] = useState<Lihat | null>(null);
+  /* Paket lama tetap kelihatan walau cara jualannya udah nggak dipakai. */
+  const berjatah = alurCabang(bisnis, cabang).some((a) => a.paket) || !!kerja.dari.data?.isi.some(berpaket);
+  const opsi: { nilai: Lihat; teks: string }[] = [...(berkelas ? [{ nilai: 'kelas' as const, teks: 'Kelas' }] : []), { nilai: 'kalender', teks: berkelas ? 'Privat' : 'Kalender' }, ...(berjatah ? [{ nilai: 'paket' as const, teks: 'Paket' }] : [])];
+  const lihat = opsi.some((x) => x.nilai === pilih) ? pilih! : opsi[0]!.nilai;
   /* Peserta kelas punya layar sendiri, jadi tidak memenuhi kalender dan antrean. */
   const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.kelas_id);
-  return <>{berkelas && bagian !== 'antrean' && <Pilihan nama="lihat" label="Tampilkan" labelTersembunyi alas="putih" opsi={LIHAT} nilai={lihat} onUbah={aturLihat} className="mb-5 w-fit grid-cols-2" kelasOpsi="px-6" />}
-    <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : berkelas && lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : <Kalender isi={lepas(isi)} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} /></>;
+  return <>{opsi.length > 1 && bagian !== 'antrean' && <Pilihan nama="lihat" label="Tampilkan" labelTersembunyi alas="putih" opsi={opsi} nilai={lihat} onUbah={aturLihat} className={cn('mb-5 w-fit', opsi.length > 2 ? 'grid-cols-3' : 'grid-cols-2')} kelasOpsi="px-6" />}
+    <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : lihat === 'paket' ? <DaftarPaket isi={isi} kerja={kerja} /> : <Kalender isi={lepas(isi)} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} /></>;
 }
 
 /** Datang, selesai, atau tidak datang. Selesai sekalian menerima bayarannya. */
 function Aksi({ k, kerja }: { k: Kerjaan; kerja: Kerja }) {
+  if (berpaket(k)) return <Datang k={k} kerja={kerja} />;
   if (!kerja.bisaGerak || k.dibatalkan || k.kelas_id || k.tahap === 'Selesai') return null;
   const hadir = k.tahap === 'Hadir';
+  /* Uangnya belum masuk, jadi janjinya belum pasti. */
+  const tahan = hadir ? null : tertahan('booking', k, 'Konfirmasi');
   return (
     <div className="grid gap-2 rounded-3xl bg-abu p-4">
-      <Button size="lg" onClick={() => (hadir ? selesai(k, kerja) : void kerja.majukan(k, 'Hadir', `${k.pelanggan} udah datang`))}>{hadir ? 'Selesai dilayani' : 'Udah datang'}</Button>
+      {tahan && <p className="px-1 pb-1">{tahan.kode === 'belum_muka' ? 'Jamnya belum dikunci. Nunggu uang mukanya dulu.' : 'Jamnya belum dikunci. Nunggu dibayar lunas dulu.'}</p>}
+      {tahan ? <Button size="lg" onClick={() => kerja.majukan(k, 'Konfirmasi', `Jam ${k.pelanggan} udah dikunci`)}>{tahan.kode === 'belum_muka' ? 'Terima uang muka' : 'Terima bayarannya'}</Button>
+        : hadir ? <Beres k={k} kerja={kerja} besar /> : <Button size="lg" onClick={() => void kerja.majukan(k, 'Hadir', `${k.pelanggan} udah ${k.alur === 'J5' ? 'dititip' : 'datang'}`)}>{k.alur === 'J5' ? 'Udah dititip' : 'Udah datang'}</Button>}
       {!hadir && kerja.bisaAtur && <Button variant="putih" onClick={() => kerja.jalankan(k, layanan.batalkanKerjaan(kerja.cabang, k.id, { alasan: 'Nggak datang', uang_kembali: null }), `${k.pelanggan} dicatat nggak datang`)}>Nggak datang</Button>}
     </div>
   );
+}
+const SIAP = 'Siap dijemput';
+/** Yang dititip dikabarin dulu kalau udah siap, baru dibayar dan diserahin waktu dijemput. */
+function Beres({ k, kerja, besar }: { k: Kerjaan; kerja: Kerja; besar?: boolean }) {
+  const ukuran = besar ? 'lg' : 'default';
+  if (k.alur === 'J5' && !k.centang?.includes(SIAP)) return <Button size={ukuran} onClick={() => kerja.catat(k, { centang: [...(k.centang ?? []), SIAP] }, `${k.pelanggan} siap dijemput`)}>{SIAP}</Button>;
+  const sisa = sisaBayar(k);
+  return <Button size={ukuran} onClick={() => selesai(k, kerja)}>{k.alur === 'J5' ? 'Dijemput' : besar ? 'Selesai dilayani' : 'Selesai'}{sisa ? `, ${rupiah(sisa)}` : ''}</Button>;
 }
 const selesai = (k: Kerjaan, kerja: Kerja) => (sisaBayar(k) && kerja.bisaTerimaUang ? kerja.aturBuka({ id: k.id, mode: 'bayar', lalu: 'Selesai' }) : void kerja.majukan(k, 'Selesai', `${k.pelanggan} beres`));
 
@@ -105,7 +124,7 @@ function Kalender({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
                   const a = (+new Date(x.mulai!) - hari) / JAM - BUKA;
                   const p = Math.max((+new Date(x.tenggat ?? x.mulai!) - +new Date(x.mulai!)) / JAM, 0.5);
                   const beres = x.tahap === 'Selesai';
-                  return <button key={x.id} type="button" onClick={() => kerja.aturBuka({ id: x.id, mode: 'lihat' })} className={cn('absolute z-10 animate-lompat overflow-hidden rounded-2xl px-3 py-1.5 text-left leading-tight transition-[scale] active:scale-97', x.tahap === 'Hadir' ? 'bg-hijau text-white' : beres ? 'bg-abu text-sekunder' : ALAS[i % ALAS.length])} style={{ left: `calc(${(jalur / dari) * 100}% + 4px)`, width: `calc(${100 / dari}% - 8px)`, top: Math.max(a, 0) * TINGGI + 2, height: Math.max(p * TINGGI - 4, 32) }}><b className="block truncate">{x.pelanggan}</b>{p > 0.5 && <span className="block truncate text-base">{formatJam(x.mulai!)}, {x.judul}</span>}</button>;
+                  return <button key={x.id} type="button" onClick={() => kerja.aturBuka({ id: x.id, mode: 'lihat' })} className={cn('absolute z-10 animate-lompat overflow-hidden rounded-2xl px-3 py-1.5 text-left leading-tight transition-[scale] active:scale-97', x.tahap === 'Hadir' && !berpaket(x) ? 'bg-hijau text-white' : beres ? 'bg-abu text-sekunder' : ALAS[i % ALAS.length])} style={{ left: `calc(${(jalur / dari) * 100}% + 4px)`, width: `calc(${100 / dari}% - 8px)`, top: Math.max(a, 0) * TINGGI + 2, height: Math.max(p * TINGGI - 4, 32) }}><b className="block truncate">{x.pelanggan}</b>{p > 0.5 && <span className="block truncate text-base">{formatJam(x.mulai!)}, {x.judul}</span>}</button>;
                 })}
               </div>
             ))}
@@ -120,19 +139,20 @@ function Kalender({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
 
 /* Antrean: yang lagi dilayani di atas, lalu siapa berikutnya. */
 function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
-  const { cabang, aktif } = useRuang();
+  const { cabang, bisnis, aktif } = useRuang();
   const kini = useKini();
   const orang = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
   const [datang, aturDatang] = useState(false);
   const [panggil, aturPanggil] = useState<Kerjaan | null>(null);
   const besok = awalHari(kini, 1);
   const jalan = kerja.aktif(isi);
-  const dilayani = jalan.filter((k) => k.tahap === 'Hadir');
-  const nunggu = jalan.filter((k) => k.tahap !== 'Hadir' && k.mulai && +new Date(k.mulai) < besok).sort((a, b) => Number(!!b.rincian.antrean) - Number(!!a.rincian.antrean) || a.mulai!.localeCompare(b.mulai!));
+  const dilayani = jalan.filter((k) => k.tahap === 'Hadir' && !berpaket(k));
+  const nunggu = jalan.filter((k) => (k.tahap !== 'Hadir' || berpaket(k)) && k.mulai && +new Date(k.mulai) < besok).sort((a, b) => Number(!!b.rincian.antrean) - Number(!!a.rincian.antrean) || a.mulai!.localeCompare(b.mulai!));
   const langsung = nunggu.filter((k) => k.rincian.antrean);
   const janji = nunggu.filter((k) => !k.rincian.antrean).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
   const nomor = Math.max(0, ...isi.filter((k) => k.mulai && +new Date(k.mulai) >= awalHari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;
-  const bisaLangsung = aktif('antrean') || langsung.length > 0;
+  const cara = alurCabang(bisnis, cabang);
+  const bisaLangsung = (cara.length ? cara.some((a) => a.langsung) : aktif('antrean')) || langsung.length > 0;
   const berikut = langsung[0] ?? janji[0];
   const kosong = (orang.data ?? []).filter((n) => !dilayani.some((k) => k.petugas === n));
   async function mulai(k: Kerjaan, petugas: string | null) {
@@ -147,7 +167,7 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       <div className="mb-6 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <section className="flex min-h-[230px] flex-col justify-between rounded-[2rem] bg-hijau p-7 text-white sm:p-9">
           <p className="text-lg">Berikutnya</p>
-          {berikut ? <div><b className="block text-[clamp(2.75rem,7vw,5rem)] leading-none font-extrabold tracking-[-0.055em]">{berikut.rincian.antrean ? `Nomor ${berikut.rincian.antrean}` : formatJam(berikut.mulai!)}</b><p className="pt-2 text-xl">{berikut.pelanggan}, {berikut.judul}</p>{kerja.bisaGerak && <Button size="lg" variant="terang" className="mt-5" disabled={!!kerja.sibuk} onClick={() => (kerja.bisaAtur && orang.data?.length ? aturPanggil(berikut) : void kerja.majukan(berikut, 'Hadir', `${berikut.pelanggan} dipanggil`))}>Panggil</Button>}</div> : <b className="text-4xl leading-tight font-extrabold tracking-[-0.045em]">Nggak ada yang nunggu</b>}
+          {berikut ? <div><b className="block text-[clamp(2.75rem,7vw,5rem)] leading-none font-extrabold tracking-[-0.055em]">{berikut.rincian.antrean ? `Nomor ${berikut.rincian.antrean}` : formatJam(berikut.mulai!)}</b><p className="pt-2 text-xl">{berikut.pelanggan}, {berikut.judul}</p>{kerja.bisaGerak && <Button size="lg" variant="terang" className="mt-5" disabled={!!kerja.sibuk} onClick={() => (berpaket(berikut) ? kerja.aturBuka({ id: berikut.id, mode: 'lihat' }) : kerja.bisaAtur && orang.data?.length ? aturPanggil(berikut) : void kerja.majukan(berikut, 'Hadir', `${berikut.pelanggan} dipanggil`))}>Panggil</Button>}</div> : <b className="text-4xl leading-tight font-extrabold tracking-[-0.045em]">Nggak ada yang nunggu</b>}
         </section>
         <section className="rounded-[2rem] bg-white p-6"><h2 className="pb-3 text-xl font-extrabold tracking-[-0.03em]">Lagi dilayani</h2>
           {dilayani.length ? <ul className="grid gap-2">{dilayani.map((k) => <li key={k.id} className="flex animate-samping flex-wrap items-center gap-3 rounded-3xl bg-abu p-3 pl-5"><span className="min-w-[8rem] flex-1"><b className="block text-lg leading-tight">{k.pelanggan}</b><span className="text-base text-sekunder">{k.petugas ? `Sama ${k.petugas}, ` : ''}{lama(kini - +new Date(k.jejak?.Hadir ?? k.mulai!))}</span></span>{kerja.bisaGerak && <Button onClick={() => selesai(k, kerja)}>{sisaBayar(k) ? `Selesai, ${rupiah(sisaBayar(k))}` : 'Selesai'}</Button>}</li>)}</ul> : <p className="text-sekunder">Belum ada.</p>}

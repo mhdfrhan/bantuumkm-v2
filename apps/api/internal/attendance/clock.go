@@ -6,7 +6,6 @@ import (
 	"crypto/hmac"
 	"encoding/base64"
 	"errors"
-	"image/jpeg"
 	"net/netip"
 	"strings"
 	"time"
@@ -17,6 +16,7 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/picture"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/workspace"
 )
@@ -152,28 +152,6 @@ func (s Service) ResetPIN(ctx context.Context, c workspace.Caller, tenant, busin
 	})
 }
 
-// clean membaca lalu menggambar ulang fotonya, jadi lokasi, jenis HP, dan isi lain yang menempel di berkasnya tidak ikut tersimpan.
-func clean(s string) ([]byte, error) {
-	raw, err := base64.StdEncoding.DecodeString(s)
-	if err != nil {
-		return nil, badPhoto
-	}
-	// Ukurannya diperiksa sebelum dibuka, supaya berkas kecil yang mengaku raksasa tidak menghabiskan memori.
-	size, err := jpeg.DecodeConfig(bytes.NewReader(raw))
-	if err != nil || size.Width < photoMin || size.Height < photoMin || size.Width > photoMax || size.Height > photoMax {
-		return nil, badPhoto
-	}
-	img, err := jpeg.Decode(bytes.NewReader(raw))
-	if err != nil {
-		return nil, badPhoto
-	}
-	var out bytes.Buffer
-	if err := jpeg.Encode(&out, img, &jpeg.Options{Quality: photoQuality}); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
-}
-
 func sealedFor(tenant, record uuid.UUID, moment string) string {
 	return "attendance.photo|" + tenant.String() + "|" + record.String() + "|" + moment
 }
@@ -191,7 +169,9 @@ func evidence(in contract.ClockRequest, required bool) (p proof, err error) {
 	}
 	if in.Photo != nil && *in.Photo != "" {
 		p.agree = in.AgreePhoto != nil && *in.AgreePhoto
-		p.photo, err = clean(*in.Photo)
+		if p.photo, err = picture.Clean(*in.Photo, photoMin, photoMax); errors.Is(err, picture.ErrBad) {
+			err = badPhoto
+		}
 		return p, err
 	}
 	f := workspace.Form{}

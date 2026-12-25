@@ -1,10 +1,17 @@
 'use client';
+import { useState } from 'react';
+import { CopyIcon } from 'lucide-react';
+import { Button } from '@bantu/ui/components/button';
+import { Isian } from '@bantu/ui/components/isian';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { kapan } from '@bantu/data/waktu';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { IZIN_ADMIN, MENU_ADMIN, NAMA_HAK_ADMIN, pilihanHakAdmin, UTAMA } from '@bantu/data/admin-izin';
 import type { Anggota, HakAdmin, PeranTim } from '@bantu/data/tipe-admin';
 import { Bagian, Judul, Saklar, useBagian } from '@/komponen/alat';
 import { Huruf, KelolaKoleksi, type Kolom } from '@/komponen/koleksi';
+import { GalatUmum } from '@/komponen/galat-umum';
+import { layanan } from '@/komponen/layanan';
 import { useAdmin, usePilihan } from '@/komponen/ruang';
 
 const BAGIAN = [{ kunci: 'orang', nama: 'Orangnya' }, { kunci: 'peran', nama: 'Peran' }];
@@ -23,7 +30,24 @@ function Orang() {
   const peran = usePilihan('peran');
   const kolom: Kolom<Anggota>[] = [{ n: 'nama', label: 'Nama', jenis: 'teks', maks: 60 }, { n: 'email', label: 'Email', jenis: 'teks', maks: 120 }, { n: 'peran', label: 'Peran', jenis: 'pilih', kosong: 'Pilih dulu', opsi: peran.map((p) => ({ nilai: p.id, teks: p.nama })) }, { n: 'aktif', label: 'Bisa masuk', jenis: 'saklar' }];
   return <KelolaKoleksi koleksi="anggota" tambah="Tambah orang" kosong={{ nama: '', email: '', peran: '', aktif: true }} kolom={() => kolom} cari={(a) => `${a.nama} ${a.email}`} baris={(a) => ({ judul: a.id === sesi.anggota.id ? `${a.nama} (kamu)` : a.nama, ket: a.terakhir ? `${a.email}. Terakhir masuk ${kapan(a.terakhir)}.` : `${a.email}. Belum pernah masuk.`, depan: <Huruf teks={a.nama} mati={!a.aktif} />, kanan: a.aktif ? <b>{peran.find((p) => p.id === a.peran)?.nama}</b> : <Lencana>Nggak aktif</Lencana> })}
-    samping={(x) => (x.id ? null : <p className="rounded-2xl bg-abu px-5 py-4 text-base">Undangannya belum bisa dikirim. Setelah email tersambung, orangnya bikin kata sandi dan pasang autentikator sendiri.</p>)} />;
+    samping={(x) => (x.id ? x.id !== sesi.anggota.id && x.aktif && <Undangan key={x.id} orang={x} /> : <p className="rounded-2xl bg-abu px-5 py-4 text-base">Habis disimpan, buka lagi namanya buat bikin tautan undangan.</p>)} />;
+}
+/** Tautannya cuma tampil sekali di sini, terus dikirim sendiri ke orangnya. Bikin baru berarti yang lama mati. */
+function Undangan({ orang }: { orang: Anggota }) {
+  const { boleh, jalankan } = useAdmin();
+  const [tautan, aturTautan] = useState('');
+  const [galat, aturGalat] = useState<string | null>(null);
+  const [sibuk, aturSibuk] = useState(false);
+  if (!boleh('tim', 'ubah')) return null;
+  const bikin = async () => { aturSibuk(true); aturGalat(null); const h = await jalankan(() => layanan.undang(orang.id)); aturSibuk(false); if (h.ok) aturTautan(`${location.origin}/undangan#${h.data.kode}`); else aturGalat(h.galat.pesan); };
+  const salin = () => void navigator.clipboard.writeText(tautan).then(() => kabari('Tautannya udah disalin'), () => ingatkan('Belum bisa disalin. Pilih tulisannya, terus salin manual.'));
+  return (
+    <section aria-label="Tautan undangan" className="grid gap-4 rounded-3xl bg-abu p-5">
+      <p><b className="block">{orang.terakhir ? 'Lupa sandi atau HP-nya hilang?' : 'Undang dia masuk'}</b><span className="text-base text-sekunder">{orang.terakhir ? 'Bikin tautan baru. Dia ngulang kata sandi dan autentikatornya, dan yang lama langsung mati.' : 'Bikin tautannya, terus kirim langsung ke orangnya. Berlaku tiga hari, sekali pakai.'}</span></p>
+      {tautan ? <><Isian label="Tautan buat dia" readOnly value={tautan} onFocus={(e) => e.target.select()} bantu="Cuma tampil sekarang. Jangan taruh di grup." /><Button type="button" onClick={salin}><CopyIcon />Salin tautan</Button></> : <Button type="button" variant="secondary" disabled={sibuk} onClick={bikin}>{sibuk ? 'Lagi dibikin' : 'Bikin tautan'}</Button>}
+      <GalatUmum pesan={galat} />
+    </section>
+  );
 }
 function Peran() {
   const orang = usePilihan('anggota');

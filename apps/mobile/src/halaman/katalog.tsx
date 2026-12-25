@@ -10,6 +10,7 @@ import { angkaSaja, desimal } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Galat, Judul, Kotak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
 import { Baris, Daftar, Kartu, Keadaan, Lencana, Rinci } from '@/ui/daftar';
+import { PilihTampilan, useTampilan } from '@/ui/tampilan';
 import { rupiah } from '@/ui/gerak';
 import { Cari, Formulir, GalatUmum, Isian, IsianTanggal, Ketikan } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
@@ -43,13 +44,14 @@ export default function Katalog() {
   const beres = (pesan: string) => { aturDetail(null); aturTambah(false); dari.ulang(); kabari(pesan); };
   const semua = dari.data?.isi ?? [];
   const nama = (id: string) => semua.find((b) => b.id === id);
-  const satu = (b: Barang, n: number) => { const h = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false }); return <Baris key={b.id} n={n} depan={<FotoBarang nama={b.nama} />} judul={b.nama} ket={b.satuan.length > 1 ? `${b.satuan.length} pilihan satuan` : `per ${b.satuan[0]!.nama}`} kanan={<><B s={18} angka>{rupiah(Number(h.harga))}</B>{h.jenis === 'promo' && <Lencana nada="aman" teks="Promo" />}</>} onTekan={() => buka(b)} />; };
+  const tampilan = useTampilan('katalog');
+  const satu = (b: Barang, n: number) => { const h = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false }); return <Baris key={b.id} n={n} ringkas={tampilan.ringkas} depan={<FotoBarang nama={b.nama} />} judul={b.nama} ket={tampilan.ringkas ? undefined : b.satuan.length > 1 ? `${b.satuan.length} pilihan satuan` : `per ${b.satuan[0]!.nama}`} kanan={<><B s={18} angka>{rupiah(Number(h.harga))}</B>{h.jenis === 'promo' && <Lencana nada="aman" teks="Promo" />}</>} onTekan={() => buka(b)} />; };
   const d = detail;
   /* Modalnya naik sejak harganya terakhir ditetapkan, jadi untungnya diam-diam mengecil. */
   const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: kini - Number(b.hpp.patokan) }] : []; }) : [];
   return (
     <Halaman>
-      <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" onTekan={() => aturTambah(true)} />}</Kotak>
+      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} /><PilihTampilan dari={tampilan} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
       {turun.length > 0 && <Kartu alas="peach" judul="Untungnya turun"><T>Modalnya naik sejak harganya terakhir kamu simpan.</T><Kotak baris lipat gap={8}>{turun.map(({ b, naik }) => <Tekan key={b.id} onTekan={() => buka(b)} style={{ minHeight: 48, borderRadius: 16, backgroundColor: W.putih, paddingHorizontal: 16, paddingVertical: 9 }}><B>{b.nama}</B><T s={16} w="sekunder">Modal naik {rupiah(naik)}</T></Tekan>)}</Kotak></Kartu>}
       <Ambil dari={dari}>{({ isi }) => {
         const cocok = isi.filter((b) => b.nama.toLowerCase().includes(cari.trim().toLowerCase()));

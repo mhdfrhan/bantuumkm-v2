@@ -46,3 +46,6 @@ func checkPassword(password, phone string) error {
 	}
 	return nil
 }
+
+// PasswordProblem dipakai akun tim, yang tidak punya nomor WA. Kosong kalau boleh dipakai.
+func PasswordProblem(password string) string { return passwordProblem(password, "") }

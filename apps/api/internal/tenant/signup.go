@@ -3,6 +3,7 @@ package tenant
 import (
 	"context"
 	"errors"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/settings"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -27,6 +29,7 @@ type Signup struct {
 	Name, TemplateID string
 	Outlets          int
 	Modules          []string
+	Flows            []string // alur usahanya, kosong berarti memakai urutan lengkap kategorinya
 	Request          *Request
 	Timezone         string
 
@@ -45,6 +48,9 @@ func (s Service) Check(ctx context.Context, in Signup) (Signup, catalog.Template
 		return in, catalog.Template{}, err
 	}
 	if in.Request != nil {
+		if !settings.Now().On("ajukan_jenis") {
+			return in, catalog.Template{}, problem.Field("business", "Pengajuan jenis usaha lagi ditutup. Pilih yang paling mirip dulu, ya.")
+		}
 		r := *in.Request
 		var a, b string
 		r.Name, a = workspace.Text(r.Name, 80, "Data usahanya belum lengkap.", "Nama jenis usahanya paling panjang 80 huruf.")
@@ -76,6 +82,11 @@ func (s Service) Check(ctx context.Context, in Signup) (Signup, catalog.Template
 		}
 	}
 	in.Modules = modules
+	if len(in.Flows) == 0 {
+		in.Flows = nil
+	} else if in.Flows, ok = t.PickFlows(in.Flows); !ok || slices.ContainsFunc(in.Flows, addon) {
+		return in, t, problem.Field("business", "Pilih lagi cara usahamu jalan, ya.")
+	}
 	return in, t, nil
 }
 
@@ -103,8 +114,15 @@ func (s Service) Create(ctx context.Context, q *dbgen.Queries, user, tenant uuid
 		return err
 	}
 	var owner uuid.UUID
+	set := settings.Now()
 	for _, r := range catalog.DefaultRoles() {
 		id := uuid.New()
+		switch r.Code {
+		case "cashier":
+			r.Grant.MaxDiscountPct = set.Int("diskon_kasir")
+		case "manager":
+			r.Grant.MaxDiscountPct = set.Int("diskon_manajer")
+		}
 		if r.Grant.Owner {
 			owner = id
 		}
@@ -126,7 +144,7 @@ func (s Service) Create(ctx context.Context, q *dbgen.Queries, user, tenant uuid
 		return errors.New("peran pemilik tidak ada di peta usaha")
 	}
 	business, member, now := uuid.New(), uuid.New(), time.Now()
-	if err := q.InsertBusiness(ctx, dbgen.InsertBusinessParams{TenantID: tenant, ID: business, Name: in.Name, TemplateID: t.Key}); err != nil {
+	if err := q.InsertBusiness(ctx, dbgen.InsertBusinessParams{TenantID: tenant, ID: business, Name: in.Name, TemplateID: t.Key, Flows: in.Flows, ReceiptFooter: set.Text("penutup_nota")}); err != nil {
 		return err
 	}
 	for _, name := range outletNames(in.Name, in.Outlets) {
@@ -162,11 +180,14 @@ func (s Service) Create(ctx context.Context, q *dbgen.Queries, user, tenant uuid
 	if err := q.InsertTrial(ctx, dbgen.InsertTrialParams{TenantID: tenant, PlanVersionID: trial.ID}); err != nil {
 		return err
 	}
-	return q.InsertAudit(ctx, dbgen.InsertAuditParams{TenantID: tenant, ActorUserID: user, BusinessID: &business, Action: "tenant.create", ObjectID: business, Changes: []byte(`{"after":{"template_id":"` + t.Key + `","plan":"` + trial.Key + `"}}`), RequestID: requestID})
+	return q.InsertAudit(ctx, dbgen.InsertAuditParams{TenantID: tenant, ActorUserID: &user, BusinessID: &business, Action: "tenant.create", ObjectID: business, Changes: []byte(`{"after":{"template_id":"` + t.Key + `","plan":"` + trial.Key + `"}}`), RequestID: requestID})
 }
 
 // Register menyambungkan akun baru dengan ruang usahanya.
 func (s Service) Register(ctx context.Context, id identity.Service, p identity.Person, in Signup, b identity.Browser) (identity.Granted, error) {
+	if !settings.Now().On("daftar_buka") {
+		return identity.Granted{}, problem.New(http.StatusForbidden, "SIGNUP_CLOSED", "Pendaftaran lagi ditutup sebentar. Coba lagi nanti, ya.")
+	}
 	in, t, wrong := s.Check(ctx, in)
 	var e *problem.Problem
 	if wrong != nil && !errors.As(wrong, &e) {
@@ -178,4 +199,10 @@ func (s Service) Register(ctx context.Context, id identity.Service, p identity.P
 	return id.Register(ctx, p, b, func(ctx context.Context, q *dbgen.Queries, user, tenant uuid.UUID) error {
 		return s.Create(ctx, q, user, tenant, in, t, b.RequestID)
 	})
+}
+
+// addon berarti alurnya butuh fitur tambahan, yang belum bisa dipunya waktu baru daftar.
+func addon(flow string) bool {
+	f, _ := catalog.FindFlow(flow)
+	return f.Addon != ""
 }

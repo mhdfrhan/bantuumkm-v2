@@ -115,7 +115,7 @@ func TestSameAsScreens(t *testing.T) {
 		s := Set{}
 		read := func(in parts) (out []Part) {
 			for _, r := range in {
-				out = append(out, Part{id(r.Barang), qty(t, r.Jumlah)})
+				out = append(out, Part{ID: id(r.Barang), Qty: qty(t, r.Jumlah)})
 			}
 			return
 		}
@@ -153,7 +153,7 @@ func TestSameAsScreens(t *testing.T) {
 			}
 			plain := *x
 			plain.Tracked = false
-			needs, err := Set{x.ID: &plain, id(b.Resep[0].Barang): s[id(b.Resep[0].Barang)]}.Needs([]Part{{x.ID, 7250}}, true)
+			needs, err := Set{x.ID: &plain, id(b.Resep[0].Barang): s[id(b.Resep[0].Barang)]}.Needs([]Part{{ID: x.ID, Qty: 7250}}, true)
 			if err != nil || len(needs) != 1 || strconv.FormatInt(int64(needs[0].Qty), 10) != want.Takaran[0] {
 				t.Errorf("takaran %d %s: %+v %v, seharusnya %s", i, b.ID, needs, err, want.Takaran[0])
 			}

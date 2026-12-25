@@ -33,7 +33,7 @@ func (s server) ClockAttendance(w http.ResponseWriter, r *http.Request, tenantId
 	if !decode(w, r, &in) {
 		return
 	}
-	out, err := s.attendance.Clock(r.Context(), s.caller(r), tenantId, businessId, params.IdempotencyKey, clientIP(r, s.cfg.TrustedProxies), in)
+	out, err := s.attendance.Clock(r.Context(), s.caller(r), tenantId, businessId, params.IdempotencyKey, ClientIP(r, s.cfg.TrustedProxies), in)
 	respond(w, r, err, out)
 }
 
@@ -77,7 +77,7 @@ func (s server) SetAttendancePin(w http.ResponseWriter, r *http.Request, tenantI
 	if !decode(w, r, &in) {
 		return
 	}
-	s.done(w, r, s.attendance.SetPIN(r.Context(), s.caller(r), tenantId, businessId, clientIP(r, s.cfg.TrustedProxies), in))
+	s.done(w, r, s.attendance.SetPIN(r.Context(), s.caller(r), tenantId, businessId, ClientIP(r, s.cfg.TrustedProxies), in))
 }
 
 func (s server) ResetAttendancePin(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, staffId StaffId) {

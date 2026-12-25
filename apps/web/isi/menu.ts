@@ -15,11 +15,12 @@ export const MENU: Menu[] = [
     { href: '/cara-daftar', teks: 'Cara daftar', ket: 'Empat langkah dari HP', gambar: 'kopi' },
     { href: '/cara-pakai', teks: 'Cara pakai', ket: 'Panduan buat sehari-hari', gambar: 'label' },
     { href: '/bantuan', teks: 'Tanya jawab', ket: 'Yang sering ditanyakan', gambar: 'koin' },
+    { href: '/artikel', teks: 'Artikel', ket: 'Tips dan cerita usaha', gambar: 'laptop' },
     { href: '/kontak', teks: 'Kontak', ket: 'Tanya langsung ke kami', gambar: 'kamera' },
   ] },
 ];
 export const KAKI = [
   { judul: 'Produk', isi: [{ href: '/jenis-usaha', teks: 'Jenis usaha' }, { href: '/kegunaan', teks: 'Kegunaan' }, { href: '/harga', teks: 'Harga' }, { href: '/tambahan', teks: 'Fitur tambahan' }, { href: '/modul-khusus', teks: 'Modul khusus' }, { href: '/alat-kasir', teks: 'Alat kasir' }, { href: '/#kasir', teks: 'Coba kasir' }] },
-  { judul: 'Bantuan', isi: [{ href: '/cara-daftar', teks: 'Cara daftar' }, { href: '/cara-pakai', teks: 'Cara pakai' }, { href: '/bantuan', teks: 'Tanya jawab' }, { href: '/kontak', teks: 'Kontak' }] },
+  { judul: 'Bantuan', isi: [{ href: '/cara-daftar', teks: 'Cara daftar' }, { href: '/cara-pakai', teks: 'Cara pakai' }, { href: '/bantuan', teks: 'Tanya jawab' }, { href: '/artikel', teks: 'Artikel' }, { href: '/kontak', teks: 'Kontak' }] },
   { judul: 'Aturan', isi: [{ href: '/privasi', teks: 'Kebijakan privasi' }, { href: '/syarat', teks: 'Syarat pemakaian' }] },
 ];

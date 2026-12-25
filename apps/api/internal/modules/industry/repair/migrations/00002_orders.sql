@@ -36,5 +36,8 @@ CREATE POLICY tenant_scope ON industry_repair.claims USING (tenant_id = app_tena
 GRANT SELECT, INSERT ON industry_repair.claims TO bantu_industry_repair;
 
 -- +goose Down
+-- Ditolak selama masih ada satu catatan pun. Pulihkan dari cadangan, jangan dipaksa mundur.
+ALTER TABLE industry_repair.claims ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_repair.estimates ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
 DROP TABLE industry_repair.claims;
 DROP TABLE industry_repair.estimates;

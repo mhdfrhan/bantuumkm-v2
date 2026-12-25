@@ -13,7 +13,7 @@ import { Naik } from '@/ui/gerak';
 import { Formulir, Isian, IsianPilih } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
-import { Pilihan, Saklar } from '@/ui/pilihan';
+import { Centang, Pilihan } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
 import { Catatan, TombolYakin } from '@/komponen/alat';
 import { BayarTagihan, MulaiBayar, RincianBayar } from '@/komponen/bayar-tagihan';
@@ -76,7 +76,7 @@ function FormPesan({ pilih, onBeres }: { pilih: Pilih; onBeres: (p: PesananAlat)
     <Formulir<PesananAlat> tombol="Kirim pesanan" onBeres={onBeres} kirim={(d) => layanan.pesanAlat(bisnis.id, { ...pilih, alamat: d('alamat'), catatan: d('catatan'), yakin, id_kirim })}>
       {(salah) => <>
         <Kotak alas="abu" r={24} px={18} py={10}><Rinci isi={isi} /></Kotak>
-        {beda.length > 0 && <View style={{ gap: 6 }}><Saklar judul={`${beda[0]!.nama} perlu pasangannya`} ket={`Cuma jalan sama ${beda[0]!.cocok.map((c) => cariAlat(c)?.nama ?? c).join(' atau ')}. Nyalain kalau kamu udah punya.`} nyala={yakin} onUbah={aturYakin} /><Galat>{salah.yakin ? 'Nyalain dulu, atau pilih pasangannya.' : null}</Galat></View>}
+        {beda.length > 0 && <View style={{ gap: 6 }}><Centang alas="peach" judul={`${beda[0]!.nama} perlu pasangannya`} ket={`Cuma jalan sama ${beda[0]!.cocok.map((c) => cariAlat(c)?.nama ?? c).join(' atau ')}. Centang kalau kamu udah punya.`} nyala={yakin} onUbah={aturYakin} /><Galat>{salah.yakin ? 'Centang dulu, atau pilih pasangannya.' : null}</Galat></View>}
         <Isian panjang label="Alamat lengkap" name="alamat" maks={300} isiOtomatis="street-address" awal={bisnis.nota.alamat} salah={salah.alamat} />
         <Isian label="Catatan" opsional name="catatan" maks={300} contoh="Misalnya: tolong sekalian dipasangin" />
         <Galat>{salah.barang}</Galat>
@@ -84,13 +84,21 @@ function FormPesan({ pilih, onBeres }: { pilih: Pilih; onBeres: (p: PesananAlat)
     </Formulir>
   );
 }
+function BayarAlat({ pesanan, onTagihan, onBasi }: { pesanan: string; onTagihan: (p: Pembayaran) => void; onBasi: () => void }) {
+  const { bisnis } = useRuang();
+  const dari = useAmbil(`tawar-alat|${pesanan}`, () => layanan.tawarAlat(bisnis.id, pesanan));
+  return <>
+    {dari.data ? <RincianBayar isi={dari.data} label="Totalnya" /> : !!dari.galat && <Catatan>{dari.galat.pesan}</Catatan>}
+    <MulaiBayar untuk={{ jenis: 'alat', pesanan }} tawaran={dari.data} onTagihan={onTagihan} onBasi={() => { dari.ulang(); onBasi(); }} />
+  </>;
+}
+
 function RincianPesanan({ p, onUbah }: { p: PesananAlat; onUbah: () => void }) {
   const { bisnis } = useRuang();
   const [tagihan, aturTagihan] = useState<Pembayaran | null>(null);
   const [lapor, aturLapor] = useState(false);
   const aksi = async (a: 'batal' | 'terima' | 'tes_cetak', pesan: string) => { const h = await layanan.ubahPesananAlat(bisnis.id, p.id, a); if (h.ok) { onUbah(); kabari(pesan); } else ingatkan(h.galat.pesan); };
   /* Batas 15 menit dihitung dari layar ini dibuka. */
-  const [berlaku] = useState(() => new Date(Date.now() + 900000).toISOString());
   if (tagihan) return <BayarTagihan key={tagihan.id} awal={tagihan} onLunas={() => { aturTagihan(null); onUbah(); }} onUlang={() => aturTagihan(null)} />;
   if (lapor) return <><Formulir<PesananAlat> tombol="Kirim laporan" onBeres={() => { aturLapor(false); onUbah(); kabari('Laporannya udah dikirim'); }} kirim={(d) => layanan.klaimAlat(bisnis.id, p.id, { alat: d('alat'), masalah: d('masalah') })}>{(salah) => <><IsianPilih label="Alat yang mana?" name="alat" salah={salah.alat} opsi={p.garansi.map((g) => ({ nilai: g.alat, teks: cariAlat(g.alat)?.nama ?? g.alat }))} /><Isian panjang label="Rusaknya kayak gimana?" name="masalah" maks={500} salah={salah.masalah} /></>}</Formulir><Tombol gaya="polos" teks="Kembali" onTekan={() => aturLapor(false)} /></>;
   const ke = JALAN_ALAT.findIndex(([k]) => k === p.status);
@@ -99,7 +107,7 @@ function RincianPesanan({ p, onUbah }: { p: PesananAlat; onUbah: () => void }) {
     {p.status !== 'batal' && <View style={{ gap: 14 }}>{JALAN_ALAT.map(([k, t], n) => { const kapan = p.riwayat.find((r) => r.status === k); return <Kotak key={k} baris gap={14} style={{ alignItems: 'flex-start' }}><Kotak tengah alas={n <= ke ? 'terang' : 'abu'} r={14} style={{ width: 28, height: 28 }}>{n <= ke && <CheckIcon size={16} color={W.teks} strokeWidth={3.5} />}</Kotak><Kotak isi><B w={n > ke ? 'sekunder' : 'teks'}>{t}</B>{!!kapan && <T s={16} w="sekunder">{formatPanjang(kapan.waktu)}</T>}</Kotak></Kotak>; })}</View>}
     {!!p.resi && <Kotak alas="biru" r={18} px={18} py={13}><B>{p.kurir}</B><T>Resi {p.resi}</T></Kotak>}
     <View><T s={16} w="sekunder">Dikirim ke</T><T>{p.alamat}</T></View>
-    {p.status === 'menunggu' && (p.total ? <><RincianBayar baris={[{ judul: 'Alat dan ongkir', ket: 'Dari tim kami', jumlah: p.total }]} total={p.total} label="Totalnya" /><MulaiBayar untuk={{ jenis: 'alat', pesanan: p.id }} total={p.total} berlaku={berlaku} onTagihan={aturTagihan} onBasi={onUbah} /></> : <Catatan>Harga dan ongkirnya lagi disiapin tim.</Catatan>)}
+    {p.status === 'menunggu' && (p.total ? <BayarAlat pesanan={p.id} onTagihan={aturTagihan} onBasi={onUbah} /> : <Catatan>Harga dan ongkirnya lagi disiapin tim.</Catatan>)}
     {p.status === 'dikirim' && <Tombol u="besar" teks="Udah sampai" onTekan={() => void aksi('terima', 'Sip, udah diterima')} />}
     {p.status === 'diterima' && <Kotak alas="krem" r={24} p={18} gap={12}><View><B>Coba cetak satu nota</B><T>Kalau hasilnya jelas, tekan tombol ini. Garansinya mulai dihitung hari itu.</T></View><Tombol teks="Cetaknya berhasil" onTekan={() => void aksi('tes_cetak', 'Garansinya udah jalan')} /></Kotak>}
     {p.garansi.length > 0 && <View style={{ gap: 8 }}><B>Garansi</B><Rinci isi={p.garansi.map((g) => [cariAlat(g.alat)?.nama ?? g.alat, `sampai ${formatPanjang(g.sampai)}`] as const)} /><Tombol gaya="kedua" teks="Lapor rusak" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturLapor(true)} /></View>}

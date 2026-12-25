@@ -43,9 +43,9 @@ export function BeliPaket({ paket, onBeres }: { paket: string; onBeres: () => vo
     <Pilihan label="Mau berapa lama?" opsi={LAMA} nilai={lama} onUbah={aturLama} />
     {hemat > 0 && <B s={16} w="hijau">Lebih hemat {rupiah(hemat)} dibanding bayar tiap bulan.</B>}
     {bisaNaik && <Pilihan label="Mulainya kapan?" opsi={[{ nilai: 'kini', teks: 'Hari ini' }, { nilai: 'nanti', teks: 'Setelah masa ini' }] as const} nilai={kapan} onUbah={aturKapan} />}
-    {h ? <><RincianBayar baris={h.baris} total={h.total} label="Bayar hari ini" /><T w="sekunder">{h.langsung ? 'Aktif' : `Jalan mulai ${formatPanjang(h.mulai)},`} sampai {formatPanjang(h.sampai)}. Tagihan berikutnya nggak ada, karena nggak diperpanjang otomatis.</T></> : dari.galat ? null : <Memuat />}
+    {h ? <><RincianBayar isi={h} label="Bayar hari ini" /><T w="sekunder">{h.langsung ? 'Aktif' : `Jalan mulai ${formatPanjang(h.mulai)},`} sampai {formatPanjang(h.sampai)}. Nggak diperpanjang otomatis.</T></> : dari.galat ? null : <Memuat />}
     <GalatUmum pesan={dari.galat ? Object.values(dari.galat.isian)[0] ?? dari.galat.pesan : null} />
-    <MulaiBayar key={nama} untuk={{ jenis: 'paket', ...minta }} total={dari.data?.total} berlaku={dari.data?.berlaku} onTagihan={aturTagihan} onBasi={dari.ulang} />
+    <MulaiBayar key={nama} untuk={{ jenis: 'paket', ...minta }} tawaran={dari.data} onTagihan={aturTagihan} onBasi={dari.ulang} />
   </>;
 }
 

@@ -16,6 +16,8 @@ import { GalatUmum } from './galat-umum';
 import { layanan } from './layanan';
 import { Ambil, useAdmin, useKoleksi } from './ruang';
 
+/** Yang ini bagian dari cara aplikasi jalan, jadi ditambah lewat pembaruan aplikasi. */
+const LEWAT_PEMBARUAN: Koleksi[] = ['kategori', 'jenis', 'pola', 'modul'];
 type Opsi = { nilai: string; teks: string };
 type Salah = Record<string, string>;
 type Ubah<T> = (x: Partial<T>) => void;
@@ -102,7 +104,7 @@ export function FormKoleksi<K extends Koleksi>({ koleksi, awal, kosong, kolom, j
     aturSibuk(true);
     const h = await jalankan(() => layanan.hapus(koleksi, (awal as unknown as { id: string }).id));
     aturSibuk(false);
-    if (h.ok) { beres('Udah dihapus', h.data.catatan, onBeres); onBeres(); } else aturUmum(h.galat.pesan);
+    if (h.ok) { beres('Udah masuk Sampah', h.data.catatan, onBeres); onBeres(); } else aturUmum(h.galat.pesan);
   }
   return (
     <form onSubmit={kirim} noValidate className="grid gap-6">
@@ -114,7 +116,7 @@ export function FormKoleksi<K extends Koleksi>({ koleksi, awal, kosong, kolom, j
       </fieldset>
       <GalatUmum pesan={umum} />
       {bolehUbah && <Button type="submit" size="lg" disabled={sibuk || !ada}>{sibuk ? 'Lagi disimpan' : 'Simpan'}</Button>}
-      {awal && BISA_TAMBAH.has(koleksi) && boleh(menu, 'atur') && !['tiket', 'pengajuan', 'khusus'].includes(koleksi) && <Button type="button" variant="ghost" className="text-bahaya" disabled={sibuk} onClick={hapus}>Hapus</Button>}
+      {awal && BISA_TAMBAH.has(koleksi) && boleh(menu, 'atur') && !['tiket', 'pengajuan', 'khusus', ...LEWAT_PEMBARUAN].includes(koleksi) && <Button type="button" variant="ghost" className="text-bahaya" disabled={sibuk} onClick={hapus}>Hapus</Button>}
     </form>
   );
 }
@@ -149,5 +151,5 @@ export function KelolaKoleksi<K extends Koleksi>({ koleksi, tambah, judulBaru, k
     }}</Ambil>
   );
 }
-const judulItem = (x: unknown) => { const o = x as Record<string, string>; return o.nama ?? o.judul ?? o.tanya ?? 'Ubah'; };
+export const judulItem = (x: unknown) => { const o = x as Record<string, string>; return o.nama ?? o.nama_usaha ?? o.judul ?? o.tanya ?? 'Ubah'; };
 export const Huruf = ({ teks, mati }: { teks: string; mati?: boolean }) => <span aria-hidden className={cn('grid size-12 shrink-0 place-items-center rounded-2xl text-lg font-extrabold', mati ? 'bg-abu text-sekunder' : 'bg-mint')}>{teks.slice(0, 1).toUpperCase()}</span>;

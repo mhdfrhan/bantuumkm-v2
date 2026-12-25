@@ -31,7 +31,7 @@ func (w *work) parts() (parts []product.Part, from int, err error) {
 		if from < 0 {
 			from = i
 		}
-		parts = append(parts, product.Part{ID: l.ProductID, Qty: n})
+		parts = append(parts, product.Part{ID: l.ProductID, Qty: n, Note: l.Note})
 	}
 	return parts, max(from, 0), nil
 }

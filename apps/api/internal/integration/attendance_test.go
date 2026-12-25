@@ -45,7 +45,7 @@ type crew struct {
 
 func newCrew(t *testing.T) crew {
 	t.Helper()
-	s := newSecuredShop(t, "kelontong", 2)
+	s := newShop(t, "kelontong", 2)
 	if w := s.do("PUT", "~/modules/absensi", m{"enabled": true}); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
 	}
@@ -85,11 +85,11 @@ func (c crew) photos(on bool) {
 }
 
 func TestAttendanceStartsOff(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 2)
+	s := newShop(t, "kelontong", 2)
 	k := s.hire(t, "Rina", s.role(t, "cashier"), s.outlets[0])
 	want(t, "belum dinyalakan", s.as(k.client, "GET", "~/attendance?month=2026-12", nil), 403, "FORBIDDEN")
 	want(t, "absen waktu belum dinyalakan", s.as(k.client, "POST", "~/attendance/clock", m{"action": "in", "pin": pin}), 403, "FORBIDDEN")
-	small := newSecuredShop(t, "kelontong", 1)
+	small := newShop(t, "kelontong", 1)
 	want(t, "paket Mulai", small.do("PUT", "~/modules/absensi", m{"enabled": true}), 403, "PLAN_REQUIRED")
 	if w := s.do("PUT", "~/modules/absensi", m{"enabled": true}); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
@@ -202,7 +202,7 @@ func TestClockWithPhoto(t *testing.T) {
 	}
 	want(t, "foto orang cabang lain", see(c.budi.client, "in"), 404, "NOT_FOUND")
 	want(t, "bagian ngawur", see(c.client, "x"), 404, "NOT_FOUND")
-	viewer := newSecuredShop(t, "kelontong", 2)
+	viewer := newShop(t, "kelontong", 2)
 	want(t, "usaha lain", viewer.as(c.client, "GET", "~/attendance/"+in.Id.String()+"/photos/in", nil), 404, "NOT_FOUND")
 	raw := scalar[[]byte](t, `SELECT sealed FROM attendance_photos WHERE tenant_id = $1 AND moment = 'in'`, c.tenant)
 	if bytes.Contains(raw, []byte("JFIF")) || bytes.HasPrefix(raw[13:], []byte{0xFF, 0xD8}) {

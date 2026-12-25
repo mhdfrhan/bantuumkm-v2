@@ -31,6 +31,15 @@ var busy = sync.OnceValue(func() http.Handler {
 	if err != nil {
 		panic(err)
 	}
+	return api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{{Name: "fake", Keys: []string{payKey}}}}, d, industry.NewSet(d.MaxConns(), all.Modules))
+})
+
+// closedHandler adalah server yang pembayarannya belum dibuka.
+var closedHandler = sync.OnceValue(func() http.Handler {
+	d, err := db.Open(context.Background(), appURL+"&pool_max_conns=2")
+	if err != nil {
+		panic(err)
+	}
 	return api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box}, d, industry.NewSet(d.MaxConns(), all.Modules))
 })
 
@@ -43,12 +52,6 @@ type shop struct {
 func newShop(t *testing.T, template string, outlets int) shop {
 	t.Helper()
 	o := signup(t, template, outlets)
-	return shop{o, t, o.outlets[0]}
-}
-
-func newSecuredShop(t *testing.T, template string, outlets int) shop {
-	t.Helper()
-	o := securedOwner(t, template, outlets)
 	return shop{o, t, o.outlets[0]}
 }
 
@@ -322,7 +325,7 @@ func TestUnits(t *testing.T) {
 
 // Harga dan total dari layar tidak pernah dipercaya.
 func TestServerDecidesThePrice(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 2).open("0")
+	s := newShop(t, "kelontong", 2).open("0")
 	k := s.hire(t, "Rina", s.role(t, "cashier"), s.out)
 	p := s.add("Susu", "kaleng", "20000", "100", m{"cost": "15000"})
 	one := cart(line(p, 0, "1", nil))
@@ -368,7 +371,7 @@ func TestServerDecidesThePrice(t *testing.T) {
 
 // Persetujuan terikat ke isi keranjang, harga, dan orangnya.
 func TestApprovals(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 1).open("0")
+	s := newShop(t, "kelontong", 1).open("0")
 	k, boss := s.hire(t, "Rina", s.role(t, "cashier"), s.out), s.hire(t, "Budi", s.role(t, "manager"), s.out)
 	p := s.add("Teh", "dus", "100000", "10", nil)
 	deal := m{"lines": []m{line(p, 0, "1", nil)}, "discount": m{"kind": "percent", "value": "15"}}
@@ -485,7 +488,7 @@ func TestDebts(t *testing.T) {
 // Tautan nota: bisa dibuka tanpa masuk, bisa dicabut, dan tidak membawa data orang.
 func TestReceiptLink(t *testing.T) {
 	s := newShop(t, "kelontong", 2).open("0")
-	p := s.add("Roti", "pcs", "8000", "10", nil)
+	p := s.add("Roti", "pcs", "8000", "20", nil)
 	tini := read[contract.Customer](t, s.do("POST", "~/customers", m{"name": "Bu Tini", "phone": "081277779999"}))
 	sale := s.sold(sell(m{"lines": []m{line(p, 0, "2", nil)}, "customer_id": tini.Id}, "cash", "20000", nil)).Sale
 	link := "/sales/" + sale.Id.String() + "/link"
@@ -503,6 +506,40 @@ func TestReceiptLink(t *testing.T) {
 			t.Errorf("nota publik membawa %q: %s", secret, w.Body)
 		}
 	}
+	is(t, "cara bayar", *r.Payments, "[{16000 cash}]")
+	is(t, "tanpa diskon", r.Discount == nil && r.Other == nil, true)
+	// Yang dilihat pembeli harus bisa dijumlah sendiri, dan tidak membocorkan harga asli atau alasan tawarnya.
+	for name, x := range map[string]struct {
+		line      m
+		cart      m
+		price     string
+		value     string
+		cut       string
+		total     string
+		forbidden string
+	}{
+		"ditawar turun":  {m{"price": "7000", "reason": "Langganan lama"}, nil, "8000", "16000", "2000", "14000", "Langganan"},
+		"ditawar naik":   {m{"price": "9000", "reason": "Titipan sales"}, nil, "9000", "18000", "", "18000", `"8000"`},
+		"diskon barang":  {m{"discount": m{"kind": "amount", "value": "1000"}}, nil, "8000", "16000", "1000", "15000", "discount_"},
+		"diskon di nota": {nil, m{"discount": m{"kind": "percent", "value": "10"}}, "8000", "16000", "1600", "14400", "percent"},
+	} {
+		cart := with(m{"lines": []m{line(p, 0, "2", x.line)}}, x.cart)
+		sold := s.sold(sell(cart, "cash", "20000", nil)).Sale
+		w := look(read[contract.ReceiptLink](t, s.do("PUT", "/sales/"+sold.Id.String()+"/link", nil)).Code)
+		r := read[contract.PublicReceipt](t, w)
+		cut := ""
+		if r.Discount != nil {
+			cut = r.Discount.String()
+		}
+		is(t, name, []string{r.Lines[0].Price.String(), r.Lines[0].Value.String(), cut, r.Total.String()}, fmt.Sprint([]string{x.price, x.value, x.cut, x.total}))
+		if strings.Contains(w.Body.String(), x.forbidden) || r.Other != nil {
+			t.Errorf("%s: %s", name, w.Body)
+		}
+	}
+	s.do("PUT", "~/modules/bayar_nanti", m{"enabled": true})
+	owed := s.sold(sell(m{"lines": []m{line(p, 0, "1", nil)}, "customer_id": tini.Id}, "credit", "0", nil)).Sale
+	debt := read[contract.PublicReceipt](t, look(read[contract.ReceiptLink](t, s.do("PUT", "/sales/"+owed.Id.String()+"/link", nil)).Code))
+	is(t, "yang bayar nanti tidak ditulis sebagai bayaran", []any{*debt.Payments, debt.Paid, debt.Total}, "[[] 0 8000]")
 	want(t, "kode ngawur", look("AAAAAAAAAAAAAAAAAAAA"), 404, "RECEIPT_NOT_FOUND")
 	if w := s.do("DELETE", link, nil); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)

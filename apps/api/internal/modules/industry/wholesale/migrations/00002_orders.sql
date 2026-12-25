@@ -37,5 +37,8 @@ CREATE POLICY tenant_scope ON industry_wholesale.receipts USING (tenant_id = app
 GRANT SELECT, INSERT ON industry_wholesale.receipts TO bantu_industry_wholesale;
 
 -- +goose Down
+-- Ditolak selama masih ada satu catatan pun. Pulihkan dari cadangan, jangan dipaksa mundur.
+ALTER TABLE industry_wholesale.receipts ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_wholesale.shipments ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
 DROP TABLE industry_wholesale.receipts;
 DROP TABLE industry_wholesale.shipments;

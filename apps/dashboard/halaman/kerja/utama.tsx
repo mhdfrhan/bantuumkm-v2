@@ -1,4 +1,6 @@
 'use client';
+import { berpaket } from '@bantu/data/alur';
+import { areaCabang, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronRightIcon } from 'lucide-react';
@@ -16,7 +18,7 @@ import { useAmbil, useRuang } from '@/komponen/ruang';
 import { temaPola } from '@/komponen/tema';
 import { JAM, lama, sisaBayar, useKerja, useKini } from './dasar';
 import { jatuhTempo } from './grosir';
-import { keadaan, nomorMeja } from './lantai';
+import { keadaan } from './lantai';
 import { bisaBikin } from './produksi';
 import { terminKini } from './proyek';
 import { Plat } from './servis';
@@ -48,17 +50,17 @@ const Judul = ({ angka, children }: { angka: ReactNode; children: ReactNode }) =
 const Buka = ({ ke, children }: { ke: string; children: ReactNode }) => <Link href={ke} className="mt-auto flex min-h-12 w-fit items-center gap-1 pt-5 text-lg font-extrabold underline-offset-4 hover:underline">{children}<ChevronRightIcon className="size-5" aria-hidden /></Link>;
 
 function Meja({ jalan }: Isi) {
-  const { bisnis, aktif } = useRuang();
+  const { bisnis, cabang, aktif } = useRuang();
   const siap = jalan.filter((k) => k.tahap === 'Siap disajikan').length;
   const bayar = jalan.filter((k) => k.tahap === 'Serahkan' && sisaBayar(k)).reduce((a, k) => a + sisaBayar(k), 0);
   const isi = new Map<number, Kerjaan[]>();
   for (const k of jalan) { const n = nomorMeja(k); if (n) isi.set(n, [...(isi.get(n) ?? []), k]); }
-  const jumlah = Math.max(bisnis.meja ?? 8, ...isi.keys());
+  const meja = semuaMeja(denahMeja(areaCabang(bisnis, cabang), isi.keys()));
   const ket = [siap && `${siap} pesanan siap diantar`, bayar && `${rupiah(bayar)} belum dibayar`].filter(Boolean).join(', ') || 'Dapur lagi santai';
   if (!aktif('meja')) return <><Judul angka={jalan.length}>pesanan jalan. {ket}</Judul><ul className="flex flex-wrap gap-2">{jalan.slice(0, 12).map((k) => <li key={k.id} className={cn('rounded-2xl px-5 py-3 text-2xl font-extrabold tabular-nums', keadaan(k).alas)}>{k.nomor.split('-').at(-1)}</li>)}</ul><Buka ke="/kasir">Catat pesanan</Buka></>;
   return (
-    <><Judul angka={`${isi.size} dari ${jumlah}`}>meja keisi. {ket}</Judul>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2">{Array.from({ length: jumlah }, (_, i) => { const k = (isi.get(i + 1) ?? []).toSorted((a, b) => keadaan(b).urutan - keadaan(a).urutan)[0]; return <li key={i} style={urut(i)} className={cn('grid aspect-square animate-lompat place-items-center rounded-2xl text-xl font-extrabold tabular-nums', k ? k.tahap === 'Siap disajikan' ? 'bg-terang' : 'bg-hijau text-white' : 'bg-white')}><span aria-label={`Meja ${i + 1}, ${k ? keadaan(k).teks : 'kosong'}`} role="img">{i + 1}</span></li>; })}</ul>
+    <><Judul angka={`${isi.size} dari ${meja.length}`}>meja keisi. {ket}</Judul>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2">{meja.map((n, i) => { const k = (isi.get(n) ?? []).toSorted((a, b) => keadaan(b).urutan - keadaan(a).urutan)[0]; return <li key={n} style={urut(i)} className={cn('grid aspect-square animate-lompat place-items-center rounded-2xl text-xl font-extrabold tabular-nums', k ? k.tahap === 'Siap disajikan' ? 'bg-terang' : 'bg-hijau text-white' : 'bg-white')}><span aria-label={`Meja ${n}, ${k ? keadaan(k).teks : 'kosong'}`} role="img">{n}</span></li>; })}</ul>
       <Buka ke="/kasir">Buka denah meja</Buka></>
   );
 }
@@ -81,14 +83,14 @@ function Cucian({ jalan, kini }: Isi) {
 
 function Janji({ semua, kini }: Isi) {
   const hari = semua.filter((k) => !k.kelas_id && k.mulai && +new Date(k.mulai) >= awalHari(kini) && +new Date(k.mulai) < awalHari(kini, 1)).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
-  const nanti = hari.filter((k) => !['Hadir', 'Selesai'].includes(k.tahap));
+  const nanti = hari.filter((k) => k.tahap !== 'Selesai' && (k.tahap !== 'Hadir' || berpaket(k)));
   const berikut = nanti.find((k) => +new Date(k.mulai!) >= kini) ?? nanti[0];
   const [a, z] = [8, 21];
   const letak = (w: string) => Math.min(Math.max(((+new Date(w) - awalHari(kini)) / JAM - a) / (z - a), 0), 1) * 100;
   return (
     <>{berikut ? <Judul angka={formatJam(berikut.mulai!)}>berikutnya {berikut.pelanggan}, {berikut.judul}</Judul> : <Judul angka="Kosong">nggak ada janji lagi hari ini</Judul>}
       <div className="relative h-24 rounded-3xl bg-white" role="img" aria-label={`${hari.length} janji hari ini`}>
-        <div className="absolute inset-x-4 inset-y-3">{hari.map((k, i) => <span key={k.id} className={cn('absolute h-8 animate-lompat rounded-lg', k.tahap === 'Selesai' ? 'bg-garis' : k.tahap === 'Hadir' ? 'bg-terang' : 'bg-hijau')} style={{ ...urut(i), left: `${letak(k.mulai!)}%`, width: `max(${letak(k.tenggat ?? k.mulai!) - letak(k.mulai!)}%, 8px)`, top: i % 2 ? 40 : 0 }} />)}<span className="absolute -inset-y-1 w-0.5 bg-bahaya" style={{ left: `${letak(new Date(kini).toISOString())}%` }} /></div>
+        <div className="absolute inset-x-4 inset-y-3">{hari.map((k, i) => <span key={k.id} className={cn('absolute h-8 animate-lompat rounded-lg', k.tahap === 'Selesai' ? 'bg-garis' : k.tahap === 'Hadir' && !berpaket(k) ? 'bg-terang' : 'bg-hijau')} style={{ ...urut(i), left: `${letak(k.mulai!)}%`, width: `max(${letak(k.tenggat ?? k.mulai!) - letak(k.mulai!)}%, 8px)`, top: i % 2 ? 40 : 0 }} />)}<span className="absolute -inset-y-1 w-0.5 bg-bahaya" style={{ left: `${letak(new Date(kini).toISOString())}%` }} /></div>
       </div>
       <p className="flex justify-between px-4 pt-2 text-base tabular-nums"><span>08.00</span><span>14.30</span><span>21.00</span></p>
       <p className="pt-4">{hari.filter((k) => k.tahap === 'Selesai').length} udah beres, {nanti.length} masih nunggu.</p><Buka ke="/jadwal?bagian=antrean">Panggil yang berikutnya</Buka></>

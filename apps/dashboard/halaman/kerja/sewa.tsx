@@ -2,10 +2,11 @@
 import { UangBesar } from '@bantu/ui/components/uang';
 import { useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
+import { Centang } from '@bantu/ui/components/checkbox';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
-import { Isian } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { Isian, IsianPilih } from '@bantu/ui/components/isian';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
@@ -13,6 +14,7 @@ import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { angkaBiasa, jumlahBenar, keRibu } from '@bantu/data/hitung';
+import { cariAlur, kolomAlur, tertahan } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
 import { lagiDirawat, sisaDiLuar, sisaTerpakai, tulisSisa } from '@bantu/data/sebagian';
 import type { Barang, Kerjaan } from '@bantu/data/tipe';
@@ -20,9 +22,10 @@ import { formatHari, awalHari, tanggalKe } from '@bantu/data/waktu';
 import { angkaSaja, dariKolom, desimal, Formulir, kapan, keKolom, PilihCara, type CaraUang } from '@/komponen/alat';
 import { JumlahBaris, teksJumlah } from '@/komponen/jumlah-baris';
 import { layanan } from '@/komponen/layanan';
+import { CaraIni, useCara } from '@/komponen/pilih-alur';
 import { useHitungPilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
-import { bacaKhas, IsianKhas } from '../papan';
+import { bacaKhas, Cara, IsianKhas } from '../papan';
 import { JAM, JudulBagian, lama, PanelKerja, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
 
 const HARI = 24 * JAM;
@@ -45,6 +48,7 @@ function Kalender({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; kerja:
   const kini = useKini();
   const [geser, aturGeser] = useState(0);
   const [baru, aturBaru] = useState<{ barang: Barang | null; mulai: number } | null>(null);
+  const [serah, aturSerah] = useState<Kerjaan | null>(null);
   const awal = awalHari(kini, geser - 1);
   /* Di tablet dan HP cukup seminggu, supaya nama penyewanya kebaca. */
   const [HARIAN] = useState(() => (window.innerWidth < 1440 ? 7 : 14));
@@ -88,16 +92,26 @@ function Kalender({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; kerja:
         </div>
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-2 px-2 pt-4 text-base">{[['bg-terang', 'Udah dipesan'], ['bg-hijau', 'Lagi dipakai'], ['bg-peach', 'Telat balik'], ['bg-krem', 'Lagi dirawat'], ['bg-garis', 'Udah balik']].map(([w, t]) => <li key={t} className="flex items-center gap-2"><span className={cn('size-4 rounded-md', w)} />{t}</li>)}</ul>
-      <Panel buka={!!baru} onBuka={() => aturBaru(null)} judul="Sewa baru" ket="Unitnya dicek dulu, jadi nggak bakal dobel.">{baru && <SewaBaru unit={unit} awal={baru} onBeres={(k) => { aturBaru(null); kerja.taruh(k); void kerja.majukan(k, 'Reservasi', `${k.pelanggan} udah kepesan`); }} />}</Panel>
+      <Panel buka={!!baru} onBuka={() => aturBaru(null)} judul="Sewa baru" ket="Unitnya dicek dulu, jadi nggak bakal dobel.">{baru && <SewaBaru unit={unit} awal={baru} onBeres={(k) => { aturBaru(null); kerja.taruh(k); if (k.alur === 'S2' && kerja.bisaGerak) mulaiSerah(k, kerja, aturSerah); else void kerja.majukan(k, 'Reservasi', `${k.pelanggan} udah kepesan`); }} />}</Panel>
+      <PanelSerah serah={serah} onTutup={() => aturSerah(null)} kerja={kerja} />
     </>
   );
 }
+/** Yang belum memenuhi syarat bayarnya diterima dulu uangnya, baru barangnya keluar. */
+const tahanSerah = (k: Kerjaan) => tertahan('rental', k, 'Dipakai');
+function mulaiSerah(k: Kerjaan, kerja: Kerja, buka: (k: Kerjaan) => void) {
+  const t = tahanSerah(k);
+  if (!t) buka(k);
+  else if (t.kode === 'belum_harga' || !kerja.bisaTerimaUang) ingatkan(t.pesan);
+  else kerja.aturBuka({ id: k.id, mode: 'bayar', muka: t.kode === 'belum_muka' });
+}
+const PanelSerah = ({ serah, onTutup, kerja }: { serah: Kerjaan | null; onTutup: () => void; kerja: Kerja }) => <Panel buka={!!serah} onBuka={onTutup} judul={`Serahin ke ${serah?.pelanggan ?? ''}`} ket={serah ? `Balik ${kapan(serah.tenggat!)}` : undefined}>{serah && <FormSerah k={serah} onBeres={(h) => { onTutup(); kerja.taruh(h); kabari(`Barangnya udah dibawa ${h.pelanggan}`); }} />}</Panel>;
 function SewaBaru({ unit, awal, onBeres }: { unit: Barang[]; awal: { barang: Barang | null; mulai: number }; onBeres: (k: Kerjaan) => void }) {
   const { cabang, bisnis, aktif, boleh } = useRuang();
   const [pilih, aturPilih] = useState<Record<string, number>>(awal.barang ? { [awal.barang.id]: 1 } : {});
   const [hari, aturHari] = useState(1);
   const [mulai, aturMulai] = useState(keKolom(new Date(awal.mulai).toISOString()));
-  const [muka, aturMuka] = useState('');
+  const [muka, aturMuka] = useState<string | null>(null);
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const isi = unit.filter((b) => pilih[b.id]);
   const perJam = (b: Barang) => b.satuan_dasar === 'jam';
@@ -105,20 +119,29 @@ function SewaBaru({ unit, awal, onBeres }: { unit: Barang[]; awal: { barang: Bar
   const kenal = useAmbil(`kenal|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const hitung = useHitungPilih(isi.map((b) => ({ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: String(pilih[b.id]), total: '' })), unit, null, kenal.data?.isi.find((p) => p.nama.toLowerCase() === punya.trim().toLowerCase())?.kelompok);
   const total = isi.reduce((a, b, n) => a + Number(hitung.baris[n]?.total ?? 0) * (perJam(b) ? hari * 24 : hari), 0);
-  const kolom = khas(bisnis.subkategori).isian;
+  const pilihan = useCara('sewa');
+  const alur = pilihan.cara;
+  const kolom = [...khas(bisnis.subkategori).isian, ...(alur?.isian ?? [])];
+  const orang = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
+  const langsung = alur?.kunci === 'S2';
+  /* Yang langsung dibawa bayarnya sekarang, jadi uangnya udah keisi penuh. */
+  const uangnya = boleh('kas') && total > 0 ? muka ?? (langsung ? String(total) : '') : '';
+  const adaKirim = aktif('kirim') && kolomAlur(bisnis, cabang, alur, 'kirim');
   return (
-    <Formulir tombol="Pesan" onBeres={onBeres} kirim={(d) => { const m = dariKolom(mulai); return layanan.tambahKerjaan(cabang, 'sewa', { judul: '', pelanggan: d('pelanggan'), total: String(total), dibayar: angkaSaja(muka) || '0', cara_bayar: cara, mulai: m, tenggat: m && new Date(+new Date(m) + hari * HARI).toISOString(), barang: isi.map((b) => ({ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: String(pilih[b.id]) })), rincian: { tarif_jam: `${hari} hari`, jaminan: angkaSaja(d('jaminan')), kirim: d('kirim'), ...bacaKhas(kolom, d) } }); }}>
+    <Formulir tombol={langsung ? 'Lanjut serahin barangnya' : 'Pesan'} onBeres={onBeres} kirim={(d) => { const m = langsung ? new Date().toISOString() : dariKolom(mulai); return layanan.tambahKerjaan(cabang, 'sewa', { ...(pilihan.opsi.length > 1 && { alur: alur!.kunci }), petugas: d('petugas') || null, judul: '', pelanggan: d('pelanggan'), total: String(total), dibayar: angkaSaja(uangnya) || '0', cara_bayar: cara, mulai: m, tenggat: m && new Date(+new Date(m) + hari * HARI).toISOString(), barang: isi.map((b) => ({ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: String(pilih[b.id]) })), rincian: { tarif_jam: `${hari} hari`, jaminan: angkaSaja(d('jaminan')), kirim: d('kirim'), ...bacaKhas(kolom, d) } }); }}>
       {(salah) => <>
+        <CaraIni {...pilihan} />
         <fieldset className="min-w-0"><legend className="pb-2.5 font-bold">Mau sewa apa?</legend><ul className="grid gap-2">{unit.map((b) => <li key={b.id} className={cn('flex items-center gap-3 rounded-3xl p-2.5 pl-5 transition-colors', pilih[b.id] ? 'bg-mint' : 'bg-abu')}><span className="min-w-0 flex-1"><b className="block leading-tight">{b.nama}</b><span className="text-base text-sekunder">{rupiah(Number(b.satuan[0]!.harga))} / {b.satuan[0]!.nama}</span></span><label className="flex items-center gap-2 text-base"><span className="sr-only">Jumlah {b.nama}</span><select value={pilih[b.id] ?? 0} onChange={(e) => aturPilih({ ...pilih, [b.id]: Number(e.target.value) })} className="h-12 rounded-xl bg-white px-3 font-bold">{Array.from({ length: Math.min(Math.round(keRibu(b.stok ?? '1') / 1000), 20) + 1 }, (_, n) => <option key={n} value={n}>{n ? `${n} unit` : 'Nggak'}</option>)}</select></label></li>)}</ul><p role="alert" className="font-bold text-bahaya not-empty:pt-2">{salah.barang}</p></fieldset>
         <Isian label="Siapa yang sewa?" name="pelanggan" list="kenal-sewa" value={punya} onChange={(e) => aturPunya(e.target.value)} maxLength={80} autoComplete="off" salah={salah.pelanggan} />
         <datalist id="kenal-sewa">{kenal.data?.isi.map((p) => <option key={p.id} value={p.nama} />)}</datalist>
-        <Isian label="Diambil kapan?" type="datetime-local" name="mulai" value={mulai} onChange={(e) => aturMulai(e.target.value)} salah={salah.mulai} />
-        <div><p className="pb-2.5 font-bold">Berapa hari?</p><div className="flex items-center gap-2">{[1, 2, 3, 7].map((n) => <Button key={n} type="button" variant="ghost" className="min-w-0 flex-1 bg-abu px-2 aria-pressed:bg-hijau aria-pressed:text-white" aria-pressed={hari === n} onClick={() => aturHari(n)}>{n}</Button>)}<input aria-label="Lama sewa, hari" inputMode="numeric" value={hari} onChange={(e) => aturHari(Math.min(Number(angkaSaja(e.target.value)) || 1, 90))} className="h-12 w-20 rounded-xl bg-abu text-center font-bold" /></div>{dariKolom(mulai) && <p className="pt-2 text-base text-sekunder">Balik {kapan(new Date(+new Date(dariKolom(mulai)!) + hari * HARI).toISOString())}</p>}<p role="alert" className="font-bold text-bahaya">{salah.tenggat}</p></div>
-        {aktif('jaminan') && <Isian label="Jaminannya nanti" opsional name="jaminan" inputMode="numeric" placeholder="Rp0" bantu="Diterima waktu barangnya keluar, dan dipisah dari uang sewa." />}
-        {aktif('kirim') && <Isian label="Alamat antar" opsional name="kirim" maxLength={160} />}
-        {kolom.map((m) => <IsianKhas key={m.kunci} m={m} />)}
+        {!langsung && <Isian label={alur?.kunci === 'S3' ? 'Diantar kapan?' : alur?.sopir ? 'Dijemput kapan?' : 'Diambil kapan?'} type="datetime-local" name="mulai" value={mulai} onChange={(e) => aturMulai(e.target.value)} salah={salah.mulai} />}
+        <div><p className="pb-2.5 font-bold">Berapa hari?</p><div className="flex items-center gap-2">{[1, 2, 3, 7].map((n) => <Button key={n} type="button" variant="ghost" className="min-w-0 flex-1 bg-abu px-2 aria-pressed:bg-hijau aria-pressed:text-white" aria-pressed={hari === n} onClick={() => aturHari(n)}>{n}</Button>)}<input aria-label="Lama sewa, hari" inputMode="numeric" value={hari} onChange={(e) => aturHari(Math.min(Number(angkaSaja(e.target.value)) || 1, 90))} className="h-12 w-20 rounded-xl bg-abu text-center font-bold" /></div>{(langsung || dariKolom(mulai)) && <p className="pt-2 text-base text-sekunder">Balik {kapan(new Date((langsung ? Date.now() : +new Date(dariKolom(mulai)!)) + hari * HARI).toISOString())}</p>}<p role="alert" className="font-bold text-bahaya">{salah.tenggat}</p></div>
+        {alur?.sopir && <IsianPilih label="Sopirnya siapa?" name="petugas" defaultValue="" salah={salah.petugas}><option value="" disabled>Pilih sopir</option>{orang.data?.map((n) => <option key={n}>{n}</option>)}</IsianPilih>}
+        {aktif('jaminan') && !alur?.sopir && !langsung && <Isian label="Jaminannya nanti" opsional name="jaminan" inputMode="numeric" placeholder="Rp0" bantu="Diterima waktu barangnya keluar, dan dipisah dari uang sewa." />}
+        {adaKirim && <Isian label="Alamat antar" opsional name="kirim" maxLength={160} />}
+        {kolom.map((m) => <IsianKhas key={m.kunci} m={m} wajib={!!alur?.wajib?.[m.kunci]} salah={salah[`rincian.${m.kunci}`]} />)}
         <p className="flex items-baseline justify-between rounded-3xl bg-mint px-6 py-4"><span>Uang sewa</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums" aria-live="polite">{rupiah(total)}</b></p>
-        {boleh('kas') && total > 0 && <><Isian label="Dibayar sekarang" opsional name="dibayar" inputMode="numeric" placeholder="Rp0" value={muka ? rupiah(Number(muka)) : ''} onChange={(e) => aturMuka(angkaSaja(e.target.value).slice(0, 11))} salah={salah.dibayar} />{muka && <PilihCara nilai={cara} onUbah={aturCara} />}</>}
+        {boleh('kas') && total > 0 && <><Isian label="Dibayar sekarang" bantu={alur && `Di cara ini ${alur.muka ? 'uang mukanya diterima sebelum barangnya keluar' : 'harus lunas sebelum barangnya dibawa'}.`} opsional name="dibayar" inputMode="numeric" placeholder="Rp0" value={uangnya ? rupiah(Number(uangnya)) : ''} onChange={(e) => aturMuka(angkaSaja(e.target.value).slice(0, 11))} salah={salah.dibayar} />{uangnya && <PilihCara nilai={cara} onUbah={aturCara} />}</>}
       </>}
     </Formulir>
   );
@@ -135,22 +158,22 @@ function Keluar({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
       <section><JudulBagian jumlah={siap.length}>Mau diambil</JudulBagian>
-        {siap.length ? <ul className="grid gap-3">{siap.map((k, n) => { const hariIni = +new Date(k.mulai!) < awalHari(kini, 1); return <li key={k.id} className="animate-naik rounded-[2rem] bg-white p-5 sm:flex sm:items-center sm:gap-5" style={urut(n)}><span className={cn('grid shrink-0 place-items-center rounded-3xl px-5 py-4 text-center font-bold max-sm:mb-4', hariIni ? 'bg-terang' : 'bg-abu')}>{kapan(k.mulai!)}</span><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="block min-w-0 flex-1 text-left"><b className="block text-lg">{k.pelanggan}</b><span className="text-sekunder">{k.barang.map((b) => `${angkaBiasa(b.jumlah)} ${b.nama}`).join(', ') || k.judul}</span>{sisaBayar(k) > 0 && <span className="block pt-1 font-bold">Sewanya kurang {rupiah(sisaBayar(k))}</span>}</button>{kerja.bisaGerak && <Button className="max-sm:mt-4 max-sm:w-full" variant={hariIni ? 'default' : 'secondary'} onClick={() => aturSerah(k)}>Serahin</Button>}</li>; })}</ul> : <Sepi>Belum ada yang mau diambil. Pesanan baru dicatat dari Kalender.</Sepi>}
+        {siap.length ? <ul className="grid gap-3">{siap.map((k, n) => { const hariIni = +new Date(k.mulai!) < awalHari(kini, 1); return <li key={k.id} className="animate-naik rounded-[2rem] bg-white p-5 sm:flex sm:items-center sm:gap-5" style={urut(n)}><span className={cn('grid shrink-0 place-items-center rounded-3xl px-5 py-4 text-center font-bold max-sm:mb-4', hariIni ? 'bg-terang' : 'bg-abu')}>{kapan(k.mulai!)}</span><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="block min-w-0 flex-1 text-left"><b className="block text-lg">{k.pelanggan}</b><span className="text-sekunder">{k.barang.map((b) => `${angkaBiasa(b.jumlah)} ${b.nama}`).join(', ') || k.judul}</span><Cara k={k} />{(k.rincian['khas.acara'] ?? k.rincian['khas.tujuan']) && <span className="block">{[k.rincian['khas.acara'] ?? k.rincian['khas.tujuan'], cariAlur(k.alur)?.sopir && `sopirnya ${k.petugas}`].filter(Boolean).join(', ')}</span>}{sisaBayar(k) > 0 && <span className="block pt-1 font-bold">Sewanya kurang {rupiah(sisaBayar(k))}</span>}</button>{kerja.bisaGerak && <Button className="max-sm:mt-4 max-sm:w-full" variant={hariIni ? 'default' : 'secondary'} onClick={() => mulaiSerah(k, kerja, aturSerah)}>{!tahanSerah(k) ? (k.alur === 'S3' ? 'Udah dipasang' : cariAlur(k.alur)?.sopir ? 'Berangkat' : 'Serahin') : tahanSerah(k)!.kode === 'belum_muka' ? 'Terima uang muka' : 'Terima bayaran'}</Button>}</li>; })}</ul> : <Sepi>Belum ada yang mau diambil. Pesanan baru dicatat dari Kalender.</Sepi>}
       </section>
       <section className="rounded-[2rem] bg-hijau p-6 text-white sm:p-8"><h2 className="text-xl font-extrabold tracking-[-0.03em]">Lagi di luar</h2>
         <p className="pt-1">Uang jaminan yang kamu pegang</p><span className="block pb-4"><UangBesar nilai={pegang} paling={2.25} /></span>
         {luar.length ? <ul className="grid gap-2">{luar.map((k) => { const telat = +new Date(k.tenggat!) < kini; return <li key={k.id}><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="flex w-full items-center justify-between gap-4 rounded-3xl bg-white p-4 text-left text-teks"><span><b className="block">{k.pelanggan}</b><span className="text-base text-sekunder">{tulisSisa(k, sisaDiLuar(k)) || k.judul}{!!k.kembali?.length && ' belum balik'}</span></span><Lencana nada={telat ? 'penting' : 'aman'}>{telat ? `Telat ${lama(kini - +new Date(k.tenggat!))}` : `${lama(+new Date(k.tenggat!) - kini)} lagi`}</Lencana></button></li>; })}</ul> : <p>Semua barang ada di tempatmu.</p>}
       </section>
-      <Panel buka={!!serah} onBuka={() => aturSerah(null)} judul={`Serahin ke ${serah?.pelanggan ?? ''}`} ket={serah ? `Balik ${kapan(serah.tenggat!)}` : undefined}>{serah && <FormSerah k={serah} onBeres={(h) => { aturSerah(null); kerja.taruh(h); kabari(`Barangnya udah dibawa ${h.pelanggan}`); }} />}</Panel>
+      <PanelSerah serah={serah} onTutup={() => aturSerah(null)} kerja={kerja} />
     </div>
   );
 }
-const Cek = ({ nilai, isi, onUbah, judul }: { nilai: string[]; isi: string[]; onUbah: (n: string[]) => void; judul: string }) => <fieldset className="min-w-0"><legend className="pb-2.5 font-bold">{judul}</legend><div className="grid gap-2">{isi.map((c) => <label key={c} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl bg-abu px-4 font-bold transition-colors has-checked:bg-mint"><input type="checkbox" checked={nilai.includes(c)} onChange={() => onUbah(nilai.includes(c) ? nilai.filter((x) => x !== c) : [...nilai, c])} className="size-6 accent-hijau" />{c}</label>)}</div></fieldset>;
+const Cek = ({ nilai, isi, onUbah, judul }: { nilai: string[]; isi: string[]; onUbah: (n: string[]) => void; judul: string }) => <fieldset className="min-w-0"><legend className="pb-2.5 font-bold">{judul}</legend><div className="grid gap-2">{isi.map((c) => <Centang key={c} nyala={nilai.includes(c)} onUbah={(ya) => onUbah(ya ? [...nilai, c] : nilai.filter((x) => x !== c))}>{c}</Centang>)}</div></fieldset>;
 function FormSerah({ k, onBeres }: { k: Kerjaan; onBeres: (k: Kerjaan) => void }) {
   const { cabang, bisnis, aktif, boleh } = useRuang();
   const [centang, aturCentang] = useState<string[]>([]);
   const [cara, aturCara] = useState<CaraUang>('tunai');
-  const pakaiJaminan = aktif('jaminan') && boleh('kas');
+  const pakaiJaminan = aktif('jaminan') && boleh('kas') && !cariAlur(k.alur)?.sopir;
   return (
     <Formulir tombol="Barangnya udah dibawa" onBeres={onBeres} kirim={(d) => layanan.serahkanSewa(cabang, k.id, { jaminan: angkaSaja(d('jaminan')) || '0', cara, kondisi: d('kondisi'), centang })}>
       {(salah) => <>

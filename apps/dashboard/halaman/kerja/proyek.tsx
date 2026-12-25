@@ -2,6 +2,7 @@
 import { UangBesar } from '@bantu/ui/components/uang';
 import { useState } from 'react';
 import { CheckIcon, PlusIcon } from 'lucide-react';
+import { Centang } from '@bantu/ui/components/checkbox';
 import { Button } from '@bantu/ui/components/button';
 import { Batang, Lencana } from '@bantu/ui/components/daftar';
 import { Isian } from '@bantu/ui/components/isian';
@@ -10,9 +11,10 @@ import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
+import { tanpaTahap } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
 import type { Kerjaan } from '@bantu/data/tipe';
-import { angkaSaja, Formulir, PilihCara, type CaraUang } from '@/komponen/alat';
+import { angkaSaja, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JudulBagian, lama, PanelKerja, PanelTambah, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
@@ -75,19 +77,21 @@ function Semua({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
           {q !== null && <div className="flex flex-wrap items-center gap-3 pt-5"><span className="font-bold">Revisi</span><span className="flex gap-1.5" aria-label={`${k.revisi ?? 0} dari ${q} revisi kepakai`} role="img">{Array.from({ length: Math.max(q, k.revisi ?? 0) }, (_, i) => <span key={i} className={cn('size-5 rounded-full', i >= q ? 'bg-bahaya' : i < (k.revisi ?? 0) ? 'bg-hijau' : 'bg-abu')} />)}</span>{lewat && <Lencana nada="penting">Lewat {k.revisi! - q}, boleh nambah biaya</Lencana>}{kerja.bisaGerak && !TAGIH.includes(k.tahap) && <Button size="sm" variant="ghost" className="ml-auto bg-abu" onClick={() => kerja.catat(k, { revisi: (k.revisi ?? 0) + 1 }, 'Revisinya dicatat')}>Ada revisi</Button>}</div>}
         </li>); })}</ul></section>}
       {beres.length > 0 && <details className="mt-6"><summary className="flex min-h-12 cursor-pointer items-center px-1 text-lg font-extrabold">Udah beres dan lunas ({beres.length})</summary><ul className="grid gap-2 sm:grid-cols-2">{beres.map((k) => <li key={k.id}><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="w-full rounded-3xl bg-white px-5 py-4 text-left"><b className="block">{k.judul}</b><span className="text-sekunder">{k.pelanggan}, {rupiah(Number(k.total))}</span></button></li>)}</ul></details>}
-      <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Proyek baru" ket="Belum tahu biayanya? Kosongin dulu, isi waktu bikin penawaran." sesudah={(k) => { kabari('Permintaannya kecatat'); if (Number(k.total)) void kerja.majukan(k, 'Penawaran'); }} />
+      <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Proyek baru" ket="Belum tahu biayanya? Kosongin dulu, isi waktu bikin penawaran." sesudah={(k) => { kabari('Permintaannya kecatat'); if (tanpaTahap(k, 'Penawaran')) void kerja.majukan(k, 'Disepakati'); else if (Number(k.total)) void kerja.majukan(k, 'Penawaran'); }} />
     </>
   );
 }
 /** Penawaran digambar seperti lembar yang dikirim ke klien. */
 function Nego({ k, n, kerja }: { k: Kerjaan; n: number; kerja: Kerja }) {
   const kirim = k.tahap === 'Penawaran';
+  /* Harganya udah tetap, jadi nggak lewat penawaran. */
+  const langsung = tanpaTahap(k, 'Penawaran');
   return (
     <li className="flex animate-naik flex-col rounded-[2rem] bg-white p-6" style={urut(n)}>
-      <p className="flex justify-between gap-3 text-base text-sekunder"><span>{k.nomor}</span><span>{kirim ? 'Nunggu jawaban klien' : 'Perlu dibikinin penawaran'}</span></p>
+      <p className="flex justify-between gap-3 text-base text-sekunder"><span>{k.nomor}</span><span>{kirim ? 'Nunggu jawaban klien' : langsung ? 'Siap dimulai' : 'Perlu dibikinin penawaran'}</span></p>
       <h3 className="pt-1 text-xl leading-tight font-extrabold tracking-[-0.03em]">{k.judul}</h3><p>{k.pelanggan}</p>
       {kirim ? <div className="my-5 rounded-3xl bg-krem p-5"><p className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums">{rupiah(Number(k.total))}</p>{k.rincian.penawaran && <p className="pt-1">{k.rincian.penawaran}</p>}{!!k.termin?.length && <ul className="mt-3 border-t-2 border-dashed border-garis pt-3">{k.termin.map((t, i) => <li key={i} className="flex justify-between gap-3 py-0.5"><span>{t.nama}</span><b className="tabular-nums">{rupiah(Number(t.jumlah))}</b></li>)}</ul>}</div> : <p className="my-5 rounded-3xl border-2 border-dashed border-garis p-5 text-sekunder">Biaya, isi penawaran, dan pembagian bayarnya belum diisi.</p>}
-      {kerja.bisaAtur && <div className="mt-auto flex flex-wrap gap-2">{kirim ? <><Button className="flex-1" disabled={kerja.sibuk === k.id} onClick={() => kerja.majukan(k, 'Disepakati', `${k.pelanggan} setuju`)}>Klien setuju</Button><Button variant="secondary" onClick={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })}>Nego lagi</Button><Button variant="ghost" className="bg-abu" onClick={() => kerja.aturBuka({ id: k.id, mode: 'batal' })}>Nggak jadi</Button></> : <><Button className="flex-1" onClick={() => (Number(k.total) ? void kerja.majukan(k, 'Penawaran', 'Penawarannya siap dikirim') : kerja.aturBuka({ id: k.id, mode: 'ubah', lalu: 'Penawaran' }))}>{Number(k.total) ? 'Penawarannya siap' : 'Isi penawaran'}</Button></>}</div>}
+      {kerja.bisaAtur && <div className="mt-auto flex flex-wrap gap-2">{kirim ? <><Button className="flex-1" disabled={kerja.sibuk === k.id} onClick={() => kerja.majukan(k, 'Disepakati', `${k.pelanggan} setuju`)}>Klien setuju</Button><Button variant="secondary" onClick={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })}>Nego lagi</Button><Button variant="ghost" className="bg-abu" onClick={() => kerja.aturBuka({ id: k.id, mode: 'batal' })}>Nggak jadi</Button></> : langsung ? <><Button className="flex-1" disabled={kerja.sibuk === k.id} onClick={() => kerja.majukan(k, 'Disepakati', `${k.judul} siap dikerjain`)}>{k.alur === 'R3' ? 'Kunci tanggalnya' : 'Udah pas, lanjut'}</Button><Button variant="secondary" onClick={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })}>Ubah</Button></> : <><Button className="flex-1" onClick={() => (Number(k.total) ? void kerja.majukan(k, 'Penawaran', 'Penawarannya siap dikirim') : kerja.aturBuka({ id: k.id, mode: 'ubah', lalu: 'Penawaran' }))}>{Number(k.total) ? 'Penawarannya siap' : 'Isi penawaran'}</Button></>}</div>}
     </li>
   );
 }
@@ -108,9 +112,9 @@ function Tugas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   return (
     <div className="grid items-start gap-8 xl:grid-cols-2">{orang.map((o) => <section key={o}><JudulBagian>{o}</JudulBagian><ul className="grid gap-4">{jalan.filter((k) => (k.petugas ?? 'Belum ada yang pegang') === o).map((k, n) => { const semua = langkah.every((l) => k.centang?.includes(l)); return (
       <li key={k.id} className="animate-naik rounded-[2rem] bg-white p-6" style={urut(n)}>
-        <p className="flex items-start justify-between gap-3 pb-3"><span><b className="block text-lg leading-tight">{k.judul}</b><span className="text-base text-sekunder">{k.pelanggan}</span></span><Tenggat k={k} kini={kini} /></p>
-        <ul>{langkah.map((l) => { const s = !!k.centang?.includes(l); return <li key={l}><button type="button" role="checkbox" aria-checked={s} disabled={!kerja.bisaGerak || k.tahap === 'Tinjau'} onClick={() => tandai(k, l)} className="flex min-h-13 w-full items-center gap-3 rounded-2xl px-2 text-left font-bold transition-colors enabled:hover:bg-abu"><span className={cn('grid size-8 place-items-center rounded-xl transition-[background-color,scale] duration-200 ease-pegas', s ? 'scale-105 bg-hijau text-white' : 'bg-abu')}>{s && <CheckIcon className="size-5" aria-hidden />}</span><span className={cn(s && 'text-sekunder line-through')}>{l}</span></button></li>; })}</ul>
-        {kerja.bisaGerak && (k.tahap === 'Tinjau' ? <div className="flex flex-wrap gap-2 pt-3"><Button className="flex-1" onClick={() => kerja.majukan(k, 'Serahkan', 'Kliennya cocok, tinggal ditagih')}>Klien cocok</Button><Button variant="secondary" onClick={async () => { if (await kerja.catat(k, { revisi: (k.revisi ?? 0) + 1, centang: k.centang?.filter((x) => x !== langkah.at(-1)) })) { const h = await layanan.ubahTahap(kerja.cabang, k.id, 'Kerjakan'); if (h.ok) { kerja.taruh(h.data); kabari('Balik dikerjain, revisinya dicatat'); } else ingatkan(h.galat.pesan); } }}>Minta revisi</Button></div> : semua && <Button className="mt-3 w-full" onClick={() => kerja.majukan(k, 'Tinjau', 'Tinggal nunggu kata klien')}>Kasih ke klien</Button>)}
+        <p className="flex items-start justify-between gap-3 pb-3"><span><b className="block text-lg leading-tight">{k.judul}</b><span className="text-base text-sekunder">{k.pelanggan}</span>{k.mulai && <span className="block pt-1">{[kapan(k.mulai), k.rincian['khas.alamat']].filter(Boolean).join(', ')}</span>}</span><Tenggat k={k} kini={kini} /></p>
+        <ul className="grid gap-1.5">{langkah.map((l) => <li key={l}><Centang coret nyala={!!k.centang?.includes(l)} mati={!kerja.bisaGerak || k.tahap === 'Tinjau'} onUbah={() => tandai(k, l)}>{l}</Centang></li>)}</ul>
+        {kerja.bisaGerak && (k.tahap === 'Tinjau' ? <div className="flex flex-wrap gap-2 pt-3"><Button className="flex-1" onClick={() => kerja.majukan(k, 'Serahkan', 'Kliennya cocok, tinggal ditagih')}>Klien cocok</Button><Button variant="secondary" onClick={async () => { if (await kerja.catat(k, { revisi: (k.revisi ?? 0) + 1, centang: k.centang?.filter((x) => x !== langkah.at(-1)) })) { const h = await layanan.ubahTahap(kerja.cabang, k.id, 'Kerjakan'); if (h.ok) { kerja.taruh(h.data); kabari('Balik dikerjain, revisinya dicatat'); } else ingatkan(h.galat.pesan); } }}>Minta revisi</Button></div> : semua && (tanpaTahap(k, 'Tinjau') ? <Button className="mt-3 w-full" onClick={() => kerja.majukan(k, 'Serahkan', 'Beres, tinggal ditagih')}>Udah beres</Button> : <Button className="mt-3 w-full" onClick={() => kerja.majukan(k, 'Tinjau', 'Tinggal nunggu kata klien')}>Kasih ke klien</Button>))}
       </li>); })}</ul></section>)}</div>
   );
 }

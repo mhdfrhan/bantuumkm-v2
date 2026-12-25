@@ -186,6 +186,9 @@ GRANT UPDATE (status, sale_id, decided_by, decision_note) ON offline_sales TO ba
 
 -- +goose Down
 -- +goose StatementBegin
+-- Tanpa ini, kunci per usaha membuat semua tabel terlihat kosong.
+ALTER TABLE attendance_records NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE offline_sales NO FORCE ROW LEVEL SECURITY;
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM attendance_records) OR EXISTS (SELECT 1 FROM offline_sales) THEN RAISE EXCEPTION 'Migrasi 00005 tidak bisa mundur tanpa kehilangan absen atau bukti uang. Pulihkan dari cadangan.'; END IF;
 END $$;

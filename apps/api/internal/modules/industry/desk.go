@@ -129,10 +129,14 @@ type Job struct {
 	Lines        []Line
 	Details      map[string]string
 	Meetings     int
+	Package      bool      // paket beberapa kali datang, tanpa kelas
+	Until        money.Day // hari terakhir paketnya boleh dipakai
+	Expired      bool
 	StockMoved   bool
 	Now          time.Time
 	Zone         *time.Location
 	On           func(module string) bool
+	OnSpot       bool // harganya disetujui di tempat, jadi alurnya tidak punya tahap persetujuan sendiri
 	SkipConflict bool // jamnya tidak berubah, jadi tidak perlu dicek ulang
 }
 
@@ -142,6 +146,7 @@ type Effect struct {
 	Reset      string // balik ke tahap ini tanpa menggerakkan stok
 	Drop       []string
 	Start, End *time.Time
+	Unschedule bool         // jadwalnya dikosongkan
 	Deposit    money.Rupiah // plus berarti jaminan masuk, minus berarti dikembalikan
 	Method     string
 	Penalty    money.Rupiah
@@ -178,9 +183,15 @@ type Peak struct {
 	Value    int64
 }
 
+// Area adalah bagian tempat makan, misalnya Lantai 1 atau Teras, beserta nomor mejanya. Satu nomor cuma ada di satu area.
+type Area struct {
+	Name   string `json:"name"`
+	Tables []int  `json:"tables"`
+}
+
 // Setup adalah pengaturan khas satu usaha.
 type Setup struct {
-	Tables     int
+	Areas      []Area
 	GapMinutes int
 	Peaks      []Peak
 	Classes    []Class
@@ -227,7 +238,7 @@ type (
 	Issue  struct{ Cost []*money.Rupiah }
 	Finish struct{ Spoiled money.Qty }
 
-	SetTables   struct{ Tables int }
+	SetAreas    struct{ Areas []Area }
 	SetGap      struct{ Minutes int }
 	SetPeaks    struct{ Peaks []Peak }
 	SaveClass   struct{ Class }

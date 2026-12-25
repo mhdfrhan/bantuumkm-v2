@@ -24,7 +24,7 @@ func (s shop) edit(p contract.Product, change m) *httptest.ResponseRecorder {
 }
 
 func TestProducts(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 1).open("0")
+	s := newShop(t, "kelontong", 1).open("0")
 	p := s.add("Sabun", "pcs", "5000", "10", m{"barcode": "899001", "other_units": []m{{"name": "dus", "factor": "12", "price": "55000"}}, "cost": "4000"})
 	want(t, "nama kembar", s.do("POST", "/products", m{"product": m{"kind": "goods", "name": " sabun ", "base_unit": "pcs", "price": "1000"}}), 400, "INVALID_INPUT")
 	want(t, "kode batang kembar", s.do("POST", "/products", m{"product": m{"kind": "goods", "name": "Sampo", "base_unit": "pcs", "price": "1000", "barcode": "899001"}}), 400, "INVALID_INPUT")
@@ -117,7 +117,7 @@ func TestProducts(t *testing.T) {
 }
 
 func TestStock(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 1).open("0")
+	s := newShop(t, "kelontong", 1).open("0")
 	s.do("PUT", "~/modules/kedaluwarsa", m{"enabled": true})
 	k := s.hire(t, "Rina", s.role(t, "cashier"), s.out)
 	p := s.add("Susu", "kotak", "6000", "10", m{"cost": "5000"})
@@ -192,7 +192,7 @@ func TestPurchases(t *testing.T) {
 }
 
 func TestTransfers(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 2).open("0")
+	s := newShop(t, "kelontong", 2).open("0")
 	b := shop{s.owner, t, s.outlets[1]}
 	k := s.hire(t, "Rina", s.role(t, "inventory"), s.outlets[1])
 	p := s.add("Gula", "kg", "15000", "20", m{"cost": "12000"})
@@ -263,7 +263,6 @@ func TestPrices(t *testing.T) {
 	s.balanced()
 }
 
-// Wadah titipan: jaminannya bukan penjualan sampai wadahnya benar-benar hilang.
 // Contoh pemilik: mi goreng 3.500, beli 3 satunya 3.200, beli 5 satunya 3.000.
 func TestPriceTiers(t *testing.T) {
 	s := newShop(t, "kelontong", 1).open("0")
@@ -292,6 +291,7 @@ func TestPriceTiers(t *testing.T) {
 	s.balanced()
 }
 
+// Wadah titipan: jaminannya bukan penjualan sampai wadahnya benar-benar hilang.
 func TestContainers(t *testing.T) {
 	s := newShop(t, "depot", 1).open("0")
 	is(t, "wadah bawaan", s.overview(t).Businesses[0].Containers[0].Name, "Galon")
@@ -316,7 +316,7 @@ func TestContainers(t *testing.T) {
 
 // Sampah untuk pelanggan, pemasok, biaya rutin, dan keranjang. Kasir cuma melihat yang memang boleh diubahnya, tanpa kode keamanan.
 func TestShopTrash(t *testing.T) {
-	s := newSecuredShop(t, "kelontong", 1).open("0")
+	s := newShop(t, "kelontong", 1).open("0")
 	k := s.hire(t, "Rina", s.role(t, "cashier"), s.out)
 	p := s.add("Teh", "pcs", "3000", "5", nil)
 	who := read[contract.Customer](t, s.do("POST", "~/customers", m{"name": "Bu Tini", "phone": "081233334444"}))
@@ -339,9 +339,7 @@ func TestShopTrash(t *testing.T) {
 	is(t, "sampah toko saja", len(read[contract.TrashList](t, s.do("GET", "~/trash?section=shop", nil)).Items), 4)
 	is(t, "sampah tim saja", len(read[contract.TrashList](t, s.do("GET", "~/trash?section=team", nil)).Items), 0)
 	plain := newShop(t, "kelontong", 1)
-	is(t, "sampah toko tanpa kode keamanan", len(read[contract.TrashList](t, plain.do("GET", "~/trash?section=shop", nil)).Items), 0)
-	want(t, "sampah tim tetap minta kode", plain.do("GET", "~/trash?section=team", nil), 403, "MFA_REQUIRED")
-	want(t, "semua sampah tetap minta kode", plain.do("GET", "~/trash", nil), 403, "MFA_REQUIRED")
+	is(t, "sampah toko saja di usaha baru", len(read[contract.TrashList](t, plain.do("GET", "~/trash?section=shop", nil)).Items), 0)
 	want(t, "bagian yang tidak ada", s.do("GET", "~/trash?section=semua", nil), 400, "INVALID_INPUT")
 	want(t, "kasir membuka sampah tim", s.as(k.client, "GET", "~/trash?section=team", nil), 403, "FORBIDDEN")
 	want(t, "kasir memulihkan pemasok", s.as(k.client, "POST", "~/trash/supplier/"+sup.Id.String()+"/restore", nil), 403, "FORBIDDEN")

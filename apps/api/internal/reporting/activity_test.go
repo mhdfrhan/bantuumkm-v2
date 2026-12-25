@@ -12,6 +12,9 @@ import (
 // Jejak yang belum punya kalimat akan muncul sebagai "Perubahan lain", dan pemilik tidak tahu apa yang berubah.
 func TestEveryActionHasText(t *testing.T) {
 	found := map[string]bool{"approval.approved": true, "approval.rejected": true, "board.tables": true, "board.gap": true, "board.peaks": true, "class.restore": true, "class.purge": true}
+	for _, a := range []string{"billing.review", "billing.paid", "billing.failed", "billing.expired", "billing.cancelled", "billing.refunded", "billing.disputed", "billing.trial_plan", "support.agree", "support.reject", "hardware.cancel", "hardware.receive", "hardware.test_print", "team.open", "team.profile", "team.account", "team.active", "team.suspended", "team.closed"} {
+		found[a] = true
+	}
 	written := regexp.MustCompile(`(?:Action: |(?:Log|audit)\(ctx, )"([a-z]+\.[a-z]+)"`)
 	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {

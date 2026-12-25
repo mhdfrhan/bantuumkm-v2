@@ -9,6 +9,8 @@ import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { Switch } from '@bantu/ui/components/switch';
+import { rapikanWa } from '@bantu/data/hitung';
+import { tautanWa } from '@bantu/data/nota';
 import { bolehMemberi, PEMILIK } from '@bantu/data/peran';
 import type { JamKerja, Karyawan, PeranUsaha } from '@bantu/data/tipe';
 import { formatPanjang, Formulir, kapan, TombolYakin } from '@/komponen/alat';
@@ -96,13 +98,12 @@ function KirimUndangan({ k, onUbah }: { k: Karyawan; onUbah: () => void }) {
   const bikin = async () => { aturSibuk(true); const h = await layanan.undang(bisnis.id, k.id); aturSibuk(false); if (h.ok) { aturUndangan(h.data); onUbah(); } else ingatkan(h.galat.pesan); };
   const tautan = hidup ? `${location.origin}/undangan#${hidup.kode}` : '';
   const pesan = `Halo ${k.nama}, kamu diajak gabung ke ${bisnis.nama}. Buka ${tautan} terus bikin kata sandimu.`;
-  const nomor = (k.nomor_wa ?? '').replace(/\D/g, '').replace(/^0/, '62');
   return (
     <section className="grid gap-4 rounded-3xl bg-krem p-5">
       <div><h3 className="text-lg font-extrabold">{hidup ? 'Undangannya siap' : masih ? 'Undangannya udah dibikin' : lewat ? 'Undangannya udah lewat' : 'Ajak dia masuk'}</h3><p>{hidup ? `Berlaku sampai ${formatPanjang(hidup.sampai)} dan cuma bisa dipakai sekali.` : masih ? `Masih berlaku sampai ${formatPanjang(masih.sampai)}. Kodenya cuma tampil sekali, jadi kalau hilang bikin yang baru aja. Yang lama otomatis mati.` : 'Dia bikin kata sandinya sendiri lewat undangan ini.'}</p></div>
       {hidup && <p className="rounded-2xl bg-white px-5 py-3 text-center text-2xl font-extrabold tracking-[0.12em] select-all">{hidup.kode}</p>}
       {hidup ? <div className="flex flex-wrap gap-2">
-        <Button asChild><a href={`https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`} target="_blank" rel="noopener noreferrer">Kirim lewat WA</a></Button>
+        <Button asChild><a href={tautanWa(rapikanWa(k.nomor_wa ?? ''), pesan)} target="_blank" rel="noopener noreferrer">Kirim lewat WA</a></Button>
         <Button variant="putih" onClick={() => void navigator.clipboard.writeText(tautan).then(() => kabari('Tautannya udah disalin'), () => ingatkan('Belum bisa disalin. Pakai kodenya aja, ya.'))}>Salin tautan</Button>
         <Button variant="ghost" disabled={sibuk} onClick={() => void bikin()}>Bikin baru</Button>
       </div> : <Button disabled={sibuk} onClick={() => void bikin()}>{sibuk ? 'Sebentar' : masih ? 'Bikin baru' : 'Bikin undangan'}</Button>}

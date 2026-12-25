@@ -3,23 +3,25 @@
  * jadi yang diubah di sini belum sampai ke dashboard orang lain. Kata sandi, kode, dan kunci layanan tidak pernah disimpan.
  * Penjaga aslinya nanti server. Yang di sini supaya alur, izin, dan catatannya bisa dicoba.
  */
+import { ARTIKEL_CONTOH } from './artikel-contoh';
 import { hargaPaket, isiAwal, lengkapiPerangkat, type Isi } from './admin-awal';
 import { cukup, MENU_KOLEKSI, UTAMA } from './admin-izin';
 import { alasanTetap, BISA_TAMBAH, periksaIsi } from './admin-periksa';
 import { isiPesanan, kurangStok, LANJUT, salahSeri, susunPesanan, ubahStok } from './admin-perangkat';
 import { alasanTolak, banyaknya, beriHak, bisaBanyak, bisaPakai, jatahTambahan, lengkapi, saldoKuota, statusPunya, tarikHak, yangKurang, type Keadaan, type Minta } from './admin-tambahan';
+import { alamatArtikel, jumlahKata, lamaBaca, tautanAman } from './artikel';
 import { angkaBenar, idBaru, rapikanWa } from './hitung';
 import { contoh, KODE_CONTOH, layananContoh } from './layanan-contoh';
 import { PENGATURAN } from './pengaturan';
 import { cariSub, modulAktif, pasangPeta, peta } from './peta';
 import { baca as bacaUsaha, HARI, ruangBaru, sekarang, susunBisnis, tulis as tulisUsaha, type Ruang } from './simpanan';
 import type { Bisnis, Galat, Hasil, Layanan } from './tipe';
-import type { Anggota, Antrean, BarisUsaha, Catatan, Dompet, HakAdmin, HasilSimpan, IsiKoleksi, JenisUang, Koleksi, LayananAdmin, MenuAdmin, ModulKhusus, OpsiSimpan, Pendapatan, PeranTim, PesananPerangkat, ProfilUsaha, SesiAdmin, StatusUsaha, TagihanAdmin, UsahaAdmin } from './tipe-admin';
+import type { Anggota, Antrean, ArtikelLengkap, BarisUsaha, Catatan, Dompet, HakAdmin, HasilSimpan, IsiKoleksi, JenisUang, Koleksi, LayananAdmin, MenuAdmin, ModulKhusus, OpsiSimpan, Pendapatan, PeranTim, PesananPerangkat, ProfilUsaha, SampahAdmin, SesiAdmin, StatusUsaha, TagihanAdmin, UsahaAdmin } from './tipe-admin';
 
 const KUNCI = 'bantuumkm-admin';
 const KUNCI_SESI = 'bantuumkm-admin-sesi';
 export { KODE_CONTOH };
-type Simpan = { versi: 3; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number };
+type Simpan = { versi: 3; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number; sampah?: (Omit<SampahAdmin, 'bisa_buang'> & { isi: unknown })[]; artikel?: ArtikelLengkap[]; gambar?: Record<string, string> };
 /** `langkah` kode berarti sandinya sudah benar tapi kodenya belum. */
 type Sesi = { anggota: string; langkah: 'kode' | 'masuk'; mulai: number; terakhir: number; kode: number };
 
@@ -97,6 +99,7 @@ function bacaAdmin(): Simpan {
     s = { versi: 3, isi: isiAwal(ruangContoh()), catatan: [], antrean: [], salah: { kali: 0, sampai: 0 }, nomor: 100 };
   }
   hargaKhususBaru(s);
+  s.artikel ??= structuredClone(ARTIKEL_CONTOH);
   pasangKatalog(s.isi);
   return s;
 }
@@ -354,11 +357,11 @@ function potongPromo(s: Simpan, kode: string, paket: string | null, total: numbe
 }
 
 /* Data usaha langsung dari admin */
-const BACA_DATA = new Set<keyof Layanan>(['modul', 'ringkasan', 'laporan', 'kerjaan', 'petugas', 'barang', 'transaksi', 'riwayatStok', 'pindahan', 'pemasok', 'riwayatPelanggan', 'aktivitas', 'pengeluaran', 'belanja', 'pelanggan', 'karyawan', 'daftarPeran', 'shift', 'riwayatShift', 'riwayatWadah', 'biayaRutin']);
+const BACA_DATA = new Set<keyof Layanan>(['modul', 'ringkasan', 'laporan', 'kerjaan', 'petugas', 'barang', 'transaksi', 'riwayatStok', 'pindahan', 'pemasok', 'riwayatPelanggan', 'aktivitas', 'pengeluaran', 'belanja', 'pelanggan', 'karyawan', 'daftarPeran', 'shift', 'riwayatShift', 'riwayatWadah', 'biayaRutin', 'sampah', 'absensi']);
 /** Yang boleh diperbaiki. Berjualan, buka tutup kasir, dan menerima uang tetap dilakukan pedagangnya sendiri. */
 const TULIS_DATA: Partial<Record<keyof Layanan, string>> = {
   tambahBarang: 'nambah barang', ubahBarang: 'ngubah barang', hapusBarang: 'hapus barang', pulihkanBarang: 'balikin barang', ubahStok: 'betulin stok', kembalikan: 'balikin nota', batalkanKerjaan: 'batalin kerjaan', ubahKerjaan: 'ngubah kerjaan', batalkanPengeluaran: 'batalin pengeluaran', batalkanBelanja: 'batalin belanja',
-  tambahPelanggan: 'nambah pelanggan', ubahPelanggan: 'ngubah pelanggan', hapusPelanggan: 'hapus pelanggan', tambahKaryawan: 'nambah karyawan', ubahKaryawan: 'ngubah karyawan', hapusKaryawan: 'hapus karyawan', gantiPeranKaryawan: 'ganti peran karyawan', simpanPeran: 'ngatur peran', hapusPeran: 'hapus peran',
+  tambahPelanggan: 'nambah pelanggan', ubahPelanggan: 'ngubah pelanggan', hapusPelanggan: 'hapus pelanggan', tambahKaryawan: 'nambah karyawan', ubahKaryawan: 'ngubah karyawan', hapusKaryawan: 'hapus karyawan', hapusPinAbsen: 'hapus PIN absen karyawan', pulihkan: 'balikin dari Sampah', gantiPeranKaryawan: 'ganti peran karyawan', simpanPeran: 'ngatur peran', hapusPeran: 'hapus peran',
   ubahBisnis: 'ngubah nota usaha', aturFitur: 'ngatur fitur', aturMeja: 'ngatur meja', aturJeda: 'ngatur jeda janji', aturHarga: 'ngatur kelompok harga', tambahCabang: 'nambah cabang', aturJamRamai: 'ngatur jam ramai', aturWadah: 'ngatur wadah', aturBatch: 'betulin tanggal barang', simpanKelas: 'ngatur kelas', hapusKelas: 'hapus kelas', simpanPemasok: 'ngatur pemasok', hapusPemasok: 'hapus pemasok', simpanRutin: 'ngatur biaya rutin', hapusRutin: 'hapus biaya rutin', batalkanPindahan: 'batalin pindah stok', aturDiskon: 'ngatur diskon kerjaan', ubahCabang: 'ngubah cabang', aturCabang: 'ngatur cabang', hapusCabang: 'hapus cabang', imporBarang: 'masukin banyak barang',
 };
 const PERLU_JATAH: Partial<Record<keyof Layanan, 'cabang' | 'karyawan'>> = { tambahCabang: 'cabang', tambahKaryawan: 'karyawan' };
@@ -484,7 +487,7 @@ function hitungPendapatan(s: Simpan): Pendapatan {
   };
 }
 
-/** Satu-satunya tempat tagihan jadi lunas, baik ditandai tim maupun kabar dari Midtrans. */
+/** Satu-satunya tempat tagihan jadi lunas, baik ditandai tim maupun kabar dari penyedia bayar. */
 function lunaskan({ s, a }: Saya, id: string, cara: string): Hasil<TagihanAdmin> {
   const t = s.isi.tagihan.find((x) => x.id === id);
   const u = s.isi.usaha.find((x) => x.id === t?.usaha_id);
@@ -523,6 +526,132 @@ function lunaskan({ s, a }: Saya, id: string, cara: string): Hasil<TagihanAdmin>
   if (!sama(usahaLama, u)) catat(s, a.nama, { menu: 'usaha', aksi: 'ubah', koleksi: 'usaha', item: u.id, teks: `Langganan ${profil(u.id)?.nama} ikut diperbarui dari ${t.nomor}`, sebelum: usahaLama, sesudah: structuredClone(u) });
   return tulisAdmin(s) ? ok(t) : PENUH();
 }
+
+const BUTUH_SERVER = async () => gagal('belum_siap', 'Ini baru jalan kalau adminnya udah nyambung ke server.');
+/** Tulisan orang lain cuma bisa dipegang yang boleh menerbitkan, begitu juga yang sudah terbit. */
+const bolehTulis = (saya: Saya, x: ArtikelLengkap): Gagal | null => cukup(saya.p.hak.artikel, 'atur') ? null
+  : x.penulis_id !== saya.a.id ? gagal('dilarang', 'Ini tulisan orang lain. Minta yang nulis atau editornya buat ngubah.') : x.status === 'terbit' ? gagal('dilarang', 'Tulisannya udah terbit. Minta editornya buat narik dulu.') : null;
+function siapTerbit(x: ArtikelLengkap): Gagal | null {
+  const salah = { ...(!x.ringkas && { ringkas: 'Isi ringkasannya. Ini yang muncul di daftar artikel dan Google.' }), ...(jumlahKata(x.isi) < 20 && { isi: 'Isinya masih kosong atau kependekan.' }), ...(x.sampul && !x.sampul_teks && { sampul_teks: 'Tulis gambarnya tentang apa.' }) };
+  return Object.keys(salah).length ? salahIsi(salah) : null;
+}
+const tautanSalah = (b: ArtikelLengkap['isi']): boolean => !!b.marks?.some((m) => m.type === 'link' && !tautanAman(m.attrs?.href ?? '')) || !!b.content?.some(tautanSalah);
+/** Yang hidupnya memang di server dijawab apa adanya, bukan dengan angka karangan. */
+const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang'> = {
+  untung: BUTUH_SERVER, aturModal: BUTUH_SERVER, caraBayar: BUTUH_SERVER, ulangUangBalik: BUTUH_SERVER, batalUangBalik: BUTUH_SERVER,
+  async kirimUangBalik(id, cara, bukti) {
+    await tunggu();
+    const saya = izin('tagihan', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const t = saya.s.isi.tagihan.find((x) => x.balik?.id === id);
+    if (!t) return TIDAK_ADA();
+    if (t.balik!.status !== 'proses') return gagal('dilarang', 'Yang ini udah dikirim.');
+    if (!rapi(cara, 40) || !rapi(bukti, 60)) return salahIsi({ ...(!rapi(cara, 40) && { cara: 'Isi uangnya dikirim lewat apa.' }), ...(!rapi(bukti, 60) && { bukti: 'Isi nomor bukti transfernya.' }) });
+    Object.assign(t.balik!, { status: 'dikirim', cara: rapi(cara, 40), bukti: rapi(bukti, 60), oleh: saya.a.nama, waktu: sekarang() });
+    catat(saya.s, saya.a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: t.id, teks: `Kirim uang balik ${t.nomor}` });
+    return tulisAdmin(saya.s) ? ok(t) : PENUH();
+  },
+  undang: BUTUH_SERVER, bukaUndangan: BUTUH_SERVER, siapkanAkun: BUTUH_SERVER, keadaanServer: BUTUH_SERVER, buatCadangan: BUTUH_SERVER, cekCadangan: BUTUH_SERVER, rawatSekarang: BUTUH_SERVER,
+  async daftarCadangan() { const saya = izin('kesehatan', 'lihat'); return 'ok' in saya ? saya : ok([]); },
+  async daftarPerawatan() { const saya = izin('kesehatan', 'lihat'); return 'ok' in saya ? saya : ok([]); },
+  async pasangUlang() { const saya = izin('tagihan', 'ubah', true); return 'ok' in saya ? saya : gagal('dilarang', 'Tagihan ini nggak lagi ditahan.'); },
+  async sampah() {
+    await tunggu();
+    const saya = siapa();
+    if ('ok' in saya) return saya;
+    return ok((saya.s.sampah ?? []).filter((x) => terlihat(saya, x.koleksi)).map(({ isi: _i, ...x }) => ({ ...x, bisa_buang: saya.p.id === UTAMA })));
+  },
+  async pulihkan(k, id) {
+    await tunggu();
+    const saya = izin(MENU_KOLEKSI[k], 'ubah');
+    if ('ok' in saya) return saya;
+    const x = saya.s.sampah?.find((y) => y.koleksi === k && y.id === id);
+    if (!x) return TIDAK_ADA();
+    if (perluKode(k, x.isi) && !punyaKode(saya.s)) return PERLU_KODE();
+    const salah = periksa(saya.s, saya, k, x.isi, null);
+    if (Object.keys(salah).length) return salahIsi(salah);
+    taruh(saya.s, k, id, x.isi);
+    saya.s.sampah = saya.s.sampah!.filter((y) => y !== x);
+    catat(saya.s, saya.a.nama, { menu: MENU_KOLEKSI[k], aksi: 'balik', koleksi: k, item: id, teks: `Balikin dari Sampah: ${x.nama}` });
+    return tulisAdmin(saya.s) ? ok(null) : PENUH();
+  },
+  async buang(k, id) {
+    await tunggu();
+    const saya = izin(MENU_KOLEKSI[k], 'atur', true);
+    if ('ok' in saya) return saya;
+    if (saya.p.id !== UTAMA) return gagal('dilarang', 'Yang bisa buang selamanya cuma Admin Utama.');
+    const x = saya.s.sampah?.find((y) => y.koleksi === k && y.id === id);
+    if (!x) return TIDAK_ADA();
+    saya.s.sampah = saya.s.sampah!.filter((y) => y !== x);
+    saya.s.catatan = saya.s.catatan.map((c) => (c.koleksi === k && c.item === id ? { ...c, bisa_balik: false } : c));
+    catat(saya.s, saya.a.nama, { menu: MENU_KOLEKSI[k], aksi: 'hapus', teks: `Buang selamanya: ${x.nama}` });
+    return tulisAdmin(saya.s) ? ok(null) : PENUH();
+  },
+  async daftarArtikel() {
+    await tunggu();
+    const saya = izin('artikel', 'lihat');
+    return 'ok' in saya ? saya : ok((saya.s.artikel ?? []).map(({ isi: _i, ...x }) => x));
+  },
+  async bukaArtikel(id) {
+    await tunggu();
+    const saya = izin('artikel', 'lihat');
+    if ('ok' in saya) return saya;
+    const x = saya.s.artikel?.find((y) => y.id === id);
+    return x ? ok(x) : TIDAK_ADA();
+  },
+  async simpanArtikel(id, isi) {
+    await tunggu();
+    const saya = izin('artikel', 'ubah');
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const lama = id ? s.artikel?.find((y) => y.id === id && !y.terhapus) : undefined;
+    if (id && !lama) return TIDAK_ADA();
+    const tolak = lama && bolehTulis(saya, lama);
+    if (tolak) return tolak;
+    if (lama && lama.versi !== isi.versi) return gagal('sudah_berubah', 'Tulisannya baru diubah di tempat lain. Muat ulang dulu, tapi salin tulisanmu biar nggak hilang.');
+    if (!rapi(isi.judul, 120)) return salahIsi({ judul: 'Isi dulu ya.' });
+    if (tautanSalah(isi.isi)) return salahIsi({ isi: 'Ada tautan yang alamatnya nggak benar. Cek lagi ya.' });
+    const dasar = lama?.terbit ? lama.alamat : alamatArtikel(isi.alamat) || alamatArtikel(isi.judul) || 'artikel';
+    let alamat = dasar;
+    for (let n = 2; s.artikel?.some((y) => y.alamat === alamat && y.id !== id); n += 1) alamat = `${dasar}-${n}`;
+    const x: ArtikelLengkap = {
+      id: lama?.id ?? idBaru(), alamat, judul: rapi(isi.judul, 120), ringkas: rapi(isi.ringkas, 220), topik: rapi(isi.topik, 40), sampul: isi.sampul, sampul_teks: rapi(isi.sampul_teks, 160), menit: lamaBaca(isi.isi), isi: structuredClone(isi.isi),
+      status: lama?.status ?? 'draf', penulis_id: lama?.penulis_id ?? a.id, penulis: lama?.penulis ?? a.nama, terbit: lama?.terbit ?? null, dibuat: lama?.dibuat ?? sekarang(), diubah: sekarang(), versi: (lama?.versi ?? 0) + 1, terhapus: null,
+    };
+    const kurang = x.status === 'terbit' && siapTerbit(x);
+    if (kurang) return kurang;
+    s.artikel = [x, ...(s.artikel ?? []).filter((y) => y.id !== x.id)];
+    if (!lama || x.status === 'terbit') catat(s, a.nama, { menu: 'artikel', aksi: lama ? 'ubah' : 'tambah', item: x.id, teks: `${lama ? 'Ubah artikel yang udah terbit: ' : 'Mulai nulis '}${x.judul}` });
+    return tulisAdmin(s) ? ok(x) : PENUH();
+  },
+  async aturArtikel(id, apa) {
+    await tunggu();
+    const saya = izin('artikel', 'ubah');
+    if ('ok' in saya) return saya;
+    const { s, a, p } = saya;
+    const x = s.artikel?.find((y) => y.id === id);
+    if (!x || (apa === 'pulihkan' || apa === 'buang') !== !!x.terhapus) return TIDAK_ADA();
+    if (apa === 'terbit' ? !cukup(p.hak.artikel, 'atur') : false) return TANPA_IZIN();
+    const tolak = apa !== 'terbit' && apa !== 'buang' && bolehTulis(saya, x);
+    if (tolak) return tolak;
+    if (apa === 'buang') { if (p.id !== UTAMA) return gagal('dilarang', 'Yang bisa buang selamanya cuma Admin Utama.'); if (!punyaKode(s)) return PERLU_KODE(); }
+    if (apa === 'kirim' || apa === 'terbit') { const kurang = siapTerbit(x); if (kurang) return kurang; }
+    if (apa === 'buang') s.artikel = s.artikel!.filter((y) => y !== x);
+    else if (apa === 'kirim') x.status = 'dicek';
+    else if (apa === 'terbit') { x.status = 'terbit'; x.terbit ??= sekarang(); } else { x.status = 'draf'; x.terhapus = apa === 'hapus' ? sekarang() : null; }
+    catat(s, a.nama, { menu: 'artikel', aksi: apa === 'hapus' || apa === 'buang' ? 'hapus' : 'ubah', item: id, teks: `${{ kirim: 'Minta dicek: ', terbit: 'Terbitkan artikel ', tarik: 'Balikin ke draf: ', hapus: 'Buang ke Sampah: ', pulihkan: 'Balikin dari Sampah: ', buang: 'Buang artikel selamanya: ' }[apa]}${x.judul}` });
+    return tulisAdmin(s) ? ok(null) : PENUH();
+  },
+  async unggahGambar(jpeg) {
+    const saya = izin('artikel', 'ubah');
+    if ('ok' in saya) return saya;
+    const id = idBaru();
+    saya.s.gambar = { ...saya.s.gambar, [id]: jpeg };
+    return tulisAdmin(saya.s) ? ok({ id, lebar: 0, tinggi: 0 }) : PENUH();
+  },
+};
+/** Alamat gambar yang diunggah di versi percobaan. */
+export const gambarContoh = (id: string) => { const g = bacaAdmin().gambar?.[id]; return g ? `data:image/jpeg;base64,${g}` : ''; };
 
 export const layananAdminContoh: LayananAdmin = {
   async masuk(email, kataSandi) {
@@ -594,7 +723,7 @@ export const layananAdminContoh: LayananAdmin = {
       ...(lihat('kesehatan') ? s.isi.insiden.filter((x) => x.status !== 'selesai').map((x) => ({ id: x.id, teks: x.judul, ket: 'Gangguan belum selesai', penting: true, tautan: '/kesehatan' })) : []),
       ...(lihat('tiket') ? buka.sort((a, b) => Number(b.tingkat === 'penting') - Number(a.tingkat === 'penting')).map((t) => ({ id: t.id, teks: t.judul, ket: `${profil(t.usaha_id ?? '')?.nama ?? 'Belum terhubung ke usaha'}, ${t.status === 'baru' ? 'belum dibalas' : 'lagi ditangani'}`, penting: t.tingkat === 'penting', tautan: `/tiket?buka=${t.id}` })) : []),
       ...(uang ? telat.map((t) => ({ id: t.id, teks: `Tagihan ${profil(t.usaha_id)?.nama} lewat jatuh tempo`, ket: t.nomor, penting: false, tautan: `/tagihan?buka=${t.id}` })) : []),
-      ...(uang ? s.isi.tagihan.filter((t) => t.status === 'belum' && t.bayar?.status === 'ditinjau').map((t) => ({ id: `m${t.id}`, teks: `Pembayaran ${profil(t.usaha_id)?.nama} ditahan Midtrans`, ket: t.nomor, penting: true, tautan: `/tagihan?buka=${t.id}` })) : []),
+      ...(uang ? s.isi.tagihan.filter((t) => t.status === 'belum' && t.bayar?.status === 'ditinjau').map((t) => ({ id: `m${t.id}`, teks: `Pembayaran ${profil(t.usaha_id)?.nama} ditahan ${t.bayar?.nama}`, ket: t.nomor, penting: true, tautan: `/tagihan?buka=${t.id}` })) : []),
       ...(lihat('paket') ? s.isi.khusus.filter((x) => x.status === 'baru' || x.status === 'dibuat').map((x) => ({ id: x.id, teks: x.status === 'baru' ? `${profil(x.usaha_id)?.nama} minta modul khusus` : `Modul ${x.nama} lagi dibikin`, ket: x.status === 'baru' ? 'Nunggu tawaran' : profil(x.usaha_id)?.nama ?? '', penting: x.status === 'baru', tautan: `/paket?bagian=khusus&buka=${x.id}` })) : []),
       ...(lihat('jenis') ? s.isi.pengajuan.filter((x) => x.status === 'baru').map((x) => ({ id: x.id, teks: `${x.nama_usaha} minta jenis usaha baru`, ket: 'Pengajuan', penting: false, tautan: '/jenis?bagian=pengajuan' })) : []),
       ...(lihat('perangkat') ? s.isi.pesanan.flatMap((x) => [...(x.status === 'diminta' ? [{ id: x.id, teks: `${profil(x.usaha_id)?.nama} pesan perangkat`, ket: 'Nunggu harga dan ongkir', penting: true, tautan: `/perangkat?buka=${x.id}` }] : []), ...(x.status === 'dibayar' || x.status === 'disiapkan' ? [{ id: x.id, teks: `Pesanan ${x.nomor} nunggu ${x.status === 'dibayar' ? 'disiapin' : 'dikirim'}`, ket: profil(x.usaha_id)?.nama ?? '', penting: x.status === 'dibayar', tautan: `/perangkat?buka=${x.id}` }] : []), ...x.klaim.filter((k) => k.status === 'dicek').map((k) => ({ id: k.id, teks: `Klaim garansi ${x.nomor}`, ket: k.masalah, penting: true, tautan: `/perangkat?buka=${x.id}` }))]) : []),
@@ -627,6 +756,7 @@ export const layananAdminContoh: LayananAdmin = {
     const tetap = alasanTetap(k, id, s.isi, s.isi.usaha.flatMap((u) => profil(u.id)?.jenis ?? []), { id: a.id, peran: p });
     if (tetap) return gagal('masih_dipakai', tetap);
     taruh(s, k, id, null);
+    s.sampah = [{ koleksi: k, id, nama: namaItem(lama), waktu: sekarang(), oleh: a.nama, isi: lama }, ...(s.sampah ?? []).filter((x) => x.koleksi !== k || x.id !== id)];
     s.antrean = s.antrean.filter((q) => !(q.koleksi === k && q.item === id));
     const c = catat(s, a.nama, { menu: MENU_KOLEKSI[k], aksi: 'hapus', koleksi: k, item: id, teks: `Hapus ${SEBUTAN[k]} ${namaItem(lama)}`, alasan, sebelum: lama, bisa_balik: true });
     return tulisAdmin(s) ? ok({ catatan: c }) : PENUH();
@@ -654,6 +784,7 @@ export const layananAdminContoh: LayananAdmin = {
     /* Harga tidak boleh lolos dari persetujuan dua orang lewat tombol balikin. */
     if (HARGA.has(k) && setel(s, 'dua_orang') === 'ya' && c.sebelum !== null) { const h = await simpanKoleksi(k, c.item, c.sebelum as never); return h.ok ? ok(null) : h; }
     if (!taruh(s, k, c.item, structuredClone(c.sebelum))) return PENUH();
+    s.sampah = (s.sampah ?? []).filter((x) => x.koleksi !== k || x.id !== c.item);
     catat(s, a.nama, { menu: c.menu, aksi: 'balik', koleksi: k, item: c.item, teks: `Balikin: ${c.teks}`.slice(0, 160), sebelum: kini, sesudah: c.sebelum, bisa_balik: true });
     return tulisAdmin(s) ? ok(null) : PENUH();
   },
@@ -734,7 +865,7 @@ export const layananAdminContoh: LayananAdmin = {
   lanjutkan: (id) => ubahUsaha(id, 'atur', null, (n) => `Aktifin lagi ${n}`, (u) => { u.henti = null; }),
   hapusUsaha: (id, alasan) => ubahUsaha(id, 'atur', alasan, (n) => `Hapus usaha ${n}`, (u) => { u.terhapus = sekarang(); }),
   pulihkanUsaha: (id) => ubahUsaha(id, 'atur', null, (n) => `Pulihin usaha ${n}`, (u) => { u.terhapus = null; }),
-  async bantuAkun(id, apa) {
+  async bantuAkun(id) {
     await tunggu();
     const saya = izin('usaha', 'lihat', true);
     if ('ok' in saya) return saya;
@@ -744,8 +875,7 @@ export const layananAdminContoh: LayananAdmin = {
     const r = semua.ruang[id];
     if (!u || !r) return TIDAK_ADA();
     u.sesi_dicabut = sekarang();
-    if (apa === 'autentikator') { r.sesi.pengguna.mfa_aktif = false; if (!tulisUsaha(semua)) return PENUH(); }
-    catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', item: id, teks: `${r.sesi.bisnis[0]!.nama}: ${apa === 'keluarkan' ? 'keluarin pemilik dari semua perangkat' : 'lepas autentikator pemilik dan keluarin dari semua perangkat'}` });
+    catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', item: id, teks: `${r.sesi.bisnis[0]!.nama}: keluarin pemilik dari semua perangkat` });
     return tulisAdmin(saya.s) ? ok(null) : PENUH();
   },
   async terbitkan(isi) {
@@ -819,9 +949,9 @@ export const layananAdminContoh: LayananAdmin = {
     const t = saya.s.isi.tagihan.find((x) => x.id === id);
     if (!t) return TIDAK_ADA();
     if (t.status !== 'belum' || !t.bayar || t.bayar.status === 'gagal') return gagal('dilarang', 'Nggak ada pembayaran yang lagi ditunggu.');
-    /* Di versi jadi, jawabannya dari server Midtrans. Selama simulasi selalu dianggap udah masuk. */
+    /* Di versi jadi, jawabannya dari penyedia bayarnya. Selama simulasi selalu dianggap udah masuk. */
     t.bayar = { ...t.bayar, status: 'berhasil', waktu: sekarang() };
-    return lunaskan(saya, id, `Midtrans, ${t.bayar.cara}`);
+    return lunaskan(saya, id, `${t.bayar.nama}, ${t.bayar.cara}`);
   },
   async majukanKhusus(id, ke) {
     await tunggu();
@@ -842,7 +972,7 @@ export const layananAdminContoh: LayananAdmin = {
     catat(s, a.nama, { menu: 'paket', aksi: 'ubah', koleksi: 'khusus', item: id, teks: `${kata} modul khusus ${k.nama} buat ${profil(k.usaha_id)?.nama}`.slice(0, 160), sebelum: lama, sesudah: structuredClone(k) });
     return tulisAdmin(s) ? ok(k) : PENUH();
   },
-  async batalkanTagihan(id, alasan, cabut = false) {
+  async batalkanTagihan(id, alasan, cabut = false, jumlah = '') {
     await tunggu();
     const saya = izin('tagihan', 'ubah', true);
     if ('ok' in saya) return saya;
@@ -855,16 +985,18 @@ export const layananAdminContoh: LayananAdmin = {
     if (t.status === 'belum') {
       const lama = structuredClone(t);
       Object.assign(t, { status: 'batal', batal });
-      /* Ditutup juga di Midtrans, supaya nggak ada uang masuk ke tagihan yang udah batal. */
+      /* Ditutup juga di penyedia bayar, supaya nggak ada uang masuk ke tagihan yang udah batal. */
       if (t.bayar && t.bayar.status !== 'berhasil') t.bayar = { ...t.bayar, status: 'gagal', waktu: sekarang() };
       const p = t.dapat.jenis === 'perangkat' ? s.isi.pesanan.find((x) => t.dapat.jenis === 'perangkat' && x.id === t.dapat.pesanan) : null;
       if (p) jejak(p, 'batal', a.nama, batal.alasan);
       catat(s, a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: id, teks: `Batalin tagihan ${t.nomor}`, alasan, sebelum: lama, sesudah: structuredClone(t) });
       return tulisAdmin(s) ? ok(t) : PENUH();
     }
+    if (jumlah && jumlah !== t.total) return gagal('belum_siap', 'Balikin sebagian baru jalan kalau adminnya udah nyambung ke server.');
     if (s.isi.tagihan.some((x) => x.lawan === id)) return gagal('dilarang', 'Uangnya udah pernah dibalikin.');
     /* Uang yang sudah masuk tidak dihapus. Dibuat catatan lawannya, dan masa aktifnya diatur terpisah. */
-    const lawan: TagihanAdmin = { ...structuredClone(t), id: idBaru(), nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, terbit: sekarang(), jatuh_tempo: new Date().toLocaleDateString('sv'), baris: t.baris.map((b) => ({ nama: `Dibalikin: ${b.nama}`, jumlah: String(-Number(b.jumlah)) })), total: String(-Number(t.total)), promo: null, dapat: { jenis: 'lain' }, dibayar: { waktu: sekarang(), cara: t.dibayar!.cara, oleh: a.nama }, batal, lawan: t.id, bayar: null };
+    const lawan: TagihanAdmin = { ...structuredClone(t), id: idBaru(), nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, terbit: sekarang(), jatuh_tempo: new Date().toLocaleDateString('sv'), baris: t.baris.map((b) => ({ nama: `Dibalikin: ${b.nama}`, jumlah: String(-Number(b.jumlah)) })), total: String(-Number(t.total)), promo: null, dapat: { jenis: 'lain' }, dibayar: { waktu: sekarang(), cara: t.dibayar!.cara, oleh: a.nama }, batal, lawan: t.id, bayar: null, balik: { id: '', status: 'proses', semua: true, cara: '', bukti: '', oleh: '', waktu: null } };
+    lawan.balik!.id = lawan.id;
     const d = t.dapat;
     const p = d.jenis === 'perangkat' ? s.isi.pesanan.find((x) => x.id === d.pesanan) : null;
     if (p && !['dibayar', 'disiapkan'].includes(p.status) && !cabut) return salahIsi({ cabut: 'Barangnya udah dikirim. Tandai dulu kalau udah balik ke kamu.' });
@@ -1053,6 +1185,7 @@ export const layananAdminContoh: LayananAdmin = {
     const saya = izin('tagihan', 'lihat');
     return 'ok' in saya ? saya : ok(hitungPendapatan(saya.s));
   },
+  ...lain,
   async catatUnduh(apa) {
     const saya = siapa();
     if ('ok' in saya) return saya;

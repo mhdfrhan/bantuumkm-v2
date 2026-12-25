@@ -19,7 +19,6 @@ import { PanelNaikPaket } from '@/komponen/beli-paket';
 import { unduhTabel } from '@/komponen/unduh';
 import { Bilah } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
-import { PasangMfa } from '@/komponen/pasang-mfa';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 
 const PERIODE = [{ nilai: 'hari', teks: 'Hari ini' }, { nilai: 'minggu', teks: '7 hari' }, { nilai: 'bulan', teks: '30 hari' }] as const;
@@ -50,14 +49,13 @@ function BandingCabang({ l, onUlang }: { l: Laporan; onUlang: () => void }) {
 export default function LaporanUsaha() {
   const { bisnis, cabangId, khusus, sesi, muatUlang } = useRuang();
   const [periode, aturPeriode] = useState<Periode>('minggu');
-  const [mfa, aturMfa] = useState(false);
   const dari = useAmbil(`laporan|${bisnis.id}|${cabangId}|${periode}`, () => layanan.laporan(bisnis.id, cabangId, periode));
   const ambil = (l: Laporan) => { unduh(l, `laporan-${periode}.csv`); kabari('Laporannya diunduh'); };
   return (
     <>
       <Bilah>
         <Pilihan nama="periode" label="Periode" labelTersembunyi alas="putih" opsi={PERIODE} nilai={periode} onUbah={aturPeriode} className="mr-auto grid-cols-3" kelasOpsi="px-4 sm:px-6" />
-        {khusus('unduh') && dari.data && <Button variant="putih" onClick={() => (sesi.pengguna.mfa_aktif ? ambil(dari.data!) : aturMfa(true))}><DownloadIcon />Unduh</Button>}
+        {khusus('unduh') && dari.data && <Button variant="putih" onClick={() => ambil(dari.data!)}><DownloadIcon />Unduh</Button>}
       </Bilah>
       <Ambil dari={dari}>{(l) => {
         const [jual, modal, keluar] = [Number(l.jual), Number(l.modal), Number(l.pengeluaran)];
@@ -89,7 +87,6 @@ export default function LaporanUsaha() {
           </div>
         );
       }}</Ambil>
-      <Panel buka={mfa} onBuka={aturMfa} tengah judul="Sebelum mengunduh"><PasangMfa aktif={sesi.pengguna.mfa_aktif} onBeres={async () => { aturMfa(false); await muatUlang(); if (dari.data) ambil(dari.data); }} /></Panel>
     </>
   );
 }

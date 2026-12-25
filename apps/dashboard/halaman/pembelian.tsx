@@ -14,10 +14,12 @@ import { rupiah } from '@bantu/ui/gerak';
 import { urut } from '@bantu/ui/lib/urut';
 import { hariIniTeks, hitungBelanja } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
-import type { Belanja, Pemasok } from '@bantu/data/tipe';
+import { cocokkanBarang, jumlahDasar } from '@bantu/data/isi-ai';
+import type { Belanja, IsiAI, Pemasok } from '@bantu/data/tipe';
 import { angkaSaja, Bilah, desimal, Formulir, formatTanggal, kapan, PilihCara, TombolYakin, type CaraUang } from '@/komponen/alat';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { PilihBanyak, type Pilih } from '@/komponen/pilih-banyak';
+import { PakaiAI } from '@/komponen/isi-ai';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { DaftarSampah } from '@/komponen/sampah';
@@ -118,15 +120,35 @@ function DaftarPemasok() {
 function FormBelanja({ onBeres }: { onBeres: () => void }) {
   const { cabang, bisnis } = useRuang();
   const [isi, aturIsi] = useState<Pilih[]>([]);
+  const [dari, aturDari] = useState('');
+  const [belum, aturBelum] = useState<string[]>([]);
   const { data } = useAmbil(`pilih|${cabang}`, () => layanan.barang(cabang, ''));
   const kenal = useAmbil(`pemasok|${bisnis.id}`, () => layanan.pemasok(bisnis.id));
   const total = isi.reduce((a, x) => a + Number(x.total || 0), 0);
+  const barang = (data?.isi ?? []).filter((b) => b.jenis !== 'jasa' && b.jenis !== 'paket' && !b.arsip);
+  function dariAI(h: IsiAI) {
+    if (h.pemasok) aturDari(h.pemasok);
+    const [masuk, lewat]: [Pilih[], string[]] = [[], []];
+    for (const x of h.baris) {
+      const b = cocokkanBarang(x.nama, barang);
+      const jumlah = b && x.jumlah ? jumlahDasar(b, x.jumlah, x.satuan) : null;
+      if (!b || masuk.some((y) => y.barang_id === b.id)) lewat.push(b ? `${x.nama} (ditulis dua kali)` : `${x.nama} (pilih sendiri, belum ketemu yang cocok)`);
+      else {
+        masuk.push({ barang_id: b.id, satuan_id: '', jumlah: jumlah?.replace('.', ',') ?? '', total: x.total ?? '' });
+        const kurang = [!x.jumlah ? 'jumlahnya belum disebut' : !jumlah && `satuan ${x.satuan} nggak dikenal`, !x.total && 'harganya belum disebut', x.cek.length > 0 && 'angkanya nggak ada di tulisanmu'].filter(Boolean);
+        if (kurang.length) lewat.push(`${x.nama} (${kurang.join(', ')})`);
+      }
+    }
+    aturIsi(masuk); aturBelum(lewat);
+  }
   return (
     <Formulir tombol="Simpan" kirim={(d) => layanan.tambahBelanja(cabang, { dari: d('dari'), jatuh_tempo: d('jatuh_tempo') || null, baris: isi.map((x) => ({ barang_id: x.barang_id, jumlah: desimal(x.jumlah), total: x.total })) })} onBeres={onBeres}>
       {(salah) => <>
-        <Isian label="Belanja di mana?" name="dari" list="kenal-pemasok" maxLength={80} autoComplete="off" placeholder="Misalnya: Grosir Makmur" salah={salah.dari} />
+        <PakaiAI form="belanja" onHasil={dariAI} />
+        {belum.length > 0 && <p role="status" className="rounded-3xl bg-krem px-5 py-4"><b>Perlu kamu cek:</b> {belum.join(', ')}.</p>}
+        <Isian label="Belanja di mana?" name="dari" value={dari} onChange={(e) => aturDari(e.target.value)} list="kenal-pemasok" maxLength={80} autoComplete="off" placeholder="Misalnya: Grosir Makmur" salah={salah.dari} />
         <datalist id="kenal-pemasok">{kenal.data?.isi.map((p) => <option key={p.id} value={p.nama} />)}</datalist>
-        <PilihBanyak pindai mode="belanja" label="Beli apa aja?" bantu="Tulis jumlah dan total harganya. Modalnya kami hitung." barang={(data?.isi ?? []).filter((b) => b.jenis !== 'jasa' && b.jenis !== 'paket' && !b.arsip)} nilai={isi} onUbah={aturIsi} salah={salah.baris} />
+        <PilihBanyak pindai mode="belanja" label="Beli apa aja?" bantu="Tulis jumlah dan total harganya. Modalnya kami hitung." barang={barang} nilai={isi} onUbah={aturIsi} salah={salah.baris} />
         {total > 0 && <p className="flex items-baseline justify-between gap-4 rounded-3xl bg-krem px-5 py-4">Total<b className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{rupiah(total)}</b></p>}
         <Isian label="Harus dibayar sebelum" opsional name="jatuh_tempo" type="date" bantu="Isi kalau bayarnya belakangan. Pembayarannya dicatat dari rincian belanja." salah={salah.jatuh_tempo} />
       </>}

@@ -7,6 +7,7 @@ import { Isian } from '@bantu/ui/components/isian';
 import { Switch } from '@bantu/ui/components/switch';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
+import { cariAlur, menuAlur, modulAlur } from '@bantu/data/alur';
 import { cariModul, cariPola, cariSub, modulAktif, peta } from '@bantu/data/peta';
 import type { IsianUsaha, TingkatGudang } from '@bantu/data/tipe';
 import { Ikon } from '@/komponen/ikon';
@@ -17,15 +18,17 @@ const GUDANG: Record<TingkatGudang, string> = { tanpa_stok: 'Usahamu nggak wajib
 /** Usaha yang masih diajukan memakai susunan pola sementaranya. */
 export const subDipakai = (u: IsianUsaha, p: Pengajuan | null) => cariSub(u.subkategori) ?? (p ? { nama: p.nama_usulan, pola: p.pola_sementara, gudang: 'stok_di_tempat' as const, modul_tambahan: [] as string[], modul_opsional: [] as string[], perhatian: null } : null);
 
-export function CekUsaha({ usaha, pengajuan, onUbah, onGanti, onLanjut }: { usaha: IsianUsaha; pengajuan: Pengajuan | null; onUbah: (u: IsianUsaha) => void; onGanti: () => void; onLanjut: () => void }) {
+export function CekUsaha({ usaha, pengajuan, onUbah, onGanti, onCara, onLanjut }: { usaha: IsianUsaha; pengajuan: Pengajuan | null; onUbah: (u: IsianUsaha) => void; onGanti: () => void; onCara?: () => void; onLanjut: () => void }) {
   const [salah, aturSalah] = useState<string>();
   const sub = subDipakai(usaha, pengajuan);
   if (!sub) return null;
   const tema = temaPola(sub.pola);
-  const aktif = modulAktif(sub, usaha.modul_tambahan);
+  const alur = (usaha.alur ?? []).flatMap((k) => cariAlur(k) ?? []);
+  const dariAlur = modulAlur(alur);
+  const aktif = modulAktif(sub, [...usaha.modul_tambahan, ...dariAlur]);
   const pola = cariPola(sub.pola);
   /* Cuma tiga pertanyaan. Sisanya bisa dinyalakan kapan saja di menu Fitur. */
-  const tanya = pola.tanya.filter((t) => sub.modul_opsional.includes(t.modul));
+  const tanya = pola.tanya.filter((t) => sub.modul_opsional.includes(t.modul) && !dariAlur.includes(t.modul));
   const khusus = aktif.filter((m) => !peta.modul_inti.includes(m));
   const cabang = usaha.jumlah_cabang ?? 1;
   const ubah = (isi: Partial<IsianUsaha>) => onUbah({ ...usaha, ...isi });
@@ -44,7 +47,8 @@ export function CekUsaha({ usaha, pengajuan, onUbah, onGanti, onLanjut }: { usah
         <p className="text-2xl font-extrabold tracking-[-0.03em]">{sub.nama}</p>
         <p className="pt-1">{pengajuan ? `Lagi diajukan. Sementara pakai menu “${cariPola(sub.pola).nama}”.` : GUDANG[sub.gudang]}</p>
         {sub.perhatian && <p className="mt-4 rounded-2xl bg-white p-4 text-base">{sub.perhatian}</p>}
-        <Button variant="putih" className="mt-5 self-start" onClick={onGanti} type="button">Ganti jenis usaha</Button>
+        {onCara && <div className="mt-4 grid gap-1 rounded-2xl bg-white p-4 text-base"><span className="text-sekunder">Cara jalannya</span>{alur.map((a) => <b key={a.kunci}>{a.nama}</b>)}</div>}
+        <div className="flex flex-wrap gap-2 pt-5">{onCara && <Button variant="putih" onClick={onCara} type="button">Ganti caranya</Button>}<Button variant="putih" onClick={onGanti} type="button">Ganti jenis usaha</Button></div>
       </section>
       <div className="grid gap-9 py-3 lg:px-6">
         <div className="grid animate-naik gap-5" style={urut(1)}>
@@ -77,7 +81,7 @@ export function CekUsaha({ usaha, pengajuan, onUbah, onGanti, onLanjut }: { usah
         )}
         <section className="animate-naik" style={urut(3)}>
           <h2 className="text-2xl font-extrabold tracking-[-0.03em]">Ini yang bakal kamu lihat</h2>
-          <ul className="mt-4 grid grid-cols-5 rounded-[1.75rem] bg-abu p-1.5" aria-label="Menu bawah">{[{ label: 'Beranda', modul: 'ringkasan' }, ...pola.menu_utama, { label: 'Lainnya', modul: 'fitur' }].map((x, n) => <li key={x.label} style={urut(n)} className={cn('grid min-h-[60px] min-w-0 animate-lompat place-content-center justify-items-center gap-0.5 rounded-2xl text-center text-[0.8125rem] leading-[1.05] font-bold', n === 0 && 'bg-hijau text-white')}><Ikon modul={x.modul} className="size-6" />{x.label}</li>)}</ul>
+          <ul className="mt-4 grid grid-cols-5 rounded-[1.75rem] bg-abu p-1.5" aria-label="Menu bawah">{[{ label: 'Beranda', modul: 'ringkasan' }, ...menuAlur(pola, alur), { label: 'Lainnya', modul: 'fitur' }].map((x, n) => <li key={x.label} style={urut(n)} className={cn('grid min-h-[60px] min-w-0 animate-lompat place-content-center justify-items-center gap-0.5 rounded-2xl text-center text-[0.8125rem] leading-[1.05] font-bold', n === 0 && 'bg-hijau text-white')}><Ikon modul={x.modul} className="size-6" />{x.label}</li>)}</ul>
           <ul className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">{khusus.map((m, n) => <li key={m} style={urut(n)} className="flex animate-samping items-start gap-3"><span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-terang"><CheckIcon className="size-4" strokeWidth={3.5} aria-hidden /></span><span className="leading-snug"><b className="block">{cariModul(m)!.nama}</b><span className="text-base text-sekunder">{cariModul(m)!.guna}</span></span></li>)}</ul>
           <p className="pt-5 text-sekunder">Ditambah {peta.modul_inti.length} menu dasar, kayak transaksi, pengeluaran, laporan, dan karyawan.</p>
         </section>

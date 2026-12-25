@@ -1,9 +1,11 @@
 /**
- * Angka yang nanti diatur dari halaman admin. Sekarang masih data sementara (docs/project/SEBELUM_RILIS.md).
+ * Angka bawaan. Yang diubah tim dari admin dipasang di atasnya lewat setelan.ts.
  * Harga: usulan docs/blueprint-v2/bisnis/02-harga.md untuk 1, 6, dan 12 bulan.
  */
 export const PENGATURAN = {
   trialHari: 14,
+  /** Lewat masanya, berapa hari lagi masih bisa nyatet. */
+  tenggangHari: 3,
   paket: [
     { kunci: 'mulai', nama: 'Mulai', isi: '1 cabang, sampai 3 karyawan', cabang: 1, karyawan: 3, harga: { 1: 69000, 6: 369000, 12: 649000 } },
     { kunci: 'tumbuh', nama: 'Tumbuh', isi: '3 cabang, sampai 15 karyawan', cabang: 3, karyawan: 15, harga: { 1: 159000, 6: 859000, 12: 1499000 } },
@@ -29,6 +31,9 @@ export const PENGATURAN = {
   khusus: { kunci: 'khusus', nama: 'Khusus', isi: 'Modul yang dibuat mengikuti alur usahamu', dari: 250000, ket: 'per bulan, bisa lebih sesuai fitur yang kamu butuhin' },
 } as const;
 
+/** Yang masih bisa dibeli. Paket yang berhenti dijual tetap dikenal, karena ada yang masih memakainya. */
+export const paketDijual = () => PENGATURAN.paket.filter((p) => (p as { dijual?: boolean }).dijual !== false);
+
 declare const process: { env: Record<string, string | undefined> };
 /** Tiap aplikasi punya alamat sendiri. Lihat docs/decisions/0001-aplikasi-dan-alamat.md. */
 export const ALAMAT = {
@@ -36,5 +41,7 @@ export const ALAMAT = {
   dashboard: process.env.NEXT_PUBLIC_ALAMAT_DASHBOARD ?? 'http://localhost:3001',
   admin: process.env.NEXT_PUBLIC_ALAMAT_ADMIN ?? 'http://localhost:3002',
   api: process.env.NEXT_PUBLIC_ALAMAT_API ?? 'http://localhost:8080',
+  /** Server admin jalan sendiri, terpisah dari server pelanggan. */
+  apiAdmin: process.env.NEXT_PUBLIC_ALAMAT_API_ADMIN ?? 'http://localhost:8081',
 };
 export const KELOMPOK_BANTUAN = ['Cara pakai', 'Data usaha', 'Tagihan', 'Perangkat', 'Akun', 'Modul khusus', 'Lainnya'];

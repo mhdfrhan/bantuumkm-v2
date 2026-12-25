@@ -27,7 +27,7 @@ WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = sqlc.arg(expec
 UPDATE industry_booking.classes SET deleted_at = now(), version = version + 1 WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND deleted_at IS NULL;
 
 -- name: ListSeats :many
-SELECT class_id, order_id FROM industry_booking.seats WHERE tenant_id = $1 AND outlet_id = $2 AND taken ORDER BY class_id, order_id;
+SELECT class_id::uuid AS class_id, order_id FROM industry_booking.seats WHERE tenant_id = $1 AND outlet_id = $2 AND taken AND class_id IS NOT NULL ORDER BY class_id, order_id;
 
 -- name: FindSeats :many
 SELECT order_id, class_id FROM industry_booking.seats WHERE tenant_id = $1 AND order_id = ANY(sqlc.arg(ids)::uuid[]);
@@ -60,7 +60,7 @@ ON CONFLICT (tenant_id, order_id) DO UPDATE SET place = EXCLUDED.place, starts_a
 DELETE FROM industry_booking.places WHERE tenant_id = $1 AND order_id = $2;
 
 -- name: CountSeats :one
-SELECT count(*) FROM industry_booking.seats WHERE tenant_id = $1 AND class_id = $2 AND taken AND order_id <> sqlc.arg(order_id)::uuid;
+SELECT count(*) FROM industry_booking.seats WHERE tenant_id = $1 AND class_id = sqlc.arg(class_id)::uuid AND taken AND order_id <> sqlc.arg(order_id)::uuid;
 
 -- name: RestoreClass :execrows
 UPDATE industry_booking.classes SET deleted_at = NULL, version = version + 1 WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND deleted_at IS NOT NULL AND purged_at IS NULL;

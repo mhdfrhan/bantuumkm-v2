@@ -5,13 +5,13 @@
 import { statusBayar } from './hitung';
 import { CARA, alatCabang, dariKeranjang, dariPotongan, isi, IZIN, keBaris, kePotongan, kosong, ok, uang, ubah, type Alat } from './layanan-server-toko';
 import type { components } from './server.gen';
-import type { Bisnis, Hasil, Kelas, Kerjaan, KirimKerjaan, Layanan } from './tipe';
+import type { AreaMeja, Bisnis, Hasil, Kelas, Kerjaan, KirimKerjaan, Layanan } from './tipe';
 
 type S = components['schemas'];
 type Pinjam = Alat & { /** Cabang yang boleh dibuka orang ini. */ cabangTugas(bisnis: string): S['Outlet'][]; /** Kelas yang terakhir dibaca bareng papannya. */ kelas: Map<string, S['Class']> };
 
 /** Nama isian di layar kerja. */
-const ISIAN = { title: 'judul', customer: 'pelanggan', customer_id: 'pelanggan', lines: 'barang', starts_at: 'mulai', ends_at: 'tenggat', assignee_id: 'petugas', terms: 'termin', paid: 'dibayar', fee: 'biaya', penalty: 'denda', class_id: 'kelas_id', origin_id: 'asal_id' };
+const ISIAN = { title: 'judul', customer: 'pelanggan', customer_id: 'pelanggan', lines: 'barang', starts_at: 'mulai', ends_at: 'tenggat', assignee_id: 'petugas', flow: 'alur', terms: 'termin', paid: 'dibayar', fee: 'biaya', penalty: 'denda', class_id: 'kelas_id', origin_id: 'asal_id' };
 const ISIAN_KELAS = { capacity: 'kapasitas', days: 'hari', until: 'jam', teacher_id: 'pengajar' };
 const TANPA_DISKON: S['Discount'] = { kind: 'amount', value: '0' };
 
@@ -22,12 +22,14 @@ const keKerjaan = (cabang: string, o: S['Order']): Kerjaan => ({
   ...(o.shipments?.length && { kiriman: o.shipments.map((x) => ({ waktu: x.at, jumlah: x.quantities })) }), ...(o.returns?.length && { kembali: o.returns.map((x) => ({ waktu: x.at, oleh: x.actor, jumlah: x.quantities, rawat: x.care, hilang: x.lost })) }),
   ...(o.pickups?.length && { diambil: o.pickups.map((x) => ({ waktu: x.at, oleh: x.actor, jumlah: x.quantities })) }), ...(o.attended && { hadir: o.attended }), ...(o.terms?.length && { termin: o.terms.map((t) => ({ nama: t.name, jumlah: t.amount })) }),
   titipan: o.deposit ? { jumlah: o.deposit.amount, cara: CARA[o.deposit.method], kembali: o.deposit.returned ?? null } : null, izin_harga: o.approval ? { status: IZIN[o.approval.status], oleh: o.approval.actor, alasan: o.approval.reason, penyetuju: o.approval.approver ?? null } : null,
+  ...(o.flow && { alur: o.flow }), tahapan: o.stages, ...(o.planned?.length && { rencana: o.planned }),
   dibatalkan: o.cancelled ? { waktu: o.cancelled.at, oleh: o.cancelled.actor, alasan: o.cancelled.reason } : null,
 });
 export const keKelas = (cabang: string, k: S['Class']): Kelas => ({ id: k.id, cabang_id: cabang, nama: k.name, kapasitas: k.capacity, pengajar: k.teacher ?? null, hari: k.days, mulai: k.from, selesai: k.until });
 /** Pengaturan papan yang disimpan di tingkat usaha. */
-export const kePapan = (b: S['Board']): Pick<Bisnis, 'meja' | 'jeda' | 'jam_ramai'> => ({
-  meja: b.tables, jeda: b.gap_minutes, jam_ramai: b.peak_hours.map((x) => ({ hari: x.days, mulai: x.from, selesai: x.until, jenis: x.kind === 'percent' ? 'persen' : 'rupiah', nilai: x.value })),
+export const keArea = (b: S['Board']): AreaMeja[] => b.areas.map((x) => ({ nama: x.name, meja: x.tables }));
+export const kePapan = (b: S['Board']): Pick<Bisnis, 'jeda' | 'jam_ramai'> => ({
+  jeda: b.gap_minutes, jam_ramai: b.peak_hours.map((x) => ({ hari: x.days, mulai: x.from, selesai: x.until, jenis: x.kind === 'percent' ? 'persen' : 'rupiah', nilai: x.value })),
 });
 
 export function buatKerja(alat: Pinjam): Partial<Layanan> {
@@ -90,7 +92,7 @@ export function buatKerja(alat: Pinjam): Partial<Layanan> {
     async tambahKerjaan(cabang, modul, k) {
       const o = await orang(cabang, k.petugas, 'petugas');
       if (!o.ok) return o;
-      const kirim: S['AddOrderRequest'] = { module: modul, ...isiKirim(k, o.data), ...(k.asal_id && { origin_id: k.asal_id }), discount: dariPotongan(k.diskon), ...(Number(k.dibayar) !== 0 && { paid: k.dibayar, method: uang(k.cara_bayar) as 'cash' }) };
+      const kirim: S['AddOrderRequest'] = { module: modul, flow: isi(k.alur), ...isiKirim(k, o.data), ...(k.asal_id && { origin_id: k.asal_id }), discount: dariPotongan(k.diskon), ...(Number(k.dibayar) !== 0 && { paid: k.dibayar, method: uang(k.cara_bayar) as 'cash' }) };
       return ubah(await minta<S['Order']>('POST', cab(cabang, '/orders'), { isi: kirim, sekali: true, isian: ISIAN }), lihat(cabang));
     },
     async ubahKerjaan(cabang, id, k) {
@@ -111,6 +113,7 @@ export function buatKerja(alat: Pinjam): Partial<Layanan> {
     siapSewa: (cabang, id) => ubahan(cabang, id, '/ready', {}),
     ambilSebagian: (cabang, id, jumlah) => ubahan(cabang, id, '/pickups', { quantities: jumlah } satisfies Omit<S['QuantitiesRequest'], 'version'>),
     absen: (cabang, id, tanggal, batal = false) => ubahan(cabang, id, '/attendance', { day: tanggal, undo: batal } satisfies Omit<S['AttendOrderRequest'], 'version'>),
+    rencanakan: (cabang, id) => ubahan(cabang, id, '/production', {}),
     bayarKerjaan: (cabang, id, jumlah, cara) => ubahan(cabang, id, '/payments', { amount: jumlah, method: uang(cara) as 'cash' } satisfies Omit<S['PayOrderRequest'], 'version'>),
     batalkanKerjaan: (cabang, id, { alasan, uang_kembali, biaya, terpakai }) => ubahan(cabang, id, '/cancel', { reason: alasan, used: !!terpakai, fee: isi(biaya), ...(uang_kembali && { refund_method: uang(uang_kembali) as 'cash' }) } satisfies Omit<S['CancelOrderRequest'], 'version'>),
     aturDiskon: (cabang, id, { diskon, alasan }) => ubahan(cabang, id, '/discount', { discount: dariPotongan(diskon), reason: isi(alasan) } satisfies Omit<S['DiscountOrderRequest'], 'version'>),
@@ -123,7 +126,7 @@ export function buatKerja(alat: Pinjam): Partial<Layanan> {
     },
     async pesan(cabang, k) {
       const rincian = Object.fromEntries(Object.entries(k.rincian ?? {}).filter(([, n]) => n));
-      return ubah(await minta<S['Order']>('POST', cab(cabang, '/kitchen-orders'), { isi: { cart: dariKeranjang(k), details: rincian } satisfies S['KitchenOrderRequest'], sekali: true }), lihat(cabang));
+      return ubah(await minta<S['Order']>('POST', cab(cabang, '/kitchen-orders'), { isi: { cart: dariKeranjang(k), details: rincian, flow: isi(k.alur) } satisfies S['KitchenOrderRequest'], sekali: true, isian: { flow: 'alur' } }), lihat(cabang));
     },
 
     async simpanKelas(cabang, id, k) {
@@ -135,7 +138,14 @@ export function buatKerja(alat: Pinjam): Partial<Layanan> {
       return ubah(await minta<S['Class']>(id ? 'PUT' : 'POST', cab(cabang, id ? `/classes/${id}?expected_version=${lama?.version ?? 1}` : '/classes'), { isi: kirim, sekali: !id, isian: ISIAN_KELAS }), lihatKelas(cabang));
     },
     hapusKelas: async (cabang, id) => kosong(await minta('DELETE', cab(cabang, `/classes/${id}?expected_version=${kelas.get(id)?.version ?? 1}`))),
-    aturMeja: (bisnis, jumlah) => aturPapan(bisnis, 'tables', { tables: jumlah } satisfies S['SetTablesRequest'], {}),
+    async isiOtomatis(cabang, form, teks) {
+      const CEK = { price: 'harga', cost: 'modal', quantity: 'jumlah', total: 'total', tiers: 'tingkat' } as const;
+      return ubah(await minta<S['AssistResult']>('POST', cab(cabang, '/assist'), { isi: { form: ({ barang: 'products', belanja: 'purchase', meja: 'tables' } as const)[form], text: teks } satisfies S['AssistRequest'], isian: { text: 'teks' } }), (h) => ({
+        cadangan: h.backup, dilewati: h.skipped, pemasok: h.supplier, area: h.areas.map((x) => ({ nama: x.name, banyak: x.count, mulai: x.first ?? null })),
+        baris: h.items.map((x) => ({ nama: x.name, satuan: x.unit, kelompok: x.category, harga: x.price ?? null, modal: x.cost ?? null, jumlah: x.quantity ?? null, total: x.total ?? null, tingkat: x.tiers.map((t) => ({ min: t.min, harga: t.price })), cek: x.check.flatMap((k) => CEK[k as keyof typeof CEK] ?? []) })),
+      }));
+    },
+    aturMeja: async (cabang, area) => bisnisBaru(alat.bisnisDari(cabang)?.id ?? '-', await minta('PUT', cab(cabang, '/board/tables'), { isi: { areas: area.map((x) => ({ name: x.nama, tables: x.meja })) } satisfies S['SetTablesRequest'] })),
     aturJeda: (bisnis, menit) => (Number.isInteger(menit) ? aturPapan(bisnis, 'gap', { minutes: menit } satisfies S['SetGapRequest'], { minutes: 'jeda' }) : Promise.resolve(gagal('isian_salah', 'Cek lagi isiannya.', { jeda: 'Isi 0 sampai 120 menit.' }))),
     aturJamRamai: (bisnis, aturan) => aturPapan(bisnis, 'peak-hours', { rules: aturan.map((x) => ({ days: x.hari, from: x.mulai, until: x.selesai, kind: x.jenis === 'persen' ? 'percent' as const : 'amount' as const, value: x.nilai })) } satisfies S['SetPeakHoursRequest'],
       { rules: 'ramai', ...Object.fromEntries(aturan.map((_, n) => [`rules.${n}`, `ramai.${n}`])) }),

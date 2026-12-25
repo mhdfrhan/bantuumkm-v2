@@ -1,0 +1,25 @@
+// Jalankan: node packages/data/src/uji-isi-ai.mjs
+import './uji-muat.mjs';
+const { areaAI, bacaTiruan, cocokkanBarang, CONTOH_AI, jumlahDasar } = await import('./isi-ai.ts');
+const { periksaDraf } = await import('./meja.ts');
+let n = 0; let gagal = 0;
+const cek = (ada, harus, nama) => { n += 1; if (JSON.stringify(ada) !== JSON.stringify(harus)) { gagal += 1; console.error('GAGAL', nama, JSON.stringify(ada), 'harusnya', JSON.stringify(harus)); } };
+const b = bacaTiruan('barang', CONTOH_AI.barang).baris;
+cek(b.map((x) => [x.nama, x.harga, x.jumlah, x.modal, x.satuan]), [['Indomie goreng', '3500', '40', null, ''], ['Gula pasir', '17000', '25', '15500', 'kg']], 'contoh barang');
+cek(b[0].tingkat, [{ min: '3', harga: '3200' }], 'tingkat');
+cek(bacaTiruan('barang', 'Mi 3.500, beli 5 jadi 15.000').baris[0].tingkat, [{ min: '5', harga: '3000' }], 'beli 5 jadi 15.000 itu 3.000 satuannya');
+const l = bacaTiruan('belanja', CONTOH_AI.belanja);
+cek([l.pemasok, l.baris.map((x) => [x.nama, x.jumlah, x.satuan, x.total])], ['Grosir Makmur', [['Gula pasir', '10', 'kg', '145000'], ['Telur ayam', '5', 'kg', '140000']]], 'contoh belanja');
+cek(bacaTiruan('meja', CONTOH_AI.meja).area.map((x) => [x.nama, x.banyak]), [['Lantai 1', 10], ['Teras', 6], ['Ruang VIP', 4]], 'contoh meja');
+cek(bacaTiruan('barang', 'apa ibu kota prancis').baris, [], 'pertanyaan lain');
+const d = areaAI([{ nama: 'Lantai 1', banyak: 10, mulai: null }, { nama: 'VIP', banyak: 5, mulai: 3 }, { nama: 'Teras', banyak: 2, mulai: null }]);
+cek(d.map((x) => x.nomor), ['1-2, 8-15', '3-7', '16-17'], 'nomor yang disebut tidak bentrok');
+cek(periksaDraf(d, []), {}, 'hasilnya langsung sah');
+const satuan = [{ id: '1', nama: 'pcs', faktor: '1', harga: '1', kode: null }, { id: '2', nama: 'dus', faktor: '40', harga: '1', kode: null }];
+const barang = [{ id: 'a', nama: 'Indomie Goreng', satuan }, { id: 'b', nama: 'Indomie Soto', satuan }, { id: 'c', nama: 'Gula Pasir', satuan }];
+cek(cocokkanBarang('indomie  goreng', barang)?.id, 'a', 'nama sama');
+cek(cocokkanBarang('indomie', barang), null, 'dua yang mirip tidak ditebak');
+cek(cocokkanBarang('gula', barang)?.id, 'c', 'satu yang mirip');
+cek(cocokkanBarang('', barang), null, 'kosong');
+cek([jumlahDasar(barang[0], '2', 'Dus'), jumlahDasar(barang[0], '2.5', ''), jumlahDasar(barang[0], '2', 'karung')], ['80', '2.5', null], 'satuan dasar');
+console.log(`${n} cek isi otomatis, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

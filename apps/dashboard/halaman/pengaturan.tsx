@@ -15,10 +15,13 @@ import { idBaru } from '@bantu/data/hitung';
 import { kataLangganan } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
 import { cariModul, cariSub, semuaSub } from '@bantu/data/peta';
+import { jenisTampil } from '@bantu/data/sembunyi';
 import { daftarWadah, khas } from '@bantu/data/khas';
 import type { JamRamai, KelompokHarga } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, TombolYakin } from '@/komponen/alat';
+import { AturNota } from '@/komponen/atur-nota';
 import { GalatUmum } from '@/komponen/galat-umum';
+import { AturAlur } from '@/komponen/atur-alur';
 import { PilihHari } from '@/komponen/hari';
 import { contoh, layanan } from '@/komponen/layanan';
 import { Akunku } from '@/komponen/akunku';
@@ -84,12 +87,13 @@ export default function Pengaturan() {
   const { sesi, bisnis, peran, modul, aktif, muatUlang } = useRuang();
   const [ubah, aturUbah] = useState(false);
   const [jenis, aturJenis] = useState(false);
+  const [nota, aturNota] = useState(false);
   const [dariContoh] = useState(() => !!contoh && contoh.dibuka() !== null);
   const pemilik = peran === PEMILIK;
   const jadwal = aktif('jadwal');
   const { pengguna, langganan } = sesi;
   const status = kataLangganan(langganan);
-  const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Penutup nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa], ['Email', pengguna.email ?? 'Belum diisi']];
+  const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Ucapan di nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa], ['Email', pengguna.email ?? 'Belum diisi']];
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <section id="paket" className="animate-naik rounded-[2rem] bg-krem p-7 sm:p-9">
@@ -100,13 +104,14 @@ export default function Pengaturan() {
       <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(2)}>
         <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Profil usaha</h2>
         <dl className="mt-3">{profil.map(([l, n]) => <div key={l} className="flex min-h-13 flex-wrap items-center justify-between gap-x-6 border-b-2 border-abu py-2 last:border-0"><dt className="text-sekunder">{l}</dt><dd className="min-w-0 font-bold break-words">{n}</dd></div>)}</dl>
-        {pemilik && <div className="mt-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => aturUbah(true)}>Ubah profil dan nota</Button><Button variant="ghost" onClick={() => aturJenis(true)}>Ganti jenis usaha</Button></div>}
+        {pemilik && <div className="mt-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => aturUbah(true)}>Ganti nama usaha</Button><Button variant="secondary" onClick={() => aturNota(true)}>Atur nota</Button><Button variant="ghost" onClick={() => aturJenis(true)}>Ganti jenis usaha</Button></div>}
       </section>
       <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(3)}>
         <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Menu yang aktif</h2><p className="pt-1 text-sekunder">Disusun dari jenis usahamu.</p>
         <ul className="mt-5 flex flex-wrap gap-2">{modul.filter((m) => cariModul(m.kunci)!.halaman).map((m, n) => <li key={m.kunci} style={urut(n)} className="animate-lompat rounded-xl bg-mint px-3.5 py-2 text-base font-bold">{cariModul(m.kunci)!.nama}</li>)}</ul>
         {pemilik && <Button asChild variant="secondary" className="mt-5"><Link href="/fitur">Atur fitur</Link></Button>}
       </section>
+      {pemilik && <AturAlur />}
       {pemilik && <AturHarga />}
       {pemilik && jadwal && <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(4)}><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Jeda antar janji</h2><p className="pt-1 pb-5 text-sekunder">Waktu buat beres-beres sebelum yang berikutnya. Janji yang terlalu mepet bakal ditolak.</p><Formulir tombol="Simpan jeda" kirim={(d) => layanan.aturJeda(bisnis.id, Number(d('jeda') || 'x'))} onBeres={async () => { await muatUlang(); kabari('Jedanya disimpan'); }}>{(salah) => <Isian label="Berapa menit?" name="jeda" inputMode="numeric" defaultValue={String(bisnis.jeda ?? 0)} salah={salah.jeda} />}</Formulir></section>}
       {pemilik && jadwal && !khas(bisnis.subkategori).kelas && <AturRamai />}
@@ -119,16 +124,14 @@ export default function Pengaturan() {
           <TombolYakin teks="Hapus semua data" yakin="Yakin? Semua usaha di browser ini hilang" onYakin={() => { contoh?.hapusSemua(); location.assign('/masuk'); }} />
         </div>
       </section>}
-      <Panel buka={ubah} onBuka={aturUbah} judul="Profil dan nota">
-        <Formulir tombol="Simpan" kirim={(d) => layanan.ubahBisnis(bisnis.id, { nama: d('nama'), nota: { alamat: d('alamat'), telepon: d('telepon'), penutup: d('penutup') } })} onBeres={async () => { aturUbah(false); await muatUlang(); kabari('Udah disimpan'); }}>
+      <Panel buka={ubah} onBuka={aturUbah} judul="Ganti nama usaha" tengah>
+        <Formulir tombol="Simpan" kirim={(d) => layanan.ubahBisnis(bisnis.id, { nama: d('nama'), nota: { alamat: bisnis.nota.alamat, telepon: bisnis.nota.telepon, penutup: bisnis.nota.penutup } })} onBeres={async () => { aturUbah(false); await muatUlang(); kabari('Udah disimpan'); }}>
           {(salah) => <>
             <Isian label="Nama usaha" name="nama" maxLength={80} defaultValue={bisnis.nama} salah={salah.nama} />
-            <Isian label="Alamat" opsional name="alamat" maxLength={120} defaultValue={bisnis.nota.alamat} salah={salah.alamat} />
-            <Isian label="Nomor di nota" opsional name="telepon" type="tel" maxLength={30} defaultValue={bisnis.nota.telepon} salah={salah.telepon} />
-            <Isian label="Kalimat penutup" opsional name="penutup" maxLength={80} placeholder="Makasih, datang lagi ya" defaultValue={bisnis.nota.penutup} salah={salah.penutup} />
           </>}
         </Formulir>
       </Panel>
+      <Panel buka={nota} onBuka={aturNota} judul="Atur nota" ket="Kepakai di nota cetak dan nota digital." luas>{nota && <AturNota onBeres={async () => { aturNota(false); await muatUlang(); }} />}</Panel>
       <Panel buka={jenis} onBuka={aturJenis} judul="Ganti jenis usaha" ket="Catatan lamamu nggak ada yang hilang.">{jenis && <GantiJenis onBeres={async (nama) => { aturJenis(false); await muatUlang(); kabari(`Menunya udah ngikutin ${nama}`); }} />}</Panel>
     </div>
   );
@@ -143,7 +146,7 @@ function GantiJenis({ onBeres }: { onBeres: (nama: string) => Promise<void> }) {
   const [galat, aturGalat] = useState<string | null>(null);
   const dari = useAmbil(`jenis|${pilih}`, () => layanan.pratinjauJenis(bisnis.id, pilih ?? bisnis.subkategori!));
   const kata = cari.trim().toLowerCase();
-  const daftar = semuaSub.filter((s) => s.kunci !== bisnis.subkategori && (kata ? [s.nama, ...s.kata_kunci].some((x) => x.toLowerCase().includes(kata)) : s.pola === bisnis.pola)).slice(0, 12);
+  const daftar = semuaSub.filter((s) => s.kunci !== bisnis.subkategori && jenisTampil(s) && (kata ? [s.nama, ...s.kata_kunci].some((x) => x.toLowerCase().includes(kata)) : s.pola === bisnis.pola)).slice(0, 12);
   if (!pilih) return <>
     <Isian label="Usahamu sekarang apa?" type="search" value={cari} onChange={(e) => aturCari(e.target.value)} placeholder="Cari, misalnya: ayam geprek" />
     <Daftar className="p-0 sm:p-0">{daftar.map((s, n) => <Baris key={s.kunci} n={n} judul={s.nama} ket={s.kata_kunci.slice(0, 3).join(', ')} onTekan={() => aturPilih(s.kunci)} />)}</Daftar>

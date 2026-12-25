@@ -2,8 +2,8 @@
 
 -- name: InsertOrder :exec
 INSERT INTO orders (tenant_id, business_id, outlet_id, id, module, number, title, customer_id, customer_name, stage, starts_at, ends_at, hold_until, assignee_id, in_class, details, sealed_details, total, extra, paid,
-  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28);
+  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by, flow, made_for, made_for_line)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31);
 
 -- name: SaveOrder :execrows
 UPDATE orders SET title = $4, customer_id = $5, customer_name = $6, stage = $7, starts_at = $8, ends_at = $9, hold_until = $10, assignee_id = $11, in_class = $12, details = $13, sealed_details = $14, ticks = $15, total = $16, extra = $17,
@@ -13,7 +13,8 @@ WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = sqlc.arg(expec
 
 -- name: ListOrders :many
 SELECT o.*, coalesce(c.name, o.customer_name, '')::text AS customer, m.display_name AS assignee, q.display_name AS asker, d.display_name AS decider, x.display_name AS canceller,
-  EXISTS (SELECT 1 FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.stock_out) AS stock_out
+  EXISTS (SELECT 1 FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.stock_out) AS stock_out,
+  ARRAY(SELECT p.made_for_line FROM orders p WHERE p.tenant_id = o.tenant_id AND p.made_for = o.id AND p.cancelled_at IS NULL AND p.deleted_at IS NULL ORDER BY p.made_for_line)::smallint[] AS planned
 FROM orders o LEFT JOIN customers c ON c.tenant_id = o.tenant_id AND c.id = o.customer_id
 LEFT JOIN memberships m ON m.tenant_id = o.tenant_id AND m.id = o.assignee_id
 LEFT JOIN memberships q ON q.tenant_id = o.tenant_id AND q.id = o.approval_by
@@ -53,6 +54,12 @@ SELECT DISTINCT ON (order_id, stage) order_id, stage, created_at FROM order_stag
 -- Janji lain dengan orang yang sama. Yang masih ditahan dilepas sendiri kalau waktunya lewat.
 SELECT count(*) FROM orders WHERE tenant_id = $1 AND outlet_id = $2 AND module = 'jadwal' AND assignee_id = sqlc.arg(assignee_id)::uuid AND id <> sqlc.arg(id)::uuid AND NOT in_class AND closed_at IS NULL AND deleted_at IS NULL
   AND starts_at < sqlc.arg(until)::timestamptz AND ends_at > sqlc.arg(since)::timestamptz AND (hold_until IS NULL OR hold_until > now());
+
+-- name: FindDriverClash :one
+-- Sopir yang sama tidak bisa jalan dua kali di waktu yang sama. Yang telat balik masih dihitung di jalan sampai sekarang.
+SELECT count(*) FROM orders WHERE tenant_id = $1 AND outlet_id = $2 AND module = 'sewa' AND flow = ANY(sqlc.arg(flows)::text[]) AND assignee_id = sqlc.arg(assignee_id)::uuid AND id <> sqlc.arg(id)::uuid AND closed_at IS NULL AND deleted_at IS NULL
+  AND CASE WHEN stage IN ('Dipakai', 'Dikembalikan', 'Periksa') THEN least(starts_at, now()) ELSE starts_at END < sqlc.arg(until)::timestamptz
+  AND CASE WHEN stage IN ('Dipakai', 'Dikembalikan', 'Periksa') THEN greatest(ends_at, now()) ELSE ends_at END > sqlc.arg(since)::timestamptz;
 
 -- name: FindAssignee :one
 SELECT m.id, m.display_name, m.work_days, m.work_start, m.work_end FROM memberships m JOIN role_assignments a ON a.tenant_id = m.tenant_id AND a.membership_id = m.id
@@ -109,8 +116,8 @@ FROM orders o WHERE o.tenant_id = $1 AND o.business_id = $2 AND o.customer_id = 
 ORDER BY o.created_at DESC, o.id DESC LIMIT 100;
 
 -- name: FindPublicOrder :one
-SELECT b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, u.name AS outlet, u.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
-  b.template_id, o.module, o.number, o.created_at, o.title, o.total, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
+SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, u.name AS outlet, u.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
+  b.template_id, o.module, o.flow, o.sealed_details, o.number, o.created_at, o.title, o.total, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
 FROM orders o JOIN businesses b ON b.tenant_id = o.tenant_id AND b.id = o.business_id JOIN outlets u ON u.tenant_id = o.tenant_id AND u.id = o.outlet_id
 WHERE o.tenant_id = $1 AND o.id = $2 AND b.status = 'active' AND o.deleted_at IS NULL;
 
@@ -160,3 +167,19 @@ WHERE tenant_id = $1 AND id = $2 AND sale_id IS NOT NULL AND closed_at IS NULL;
 
 -- name: FindSaleNumber :one
 SELECT number FROM sales WHERE tenant_id = $1 AND id = $2;
+
+-- name: ListBusyTables :many
+SELECT DISTINCT (details ->> 'meja')::text AS table_name FROM orders
+WHERE tenant_id = $1 AND outlet_id = $2 AND module = 'dapur' AND details ? 'meja' AND closed_at IS NULL AND cancelled_at IS NULL AND deleted_at IS NULL;
+
+-- name: LockAppNumbers :exec
+-- Dua kasir yang mencatat pesanan aplikasi yang sama bersamaan harus antre.
+SELECT pg_advisory_xact_lock(5, hashtext(sqlc.arg(outlet_id)::uuid::text));
+
+-- name: FindSameAppNumber :one
+-- Nomor aplikasi bisa dipakai lagi di hari lain, jadi yang dihitung sama cuma yang masih jalan atau yang masuk dalam sehari terakhir.
+SELECT number FROM orders
+WHERE tenant_id = $1 AND outlet_id = $2 AND id <> sqlc.arg(id)::uuid AND details ? 'khas.pesanan_app' AND translate(details ->> 'khas.pesanan_app', '-./_', '') = translate(sqlc.arg(app_number)::text, '-./_', '')
+  AND (price_group_id IS NULL OR sqlc.narg(price_group_id)::uuid IS NULL OR price_group_id = sqlc.narg(price_group_id)::uuid)
+  AND deleted_at IS NULL AND cancelled_at IS NULL AND (closed_at IS NULL OR created_at > clock_timestamp() - interval '24 hours')
+LIMIT 1;

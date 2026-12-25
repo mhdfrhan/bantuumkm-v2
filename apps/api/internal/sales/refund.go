@@ -2,10 +2,13 @@ package sales
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -15,6 +18,7 @@ import (
 	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/product"
@@ -204,7 +208,7 @@ func shelve(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, ev
 		if err != nil {
 			return err
 		}
-		parts[i], ids[i] = product.Part{ID: l.ProductID, Qty: money.Qty(base)}, l.ProductID
+		parts[i], ids[i] = product.Part{ID: l.ProductID, Qty: money.Qty(base), Note: l.Note}, l.ProductID
 		if l.Cost != nil {
 			v, err := l.Cost.Times(l.now)
 			if err != nil {
@@ -367,7 +371,12 @@ func (s Service) RevokeReceipt(ctx context.Context, c workspace.Caller, at works
 }
 
 // publicOrder adalah nota kerjaan yang belum selesai: rincian, sisa bayar, dan sampai tahap mana. Isian pribadinya tidak pernah ikut.
-func publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID) (out contract.PublicReceipt, err error) {
+// OrderPurpose mengikat isian pribadi satu kerjaan ke usaha dan kerjaannya, jadi tidak bisa ditukar.
+func OrderPurpose(tenant, id uuid.UUID) string {
+	return "order.private:" + tenant.String() + ":" + id.String()
+}
+
+func (s Service) publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID) (out contract.PublicReceipt, err error) {
 	r, err := q.FindPublicOrder(ctx, dbgen.FindPublicOrderParams{TenantID: tenant, ID: id})
 	if err != nil {
 		return out, err
@@ -378,6 +387,7 @@ func publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID) (o
 	}
 	out = contract.PublicReceipt{Business: r.Business, Place: r.ReceiptAddress, Phone: r.ReceiptPhone, Footer: r.ReceiptFooter, Number: r.Number, At: r.CreatedAt, Timezone: contract.Timezone(r.Timezone), Title: r.Title, Total: r.Total, Paid: r.Paid,
 		EndsAt: r.EndsAt, Lines: []contract.ReceiptLine{}, Cancelled: r.Cancelled}
+	s.dress(ctx, q, tenant, r.BusinessID, &out)
 	if r.Outlets > 1 {
 		out.Place = strings.TrimSuffix(r.Outlet+", "+r.ReceiptAddress, ", ")
 	}
@@ -386,16 +396,95 @@ func publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID) (o
 		if l.BilledQuantity != nil && *l.BilledQuantity == 0 {
 			n = 0
 		}
-		out.Lines = append(out.Lines, contract.ReceiptLine{Name: l.Name, Detail: n.Text() + " " + l.Unit, Value: l.Total})
+		if err := publicLine(&out, l.Name, l.Unit, n, dbgen.InsertSaleLinesParams{Price: l.Price, ListPrice: l.ListPrice, Quantity: l.Quantity, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total}); err != nil {
+			return out, err
+		}
 	}
+	publicRest(&out)
 	template, _ := catalog.FindTemplate(r.TemplateID)
 	path := template.Stages(r.Module)
-	steps, at := make([]contract.ReceiptStage, len(path)), slices.Index(path, r.Stage)
+	at, steps := slices.Index(path, r.Stage), []contract.ReceiptStage{}
+	flow, picked := catalog.FindFlow(workspace.Str(r.Flow))
+	hidden := map[string]string{}
+	if flow.Pickup && r.SealedDetails != nil {
+		// Cuma dilihat ada alamatnya atau tidak. Alamatnya sendiri tidak pernah ikut ke halaman ini.
+		raw, err := s.Box.Open(OrderPurpose(tenant, id), r.SealedDetails)
+		if err != nil {
+			return out, err
+		}
+		if err := json.Unmarshal(raw, &hidden); err != nil {
+			return out, err
+		}
+	}
 	for i, name := range path {
-		steps[i] = contract.ReceiptStage{Name: name, Passed: i <= at}
+		if !picked || !flow.Skips(name, hidden["kirim"] == "") {
+			steps = append(steps, contract.ReceiptStage{Name: name, Passed: i <= at})
+		}
 	}
 	out.Progress = &steps
 	return out, nil
+}
+
+// dress memasang gaya, hiasan, dan logo yang lisensinya masih bisa dipakai. Kalau gagal dibaca, notanya tetap tampil polos.
+func (s Service) dress(ctx context.Context, q *dbgen.Queries, tenant, business uuid.UUID, out *contract.PublicReceipt) {
+	style, plain := contract.PublicReceiptDesign(workspace.StandardReceipt), contract.ReceiptIdentity{Shape: contract.Soft}
+	out.Design, out.Identity = &style, &plain
+	b, err := workspace.BusinessFor(ctx, q, tenant, business)
+	var cur plan.Current
+	if err == nil {
+		cur, err = plan.Load(ctx, q, tenant, time.Now())
+	}
+	if err == nil && b.Brands(cur) {
+		style = contract.PublicReceiptDesign(b.Design(cur))
+		var tag string
+		if plain, tag = b.Identity(cur); tag != "" {
+			var raw []byte
+			if raw, err = q.FindLogo(ctx, dbgen.FindLogoParams{TenantID: tenant, BusinessID: business}); err == nil {
+				logo := base64.StdEncoding.EncodeToString(raw)
+				out.Logo = &logo
+			}
+		}
+	}
+	if err != nil {
+		slog.ErrorContext(ctx, "desain nota tidak terbaca", "error", err)
+	}
+}
+
+// publicLine menulis harga dan nilai sebelum diskon. Harga yang dinaikkan waktu tawar-menawar tidak pernah menyebut harga aslinya.
+func publicLine(out *contract.PublicReceipt, name, unit string, n money.Qty, row dbgen.InsertSaleLinesParams) error {
+	l := billLine{InsertSaleLinesParams: row}
+	if l.ListPrice != nil && *l.ListPrice <= l.Price {
+		l.ListPrice = &l.Price
+	}
+	if err := l.reprice(); err != nil {
+		return err
+	}
+	price := l.Price
+	if l.ListPrice != nil {
+		price = *l.ListPrice
+	}
+	out.Lines = append(out.Lines, contract.ReceiptLine{Name: name, Detail: n.Text() + " " + unit, Price: &price, Value: max(l.gross, l.Total)})
+	if cut := l.cut(); cut > 0 {
+		if out.Discount != nil {
+			cut += *out.Discount
+		}
+		out.Discount = &cut
+	}
+	return nil
+}
+
+// publicRest mengisi biaya di luar barang, supaya angka di notanya selalu pas dijumlah.
+func publicRest(out *contract.PublicReceipt) {
+	rest := out.Total
+	for _, l := range out.Lines {
+		rest -= l.Value
+	}
+	if out.Discount != nil {
+		rest += *out.Discount
+	}
+	if len(out.Lines) > 0 && rest > 0 {
+		out.Other = &rest
+	}
 }
 
 // OpenReceipt bisa dibuka siapa saja yang punya kodenya, jadi tidak pernah memuat nama atau nomor orang.
@@ -418,7 +507,7 @@ func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.Pub
 	}
 	err = s.DB.InTenant(ctx, uuid.Nil, link.TenantID, func(q *dbgen.Queries) error {
 		if link.OrderID != nil {
-			out, err = publicOrder(ctx, q, link.TenantID, *link.OrderID)
+			out, err = s.publicOrder(ctx, q, link.TenantID, *link.OrderID)
 			return err
 		}
 		r, err := q.FindPublicReceipt(ctx, dbgen.FindPublicReceiptParams{TenantID: link.TenantID, ID: *link.SaleID})
@@ -430,13 +519,32 @@ func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.Pub
 			return err
 		}
 		out = contract.PublicReceipt{Business: r.Business, Place: r.ReceiptAddress, Phone: r.ReceiptPhone, Footer: r.ReceiptFooter, Number: r.Number, At: r.CreatedAt, Timezone: contract.Timezone(r.Timezone), Title: r.Summary, Total: r.Total, Paid: r.Total - r.Debt, Lines: []contract.ReceiptLine{}, Cancelled: r.Kind == "sale" && len(lines) > 0}
+		s.dress(ctx, q, link.TenantID, r.BusinessID, &out)
 		if r.Outlets > 1 {
 			out.Place = strings.TrimSuffix(r.Outlet+", "+r.ReceiptAddress, ", ")
 		}
 		for _, l := range lines {
-			out.Lines = append(out.Lines, contract.ReceiptLine{Name: l.Name, Detail: l.Quantity.Text() + " " + l.Unit, Value: l.Total})
 			out.Cancelled = out.Cancelled && l.Returned == l.Quantity
+			if r.Kind == "return" {
+				out.Lines = append(out.Lines, contract.ReceiptLine{Name: l.Name, Detail: l.Quantity.Text() + " " + l.Unit, Value: l.Total})
+			} else if err := publicLine(&out, l.Name, l.Unit, l.Quantity, dbgen.InsertSaleLinesParams{Price: l.Price, ListPrice: l.ListPrice, Quantity: l.Quantity, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total}); err != nil {
+				return err
+			}
 		}
+		if r.Kind == "sale" {
+			publicRest(&out)
+		}
+		payments, err := q.LoadPayments(ctx, dbgen.LoadPaymentsParams{TenantID: link.TenantID, Ids: []uuid.UUID{*link.SaleID}})
+		if err != nil {
+			return err
+		}
+		list := []contract.Payment{}
+		for _, y := range payments {
+			if y.Method != "credit" {
+				list = append(list, contract.Payment{Method: contract.PaymentMethod(y.Method), Amount: y.Amount})
+			}
+		}
+		out.Payments = &list
 		return nil
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

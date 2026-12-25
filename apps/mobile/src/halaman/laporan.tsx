@@ -16,7 +16,6 @@ import { useLayar, W, type Warna } from '@/ui/warna';
 import { Catatan } from '@/komponen/alat';
 import { PanelNaikPaket } from '@/komponen/beli-paket';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
-import { PasangMfa } from '@/komponen/pasang-mfa';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { bagikan } from '@/komponen/struk-nota';
 
@@ -50,7 +49,6 @@ export default function LaporanUsaha() {
   const { bisnis, cabangId, khusus, sesi, muatUlang } = useRuang();
   const { isi: lebar } = useLayar();
   const [periode, aturPeriode] = useState<Periode>('minggu');
-  const [mfa, aturMfa] = useState(false);
   const dari = useAmbil(`laporan|${bisnis.id}|${cabangId}|${periode}`, () => layanan.laporan(bisnis.id, cabangId, periode));
   const luas = lebar >= 820;
   const kirim = (l: Laporan) => void bagikan('Laporan usaha', tulis(l, bisnis.nama, bisnis.cabang.find((c) => c.id === cabangId)?.nama ?? 'Semua cabang', periode));
@@ -58,7 +56,7 @@ export default function LaporanUsaha() {
     <Halaman>
       <View style={{ flexDirection: lebar >= 560 ? 'row' : 'column', gap: 10, justifyContent: 'space-between' }}>
         <Pilihan tanpaLabel label="Periode" alas="putih" opsi={PERIODE} nilai={periode} onUbah={aturPeriode} style={lebar >= 560 && { width: 340 }} />
-        {khusus('unduh') && dari.data && <Tombol gaya="putih" Ikon={Share2Icon} teks="Bagikan" onTekan={() => (sesi.pengguna.mfa_aktif ? kirim(dari.data!) : aturMfa(true))} />}
+        {khusus('unduh') && dari.data && <Tombol gaya="putih" Ikon={Share2Icon} teks="Bagikan" onTekan={() => kirim(dari.data!)} />}
       </View>
       <Ambil dari={dari}>{(l) => {
         const [jual, keluar, belum, ganda, sisa] = [Number(l.jual), Number(l.pengeluaran), Number(l.tanpa_modal), Number(l.upah_ganda ?? 0), untung(l)];
@@ -84,7 +82,6 @@ export default function LaporanUsaha() {
         const sales = l.sales.length > 0 && <Daftarnya judul="Tambahan harga dari sales" isi={l.sales.map((s) => ({ nama: s.nama, nilai: s.selisih, ket: `Haknya ${rupiah(Number(s.cair))}${Number(s.nunggu) ? `, ${rupiah(Number(s.nunggu))} nunggu dibayar pembeli` : ''}` }))} />;
         return luas ? <DuaKolom key={periode} kiri={<>{utama}{orang}</>} kanan={<>{uang}{laris}{sales}</>} /> : <View key={periode} style={{ gap: 14 }}>{utama}{uang}{laris}{orang}{sales}</View>;
       }}</Ambil>
-      <Panel buka={mfa} onBuka={aturMfa} judul="Sebelum membagikan"><PasangMfa onBeres={async () => { aturMfa(false); await muatUlang(); if (dari.data) kirim(dari.data); }} /></Panel>
     </Halaman>
   );
 }

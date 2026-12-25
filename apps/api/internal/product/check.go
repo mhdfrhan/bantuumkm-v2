@@ -297,7 +297,7 @@ func (c *checker) benchmark(d *draft) {
 	x.ID = d.row.ID
 	for _, r := range d.parts {
 		if r.Kind == "recipe" {
-			x.Ingredients = append(x.Ingredients, Part{r.PartID, r.Quantity})
+			x.Ingredients = append(x.Ingredients, Part{ID: r.PartID, Qty: r.Quantity})
 		}
 	}
 	for _, y := range d.costs {

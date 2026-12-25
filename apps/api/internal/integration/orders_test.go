@@ -106,7 +106,7 @@ func slot(day, hour, minute int) time.Time {
 
 // Kopi 18.000 + es krim 5.000 dua gelas jadi 46.000. Bahannya terpotong sekali walau tahapnya diulang.
 func TestKitchen(t *testing.T) {
-	s := newSecuredShop(t, "restoran", 2).open("0").turnOn("resep")
+	s := newShop(t, "restoran", 2).open("0").turnOn("resep")
 	bean := s.add("Kopi bubuk", "g", "300", "1000", m{"kind": "ingredient", "cost": "200"})
 	milk := s.add("Susu", "ml", "30", "2000", m{"kind": "ingredient", "cost": "20"})
 	latte := s.add("Es kopi susu", "gelas", "18000", "", m{"ingredients": []m{{"product_id": bean.Id, "quantity": "18"}, {"product_id": milk.Id, "quantity": "150"}}})
@@ -173,7 +173,7 @@ func TestKitchen(t *testing.T) {
 
 // Nota kasir masuk ke dapur sekali, uangnya tidak dihitung dua kali, dan ikut batal kalau dikembalikan semua.
 func TestTillFeedsKitchen(t *testing.T) {
-	s := newSecuredShop(t, "gerobak", 1).open("0")
+	s := newShop(t, "gerobak", 1).open("0")
 	p := s.add("Bakso", "porsi", "12000", "20", nil)
 	x := s.sold(sell(cart(line(p, 0, "2", nil)), "cash", "24000", nil)).Sale
 	list := func() []contract.Order {
@@ -196,7 +196,7 @@ func TestTillFeedsKitchen(t *testing.T) {
 
 // 100 porsi x 25.000 dengan DP 500.000 menyisakan 2.000.000.
 func TestCatering(t *testing.T) {
-	s := newSecuredShop(t, "katering", 1).open("0")
+	s := newShop(t, "katering", 1).open("0")
 	p := s.add("Nasi box", "porsi", "25000", "", m{"kind": "service"})
 	o := read[contract.Order](t, s.do("POST", "/kitchen-orders", m{"cart": cart(line(p, 0, "100", nil)), "details": m{"kirim": "Jalan Melati 5"}}))
 	s.next(&o, "payments", pay("500000"))
@@ -209,7 +209,7 @@ func TestCatering(t *testing.T) {
 /* T07-B Laundry dan pengerjaan barang */
 
 func TestLaundry(t *testing.T) {
-	s := newSecuredShop(t, "laundry", 1).open("0").turnOn("uang_muka")
+	s := newShop(t, "laundry", 1).open("0").turnOn("uang_muka")
 	kilo := s.add("Cuci kiloan", "kg", "7000", "", m{"kind": "service", "min_quantity": "3"})
 	due := slot(2, 17, 0)
 	body := m{"module": "pekerjaan", "customer": "Bu Sari", "title": "", "lines": []m{line(kilo, 0, "3.5", nil)}, "paid": "10000", "method": "cash", "ends_at": due}
@@ -239,9 +239,10 @@ func TestLaundry(t *testing.T) {
 
 // Tiga potong masuk, satu tertinggal. Tidak boleh dianggap semua sudah diserahkan.
 func TestPartialPickup(t *testing.T) {
-	s := newSecuredShop(t, "laundry_item", 1).open("0")
+	s := newShop(t, "laundry_item", 1).open("0")
 	coat := s.add("Jas", "pcs", "25000", "", m{"kind": "service"})
 	o := s.order(m{"module": "pekerjaan", "customer": "Dewi", "title": "", "lines": []m{line(coat, 0, "3", nil)}, "paid": "75000", "method": "cash"})
+	s.refuse("biaya turun di bawah yang dibayar", o, "", m{"customer": "Dewi", "title": o.Title, "lines": []m{line(coat, 0, "2", nil)}}, 400, "INVALID_INPUT")
 	s.move(&o, "Hitung tarif", "Konfirmasi", "Kerjakan", "Periksa", "Siap diambil")
 	s.next(&o, "pickups", m{"quantities": []string{"2"}})
 	is(t, "belum selesai", o.Stage, "Siap diambil")
@@ -254,7 +255,7 @@ func TestPartialPickup(t *testing.T) {
 
 // Banner 2 x 3 m dengan tarif 25.000 per m2 jadi 150.000.
 func TestBanner(t *testing.T) {
-	s := newSecuredShop(t, "print", 1).open("0")
+	s := newShop(t, "print", 1).open("0")
 	p := s.add("Banner", "m2", "25000", "", m{"kind": "service"})
 	o := s.order(m{"module": "pekerjaan", "customer": "Andi", "title": "", "lines": []m{line(p, 0, "6", nil)}, "details": m{"khas.ukuran": "2 x 3 m"}})
 	is(t, "sebelum finishing", o.Total, "150000")
@@ -273,7 +274,7 @@ func TestBanner(t *testing.T) {
 /* T07-C Jadwal */
 
 func TestBooking(t *testing.T) {
-	s := newSecuredShop(t, "barber", 1).open("0").turnOn("ruangan")
+	s := newShop(t, "barber", 1).open("0").turnOn("ruangan")
 	cut := s.add("Potong", "orang", "40000", "", m{"kind": "service"})
 	budi, tono := s.hire(t, "Budi", s.role(t, "operator"), s.out), s.hire(t, "Tono", s.role(t, "operator"), s.out)
 	if w := s.do("PUT", "/board/gap", m{"minutes": 10}); w.Code != 200 {
@@ -342,7 +343,7 @@ func TestBooking(t *testing.T) {
 
 // Tarif mengikuti jamnya, dan dua lapangan boleh dipakai bersamaan.
 func TestPeakHours(t *testing.T) {
-	s := newSecuredShop(t, "sport", 1).open("0")
+	s := newShop(t, "sport", 1).open("0")
 	p := s.add("Sewa lapangan", "jam", "100000", "", m{"kind": "service"})
 	day := slot(1, 0, 0)
 	if w := s.do("PUT", "/board/peak-hours", m{"rules": []m{{"days": []int{int(day.Weekday())}, "from": "18:00", "until": "22:00", "kind": "percent", "value": "50"}}}); w.Code != 200 {
@@ -358,7 +359,7 @@ func TestPeakHours(t *testing.T) {
 }
 
 func TestGroomingKeepsFeed(t *testing.T) {
-	s := newSecuredShop(t, "groom", 1).open("0").turnOn("kasir")
+	s := newShop(t, "groom", 1).open("0").turnOn("kasir")
 	s.add("Pakan", "bungkus", "15000", "10", nil)
 	p := s.add("Mandi kucing", "ekor", "50000", "", m{"kind": "service"})
 	o := s.order(m{"module": "jadwal", "customer": "Mimi", "title": "", "lines": []m{line(p, 0, "1", nil)}, "starts_at": slot(1, 9, 0), "ends_at": slot(1, 10, 0), "paid": "50000", "method": "cash"})
@@ -367,9 +368,21 @@ func TestGroomingKeepsFeed(t *testing.T) {
 	s.settled()
 }
 
+// Kurang diterima tidak menaikkan harga satuan: 480 kg tetap memakai harga 500 kg yang sudah disepakati.
+func TestShortDeliveryKeepsTier(t *testing.T) {
+	s := newShop(t, "grocery_wh", 1).open("0").turnOn("harga_bertingkat")
+	p := s.add("Beras", "kg", "14400", "1000", m{"cost": "13100", "wholesale": []m{{"min": "500", "price": "13800"}}})
+	o := s.order(m{"module": "pesanan", "customer": "RM Sederhana", "title": "", "lines": []m{line(p, 0, "500", nil)}})
+	is(t, "tagihan awal", o.Total, "6900000")
+	s.move(&o, "Periksa batas kredit", "Alokasikan stok", "Kirim")
+	s.next(&o, "receipt", m{"quantities": []string{"480"}, "reason": "Karungnya robek"})
+	is(t, "tagihan yang diterima", o.Total, "6624000")
+	s.settled()
+}
+
 // Kursi terakhir cuma untuk satu orang, dan absen dua kali tidak memotong dua sesi.
 func TestCourse(t *testing.T) {
-	s := newSecuredShop(t, "course", 1).open("0")
+	s := newShop(t, "course", 1).open("0")
 	p := s.add("Paket 2 pertemuan", "paket", "200000", "", m{"kind": "service"})
 	now := time.Now().In(time.FixedZone("WIB", 7*3600))
 	cls := read[contract.Class](t, s.do("POST", "/classes", m{"name": "Gitar dasar", "capacity": 1, "days": []int{int(now.Weekday()), (int(now.Weekday()) + 1) % 7}, "from": "00:01", "until": "23:59"}))
@@ -409,6 +422,9 @@ func TestCourse(t *testing.T) {
 	s.next(&o, "attendance", m{"day": before, "undo": true})
 	is(t, "absen dibatalkan", len(*o.Attended), 1)
 	s.next(&o, "attendance", m{"day": before, "undo": false})
+	late := s.order(body("Murid baru"))
+	s.refuse("batal absen sesudah kursinya diisi orang", o, "attendance", m{"day": before, "undo": true}, 422, "FULL")
+	s.next(&late, "cancel", m{"reason": "Nggak jadi", "refund_method": "cash", "used": false})
 	if w := s.do("DELETE", "/classes/"+cls.Id.String()+"?expected_version=1", nil); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
 	}
@@ -422,7 +438,7 @@ func TestCourse(t *testing.T) {
 /* T07-D Servis */
 
 func TestRepair(t *testing.T) {
-	s := newSecuredShop(t, "moto", 1).open("0").turnOn("persetujuan", "garansi")
+	s := newShop(t, "moto", 1).open("0").turnOn("persetujuan", "garansi")
 	oil := s.add("Oli", "botol", "55000", "10", m{"cost": "40000"})
 	plug := s.add("Busi", "pcs", "25000", "10", m{"cost": "15000"})
 	work := s.add("Jasa", "kali", "45000", "", m{"kind": "service"})
@@ -467,7 +483,7 @@ func TestRepair(t *testing.T) {
 /* T07-E Penyewaan */
 
 func TestRental(t *testing.T) {
-	s := newSecuredShop(t, "camera", 1).open("0")
+	s := newShop(t, "camera", 1).open("0")
 	cam := s.add("Kamera", "hari", "150000", "2", nil)
 	rent := func(from, to int) m {
 		return m{"module": "sewa", "customer": "Raka", "title": "", "lines": []m{line(cam, 0, "1", nil)}, "total": "300000", "starts_at": slot(from, 9, 0), "ends_at": slot(to, 9, 0)}
@@ -504,7 +520,7 @@ func TestRental(t *testing.T) {
 
 // 90 dari 100 kursi balik, 10 tetap tercatat di luar. Yang masih dirawat belum boleh disewa lagi.
 func TestRentalParts(t *testing.T) {
-	s := newSecuredShop(t, "event", 1).open("0").turnOn("jaminan")
+	s := newShop(t, "event", 1).open("0").turnOn("jaminan")
 	chair := s.add("Kursi", "pcs", "5000", "100", m{"cost": "80000"})
 	start := time.Now().Add(-time.Minute)
 	o := s.order(m{"module": "sewa", "customer": "Bu Ani", "title": "", "lines": []m{line(chair, 0, "100", nil)}, "starts_at": start, "ends_at": slot(1, 9, 0), "paid": "500000", "method": "cash"})
@@ -531,7 +547,7 @@ func TestRentalParts(t *testing.T) {
 /* T07-F Grosir */
 
 func TestWholesale(t *testing.T) {
-	s := newSecuredShop(t, "grocery_wh", 2).open("0").turnOn("kirim_sebagian", "bayar_nanti")
+	s := newShop(t, "grocery_wh", 2).open("0").turnOn("kirim_sebagian", "bayar_nanti")
 	p := s.add("Minyak", "dus", "60000", "50", m{"cost": "50000"})
 	toko := read[contract.Customer](t, s.do("POST", "~/customers", m{"name": "Toko Maju", "phone": "", "note": "", "credit_limit": "1000000"}))
 	ask := func(n string) m {
@@ -567,10 +583,11 @@ func TestWholesale(t *testing.T) {
 
 // Pesan 10 kg, diterima 9,8 kg, yang ditagih 9,8 kg.
 func TestShortDelivery(t *testing.T) {
-	s := newSecuredShop(t, "b2b", 1).open("0")
+	s := newShop(t, "b2b", 1).open("0")
 	p := s.add("Daging", "kg", "100000", "50", m{"cost": "80000"})
 	o := s.order(m{"module": "pesanan", "customer": "Resto Enak", "title": "", "lines": []m{line(p, 0, "10", nil)}, "paid": "1000000", "method": "cash"})
 	s.move(&o, "Periksa batas kredit", "Alokasikan stok", "Kirim")
+	s.refuse("terima lebih dari yang dikirim", o, "receipt", m{"quantities": []string{"11"}, "reason": "Coba"}, 400, "INVALID_INPUT")
 	s.refuse("kurang tanpa alasan", o, "receipt", m{"quantities": []string{"9.8"}, "reason": ""}, 400, "INVALID_INPUT")
 	s.refuse("kelebihan bayar tanpa pilih cara", o, "receipt", m{"quantities": []string{"9.8"}, "reason": "Susut di jalan"}, 400, "INVALID_INPUT")
 	s.next(&o, "receipt", m{"quantities": []string{"9.8"}, "reason": "Susut di jalan", "refund_method": "cash"})
@@ -585,7 +602,7 @@ func TestShortDelivery(t *testing.T) {
 /* T07-G Produksi */
 
 func TestProduction(t *testing.T) {
-	s := newSecuredShop(t, "bread", 1).open("0").turnOn("hasil_rusak", "kasir")
+	s := newShop(t, "bread", 1).open("0").turnOn("hasil_rusak", "kasir")
 	flour := s.add("Tepung", "g", "20", "10000", m{"kind": "ingredient", "cost": "18"})
 	bun := s.add("Roti", "pcs", "5000", "0", m{"ingredients": []m{{"product_id": flour.Id, "quantity": "100"}}})
 	o := s.order(m{"module": "produksi", "customer": "", "title": "", "lines": []m{line(bun, 0, "100", nil)}})
@@ -619,7 +636,7 @@ func TestProduction(t *testing.T) {
 /* T07-H Proyek */
 
 func TestProject(t *testing.T) {
-	s := newSecuredShop(t, "webdev", 2).open("0").turnOn("penawaran", "termin", "revisi")
+	s := newShop(t, "webdev", 2).open("0").turnOn("penawaran", "termin", "revisi")
 	terms := []m{{"name": "DP", "amount": "900000"}, {"name": "Sisa", "amount": "2100000"}}
 	body := m{"customer": "PT Baru", "title": "Website toko", "total": "3000000", "terms": terms}
 	want(t, "tahap bayar tidak sama dengan biayanya", s.do("POST", "/orders", with(body, m{"module": "proyek", "total": "3100000"})), 400, "INVALID_INPUT")
@@ -646,7 +663,7 @@ func TestProject(t *testing.T) {
 
 // Alamat cuma kelihatan oleh petugas yang ditugaskan.
 func TestAddressStaysPrivate(t *testing.T) {
-	s := newSecuredShop(t, "clean", 1).open("0")
+	s := newShop(t, "clean", 1).open("0")
 	mine, other := s.hire(t, "Sri", s.role(t, "operator"), s.out), s.hire(t, "Tuti", s.role(t, "operator"), s.out)
 	o := s.order(m{"module": "proyek", "customer": "Bu Lia", "title": "Bersih rumah", "total": "200000", "assignee_id": mine.id, "details": m{"khas.alamat": "Jalan Kenanga 9"}})
 	path := "/orders/" + o.Id.String()
@@ -665,7 +682,7 @@ func TestAddressStaysPrivate(t *testing.T) {
 /* T07-I Pulsa dan voucher */
 
 func TestDigital(t *testing.T) {
-	s := newSecuredShop(t, "pulsa", 1).open("0").turnOn("referensi")
+	s := newShop(t, "pulsa", 1).open("0").turnOn("referensi")
 	p := s.add("Pulsa 50 ribu", "kali", "52000", "", m{"kind": "service", "cost": "50000"})
 	buy := m{"module": "pesanan", "customer": "Umum", "title": "", "lines": []m{line(p, 0, "1", nil)}, "details": m{"tujuan": "081234567890"}, "paid": "52000", "method": "cash"}
 	o := s.order(buy)
@@ -693,7 +710,7 @@ func TestDigital(t *testing.T) {
 
 // Yang uangnya sudah jalan tidak bisa dibuang, yang dibuang bisa dipulihkan, dan yang dihapus selamanya tidak menyisakan nama orang.
 func TestOrderTrash(t *testing.T) {
-	s := newSecuredShop(t, "tailor", 1).open("0")
+	s := newShop(t, "tailor", 1).open("0")
 	body := m{"module": "pekerjaan", "customer": "Bu Tini", "title": "Permak celana", "total": "30000"}
 	o := s.order(body)
 	del := func(x contract.Order) *httptest.ResponseRecorder {
@@ -722,7 +739,7 @@ func TestOrderTrash(t *testing.T) {
 
 // Diskon lewat batas menahan uangnya sampai pemilik setuju. Yang menaikkan potongannya harus minta lagi.
 func TestOrderApproval(t *testing.T) {
-	s := newSecuredShop(t, "tailor", 1).open("0")
+	s := newShop(t, "tailor", 1).open("0")
 	k := s.hire(t, "Rina", s.role(t, "cashier"), s.out)
 	p := s.add("Permak", "pcs", "50000", "", m{"kind": "service"})
 	body := m{"module": "pekerjaan", "customer": "Bu Tini", "title": "", "lines": []m{line(p, 0, "2", nil)}, "discount": m{"kind": "percent", "value": "50"}}

@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { ArrowLeftIcon, CheckIcon, PlusIcon } from 'lucide-react-native';
+import { tanpaTahap } from '@bantu/data/alur';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { dataTetap, khas } from '@bantu/data/khas';
 import { hariIniTeks } from '@bantu/data/waktu';
 import type { Barang, Kerjaan, Potongan } from '@bantu/data/tipe';
-import { kapanKecil } from '@/lib/format';
+import { angkaSaja, kapanKecil } from '@/lib/format';
 import { rapikanPotongan } from '@/lib/keranjang';
 import { layanan } from '@/lib/layanan';
 import { B, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
@@ -64,7 +65,7 @@ export function Servis() {
         const kartu = (g: (typeof NUNGGU)[number]) => per(g).length ? per(g).map((x, n) => (
           <Naik key={x.id} n={Math.min(n, 6)}><Tekan skala={0.98} keadaan={{ selected: x.id === id }} label={`Buka ${tanda(x)}, ${x.judul}`} onTekan={() => aturId(x.id)} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: W.putih, borderWidth: 3, borderColor: x.id === id ? W.hijau : W.putih }}>
             <Kotak baris antara gap={10} alas={g.alas} px={13} py={11}><Plat k={x} />{!!x.petugas && <B s={16} numberOfLines={1} style={{ flexShrink: 1 }}>{x.petugas}</B>}</Kotak>
-            <View style={{ padding: 14, paddingTop: 11, gap: 2 }}><B s={18} numberOfLines={2}>{x.judul}</B><T s={16} w="sekunder" numberOfLines={1}>{x.pelanggan}{x.tenggat ? `, janji ${kapanKecil(x.tenggat)}` : ''}</T>{Number(x.total) > 0 && <B angka style={{ paddingTop: 4 }}>{rupiah(Number(x.total))}</B>}</View>
+            <View style={{ padding: 14, paddingTop: 11, gap: 2 }}><B s={18} numberOfLines={2}>{x.judul}</B><T s={16} w="sekunder" numberOfLines={1}>{x.pelanggan}{x.tenggat ? `, janji ${kapanKecil(x.tenggat)}` : ''}</T>{x.alur === 'B3' && x.tahap === 'Terima' && <B s={16} style={{ paddingTop: 3 }}>Datang {x.mulai && kapanKecil(x.mulai)}, {x.rincian['khas.alamat']}</B>}{Number(x.total) > 0 && <B angka style={{ paddingTop: 4 }}>{rupiah(Number(x.total))}</B>}</View>
           </Tekan></Naik>
         )) : <Sepi>Kosong</Sepi>;
         const daftar = (
@@ -78,7 +79,7 @@ export function Servis() {
         );
         return dipilih ? <Kotak baris gap={18} style={{ alignItems: 'flex-start' }}><View style={{ width: 330, gap: 14 }}>{daftar}</View><Kotak isi><Lembar key={dipilih.id} k={dipilih} asal={isi.find((k) => k.id === dipilih.asal_id)} kerja={kerja} onTutup={() => aturId(null)} /></Kotak></Kotak> : daftar;
       }}</Ambil>
-      <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Terima servis" ket="Biayanya diisi nanti, setelah dicek." sesudah={(k) => { kabari(`${k.nomor} udah diterima`); aturId(k.id); }} />
+      <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Terima servis" ket="Biayanya boleh diisi sekarang atau setelah dicek." sesudah={(k) => { kabari(`${k.nomor} udah diterima`); aturId(k.id); }} />
       <PanelTambah kerja={kerja} buka={!!klaim} onBuka={() => aturKlaim(null)} judul="Klaim garansi" ket={`Nempel ke servis ${klaim?.nomor ?? ''} yang dulu.`} mula={klaim ? klaimDari(klaim) : undefined} sesudah={(k) => { kabari(`${k.nomor} udah diterima`); aturId(k.id); }} />
       <PanelKerja kerja={kerja} />
     </Halaman>
@@ -90,6 +91,8 @@ function Lembar({ k, asal, kerja, onTutup }: { k: Kerjaan; asal?: Kerjaan; kerja
   const { bisnis, cabang, aktif, hak } = useRuang();
   const katalog = useAmbil(`pilih|${cabang}`, () => layanan.barang(cabang, ''));
   const urutan = kerja.alur.indexOf(k.tahap);
+  /* Servis cepat: harganya disetujui di tempat, jadi nggak lewat pemeriksaan dan persetujuan. */
+  const cepat = tanpaTahap(k, 'Ajukan biaya');
   const cek = khas(bisnis.subkategori).cek;
   const hasil = Object.fromEntries((k.centang ?? []).map((c) => c.split(':') as [string, string]));
   const sisa = sisaBayar(k);
@@ -103,28 +106,28 @@ function Lembar({ k, asal, kerja, onTutup }: { k: Kerjaan; asal?: Kerjaan; kerja
   return (
     <Naik style={{ gap: 12 }}>
       <Kotak baris antara gap={10}><Tombol u="kecil" gaya="putih" Ikon={ArrowLeftIcon} teks="Semua servis" onTekan={onTutup} /><Tombol u="kecil" gaya="kedua" teks="Rincian" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} /></Kotak>
-      <Kotak alas="putih" r={26} p={18} gap={8}><Plat k={k} besar /><Judul s={22}>{k.judul}</Judul><T s={16} w="sekunder">{orang}</T>{!!k.asal_id && <Kotak baris lipat gap={8}><Lencana teks="Klaim garansi" />{asal && <Tombol u="kecil" gaya="abu" teks={`Lihat servis ${asal.nomor}`} onTekan={() => kerja.aturBuka({ id: asal.id, mode: 'lihat' })} />}</Kotak>}<KirimNota jenis="kerjaan" id={k.id} teks="Kirim status ke pelanggan" onKirim={bagikan} /></Kotak>
-      <Langkah n={1} judul="Dicek dulu" buka={urutan <= 1} beres={urutan > 1} ringkas={perlu.length ? `Ganti ${perlu.join(', ')}` : 'Udah dicek'}>
+      <Kotak alas="putih" r={26} p={18} gap={8}><Plat k={k} besar /><Judul s={22}>{k.judul}</Judul><T s={16} w="sekunder">{orang}</T>{k.alur === 'B3' && <Kotak alas="krem" r={18} px={16} py={12}>{!!k.mulai && <B>Datang {kapanKecil(k.mulai)}</B>}<T>{k.rincian['khas.alamat']}</T></Kotak>}{!!k.asal_id && <Kotak baris lipat gap={8}><Lencana teks="Klaim garansi" />{asal && <Tombol u="kecil" gaya="abu" teks={`Lihat servis ${asal.nomor}`} onTekan={() => kerja.aturBuka({ id: asal.id, mode: 'lihat' })} />}</Kotak>}<KirimNota jenis="kerjaan" nota={k} teks="Kirim status ke pelanggan" onKirim={bagikan} /></Kotak>
+      {!cepat && <Langkah n={1} judul="Dicek dulu" buka={urutan <= 1} beres={urutan > 1} ringkas={perlu.length ? `Ganti ${perlu.join(', ')}` : 'Udah dicek'}>
         <View style={{ gap: 6 }}>{cek.map((c) => <Kotak key={c} baris gap={8} alas="abu" r={18} p={7} style={{ paddingLeft: 14 }}><B style={{ flex: 1 }}>{c}</B>{(['bagus', 'ganti'] as const).map((h) => <Tekan key={h} mati={!kerja.bisaGerak} keadaan={{ selected: hasil[c] === h }} label={`${c}, ${h}`} onTekan={() => void tandai(c, h)} style={{ minHeight: 46, minWidth: 74, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: hasil[c] !== h ? W.putih : h === 'bagus' ? W.terang : W.bata }}><B s={16}>{h === 'bagus' ? 'Bagus' : 'Ganti'}</B></Tekan>)}</Kotak>)}</View>
-      </Langkah>
-      <Langkah n={2} judul="Biayanya" buka={urutan <= 1} beres={urutan >= 2} ringkas={rupiah(Number(k.total))}>
+      </Langkah>}
+      <Langkah n={cepat ? 1 : 2} judul="Biayanya" buka={urutan <= 1} beres={urutan >= 2} ringkas={rupiah(Number(k.total))}>
         {!kerja.bisaAtur || !hak('katalog') ? <T>Nanti diisi sama kepala bengkel.</T> : katalog.data ? <Biaya k={k} barang={katalog.data.isi} kerja={kerja} /> : <Memuat baris={2} />}
       </Langkah>
       {urutan >= 2 && k.barang.length > 0 && <Kotak alas="putih" r={26} p={10}><Lipat polos judul="Lihat rincian biayanya" ket={rupiah(Number(k.total))}><IsiKerja k={k} /></Lipat></Kotak>}
-      <Langkah n={3} judul="Tanya pelanggan" buka={urutan === 2} beres={urutan > 2} ringkas={k.rincian.persetujuan ? `Setuju, ${k.rincian.persetujuan.toLowerCase()}` : 'Setuju'}>
+      {!cepat && <Langkah n={3} judul="Tanya pelanggan" buka={urutan === 2} beres={urutan > 2} ringkas={k.rincian.persetujuan ? `Setuju, ${k.rincian.persetujuan.toLowerCase()}` : 'Setuju'}>
         <StatusHarga k={k} />
         <T s={18}>Kabarin {k.pelanggan}, biayanya <B angka>{rupiah(Number(k.total))}</B>.</T>
         {kerja.bisaAtur && <>
           <View style={{ gap: 9 }}><B>Setuju lewat apa?</B><Kotak baris lipat gap={8}>{['Chat WA', 'Telepon', 'Datang langsung'].map((c) => <Tombol key={c} teks={c} mati={k.izin_harga?.status === 'menunggu' || sibuk} onTekan={async () => { if (aktif('persetujuan') && !await kerja.catat(k, { rincian: { persetujuan: c } })) return; await kerja.majukan(k, 'Disetujui', `${k.pelanggan} setuju`); }} />)}</Kotak></View>
           <Kotak baris gap={8}><Tombol penuh gaya="kedua" teks="Ubah biaya" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })} /><Tombol penuh gaya="abu" teks="Nggak jadi" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'batal' })} /></Kotak>
         </>}
-      </Langkah>
-      <Langkah n={4} judul="Dikerjain" buka={urutan >= 3 && urutan <= 5} beres={urutan > 5} ringkas="Udah dites">
+      </Langkah>}
+      <Langkah n={cepat ? 2 : 4} judul="Dikerjain" buka={urutan >= 3 && urutan <= 5} beres={urutan > 5} ringkas="Udah dites">
         {urutan === 3 ? <><T>Suku cadangnya keluar dari stok begitu mulai.</T>{kerja.bisaGerak && <Tombol u="besar" teks="Mulai kerjain" mati={sibuk} onTekan={() => kerja.majukan(k, 'Perbaiki', 'Suku cadangnya udah keluar dari stok')} />}</>
-          : urutan === 4 ? <>{kerja.bisaAtur && <Tombol gaya="kedua" teks="Ada biaya tambahan" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })} />}{kerja.bisaGerak && <Tombol u="besar" teks="Selesai, tinggal tes" mati={sibuk} onTekan={() => kerja.majukan(k, 'Uji', 'Tinggal dites')} />}</>
+          : urutan === 4 ? <>{kerja.bisaAtur && <Tombol gaya="kedua" teks="Ada biaya tambahan" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })} />}{kerja.bisaGerak && !cepat && <Tombol u="besar" teks="Selesai, tinggal tes" mati={sibuk} onTekan={() => kerja.majukan(k, 'Uji', 'Tinggal dites')} />}</>
             : <Kotak baris antara gap={12}><T style={{ flex: 1 }}>Keluhannya masih ada nggak?</T><Lencana nada="tunggu" teks="Lagi dites" /></Kotak>}
       </Langkah>
-      <Langkah n={5} judul="Serahin" buka={urutan === 5} beres={urutan > 5} ringkas="Udah diserahin">
+      <Langkah n={cepat ? 3 : 5} judul="Serahin" buka={urutan === 5 || (cepat && urutan === 4)} beres={urutan > 5} ringkas="Udah diserahin">
         {kerja.bisaGerak && <Formulir<Kerjaan> tombol={!sisa ? 'Serahin' : kerja.bisaTerimaUang ? `Terima ${rupiah(sisa)}, lalu serahin` : 'Serahin'} onBeres={(h) => { kerja.taruh(h); if (sisaBayar(h) && kerja.bisaTerimaUang) kerja.aturBuka({ id: k.id, mode: 'bayar', lalu: 'Serahkan' }); else void kerja.majukan(h, 'Serahkan', `${tanda(k)} udah diserahin`); }} kirim={(d) => layanan.catatKerjaan(cabang, k.id, { rincian: { garansi: d('garansi') } })}>
           {() => (aktif('garansi') ? <IsianTanggal label="Garansi sampai" opsional name="garansi" awal={k.rincian.garansi} /> : <T>Pastikan yang ambil orangnya bener.</T>)}
         </Formulir>}
@@ -145,14 +148,16 @@ function Biaya({ k, barang, kerja }: { k: Kerjaan; barang: Barang[]; kerja: Kerj
   const [suku, aturSuku] = useState(() => dariNota(k.barang, ada).filter((x) => !jasa(x)));
   const [ongkos, aturOngkos] = useState(() => dariNota(k.barang, ada).filter(jasa));
   const [diskon, aturDiskon] = useState<Potongan | null>(() => (k.diskon ? { ...k.diskon, nilai: k.diskon.nilai.replace('.', ',') } : null));
-  const [lain, aturLain] = useState(() => (Number(k.biaya_lain) ? k.biaya_lain! : ''));
+  /* Harga yang udah disebut waktu terima barang ikut kebawa, jadi nggak balik ke nol. */
+  const [lain, aturLain] = useState(() => (Number(k.biaya_lain) ? k.biaya_lain! : !k.barang.length && Number(k.total) ? angkaSaja(k.total) : ''));
+  const cepat = tanpaTahap(k, 'Ajukan biaya');
   const orang = useAmbil(`kenal|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const semua = [...suku, ...ongkos];
   const h = useHitungPilih(semua, ada, diskon, orang.data?.isi.find((p) => p.nama === k.pelanggan)?.kelompok);
   const total = h.total + Number(lain || 0);
   return (
-    <Formulir<Kerjaan> tombol={total ? `Ajukan ${rupiah(total)}` : k.asal_id ? 'Gratis, lanjut kerjain' : 'Ajukan'} onBeres={(x) => { kerja.taruh(x); if (x.asal_id && Number(x.total) === 0) void kerja.majukan(x, 'Disetujui', 'Garansi, jadi nggak ditagih'); else void kerja.majukan(x, 'Ajukan biaya', x.izin_harga?.status === 'menunggu' ? 'Harganya nunggu disetujui dulu' : 'Tinggal nunggu kata pelanggan'); }} kirim={(d) => layanan.ubahKerjaan(kerja.cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: semua.length ? (Number(lain) ? String(total) : '') : lain || '0', diskon: rapikanPotongan(diskon), alasan: d('alasan'), petugas: k.petugas, mulai: k.mulai, tenggat: k.tenggat, rincian: k.rincian, barang: kirimPilih(semua, ada) })}>
-      {(salah) => <>{!!k.asal_id && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Suku cadang yang diganti tetap dicatat biar stoknya pas. Kasih diskon 100% kalau gratis.</T></Kotak>}<PilihBanyak label="Suku cadang" barang={ada.filter((b) => b.jenis !== 'jasa')} nilai={suku} onUbah={aturSuku} salah={salah.barang} baris={h.baris.slice(0, suku.length)} /><PilihBanyak label="Ongkos kerja" barang={ada.filter((b) => b.jenis === 'jasa')} nilai={ongkos} onUbah={aturOngkos} baris={h.baris.slice(suku.length)} /><RincianBiaya hitung={h} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} /></>}
+    <Formulir<Kerjaan> tombol={k.asal_id && !total ? 'Gratis, lanjut kerjain' : cepat ? (total ? `Setuju ${rupiah(total)}, mulai kerjain` : 'Isi dulu harganya') : total ? `Ajukan ${rupiah(total)}` : 'Ajukan'} onBeres={(x) => { kerja.taruh(x); if (cepat) void kerja.majukan(x, 'Perbaiki', 'Suku cadangnya udah keluar dari stok'); else if (x.asal_id && Number(x.total) === 0) void kerja.majukan(x, 'Disetujui', 'Garansi, jadi nggak ditagih'); else void kerja.majukan(x, 'Ajukan biaya', x.izin_harga?.status === 'menunggu' ? 'Harganya nunggu disetujui dulu' : 'Tinggal nunggu kata pelanggan'); }} kirim={(d) => layanan.ubahKerjaan(kerja.cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: semua.length ? (Number(lain) ? String(total) : '') : lain || '0', diskon: rapikanPotongan(diskon), alasan: d('alasan'), petugas: k.petugas, mulai: k.mulai, tenggat: k.tenggat, rincian: k.rincian, barang: kirimPilih(semua, ada) })}>
+      {(salah) => <>{cepat && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Bilang dulu harganya ke pelanggan. Kalau setuju, langsung kerjain.</T></Kotak>}{!!k.asal_id && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Suku cadang yang diganti tetap dicatat biar stoknya pas. Kasih diskon 100% kalau gratis.</T></Kotak>}<PilihBanyak label="Suku cadang" barang={ada.filter((b) => b.jenis !== 'jasa')} nilai={suku} onUbah={aturSuku} salah={salah.barang} baris={h.baris.slice(0, suku.length)} /><PilihBanyak label="Ongkos kerja" barang={ada.filter((b) => b.jenis === 'jasa')} nilai={ongkos} onUbah={aturOngkos} baris={h.baris.slice(suku.length)} /><RincianBiaya hitung={h} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} /></>}
     </Formulir>
   );
 }

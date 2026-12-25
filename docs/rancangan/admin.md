@@ -1,5 +1,5 @@
 # Rancangan admin
-Dibuat 23 Des 2026. Sumber: [akses](../blueprint-v2/docs/03-akses.md), [keamanan](../blueprint-v2/docs/04-keamanan.md), [web](../blueprint-v2/docs/12-web.md), [tampilan](../blueprint-v2/implementasi/01-tampilan.md), [arahan pemilik](../project/ARAHAN_PEMILIK.md). Status: tampilan jadi dengan data contoh (ADM-02 dan ADM-03), belum tersambung server.
+Dibuat 23 Des 2026. Tersambung ke server 25 Des 2026, lihat [0014](../decisions/0014-server-admin.md). Sumber: [akses](../blueprint-v2/docs/03-akses.md), [keamanan](../blueprint-v2/docs/04-keamanan.md), [web](../blueprint-v2/docs/12-web.md), [tampilan](../blueprint-v2/implementasi/01-tampilan.md), [arahan pemilik](../project/ARAHAN_PEMILIK.md). Status: tampilan jadi dengan data contoh (ADM-02 dan ADM-03), belum tersambung server.
 
 ## Tujuan
 Tim BantuUMKM bisa mengurus pelanggan dan mengatur sistem dari layar, tanpa membuka kode, database, atau hosting. Alamatnya terpisah, dengan akun dan sesi sendiri.
@@ -18,7 +18,9 @@ Tim BantuUMKM bisa mengurus pelanggan dan mengatur sistem dari layar, tanpa memb
 | Pengaturan sistem | Nyalakan atau matikan fitur, batas pemakaian, mode perawatan, AI, penyambungan layanan luar |
 | Tim | Anggota, peran, izin per menu dan per tindakan |
 | Catatan | Semua perubahan: siapa, kapan, sebelum, sesudah. Cuma bisa dibaca |
-| Kesehatan | Status layanan, antrean, cadangan, gangguan |
+| Artikel | Tulis, simpan otomatis, kirim buat dicek, terbitkan, dan tarik. Peran Penulis cuma mengurus tulisannya sendiri |
+| Server | Sisa RAM dan penyimpanan, statistik 24 jam, cadangan data, perawatan terjadwal, dan gangguan |
+| Sampah | Yang dihapus tim. Hapus permanen cuma Admin Utama dan selalu ditanya lagi |
 
 ## Supaya fleksibel tanpa coding
 - Jenis usaha, menu, isian, urutan kerja, harga, dan tulisan menjadi data yang bisa diedit, bukan ditulis di kode.

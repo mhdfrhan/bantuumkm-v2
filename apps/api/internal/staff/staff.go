@@ -118,9 +118,6 @@ func (s Service) List(ctx context.Context, c workspace.Caller, tenant, business 
 		if len(allowed) == 0 {
 			return problem.Forbidden
 		}
-		if err := w.NeedMFA(); err != nil {
-			return err
-		}
 		open, err := w.ListOpenInvitations(ctx, tenant)
 		if err != nil {
 			return err
@@ -203,9 +200,6 @@ func (s Service) Add(ctx context.Context, c workspace.Caller, tenant, business, 
 		if role == nil || !own.Covers(grantOf(*role)) {
 			return problem.Forbidden
 		}
-		if err := w.NeedMFA(); err != nil {
-			return err
-		}
 		if err := w.NotEnded(); err != nil {
 			return err
 		}
@@ -276,8 +270,6 @@ func (s Service) manage(ctx context.Context, w *workspace.Space, business, id uu
 		err = problem.New(403, "FORBIDDEN", "Data dan aksesmu sendiri diatur pemilik.")
 	case role == nil || !own.Covers(grantOf(*role)):
 		err = problem.Forbidden
-	default:
-		err = w.NeedMFA()
 	}
 	return
 }

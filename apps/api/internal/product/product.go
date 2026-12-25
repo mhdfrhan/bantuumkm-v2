@@ -19,6 +19,8 @@ import (
 type Part struct {
 	ID  uuid.UUID
 	Qty money.Qty
+	// Note adalah catatan pembelinya. "Tanpa gula" membuat gulanya tidak ikut dipotong.
+	Note *string
 }
 
 type Product struct {
@@ -84,7 +86,7 @@ func loadAt(ctx context.Context, p *workspace.Place, outlet uuid.UUID, ids []uui
 		return nil, err
 	}
 	for _, r := range parts {
-		x, part := set[r.ProductID], Part{r.PartID, r.Quantity}
+		x, part := set[r.ProductID], Part{ID: r.PartID, Qty: r.Quantity}
 		if r.Kind == "recipe" {
 			x.Ingredients = append(x.Ingredients, part)
 		} else {

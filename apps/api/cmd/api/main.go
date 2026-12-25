@@ -11,10 +11,13 @@ import (
 	"time"
 
 	"bantuumkm/api/internal/api"
+	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/modules/industry/all"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
+	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/pulse"
 )
 
 func main() {
@@ -37,8 +40,16 @@ func run() error {
 		return err
 	}
 	defer d.Close()
+	meter := pulse.New()
+	go meter.Run(ctx, d.Conns, func(ctx context.Context, raw []byte) error {
+		return d.Identity(ctx, func(q *dbgen.Queries) error {
+			return q.InsertSample(ctx, dbgen.InsertSampleParams{Server: "api", Data: raw})
+		})
+	})
+	// Kabar bayar yang hilang waktu server ini mati tetap ketemu.
+	go billing.Service{DB: d, Pay: billing.NewGateways(cfg)}.Watch(ctx)
 	srv := &http.Server{
-		Addr: cfg.ListenAddr, Handler: api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules)),
+		Addr: cfg.ListenAddr, Handler: meter.Watch(api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules))),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 	}
 	done := make(chan error, 1)

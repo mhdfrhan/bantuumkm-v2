@@ -212,6 +212,8 @@ GRANT DELETE ON room_trash TO bantu_app;
 
 -- +goose Down
 -- +goose StatementBegin
+-- Tanpa ini, kunci per usaha membuat semua tabel terlihat kosong.
+ALTER TABLE orders NO FORCE ROW LEVEL SECURITY;
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM orders) THEN RAISE EXCEPTION 'Migrasi 00007 tidak bisa mundur tanpa kehilangan catatan kerjaan dan uangnya. Pulihkan dari cadangan.'; END IF;
 END $$;

@@ -6,7 +6,7 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 | ID | Fitur | Status | Target | Menghambat produksi |
 |---|---|---|---|---|
 | D01 | OTP daftar | PLANNED | P5 | Perlu keputusan |
-| D02 | MFA pemilik dan passkey | PLANNED | P0 (TOTP), P5 (passkey) | Ya |
+| D02 | MFA pemilik dan passkey | DIBATALKAN untuk UMKM, lihat 0016 | - | Tidak |
 | D03 | WhatsApp API | DEFERRED | P4 | Tidak |
 | D04 | Email (SMTP) | MOCK_ONLY | P5 | Ya |
 | D05 | Payment gateway langganan (Midtrans) | MOCK_ONLY | P4 | Ya, untuk rilis berbayar |
@@ -21,6 +21,7 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 | D14 | Cadangan produksi | DEFERRED | P2 | Ya |
 | D15 | Notifikasi HP | DEFERRED | P4 | Tidak |
 | D16 | Printer, scanner, laci, timbangan | DEFERRED | P2 | Printer: ya untuk pilot kasir |
+| D17 | Alur bulanan, sales keliling, titip jual, bahan pelanggan | DEFERRED | Sesudah T07-M | Tidak |
 
 ## D01 · OTP daftar
 - **Alasan ditunda:** Pemilik memilih daftar tanpa OTP
@@ -81,11 +82,11 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 ## D05 · Payment gateway langganan
 - **Alasan ditunda:** Menunggu server
 - **Status:** MOCK_ONLY
-- **Sudah siap:** Alur pilih paket, tagihan, pilih cara bayar, gagal, kedaluwarsa, ditahan, batal, dan lunas di dashboard, aplikasi, dan admin. Semuanya simulasi
-- **Belum tersedia:** Tagihan di server, sambungan Midtrans Snap, penerima pemberitahuan
+- **Sudah siap:** Tagihan, hitungan harga, penerima kabar bayar, dan pemasangan hak di server, teruji dengan penyedia tiruan. Layarnya di dashboard sudah lewat server
+- **Belum tersedia:** Sambungan Midtrans Snap yang asli, cek status ke Midtrans, dan tagihan otomatis
 - **Bergantung pada:** T06
 - **Penyedia:** Midtrans, dipilih pemilik 24 Des 2026
-- **Variabel lingkungan:** `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_PRODUCTION`
+- **Variabel lingkungan:** `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_PRODUCTION`, `PAYMENT_PROVIDER`, `PAYMENT_SIGNATURE_KEY`
 - **Biaya:** Per transaksi. Belum dicek. Riset ke sumber resmi saat waktunya
 - **Risiko:** Hak aktif tanpa bayar
 - **Target fase:** P4
@@ -123,8 +124,8 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 ## D08 · AI pendaftaran dan ringkasan
 - **Alasan ditunda:** Kunci lama harus diganti
 - **Status:** MOCK_ONLY
-- **Sudah siap:** Alur cerita, 16 contoh uji, urutan model
-- **Belum tersedia:** Adapter server, batas biaya, cek ketentuan
+- **Sudah siap:** Alur cerita, 16 contoh uji, urutan model. Penghubung server, model cadangan, dan batas pakai sudah ada lewat T07-L
+- **Belum tersedia:** Cerita waktu daftar lewat server, uji dengan kunci asli, cek biaya dan ketentuan
 - **Bergantung pada:** T02
 - **Penyedia:** NVIDIA NIM
 - **Variabel lingkungan:** `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`
@@ -246,8 +247,20 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Ingatkan saat:** T05 dimulai
 - **Menghambat produksi:** Printer: ya untuk pilot kasir
 
+## D17 · Alur usaha yang butuh bagian baru
+Disetujui pemilik untuk dibuat belakangan, 25 Des 2026. Kodenya tidak ditawarkan ke siapa pun (`ALUR_NANTI`).
+- **J8 dan R6:** tagihan tiap bulan, pengingat, dan berhenti langganan.
+- **G5 dan P4:** stok yang dibawa sales atau dititip di warung, setoran, dan sisa yang balik.
+- **P3:** bahan milik pelanggan yang tidak boleh terhitung sebagai stok sendiri.
+- **J6** (paket beberapa kali) bukan bagian ini. Sudah jadi di T07-M, dan sejak Fase 6 bisa dibeli lewat server sebagai fitur Paket kunjungan.
+
 ## Ditunda dari FE-04
 Biaya layanan, ongkir, pajak, pembulatan tunai, promo beli dua gratis satu, foto barang dan foto bukti, penagihan paket nyata. Tidak menghambat uji coba tampilan, perlu diputuskan sebelum production.
+
+## Ditunda dari Fase 6
+- ~~Logo usaha di nota.~~ Selesai 25 Des 2026 tanpa D10, disimpan kecil di database. Lihat [0013](../decisions/0013-nota-digital.md).
+- **Gaya nota, logo di kertas, dan pasang logo dari aplikasi HP:** Fase 8, bareng aplikasi disambungkan ke server.
+- **Tagihan otomatis:** Fase 9, bareng Midtrans asli. Sekarang cuma pengingat.
 
 ## Format pengingat
 ~~~text

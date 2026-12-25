@@ -46,11 +46,10 @@ cek(kode(await jual('4', '9999999', 1)) === 'stok_kurang', 'jual melebihi stok')
 for (const n of ['0', '-1', '1.2345', 'abc', '']) cek(kode(await jual(n, '99999')) === 'isian_salah', `jumlah ${n} diterima`);
 cek((await L.barang(c, 'beras')).data.isi[0].stok === '86.25', 'stok berubah saat jual gagal');
 contoh.gantiPeran('pemilik');
-cek(kode(await L.karyawan(b.id)) === 'perlu_mfa', 'karyawan terbuka tanpa MFA');
+cek((await L.karyawan(b.id)).ok, 'karyawan nggak kebuka');
 // Peran bebas diatur pemilik, tapi tidak bisa dipakai menaikkan akses sendiri.
 const isiPeran = (ubah = {}) => ({ nama: 'Kasir senior', keterangan: '', hak: { kasir: 'kelola', transaksi: 'lihat' }, khusus: ['modal'], ...ubah });
-cek(kode(await L.simpanPeran(b.id, null, isiPeran())) === 'perlu_mfa', 'peran dibuat tanpa MFA');
-await L.aktifkanMfa('123456');
+
 contoh.gantiPeran('pemilik'); cek(kode(await L.simpanPeran(b.id, null, isiPeran())) === 'perlu_paket', 'peran sendiri kebikin di bawah paket Maju'); await L.cobaPaket(b.id, 'Maju');
 const senior = await L.simpanPeran(b.id, null, isiPeran());
 cek(senior.ok && senior.data.hak.katalog === 'lihat' && senior.data.hak.ringkasan === 'sendiri', 'peran baru tidak lengkap');
@@ -272,9 +271,9 @@ const lagi = (await L.tambahPesanan(pojok, meja9.id, satu)).data;
 cek(lagi.total === '36000' && lagi.tahap === 'Konfirmasi' && lagi.centang.join() === '0' && lagi.barang.length === 2, 'putaran kedua');
 await L.bayarKerjaan(pojok, meja9.id, '36000', 'qris'); await L.majukan(pojok, meja9.id, 'Tutup pesanan');
 cek(kode(await L.tambahPesanan(pojok, meja9.id, satu)) === 'sudah_lewat', 'nambah ke pesanan tutup');
-cek((await L.aturMeja(kp.id, 500)).data.meja === 60 && (await L.catatKerjaan(pojok, meja9.id, { rincian: { meja: '3' } })).data.pelanggan === '3', 'meja');
+cek((await L.aturMeja(pojok, [{ nama: 'Dalam', meja: [3, 1, 2, 4] }, { nama: 'Teras', meja: [6, 7] }])).data.area_meja[pojok][0].meja.join() === '1,2,3,4' && (await L.catatKerjaan(pojok, meja9.id, { rincian: { meja: '3' } })).data.pelanggan === '3', 'meja');
 contoh.gantiPeran('pelaksana');
-cek(kode(await L.aturMeja(kp.id, 5)) === 'tidak_diizinkan' && kode(await L.tambahPesanan(pojok, meja9.id, satu)) === 'tidak_diizinkan', 'koki mengatur meja atau pesanan');
+cek(kode(await L.aturMeja(pojok, [{ nama: '', meja: [1] }])) === 'tidak_diizinkan' && kode(await L.tambahPesanan(pojok, meja9.id, satu)) === 'tidak_diizinkan', 'koki mengatur meja atau pesanan');
 // Bengkel: biaya berubah setelah disetujui harus disetujui lagi.
 const bkl = (await buka('bengkel')).cabang[0].id;
 const rem = await kerjaDi(bkl, 'servis', (k) => k.tahap === 'Ajukan biaya');
@@ -313,11 +312,11 @@ const std = (await buka('desain')).cabang[0].id;
 const pry = (termin) => L.tambahKerjaan(std, 'proyek', { judul: 'Web', pelanggan: 'Uji', total: '3000000', dibayar: '0', termin });
 cek(kode(await pry([{ nama: 'DP', jumlah: '900000' }])) === 'isian_salah' && (await pry([{ nama: 'DP', jumlah: '900000' }, { nama: 'Sisa', jumlah: '2100000' }])).data?.termin.length === 2, 'jumlah termin');
 // Usaha lain tidak bisa disentuh lewat jalur baru.
-for (const [n, h] of Object.entries({ majukan: L.majukan(gr, mie.id, 'Terima'), catat: L.catatKerjaan(gr, mie.id, { revisi: 1 }), kirim: L.kirimBarang(gr, mie.id, ['1']), sewa: L.serahkanSewa(lensa, reno.id, { jaminan: '0', cara: 'tunai', kondisi: '', centang: [] }), balik: terima({}), meja: L.aturMeja(kp.id, 5), pesan: L.tambahPesanan(pojok, meja9.id, satu) })) cek(kode(await h) === 'tidak_diizinkan', `usaha lain: ${n}`);
+for (const [n, h] of Object.entries({ majukan: L.majukan(gr, mie.id, 'Terima'), catat: L.catatKerjaan(gr, mie.id, { revisi: 1 }), kirim: L.kirimBarang(gr, mie.id, ['1']), sewa: L.serahkanSewa(lensa, reno.id, { jaminan: '0', cara: 'tunai', kondisi: '', centang: [] }), balik: terima({}), meja: L.aturMeja(pojok, [{ nama: '', meja: [1] }]), pesan: L.tambahPesanan(pojok, meja9.id, satu) })) cek(kode(await h) === 'tidak_diizinkan', `usaha lain: ${n}`);
 // Sampah: yang dihapus bisa dibalikin tanpa ikut menghidupkan aksesnya, dan cuma pemilik yang lihat semuanya.
 {
   const u = (await masuk('kafe')).bisnis[0];
-  await L.aktifkanMfa('123456');
+ 
   const isi = async () => (await L.sampah(u.id)).data ?? [];
   const cab = (await L.tambahCabang(u.id, { nama: 'Cabang Uji', salin: null })).data;
   const per = await L.simpanPeran(u.id, null, { nama: 'Peran Uji', keterangan: '', hak: { ringkasan: 'sendiri', kasir: 'buat' }, khusus: [], batas_diskon: 0 });

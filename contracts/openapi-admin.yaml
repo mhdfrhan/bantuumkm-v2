@@ -1,0 +1,692 @@
+# Kontrak server admin. Ini bukan bagian dari API pelanggan dan berjalan di program serta alamat sendiri.
+# Bentuk isian dan jawabannya ada di contracts/data-admin.ts. Daftar jalur dan haknya dijaga sama dengan internal/backoffice/calls.go oleh TestContractMatchesCalls.
+openapi: 3.0.3
+info:
+  title: BantuUMKM Admin
+  version: 0.1.0
+  description: |
+    Semua jalur memakai POST dengan isi array JSON menurut urutan parameternya, dan menjawab Hasil: { ok, data } atau { ok, galat }.
+    Sesinya cookie __Host-bantu_admin. Origin wajib alamat admin yang terdaftar.
+    x-menu dan x-hak adalah izin minimalnya, x-khusus izin tambahan, dan x-kode berarti perlu kode autentikator yang masih baru.
+    Tanpa x-menu berarti haknya diperiksa dari isinya di server.
+servers:
+  - url: http://localhost:8081
+paths:
+  /v1/admin/masuk:
+    post:
+      operationId: masuk
+      summary: 'Jawaban gagalnya selalu sama, supaya orang luar tidak tahu email mana yang terdaftar.'
+      x-isian: 'email: string, kataSandi: string'
+      x-jawaban: 'null'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/kodeMasuk:
+    post:
+      operationId: kodeMasuk
+      summary: 'kodeMasuk'
+      x-isian: 'kode: string'
+      x-jawaban: 'SesiAdmin'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/kodeBaru:
+    post:
+      operationId: kodeBaru
+      summary: 'Kode autentikator baru, berlaku beberapa menit untuk semua tindakan sensitif.'
+      x-isian: 'kode: string'
+      x-jawaban: 'SesiAdmin'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/sesi:
+    post:
+      operationId: sesi
+      summary: 'sesi'
+      x-isian: ''
+      x-jawaban: 'SesiAdmin'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/keluar:
+    post:
+      operationId: keluar
+      summary: 'keluar'
+      x-isian: ''
+      x-jawaban: 'null'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bukaUndangan:
+    post:
+      operationId: bukaUndangan
+      summary: 'bukaUndangan'
+      x-isian: 'kode: string'
+      x-jawaban: '{ nama: string; email: string; kunci: string; alamat: string }'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/siapkanAkun:
+    post:
+      operationId: siapkanAkun
+      summary: 'siapkanAkun'
+      x-isian: 'kode: string, kataSandi: string, angka: string'
+      x-jawaban: '{ cadangan: string[] }'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/sentuh:
+    post:
+      operationId: sentuh
+      summary: 'Dipanggil saat ada gerakan di layar, supaya tidak terkunci waktu masih dipakai.'
+      x-isian: ''
+      x-jawaban: 'null'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/beranda:
+    post:
+      operationId: beranda
+      summary: 'beranda'
+      x-isian: ''
+      x-jawaban: 'BerandaAdmin'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/semua:
+    post:
+      operationId: semua
+      summary: 'semua'
+      x-isian: 'koleksi: K'
+      x-jawaban: 'IsiKoleksi[K][]'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/simpan:
+    post:
+      operationId: simpan
+      summary: 'simpan'
+      x-isian: 'koleksi: K, id: string | null, isi: Partial<IsiKoleksi[K]>, opsi?: OpsiSimpan'
+      x-jawaban: 'HasilSimpan<IsiKoleksi[K]>'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/hapus:
+    post:
+      operationId: hapus
+      summary: 'hapus'
+      x-isian: 'koleksi: Koleksi, id: string, alasan?: string'
+      x-jawaban: '{ catatan: Id }'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/kembalikan:
+    post:
+      operationId: kembalikan
+      summary: 'kembalikan'
+      x-isian: 'catatanId: Id, paksa?: boolean'
+      x-jawaban: 'null'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/catatan:
+    post:
+      operationId: catatan
+      summary: 'catatan'
+      x-isian: ''
+      x-jawaban: 'Catatan[]'
+      x-menu: 'catatan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/antrean:
+    post:
+      operationId: antrean
+      summary: 'antrean'
+      x-isian: ''
+      x-jawaban: 'Antrean[]'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/putuskan:
+    post:
+      operationId: putuskan
+      summary: 'putuskan'
+      x-isian: 'antreanId: Id, setuju: boolean'
+      x-jawaban: 'null'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/sampah:
+    post:
+      operationId: sampah
+      summary: 'sampah'
+      x-isian: ''
+      x-jawaban: 'SampahAdmin[]'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/pulihkan:
+    post:
+      operationId: pulihkan
+      summary: 'pulihkan'
+      x-isian: 'koleksi: Koleksi, id: string'
+      x-jawaban: 'null'
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/buang:
+    post:
+      operationId: buang
+      summary: 'buang'
+      x-isian: 'koleksi: Koleksi, id: string'
+      x-jawaban: 'null'
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/undang:
+    post:
+      operationId: undang
+      summary: 'Tautan sekali pakai buat menyiapkan sandi dan autentikator. Berlaku tiga hari, dan yang lama langsung mati.'
+      x-isian: 'anggotaId: Id'
+      x-jawaban: '{ kode: string }'
+      x-menu: 'tim'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarUsaha:
+    post:
+      operationId: daftarUsaha
+      summary: 'daftarUsaha'
+      x-isian: ''
+      x-jawaban: 'BarisUsaha[]'
+      x-menu: 'usaha|tagihan|tiket|paket|perangkat'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/buatUsaha:
+    post:
+      operationId: buatUsaha
+      summary: 'buatUsaha'
+      x-isian: 'isi: Omit<ProfilUsaha, ''id''> & { paket: string }'
+      x-jawaban: 'BarisUsaha'
+      x-menu: 'usaha'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/pindahPaket:
+    post:
+      operationId: pindahPaket
+      summary: 'Tanpa menunggu pembayaran. Yang lewat jatah ditolak supaya tidak ada cabang atau karyawan yang mendadak mati.'
+      x-isian: 'usahaId: Id, paket: string, siklus: Siklus, alasan: string'
+      x-jawaban: 'BarisUsaha'
+      x-menu: 'usaha'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/perpanjang:
+    post:
+      operationId: perpanjang
+      summary: 'perpanjang'
+      x-isian: 'usahaId: Id, hari: number, alasan: string'
+      x-jawaban: 'BarisUsaha'
+      x-menu: 'usaha'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/hentikan:
+    post:
+      operationId: hentikan
+      summary: 'hentikan'
+      x-isian: 'usahaId: Id, alasan: string'
+      x-jawaban: 'BarisUsaha'
+      x-menu: 'usaha'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/lanjutkan:
+    post:
+      operationId: lanjutkan
+      summary: 'lanjutkan'
+      x-isian: 'usahaId: Id'
+      x-jawaban: 'BarisUsaha'
+      x-menu: 'usaha'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/hapusUsaha:
+    post:
+      operationId: hapusUsaha
+      summary: 'hapusUsaha'
+      x-isian: 'usahaId: Id, alasan: string'
+      x-jawaban: 'BarisUsaha'
+      x-menu: 'usaha'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/pulihkanUsaha:
+    post:
+      operationId: pulihkanUsaha
+      summary: 'pulihkanUsaha'
+      x-isian: 'usahaId: Id'
+      x-jawaban: 'BarisUsaha'
+      x-menu: 'usaha'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bantuAkun:
+    post:
+      operationId: bantuAkun
+      summary: 'bantuAkun'
+      x-isian: 'usahaId: Id, apa: ''keluarkan'''
+      x-jawaban: 'null'
+      x-menu: 'usaha'
+      x-hak: lihat
+      x-khusus: data_usaha
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/terbitkan:
+    post:
+      operationId: terbitkan
+      summary: 'terbitkan'
+      x-isian: 'isi: KirimTagihan'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/lunasi:
+    post:
+      operationId: lunasi
+      summary: 'lunasi'
+      x-isian: 'tagihanId: Id, cara: string'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/cekBayar:
+    post:
+      operationId: cekBayar
+      summary: 'Tanya status terakhirnya ke penyedia bayarnya, buat yang kabarnya nggak sampai atau ditahan.'
+      x-isian: 'tagihanId: Id'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/pasangUlang:
+    post:
+      operationId: pasangUlang
+      summary: 'Buat uang yang udah masuk tapi ditahan. Dihitung ulang, lalu dipasang kalau udah cocok.'
+      x-isian: 'tagihanId: Id'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/batalkanTagihan:
+    post:
+      operationId: batalkanTagihan
+      summary: '`cabut`: yang didapat dari tagihan ini ikut ditarik. `jumlah` kosong berarti uangnya balik semua.'
+      x-isian: 'tagihanId: Id, alasan: string, cabut?: boolean, jumlah?: string'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/kirimUangBalik:
+    post:
+      operationId: kirimUangBalik
+      summary: 'Uangnya udah ditransfer. Tanpa nomor bukti nggak bisa, dan pelanggannya baru dikabarin di sini.'
+      x-isian: 'balikId: Id, cara: string, bukti: string'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/ulangUangBalik:
+    post:
+      operationId: ulangUangBalik
+      summary: 'Transfernya balik lagi, jadi harus dikirim ulang.'
+      x-isian: 'balikId: Id'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/batalUangBalik:
+    post:
+      operationId: batalUangBalik
+      summary: 'Uang balik sebagian yang salah catat, selama belum dikirim.'
+      x-isian: 'balikId: Id'
+      x-jawaban: 'TagihanAdmin'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/pendapatan:
+    post:
+      operationId: pendapatan
+      summary: 'pendapatan'
+      x-isian: ''
+      x-jawaban: 'Pendapatan'
+      x-menu: 'tagihan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/untung:
+    post:
+      operationId: untung
+      summary: 'Omset, modal, dan untung per sumber. Ongkir dan biaya QRIS dipisah karena bukan uang BantuUMKM.'
+      x-isian: 'lama: number'
+      x-jawaban: 'Untung'
+      x-menu: 'tagihan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/caraBayar:
+    post:
+      operationId: caraBayar
+      summary: 'Pilihan penyedia bayar dan keadaannya. Kuncinya tidak pernah ikut.'
+      x-isian: ''
+      x-jawaban: 'CaraBayar[]'
+      x-menu: 'tagihan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/aturModal:
+    post:
+      operationId: aturModal
+      summary: 'Catat modal yang berlaku mulai sekarang. dari_awal buat membetulkan salah ketik.'
+      x-isian: 'isi: KirimModal'
+      x-jawaban: 'null'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/majukanKhusus:
+    post:
+      operationId: majukanKhusus
+      summary: 'Pindahin modul khusus ke langkah berikutnya. `jalan` cuma lewat pembayaran.'
+      x-isian: 'khususId: Id, ke: ''ditawarkan'' | ''dibuat'' | ''siap'' | ''ditolak'''
+      x-jawaban: 'ModulKhusus'
+      x-menu: 'paket'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/pantauTambahan:
+    post:
+      operationId: pantauTambahan
+      summary: 'pantauTambahan'
+      x-isian: ''
+      x-jawaban: 'PantauTambahan'
+      x-menu: 'paket|usaha'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/pasangTambahan:
+    post:
+      operationId: pasangTambahan
+      summary: 'Kasih gratis tanpa tagihan. `hari` kosong buat yang nggak ada habisnya.'
+      x-isian: 'usahaId: Id, isi: { tambahan: string; cabang: Id[]; jumlah: number; hari: number | null; alasan: string }'
+      x-jawaban: 'null'
+      x-menu: 'usaha'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/aturPunya:
+    post:
+      operationId: aturPunya
+      summary: 'aturPunya'
+      x-isian: 'punyaId: Id, apa: ''tahan'' | ''lanjut'' | ''lepas'' | ''tambah_hari'', isi: { alasan: string; hari?: number }'
+      x-jawaban: 'PunyaTambahan'
+      x-menu: 'usaha'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/koreksiKuota:
+    post:
+      operationId: koreksiKuota
+      summary: 'Jumlah minus buat mengurangi. Saldonya nggak bisa kurang dari nol.'
+      x-isian: 'usahaId: Id, tambahan: string, jumlah: number, alasan: string'
+      x-jawaban: 'null'
+      x-menu: 'usaha'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/aturSaran:
+    post:
+      operationId: aturSaran
+      summary: 'Jenis usaha yang ditawari fitur ini. Tiap jenis paling banyak tiga tawaran.'
+      x-isian: 'tambahan: string, jenis: string[]'
+      x-jawaban: 'null'
+      x-menu: 'jenis'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/hargaiPesanan:
+    post:
+      operationId: hargaiPesanan
+      summary: 'Kasih ongkir buat pesanan pelanggan. Tagihannya langsung jadi.'
+      x-isian: 'pesananId: Id, isi: { ongkir: Rupiah; jatuh_tempo: string; yakin?: boolean }'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/tolakPesanan:
+    post:
+      operationId: tolakPesanan
+      summary: 'tolakPesanan'
+      x-isian: 'pesananId: Id, alasan: string'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bikinPesanan:
+    post:
+      operationId: bikinPesanan
+      summary: 'bikinPesanan'
+      x-isian: 'isi: KirimPesanan'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/majukanPesanan:
+    post:
+      operationId: majukanPesanan
+      summary: 'Pindah satu langkah. Nomor seri diisi saat disiapkan, kurir dan resi saat dikirim.'
+      x-isian: 'pesananId: Id, isi: { seri?: { perangkat: string; nomor: string }[]; kurir?: string; resi?: string; ket?: string }'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/klaimGaransi:
+    post:
+      operationId: klaimGaransi
+      summary: 'klaimGaransi'
+      x-isian: 'pesananId: Id, isi: { perangkat: string; seri: string; masalah: string }'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/jawabKlaim:
+    post:
+      operationId: jawabKlaim
+      summary: 'jawabKlaim'
+      x-isian: 'pesananId: Id, klaimId: Id, isi: { status: KlaimGaransi[''status'']; jawaban: string; seri_baru: string }'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarArtikel:
+    post:
+      operationId: daftarArtikel
+      summary: 'daftarArtikel'
+      x-isian: ''
+      x-jawaban: 'ArtikelAdmin[]'
+      x-menu: 'artikel'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bukaArtikel:
+    post:
+      operationId: bukaArtikel
+      summary: 'bukaArtikel'
+      x-isian: 'artikelId: Id'
+      x-jawaban: 'ArtikelLengkap'
+      x-menu: 'artikel'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/simpanArtikel:
+    post:
+      operationId: simpanArtikel
+      summary: 'simpanArtikel'
+      x-isian: 'artikelId: Id | null, isi: KirimArtikel'
+      x-jawaban: 'ArtikelLengkap'
+      x-menu: 'artikel'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/aturArtikel:
+    post:
+      operationId: aturArtikel
+      summary: 'kirim: minta dicek. tarik: balik jadi draf dan hilang dari situs.'
+      x-isian: 'artikelId: Id, apa: ''kirim'' | ''terbit'' | ''tarik'' | ''hapus'' | ''pulihkan'' | ''buang'''
+      x-jawaban: 'null'
+      x-menu: 'artikel'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/unggahGambar:
+    post:
+      operationId: unggahGambar
+      summary: 'unggahGambar'
+      x-isian: 'jpeg: string'
+      x-jawaban: '{ id: Id; lebar: number; tinggi: number }'
+      x-menu: 'artikel'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/keadaanServer:
+    post:
+      operationId: keadaanServer
+      summary: 'keadaanServer'
+      x-isian: ''
+      x-jawaban: 'KeadaanServer'
+      x-menu: 'kesehatan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarCadangan:
+    post:
+      operationId: daftarCadangan
+      summary: 'daftarCadangan'
+      x-isian: ''
+      x-jawaban: 'Cadangan[]'
+      x-menu: 'kesehatan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/buatCadangan:
+    post:
+      operationId: buatCadangan
+      summary: 'buatCadangan'
+      x-isian: ''
+      x-jawaban: 'Cadangan'
+      x-menu: 'kesehatan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/cekCadangan:
+    post:
+      operationId: cekCadangan
+      summary: 'Dibuka dan dibaca ulang seluruhnya, supaya ketahuan bisa dipakai.'
+      x-isian: 'cadanganId: Id'
+      x-jawaban: 'Cadangan'
+      x-menu: 'kesehatan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarPerawatan:
+    post:
+      operationId: daftarPerawatan
+      summary: 'daftarPerawatan'
+      x-isian: ''
+      x-jawaban: 'Perawatan[]'
+      x-menu: 'kesehatan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/rawatSekarang:
+    post:
+      operationId: rawatSekarang
+      summary: 'rawatSekarang'
+      x-isian: ''
+      x-jawaban: 'Perawatan'
+      x-menu: 'kesehatan'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/catatUnduh:
+    post:
+      operationId: catatUnduh
+      summary: 'catatUnduh'
+      x-isian: 'apa: string'
+      x-jawaban: 'null'
+      x-khusus: unduh
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/gambar/{id}:
+    get:
+      operationId: gambarArtikel
+      summary: Gambar artikel yang belum terbit, cuma buat yang boleh lihat artikel
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Gambar JPEG }, default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bantu/{tenant}/{jalur}:
+    description: |
+      Meneruskan ke jalur yang sama di contracts/openapi.yaml buat satu usaha. Perlu izin usaha, data_usaha, dan kode baru.
+      Jalur yang boleh ada di internal/api/assist.go. Selain itu ditutup.
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: jalur, in: path, required: true, schema: { type: string } }
+    get: { operationId: bantuLihat, responses: { default: { description: Sama dengan API pelanggan } } }
+    post: { operationId: bantuTambah, responses: { default: { description: Sama dengan API pelanggan } } }
+    put: { operationId: bantuGanti, responses: { default: { description: Sama dengan API pelanggan } } }
+    patch: { operationId: bantuUbah, responses: { default: { description: Sama dengan API pelanggan } } }
+    delete: { operationId: bantuHapus, responses: { default: { description: Sama dengan API pelanggan } } }
+components:
+  requestBodies:
+    Isian:
+      required: true
+      content: { application/json: { schema: { type: array, maxItems: 8, items: {} } } }
+  responses:
+    Hasil:
+      description: Selalu bentuk Hasil
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ok]
+            properties:
+              ok: { type: boolean }
+              data: {}
+              galat:
+                type: object
+                required: [kode, pesan, isian, request_id]
+                properties:
+                  kode: { type: string }
+                  pesan: { type: string }
+                  isian: { type: object, additionalProperties: { type: string } }
+                  request_id: { type: string }

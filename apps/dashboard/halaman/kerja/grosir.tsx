@@ -15,8 +15,11 @@ import { Cari, desimal, formatPanjang, formatTanggal, Formulir, kapan, PilihCara
 import { cetak } from '@/komponen/cetak';
 import { JumlahBaris, teksJumlah } from '@/komponen/jumlah-baris';
 import { layanan } from '@/komponen/layanan';
+import { dariNota } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JAM, JudulBagian, lama, PanelKerja, PanelTambah, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
+import { tanpaTahap } from '@bantu/data/alur';
+import { Cara } from '../papan';
 
 const HARI = 24 * JAM;
 const terkirim = (k: Kerjaan, n: number) => (k.kiriman ?? []).reduce((a, x) => a + keRibu(x.jumlah[n] ?? '0'), 0);
@@ -26,10 +29,15 @@ export const jatuhTempo = (k: Kerjaan) => +new Date(k.jejak?.Terima ?? k.tenggat
 
 export function Grosir({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('pesanan');
-  const { bisnis, hak } = useRuang();
+  const { bisnis, cabang, hak } = useRuang();
   const kenal = useAmbil(`kenal|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const orang = hak('pelanggan') ? kenal.data?.isi ?? [] : [];
-  return <><Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'tagihan' ? <Tagihan isi={kerja.aktif(isi)} orang={orang} kerja={kerja} /> : <Pesanan isi={isi} orang={orang} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} /></>;
+  const katalog = useAmbil(`pilih|${cabang}`, () => layanan.barang(cabang, ''));
+  const [lagi, aturLagi] = useState<Kerjaan | null>(null);
+  return <><Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'tagihan' ? <Tagihan isi={kerja.aktif(isi)} orang={orang} kerja={kerja} /> : <Pesanan isi={isi} orang={orang} kerja={kerja} />)}</Ambil>
+    <PanelKerja kerja={kerja} atas={(k) => (k.alur === 'G3' && kerja.bisaAtur && katalog.data && !k.dibatalkan ? <Button size="lg" onClick={() => { kerja.aturBuka(null); aturLagi(k); }}>Pesan lagi kayak gini</Button> : null)} />
+    {/* Isinya disalin dari kiriman lama, harganya tetap dihitung dari daftar yang sekarang. */}
+    <PanelTambah key={lagi?.id} kerja={kerja} buka={!!lagi} onBuka={() => aturLagi(null)} judul="Kiriman berikutnya" ket="Pastiin jumlahnya masih sama." mula={lagi ? { alur: 'G3', pelanggan: lagi.pelanggan, barang: dariNota(lagi.barang, (katalog.data?.isi ?? []).filter((b) => !b.arsip)).map(({ barang_id, satuan_id, jumlah }) => ({ barang_id, satuan_id, jumlah, total: '' })), rincian: lagi.rincian } : undefined} /></>;
 }
 /** Sisa di semua cabang, sama dengan yang dipakai layanan waktu memeriksa batas. */
 const utang = (nama: string | null, isi: Kerjaan[], p?: Pelanggan) => (p?.sisa_pesanan !== undefined ? Number(p.sisa_pesanan) : isi.filter((k) => k.pelanggan === nama && !k.dibatalkan).reduce((a, k) => a + sisaBayar(k), 0)) + Number(p?.belum_bayar ?? 0);
@@ -59,14 +67,16 @@ function Pesanan({ isi, orang, kerja }: { isi: Kerjaan[]; orang: Pelanggan[]; ke
             const p = orang.find((y) => y.nama.toLowerCase() === x.pelanggan?.toLowerCase());
             const u = utang(x.pelanggan, isi, p);
             const batas = Number(p?.batas ?? 0);
-            const lewat = batas > 0 && u > batas;
+            /* Diambil di gudang dan dibayar di tempat, jadi nggak nambah tagihan. */
+            const ambil = tanpaTahap(x, 'Kirim');
+            const lewat = !ambil && batas > 0 && u > batas;
             return (
               <li key={x.id} className="grid animate-naik gap-5 rounded-[2rem] bg-white p-5 sm:p-6 lg:grid-cols-[1.1fr_1.5fr_auto] lg:items-center" style={urut(n)}>
-                <button type="button" onClick={() => kerja.aturBuka({ id: x.id, mode: 'lihat' })} className="text-left"><span className="text-base text-sekunder">{x.nomor}{x.tenggat && `, sampai ${kapan(x.tenggat)}`}</span><b className="block text-xl leading-tight">{x.pelanggan}</b><b className="block pt-1 text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{rupiah(Number(x.total))}</b>{x.rincian['khas.tempo'] && <span className="text-base">Bayar {x.rincian['khas.tempo'].toLowerCase()}</span>}</button>
-                {['Pesan', 'Periksa batas kredit'].includes(x.tahap)
+                <button type="button" onClick={() => kerja.aturBuka({ id: x.id, mode: 'lihat' })} className="text-left"><span className="text-base text-sekunder">{x.nomor}{x.tenggat && `, sampai ${kapan(x.tenggat)}`}</span><b className="block text-xl leading-tight">{x.pelanggan}</b><b className="block pt-1 text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{rupiah(Number(x.total))}</b>{x.rincian['khas.tempo'] && !ambil && <span className="block text-base">Bayar {x.rincian['khas.tempo'].toLowerCase()}</span>}<Cara k={x} />{(x.rincian['khas.area'] || x.rincian['khas.rutin']) && <span className="text-base">{[x.rincian['khas.area'], x.rincian['khas.sales'] && `sales ${x.rincian['khas.sales']}`, x.rincian['khas.rutin'] && `rutin ${x.rincian['khas.rutin']}`].filter(Boolean).join(', ')}</span>}</button>
+                {!ambil && ['Pesan', 'Periksa batas kredit'].includes(x.tahap)
                   ? <div><p className="flex justify-between gap-3 pb-2"><span>Tagihan toko ini, termasuk yang baru</span><b className={cn('tabular-nums', lewat && 'text-bahaya')}>{rupiah(u)}</b></p><Batang bagian={batas ? Math.min(u / batas, 1) : 0} warna={lewat ? 'bg-bahaya' : undefined} /><p className={cn('pt-2 text-base', lewat ? 'font-bold text-bahaya' : 'text-sekunder')}>{!batas ? 'Batasnya belum diatur di menu Pelanggan' : lewat ? `Lewat ${rupiah(u - batas)} dari batasnya` : `Batasnya ${rupiah(batas)}`}</p><ul className="flex flex-wrap gap-2 pt-3">{x.barang.map((b, i) => <li key={i} className="rounded-lg bg-abu px-3 py-1 font-bold">{angkaBiasa(b.jumlah)} {b.satuan} {b.nama}</li>)}</ul></div>
                   : <ul className="grid gap-3">{x.barang.map((b, i) => <li key={i}><p className="flex justify-between gap-3 pb-1.5"><b>{b.nama}</b><span className="tabular-nums">{angkaBiasa(dariRibu(terkirim(x, i)))} dari {angkaBiasa(b.jumlah)} {b.satuan}</span></p><Batang bagian={terkirim(x, i) / Math.max(keRibu(b.jumlah), 1)} n={i} /></li>)}{(x.kiriman ?? []).length > 0 && <li className="flex flex-wrap gap-2">{x.kiriman!.map((_, i) => <Button key={i} size="sm" variant="ghost" className="bg-abu" onClick={() => aturSurat({ k: x, n: i })}>Surat jalan {i + 1}</Button>)}</li>}</ul>}
-                {kerja.bisaGerak && <div className="grid gap-2 lg:w-44">{['Pesan', 'Periksa batas kredit'].includes(x.tahap) ? <Button disabled={kerja.sibuk === x.id} variant={lewat ? 'secondary' : 'default'} onClick={() => kerja.majukan(x, 'Alokasikan stok', 'Barangnya udah disisihin')}>Siapin barang</Button> : <>{kurang(x) && <Button onClick={() => aturKirim(x)}><TruckIcon />{x.kiriman?.length ? 'Kirim sisanya' : 'Kirim'}</Button>}{x.tahap === 'Kirim' && !kurang(x) && <><Button disabled={kerja.sibuk === x.id} onClick={() => kerja.majukan(x, 'Tagih', `${x.pelanggan} masuk Tagihan`)}>Udah diterima</Button>{x.barang.length > 0 && <Button variant="secondary" disabled={kerja.sibuk === x.id} onClick={() => aturSampai(x)}>Ada yang kurang</Button>}</>}</>}</div>}
+                {kerja.bisaGerak && <div className="grid gap-2 lg:w-44">{['Pesan', 'Periksa batas kredit'].includes(x.tahap) ? <Button disabled={kerja.sibuk === x.id} variant={lewat ? 'secondary' : 'default'} onClick={() => kerja.majukan(x, 'Alokasikan stok', 'Barangnya udah disisihin')}>Siapin barang</Button> : ambil ? <Button disabled={kerja.sibuk === x.id} onClick={() => kerja.majukan(x, 'Lunas', `${x.pelanggan} udah bawa barangnya`)}>{sisaBayar(x) ? 'Bayar dan dibawa' : 'Udah dibawa'}</Button> : <>{kurang(x) && <Button onClick={() => aturKirim(x)}><TruckIcon />{x.kiriman?.length ? 'Kirim sisanya' : 'Kirim'}</Button>}{x.tahap === 'Kirim' && !kurang(x) && <><Button disabled={kerja.sibuk === x.id} onClick={() => kerja.majukan(x, 'Tagih', `${x.pelanggan} masuk Tagihan`)}>Udah diterima</Button>{x.barang.length > 0 && <Button variant="secondary" disabled={kerja.sibuk === x.id} onClick={() => aturSampai(x)}>Ada yang kurang</Button>}</>}</>}</div>}
               </li>
             );
           })}</ul></section>
@@ -112,7 +122,7 @@ function SuratJalan({ k, n }: { k: Kerjaan; n: number }) {
   const x = k.kiriman![n]!;
   const lembar = useRef<HTMLDivElement>(null);
   return (<div className="grid gap-3">
-      <div ref={lembar} className="rounded-3xl border-2 border-teks bg-white p-6"><div className="flex justify-between gap-4 border-b-2 border-teks pb-4"><span><b className="block text-xl font-extrabold">{bisnis.nama}</b><span className="text-base">{bisnis.nota.alamat || 'Alamat belum diisi'}</span></span><span className="text-right"><b className="block">Surat jalan</b>{k.nomor}/{n + 1}</span></div>
+      <div ref={lembar} className="rounded-3xl border-2 border-teks bg-white p-6"><div className="flex justify-between gap-4 border-b-2 border-teks pb-4"><span><b className="block text-xl font-extrabold">{bisnis.nama}</b><span className="text-base">{bisnis.nota.alamat || 'Alamat belum diisi'}</span></span><span className="text-right whitespace-nowrap"><b className="block">Surat jalan</b>{k.nomor}/{n + 1}</span></div>
         <p className="pt-4">Buat <b>{k.pelanggan}</b>{k.rincian.kirim && `, ${k.rincian.kirim}`}<span className="block text-base text-sekunder">{formatPanjang(x.waktu)}{k.petugas && `, dibawa ${k.petugas}`}</span></p>
         <ul className="my-4 border-y-2 border-abu py-2">{k.barang.map((b, i) => keRibu(x.jumlah[i] ?? '0') > 0 && <li key={i} className="flex justify-between gap-4 py-1.5"><span>{b.nama}</span><b className="tabular-nums">{angkaBiasa(x.jumlah[i]!)} {b.satuan}</b></li>)}</ul>
         <div className="grid grid-cols-2 gap-6 pt-1 text-center text-base"><span className="border-b-2 border-garis pb-14">Yang kirim</span><span className="border-b-2 border-garis pb-14">Yang terima</span></div></div>

@@ -23,7 +23,7 @@ export function BagianPendapatan() {
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="grid content-start gap-5">
             <section aria-label="Pendapatan berulang" className="rounded-[2rem] bg-hijau p-6 text-white sm:p-8"><p>Masuk rutin tiap bulan</p><p className="pt-1 text-[clamp(1.75rem,3.4vw,2.75rem)] leading-tight font-extrabold tracking-[-0.045em] wrap-anywhere tabular-nums">{rupiah(total)}</p><p className="pt-2">Paket {uang(p.berulang.paket)}, fitur tambahan {uang(p.berulang.tambahan)}. Paket 6 dan 12 bulan dibagi rata per bulan.</p></section>
-            <Kartu judul="Uang masuk 6 bulan ini" ket="Udah dikurangi uang yang dibalikin.">
+            <Kartu judul="Uang masuk 6 bulan ini" ket="Udah dikurangi uang yang dibalikin. Ongkir alat masih ikut di sini.">
               <ul className="grid gap-5">{p.bulan.map((b, n) => <li key={b.bulan}><div className="flex items-baseline justify-between gap-4 pb-1.5"><span>{namaBulan(b.bulan)}</span><b className="tabular-nums">{rupiah(jumlah(b))}</b></div><Batang bagian={Math.max(0, jumlah(b)) / puncak} n={n} /><p className="pt-1.5 text-base text-sekunder">{(Object.keys(JENIS) as JenisUang[]).filter((j) => Number(b.uang[j])).map((j) => `${JENIS[j]} ${uang(b.uang[j])}`).join(', ') || 'Belum ada yang masuk'}</p></li>)}</ul>
               <div className="pt-6"><TombolUnduh apa="pendapatan" baris={() => [['Bulan', ...Object.values(JENIS), 'Total'], ...p.bulan.map((b) => [b.bulan, ...(Object.keys(JENIS) as JenisUang[]).map((j) => b.uang[j]), jumlah(b)])]} /></div>
             </Kartu>

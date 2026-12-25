@@ -1,12 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { CheckIcon, MinusIcon, PlusIcon } from 'lucide-react';
+import { Centang } from '@bantu/ui/components/checkbox';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
-import { Keadaan } from '@bantu/ui/components/keadaan';
+import { Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
@@ -17,6 +18,7 @@ import { idBaru } from '@bantu/data/hitung';
 import type { Pembayaran, PesananAlat } from '@bantu/data/tipe';
 import { Formulir, formatPanjang, TombolYakin } from '@/komponen/alat';
 import { BayarTagihan, MulaiBayar, RincianBayar } from '@/komponen/bayar-tagihan';
+import { GalatUmum } from '@/komponen/galat-umum';
 import { contoh, layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 
@@ -82,13 +84,22 @@ function FormPesan({ pilih, onBeres }: { pilih: Pilih; onBeres: (p: PesananAlat)
     <Formulir<PesananAlat> tombol="Kirim pesanan" onBeres={onBeres} kirim={(d) => layanan.pesanAlat(bisnis.id, { ...pilih, alamat: d('alamat'), catatan: d('catatan'), yakin, id_kirim })}>
       {(salah) => <>
         <ul className="rounded-3xl bg-abu px-5 py-2">{[...Object.entries(pilih.set).map(([k, n]) => [cariSet(k)!.nama, n] as const), ...Object.entries(pilih.barang).map(([k, n]) => [cariAlat(k)!.nama, n] as const)].map(([nama, n]) => <li key={nama} className="flex justify-between gap-4 border-b-2 border-white py-3 last:border-0"><b>{nama}</b><span>{n}</span></li>)}</ul>
-        {beda.length > 0 && <label className="flex cursor-pointer items-start gap-4 rounded-3xl bg-peach p-5"><input type="checkbox" name="yakin" checked={yakin} onChange={(e) => aturYakin(e.target.checked)} className="mt-1 size-5 shrink-0 accent-hijau" /><span><b className="block">{beda[0]!.nama} perlu pasangannya</b>Cuma jalan sama {beda[0]!.cocok.map((c) => cariAlat(c)?.nama ?? c).join(' atau ')}. Centang kalau kamu udah punya.{salah.yakin && <span role="alert" className="block pt-2 font-bold text-bahaya">Centang dulu, atau pilih pasangannya.</span>}</span></label>}
+        {beda.length > 0 && <div><Centang name="yakin" nyala={yakin} onUbah={aturYakin} className="rounded-3xl bg-peach p-5" aria-invalid={salah.yakin ? true : undefined} ket={<>Cuma jalan sama {beda[0]!.cocok.map((c) => cariAlat(c)?.nama ?? c).join(' atau ')}. Centang kalau kamu udah punya.</>}>{beda[0]!.nama} perlu pasangannya</Centang>{salah.yakin && <p role="alert" className="animate-goyang pt-2 font-bold text-bahaya">Centang dulu, atau pilih pasangannya.</p>}</div>}
         <IsianPanjang label="Alamat lengkap" name="alamat" rows={3} maxLength={300} autoComplete="street-address" defaultValue={bisnis.nota.alamat} salah={salah.alamat} />
         <Isian label="Catatan" opsional name="catatan" maxLength={300} placeholder="Misalnya: tolong sekalian dipasangin" />
         {salah.barang && <p role="alert" className="font-bold text-bahaya">{salah.barang}</p>}
       </>}
     </Formulir>
   );
+}
+
+function BayarAlat({ pesanan, onTagihan, onBasi }: { pesanan: string; onTagihan: (p: Pembayaran) => void; onBasi: () => void }) {
+  const { bisnis } = useRuang();
+  const dari = useAmbil(`tawar-alat|${pesanan}`, () => layanan.tawarAlat(bisnis.id, pesanan));
+  return <>
+    {dari.data ? <RincianBayar isi={dari.data} label="Totalnya" /> : dari.galat ? <GalatUmum pesan={dari.galat.pesan} /> : <Memuat />}
+    <MulaiBayar untuk={{ jenis: 'alat', pesanan }} tawaran={dari.data} onTagihan={onTagihan} onBasi={() => { dari.ulang(); onBasi(); }} />
+  </>;
 }
 
 function RincianPesanan({ p, onUbah }: { p: PesananAlat; onUbah: () => void }) {
@@ -104,7 +115,7 @@ function RincianPesanan({ p, onUbah }: { p: PesananAlat; onUbah: () => void }) {
     {p.status !== 'batal' && <ol className="grid gap-4">{JALAN_ALAT.map(([k, t], n) => { const kapan = p.riwayat.find((r) => r.status === k); return <li key={k} className={cn('flex items-start gap-4', n > ke && 'text-sekunder')}><span className={cn('mt-0.5 grid size-7 shrink-0 place-items-center rounded-full', n <= ke ? 'bg-terang text-teks' : 'bg-abu')}>{n <= ke && <CheckIcon className="size-4" strokeWidth={3.5} aria-hidden />}</span><span><b className="block leading-snug">{t}</b>{kapan && <span className="text-base text-sekunder">{formatPanjang(kapan.waktu)}</span>}</span></li>; })}</ol>}
     {p.resi && <p className="rounded-2xl bg-biru px-5 py-4"><b className="block">{p.kurir}</b>Resi {p.resi}</p>}
     <p><span className="block text-base text-sekunder">Dikirim ke</span>{p.alamat}</p>
-    {p.status === 'menunggu' && p.total && <><RincianBayar baris={[{ judul: 'Alat dan ongkir', ket: 'Dari tim kami', jumlah: p.total }]} total={p.total} label="Totalnya" /><MulaiBayar untuk={{ jenis: 'alat', pesanan: p.id }} total={p.total} berlaku={new Date(Date.now() + 900000).toISOString()} onTagihan={aturTagihan} onBasi={onUbah} /></>}
+    {p.status === 'menunggu' && p.total && <BayarAlat pesanan={p.id} onTagihan={aturTagihan} onBasi={onUbah} />}
     {p.status === 'menunggu' && !p.total && <p className="rounded-2xl bg-krem px-5 py-4">Harga dan ongkirnya lagi disiapin tim.</p>}
     {p.status === 'dikirim' && <Button size="lg" onClick={() => void aksi('terima', 'Sip, udah diterima')}>Udah sampai</Button>}
     {p.status === 'diterima' && <div className="grid gap-3 rounded-3xl bg-krem p-5"><p><b className="block">Coba cetak satu nota</b>Kalau hasilnya jelas, tekan tombol ini. Garansinya mulai dihitung hari itu.</p><Button onClick={() => void aksi('tes_cetak', 'Garansinya udah jalan')}>Cetaknya berhasil</Button></div>}

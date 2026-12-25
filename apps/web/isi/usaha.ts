@@ -1,7 +1,9 @@
+import { kategoriTampil } from '@bantu/data/sembunyi';
 import type { NamaGambar } from '@bantu/ui/components/gambar';
+import { DARI_SERVER } from './setelan';
 
 /* Sepuluh kelompok, alur, dan menunya mengikuti docs/blueprint-v2/KATEGORI.md dan contracts/peta-usaha.json. */
-const COBA = 'Udah bisa kamu coba. Datanya cuma tersimpan di browsermu.';
+const COBA = DARI_SERVER ? 'Udah bisa dipakai sekarang.' : 'Udah bisa kamu coba. Datanya cuma tersimpan di browsermu.';
 
 export type Usaha = {
   kunci: string; gambar: NamaGambar; warna: 'mint' | 'krem' | 'peach' | 'biru'; tahap: string;
@@ -9,7 +11,9 @@ export type Usaha = {
   lengkap: { nama: string; ringkas: string; langkah: string[]; tambah: string };
 };
 
-export const USAHA: Usaha[] = [
+/** Kelompok yang disembunyiin tim dari admin ikut hilang di sini. */
+export const usahaTampil = () => USAHA.filter((u) => kategoriTampil(u.kunci));
+const USAHA: Usaha[] = [
   {
     kunci: 'retail', gambar: 'toko', warna: 'mint', tahap: COBA, singkat: 'Toko', nama: 'Toko & retail', ringkas: 'Jual per bungkus, per kilo, atau per ukuran? Bisa semua.',
     menu: [['Jual', 'Belanjaan sama kembalian langsung kehitung.'], ['Stok barang', 'Tahu duluan barang mana yang mau habis.'], ['Kas', 'Uang di laci dicocokin tiap tutup.']],

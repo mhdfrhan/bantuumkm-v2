@@ -115,7 +115,7 @@ UPDATE identity.receipt_links SET revoked_at = now() WHERE tenant_id = $1 AND (s
 SELECT tenant_id, sale_id, order_id FROM identity.receipt_links WHERE code_hash = $1 AND revoked_at IS NULL;
 
 -- name: FindPublicReceipt :one
-SELECT b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, o.name AS outlet, o.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
+SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, o.name AS outlet, o.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
   s.number, s.created_at, s.kind, s.summary, s.total, s.debt
 FROM sales s JOIN businesses b ON b.tenant_id = s.tenant_id AND b.id = s.business_id JOIN outlets o ON o.tenant_id = s.tenant_id AND o.id = s.outlet_id
 WHERE s.tenant_id = $1 AND s.id = $2 AND b.status = 'active' AND s.kind <> 'deposit';

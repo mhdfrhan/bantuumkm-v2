@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -34,6 +35,61 @@ func (p *Place) Can(code string) bool { return slices.Contains(p.codes, code) }
 
 // On menjawab apakah satu fitur benar-benar hidup di usaha ini.
 func (p *Place) On(module string) bool { return slices.Contains(p.Business.Active, module) }
+
+// Flows adalah alur yang dipakai cabang ini, yang pertama jadi alur utama. Kosong berarti usahanya belum pernah memilih.
+func (p *Place) Flows() (out []catalog.Flow) {
+	keys := p.Outlet.Flows
+	if keys == nil {
+		keys = p.Business.Flows
+	}
+	keys, _ = p.Business.Template.PickFlows(keys)
+	for _, k := range keys {
+		f, _ := catalog.FindFlow(k)
+		out = append(out, f)
+	}
+	return out
+}
+
+var NotOurFlow = problem.Field("flow", "Cara ini nggak dipakai di cabangmu.")
+
+// Sells menahan catatan baru di alur yang butuh fitur tambahan. Yang sudah terjual tetap dilayani, jadi tidak diperiksa di sini.
+// Haknya dibaca dari transaksi yang sama dengan catatannya. outlet kosong berarti buat seluruh usaha.
+func (s *Space) Sells(b Business, outlet *uuid.UUID, f catalog.Flow) error {
+	if f.Addon == "" || s.Plan.Owns(f.Addon, b.ID, outlet, b.Template) {
+		return nil
+	}
+	e := problem.New(403, "ADDON_REQUIRED", f.Name+" butuh fitur tambahan. Yang udah terjual tetap bisa dipakai.")
+	e.Fields = map[string]string{"addon": f.Addon}
+	return e
+}
+
+func (p *Place) Sells(f catalog.Flow) error { return p.Space.Sells(p.Business, &p.Outlet.ID, f) }
+
+func (p *Place) till(key *string, first func(catalog.Flow) bool) (*catalog.Flow, error) {
+	for _, f := range p.Flows() {
+		if f.AtTill() && (Str(key) == f.Key || (Str(key) == "" && first(f))) {
+			return &f, nil
+		}
+	}
+	if Str(key) != "" {
+		return nil, NotOurFlow
+	}
+	return nil, nil
+}
+
+// TillFlow adalah cara jualan yang dipilih di kasir, atau yang utama kalau tidak dipilih.
+func (p *Place) TillFlow(key *string) (*catalog.Flow, error) {
+	return p.till(key, func(catalog.Flow) bool { return true })
+}
+
+// LaterFlow sama, tapi cuma yang boleh dibikin sebelum dibayar.
+func (p *Place) LaterFlow(key *string) (*catalog.Flow, error) {
+	f, err := p.till(key, catalog.Flow.PayLater)
+	if err == nil && ((f == nil && len(p.Flows()) > 0) || (f != nil && !f.PayLater())) {
+		err = problem.Rule("NOT_PAID", "Di cara ini bayar dulu, baru dibikin.")
+	}
+	return f, err
+}
 
 func (p *Place) IsOwner() bool {
 	return slices.ContainsFunc(p.duties, func(a access.Assignment) bool { return a.Grant.Owner })
@@ -114,6 +170,9 @@ func (p *Place) check(n Need) error {
 	}
 	if p.Outlet.RestingAt != nil {
 		return problem.Rule("OUTLET_RESTING", "Cabang ini lagi diistirahatin. Buka lagi dulu di menu Cabang.")
+	}
+	if p.Outlet.Kind == "branch" && p.Outlet.Ahead >= int64(p.Plan.OutletLimit) {
+		return problem.Rule("OUTLET_PAUSED", fmt.Sprintf("Paket %s cuma buat %d cabang, jadi cabang ini belum bisa nyatet. Pemilik bisa istirahatin cabang lain atau naik paket.", p.Plan.Name, p.Plan.OutletLimit))
 	}
 	return nil
 }
@@ -257,9 +316,6 @@ func OpenTrash(ctx context.Context, d *db.DB, c Caller, t Trashed, find func(con
 		if t.Purge {
 			if !p.IsOwner() {
 				return problem.Forbidden
-			}
-			if err = s.NeedMFA(); err != nil {
-				return err
 			}
 			p.Outlet.ID = outlet
 			return fn(ctx, p)

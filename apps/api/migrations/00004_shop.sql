@@ -725,6 +725,10 @@ CREATE TRIGGER guard_returned BEFORE UPDATE ON sale_lines FOR EACH ROW EXECUTE F
 
 -- +goose Down
 -- +goose StatementBegin
+-- Tanpa ini, kunci per usaha membuat semua tabel terlihat kosong.
+ALTER TABLE products NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE customers NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE cash_shifts NO FORCE ROW LEVEL SECURITY;
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM products) OR EXISTS (SELECT 1 FROM customers) OR EXISTS (SELECT 1 FROM cash_shifts) THEN RAISE EXCEPTION 'Migrasi 00004 tidak bisa mundur tanpa kehilangan catatan uang. Pulihkan dari cadangan.'; END IF;
 END $$;

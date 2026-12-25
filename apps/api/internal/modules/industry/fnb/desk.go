@@ -2,6 +2,7 @@ package fnb
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/google/uuid"
@@ -11,7 +12,8 @@ import (
 	"bantuumkm/api/internal/modules/industry/fnb/store"
 )
 
-const usualTables = 8
+// usualTables dipakai selama pemilik belum mengatur mejanya.
+var usualTables = []int{1, 2, 3, 4, 5, 6, 7, 8}
 
 type desk struct{ industry.Plain }
 
@@ -57,18 +59,25 @@ func (desk) Facts(ctx context.Context, r industry.Room, ids []uuid.UUID) (map[uu
 	return out, err
 }
 
-func (desk) Setup(ctx context.Context, r industry.Room) (industry.Setup, error) {
-	n, err := store.New(r.DB).Tables(ctx, store.TablesParams{TenantID: r.Tenant, BusinessID: r.Business})
+func (desk) Setup(ctx context.Context, r industry.Room) (out industry.Setup, err error) {
+	saved, err := store.New(r.DB).Areas(ctx, store.AreasParams{TenantID: r.Tenant, OutletID: r.Outlet})
 	if errors.Is(err, pgx.ErrNoRows) {
-		n, err = usualTables, nil
+		return industry.Setup{Areas: []industry.Area{{Tables: usualTables}}}, nil
 	}
-	return industry.Setup{Tables: int(n)}, err
+	if err != nil {
+		return out, err
+	}
+	return out, json.Unmarshal(saved, &out.Areas)
 }
 
 func (desk) Change(ctx context.Context, r industry.Room, change any) error {
-	x, ok := change.(industry.SetTables)
+	x, ok := change.(industry.SetAreas)
 	if !ok {
 		return industry.NotHere()
 	}
-	return store.New(r.DB).SetTables(ctx, store.SetTablesParams{TenantID: r.Tenant, BusinessID: r.Business, Tables: int16(min(max(x.Tables, 1), 60))})
+	areas, err := json.Marshal(x.Areas)
+	if err != nil {
+		return err
+	}
+	return store.New(r.DB).SetAreas(ctx, store.SetAreasParams{TenantID: r.Tenant, BusinessID: r.Business, OutletID: r.Outlet, Areas: areas})
 }

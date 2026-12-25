@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,15 +13,16 @@ import (
 
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/catalog"
+	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/settings"
 )
 
 type Caller struct {
 	User      uuid.UUID
-	MFAValid  bool
 	RequestID string
 	// Admit membatasi permintaan per ruang usaha. Dipanggil setelah keanggotaannya terbukti, jadi orang luar tidak bisa menghabiskan jatahnya.
 	Admit func(tenant uuid.UUID) error
@@ -43,7 +45,7 @@ type Space struct {
 	tx     pgx.Tx
 }
 
-// Tx cuma untuk internal/modules/industry, yang perlu berganti akun database di tengah transaksi ini.
+// Tx cuma untuk internal/modules/industry dan internal/billing, yang perlu berganti akun database di tengah transaksi ini.
 func (s *Space) Tx() pgx.Tx { return s.tx }
 
 // Open memeriksa keanggotaan sebelum membaca apa pun.
@@ -98,12 +100,14 @@ type Business struct {
 	Chosen, Active []string
 }
 
-// Business menjawab tidak ada kalau orang ini tidak bekerja di sana.
-func (s *Space) Business(ctx context.Context, id uuid.UUID) (b Business, err error) {
-	if !s.Actor.Belongs(id) {
-		return b, access.ErrNotFound
-	}
-	b.FindBusinessRow, err = s.FindBusiness(ctx, dbgen.FindBusinessParams{TenantID: s.Tenant, ID: id})
+// FlowModules adalah fitur yang dibutuhkan alur yang dipakai sekarang, ditambah alur lama yang kerjaannya belum beres.
+func (b Business) FlowModules() []string {
+	return catalog.FlowModules(slices.Concat(b.Flows, b.OutletFlows, b.OpenFlows))
+}
+
+// BusinessFor membaca usahanya tanpa melihat siapa yang meminta. Cuma untuk kabar dari penyedia bayar dan nota yang dibuka pembeli.
+func BusinessFor(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID) (b Business, err error) {
+	b.FindBusinessRow, err = q.FindBusiness(ctx, dbgen.FindBusinessParams{TenantID: tenant, ID: id})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return b, access.ErrNotFound
 	}
@@ -114,13 +118,55 @@ func (s *Space) Business(ctx context.Context, id uuid.UUID) (b Business, err err
 	if b.Template, ok = catalog.FindTemplate(b.TemplateID); !ok {
 		return b, errors.New("jenis usaha tidak ada di peta: " + b.TemplateID)
 	}
+	return b, nil
+}
+
+// StandardReceipt selalu bisa dipakai. Gaya nota lainnya butuh lisensi BrandReceipt.
+const (
+	StandardReceipt = "standard"
+	BrandReceipt    = "brand_receipt"
+)
+
+// Design adalah gaya nota yang benar-benar boleh tampil sekarang. Pilihan pemiliknya tetap tersimpan waktu paketnya habis.
+func (b Business) Design(cur plan.Current) string {
+	if !b.Brands(cur) {
+		return StandardReceipt
+	}
+	return b.ReceiptDesign
+}
+
+// Brands berarti logo, tagline, sosmed, dan desain notanya boleh dipakai sekarang.
+func (b Business) Brands(cur plan.Current) bool {
+	return cur.Owns(BrandReceipt, b.ID, nil, b.Template)
+}
+
+// Identity adalah hiasan nota yang boleh tampil sekarang. Sama seperti gaya, isinya tetap tersimpan waktu paketnya habis.
+func (b Business) Identity(cur plan.Current) (contract.ReceiptIdentity, string) {
+	if !b.Brands(cur) {
+		return contract.ReceiptIdentity{Shape: contract.Soft}, ""
+	}
+	return b.ReceiptIdentity, b.LogoTag
+}
+
+// Business menjawab tidak ada kalau orang ini tidak bekerja di sana.
+func (s *Space) Business(ctx context.Context, id uuid.UUID) (b Business, err error) {
+	if !s.Actor.Belongs(id) {
+		return b, access.ErrNotFound
+	}
+	if b, err = BusinessFor(ctx, s.Queries, s.Tenant, id); err != nil {
+		return b, err
+	}
 	rows, err := s.ListEnabledModules(ctx, s.Tenant)
 	for _, r := range rows {
 		if r.BusinessID == id {
 			b.Chosen = append(b.Chosen, r.ModuleKey)
 		}
 	}
-	b.Active = s.Plan.Active(b.Template, b.Chosen)
+	// Fitur yang dibutuhkan alurnya ikut nyala. Itu bukan pilihan pemilik di menu Fitur, jadi tidak dicatat di sana.
+	b.Active = s.Plan.Active(b.Template, append(slices.Clone(b.Chosen), b.FlowModules()...))
+	// Fitur yang ditutup tim dari admin ikut mati di sini, jadi menu, izin, dan semua jalurnya menurut.
+	set := settings.Now()
+	b.Active = slices.DeleteFunc(b.Active, func(m string) bool { return !set.Allows(m, s.Tenant.String()) })
 	return b, err
 }
 
@@ -164,12 +210,9 @@ func (s *Space) NotEnded() error {
 	if s.Plan.Status == plan.ReadOnly {
 		return problem.ReadOnly
 	}
-	return nil
-}
-
-func (s *Space) NeedMFA() error {
-	if !s.MFAValid {
-		return problem.MFARequired
+	// Jatahnya bisa menyusut waktu turun paket atau tambahan karyawannya habis. Yang ditahan yang paling baru, dan tidak ada yang dihapus.
+	if !s.Actor.Owner() && s.Actor.Ahead >= int64(s.Plan.StaffLimit) {
+		return problem.New(403, "STAFF_PAUSED", "Jatah karyawan di paket usahamu lagi penuh, jadi kamu belum bisa nyatet. Kabarin pemiliknya, ya.")
 	}
 	return nil
 }
@@ -187,8 +230,11 @@ func (s *Space) Audit(ctx context.Context, c Change) error {
 	if err != nil {
 		return err
 	}
-	return s.InsertAudit(ctx, dbgen.InsertAuditParams{TenantID: s.Tenant, ActorUserID: s.User, BusinessID: c.Business, OutletID: c.Outlet, Action: c.Action, ObjectID: c.Object, Changes: raw, RequestID: s.RequestID})
+	return s.InsertAudit(ctx, dbgen.InsertAuditParams{TenantID: s.Tenant, ActorUserID: &s.User, BusinessID: c.Business, OutletID: c.Outlet, Action: c.Action, ObjectID: c.Object, Changes: raw, RequestID: s.RequestID})
 }
+
+// None berarti barisnya memang tidak ada, bukan gagal dibaca.
+func None(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
 
 // Changed mengubah nol baris menjadi bentrok versi.
 func Changed(n int64, err error) error {

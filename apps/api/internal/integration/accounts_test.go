@@ -122,20 +122,6 @@ func signup(t *testing.T, template string, outlets int) owner {
 	return o
 }
 
-func secure(t *testing.T, c client, pass string) (client, string, []string) {
-	t.Helper()
-	s := read[contract.MfaSetup](t, c.do("POST", "/v1/auth/mfa/setup", fmt.Sprintf(`{"password":%q}`, pass)))
-	w := c.do("POST", "/v1/auth/mfa/activate", fmt.Sprintf(`{"code":%q}`, authenticator(t, s.Secret, time.Now())))
-	return c.enter(t, w), s.Secret, read[contract.MfaActivated](t, w).BackupCodes
-}
-
-func securedOwner(t *testing.T, template string, outlets int) owner {
-	t.Helper()
-	o := signup(t, template, outlets)
-	o.client, o.secret, o.backup = secure(t, o.client, goodPass)
-	return o
-}
-
 func (o owner) role(t *testing.T, code string) uuid.UUID {
 	t.Helper()
 	for _, r := range read[contract.RoleList](t, o.do("GET", o.at("/roles"), "")).Roles {
@@ -279,54 +265,26 @@ func TestRememberMe(t *testing.T) {
 	}
 }
 
-func TestSecurityCode(t *testing.T) {
-	ctx := context.Background()
+// Orang UMKM cukup nomor WA dan kata sandi. Tidak ada kode tambahan di bagian mana pun, dan pintunya sudah tidak ada.
+func TestNoExtraCodeForMerchants(t *testing.T) {
 	o := signup(t, "kelontong", 1)
-	want(t, "karyawan tanpa kode", o.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
-	want(t, "peran tanpa kode", o.do("GET", o.at("/roles"), ""), 403, "MFA_REQUIRED")
-	want(t, "sampah tanpa kode", o.do("GET", o.at("/trash"), ""), 403, "MFA_REQUIRED")
-	want(t, "aktifkan tanpa disiapkan", o.do("POST", "/v1/auth/mfa/activate", `{"code":"123456"}`), 409, "MFA_NOT_READY")
-	want(t, "siapkan dengan sandi salah", o.do("POST", "/v1/auth/mfa/setup", `{"password":"salah-sandi-ini"}`), 400, "INVALID_INPUT")
-	s := read[contract.MfaSetup](t, o.do("POST", "/v1/auth/mfa/setup", fmt.Sprintf(`{"password":%q}`, goodPass)))
-	want(t, "belum aktif tetap ditolak", o.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
-	want(t, "kode asal", o.do("POST", "/v1/auth/mfa/activate", `{"code":"000000"}`), 422, "BAD_CODE")
-	want(t, "kode lama", o.do("POST", "/v1/auth/mfa/activate", fmt.Sprintf(`{"code":%q}`, authenticator(t, s.Secret, time.Now().Add(-10*time.Minute)))), 422, "BAD_CODE")
-	code := authenticator(t, s.Secret, time.Now())
-	w := o.do("POST", "/v1/auth/mfa/activate", fmt.Sprintf(`{"code":%q}`, code))
-	old, on := o.client, o.enter(t, w)
-	backup := read[contract.MfaActivated](t, w).BackupCodes
-	want(t, "sesi sebelum kode", old.do("GET", "/v1/me", ""), 401, "LOGIN_REQUIRED")
-	if got := on.do("GET", o.at("/staff"), ""); got.Code != 200 || len(backup) != 10 {
-		t.Error("setelah kode:", got.Code, got.Body, backup)
+	in := client{ip: newIP()}
+	in = in.enter(t, in.do("POST", "/v1/auth/login", fmt.Sprintf(`{"phone":%q,"password":%q}`, o.phone, goodPass)))
+	for _, path := range []string{"/staff", "/roles", "/trash", "/activity", "/billing"} {
+		if w := in.do("GET", o.at("%s", path), ""); w.Code != 200 {
+			t.Error("masih ditahan:", path, w.Code, w.Body)
+		}
 	}
-	want(t, "timpa kode yang aktif", on.do("POST", "/v1/auth/mfa/setup", fmt.Sprintf(`{"password":%q}`, goodPass)), 409, "MFA_ALREADY_ON")
-
-	// Yang cuma tahu sandinya tetap tertahan di bagian rawan, dan kode yang sudah dipakai tidak bisa diputar ulang.
-	thief := client{ip: newIP()}
-	thief = thief.enter(t, thief.do("POST", "/v1/auth/login", fmt.Sprintf(`{"phone":%q,"password":%q}`, o.phone, goodPass)))
-	want(t, "sesi lain", thief.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
-	want(t, "kode dipakai ulang", thief.do("POST", "/v1/auth/mfa/verify", fmt.Sprintf(`{"code":%q}`, code)), 422, "BAD_CODE")
-	w = thief.do("POST", "/v1/auth/mfa/verify", fmt.Sprintf(`{"code":%q}`, strings.ToLower(backup[0][:5]+"-"+backup[0][5:])))
-	in := thief.enter(t, w)
-	if read[contract.MfaVerified](t, w).BackupCodesLeft != 9 || in.do("GET", o.at("/staff"), "").Code != 200 {
-		t.Error("kode cadangan tidak berlaku:", w.Body)
-	}
-	want(t, "kode cadangan dua kali", in.do("POST", "/v1/auth/mfa/verify", fmt.Sprintf(`{"code":%q}`, backup[0])), 422, "BAD_CODE")
-	want(t, "tebakan keenam", in.do("POST", "/v1/auth/mfa/verify", fmt.Sprintf(`{"code":%q}`, backup[1])), 429, "TOO_MANY_ATTEMPTS")
-
-	// Kode yang sudah lewat 12 jam ditanya lagi.
-	admin.Exec(ctx, `UPDATE identity.sessions SET mfa_at = now() - interval '12 hours 1 minute' WHERE mfa_at IS NOT NULL`)
-	want(t, "kode kemarin", on.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
-	var plain bool
-	admin.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM identity.factors WHERE encode(sealed_secret, 'escape') LIKE '%' || $1 || '%')`, s.Secret).Scan(&plain)
-	if plain {
-		t.Error("rahasia kode tersimpan apa adanya")
+	for _, path := range []string{"setup", "activate", "verify"} {
+		if w := in.do("POST", "/v1/auth/mfa/"+path, `{"code":"123456"}`); w.Code != 404 {
+			t.Error("pintunya masih ada:", path, w.Code)
+		}
 	}
 }
 
 func TestRecovery(t *testing.T) {
 	ctx := context.Background()
-	o, other := securedOwner(t, "kelontong", 1), signup(t, "kelontong", 1)
+	o, other := signup(t, "kelontong", 1), signup(t, "kelontong", 1)
 	mail := strings.TrimPrefix(o.phone, "+") + "@contoh.id"
 	ask := func(c client, mail string) uuid.UUID {
 		return read[contract.CodeSent](t, c.do("POST", "/v1/auth/recovery", fmt.Sprintf(`{"email":%q}`, mail))).RequestId
@@ -386,7 +344,7 @@ func TestRecovery(t *testing.T) {
 	}
 	want(t, "sandi lama", try(goodPass), 401, "BAD_CREDENTIALS")
 	in := client{ip: newIP()}.enter(t, try(otherPass))
-	want(t, "email saja tidak cukup untuk bagian rawan", in.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
+	is(t, "sandi baru langsung bisa dipakai", in.do("GET", o.at("/staff"), "").Code, 200)
 
 	// Kode yang kedaluwarsa.
 	c = client{ip: newIP()}
@@ -411,7 +369,7 @@ func TestStrangerCannotLockOwnerOut(t *testing.T) {
 
 // Satu akun yang membanjiri ditahan tanpa mengganggu akun lain, dan orang luar tidak bisa menghabiskan jatah usaha orang.
 func TestFloodStaysWithItsSender(t *testing.T) {
-	o := securedOwner(t, "kelontong", 2)
+	o := signup(t, "kelontong", 2)
 	cashier := o.role(t, "cashier")
 	var insiders, outsiders []client
 	for i := range 8 {
@@ -467,7 +425,23 @@ func TestFloodStaysWithItsSender(t *testing.T) {
 		t.Error("akun lain ikut tertahan:", w.Code)
 	}
 	// Tiap orang masih di bawah jatahnya sendiri, jadi yang menahan pasti batas per usaha.
-	if codes := flood(insiders, 55, path); codes[429] < 1 || codes[200] < 300 {
-		t.Error("batas per usaha:", codes)
+	// Jatahnya 300 ditambah 60 tiap detik. Di komputer yang sibuk kirimannya bisa kalah cepat dari isi ulangnya, jadi diulang setelah penuh lagi.
+	for try := 1; ; try++ {
+		start := time.Now()
+		codes := flood(insiders, 55, path)
+		allowed := 300 + 60*time.Since(start).Seconds()
+		if codes[200] < 300 || float64(codes[200]) > allowed+1 || codes[200]+codes[429] != 440 {
+			t.Fatal("batas per usaha:", codes, allowed)
+		}
+		if allowed < 440 {
+			if codes[429] < 1 {
+				t.Error("batas per usaha tidak menahan:", codes)
+			}
+			return
+		}
+		if try == 4 {
+			t.Fatal("komputernya terlalu sibuk buat membuktikan batas per usaha")
+		}
+		time.Sleep(6 * time.Second)
 	}
 }

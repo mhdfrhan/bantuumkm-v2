@@ -3,6 +3,7 @@
  * Isinya cuma penerjemah. Harga, stok, dan izin selalu diputuskan server, dan angka uang nggak pernah dihitung di sini.
  */
 import { statusBayar } from './hitung';
+import { GAYA, keHias } from './layanan-server-bayar';
 import type { components } from './server.gen';
 import { awalHari } from './waktu';
 import type { BagianBayar, Barang, Belanja, Bisnis, CaraBayar, Halaman, Hasil, Kerjaan, KirimBarang, Layanan, Pelanggan, Pengeluaran, PilihBarang, Pindahan, Potongan, Shift, Tahanan, Transaksi } from './tipe';
@@ -250,9 +251,9 @@ export function buatToko(alat: Alat): Partial<Layanan> {
       }
       const rincian = Object.fromEntries(Object.entries(k.rincian ?? {}).filter(([, n]) => n));
       const kirim: S['SellRequest'] = {
-        cart: dariKeranjang(k), method: KE_CARA[k.cara_bayar], payments: k.bayar?.map((b) => ({ method: KE_CARA[b.cara], amount: b.jumlah })), received: k.diterima || '0', billed: k.tagih, held_id: isi(k.tahan_id), salesperson_id: sales, ...(Object.keys(rincian).length > 0 && { details: rincian }),
+        cart: dariKeranjang(k), flow: isi(k.alur), method: KE_CARA[k.cara_bayar], payments: k.bayar?.map((b) => ({ method: KE_CARA[b.cara], amount: b.jumlah })), received: k.diterima || '0', billed: k.tagih, held_id: isi(k.tahan_id), salesperson_id: sales, ...(Object.keys(rincian).length > 0 && { details: rincian }),
       };
-      return ubah(await minta<S['SaleResult']>('POST', cab(cabang, '/sales'), { isi: kirim, sekali: true, kunci: k.id_kirim }), (h) => ({ ...keNota(h.sale), kembalian: h.change }));
+      return ubah(await minta<S['SaleResult']>('POST', cab(cabang, '/sales'), { isi: kirim, sekali: true, kunci: k.id_kirim, isian: { flow: 'alur' } }), (h) => ({ ...keNota(h.sale), kembalian: h.change }));
     },
     transaksi: (cabang) => ambil<S['Sale'], Transaksi>(cab(cabang, '/sales'), keNota, waktu),
     async kembalikan(cabang, id, k) { return ubah(await minta<S['Sale']>('POST', cab(cabang, `/sales/${id}/returns`), { isi: dariRetur(k), sekali: true }), keNota); },
@@ -271,7 +272,7 @@ export function buatToko(alat: Alat): Partial<Layanan> {
     cabutNota: async (cabang, jenis, id) => kosong(await minta('DELETE', cab(cabang, `/${jenis === 'transaksi' ? 'sales' : 'orders'}/${id}/link`))),
     async notaPublik(kode) {
       return ubah(await minta<S['PublicReceipt']>('POST', '/v1/receipts', { isi: { code: kode.trim() } satisfies S['OpenReceiptRequest'] }), (n) => ({
-        usaha: n.business, tempat: n.place, telepon: n.phone, penutup: n.footer, nomor: n.number, waktu: n.at, zona_waktu: n.timezone, judul: n.title, baris: n.lines.map((x) => ({ nama: x.name, ket: x.detail, nilai: x.value })), total: n.total, dibayar: n.paid, tahap: n.progress?.map((t) => ({ nama: t.name, lewat: t.passed })) ?? [], tenggat: n.ends_at ?? null, batal: n.cancelled,
+        usaha: n.business, tempat: n.place, telepon: n.phone, penutup: n.footer, nomor: n.number, waktu: n.at, zona_waktu: n.timezone, judul: n.title, baris: n.lines.map((x) => ({ nama: x.name, ket: x.detail, nilai: x.value, ...(x.price && { harga: x.price }) })), potongan: n.discount, lain: n.other, hias: n.identity && keHias(n.identity), logo: n.logo && `data:image/jpeg;base64,${n.logo}`, bayar: n.payments?.map((x) => ({ cara: CARA[x.method], jumlah: x.amount })), total: n.total, dibayar: n.paid, tahap: n.progress?.map((t) => ({ nama: t.name, lewat: t.passed })) ?? [], tenggat: n.ends_at ?? null, batal: n.cancelled, ...(n.design && { gaya: GAYA[n.design] }),
       }));
     },
 

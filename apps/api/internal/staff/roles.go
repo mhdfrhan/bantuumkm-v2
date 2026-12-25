@@ -65,9 +65,6 @@ func (s Service) Roles(ctx context.Context, c workspace.Caller, tenant, business
 		}) {
 			return problem.Forbidden
 		}
-		if err := w.NeedMFA(); err != nil {
-			return err
-		}
 		rows, err := w.ListRoles(ctx, tenant)
 		for _, r := range rows {
 			out = append(out, toRole(r))
@@ -156,9 +153,6 @@ func auditRole(r dbgen.ListRolesRow) map[string]any {
 // ownerRoles: hanya pemilik yang mengubah isi peran.
 func ownerRoles(ctx context.Context, w *workspace.Space, business uuid.UUID) (b workspace.Business, roles []dbgen.ListRolesRow, err error) {
 	if b, err = w.Owner(ctx, business); err != nil {
-		return
-	}
-	if err = w.NeedMFA(); err != nil {
 		return
 	}
 	roles, err = w.ListRoles(ctx, w.Tenant)

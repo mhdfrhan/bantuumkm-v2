@@ -19,4 +19,6 @@ CREATE POLICY tenant_scope ON industry_work.pickups USING (tenant_id = app_tenan
 GRANT SELECT, INSERT ON industry_work.pickups TO bantu_industry_work;
 
 -- +goose Down
+-- Ditolak selama masih ada satu catatan pun. Pulihkan dari cadangan, jangan dipaksa mundur.
+ALTER TABLE industry_work.pickups ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
 DROP TABLE industry_work.pickups;

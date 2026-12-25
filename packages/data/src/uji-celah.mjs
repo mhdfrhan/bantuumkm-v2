@@ -4,6 +4,8 @@ const gudang = new Map();
 globalThis.setTimeout = (f) => { queueMicrotask(f); return 0; };
 globalThis.localStorage = { getItem: (k) => gudang.get(k) ?? null, setItem: (k, v) => gudang.set(k, v), removeItem: (k) => gudang.delete(k) };
 const { layananContoh: L, contoh } = await import('./layanan-contoh.ts');
+const { USAHA_CONTOH } = await import('./contoh.ts');
+const { hitungKerjaan } = await import('./harga.ts');
 let [salah, jumlah] = [0, 0];
 const cek = (benar, teks) => { jumlah += 1; if (!benar) { salah += 1; console.log('GAGAL', teks); } };
 const kode = (h) => (h.ok ? 'ok' : h.galat.kode);
@@ -19,6 +21,12 @@ const susut = async () => Number((await L.laporan(b.id, c, 'hari')).data.susut);
 const kosongkan = async () => { const n = await laci(); if (n > 0) await L.catatLaci(c, { jenis: 'ambil', jumlah: String(n), alasan: 'Uji' }); return laci(); };
 const kerja = (modul, lebih) => L.tambahKerjaan(c, modul, { judul: 'Uji', pelanggan: 'Uji Coba', total: '', dibayar: '0', ...lebih });
 const besok = (n) => new Date(Date.now() + n * 86400000).toISOString();
+
+// Data contoh: total tiap kerjaan harus persis barisnya ditambah biaya lain.
+for (const u of USAHA_CONTOH) {
+  await buka(u.kunci);
+  for (const d of Object.values(data().cabang)) for (const k of d.kerjaan) if (k.barang.length && k.modul !== 'produksi') cek(hitungKerjaan(k).total === k.total, `contoh ${u.kunci} ${k.nomor}: total ${k.total}, hitungannya ${hitungKerjaan(k).total}`);
+}
 
 // Dapur: yang belum dimasak bahannya balik, yang udah dimasak jadi rugi.
 await buka('kafe');
@@ -42,12 +50,16 @@ const lunas = (await L.kerjaan(c, 'dapur')).data.isi[0];
 cek(kode(await L.tambahPesanan(c, lunas.id, [await pilih('Americano', '1')])) === 'sudah_lewat', 'pesanan lunas ditambah tanpa masuk penjualan');
 
 // Sewa.
+/** Contoh sewanya memakai cara "Pesan dulu", jadi harus lunas sebelum barangnya dibawa. Ditransfer supaya hitungan lacinya tetap. */
+const lunasin = async (h) => { if (h.ok) await L.bayarKerjaan(c, h.data.id, h.data.total, 'transfer'); return h; };
 const sewa = contoh.usaha.find((u) => u.kunci === 'kamera' || /camera/.test(u.subkategori));
 await buka(sewa.kunci);
 const unit = (await isi()).find((x) => x.stok !== null);
 atur((r) => { r.cabang[c].kerjaan = []; r.cabang[c].barang.find((x) => x.id === unit.id).stok = '1'; });
 const satu = (await kerja('sewa', { barang: [await pilih(unit.nama, '1')], mulai: besok(0), tenggat: besok(1) })).data;
-const dua = (await kerja('sewa', { pelanggan: 'Lain', barang: [await pilih(unit.nama, '1')], mulai: besok(2), tenggat: besok(3) })).data;
+cek(kode(await L.serahkanSewa(c, satu.id, { jaminan: '', cara: 'tunai', kondisi: '', centang: [] })) === 'belum_lunas', 'barang sewa dibawa sebelum lunas');
+await lunasin({ ok: true, data: satu });
+const dua = (await kerja('sewa', { pelanggan: 'Lain', barang: [await pilih(unit.nama, '1')], mulai: besok(2), tenggat: besok(3) }).then(lunasin)).data;
 const serah = (id, jaminan = '0') => L.serahkanSewa(c, id, { jaminan, cara: 'transfer', kondisi: '', centang: [] });
 const terima = (id, lebih = {}) => L.terimaSewa(c, id, { denda: '0', alasan: '', cara: 'transfer', centang: [], rawat: false, ...lebih });
 cek((await serah(satu.id, '300000')).ok && kode(await serah(dua.id)) === 'masih_di_luar', 'unit yang masih di luar diserahin lagi');
@@ -152,12 +164,12 @@ else cek(false, `wadah ${kode(titip)}`);
 await buka(sewa.kunci);
 const alat = (await isi()).find((x) => x.jenis !== 'bahan' && Number(x.stok) === 1) ?? (await isi()).find((x) => Number(x.stok) > 0);
 atur((r) => { const g = Object.values(r.cabang)[0]; g.kerjaan = []; g.barang.find((x) => x.id === alat.id).stok = '1'; });
-const pinjam = (nama, a, z) => kerja('sewa', { pelanggan: nama, barang: [{ barang_id: alat.id, satuan_id: alat.satuan[0].id, jumlah: '1' }], mulai: besok(a), tenggat: besok(z) });
+const pinjam = (nama, a, z) => kerja('sewa', { pelanggan: nama, barang: [{ barang_id: alat.id, satuan_id: alat.satuan[0].id, jumlah: '1' }], mulai: besok(a), tenggat: besok(z) }).then(lunasin);
 const awal1 = (await pinjam('Awal', 2, 3)).data;
 const duluan = (await pinjam('Duluan', 0.5, 1)).data;
 const serahin = (id) => L.serahkanSewa(c, id, { jaminan: '', cara: 'tunai', kondisi: '', centang: [] });
 cek(!(await serahin(awal1.id)).ok, 'ambil lebih awal malah motong pesanan orang lain');
-await L.batalkanKerjaan(c, duluan.id, { alasan: 'x', uang_kembali: null });
+await L.batalkanKerjaan(c, duluan.id, { alasan: 'x', uang_kembali: 'transfer' });
 cek((await serahin(awal1.id)).ok, 'ambil lebih awal ditolak padahal kosong');
 cek(!(await pinjam('Nyelip', 0.5, 1)).ok, 'unit yang udah dibawa masih bisa dipesan');
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `Lolos: ${jumlah} pemeriksaan celah alur kerjaan`);

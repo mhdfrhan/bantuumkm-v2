@@ -104,6 +104,13 @@ CREATE POLICY tenant_scope ON industry_booking.places USING (tenant_id = app_ten
 GRANT SELECT, INSERT, UPDATE (place, starts_at, ends_at, hold_until), DELETE ON industry_booking.places TO bantu_industry_booking;
 
 -- +goose Down
+-- Ditolak selama masih ada satu catatan pun. Pulihkan dari cadangan, jangan dipaksa mundur.
+ALTER TABLE industry_booking.places ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_booking.attendance ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_booking.seats ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_booking.classes ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_booking.peak_hours ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
+ALTER TABLE industry_booking.settings ADD CONSTRAINT tidak_bisa_mundur_masih_ada_catatan CHECK (false);
 DROP TABLE industry_booking.places;
 DROP TABLE industry_booking.attendance;
 DROP TABLE industry_booking.seats;

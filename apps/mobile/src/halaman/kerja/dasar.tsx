@@ -46,7 +46,7 @@ export function useKerja(modul: string) {
   const antre = useRef(new Map<string, { n: number; janji: Promise<unknown> }>());
   const alur = alurModul(bisnis.pola, modul)!;
   const taruh = (k: Kerjaan) => dari.ubah((d) => ({ ...d, isi: d.isi.some((x) => x.id === k.id) ? d.isi.map((x) => (x.id === k.id ? k : x)) : [k, ...d.isi] }));
-  /** Menjalankan satu perubahan. Kalau ditolak karena belum lunas, langsung dibukakan tempat bayarnya. */
+  /** Menjalankan satu perubahan. Kalau ditolak karena belum bayar atau belum ada harganya, langsung dibukakan tempatnya. */
   async function jalankan(k: Kerjaan, buat: () => Promise<Hasil<Kerjaan>>, pesan?: string, tujuan?: string): Promise<boolean> {
     /* Tombol yang ketekan dua kali cuma jalan sekali. */
     if (kunci.current.has(k.id)) return false;
@@ -55,7 +55,8 @@ export function useKerja(modul: string) {
     const h = await buat();
     kunci.current.delete(k.id); aturSibuk(null);
     if (h.ok) { taruh(h.data); if (pesan) kabari(pesan); return true; }
-    if (h.galat.kode === 'belum_lunas' && boleh('kas')) aturBuka({ id: k.id, mode: 'bayar', lalu: tujuan });
+    if (['belum_lunas', 'belum_muka'].includes(h.galat.kode) && boleh('kas')) aturBuka({ id: k.id, mode: 'bayar', lalu: tujuan, muka: h.galat.kode === 'belum_muka' });
+    else if (h.galat.kode === 'belum_harga' && boleh(modul) && hak(modul) !== 'sendiri') { aturBuka({ id: k.id, mode: 'ubah', lalu: tujuan }); ingatkan(h.galat.pesan); }
     else ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan);
     return false;
   }
@@ -84,14 +85,14 @@ export function PanelKerja({ kerja, atas }: { kerja: Kerja; atas?: (k: Kerjaan) 
   const { dari, buka, aturBuka, alur } = kerja;
   const k = dari.data?.isi.find((x) => x.id === buka?.id);
   return (
-    <Panel buka={!!k} onBuka={() => aturBuka(null)} judul={buka?.mode === 'bayar' ? 'Terima bayaran' : k?.judul ?? ''} ket={k ? `${k.nomor}${k.pelanggan ? `, ${k.pelanggan}` : ''}, ${k.dibatalkan ? 'dibatalkan' : k.tahap}` : undefined}>
+    <Panel buka={!!k} onBuka={() => aturBuka(null)} judul={buka?.mode === 'bayar' ? (buka.muka ? 'Terima uang muka' : 'Terima bayaran') : k?.judul ?? ''} ket={k ? `${k.nomor}${k.pelanggan ? `, ${k.pelanggan}` : ''}, ${k.dibatalkan ? 'dibatalkan' : k.tahap}` : undefined}>
       {k && buka && <>
         {buka.mode === 'lihat' && atas?.(k)}
-        <Rincian key={buka.mode} k={k} mode={buka.mode} bisaAtur={kerja.bisaAtur} selesai={k.tahap === alur.at(-1)} onMode={(mode) => aturBuka({ id: k.id, mode })} onBeres={(pesan, baru) => {
+        <Rincian key={buka.mode} k={k} mode={buka.mode} muka={buka.muka} bisaAtur={kerja.bisaAtur} selesai={k.tahap === alur.at(-1)} onMode={(mode) => aturBuka({ id: k.id, mode })} onBeres={(pesan, baru) => {
           const lalu = buka.lalu;
           aturBuka(null); kabari(pesan);
           if (baru) kerja.taruh(baru);
-          if (lalu && baru && (buka.mode === 'ubah' ? Number(baru.total) > 0 : baru.status_bayar === 'lunas')) void kerja.majukan(baru, lalu); else dari.ulang();
+          if (lalu && baru && (buka.mode === 'ubah' ? Number(baru.total) > 0 : baru.status_bayar === 'lunas' || buka.muka)) void kerja.majukan(baru, lalu); else dari.ulang();
         }} />
       </>}
     </Panel>

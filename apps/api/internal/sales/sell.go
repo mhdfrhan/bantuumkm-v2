@@ -46,12 +46,20 @@ func (s Service) Sell(ctx context.Context, c workspace.Caller, at workspace.At, 
 // sell memakai o cuma untuk nota yang sudah terjadi waktu internet putus.
 // sell menjual, lalu mengirim tiketnya ke dapur. Yang dijual waktu internet putus sudah disajikan, jadi tidak masuk antrean dapur lagi.
 func (s Service) sell(ctx context.Context, p *workspace.Place, in contract.SellRequest, o *offline) (sold, error) {
+	if o != nil {
+		out, _, err := settleCart(ctx, p, in, o)
+		return out, err
+	}
+	way, err := p.TillFlow(in.Flow)
+	if err != nil {
+		return sold{}, err
+	}
 	out, b, err := settleCart(ctx, p, in, o)
-	if err != nil || s.Kitchen == nil || o != nil {
+	if err != nil || s.Kitchen == nil {
 		return out, err
 	}
 	b.Out()
-	return out, s.Kitchen.Sold(ctx, p, out.ID, b, in.Details)
+	return out, s.Kitchen.Sold(ctx, p, out.ID, b, in.Details, way)
 }
 
 func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest, o *offline) (out sold, basket *Bill, err error) {
@@ -141,7 +149,7 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 		if err != nil {
 			return out, nil, err
 		}
-		parts[i] = product.Part{ID: l.ProductID, Qty: money.Qty(base)}
+		parts[i] = product.Part{ID: l.ProductID, Qty: money.Qty(base), Note: l.Note}
 	}
 	if err := workspace.Run(p.InsertSaleLines(ctx, lines).Exec); err != nil {
 		return out, nil, err

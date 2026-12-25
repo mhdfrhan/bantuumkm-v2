@@ -157,6 +157,15 @@ func (s server) ReadyRental(w http.ResponseWriter, r *http.Request, tenantId Ten
 	respondAs(w, r, http.StatusOK, err, out)
 }
 
+func (s server) PlanOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, params PlanOrderParams) {
+	var in PlanOrderRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.Plan(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId, params.IdempotencyKey, in)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
 func (s server) AttendOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, params AttendOrderParams) {
 	var in AttendOrderRequest
 	if !decode(w, r, &in) {
@@ -229,4 +238,13 @@ func (s server) UpdateClass(w http.ResponseWriter, r *http.Request, tenantId Ten
 
 func (s server) DeleteClass(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, classId ClassId, params DeleteClassParams) {
 	s.done(w, r, s.orders.DeleteClass(r.Context(), s.caller(r), at(tenantId, businessId, outletId), classId, int32(params.ExpectedVersion)))
+}
+
+func (s server) Assist(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	var in AssistRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.ai.Fill(r.Context(), s.caller(r), at(tenantId, businessId, outletId), in)
+	respondAs(w, r, http.StatusOK, err, out)
 }

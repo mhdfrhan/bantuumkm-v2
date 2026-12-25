@@ -13,7 +13,10 @@ WHERE m.user_id = $1 AND m.status = 'active' AND t.status = 'active'
 ORDER BY t.name, t.id;
 
 -- name: FindActiveMembership :one
-SELECT m.id, m.access_version, m.display_name
+-- ahead adalah jumlah karyawan aktif yang lebih dulu ditambahkan, dipakai waktu jatah paketnya menyusut.
+SELECT m.id, m.access_version, m.display_name,
+  (SELECT count(*) FROM memberships x WHERE x.tenant_id = m.tenant_id AND x.status = 'active' AND (x.created_at, x.id) < (m.created_at, m.id)
+    AND NOT EXISTS (SELECT 1 FROM role_assignments a JOIN roles r ON r.tenant_id = a.tenant_id AND r.id = a.role_id WHERE a.tenant_id = x.tenant_id AND a.membership_id = x.id AND r.is_owner)) AS ahead
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
 WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND t.status = 'active';
 

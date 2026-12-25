@@ -63,11 +63,6 @@ func (s Service) Trash(ctx context.Context, c workspace.Caller, tenant, business
 		if !(team && staff) && !(shop && sells) {
 			return problem.Forbidden
 		}
-		if staff && team {
-			if err := w.NeedMFA(); err != nil {
-				return err
-			}
-		}
 		rows, err := w.ListTrash(ctx, tenant)
 		if err != nil {
 			return err
@@ -138,9 +133,6 @@ func (s Service) Restore(ctx context.Context, c workspace.Caller, tenant, busine
 		if err != nil {
 			return err
 		}
-		if err := w.NeedMFA(); err != nil {
-			return err
-		}
 		if err := w.NotEnded(); err != nil {
 			return err
 		}
@@ -180,9 +172,6 @@ func (s Service) Purge(ctx context.Context, c workspace.Caller, tenant, business
 		if _, _, err := s.trashed(ctx, w, b, id); err != nil {
 			return err
 		}
-		if err := w.NeedMFA(); err != nil {
-			return err
-		}
 		if err := workspace.Changed(w.PurgeStaff(ctx, dbgen.PurgeStaffParams{TenantID: tenant, ID: id})); err != nil {
 			return err
 		}
@@ -199,9 +188,6 @@ func trashedRole(ctx context.Context, w *workspace.Space, business, id uuid.UUID
 		return
 	}
 	if r, err = w.FindDeletedRole(ctx, dbgen.FindDeletedRoleParams{TenantID: w.Tenant, ID: id}); err != nil {
-		return
-	}
-	if err = w.NeedMFA(); err != nil {
 		return
 	}
 	roles, err = w.ListRoles(ctx, w.Tenant)

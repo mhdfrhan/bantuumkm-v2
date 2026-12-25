@@ -16,6 +16,7 @@ import (
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/settings"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -34,6 +35,7 @@ type Outlet struct {
 	Resting          bool
 	OpensAt, ClosAt  string
 	Devices          []Device
+	Flows            []string
 	Version          int32
 }
 
@@ -41,12 +43,16 @@ type Business struct {
 	ID                                     uuid.UUID
 	Name, TemplateID                       string
 	ReceiptAddress, ReceiptPhone, ReceiptF string
-	Chosen                                 []string
-	Groups                                 []contract.PriceGroup
-	Sales                                  contract.SalesRule
-	Containers                             []contract.Container
-	Outlets                                []Outlet
-	Version                                int32
+	// Design adalah gaya nota yang boleh tampil sekarang.
+	Design        string
+	Chosen, Flows []string
+	Groups        []contract.PriceGroup
+	Sales         contract.SalesRule
+	Containers    []contract.Container
+	Outlets       []Outlet
+	Version       int32
+	Identity      contract.ReceiptIdentity
+	Logo          string
 }
 
 type Duty struct {
@@ -99,8 +105,9 @@ func (s Service) Overview(ctx context.Context, c workspace.Caller, tenant uuid.U
 			if err != nil {
 				return err
 			}
-			o := Business{ID: b.ID, Name: b.Name, TemplateID: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptF: b.ReceiptFooter, Chosen: b.Chosen, Outlets: []Outlet{}, Version: b.Version,
+			o := Business{ID: b.ID, Name: b.Name, TemplateID: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptF: b.ReceiptFooter, Design: b.Design(w.Plan), Chosen: b.Chosen, Flows: b.Flows, Outlets: []Outlet{}, Version: b.Version,
 				Groups: []contract.PriceGroup{}, Sales: contract.SalesRule{Mode: contract.SalesRuleMode(b.SalesMode), Pct: int(b.SalesPct)}}
+			o.Identity, o.Logo = b.Identity(w.Plan)
 			if o.Containers, err = customer.Containers(b.Containers, b.Template.Containers()); err != nil {
 				return err
 			}
@@ -146,7 +153,7 @@ func (s Service) Overview(ctx context.Context, c workspace.Caller, tenant uuid.U
 }
 
 func outlet(x dbgen.ListOutletsRow, devices []dbgen.ListDevicesRow, withDevices bool) Outlet {
-	o := Outlet{ID: x.ID, Name: x.Name, Kind: x.Kind, Zone: x.Timezone, Resting: x.RestingAt != nil, OpensAt: workspace.ClockText(x.OpensAt), ClosAt: workspace.ClockText(x.ClosesAt), Devices: []Device{}, Version: x.Version}
+	o := Outlet{ID: x.ID, Name: x.Name, Kind: x.Kind, Zone: x.Timezone, Resting: x.RestingAt != nil, OpensAt: workspace.ClockText(x.OpensAt), ClosAt: workspace.ClockText(x.ClosesAt), Devices: []Device{}, Flows: x.Flows, Version: x.Version}
 	for _, d := range devices {
 		if d.OutletID == x.ID && withDevices {
 			v := Device{ID: d.ID, Name: d.Name, CreatedAt: d.CreatedAt}
@@ -163,7 +170,8 @@ func outlet(x dbgen.ListOutletsRow, devices []dbgen.ListDevicesRow, withDevices 
 // Released adalah jenis usaha yang sudah boleh dipakai pendaftar.
 func (s Service) Released(ctx context.Context) (out []dbgen.BusinessTemplate, err error) {
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) error { out, err = q.ListReleasedTemplates(ctx); return err })
-	return out, err
+	set := settings.Now()
+	return slices.DeleteFunc(out, func(t dbgen.BusinessTemplate) bool { return set.Hidden(t.ID) }), err
 }
 
 func released(ctx context.Context, q *dbgen.Queries, id string) (catalog.Template, bool, error) {
@@ -172,7 +180,7 @@ func released(ctx context.Context, q *dbgen.Queries, id string) (catalog.Templat
 		return catalog.Template{}, false, err
 	}
 	t, ok := catalog.FindTemplate(id)
-	return t, ok && slices.ContainsFunc(rows, func(r dbgen.BusinessTemplate) bool { return r.ID == id }), nil
+	return t, ok && !settings.Now().Hidden(id) && slices.ContainsFunc(rows, func(r dbgen.BusinessTemplate) bool { return r.ID == id }), nil
 }
 
 func itoa(n int32) string { return strconv.Itoa(int(n)) }

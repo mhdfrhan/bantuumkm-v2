@@ -28,6 +28,17 @@ const jual = (c, b, n) => L.jual(c, { isi: pilih(b, n), cara_bayar: 'qris', dite
 const pas = (b) => batchnya(b).reduce((a, x) => a + keRibu(x.jumlah), 0) === keRibu(b.stok);
 const kas = async (c) => (await L.shift(c)).data;
 
+// "Tanpa gula" nggak motong gula, dan yang lain tetap dipotong.
+{
+  const { b, c } = await buat('kafe', 1, ['resep']);
+  await L.aturFitur(b.id, 'resep', true);
+  const [kopi, gula] = [await barang(c, { jenis: 'bahan', nama: 'Kopi bubuk', satuan_dasar: 'g', stok: '1000' }), await barang(c, { jenis: 'bahan', nama: 'Gula aren', satuan_dasar: 'g', stok: '1000' })];
+  const es = await barang(c, { nama: 'Es kopi', satuan_dasar: 'gelas', stok: null, resep: [{ barang_id: kopi.id, jumlah: '18' }, { barang_id: gula.id, jumlah: '10' }] });
+  const sisa = async () => `${(await lihat(c, kopi.id)).stok} ${(await lihat(c, gula.id)).stok}`;
+  const h = await L.jual(c, { isi: [{ ...pilih(es, 1)[0], catatan: 'Tanpa gula, es dikit' }, { ...pilih(es, 1)[0], catatan: 'Gula dikit' }], cara_bayar: 'qris', diterima: '0' });
+  cek(h.ok && await sisa() === '964 990', `tanpa gula ${await sisa()}`);
+}
+
 // Stok per tanggal.
 {
   const { b, c } = await buat('kosmetik', 2);
@@ -111,7 +122,7 @@ const kas = async (c) => (await L.shift(c)).data;
 // Kelas, kursi terakhir, dan absen.
 {
   const { b, c } = await buat('course'); const paket = await barang(c, { jenis: 'jasa', nama: 'Paket 2 pertemuan', satuan_dasar: 'paket', harga: '200000', stok: null });
-  await L.aktifkanMfa('123456'); await L.tambahKaryawan(b.id, { nama: 'Bu Lia', nomor_wa: '081234500001', jabatan: 'Pengajar', peran: 'pelaksana', cabang_id: c });
+  await L.tambahKaryawan(b.id, { nama: 'Bu Lia', nomor_wa: '081234500001', jabatan: 'Pengajar', peran: 'pelaksana', cabang_id: c });
   const isi = { nama: 'Matematika', kapasitas: 2, pengajar: 'Bu Lia', hari: [0, 1, 2, 3, 4, 5, 6], mulai: '08:00', selesai: '09:30' };
   cek(kode(await L.simpanKelas(c, null, { ...isi, kapasitas: 0 })) === 'isian_salah' && kode(await L.simpanKelas(c, null, { ...isi, hari: [] })) === 'isian_salah' && kode(await L.simpanKelas(c, null, { ...isi, selesai: '07:00' })) === 'isian_salah', 'kelas aneh diterima');
   const kelas = (await L.simpanKelas(c, null, isi)).data;
@@ -169,6 +180,28 @@ const kas = async (c) => (await L.shift(c)).data;
   cek((await L.riwayatWadah(b.id, p.id)).data.isi.length === 5, 'riwayat wadah'); await catat({ keluar: 1 });
   cek(kode(await L.aturWadah(b.id, [])) === 'isian_salah' && kode(await L.catatWadah(c, { pelanggan_id: p.id, nama: 'Ember', keluar: 1, kembali: 0, hilang: 0, jaminan: '0', cara: 'tunai' })) === 'isian_salah', 'jenis wadah');
   contoh.gantiPeran('stok'); cek(kode(await catat({ keluar: 1 })) === 'tidak_diizinkan', 'petugas stok mencatat wadah'); contoh.gantiPeran('pemilik');
+}
+{ /* Nomor pesanan aplikasi yang sama cuma jadi satu tiket. */
+  const { c } = await buat('cloud_kitchen');
+  const x = await barang(c, { nama: 'Ayam geprek', satuan_dasar: 'porsi', harga: '20000', stok: '20' });
+  const app = (n) => ({ isi: pilih(x, 1), diskon: null, rincian: { 'khas.pesanan_app': n } });
+  const p = await L.pesan(c, app('gf - 123'));
+  cek(p.ok && p.data.rincian['khas.pesanan_app'] === 'GF-123', `nomor aplikasi dirapikan ${JSON.stringify(p)}`);
+  const ulang = await L.pesan(c, app('#gf 123'));
+  cek(kode(ulang) === 'isian_salah' && !!ulang.galat.isian['rincian.khas.pesanan_app'], 'pesanan aplikasi dobel');
+  cek((await L.pesan(c, app('-'))).ok && (await L.pesan(c, app(' - '))).ok, 'tanda strip berarti nggak punya nomor');
+  const uang = (await kas(c)).seharusnya;
+  cek(kode(await L.jual(c, { ...app('GF-123'), cara_bayar: 'tunai', diterima: '20000' })) === 'isian_salah' && (await kas(c)).seharusnya === uang && (await lihat(c, x.id)).stok === '17', 'dobel lewat kasir memotong stok atau uang');
+  await L.batalkanKerjaan(c, p.data.id, { alasan: 'Dibatalin aplikasinya', uang_kembali: null });
+  cek((await L.pesan(c, app('GF-123'))).ok, 'nomor yang udah dibatalin boleh dicatat lagi');
+}
+{
+  const { c } = await buat('online');
+  const x = await barang(c, { nama: 'Kaos' });
+  const isi = (n) => ({ judul: '', pelanggan: 'Rina', total: '', dibayar: '0', barang: pilih(x, 1), rincian: { 'khas.pesanan_app': n } });
+  const [a, b] = [await L.tambahKerjaan(c, 'pesanan', isi('2412-a')), await L.tambahKerjaan(c, 'pesanan', isi('2412-A'))];
+  cek(a.ok && kode(b) === 'isian_salah', `pesanan marketplace dobel ${JSON.stringify([a, b])}`);
+  cek((await L.ubahKerjaan(c, a.data.id, isi('2412-a'))).ok, 'mengubah catatannya sendiri tetap boleh');
 }
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `Lolos: ${jumlah} pemeriksaan alur khas`);
 process.exitCode = salah ? 1 : 0;

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ChevronDownIcon, PlusIcon, ScanBarcodeIcon, Trash2Icon, UploadIcon } from 'lucide-react';
+import { ChevronDownIcon, PlusIcon, ScanBarcodeIcon, SparklesIcon, Trash2Icon, UploadIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Gambar } from '@bantu/ui/components/gambar';
@@ -9,6 +9,7 @@ import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
+import { PilihTampilan, useTampilan } from '@bantu/ui/components/tampilan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { batchnya } from '@bantu/data/batch';
@@ -17,6 +18,7 @@ import { angkaBenar, angkaBiasa, dariTingkat, jumlahBenar, kirimTingkat, lebihNo
 import { cariKode, pakaiKode } from '@bantu/data/pindai';
 import type { Barang, KirimBarang } from '@bantu/data/tipe';
 import { angkaSaja, Bilah, Cari, desimal, Formulir, TombolYakin } from '@/komponen/alat';
+import { BarangAI } from '@/komponen/barang-ai';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
 import { HargaBertingkat } from '@/komponen/harga-bertingkat';
@@ -41,6 +43,7 @@ export default function Katalog() {
   const { cabang, boleh, hak, aktif, peran, bisnis, khusus } = useRuang();
   const [impor, aturImpor] = useState(false);
   const [sampah, bukaSampah] = useState(false);
+  const [ai, aturAi] = useState(false);
   const dari = useAmbil(`katalog|${cabang}|${peran}`, () => layanan.barang(cabang, ''));
   const [cari, aturCari] = useState('');
   const [tambah, aturTambah] = useState(false);
@@ -54,7 +57,7 @@ export default function Katalog() {
   const semua = dari.data?.isi ?? [];
   const nama = (id: string) => semua.find((b) => b.id === id);
   const berkode = pakaiKode(bisnis);
-  usePindai(berkode && !impor && !sampah && !!dari.data, (kode) => {
+  usePindai(berkode && !impor && !ai && !sampah && !!dari.data, (kode) => {
     const ada = cariKode(semua, kode);
     const mengisi = tambah || ubah;
     if (ada) { if (mengisi) ingatkan(`Kode ini udah dipakai ${ada.barang.nama}`); else buka(ada.barang); return; }
@@ -67,14 +70,15 @@ export default function Katalog() {
     aturAntre([...(antre.length ? antre : [kolom?.value ?? '']), kode]);
     kabari(`Dicatat. ${Math.max(antre.length, 1)} kode nunggu diisi sesudah ini`);
   });
-  const baris = (b: Barang, n: number) => <Baris key={b.id} n={n} depan={<FotoBarang nama={b.nama} />} judul={b.nama} ket={b.satuan.length > 1 ? `${b.satuan.length} pilihan satuan` : `per ${b.satuan[0]!.nama}`} kanan={(() => { const h = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false }); return <><b className="text-lg">{rupiah(Number(h.harga))}</b>{h.jenis === 'promo' && <Lencana nada="aman">Promo</Lencana>}</>; })()} onTekan={() => buka(b)} />;
+  const tampilan = useTampilan('katalog');
+  const baris = (b: Barang, n: number) => <Baris key={b.id} n={n} ringkas={tampilan.ringkas} depan={<FotoBarang nama={b.nama} />} judul={b.nama} ket={tampilan.ringkas ? undefined : b.satuan.length > 1 ? `${b.satuan.length} pilihan satuan` : `per ${b.satuan[0]!.nama}`} kanan={(() => { const h = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false }); return <><b className="text-lg">{rupiah(Number(h.harga))}</b>{h.jenis === 'promo' && <Lencana nada="aman">Promo</Lencana>}</>; })()} onTekan={() => buka(b)} />;
   const d = detail;
   /* Modalnya naik sejak harganya terakhir ditetapkan, jadi untungnya diam-diam mengecil. */
   const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: kini - Number(b.hpp.patokan) }] : []; }) : [];
   if (sampah) return <LayarSampah balik="Balik ke daftar" onTutup={() => bukaSampah(false)} jenis={['barang']} kosong="Barang yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." onBalik={dari.ulang} />;
   return (
     <>
-      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{boleh('katalog') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}{boleh('katalog') && <Button variant="putih" className="min-h-[52px]" onClick={() => aturImpor(true)}><UploadIcon />Dari berkas</Button>}{boleh('katalog') && <TombolSampah onBuka={() => bukaSampah(true)} />}</Bilah>
+      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" /><PilihTampilan dari={tampilan} />{boleh('katalog') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}{boleh('katalog') && <Button variant="putih" className="min-h-[52px]" onClick={() => aturImpor(true)}><UploadIcon />Dari berkas</Button>}{boleh('katalog') && <TombolSampah onBuka={() => bukaSampah(true)} />}</Bilah>
       {berkode && boleh('katalog') && <p className="-mt-1 mb-4 flex items-center gap-2 px-1 text-base text-sekunder"><ScanBarcodeIcon className="size-5 shrink-0" aria-hidden />Punya pemindai? Langsung pindai aja, nggak usah tekan apa-apa dulu.</p>}
       {turun.length > 0 && <section className="mb-4 rounded-[2rem] bg-peach p-5 sm:p-6"><h2 className="text-xl font-extrabold tracking-[-0.03em]">Untungnya turun</h2><p className="pt-1 pb-3">Modalnya naik sejak harganya terakhir kamu simpan.</p><ul className="flex flex-wrap gap-2">{turun.map(({ b, naik }) => <li key={b.id}><button type="button" onClick={() => buka(b)} className="min-h-12 rounded-2xl bg-white px-4 py-2 text-left font-bold transition-[scale] active:scale-96">{b.nama}<span className="block text-base font-medium text-sekunder">Modal naik {rupiah(naik)}</span></button></li>)}</ul></section>}
       <Ambil dari={dari}>{({ isi }) => {
@@ -110,8 +114,10 @@ export default function Katalog() {
         </>}
       </Panel>
       <Panel buka={tambah} onBuka={(b) => { aturTambah(b); aturAntre([]); }} judul="Tambah jualan" ket={antre.length > 1 ? `Habis ini masih ada ${antre.length - 1} kode lagi.` : 'Isi yang penting dulu aja.'}>
+        {!antre.length && <button type="button" onClick={() => { aturTambah(false); aturAi(true); }} className="flex min-h-16 items-center gap-4 rounded-3xl bg-krem px-5 py-4 text-left transition-[scale] active:scale-96"><SparklesIcon className="size-6 shrink-0" aria-hidden /><span><b className="block">Isi pakai AI</b><span className="text-base text-sekunder">Tulis atau ngomong aja, bisa banyak barang sekaligus.</span></span></button>}
         <FormBarang key={antre[0] ?? ''} kodeAwal={antre[0]} semua={semua} onBeres={(b) => beres(`${b.nama} udah masuk`)} />
       </Panel>
+      <Panel buka={ai} onBuka={aturAi} judul="Isi pakai AI" ket="Dibaca jadi daftar barang, terus kamu cek dulu."><BarangAI awal={AWAL[bisnis.pola] ?? ['barang', 'pcs']} semua={semua} onBeres={(n) => { aturAi(false); dari.ulang(); kabari(`${n} barang udah masuk`); }} /></Panel>
       <Panel buka={impor} onBuka={(b) => { aturImpor(b); if (!b) dari.ulang(); }} judul="Masukin dari berkas" ket="Buat yang barangnya udah banyak."><ImporBarang onBeres={() => { aturImpor(false); dari.ulang(); }} /></Panel>
     </>
   );

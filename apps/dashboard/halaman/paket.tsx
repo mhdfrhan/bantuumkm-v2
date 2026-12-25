@@ -11,11 +11,11 @@ import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import Link from 'next/link';
 import { fiturBaru, kataLangganan, KHUSUS, naikPaket } from '@bantu/data/langganan';
-import { NAMA_STATUS } from '@bantu/data/pembayaran';
-import { PENGATURAN } from '@bantu/data/pengaturan';
+import { kataStatus, totalBayar } from '@bantu/data/pembayaran';
+import { paketDijual, PENGATURAN } from '@bantu/data/pengaturan';
 import type { PaketKu, Pembayaran } from '@bantu/data/tipe';
 import { formatPanjang } from '@/komponen/alat';
-import { BayarTagihan, NADA_BAYAR } from '@/komponen/bayar-tagihan';
+import { BayarDitutup, BayarTagihan, NADA_BAYAR } from '@/komponen/bayar-tagihan';
 import { BeliPaket } from '@/komponen/beli-paket';
 import { BeliKhusus } from '@/komponen/khusus';
 import { layanan } from '@/komponen/layanan';
@@ -38,13 +38,14 @@ export default function Paket() {
       return (
         <div className="grid gap-4">
           <Kini d={d} />
-          {nunggu && <section className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-peach p-7"><div><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Ada yang nunggu dibayar</h2><p className="pt-1">{nunggu.judul}, {rupiah(Number(nunggu.total))}</p></div><Button onClick={() => aturLihat(nunggu)}>Lanjut bayar</Button></section>}
+          {d.dibuka === false && <BayarDitutup />}
+          {nunggu && <section className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-peach p-7"><div><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Ada yang nunggu dibayar</h2><p className="pt-1">{nunggu.judul}, {rupiah(totalBayar(nunggu))}{Number(nunggu.biaya) > 0 && ` udah sama biaya bayar`}</p></div><Button onClick={() => aturLihat(nunggu)}>Lanjut bayar</Button></section>}
           <h2 className="px-2 pt-5 text-2xl font-extrabold tracking-[-0.035em]">Pilih paketnya</h2>
-          <ul className="grid gap-4 lg:grid-cols-3">{PENGATURAN.paket.map((p, n) => <KartuPaket key={p.kunci} p={p} n={n} d={d} onBeli={() => aturBeli(p.nama)} onCoba={() => void coba(p.nama)} />)}</ul>
+          <ul className="grid gap-4 lg:grid-cols-3">{PENGATURAN.paket.filter((p) => p.nama === d.langganan.paket || paketDijual().includes(p)).map((p, n) => <KartuPaket key={p.kunci} p={p} n={n} d={d} onBeli={() => aturBeli(p.nama)} onCoba={() => void coba(p.nama)} />)}</ul>
           <Khusus d={d} onBayar={() => aturBeli(KHUSUS)} />
           <section className="rounded-[2rem] bg-white p-7 sm:p-9"><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Ada di semua paket</h2><ul className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">{PENGATURAN.dasarPaket.map((t) => <Isi key={t} teks={t} />)}</ul></section>
           <h2 className="px-2 pt-5 text-2xl font-extrabold tracking-[-0.035em]">Riwayat bayar</h2>
-          {d.bayar.length ? <Daftar>{d.bayar.map((b, n) => <Baris key={b.id} n={Math.min(n, 12)} judul={b.judul} ket={`${b.nomor}, ${formatPanjang(b.dibuat)}`} kanan={<><b>{rupiah(Number(b.total))}</b><Lencana nada={NADA_BAYAR[b.status]}>{NAMA_STATUS[b.status]}</Lencana></>} onTekan={() => aturLihat(b)} />)}</Daftar> : <p className="rounded-[2rem] bg-white p-7 text-sekunder">Belum ada. Tiap pembayaranmu nanti kecatat di sini.</p>}
+          {d.bayar.length ? <Daftar>{d.bayar.map((b, n) => <Baris key={b.id} n={Math.min(n, 12)} judul={b.judul} ket={`${b.nomor}, ${formatPanjang(b.dibuat)}`} kanan={<><b>{rupiah(Number(b.total))}</b><Lencana nada={NADA_BAYAR[b.status]}>{kataStatus(b)}</Lencana></>} onTekan={() => aturLihat(b)} />)}</Daftar> : <p className="rounded-[2rem] bg-white p-7 text-sekunder">Belum ada. Tiap pembayaranmu nanti kecatat di sini.</p>}
           <Panel buka={!!beli} onBuka={() => { aturBeli(null); dari.ulang(); }} judul={beli === d.langganan.paket && d.langganan.status === 'aktif' ? `Perpanjang ${beli}` : `Paket ${beli ?? ''}`}>{beli === KHUSUS && d.langganan.khusus ? <BeliKhusus tiket={d.langganan.khusus.tiket} onBeres={() => void beres('Paket Khusus udah diperpanjang')} /> : beli && <BeliPaket key={beli} paket={beli} onBeres={() => void beres(`Paket ${beli} udah dibayar`)} />}</Panel>
           <Panel buka={!!lihat} onBuka={() => { aturLihat(null); dari.ulang(); }} judul={lihat?.judul ?? ''}>{lihat && <BayarTagihan key={lihat.id} awal={lihat} onLunas={() => void beres('Beres')} />}</Panel>
         </div>
@@ -78,11 +79,11 @@ function KartuPaket({ p, n, d, onBeli, onCoba }: { p: (typeof PENGATURAN.paket)[
   const { paket, status } = d.langganan;
   const kini = p.nama === paket;
   const beda = fiturBaru(p.nama, useRuang().bisnis.subkategori);
-  const bawah = PENGATURAN.paket[n - 1]?.nama;
+  const bawah = PENGATURAN.paket[PENGATURAN.paket.indexOf(p) - 1]?.nama;
   return (
     <li style={urut(n + 1)} className={cn('flex animate-naik flex-col rounded-[2rem] p-7', kini ? 'bg-mint' : 'bg-white')}>
       <p className="flex min-h-8 items-center justify-between gap-3"><b className="text-2xl font-extrabold tracking-[-0.035em]">{p.nama}</b>{kini && <Lencana nada="tunggu">{status === 'coba' ? 'Lagi dicoba' : 'Paketmu'}</Lencana>}</p>
-      <p className="pt-4"><b className="block text-4xl font-extrabold tracking-[-0.05em]">{rupiah(p.harga[1])}</b>per bulan</p>
+      <p className="pt-4"><b className="block text-[1.75rem] font-extrabold tracking-[-0.05em] whitespace-nowrap xl:text-4xl">{rupiah(p.harga[1])}</b>per bulan</p>
       <ul className="grid gap-3 py-7">{[p.isi, ...(bawah ? [`Semua yang ada di ${bawah}`] : ['Semua menu dasar usahamu']), ...beda.map((x) => x.nama)].map((t) => <Isi key={t} teks={t} />)}</ul>
       <div className="mt-auto grid gap-2">
         <Button size="lg" variant={kini || naikPaket(paket, p.nama) ? 'default' : 'secondary'} onClick={onBeli}>{kini ? (status === 'coba' ? 'Bayar paket ini' : 'Perpanjang') : naikPaket(paket, p.nama) ? `Naik ke ${p.nama}` : `Pindah ke ${p.nama}`}</Button>

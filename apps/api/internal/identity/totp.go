@@ -18,7 +18,7 @@ const (
 	totpIssuer = "BantuUMKM"
 )
 
-func newTOTPSecret() []byte {
+func NewTOTPSecret() []byte {
 	b := make([]byte, 20)
 	rand.Read(b)
 	return b
@@ -34,8 +34,8 @@ func totpCode(secret []byte, step int64) string {
 	return fmt.Sprintf("%06d", (binary.BigEndian.Uint32(sum[o:])&0x7fffffff)%1_000_000)
 }
 
-// matchTOTP memberi kelonggaran satu langkah ke belakang dan ke depan. Langkah yang sudah dipakai atau lebih lama tidak berlaku lagi.
-func matchTOTP(secret []byte, code string, now time.Time, last int64) (step int64, ok bool) {
+// MatchTOTP memberi kelonggaran satu langkah ke belakang dan ke depan. Langkah yang sudah dipakai atau lebih lama tidak berlaku lagi.
+func MatchTOTP(secret []byte, code string, now time.Time, last int64) (step int64, ok bool) {
 	current := now.Unix() / totpPeriod
 	for s := current - 1; s <= current+1; s++ {
 		if subtle.ConstantTimeCompare([]byte(totpCode(secret, s)), []byte(code)) == 1 && s > last {
@@ -45,11 +45,11 @@ func matchTOTP(secret []byte, code string, now time.Time, last int64) (step int6
 	return step, ok
 }
 
-func totpText(secret []byte) string {
+func TOTPText(secret []byte) string {
 	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(secret)
 }
 
-func totpURI(secret []byte, account string) string {
-	q := url.Values{"secret": {totpText(secret)}, "issuer": {totpIssuer}, "algorithm": {"SHA1"}, "digits": {"6"}, "period": {"30"}}
+func TOTPURI(secret []byte, account string) string {
+	q := url.Values{"secret": {TOTPText(secret)}, "issuer": {totpIssuer}, "algorithm": {"SHA1"}, "digits": {"6"}, "period": {"30"}}
 	return "otpauth://totp/" + url.PathEscape(totpIssuer+":"+account) + "?" + q.Encode()
 }

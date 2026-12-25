@@ -1,8 +1,8 @@
--- name: Tables :one
-SELECT tables FROM industry_fnb.settings WHERE tenant_id = $1 AND business_id = $2;
+-- name: Areas :one
+SELECT areas FROM industry_fnb.settings WHERE tenant_id = $1 AND outlet_id = $2;
 
--- name: SetTables :exec
-INSERT INTO industry_fnb.settings (tenant_id, business_id, tables) VALUES ($1, $2, $3) ON CONFLICT (tenant_id, business_id) DO UPDATE SET tables = EXCLUDED.tables;
+-- name: SetAreas :exec
+INSERT INTO industry_fnb.settings (tenant_id, business_id, outlet_id, areas) VALUES ($1, $2, $3, $4) ON CONFLICT (tenant_id, outlet_id) DO UPDATE SET areas = EXCLUDED.areas;
 
 -- name: LastRound :one
 SELECT coalesce(max(round), 0)::integer AS round, coalesce(max(first_line + lines), 0)::integer AS next_line FROM industry_fnb.rounds WHERE tenant_id = $1 AND order_id = $2;

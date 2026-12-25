@@ -160,7 +160,8 @@ func TestCategoriesStayInTheirRoom(t *testing.T) {
 
 // Semua query server ditulis di berkas .sql dan digenerate sqlc, jadi tidak ada tempat menyusun SQL dari isian orang.
 func TestNoHandWrittenQueries(t *testing.T) {
-	mayQuery := []string{"internal/platform/db/", "internal/platform/dbgen/", "internal/modules/industry/industry.go", "internal/sample/"}
+	// vault.go menyalin seluruh tabel dari katalog PostgreSQL dengan COPY, yang tidak bisa digenerate sqlc. Tidak ada isian orang yang masuk ke sana.
+	mayQuery := []string{"internal/platform/db/", "internal/platform/dbgen/", "internal/modules/industry/industry.go", "internal/sample/", "internal/platform/vault/vault.go"}
 	found := 0
 	err := filepath.WalkDir(root+"/internal", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_test.go") {

@@ -18,7 +18,7 @@ import { useAdmin, useAmbil } from './ruang';
 type Menu = { kunci: string; nama: string };
 const KELOMPOK: { nama: string; isi: MenuAdmin[] }[] = [
   { nama: 'Sehari-hari', isi: ['usaha', 'tiket', 'tagihan', 'perangkat'] },
-  { nama: 'Atur sistem', isi: ['jenis', 'paket', 'tulisan', 'sistem'] },
+  { nama: 'Atur sistem', isi: ['jenis', 'paket', 'tulisan', 'artikel', 'sistem'] },
   { nama: 'Tim dan keamanan', isi: ['tim', 'catatan', 'kesehatan'] },
 ];
 const NAMA = Object.fromEntries(MENU_ADMIN.map((m) => [m.kunci, m.nama]));
@@ -30,7 +30,9 @@ export function KerangkaAdmin({ children }: { children: ReactNode }) {
   const [lainnya, bukaLainnya] = useState(false);
   const [cari, bukaCari] = useState(false);
   const beranda: Menu = { kunci: 'beranda', nama: 'Beranda' };
-  const kelompok = KELOMPOK.map((k) => ({ nama: k.nama, isi: k.isi.filter((m) => boleh(m)).map((m) => ({ kunci: m, nama: NAMA[m]! })) })).filter((k) => k.isi.length);
+  const kelompok = KELOMPOK.map((k) => ({ nama: k.nama, isi: k.isi.filter((m) => boleh(m)).map((m) => ({ kunci: m as string, nama: NAMA[m]! })) })).filter((k) => k.isi.length);
+  /* Sampah artikel ada di halaman Artikel, jadi yang cuma nulis nggak perlu menu ini. */
+  if (MENU_ADMIN.some((m) => m.kunci !== 'artikel' && boleh(m.kunci))) kelompok.at(-1)!.isi.push({ kunci: 'sampah', nama: 'Sampah' });
   const semua: Menu[] = [beranda, ...kelompok.flatMap((k) => k.isi)];
   const keluar = async () => { await layanan.keluar(); router.replace('/masuk'); };
   const tautan = (m: Menu) => (
@@ -44,7 +46,7 @@ export function KerangkaAdmin({ children }: { children: ReactNode }) {
       <aside className="sticky top-0 hidden h-dvh p-3 pr-0 lg:block">
         <div className="flex h-full flex-col rounded-[2rem] bg-hijau-gelap text-white">
           <Link href="/beranda" className="mx-7 mt-5 mb-3 grid self-start text-xl leading-tight font-extrabold tracking-[-0.03em] focus-visible:outline-white">BantuUMKM<span className="text-base font-bold tracking-normal text-terang">Admin</span></Link>
-          <nav aria-label="Menu utama" className="mr-1.5 flex-1 overflow-y-auto overscroll-contain pr-1.5 pb-4 pl-3">
+          <nav aria-label="Menu utama" ref={(n) => n?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })} className="mr-1.5 flex-1 overflow-y-auto overscroll-contain pr-1.5 pb-4 pl-3">
             {tautan(beranda)}
             {kelompok.map((k) => <div key={k.nama}><p className="px-4 pt-3.5 pb-1 text-[0.9375rem] text-white/75">{k.nama}</p><div className="grid">{k.isi.map(tautan)}</div></div>)}
           </nav>

@@ -1,5 +1,5 @@
 # Persiapan layanan luar
-Diperbarui 24 Des 2026. **Belum ada satu pun yang didaftarkan atau diaktifkan.** Yang mendaftar, membayar, dan menyetujui syarat adalah pemilik. Jangan kirim kunci lewat chat. Isi sendiri di `.env` lokal atau pengelola rahasia server. Contoh namanya ada di [.env.example](../../.env.example).
+Diperbarui 25 Des 2026. **Belum ada satu pun yang didaftarkan atau diaktifkan.** Yang mendaftar, membayar, dan menyetujui syarat adalah pemilik. Jangan kirim kunci lewat chat. Isi sendiri di `.env` lokal atau pengelola rahasia server. Contoh namanya ada di [.env.example](../../.env.example).
 
 Tanda `–` berarti langkah itu tidak berlaku.
 
@@ -46,15 +46,21 @@ Tanda `–` berarti langkah itu tidak berlaku.
 
 ## B. Payment
 
-### Langganan BantuUMKM, Midtrans (D05)
+### Langganan BantuUMKM, SumoPod dan Midtrans (D05)
+Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
+- [ ] SumoPod: webhook ke alamat server ditambah `/v1/webhooks/payments/sumopod`. **Wajib**, karena SumoPod tidak bisa ditanya
+- [ ] SumoPod: biaya ke pelanggan nyala, lalu `SUMOPOD_API_KEY`, `SUMOPOD_SIGNATURE_KEY`, `SUMOPOD_MODE=live` di server
+- [ ] Midtrans: pakai akun BantuUMKM sendiri. Kunci uji yang sekarang milik proyek lain
+- [ ] Satu pembayaran kecil sungguhan per penyedia, browser ditutup sebelum lunas, lalu cocokkan tab Untung dengan laporan penyedianya
 - [ ] Daftar akun di Midtrans atas nama usaha BantuUMKM
 - [x] Pilih layanan: Midtrans, tampilan bayarnya Snap (24 Des 2026)
 - [ ] Verifikasi akun: siapkan data usaha, rekening penerima, dan alamat situs. Syarat pastinya cek di Midtrans waktu mendaftar
 - [ ] Sandbox: ambil kunci mode percobaan dulu
 - [ ] Nyalakan cara bayar yang dipakai: QRIS, transfer bank, GoPay, kartu
 - [ ] API
-- [ ] Variabel lingkungan: `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_PRODUCTION`. Server Key cuma boleh ada di server
-- [ ] Webhook: isi alamat pemberitahuan pembayaran di pengaturan Midtrans. Alamatnya diberikan setelah server jadi
+- [ ] Variabel lingkungan: `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_MODE=live`. Cuma boleh ada di server
+- [ ] Ambil Signature Secret Key di pengaturan Midtrans. Sejak 28 Okt 2026 kunci tanda tangan ini terpisah dari Server Key. Dipasang di `MIDTRANS_SIGNATURE_KEY`
+- [ ] Webhook: isi alamat pemberitahuan pembayaran di pengaturan Midtrans, yaitu alamat server ditambah `/v1/webhooks/payments/midtrans`. Penerimanya sudah jadi, nama `midtrans` baru dinyalakan di Fase 9
 - [ ] Keputusan: biaya transaksi ditanggung siapa, pajak, dan aturan uang balik
 - [ ] Uji sukses: invoice jadi lunas dari webhook
 - [ ] Uji gagal: tanda tangan salah, nominal beda, dobel, terlambat
@@ -131,6 +137,7 @@ Tanda `–` berarti langkah itu tidak berlaku.
 - [ ] API
 - [ ] Variabel lingkungan: `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`
 - – Webhook
+- [ ] Uji isi otomatis dengan model asli: barang, belanja, meja
 - [ ] Uji sukses: 16 contoh cerita tepat
 - [ ] Uji gagal: lambat, jawaban tak sah, perintah tersembunyi
 - [ ] Uji keamanan
@@ -161,7 +168,7 @@ Tanda `–` berarti langkah itu tidak berlaku.
 - – Verifikasi akun
 - – Sandbox
 - [ ] API
-- [ ] Jalankan `infrastructure/db/roles.sql` sebagai admin sebelum migrasi, dan ulangi tiap ada kategori baru
+- [ ] Jalankan `infrastructure/db/roles.sql` sebagai admin sebelum migrasi, dan ulangi tiap ada kategori baru. Database yang dibuat sebelum 25 Des 2026 juga perlu diulangi, karena ada akun `bantu_billing`, `bantu_admin`, dan `bantu_backup`
 - [ ] Variabel lingkungan: `DATABASE_URL`, `MIGRATE_DATABASE_URL`
 - – Webhook
 - [x] Uji sukses: migrasi dan tes isolasi lulus (sementara, lokal)
@@ -199,16 +206,28 @@ Tanda `–` berarti langkah itu tidak berlaku.
 - [ ] Pemantauan
 
 ### Cadangan (D14)
-- [ ] Daftar akun
-- [ ] Pilih layanan
+Tombol dan jadwalnya sudah jalan dari admin, menu Server. Yang belum: menyimpannya di luar server.
+- [ ] Daftar akun Cloudflare
+- [x] Pilih layanan: Cloudflare R2 (pemilik, 25 Des 2026)
 - [ ] Verifikasi akun
 - – Sandbox
-- – API
-- [ ] Variabel lingkungan: `BACKUP_BUCKET`, `BACKUP_ENCRYPTION_KEY`
+- [ ] Buat bucket privat dan kunci yang cuma bisa menulis ke bucket itu
+- [ ] Variabel lingkungan yang sudah dipakai: `BACKUP_DATABASE_URL`, `BACKUP_KEY`, `BACKUP_DIR`. Untuk R2 ditambah waktu disambungkan
+- [ ] `BACKUP_KEY` beda dari `SECRET_KEY`. Simpan salinan keduanya di luar server, terpisah dari cadangannya. Tanpa `BACKUP_KEY` cadangan tidak bisa dibuka, dan tanpa `SECRET_KEY` autentikator semua orang harus dipasang ulang
 - – Webhook
-- [ ] Uji sukses: pulih di tempat kosong
-- [ ] Uji gagal: cadangan rusak
+- [x] Uji sukses: pulih di tempat kosong (sementara, lokal)
+- [x] Uji gagal: cadangan rusak dan kunci salah (sementara, lokal)
 - [ ] Uji keamanan
+- [ ] Produksi
+- [ ] Pemantauan
+
+### Server admin (ADM-01)
+- – Daftar akun
+- [ ] Beri kata sandi sendiri untuk akun database `bantu_admin` dan `bantu_backup`
+- [ ] Alamat sendiri untuk admin dan server admin, terpisah dari dashboard
+- [ ] Variabel lingkungan: `ADMIN_DATABASE_URL`, `ADMIN_LISTEN_ADDR`, `ADMIN_ORIGINS`, `NEXT_PUBLIC_ALAMAT_API_ADMIN`
+- [ ] Batasi jaringannya, misalnya lewat VPN atau daftar IP
+- [ ] Buat Admin Utama pertama dengan `cmd/admin buat <email> <nama>`
 - [ ] Produksi
 - [ ] Pemantauan
 

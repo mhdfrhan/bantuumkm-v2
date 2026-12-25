@@ -8,10 +8,72 @@ import (
 	"net/netip"
 	"time"
 
+	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type AddonGrant struct {
+	TenantID   uuid.UUID
+	ID         uuid.UUID
+	Sku        string
+	BusinessID *uuid.UUID
+	OutletID   *uuid.UUID
+	Quantity   int32
+	Many       bool
+	BoughtAt   time.Time
+	AnchorDay  int16
+	Remind     bool
+	HeldAt     *time.Time
+	HeldReason string
+}
+
+type AddonPeriod struct {
+	TenantID  uuid.UUID
+	GrantID   uuid.UUID
+	InvoiceID uuid.UUID
+	StartAt   time.Time
+	EndAt     *time.Time
+	RevokedAt *time.Time
+}
+
+type AddonVersion struct {
+	ID           string
+	Sku          string
+	Version      int32
+	Name         string
+	Billing      string
+	Price        money.Rupiah
+	Scope        string
+	Unit         string
+	Pack         int32
+	Needs        string
+	Status       string
+	IsCurrent    bool
+	OnSale       bool
+	CreatedAt    time.Time
+	Participants []uuid.UUID
+	Plans        []string
+	Templates    []string
+}
+
+type AiUsage struct {
+	TenantID uuid.UUID
+	Day      money.Day
+	Used     int32
+}
+
+type Announcement struct {
+	ID        uuid.UUID
+	Title     string
+	Body      string
+	Important bool
+	Groups    []string
+	StartsAt  time.Time
+	EndsAt    time.Time
+	IsOn      bool
+}
 
 type AttendanceFix struct {
 	TenantID     uuid.UUID
@@ -71,28 +133,284 @@ type AuditEvent struct {
 	TenantID    uuid.UUID
 	ID          uuid.UUID
 	OccurredAt  time.Time
-	ActorUserID uuid.UUID
+	ActorUserID *uuid.UUID
 	BusinessID  *uuid.UUID
 	OutletID    *uuid.UUID
 	Action      string
 	ObjectID    uuid.UUID
 	Changes     []byte
 	RequestID   string
+	TeamName    *string
+}
+
+type BackofficeArticle struct {
+	ID          uuid.UUID
+	Slug        string
+	Title       string
+	Summary     string
+	Topic       string
+	Cover       *uuid.UUID
+	CoverAlt    string
+	Body        []byte
+	Minutes     int32
+	Status      string
+	AuthorID    uuid.UUID
+	AuthorName  string
+	PublishedAt *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Version     int32
+	DeletedAt   *time.Time
+}
+
+type BackofficeAttempt struct {
+	ID          int64
+	Purpose     string
+	AccountKey  []byte
+	Ip          netip.Addr
+	AttemptedAt time.Time
+	Succeeded   bool
+}
+
+type BackofficeBackup struct {
+	ID         uuid.UUID
+	StartedAt  time.Time
+	FinishedAt *time.Time
+	Status     string
+	File       string
+	Bytes      int64
+	Rows       int64
+	Tables     int32
+	Digest     string
+	CheckedAt  *time.Time
+	Auto       bool
+	MemberName string
+	Problem    string
+}
+
+type BackofficeBackupCode struct {
+	MemberID uuid.UUID
+	CodeHash []byte
+	UsedAt   *time.Time
+}
+
+type BackofficeCost struct {
+	ID         int64
+	Kind       string
+	Item       string
+	Amount     money.Rupiah
+	Note       string
+	FromStart  bool
+	MemberID   uuid.UUID
+	MemberName string
+	At         time.Time
+}
+
+type BackofficeDocument struct {
+	Collection string
+	ID         string
+	Body       []byte
+	Deleted    bool
+	Position   *int64
+	UpdatedAt  time.Time
+}
+
+type BackofficeImage struct {
+	ID        uuid.UUID
+	Jpeg      []byte
+	Width     int32
+	Height    int32
+	MemberID  uuid.UUID
+	CreatedAt time.Time
+}
+
+type BackofficeInvite struct {
+	TokenHash    []byte
+	MemberID     uuid.UUID
+	SealedSecret []byte
+	ExpiresAt    time.Time
+	UsedAt       *time.Time
+}
+
+type BackofficeLog struct {
+	ID         uuid.UUID
+	At         time.Time
+	MemberID   *uuid.UUID
+	MemberName string
+	Menu       string
+	Collection *string
+	Item       *string
+	Action     string
+	Body       string
+	Reason     string
+	Before     []byte
+	After      []byte
+	CanUndo    bool
+	RequestID  string
+}
+
+type BackofficeMember struct {
+	ID           uuid.UUID
+	Name         string
+	Email        string
+	RoleID       string
+	Active       bool
+	PasswordHash *string
+	SealedSecret []byte
+	LastStep     int64
+	ReadyAt      *time.Time
+	LastLoginAt  *time.Time
+	CreatedAt    time.Time
+	DeletedAt    *time.Time
+}
+
+type BackofficeQueue struct {
+	ID         uuid.UUID
+	Collection string
+	Item       string
+	Body       []byte
+	Title      string
+	MemberID   uuid.UUID
+	MemberName string
+	CreatedAt  time.Time
+	StartsAt   *time.Time
+	Waits      string
+}
+
+type BackofficeSample struct {
+	At     time.Time
+	Server string
+	Data   []byte
+}
+
+type BackofficeSecret struct {
+	ID        string
+	Sealed    []byte
+	UpdatedAt time.Time
+}
+
+type BackofficeSession struct {
+	TokenHash []byte
+	MemberID  uuid.UUID
+	SignedIn  bool
+	CreatedAt time.Time
+	ActiveAt  time.Time
+	CodeAt    *time.Time
+	ExpiresAt time.Time
+	RevokedAt *time.Time
+}
+
+type BackofficeTenantNote struct {
+	TenantID      uuid.UUID
+	Note          string
+	OutletLimit   *int32
+	StaffLimit    *int32
+	StoppedAt     *time.Time
+	StopReason    string
+	RemovedAt     *time.Time
+	SessionsCutAt *time.Time
+}
+
+type BackofficeUpkeep struct {
+	ID         uuid.UUID
+	At         time.Time
+	Auto       bool
+	MemberName string
+	Ms         int32
+	Result     []byte
+}
+
+type BillingEvent struct {
+	ID             int64
+	Provider       string
+	Fingerprint    []byte
+	OrderRef       string
+	InvoiceID      *uuid.UUID
+	ProviderStatus string
+	Status         string
+	Amount         money.Rupiah
+	Outcome        string
+	ReceivedAt     time.Time
+	TeamName       *string
+	Note           string
+}
+
+type BillingInvoice struct {
+	TenantID   uuid.UUID
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	Number     string
+	OrderRef   string
+	Lane       string
+	Kind       string
+	Request    []byte
+	Lines      []byte
+	Total      money.Rupiah
+	BasisID    *uuid.UUID
+	Status     string
+	Method     *string
+	CreatedBy  *uuid.UUID
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	PaidAt     *time.Time
+	AppliedAt  *time.Time
+	HeldReason *string
+	PayUrl     *string
+	DisputedAt *time.Time
+	TeamName   *string
+	Promo      *string
+	Note       string
+	DueOn      *money.Day
+	ClosedAt   *time.Time
+	PayRef     *string
+	PayFee     *money.Rupiah
+	PayUntil   *time.Time
+	PayCode    *string
+}
+
+type BillingOrderRef struct {
+	OrderRef  string
+	TenantID  uuid.UUID
+	InvoiceID uuid.UUID
+	Provider  *string
+	Fee       money.Rupiah
+	OpenedAt  *time.Time
+	AskedAt   *time.Time
+	NextCheck *time.Time
+}
+
+type BillingRefund struct {
+	TenantID  uuid.UUID
+	ID        uuid.UUID
+	InvoiceID uuid.UUID
+	Amount    money.Rupiah
+	Whole     bool
+	Reason    string
+	Status    string
+	Method    string
+	Proof     string
+	TeamName  string
+	CreatedAt time.Time
+	SentBy    *string
+	SentAt    *time.Time
 }
 
 type Business struct {
-	TenantID       uuid.UUID
-	ID             uuid.UUID
-	Name           string
-	TemplateID     string
-	Status         string
-	ReceiptAddress string
-	ReceiptPhone   string
-	ReceiptFooter  string
-	Version        int32
-	SalesMode      string
-	SalesPct       int16
-	Containers     []byte
+	TenantID        uuid.UUID
+	ID              uuid.UUID
+	Name            string
+	TemplateID      string
+	Status          string
+	ReceiptAddress  string
+	ReceiptPhone    string
+	ReceiptFooter   string
+	Version         int32
+	SalesMode       string
+	SalesPct        int16
+	Containers      []byte
+	Flows           []string
+	ReceiptDesign   string
+	ReceiptIdentity contract.ReceiptIdentity
 }
 
 type BusinessGroup struct {
@@ -101,6 +419,14 @@ type BusinessGroup struct {
 	SchemaVersion int64
 	PausedAt      *time.Time
 	PauseReason   *string
+}
+
+type BusinessLogo struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	Jpeg       []byte
+	Tag        string
+	UpdatedAt  time.Time
 }
 
 type BusinessTemplate struct {
@@ -154,6 +480,39 @@ type ContainerMovement struct {
 	CreatedAt  time.Time
 }
 
+type CreditEntry struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	Sku        string
+	Operation  string
+	Delta      int32
+	InvoiceID  *uuid.UUID
+	CreatedAt  time.Time
+	TeamName   *string
+	Note       string
+}
+
+type CreditWallet struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	Sku        string
+	Balance    int32
+}
+
+type CustomOffer struct {
+	TenantID    uuid.UUID
+	TicketID    uuid.UUID
+	Name        string
+	Items       []string
+	Rent        money.Rupiah
+	OutletLimit int32
+	StaffLimit  int32
+	Status      string
+	CreatedAt   time.Time
+	AnsweredAt  *time.Time
+	Note        string
+}
+
 type Customer struct {
 	TenantID      uuid.UUID
 	BusinessID    uuid.UUID
@@ -202,6 +561,54 @@ type Expense struct {
 	CancelledBy  *uuid.UUID
 	CancelReason *string
 	OrderID      *uuid.UUID
+}
+
+type HardwareClaim struct {
+	TenantID  uuid.UUID
+	OrderID   uuid.UUID
+	ID        uuid.UUID
+	Device    string
+	Problem   string
+	Status    string
+	Answer    string
+	CreatedAt time.Time
+	Serial    string
+	NewSerial string
+}
+
+type HardwareHistory struct {
+	TenantID  uuid.UUID
+	OrderID   uuid.UUID
+	Status    string
+	CreatedAt time.Time
+	ByName    string
+	Note      string
+}
+
+type HardwareOrder struct {
+	TenantID      uuid.UUID
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	Number        string
+	Lines         []byte
+	Devices       []byte
+	SealedAddress []byte
+	Note          string
+	Total         *money.Rupiah
+	Status        string
+	Courier       string
+	Tracking      string
+	CreatedAt     time.Time
+	Prices        []byte
+	Shipping      money.Rupiah
+	Serials       []byte
+}
+
+type HardwareWarranty struct {
+	TenantID uuid.UUID
+	OrderID  uuid.UUID
+	Device   string
+	Until    money.Day
 }
 
 type HeldCart struct {
@@ -440,6 +847,9 @@ type Order struct {
 	DeletedAt      *time.Time
 	DeletedBy      *uuid.UUID
 	PurgedAt       *time.Time
+	Flow           *string
+	MadeFor        *uuid.UUID
+	MadeForLine    *int16
 }
 
 type OrderLine struct {
@@ -496,6 +906,7 @@ type Outlet struct {
 	DeletedAt  *time.Time
 	DeletedBy  *uuid.UUID
 	PurgedAt   *time.Time
+	Flows      []string
 }
 
 type OutletCounter struct {
@@ -533,6 +944,11 @@ type PlanVersion struct {
 	StaffLimit  int32
 	Features    []string
 	IsCurrent   bool
+	Price1      *money.Rupiah
+	Price6      *money.Rupiah
+	Price12     *money.Rupiah
+	OnSale      bool
+	CreatedAt   time.Time
 }
 
 type PriceGroup struct {
@@ -901,6 +1317,13 @@ type Subscription struct {
 	OutletLimit   *int32
 	StaffLimit    *int32
 	CreatedAt     time.Time
+	InvoiceID     *uuid.UUID
+	PaidFrom      *time.Time
+	Price         *money.Rupiah
+	AnchorDay     *int16
+	OfferID       *uuid.UUID
+	ReplacedAt    *time.Time
+	ReplacedBy    *uuid.UUID
 }
 
 type Supplier struct {
@@ -917,6 +1340,33 @@ type Supplier struct {
 	PurgedAt   *time.Time
 }
 
+type SupportMessage struct {
+	TenantID   uuid.UUID
+	TicketID   uuid.UUID
+	ID         uuid.UUID
+	CreatedAt  time.Time
+	Sender     string
+	AuthorID   *uuid.UUID
+	AuthorName string
+	Body       string
+	Internal   bool
+}
+
+type SupportTicket struct {
+	TenantID   uuid.UUID
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	Number     string
+	Title      string
+	Category   string
+	Status     string
+	InvoiceID  *uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	Important  bool
+	Assignee   *uuid.UUID
+}
+
 type TemplateRequest struct {
 	TenantID      uuid.UUID
 	BusinessID    uuid.UUID
@@ -926,6 +1376,7 @@ type TemplateRequest struct {
 	GroupID       string
 	Status        string
 	CreatedAt     time.Time
+	Answer        string
 }
 
 type Tenant struct {

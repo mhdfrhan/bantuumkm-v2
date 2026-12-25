@@ -138,7 +138,7 @@ func (q *Queries) FindDeletedHeld(ctx context.Context, arg FindDeletedHeldParams
 }
 
 const findPublicReceipt = `-- name: FindPublicReceipt :one
-SELECT b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, o.name AS outlet, o.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
+SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, o.name AS outlet, o.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
   s.number, s.created_at, s.kind, s.summary, s.total, s.debt
 FROM sales s JOIN businesses b ON b.tenant_id = s.tenant_id AND b.id = s.business_id JOIN outlets o ON o.tenant_id = s.tenant_id AND o.id = s.outlet_id
 WHERE s.tenant_id = $1 AND s.id = $2 AND b.status = 'active' AND s.kind <> 'deposit'
@@ -150,6 +150,7 @@ type FindPublicReceiptParams struct {
 }
 
 type FindPublicReceiptRow struct {
+	BusinessID     uuid.UUID
 	Business       string
 	ReceiptAddress string
 	ReceiptPhone   string
@@ -169,6 +170,7 @@ func (q *Queries) FindPublicReceipt(ctx context.Context, arg FindPublicReceiptPa
 	row := q.db.QueryRow(ctx, findPublicReceipt, arg.TenantID, arg.ID)
 	var i FindPublicReceiptRow
 	err := row.Scan(
+		&i.BusinessID,
 		&i.Business,
 		&i.ReceiptAddress,
 		&i.ReceiptPhone,

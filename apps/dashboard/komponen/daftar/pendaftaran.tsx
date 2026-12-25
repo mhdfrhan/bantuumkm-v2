@@ -5,6 +5,7 @@ import { ArrowLeftIcon } from 'lucide-react';
 import { Gambar, Logo } from '@bantu/ui/components/gambar';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
+import { alurSub } from '@bantu/data/alur';
 import { ALAMAT } from '@bantu/data/pengaturan';
 import { cariSub } from '@bantu/data/peta';
 import type { IsianUsaha, KirimDaftar, Sesi } from '@bantu/data/tipe';
@@ -12,16 +13,20 @@ import { Button } from '@bantu/ui/components/button';
 import { CobaCepat } from '@/komponen/coba-cepat';
 import { contoh, DARI_SERVER, layanan } from '@/komponen/layanan';
 import { Cerita } from './cerita';
+import { PilihCara } from './pilih-cara';
 import { PilihUsaha } from './pilih-usaha';
 import { CekUsaha } from './cek-usaha';
 import { BuatAkun } from './buat-akun';
 import { Siap } from './siap';
 
 export type Pengajuan = NonNullable<KirimDaftar['pengajuan']>;
-type Layar = 'mulai' | 'cerita' | 'pilih' | 'cek' | 'akun' | 'siap';
+type Layar = 'mulai' | 'cerita' | 'pilih' | 'alur' | 'cek' | 'akun' | 'siap';
 const KOSONG: IsianUsaha = { nama_usaha: null, subkategori: null, modul_tambahan: [], kota: null, jumlah_cabang: null, jumlah_karyawan: null };
-const MUNDUR: Partial<Record<Layar, Layar>> = { cerita: 'mulai', pilih: 'mulai', cek: 'mulai', akun: 'cek' };
-const TAHAP: Record<Layar, number> = { mulai: 0, cerita: 1, pilih: 1, cek: 2, akun: 3, siap: 3 };
+const MUNDUR: Partial<Record<Layar, Layar>> = { cerita: 'mulai', pilih: 'mulai', alur: 'pilih', cek: 'mulai', akun: 'cek' };
+const TAHAP: Record<Layar, number> = { mulai: 0, cerita: 1, pilih: 1, alur: 2, cek: 2, akun: 3, siap: 3 };
+
+/** Cara yang butuh fitur tambahan baru bisa dipilih sesudah fiturnya aktif, di Pengaturan. */
+const caraSub = (sub: string | null) => alurSub(sub).filter((a) => !a.tambahan).map((a) => a.kunci);
 
 export function Pendaftaran() {
   const [layar, aturLayar] = useState<Layar>('mulai');
@@ -39,13 +44,20 @@ export function Pendaftaran() {
     isi.current?.focus({ preventScroll: true });
   }, [layar]);
 
+  /** Yang cuma punya satu cara nggak perlu ditanya. */
+  const keCara = (u: IsianUsaha) => {
+    const cara = caraSub(u.subkategori);
+    const lama = u.subkategori === usaha.subkategori ? usaha.alur : undefined;
+    aturUsaha({ ...u, alur: lama ?? cara.slice(0, 1) });
+    aturPengajuan(null); aturLayar(cara.length > 1 ? 'alur' : 'cek');
+  };
   /** Ganti jenis usaha berarti fitur tambahan lama bisa jadi tidak cocok lagi. */
   const pilih = (subkategori: string) => {
     const boleh = cariSub(subkategori)!.modul_opsional;
-    aturUsaha((u) => ({ ...u, subkategori, modul_tambahan: u.modul_tambahan.filter((m) => boleh.includes(m)) }));
-    aturPengajuan(null); aturLayar('cek');
+    keCara({ ...usaha, subkategori, modul_tambahan: usaha.modul_tambahan.filter((m) => boleh.includes(m)) });
   };
-  const mundur = MUNDUR[layar];
+  const bertanya = caraSub(usaha.subkategori).length > 1;
+  const mundur = layar === 'cek' && bertanya ? 'alur' : MUNDUR[layar];
   return (
     <div className="flex min-h-dvh flex-col bg-white">
       <header className="mx-auto flex w-full max-w-[1200px] items-center gap-4 px-5 py-4 sm:px-8">
@@ -61,9 +73,10 @@ export function Pendaftaran() {
       </header>
       <main ref={isi} tabIndex={-1} key={layar} className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-5 pt-4 pb-16 outline-none sm:px-8">
         {layar === 'mulai' && <Mulai onPilih={aturLayar} />}
-        {layar === 'cerita' && <Cerita isian={usaha} onSelesai={(i) => { aturUsaha({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 }); aturPengajuan(null); aturLayar('cek'); }} onManual={(i) => { aturUsaha({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 }); aturLayar('pilih'); }} />}
-        {layar === 'pilih' && <PilihUsaha dibuka={dibuka} onPilih={pilih} onAjukan={(p) => { aturPengajuan(p); aturUsaha((u) => ({ ...u, subkategori: null, modul_tambahan: [] })); aturLayar('cek'); }} />}
-        {layar === 'cek' && <CekUsaha usaha={usaha} pengajuan={pengajuan} onUbah={aturUsaha} onGanti={() => aturLayar('pilih')} onLanjut={() => aturLayar('akun')} />}
+        {layar === 'cerita' && <Cerita isian={usaha} onSelesai={(i) => keCara({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 })} onManual={(i) => { aturUsaha({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 }); aturLayar('pilih'); }} />}
+        {layar === 'pilih' && <PilihUsaha dibuka={dibuka} onPilih={pilih} onAjukan={(p) => { aturPengajuan(p); aturUsaha((u) => ({ ...u, subkategori: null, alur: [], modul_tambahan: [] })); aturLayar('cek'); }} />}
+        {layar === 'alur' && usaha.subkategori && <PilihCara sub={usaha.subkategori} nilai={usaha.alur ?? []} onUbah={(alur) => aturUsaha((u) => ({ ...u, alur }))} onGanti={() => aturLayar('pilih')} onLanjut={() => aturLayar('cek')} />}
+        {layar === 'cek' && <CekUsaha usaha={usaha} pengajuan={pengajuan} onUbah={aturUsaha} onGanti={() => aturLayar('pilih')} onCara={bertanya ? () => aturLayar('alur') : undefined} onLanjut={() => aturLayar('akun')} />}
         {layar === 'akun' && <BuatAkun usaha={usaha} pengajuan={pengajuan} onSelesai={(s) => { aturSesi(s); aturLayar('siap'); }} />}
         {layar === 'siap' && sesi && <Siap sesi={sesi} pengajuan={pengajuan} />}
       </main>

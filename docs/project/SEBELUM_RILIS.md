@@ -18,8 +18,22 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 | Harga add-on dan perangkat | Sengaja kosong di [24](../rancangan/tambahan-perangkat-layanan.md) | Harga setelah biaya penyedia dan pemasok dicek |
 | Selisih harga sales | Tiga pilihan sudah dirancang di [22](../rancangan/kasir-dan-untung.md) | Pilihan bawaannya |
 
+## Celah fitur tambahan dan alat
+Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../rancangan/rencana-bisnis.md#4-hasil-cek-admin). Belum dibenahi, menunggu persetujuan pemilik.
+- [ ] Harga dan nama fitur yang diubah admin ikut berubah di daftar fitur dashboard dan halaman Fitur tambahan di situs. Yang ditagih sudah benar.
+- [ ] "Yang didapat" dan "Kalau berhenti" dari admin sampai ke pelanggan.
+- [ ] Jasa baru dari admin muncul di halaman beli.
+- [ ] Uang balik punya status sampai benar-benar terkirim, bisa sebagian, dan ada buktinya.
+- [ ] Harga Kuota WA di bawah biaya aslinya. Jangan dijual sebelum diubah.
+- [ ] Alat: tahap beli ke pemasok, daftar uji, panduan, dan link lacak.
+- [ ] Syarat di situs membahas uang balik, garansi, alat, fitur tambahan, dan paket Khusus.
+
 ## Riset yang dikerjakan di akhir
 Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena biaya dan syarat berubah.
+- [ ] **Biaya QRIS ke pelanggan:** aturan BI (PBI 23/6/2021 pasal 52) melarang pedagang membebankannya. Tanyakan ke penyedia atau ahli hukum, atau masukkan biayanya ke harga
+- [ ] **Bayar dobel:** putuskan siapa yang menanggung biaya penyedia di pembayaran kedua
+- [ ] **Isi modal** tiap paket, fitur, dan alat di admin, Tagihan, Untung
+- [ ] **Sepuluh keputusan** di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7, sebelum Fase 8
 - [ ] **Payment gateway:** pedagang membayar BantuUMKM sudah diputuskan lewat Midtrans, tinggal cek biaya dan syaratnya. Yang masih dibandingkan: pembeli membayar pedagang, termasuk Midtrans, Xendit, dan DOKU.
 - [ ] **Pengiriman:** bandingkan penyedia ongkir, resi, dan kurir instan, termasuk jangkauan kota kecil.
 - [ ] **WhatsApp resmi:** biaya per pesan, nomor milik siapa, dan apakah dipakai juga untuk OTP.
@@ -38,9 +52,12 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] CSP dengan nonce, HSTS, dan cookie sesi khusus tiap alamat.
 
 ## Yang masih pura-pura
-- [ ] `layananContoh` diganti `layananServer` di dashboard. Akun, karyawan, peran, cabang, fitur, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server. Paket dan layar kerja kategori lain masih bilang "lagi disiapin" sampai fasenya selesai.
+- [ ] `layananContoh` diganti `layananServer` di dashboard. Akun, karyawan, peran, cabang, fitur, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server. Layar kerja semua kategori, paket, fitur tambahan, alat kasir, dan bantuan juga sudah, 25 Des 2026.
 - [ ] Jangan pernah merilis dashboard dengan `NEXT_PUBLIC_SUMBER=contoh`. Versi server terbukti tidak membawa data contoh dan tombol coba cepat, 24 Des 2026.
-- [ ] Jenis usaha retail berstatus uji coba sejak migrasi 00006, jadi server baru **langsung menerima pendaftaran retail**. Jangan membuka alamatnya ke umum sebelum daftar ini beres. Kategori lain masih `draft` sampai Fase 5. `cmd/seed` cuma untuk lokal.
+- [ ] Semua jenis usaha berstatus uji coba sejak migrasi 00006 dan 00008, jadi server baru **langsung menerima pendaftaran**. Jangan membuka alamatnya ke umum sebelum daftar ini beres. Kategori lain masih `draft` sampai Fase 5. `cmd/seed` cuma untuk lokal.
+- [ ] Isi otomatis (T07-L): `NVIDIA_API_KEY` baru dipasang di server, lalu diuji dengan tulisan asli orang warung. Catat ketepatan dan lamanya. Kunci lama yang pernah dikirim lewat chat dicabut.
+- [ ] Batas AI disetujui pemilik: 100 kali sehari per usaha, sekitar 3.000 kali sehari untuk semuanya. Cek biaya dan ketentuan NVIDIA.
+- [ ] Kebijakan privasi menyebut tulisan isi otomatis dikirim ke NVIDIA, dan suara dikenali layanan milik browser.
 - [ ] AI tiruan diganti sambungan server ke NVIDIA, lalu diuji dengan `contoh_cerita`.
 - [ ] Formulir kontak benar-benar terkirim.
 - [ ] Tombol coba cepat di halaman daftar dan masuk dihapus atau dipindah ke mode demo yang terpisah dari akun asli.
@@ -58,7 +75,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Cetak struk dan surat jalan ke printer asli. Di web lewat cetak browser, di aplikasi baru contoh hasilnya.
 - [ ] Aplikasi: jual tanpa internet, pindai kamera, dan PIN ganti petugas masih simulasi. PIN `123456` dihapus dan tiap orang punya PIN sendiri yang diperiksa server.
 - [ ] Tombol coba usaha contoh di halaman masuk aplikasi dihapus dari versi rilis.
-- [ ] Server menegakkan aturan MOB-02: unit sewa tidak dobel, pesanan grosir tidak diterima sebelum lengkap, jaminan kembali sebelum sewa ditutup, bahan terpakai masuk barang rusak, dan pulsa tidak dikirim ulang selama statusnya belum pasti.
+- [x] Server menegakkan aturan MOB-02: unit sewa tidak dobel, pesanan grosir tidak diterima sebelum lengkap, jaminan kembali sebelum sewa ditutup, bahan terpakai masuk barang rusak, dan pulsa tidak dikirim ulang selama statusnya belum pasti. 25 Des 2026.
 - [ ] Pemilik memutuskan apakah karyawan yang tidak memegang uang boleh melihat nilai tagihan di menu Pesanan, Proyek, dan Tagihan.
 - [ ] Aplikasi: antrean nota dan data contoh di HP belum dienkripsi. Data asli tidak boleh disimpan di sana sebelum ini beres.
 - [ ] Server menegakkan yang sekarang baru dijaga aplikasi: cabang penugasan, nomor kirim supaya nota tidak dobel, harga yang ditagih, stok, isi laci, batas utang, dan batas salah PIN.
@@ -69,27 +86,37 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Batas diskon awal tiap peran (kasir 5%, manajer 20%) disetujui pemilik.
 - [x] Catatan aktivitas, persetujuan harga, retur, dan nomor seri dibaca dari server. 25 Des 2026.
 - [x] Catat uang yang dikembalikan pemasok setelah retur belanja yang sudah lunas. 24 Des 2026, di browser.
-- [ ] Aturan meja, jaminan, batas utang, termin, dan stok bahan baru diperiksa di browser. Server harus memeriksa ulang.
+- [x] Aturan meja, jaminan, batas utang, termin, dan stok bahan baru diperiksa di browser. Server harus memeriksa ulang. Sudah, 25 Des 2026.
 - [ ] Pelayan bisa mencatat pesanan tanpa hak menerima uang. Sekarang masih butuh hak kasir.
 
-- [ ] Admin: tombol coba per peran dan kode `123456` di halaman masuk dihapus, `layananAdminContoh` diganti layanan server.
-- [ ] Admin: data contoh di localStorage (`bantuumkm-admin`) berhenti dipakai.
-- [ ] Jenis usaha, menu, paket, harga, tulisan, pengumuman, dan pengaturan dari admin dibaca situs, dashboard, dan aplikasi lewat server. Sekarang belum tersambung.
-- [ ] Balasan tiket, undangan tim, tagihan, dan pesan otomatis benar-benar terkirim.
-- [ ] Penghentian usaha, masa aktif, jatah cabang, dan pencabutan sesi dari admin ditegakkan server.
-- [ ] Pengaturan sistem (perawatan, batas sandi, umur kode, versi aplikasi) dijalankan server.
-- [ ] Admin punya akun, sesi, dan pembatasan jaringan sendiri. Kode berlaku dan kunci layar diperiksa server.
+- [x] Admin versi server tidak membawa tombol coba per peran, kode `123456`, dan data contoh. Jangan merilisnya dengan `NEXT_PUBLIC_SUMBER=contoh`. 25 Des 2026.
+- [x] Admin versi server tidak memakai data contoh di localStorage (`bantuumkm-admin`). 25 Des 2026.
+- [ ] Jenis usaha, menu, paket, harga, tulisan, pengumuman, dan pengaturan dari admin dibaca aplikasi HP lewat server, di Fase 8. Situs dan dashboard sudah, 25 Des 2026.
+- [ ] Balasan tiket, undangan tim, tagihan, dan pesan otomatis benar-benar terkirim. Sekarang balasan tiket terbaca di dashboard, dan tautan undangan disalin sendiri.
+- [x] Penghentian usaha, masa aktif, jatah cabang, dan pencabutan sesi dari admin ditegakkan server. 25 Des 2026.
+- [x] Pengaturan sistem (perawatan, batas sandi, umur kode, versi aplikasi) dijalankan server. 25 Des 2026.
+- [ ] Alamat admin dibatasi jaringannya, misalnya lewat VPN atau daftar IP. Akun, sesi, umur kode, dan kunci layarnya sudah sendiri, 25 Des 2026.
+- [ ] Buat Admin Utama pertama dengan `go run ./cmd/admin buat <email> <nama>`, dan pastikan minimal dua orang punya peran itu supaya tidak terkunci di luar.
+- [ ] Coba pulihkan cadangan ke database kosong di server asli dengan `cmd/backup`, lalu catat lamanya. Memulihkan sengaja tidak punya tombol di admin.
+- [ ] Cadangan disalin ke Cloudflare R2. Sebelum itu, server rusak berarti cadangannya ikut hilang.
+- [ ] Ganti tulisan “Sekarang masih versi percobaan ya” di admin, menu Tulisan, Kabar di bawah tombol.
+- [ ] Tulis artikel asli. Tiga artikel contoh cuma ada di mode contoh.
+- [ ] Coba tombol bagikan di HP asli setelah domainnya jadi. Instagram dan TikTok muncul lewat tombol Lainnya, karena keduanya tidak punya tautan berbagi dari web.
 - [ ] Hak fitur tambahan, kuota, syarat, dan jatah diperiksa server di tiap permintaan. Harga diambil dari katalog server.
 - [ ] Fitur tambahan dibuka ke umum hanya kalau cara kerjanya sudah jadi di aplikasi. Harga perangkat diisi pemilik, sekarang kosong.
-- [ ] Perpanjangan otomatis, pengingat, dan ongkir perangkat disambungkan. Sekarang semuanya manual.
+- [ ] Pengingat perpanjang belum terkirim ke luar, baru tampil di dashboard. Tagihan otomatis sengaja belum ada. Ongkir alat diisi tim.
 - [ ] Data contoh pembeli fitur tambahan, kuota, dan uang masuk dihapus.
-- [ ] Tempat isi kunci layanan luar dibuat di server, terenkripsi, dan tidak pernah ditampilkan lagi.
+- [x] Kunci AI bisa diganti dari admin, tersimpan terkunci, dan tidak ditampilkan lagi. Kunci layanan luar lain diisi di server. 25 Des 2026.
 
-- [ ] Paket dan tagihan: tombol simulasi “Anggap udah dibayar”, “Anggap gagal”, dan sejenisnya (`contoh.kabarBayar`) dihapus dari dashboard dan aplikasi, diganti Midtrans Snap. Paket aktif hanya dari pemberitahuan yang tanda tangan, nomor tagihan, dan nominalnya cocok di server.
+- [ ] Paket dan tagihan: tombol simulasi “Anggap udah dibayar”, “Anggap gagal”, dan sejenisnya (`contoh.kabarBayar`) dihapus dari aplikasi, diganti Midtrans Snap. Dashboard versi server sudah tidak membawanya, dan paket cuma aktif dari kabar yang tanda tangan, nomor tagihan, dan nominalnya cocok.
 - [ ] Tombol simulasi pesanan alat (`contoh.majukanAlat`) dan modul khusus (`contoh.majukanKhusus`) dihapus.
-- [ ] Admin: “Cek ke Midtrans” sekarang selalu menjawab berhasil. Ganti dengan pengecekan status asli lewat server.
-- [ ] Kunci fitur per paket, jatah, masa tenggang, dan mode lihat saja diperiksa server di tiap permintaan. Sekarang baru dijaga tampilan dan data contoh.
-- [ ] Isi paket, harga Khusus, tawaran, tiket, dan pesanan alat di admin belum sampai ke pelanggan. Alamatnya beda, jadi datanya terpisah sampai ada server.
+- [x] Admin: “Cek” sudah bertanya ke Midtrans asli (mode uji, 25 Des 2026)
+- [x] Kunci fitur per paket, jatah, masa tenggang, dan mode lihat saja diperiksa server di tiap permintaan. 25 Des 2026.
+- [ ] `PAYMENT_PROVIDER=fake` dan `cmd/pay` jangan ada di server asli. Server memang menolak menyala, tapi tetap dicek lagi.
+- [x] Uang yang ditahan, tiket, tawaran Khusus, dan pesanan alat bisa ditangani tim dari admin. 25 Des 2026.
+- [ ] Coba cetak nota berlogo di printer 58 dan 80 mm asli, dan buka tautan nota dari HP lain setelah domainnya jadi.
+- [ ] Baru 5 dari 24 fitur tambahan yang dijual: Paket kunjungan, Tambahan 5 staf, Desain nota premium, Bantuan atur usaha, dan Migrasi katalog. Dua yang terakhir dikerjakan orang, jadi pastikan timnya siap.
+- [x] Isi paket, harga Khusus, tawaran, tiket, dan pesanan alat dari admin sampai ke pelanggan. 25 Des 2026.
 - [x] Absensi memakai jam server, bukan jam HP. 25 Des 2026.
 - [ ] Data absensi dan foto wajah dimasukkan ke kebijakan privasi.
 - [ ] Foto absen yang lewat 30 hari tidak bisa dibuka lagi, tapi baru terbuang saat ada yang absen berfoto di usaha itu. Pasang pembuangan terjadwal.
@@ -100,13 +127,14 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 ## Teknis
 - [ ] `noindex` dilepas hanya di situs publik. Dashboard dan admin tetap `noindex`.
 - [ ] Alamat antar aplikasi diisi lewat `NEXT_PUBLIC_ALAMAT_WEB`, `NEXT_PUBLIC_ALAMAT_DASHBOARD`, dan `NEXT_PUBLIC_ALAMAT_ADMIN`.
-- [ ] Sitemap, canonical, dan gambar berbagi untuk situs publik.
+- [ ] Sitemap untuk situs publik, termasuk artikelnya. Canonical dan gambar berbagi artikel sudah ada, 25 Des 2026.
 - [ ] Lint, uji unit, uji E2E, serta uji di tablet Advan A10 dan HP sungguhan, Safari, dan Firefox.
 - [ ] Ukur kecepatan sesuai [14](../blueprint-v2/docs/14-performa.md) di server asli dan HP murah. Ukuran di komputer pengembang ada di [status](CURRENT_STATUS.md).
 - [ ] Jalankan govulncheck lagi dengan Go terbaru. Terakhir bersih 25 Des 2026 di 1.27.5.
 - [ ] Hapus baris `replace` puddle di `apps/api/go.mod`.
 - [ ] Ukur biaya Argon2id di server produksi. Angka sekarang usulan awal.
-- [ ] Isi `NEXT_PUBLIC_ALAMAT_API` sebelum build, karena alamatnya ikut tertanam di aturan muat halaman.
+- [ ] Isi `NEXT_PUBLIC_ALAMAT_API`, `NEXT_PUBLIC_ALAMAT_API_ADMIN`, dan `NEXT_PUBLIC_ALAMAT_WEB` sebelum build, karena alamatnya ikut tertanam. Yang terakhir dipakai di tautan bagikan.
+- [ ] Situs juga dibangun dengan server menyala, dan versi rilisnya otomatis memakai data server. Situs peragaan tanpa server butuh `NEXT_PUBLIC_SUMBER=contoh`.
 - [ ] Kalau server lebih dari satu, batas permintaan per akun dan per usaha dipindah ke tempat bersama.
 - [ ] Isi `TRUSTED_PROXIES` dan cek batas percobaan memakai IP pengunjung, bukan IP proxy.
 - [ ] Bersihkan catatan percobaan masuk, sesi lama, kode email lama, email terkirim, dan nomor kirim lama secara berkala.
@@ -124,6 +152,7 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 - [ ] Admin yang belum dicoba di layar: tambah dan hapus fitur, simpan tawaran, lepas fitur, tambah hari, perpanjang satu fitur, jual per cabang, jual set komplit, batal pesanan, unduh CSV, persetujuan dua orang, tambah orang dan peran, batal nota, lebar 1440. Aturan datanya sudah diuji, kecuali unduh CSV.
 - [ ] Tampilan HP dicoba di HP asli, terutama Riwayat, Pelanggan, dan Belanja yang susunan barisnya diubah 24 Des 2026.
 - [ ] Absen foto muka di HP murah asli: kecepatan, cahaya redup, berjilbab, berkacamata, dan bermasker. Sekarang baru dicoba dengan gambar.
+- [ ] Scanner barcode USB dan Bluetooth asli, di layar Barang, Kasir, Stok, dan Belanja. Sekarang baru ketikan tiruan.
 - [ ] Dua orang mengubah data yang sama bersamaan, dan internet putus di tengah jalan.
 - [ ] Kebijakan privasi dan syarat menjelaskan bahwa tim BantuUMKM bisa membuka data usaha untuk membantu.
 - [ ] Formulir modul khusus benar-benar terkirim ke tim.

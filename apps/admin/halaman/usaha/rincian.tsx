@@ -11,7 +11,7 @@ import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import type { Hasil } from '@bantu/data/tipe';
-import type { BarisUsaha, ProfilUsaha, Siklus } from '@bantu/data/tipe-admin';
+import type { BarisUsaha, ProfilUsaha } from '@bantu/data/tipe-admin';
 import { Bagian, Formulir, Judul, Saklar, useBagian } from '@/komponen/alat';
 import { FormKoleksi } from '@/komponen/koleksi';
 import { layanan } from '@/komponen/layanan';
@@ -19,7 +19,7 @@ import { Ambil, useAdmin, useAmbil, usePilihan } from '@/komponen/ruang';
 import { StatusTagihan } from '../tagihan-bagian';
 import { TambahanUsaha } from '../tambahan/usaha';
 import { DataUsaha } from './data';
-import { SIKLUS, STATUS } from './status';
+import { STATUS } from './status';
 
 export function RincianUsaha({ id }: { id: string }) {
   const { boleh, khusus } = useAdmin();
@@ -82,9 +82,8 @@ function Langganan({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
       </section>}
       <Panel buka={buka === 'hari'} onBuka={() => aturBuka(null)} tengah judul="Tambah hari"><Formulir tombol="Tambah" kirim={(d) => layanan.perpanjang(u.id, Number(d('hari')), d('alasan'))} onBeres={(x) => beres(`Aktif sampai ${formatPanjang(x.berakhir)}`)}>{(s) => <><Isian label="Berapa hari?" name="hari" inputMode="numeric" defaultValue="7" salah={s.hari} /><Isian label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} /></>}</Formulir></Panel>
       <Panel buka={buka === 'paket'} onBuka={() => aturBuka(null)} tengah judul="Ganti paket" ket="Langsung pindah tanpa nunggu bayar. Tanggal habisnya tetap. Kalau harus bayar dulu, bikin tagihan aja.">
-        <Formulir tombol="Pindahin sekarang" kirim={(d) => layanan.pindahPaket(u.id, d('paket'), d('siklus') as Siklus, d('alasan'))} onBeres={() => beres('Paketnya udah diganti')}>{(s) => <>
+        <Formulir tombol="Pindahin sekarang" kirim={(d) => layanan.pindahPaket(u.id, d('paket'), u.siklus, d('alasan'))} onBeres={() => beres('Paketnya udah diganti')}>{(s) => <>
           <IsianPilih key={paket.length} label="Paket" name="paket" defaultValue={u.paket} salah={s.paket}>{paket.map((p) => <option key={p.id} value={p.id}>{p.nama}, {p.cabang} cabang dan {p.karyawan} karyawan</option>)}</IsianPilih>
-          <IsianPilih label="Dibayar tiap" name="siklus" defaultValue={u.siklus}>{SIKLUS.map((x) => <option key={x.nilai} value={x.nilai}>{x.teks}</option>)}</IsianPilih>
           <Isian label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} />
         </>}</Formulir>
       </Panel>
@@ -103,7 +102,7 @@ function Pemilik({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
   const kategori = usePilihan('kategori');
   const pola = usePilihan('pola');
   const kerja = (id: string) => pola.find((p) => p.id === jenis.find((j) => j.id === id)?.pola);
-  const bantu = async (apa: 'keluarkan' | 'autentikator') => { const h = await jalankan(() => layanan.bantuAkun(u.id, apa)); kabari(h.ok ? (apa === 'keluarkan' ? 'Udah dikeluarin dari semua perangkat' : 'Autentikatornya udah dilepas') : h.galat.pesan); if (h.ok) onUbah(); };
+  const keluarkan = async () => { const h = await jalankan(() => layanan.bantuAkun(u.id, 'keluarkan')); kabari(h.ok ? 'Udah dikeluarin dari semua perangkat' : h.galat.pesan); if (h.ok) onUbah(); };
   return (
     <div className="grid gap-5 xl:grid-cols-2">
       <section aria-label="Data pemilik" className="rounded-[2rem] bg-white p-6 sm:p-8">
@@ -116,9 +115,8 @@ function Pemilik({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
       {khusus('data_usaha') && boleh('usaha') && <section aria-label="Bantu akun" className="grid content-start gap-3 rounded-[2rem] bg-white p-6 sm:p-8">
         <h2 className="text-xl font-extrabold tracking-[-0.03em]">Bantu pemilik masuk</h2>
         <p className="text-sekunder">Pastiin dulu kalau ini beneran pemiliknya. Kami nggak pernah bisa lihat atau minta kata sandinya.</p>
-        <Button variant="secondary" onClick={() => bantu('keluarkan')}>Keluarin semua perangkat</Button>
-        <Button variant="secondary" onClick={() => bantu('autentikator')}>Lepas autentikator</Button>
-        <p className="rounded-2xl bg-abu px-5 py-4 text-base">Lupa kata sandi? Pemiliknya bisa ganti sendiri dari halaman masuk. Kirim kode dari sini baru bisa setelah pengirim email disambungkan.</p>
+        <Button variant="secondary" onClick={() => void keluarkan()}>Keluarin semua perangkat</Button>
+        <p className="rounded-2xl bg-abu px-5 py-4 text-base">Lupa kata sandi? Pemiliknya bisa ganti sendiri dari halaman masuk. Kodenya dikirim ke email yang tercatat, jadi betulin dulu emailnya kalau salah.</p>
         {u.sesi_dicabut && <p className="text-base text-sekunder">Terakhir dikeluarin {kapan(u.sesi_dicabut)}.</p>}
       </section>}
     </div>

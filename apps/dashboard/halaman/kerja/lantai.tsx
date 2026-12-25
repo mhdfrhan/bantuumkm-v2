@@ -1,50 +1,59 @@
 'use client';
 import { useState } from 'react';
-import { ArrowLeftIcon, MinusIcon, PlusIcon } from 'lucide-react';
+import { ArrowLeftIcon, BanknoteIcon, BellRingIcon, CheckIcon, ChefHatIcon, PlusIcon, type LucideIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
-import { ingatkan, kabari } from '@bantu/ui/components/kabar';
+import { kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
+import { PilihTampilan, useTampilan } from '@bantu/ui/components/tampilan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
+import { alurCabang, alurKasir, bolehBelakangan } from '@bantu/data/alur';
 import { hitungNota, nilaiAwal, persenPotongan, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { biasanyaTerpakai } from '@bantu/data/sebagian';
+import { areaCabang, areaDari, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
 import type { Kerjaan, Potongan } from '@bantu/data/tipe';
 import { Formulir, PilihCara, type CaraUang } from '@/komponen/alat';
 import { Isian } from '@bantu/ui/components/isian';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useRuang } from '@/komponen/ruang';
 import { RincianBiaya } from '@/komponen/pilih-banyak';
+import { CaraIni } from '@/komponen/pilih-alur';
 import { rapikanPotongan } from '@/komponen/potongan';
 import { Etalase } from '../kasir';
 import { BahanBatal, PotonganNota, StatusHarga } from '../papan';
+import { AturMeja } from './atur-meja';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
-import { namaMeja } from './dapur';
+import { diambil, namaMeja } from './dapur';
 
-export const nomorMeja = (k: Kerjaan) => { const m = /\d+/.exec(k.rincian.meja ?? (/^meja/i.test(k.pelanggan ?? '') ? k.pelanggan! : '')); return m ? Number(m[0]) : null; };
 /** Meja, dapur, dan bayaran dibaca jadi satu keadaan yang gampang dilihat pelayan. */
 export function keadaan(k: Kerjaan): { teks: string; alas: string; urutan: number } {
-  if (k.tahap === 'Siap disajikan') return { teks: 'Siap diantar', alas: 'bg-terang', urutan: 3 };
+  if (k.tahap === 'Siap disajikan') return { teks: diambil(k) ? 'Tinggal dipanggil' : 'Siap diantar', alas: 'bg-terang', urutan: 3 };
   if (k.tahap === 'Serahkan') return sisaBayar(k) ? { teks: 'Tinggal bayar', alas: 'bg-peach', urutan: 2 } : { teks: 'Udah bayar', alas: 'bg-mint', urutan: 0 };
   return { teks: 'Lagi dibikin', alas: 'bg-krem', urutan: 1 };
 }
 type Pesan = { meja: string | null; ke?: Kerjaan };
 
-/** Layar pertama usaha makan: denah meja kalau pakai meja, antrean nomor kalau tidak. */
+/** Layar pertama usaha makan, ngikutin caranya: denah meja kalau bayarnya di akhir, kasir dan antrean kalau bayar dulu. */
 export function Lantai() {
-  const { aktif } = useRuang();
+  const { aktif, bisnis, cabang } = useRuang();
   const kerja = useKerja('dapur');
   const kini = useKini();
-  const pakaiMeja = aktif('meja');
+  const opsi = alurKasir(bisnis, cabang);
+  const [pilih, aturPilih] = useState<string>();
+  const cara = opsi.find((a) => a.kunci === pilih) ?? opsi[0];
+  /* Usaha yang belum milih cara tetap ngikutin fitur mejanya. */
+  const pakaiMeja = cara ? cara.papan === 'dapur' && bolehBelakangan(cara) && !!cara.modul?.includes('meja') : aktif('meja');
+  const tampilan = useTampilan('meja');
   const [pesan, aturPesan] = useState<Pesan | null>(null);
   const [lihat, aturLihat] = useState<{ judul: string; ids: string[]; meja: string | null } | null>(null);
   const selesai = () => { aturPesan(null); kerja.dari.ulang(); };
   if (pesan) return (
     <>
-      <div className="mb-4 flex items-center gap-3"><Button variant="putih" size="icon" className="size-[52px]" aria-label="Balik ke denah" onClick={() => aturPesan(null)}><ArrowLeftIcon /></Button><p><b className="block text-2xl leading-tight font-extrabold tracking-[-0.035em]">{pesan.meja ? `Meja ${pesan.meja}` : pesan.ke ? namaMeja(pesan.ke) : 'Bungkus'}</b><span className="text-sekunder">{pesan.ke ? 'Tambahan masuk ke tagihan yang sama' : 'Pesanan baru'}</span></p></div>
-      <Etalase pesanan={{ ...pesan, onBeres: selesai }} />
+      <div className="mb-4 flex items-center gap-3"><Button variant="putih" size="icon" className="size-[52px]" aria-label="Balik ke denah" onClick={() => aturPesan(null)}><ArrowLeftIcon /></Button><p><b className="block text-2xl leading-tight font-extrabold tracking-[-0.035em]">{pesan.meja ? `Meja ${pesan.meja}` : pesan.ke ? namaMeja(pesan.ke) : 'Bungkus'}</b><span className="text-sekunder">{[areaDari(areaCabang(bisnis, cabang), Number(pesan.meja)), pesan.ke ? 'Tambahan masuk ke tagihan yang sama' : 'Pesanan baru'].filter(Boolean).join(', ')}</span></p></div>
+      <Etalase pesanan={{ ...pesan, cara, onBeres: selesai }} />
     </>
   );
   return (
@@ -54,18 +63,20 @@ export function Lantai() {
       const dilihat = lihat && jalan.filter((k) => lihat.ids.includes(k.id));
       return (
         <>
-          {pakaiMeja ? (
-            <div className="grid items-start gap-6 xl:grid-cols-[1fr_320px]">
-              <Denah jalan={jalan} kini={kini} onKosong={(n) => aturPesan({ meja: String(n) })} onIsi={(n, k) => aturLihat({ judul: `Meja ${n}`, ids: k.map((x) => x.id), meja: String(n) })} />
-              <section><JudulBagian jumlah={luar.length}>Bungkus</JudulBagian>
-                <Button size="lg" className="mb-3 w-full" onClick={() => aturPesan({ meja: null })}><PlusIcon />Pesanan bungkus</Button>
-                <ul className="grid gap-2">{luar.map((k, n) => <Nomor key={k.id} k={k} n={n} kini={kini} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} />)}</ul>
-              </section>
-            </div>
-          ) : (
+          {opsi.length > 1 && <div className="mb-5 max-w-2xl"><CaraIni opsi={opsi} cara={cara} aturCara={aturPilih} alas="putih" tanpaLabel /></div>}
+          {pakaiMeja ? (() => {
+            const tombol = <Button size="lg" className="mb-3 w-full" onClick={() => aturPesan({ meja: null })}><PlusIcon />Pesanan bungkus</Button>;
+            const daftar = luar.length ? <ul className="grid gap-2 sm:max-xl:grid-cols-2">{luar.map((k, n) => <Nomor key={k.id} k={k} n={n} kini={kini} ringkas={tampilan.ringkas} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} />)}</ul> : <p className="rounded-3xl bg-white px-5 py-4 text-sekunder">Belum ada pesanan bungkus.</p>;
+            return (
+              <div className="grid items-start gap-6 xl:grid-cols-[1fr_320px]">
+                <Denah tampilan={tampilan} jalan={jalan} kini={kini} tombol={tombol} bungkus={daftar} jumlahBungkus={luar.length} onKosong={(n) => aturPesan({ meja: String(n) })} onIsi={(n, k) => aturLihat({ judul: `Meja ${n}`, ids: k.map((x) => x.id), meja: String(n) })} />
+                <section className="max-xl:hidden"><JudulBagian jumlah={luar.length}>Bungkus</JudulBagian>{tombol}{daftar}</section>
+              </div>
+            );
+          })() : (
             <>
-              {luar.length > 0 && <section className="mb-5"><JudulBagian jumlah={luar.length}>Antrean sekarang</JudulBagian><ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">{luar.map((k, n) => <li key={k.id} className="w-[230px] shrink-0 snap-start"><Nomor k={k} n={n} kini={kini} onTekan={() => aturLihat({ judul: k.nomor, ids: [k.id], meja: null })} polos /></li>)}</ul></section>}
-              <Etalase pesanan={{ meja: null, bayarDulu: true, onBeres: kerja.dari.ulang }} />
+              {luar.length > 0 && <section className="mb-5"><JudulBagian jumlah={luar.length}>Antrean sekarang</JudulBagian><ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">{luar.map((k, n) => <li key={k.id} className="w-[230px] shrink-0 snap-start"><Nomor k={k} n={n} kini={kini} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} polos /></li>)}</ul></section>}
+              {cara || !alurCabang(bisnis, cabang).length ? <Etalase key={cara?.kunci} pesanan={{ meja: null, bayarDulu: true, cara, onBeres: kerja.dari.ulang }} /> : <Etalase />}
             </>
           )}
           <Panel buka={!!dilihat?.length} onBuka={() => aturLihat(null)} judul={lihat?.judul ?? ''}>
@@ -77,42 +88,96 @@ export function Lantai() {
   );
 }
 
-function Denah({ jalan, kini, onKosong, onIsi }: { jalan: Kerjaan[]; kini: number; onKosong: (n: number) => void; onIsi: (n: number, k: Kerjaan[]) => void }) {
-  const { bisnis, boleh, hak, muatUlang } = useRuang();
-  const banyak = Math.max(bisnis.meja ?? 8, ...jalan.map((k) => nomorMeja(k) ?? 0));
+const GAMBAR: Record<string, LucideIcon> = { 'Siap diantar': BellRingIcon, 'Tinggal dipanggil': BellRingIcon, 'Tinggal bayar': BanknoteIcon, 'Lagi dibikin': ChefHatIcon, 'Udah bayar': CheckIcon };
+const PIL = 'flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 font-bold transition-[background-color,color,scale] duration-150 ease-pegas active:scale-94 aria-pressed:bg-hijau aria-pressed:text-white';
+const BUNGKUS = '*bungkus';
+/** Area dan bungkus sebaris di atas, dan petaknya kecil di HP, supaya 50 meja tetap gampang dijangkau. */
+function Denah({ tampilan, jalan, kini, onKosong, onIsi, bungkus, jumlahBungkus, tombol }: { tampilan: ReturnType<typeof useTampilan>; jalan: Kerjaan[]; kini: number; onKosong: (n: number) => void; onIsi: (n: number, k: Kerjaan[]) => void; bungkus: React.ReactNode; jumlahBungkus: number; tombol: React.ReactNode }) {
+  const { bisnis, cabang, boleh, hak, muatUlang } = useRuang();
   const [atur, bukaAtur] = useState(false);
-  const isi = Array.from({ length: Math.min(banyak, 60) }, (_, i) => ({ n: i + 1, k: jalan.filter((k) => nomorMeja(k) === i + 1) }));
-  const terisi = isi.filter((x) => x.k.length).length;
-  const ganti = async (n: number) => { const h = await layanan.aturMeja(bisnis.id, n); if (h.ok) await muatUlang(); else ingatkan(h.galat.pesan); };
+  const [pilih, aturPilih] = useState('');
+  const [saring, aturSaring] = useState('');
+  const per = new Map<number, Kerjaan[]>();
+  for (const k of jalan) { const n = nomorMeja(k); if (n) per.set(n, [...(per.get(n) ?? []), k]); }
+  const daftar = areaCabang(bisnis, cabang);
+  const area = denahMeja(daftar, per.keys());
+  const semua = semuaMeja(area);
+  const lihatBungkus = pilih === BUNGKUS;
+  const dipilih = area.some((a) => a.nama === pilih) ? pilih : '';
+  const jenis = (n: number) => { const s = (per.get(n) ?? []).map(keadaan).sort((a, b) => b.urutan - a.urutan)[0]; return s; };
+  const terlihat = area.filter((a) => !dipilih || a.nama === dipilih).map((a) => ({ ...a, isi: a.meja.map((n) => ({ n, s: jenis(n) })) }));
+  const status = Object.keys(GAMBAR).map((t) => ({ t, n: terlihat.reduce((a, x) => a + x.isi.filter((y) => y.s?.teks === t).length, 0) })).filter((x) => x.n);
+  /* Kalau yang disaring sudah habis, balik ke semua meja. */
+  const saringan = status.some((x) => x.t === saring) ? saring : '';
   return (
     <section>
-      <div className="flex items-start justify-between gap-3"><JudulBagian>{terisi ? `${terisi} dari ${banyak} meja keisi` : 'Semua meja masih kosong'}</JudulBagian>{boleh('kasir') && hak('kasir') !== 'sendiri' && (atur
-        ? <div className="flex items-center gap-2 rounded-full bg-white p-1"><Button size="icon" variant="ghost" className="bg-abu" aria-label="Kurangi meja" disabled={banyak <= 1 || !!isi.at(-1)?.k.length} onClick={() => ganti(banyak - 1)}><MinusIcon /></Button><b className="min-w-16 text-center tabular-nums" aria-live="polite">{banyak} meja</b><Button size="icon" variant="ghost" className="bg-abu" aria-label="Tambah meja" onClick={() => ganti(banyak + 1)}><PlusIcon /></Button><Button size="sm" onClick={() => bukaAtur(false)}>Beres</Button></div>
-        : <Button size="sm" variant="putih" onClick={() => bukaAtur(true)}>Atur meja</Button>)}</div>
-      <ul className="grid grid-cols-2 gap-x-7 gap-y-5 px-3 pt-2 sm:grid-cols-3 lg:grid-cols-4">
-        {isi.map(({ n, k }) => {
-          const utama = [...k].sort((a, b) => keadaan(b).urutan - keadaan(a).urutan)[0];
-          const s = utama && keadaan(utama);
-          return (
-            <li key={n} className="relative animate-naik" style={urut(n / 2)}>
-              {/* Kursinya cuma hiasan, biar kebaca sebagai meja. */}
-              <span aria-hidden className={cn('absolute top-1/4 -left-3 h-1/2 w-2 rounded-full', s ? 'bg-hijau' : 'bg-garis')} /><span aria-hidden className={cn('absolute top-1/4 -right-3 h-1/2 w-2 rounded-full', s ? 'bg-hijau' : 'bg-garis')} />
-              <button type="button" onClick={() => (k.length ? onIsi(n, k) : onKosong(n))} className={cn('flex aspect-[5/4] w-full flex-col justify-between rounded-[1.75rem] p-4 text-left transition-[scale,background-color] duration-200 ease-pegas active:scale-95 sm:p-5', s?.alas ?? 'bg-white')}>
-                <span className="flex items-start justify-between gap-2"><b className="text-4xl leading-none font-extrabold tracking-[-0.05em] tabular-nums"><span className="sr-only">Meja </span>{n}</b>{utama && <span className="text-[0.9375rem] tabular-nums">{utama.dibuat && lama(kini - +new Date(utama.dibuat))}</span>}</span>
-                <span className="leading-tight">{s ? <><b className="block">{s.teks}</b><span className="tabular-nums">{rupiah(k.reduce((a, x) => a + sisaBayar(x), 0))}</span></> : <span className="text-sekunder">Kosong</span>}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 pb-3"><JudulBagian className="pb-0">{per.size ? `${per.size} dari ${semua.length} meja keisi` : 'Semua meja masih kosong'}</JudulBagian><span className="flex items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:pt-2">{boleh('kasir') && hak('kasir') !== 'sendiri' && <Button variant="putih" className="min-h-[52px]" onClick={() => bukaAtur(true)}>Atur meja</Button>}<PilihTampilan dari={tampilan} /></span></div>
+      <div className="xl:hidden">{tombol}</div>
+      <div role="group" aria-label="Pilih area" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0', area.length < 2 && 'xl:hidden')}>
+        <button type="button" className={PIL} aria-pressed={!lihatBungkus && !dipilih} onClick={() => aturPilih('')}>{area.length > 1 ? 'Semua' : 'Meja'} <span className="font-medium tabular-nums">{per.size}/{semua.length}</span></button>
+        <button type="button" className={cn(PIL, 'xl:hidden')} aria-pressed={lihatBungkus} onClick={() => aturPilih(BUNGKUS)}>Bungkus <span className="font-medium tabular-nums">{jumlahBungkus}</span></button>
+        {area.length > 1 && area.map((a) => <button key={a.nama} type="button" className={PIL} aria-pressed={!lihatBungkus && dipilih === a.nama} onClick={() => aturPilih(a.nama)}>{a.nama} <span className="font-medium tabular-nums">{a.meja.filter((n) => per.has(n)).length}/{a.meja.length}</span></button>)}
+      </div>
+      {lihatBungkus && <div className="xl:hidden">{bungkus}</div>}
+      <div className={cn(lihatBungkus && 'max-xl:hidden')}>
+        {status.length > 0 && <div role="group" aria-label="Saring keadaan meja" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:px-0">{status.map(({ t, n }) => { const I = GAMBAR[t]!; return <button key={t} type="button" className={cn(PIL, 'pl-3 text-base')} aria-pressed={saringan === t} onClick={() => aturSaring(saringan === t ? '' : t)}><I className="size-5" />{t} <span className="font-medium tabular-nums">{n}</span></button>; })}</div>}
+        <div className="grid gap-6">{terlihat.map((a) => { const isi = a.isi.filter((x) => !saringan || x.s?.teks === saringan); return isi.length > 0 && (
+          <div key={a.nama}>
+            {area.length > 1 && !dipilih && <h3 className="pb-2.5 text-lg font-bold">{a.nama}</h3>}
+            {!tampilan.ringkas && isi.some((x) => x.s) && <ul className="grid gap-3 pb-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">{isi.filter((x) => x.s).map(({ n }, i) => <MejaIsi key={n} n={n} k={per.get(n)!} kini={kini} urutan={i} onTekan={() => onIsi(n, per.get(n)!)} />)}</ul>}
+            <ul className={cn('grid grid-cols-[repeat(auto-fill,minmax(62px,1fr))] gap-2', tampilan.ringkas ? 'sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))] sm:gap-3' : 'sm:grid-cols-[repeat(auto-fill,minmax(76px,1fr))]')}>{isi.filter((x) => tampilan.ringkas || !x.s).map(({ n, s }, i) => {
+              const k = per.get(n) ?? [];
+              const utama = [...k].sort((x, y) => keadaan(y).urutan - keadaan(x).urutan)[0];
+              const sisa = rupiah(k.reduce((x, y) => x + sisaBayar(y), 0));
+              const I = s && GAMBAR[s.teks];
+              return (
+                <li key={n} className="animate-naik" style={urut(Math.min(i, 16) / 3)}>
+                  <button type="button" aria-label={`Meja ${n}, ${s ? `${s.teks}, sisa tagihan ${sisa}` : 'kosong'}`} onClick={() => (k.length ? onIsi(n, k) : onKosong(n))} className={cn('flex h-16 w-full flex-col items-center justify-center gap-0.5 rounded-2xl transition-[scale,background-color] duration-200 ease-pegas active:scale-94', tampilan.ringkas && 'sm:h-auto sm:min-h-[112px] sm:items-stretch sm:justify-between sm:rounded-3xl sm:p-4 sm:text-left', s?.alas ?? 'bg-white')}>
+                    <span className="flex items-start justify-between gap-2"><b className="text-2xl leading-none font-extrabold tracking-[-0.05em] tabular-nums">{n}</b>{utama?.dibuat && <span className="text-[0.9375rem] tabular-nums max-sm:hidden">{lama(kini - +new Date(utama.dibuat))}</span>}</span>
+                    {I && <I className="size-4 sm:hidden" strokeWidth={2.4} />}
+                    <span className={cn('leading-tight max-sm:hidden', !tampilan.ringkas && 'text-[0.9375rem]')}>{s ? <><b className="block">{s.teks}</b><span className="tabular-nums">{sisa}</span></> : <span className="text-sekunder">Kosong</span>}</span>
+                  </button>
+                </li>
+              );
+            })}</ul>
+          </div>
+        ); })}</div>
+      </div>
+      <Panel buka={atur} onBuka={bukaAtur} judul="Atur meja" ket="Isi semua areanya, terus simpan sekali."><AturMeja terpakai={[...per.keys()].filter((n) => semuaMeja(daftar).includes(n))} onBeres={async () => { await muatUlang(); bukaAtur(false); kabari('Mejanya udah diatur'); }} /></Panel>
     </section>
   );
 }
 
-function Nomor({ k, n, kini, onTekan, polos }: { k: Kerjaan; n: number; kini: number; onTekan: () => void; polos?: boolean }) {
+/** Isi pesanan sampai empat baris. Yang sudah dicentang dapur dapat tanda beres. */
+function IsiPesanan({ pesanan }: { pesanan: Kerjaan[] }) {
+  const baris = pesanan.flatMap((k) => isiKerjaan(k).map((b, i) => ({ ...b, beres: k.tahap === 'Siap disajikan' || k.tahap === 'Serahkan' || !!k.centang?.includes(String(i)) })));
+  return (
+    <span className="grid gap-1">
+      {baris.slice(0, 4).map((b, i) => <span key={i} className="flex items-start gap-2 text-base leading-snug"><b className="shrink-0 tabular-nums">{angkaBiasa(b.jumlah || '1')}x</b><span className="min-w-0 flex-1 break-words">{b.nama}{b.catatan && <span className="block text-[0.9375rem]">{b.catatan}</span>}</span>{b.beres && <CheckIcon className="mt-0.5 size-4 shrink-0" strokeWidth={3} aria-label="Udah jadi" />}</span>)}
+      {baris.length > 4 && <span className="text-base font-bold">{baris.length - 4} menu lagi</span>}
+    </span>
+  );
+}
+function MejaIsi({ n, k, kini, urutan, onTekan }: { n: number; k: Kerjaan[]; kini: number; urutan: number; onTekan: () => void }) {
+  const utama = [...k].sort((x, y) => keadaan(y).urutan - keadaan(x).urutan)[0]!;
+  const s = keadaan(utama);
+  const I = GAMBAR[s.teks]!;
+  const sisa = k.reduce((a, x) => a + sisaBayar(x), 0);
+  return (
+    <li className="animate-naik" style={urut(Math.min(urutan, 16) / 3)}>
+      <button type="button" onClick={onTekan} className={cn('flex h-full w-full flex-col gap-3 rounded-3xl p-4 text-left transition-[scale,background-color] duration-200 ease-pegas active:scale-98', s.alas)}>
+        <span className="flex items-center gap-3"><b className="text-3xl leading-none font-extrabold tracking-[-0.05em] tabular-nums"><span className="sr-only">Meja </span>{n}</b><span className="flex min-h-8 items-center gap-1.5 rounded-full bg-white px-3 text-base font-bold"><I className="size-4" strokeWidth={2.4} aria-hidden />{s.teks}</span>{utama.dibuat && <span className="ml-auto text-base tabular-nums">{lama(kini - +new Date(utama.dibuat))}</span>}</span>
+        <IsiPesanan pesanan={k} />
+        <span className="mt-auto flex items-baseline justify-between gap-3 border-t-2 border-black/10 pt-2.5"><span>{sisa ? 'Belum dibayar' : 'Lunas'}</span>{sisa > 0 && <b className="text-lg tabular-nums">{rupiah(sisa)}</b>}</span>
+      </button>
+    </li>
+  );
+}
+
+function Nomor({ k, n, kini, onTekan, polos, ringkas = true }: { ringkas?: boolean; k: Kerjaan; n: number; kini: number; onTekan: () => void; polos?: boolean }) {
   const s = keadaan(k);
   const T = polos ? 'div' : 'li';
-  return <T className="animate-samping" style={urut(n)}><button type="button" onClick={onTekan} className="w-full rounded-3xl bg-white p-4 text-left transition-[scale] active:scale-98"><span className="flex justify-between gap-3"><b className="text-lg">{polos ? k.nomor : namaMeja(k)}</b><span className="text-base text-sekunder">{k.dibuat && lama(kini - +new Date(k.dibuat))}</span></span><span className="line-clamp-1 pb-2 text-base text-sekunder">{k.judul}</span><span className={cn('inline-flex min-h-7 items-center rounded-lg px-2.5 text-[0.9375rem] font-bold', s.alas)}>{s.teks}</span></button></T>;
+  return <T className="animate-samping" style={urut(n)}><button type="button" onClick={onTekan} className="w-full rounded-3xl bg-white p-4 text-left transition-[scale] active:scale-98"><span className="flex justify-between gap-3"><b className="text-lg">{polos && !k.rincian.meja ? k.nomor : namaMeja(k)}</b><span className="text-base text-sekunder">{k.dibuat && lama(kini - +new Date(k.dibuat))}</span></span>{ringkas ? <span className="line-clamp-1 mb-2 text-base text-sekunder">{k.judul}</span> : <span className="block pt-1 pb-3"><IsiPesanan pesanan={[k]} /></span>}<span className={cn('inline-flex min-h-7 items-center rounded-lg px-2.5 text-[0.9375rem] font-bold', s.alas)}>{s.teks}</span></button></T>;
 }
 
 function Tagihan({ k, kerja, jalan, meja, onTambah }: { k: Kerjaan; kerja: Kerja; jalan: Kerjaan[]; meja: string | null; onTambah: () => void }) {
@@ -140,8 +205,9 @@ function Tagihan({ k, kerja, jalan, meja, onTambah }: { k: Kerjaan; kerja: Kerja
   );
   if (mode === 'diskon') return <Diskon k={k} onBeres={(h) => { kerja.taruh(h); kabari(h.izin_harga?.status === 'menunggu' ? 'Udah dikirim. Tinggal nunggu disetujui' : 'Diskonnya kepasang'); aturMode('lihat'); }} />;
   if (mode === 'pindah') return (
-    <div><p className="pb-3 font-bold">Pindah ke meja mana?</p><div className="grid grid-cols-4 gap-2">{Array.from({ length: bisnis.meja ?? 8 }, (_, i) => i + 1).filter((n) => !jalan.some((x) => nomorMeja(x) === n)).map((n) => <Button key={n} variant="ghost" className="bg-abu text-lg" onClick={async () => { if (await kerja.catat(k, { rincian: { meja: String(n) } }, `Pindah ke meja ${n}`)) aturMode('lihat'); }}>{n}</Button>)}</div><Button variant="secondary" className="mt-4 w-full" onClick={() => aturMode('lihat')}>Nggak jadi</Button></div>
+    <div className="grid gap-5"><p className="font-bold">Pindah ke meja mana?</p>{areaCabang(bisnis, cabang).map((a) => ({ ...a, meja: a.meja.filter((n) => !jalan.some((x) => nomorMeja(x) === n)) })).filter((a) => a.meja.length).map((a) => <div key={a.nama}>{a.nama && <p className="pb-2 text-sekunder">{a.nama}</p>}<div className="grid grid-cols-4 gap-2">{a.meja.map((n) => <Button key={n} variant="ghost" aria-label={`Meja ${n}`} className="bg-abu text-lg" onClick={async () => { if (await kerja.catat(k, { rincian: { meja: String(n) } }, `Pindah ke meja ${n}`)) aturMode('lihat'); }}>{n}</Button>)}</div></div>)}<Button variant="secondary" className="w-full" onClick={() => aturMode('lihat')}>Nggak jadi</Button></div>
   );
+
   return (
     <section className="grid gap-4 not-first:border-t-2 not-first:border-abu not-first:pt-5">
       <div className="flex items-center justify-between"><span className="text-sekunder">{k.nomor}</span><span className={cn('rounded-lg px-2.5 py-0.5 font-bold', s.alas)}>{s.teks}</span></div>
@@ -151,7 +217,7 @@ function Tagihan({ k, kerja, jalan, meja, onTambah }: { k: Kerjaan; kerja: Kerja
       {!sisa && <Lencana nada="aman">Udah lunas</Lencana>}
       <div className="grid gap-2">
         {sisa > 0 && boleh('kas') && k.izin_harga?.status !== 'menunggu' && <Button size="lg" onClick={() => aturMode('bayar')}>Bayar</Button>}
-        {k.tahap === 'Siap disajikan' && kerja.bisaGerak && <Button size="lg" variant={sisa ? 'secondary' : 'default'} onClick={() => kerja.majukan(k, sisa ? 'Serahkan' : 'Tutup pesanan', 'Udah diantar')}>Udah diantar</Button>}
+        {k.tahap === 'Siap disajikan' && kerja.bisaGerak && <Button size="lg" variant={sisa ? 'secondary' : 'default'} onClick={() => kerja.majukan(k, sisa ? 'Serahkan' : 'Tutup pesanan', diambil(k) ? 'Udah diambil' : 'Udah diantar')}>{diambil(k) ? 'Udah diambil' : 'Udah diantar'}</Button>}
         {!sisa && k.tahap === 'Serahkan' && kerja.bisaGerak && <Button size="lg" onClick={() => kerja.majukan(k, 'Tutup pesanan', `${namaMeja(k)} kosong lagi`)}>Kosongin mejanya</Button>}
         {sisa > 0 && k.barang.length > 0 && boleh('kasir') && <Button variant="secondary" onClick={() => aturMode('diskon')}>{k.diskon ? 'Ubah diskon' : 'Kasih diskon'}</Button>}
         {boleh('kasir') && (sisa > 0 || k.nomor.startsWith('P')) && <Button variant="secondary" onClick={onTambah}><PlusIcon />Tambah pesanan</Button>}

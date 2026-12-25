@@ -1,27 +1,30 @@
 # Status sekarang
 Diperbarui 25 Des 2026.
 
-**Fase:** P0 Fondasi. **Arah sekarang:** server, atas arahan pemilik 24 Des 2026, mengikuti [PETA_SERVER](PETA_SERVER.md). **Baru selesai:** Fase 4, yaitu Beranda, laporan, banding cabang, aktivitas, absensi dengan PIN atau foto muka, dan penerima nota tanpa internet. **Berikutnya:** Fase 5, sembilan kategori lain, mulai dari kafe.
+**Fase:** P0 Fondasi. **Arah sekarang:** server, atas arahan pemilik 24 Des 2026, mengikuti [PETA_SERVER](PETA_SERVER.md). **Baru selesai:** Fase 7, admin tersambung penuh, lihat [0014](../decisions/0014-server-admin.md). **Sebelumnya:** Fase 5 dan alur usaha yang bisa dipilih (T07-M) di server, web, dan aplikasi HP, lihat [0011](../decisions/0011-alur-usaha.md). Aplikasi HP masih memakai data contoh. **Juga selesai:** Fase 6, paket, tagihan, dan fitur tambahan, dengan penyedia bayar tiruan, lihat [0012](../decisions/0012-paket-dan-tagihan.md), serta nota digital dan desain nota, lihat [0013](../decisions/0013-nota-digital.md). **Berikutnya:** Fase 7, admin, menunggu aba-aba pemilik.
 
 ## Ringkas
 | Bagian | Keadaan |
 |---|---|
 | Acuan | Blueprint v2. v1 sudah dihapus |
-| Situs publik | Tampilan jadi, 13 halaman termasuk fitur tambahan, modul khusus, dan alat kasir. Halaman depan memperagakan kasir, stok, absensi, dan laporan |
-| Dashboard | 10 kategori dan 57 jenis usaha v2. 10 usaha contoh bisa dicoba dari halaman daftar dan masuk. Akun, karyawan, peran, cabang, fitur, pengaturan, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server. Paket dan layar kerja kategori lain di versi server bilang "lagi disiapin", dan versi contohnya tetap bisa dicoba dari localStorage |
+| Situs publik | 13 halaman ditambah artikel. Harga, tulisan, tanya jawab, dan jenis usaha dibaca dari server, jadi ikut berubah dari admin |
+| Dashboard | 10 kategori dan 57 jenis usaha v2. 10 usaha contoh bisa dicoba dari halaman daftar dan masuk. Akun, karyawan, peran, cabang, fitur, pengaturan, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server, begitu juga layar kerja semua kategori, paket, tagihan, fitur tambahan, alat kasir, dan bantuan. Versi contohnya tetap bisa dicoba dari localStorage |
 | Server | Laporan, absensi, nota tanpa internet, barang, stok, belanja, kasir, kas, retur, pelanggan, dan pengeluaran teruji. Akun, kode keamanan, pemulihan, karyawan, undangan, peran, cabang, fitur, jatah paket, Sampah, dan audit teruji di PostgreSQL sementara. Email belum terkirim sungguhan. Sepuluh kategori terpisah dan bisa dijeda satu per satu, tapi aturan khasnya belum diisi. Belum dipasang di mana pun |
-| Database | Enam migrasi inti dan sepuluh migrasi kategori teruji dari database kosong. Belum ada database tetap |
-| Admin | Tampilan 12 menu dengan data contoh, termasuk isi paket, modul khusus, tagihan Midtrans, fitur tambahan, kuota, perangkat, dan pendapatan. Yang diubah di admin belum sampai ke situs dan dashboard karena belum ada server |
+| Database | Lima belas migrasi inti dan migrasi sepuluh kategori teruji dari database kosong. Belum ada database tetap |
+| Admin | Semua menu lewat server sendiri. Tim bisa membetulkan data usaha, tagihan, dan pengaturan tanpa membuka database. Ada pantauan server, cadangan terkunci, perawatan terjadwal, dan artikel. Cadangan belum tersimpan di luar server |
 | Aplikasi (`apps/mobile`) | Sepuluh jenis usaha jadi dengan data contoh, tiap jenis punya layar kerja dan beranda sendiri. Jual tanpa internet, pindai, printer, dan ganti petugas masih simulasi. Absen memakai PIN, kameranya di Fase 8 |
-| Pembayaran langganan | Alur lengkap tapi masih simulasi. Midtrans belum disambungkan |
-| AI | Belum ada |
+| Pembayaran langganan | Tagihan, kabar bayar, dan pemasangan hak jalan di server dengan penyedia tiruan. Midtrans belum disambungkan, jadi belum bisa menerima uang |
+| AI | Isi otomatis di tambah barang, belanja, dan atur meja lewat server. Baru diuji dengan model tiruan, model asli menunggu kunci. Cerita waktu daftar masih tiruan di browser |
 | Siap dipakai pelanggan | **Belum** |
 
 ## Hasil pemeriksaan terakhir
 | Cek | Hasil |
 |---|---|
 | Go: gofmt, vet, uji unit dan HTTP | Lulus |
-| Go: uji integrasi | Lulus, 61 uji di PostgreSQL 18.3, 24 Des 2026. Pengaman yang sengaja dirusak: 8 di Fase 1, 16 di Fase 2, 21 di Fase 3, dan 29 di Fase 4. Semuanya ketahuan |
+| Go: uji integrasi | Lulus, 140 uji di PostgreSQL 18.3, 25 Des 2026. Pengaman yang sengaja dirusak: 44 di Fase 5, 14 di Fase 6, dan 10 di Fase 7, semuanya ketahuan |
+| Semua fungsi admin lewat server dari penerjemah layar, bentuk jawabannya dicocokkan dengan data contoh | Lulus 25 Des 2026, 149 cek, `packages/data/src/uji-server-admin.mjs` |
+| Admin dan artikel lewat server di browser: undangan tim, masuk, semua menu utama, editor, dan bagikan artikel | Dilihat sekali di 375 dan 1280, tanpa geser mendatar di halaman yang dicek |
+| Sembilan kategori lewat server dari penerjemah layar | Lulus 25 Des 2026, `packages/data/src/uji-server-kerja.mjs` |
 | Semua fungsi toko, laporan, aktivitas, dan absensi lewat server, kelontong, minimarket, dan depot air | Lulus 25 Des 2026, 201 cek tiap jenis, `packages/data/src/uji-server-toko.mjs` |
 | Toko lewat server di browser: barang, buka kasir, jual ditimbang, nota, tautan nota dan matiinnya, retur, pengeluaran, pelanggan, belanja sampai datang, Sampah, tutup kas | Lulus, dijalankan sekali. Halaman toko di 320, 360, 800, dan 1280 tanpa geser mendatar |
 | Dashboard lewat server di browser: daftar, masuk, ingat saya, autentikator, kode cadangan, cek email, lupa sandi, undangan, dua usaha satu akun, peran, cabang, fitur, Sampah, akses dicabut, data bentrok, dan koneksi putus | Lulus, dijalankan sekali di komputer pengembang |
@@ -29,9 +32,15 @@ Diperbarui 25 Des 2026.
 | Pencari wajah di 100 foto wajah dan 100 gambar tanpa wajah | 88 langsung pas dan 12 diminta membetulkan posisi. Tidak ada gambar tanpa wajah yang lolos. Sekitar 5,5 ms tiap gambar di komputer pengembang, HP murah **belum diukur** |
 | Go: server asli dari migrasi, masuk, konteks menu, sampai jeda satu kategori | Lulus di database sementara, dijalankan sekali |
 | Hitungan uang server dan tampilan | Sama di 1.200 contoh |
-| Tiap fungsi tampilan punya fase server | 154 fungsi dashboard dan 42 fungsi admin, `node contracts/cek-peta-server.mjs` |
+| Paket, tagihan, dan fitur tambahan lewat server dari penerjemah layar | Lulus 25 Des 2026, 85 cek, `packages/data/src/uji-server-bayar.mjs` |
+| Nota digital: isi, desain, logo, dan pesan WA | Lulus 25 Des 2026. 7 pengaman sengaja dirusak, semuanya ketahuan. Layar dilihat sekali di 390 dan 1280, aplikasi di 390 |
+| Harga paket dan 24 fitur tambahan di layar dan server | Sama, diperiksa `node contracts/cek-peta-server.mjs` |
+| Paket, bayar, fitur tambahan, gaya nota, dan tautan nota lewat server di browser | Dilihat sekali di 360 dan 1280, tanpa geser mendatar |
+| Tiap fungsi tampilan punya fase server | 160 fungsi dashboard dan 60 fungsi admin, `node contracts/cek-peta-server.mjs` |
 | Go: `-race` | **Belum bisa**, butuh gcc 64-bit atau CI |
 | govulncheck | Tidak ada temuan dengan Go 1.27.5 |
+| Alur usaha: 1.177 cek data contoh, ditambah alur dan sembilan kategori lewat server dari penerjemah layar | Lulus 25 Des 2026 |
+| Alur usaha di aplikasi: daftar, pengaturan, kasir sampai lunas, jual paket kunjungan, dan layar kerja sepuluh usaha di 390, sebagian di 1024 | Lulus lewat browser, dijalankan sekali. HP asli belum |
 | Kode hasil generate | Sama dengan sumbernya |
 | Tampilan: typecheck, build web, dashboard, dan admin | Lulus 24 Des 2026 |
 | Kecepatan versi jadi di komputer pengembang, tanpa server dan tanpa jeda internet | Pindah halaman situs 52 sampai 179 ms, dashboard 5 sampai 20 ms sampai judulnya muncul. HP murah dan server asli **belum diukur** |
@@ -46,7 +55,7 @@ Diperbarui 25 Des 2026.
 | Alur kerja 9 usaha selain toko, dari awal sampai lunas atau selesai | Lulus, dijalankan dengan skrip sementara |
 | Alur di browser: jual, bayar nanti, retur, stok datang, tutup kas, pesanan, jadwal bentrok, karyawan, cabang, daftar baru | Lulus, dijalankan sekali dengan skrip sementara |
 | Alur FE-04 di browser: minta dan setujui harga, bayar dua cara, retur diajukan, laci, belanja sebagian, retur pemasok, kirim antar cabang, impor, biaya proyek | Lulus, dijalankan sekali dengan skrip sementara |
-| Alur khas usaha: 61 cek | Lulus |
+| Alur khas usaha: 69 cek | Lulus |
 | Admin: 389 cek data dan izin | Lulus |
 | FE-07 di browser: modul khusus dari cerita sampai aktif di dashboard dan aplikasi, spanduk masa tenggang dan berhenti, angka sampai Rp1,25 miliar, 12 menu admin di 375, halaman publik baru di 320, 800, dan 1024 | Lulus, dijalankan sekali dengan skrip sementara |
 | Admin ADM-03 di browser: fitur tambahan, kuota, uang balik, pesanan perangkat sampai garansi, peran Dukungan, tiga ukuran | Lulus, dijalankan sekali dengan skrip sementara |
@@ -62,4 +71,8 @@ Diperbarui 25 Des 2026.
 ## Berikutnya
 1. Pemilik mencoba semua alur tampilan, termasuk paket, absensi, dan modul khusus, lalu aplikasi di HP asli.
 2. MOB-03: sambungan printer Bluetooth, menunggu izin pemilik.
-3. Server Fase 5: sembilan kategori lain satu per satu, mulai dari kafe.
+3. Pemilik mengisi `NVIDIA_API_KEY` di `.env` server, lalu T07-L diuji dengan model asli: tepat atau tidaknya, dan berapa detik.
+4. Pemilik memutuskan sepuluh hal di rencana-bisnis.md dan mengisi modal di admin.
+5. Fase 8: aplikasi HP disambungkan ke server, sesudah itu.
+
+Sejak 25 Des 2026 orang UMKM masuk tanpa autentikator (0016), dan bayar lewat SumoPod atau Midtrans mode uji (0015).

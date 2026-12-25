@@ -4,6 +4,8 @@ import { jakarta } from '@bantu/ui/huruf';
 import { Kaki } from '@/komponen/kaki';
 import { Kepala } from '@/komponen/kepala';
 import { GerakHalaman } from '@/komponen/gerak-halaman';
+import { PasangSetelan } from '@/komponen/pasang-setelan';
+import { siapkan } from '@/isi/setelan';
 import { SkripAwal } from '@/komponen/skrip-awal';
 import './globals.css';
 import './halaman.css';
@@ -15,15 +17,20 @@ export const metadata: Metadata = {
   robots: { index: false }, // dilepas saat rilis, lihat docs/project/SEBELUM_RILIS.md
 };
 
-export default function Kerangka({ children }: { children: ReactNode }) {
+/** Halaman yang sudah jadi dibuat ulang tiap 30 detik, supaya yang diubah tim dari admin ikut tampil. */
+export const revalidate = 30;
+export default async function Kerangka({ children }: { children: ReactNode }) {
+  const setelan = await siapkan();
   return (
     <html lang="id" className={jakarta.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head><SkripAwal /></head>
       <body>
         <a className="lewati" href="#isi">Langsung ke isi</a>
-        <Kepala />
-        <main id="isi" tabIndex={-1}>{children}</main>
-        <Kaki />
+        <PasangSetelan isi={setelan}>
+          <Kepala />
+          <main id="isi" tabIndex={-1}>{children}</main>
+          <Kaki />
+        </PasangSetelan>
         <GerakHalaman />
       </body>
     </html>

@@ -50,8 +50,8 @@ export function BeliKhusus({ tiket, onBeres }: { tiket: string; onBeres: () => v
   if (tagihan) return <BayarTagihan key={tagihan.id} awal={tagihan} onLunas={onBeres} onUlang={() => { aturTagihan(null); dari.ulang(); }} />;
   const h = dari.data;
   return <>
-    {h ? <><RincianBayar baris={h.baris} total={h.total} label="Bayar hari ini" /><T w="sekunder">{h.langsung ? 'Aktif' : `Jalan mulai ${formatPanjang(h.mulai)},`} sampai {formatPanjang(h.sampai)}. Nggak diperpanjang otomatis.{!h.langsung && ' Paketmu yang sekarang masih panjang, jadi dihabisin dulu. Mau lebih cepat? Kabarin kami di obrolannya.'}</T></> : dari.galat ? null : <Memuat />}
+    {h ? <><RincianBayar isi={h} label="Bayar hari ini" /><T w="sekunder">{h.langsung ? 'Aktif' : `Jalan mulai ${formatPanjang(h.mulai)},`} sampai {formatPanjang(h.sampai)}. Nggak diperpanjang otomatis.{!h.langsung && ' Paketmu yang sekarang masih panjang, jadi dihabisin dulu. Mau lebih cepat? Kabarin kami di obrolannya.'}</T></> : dari.galat ? null : <Memuat />}
     <GalatUmum pesan={dari.galat ? Object.values(dari.galat.isian)[0] ?? dari.galat.pesan : null} />
-    <MulaiBayar untuk={{ jenis: 'khusus', tiket }} total={h?.total} berlaku={h?.berlaku} onTagihan={aturTagihan} onBasi={dari.ulang} />
+    <MulaiBayar untuk={{ jenis: 'khusus', tiket }} tawaran={h} onTagihan={aturTagihan} onBasi={dari.ulang} />
   </>;
 }

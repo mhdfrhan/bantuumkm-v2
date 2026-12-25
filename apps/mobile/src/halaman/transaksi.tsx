@@ -9,6 +9,7 @@ import { desimal, formatJam, kapan } from '@/lib/format';
 import { antrean, keTransaksi, layanan } from '@/lib/layanan';
 import { B, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Daftar, Keadaan, Lencana } from '@/ui/daftar';
+import { PilihTampilan, useTampilan } from '@/ui/tampilan';
 import { Angka, rupiah, Samping } from '@/ui/gerak';
 import { Cari, Formulir, Isian, PilihKecil } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
@@ -26,15 +27,15 @@ const JENIS = { jual: '', pelunasan: 'Pelunasan', retur: 'Uang kembali', titipan
 const WAKTU = [{ nilai: 'shift', teks: 'Shift ini' }, { nilai: 'semua', teks: 'Semua' }] as const;
 const Simbol = ({ I, alas, label }: { I: LucideIcon; alas: Warna; label: string }) => <Kotak tengah alas={alas} r={16} accessibilityLabel={label} style={{ width: 48, height: 48 }}><I size={24} color={W.teks} strokeWidth={2.1} /></Kotak>;
 /** Barang pertama saja, sisanya cukup jumlahnya. Rincian lengkapnya ada di dalam notanya. */
-function BarisNota({ t, n, depan, tanda, ket, onTekan }: { t: Transaksi; n: number; depan: ReactNode; tanda?: ReactNode; ket: string; onTekan: () => void }) {
+function BarisNota({ t, n, depan, tanda, ket, onTekan, ringkas }: { ringkas?: boolean; t: Transaksi; n: number; depan: ReactNode; tanda?: ReactNode; ket: string; onTekan: () => void }) {
   const { kecil } = useLayar();
   const isi = t.ringkas.replace(/^Kembali /, '');
   const [pertama, ...sisanya] = isi.split(', ');
   const lain = Math.max(t.baris.length - 1, sisanya.length);
   return (
-    <Samping n={n}><Tekan skala={0.985} label={`${isi}, ${rupiah(Number(t.total))}, ${ket}`} onTekan={onTekan} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 12, minHeight: 72 }}>
-      {depan}
-      <Kotak isi gap={3}>
+    <Samping n={n}><Tekan skala={0.985} label={`${isi}, ${rupiah(Number(t.total))}, ${ket}`} onTekan={onTekan} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, paddingHorizontal: 12, paddingVertical: ringkas ? 5 : 12, minHeight: ringkas ? 54 : 72 }}>
+      {!ringkas && depan}
+      <Kotak isi gap={ringkas ? 0 : 3}>
         <Kotak baris gap={12}>
           <Kotak baris isi gap={8}><B numberOfLines={1} style={{ flexShrink: 1 }}>{!kecil ? isi : lain && t.baris[0] ? t.baris[0].nama : pertama}</B>{kecil && lain > 0 && <Kotak alas="abu" r={8} px={7} py={1}><B s={15}>+{lain}</B></Kotak>}</Kotak>
           <B s={18} angka>{rupiah(Number(t.total))}</B>
@@ -47,6 +48,7 @@ function BarisNota({ t, n, depan, tanda, ket, onTekan }: { t: Transaksi; n: numb
 const hariNota = (w: string) => kapan(w).replace(/ [^ ]*$/, '');
 export default function RiwayatTransaksi() {
   const { cabang, bisnis, peran, aktif, hak } = useRuang();
+  const tampilan = useTampilan('transaksi');
   const { tepi } = useLayar();
   const { isi: antre } = antrean.usePakai();
   const dari = useAmbil(`transaksi|${cabang}|${antre.length}`, () => layanan.transaksi(cabang));
@@ -60,7 +62,7 @@ export default function RiwayatTransaksi() {
   const nunggu = antre.filter((x) => x.bisnis === bisnis.id && x.cabang === cabang && x.peran === peran).map((x) => ({ t: keTransaksi(x), periksa: x.status === 'periksa' })).filter((x) => cocok(x.t));
   return (
     <Halaman>
-      <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nota" />{jalan && hak('kas') && <PilihKecil label="Tampilkan" style={{ width: 128 }} opsi={WAKTU} nilai={waktu} onUbah={aturWaktu} />}</Kotak>
+      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nota" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} /><PilihTampilan dari={tampilan} />{jalan && hak('kas') && <PilihKecil label="Tampilkan" style={{ flexBasis: 128, flexGrow: 1 }} opsi={WAKTU} nilai={waktu} onUbah={aturWaktu} />}</Kotak>
       <Keping label="Cara bayar" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, ...(['tunai', 'qris', 'transfer', ...(aktif('bayar_nanti') ? ['nanti' as const] : [])] as const).map((k) => ({ nilai: k as string, teks: CARA[k][0] }))]} nilai={cara} onUbah={aturCara} />
       {nunggu.length > 0 && <View style={{ gap: 10 }}><Judul s={20} style={{ paddingHorizontal: 12, paddingTop: 4 }}>Belum terkirim</Judul><Daftar>{nunggu.map(({ t, periksa }, n) => <BarisNota key={t.id} t={t} n={n} depan={<Simbol I={CloudOffIcon} alas="krem" label="Belum terkirim" />} ket={kapan(t.waktu)} tanda={<Lencana nada={periksa ? 'penting' : 'tunggu'} teks={periksa ? 'Perlu dicek' : 'Nunggu internet'} />} onTekan={() => aturDetail(t)} />)}</Daftar></View>}
       <Ambil dari={dari}>{({ isi }) => {
@@ -72,7 +74,7 @@ export default function RiwayatTransaksi() {
           <Kotak baris antara lipat style={{ paddingHorizontal: 12, paddingTop: 2, columnGap: 16 }}><T>{tampil.length} nota, {cara === 'nanti' ? 'uangnya belum masuk' : 'uang yang masuk'}</T><T x s={28} angka><Angka nilai={uang(tampil)} /></T></Kotak>
           {tampil.length ? perHari.map(([hari, nota]) => <View key={`${cara}${waktu}${hari}`} style={{ gap: 10 }}>
             <Kotak baris antara gap={12} style={{ paddingHorizontal: 12, paddingTop: 6 }}><Judul s={20}>{hari}</Judul>{perHari.length > 1 && cara !== 'nanti' && <T w="sekunder" angka>{rupiah(uang(nota))}</T>}</Kotak>
-            <Daftar>{nota.map((t, n) => { const [nama, I, alas] = CARA[t.cara_bayar]; return <BarisNota key={t.id} t={t} n={n} depan={<Simbol I={I} alas={alas} label={nama} />} ket={`${t.nomor}, ${formatJam(t.waktu)}, ${t.bayar ? namaBayar(t) : t.oleh}`} tanda={t.jenis !== 'jual' ? <Lencana nada={t.jenis === 'retur' ? 'penting' : 'aman'} teks={JENIS[t.jenis]} /> : t.status === 'dikembalikan' && <Lencana nada="penting" teks="Dikembaliin" />} onTekan={() => aturDetail(t)} />; })}</Daftar>
+            <Daftar>{nota.map((t, n) => { const [nama, I, alas] = CARA[t.cara_bayar]; return <BarisNota ringkas={tampilan.ringkas} key={t.id} t={t} n={n} depan={<Simbol I={I} alas={alas} label={nama} />} ket={`${t.nomor}, ${formatJam(t.waktu)}, ${t.bayar ? namaBayar(t) : t.oleh}`} tanda={t.jenis !== 'jual' ? <Lencana nada={t.jenis === 'retur' ? 'penting' : 'aman'} teks={JENIS[t.jenis]} /> : t.status === 'dikembalikan' && <Lencana nada="penting" teks="Dikembaliin" />} onTekan={() => aturDetail(t)} />; })}</Daftar>
           </View>) : <T s={18} rata="center" style={{ paddingVertical: 32 }}>Nggak ada nota yang cocok.</T>}
         </>;
       }}</Ambil>
@@ -108,5 +110,5 @@ function Detail({ t, onBeres }: { t: Transaksi; onBeres: () => void }) {
       </>}
     </Formulir>
   );
-  return <><StrukNota t={t} />{t.catatan && <Kotak alas="krem" r={16} px={18} py={13}><T>{t.catatan}</T></Kotak>}{bisa && <Tombol gaya="abu" teks={langsung ? 'Kembaliin atau tukar barang' : 'Ajuin pengembalian'} onTekan={() => aturRetur(true)} />}</>;
+  return <><StrukNota t={t} lama />{t.catatan && <Kotak alas="krem" r={16} px={18} py={13}><T>{t.catatan}</T></Kotak>}{bisa && <Tombol gaya="abu" teks={langsung ? 'Kembaliin atau tukar barang' : 'Ajuin pengembalian'} onTekan={() => aturRetur(true)} />}</>;
 }

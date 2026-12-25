@@ -9,6 +9,7 @@ import { desimal, kapan } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Galat, Kotak, T, Tombol, TombolIkon } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana } from '@/ui/daftar';
+import { PilihTampilan, useTampilan } from '@/ui/tampilan';
 import { Batang, rupiah } from '@/ui/gerak';
 import { Cari, Formulir, Isian, IsianPilih, IsianTanggal, Ketikan } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
@@ -27,6 +28,7 @@ const tulisTanggal = (t: string | null) => (t ? t.split('-').reverse().join('/')
 const jumlahLewat = (b: Barang) => keRibu(b.stok ?? '0') - (layakJual(b) ?? 0);
 export default function Stok() {
   const { cabang, boleh, bisnis, aktif } = useRuang();
+  const tampilan = useTampilan('stok');
   const { tepi } = useLayar();
   const router = useRouter();
   const pakaiTanggal = aktif('kedaluwarsa');
@@ -42,14 +44,14 @@ export default function Stok() {
   const menipis = punya.filter(tipis).length;
   return (
     <Halaman>
-      <Cari nilai={cari} onUbah={aturCari} teks="Cari barang" style={{ flexGrow: 0, flexBasis: 52 }} />
+      <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari barang" /><PilihTampilan dari={tampilan} /></Kotak>
       <Keping label="Tampilkan" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, { nilai: 'tipis', teks: menipis ? `Mau habis (${menipis})` : 'Mau habis' }]} nilai={saring} onUbah={(n) => aturSaring(n as 'semua')} />
       {(bisnis.cabang.length > 1 || (boleh('stok') && punya.length > 0)) && <Kotak baris gap={8} style={{ maxWidth: 420 }}>{boleh('stok') && punya.length > 0 && <Tombol penuh gaya="putih" style={{ paddingHorizontal: 12 }} Ikon={ClipboardListIcon} teks="Hitung semua" onTekan={() => aturFisik(true)} />}{bisnis.cabang.length > 1 && <Tombol penuh gaya="putih" style={{ paddingHorizontal: 12 }} Ikon={ArrowLeftRightIcon} teks="Antar cabang" onTekan={() => aturPindah(true)} />}</Kotak>}
       <Ambil dari={dari}>{() => {
         if (!punya.length) return <Keadaan gambar="dus" judul="Belum ada stok yang dihitung" tindakan={boleh('katalog') ? <Tombol teks="Tambah barang" onTekan={() => router.replace('/katalog' as never)} /> : undefined}>Isi jumlah stoknya waktu kamu nambah jualan atau bahan.</Keadaan>;
         const tampil = punya.filter((x) => (saring === 'semua' || tipis(x)) && x.nama.toLowerCase().includes(cari.trim().toLowerCase())).sort((x, y) => Number(pakaiTanggal && jumlahLewat(y) > 0) - Number(pakaiTanggal && jumlahLewat(x) > 0) || Number(tipis(y)) - Number(tipis(x)));
         return tampil.length
-          ? <Daftar key={saring}>{tampil.map((x, n) => { const batas = x.batas_menipis ? keRibu(x.batas_menipis) : 0; return <Baris key={x.id} n={n} depan={<FotoBarang nama={x.nama} />} judul={x.nama} ket={batas ? `Ingatkan di ${angkaBiasa(x.batas_menipis!)} ${x.satuan_dasar}` : undefined} kanan={<><B s={18}>{angkaBiasa(x.stok!)} {x.satuan_dasar}</B>{pakaiTanggal && jumlahLewat(x) > 0 ? <Lencana nada="penting" teks={`Lewat tanggal ${angkaBiasa(dariRibu(jumlahLewat(x)))}`} /> : tipis(x) && <Lencana nada="penting" teks="Mau habis" />}</>} bawah={batas > 0 && <Batang bagian={Math.min(keRibu(x.stok!) / (batas * 4), 1)} n={n} warna={tipis(x) ? 'bata' : 'hijau'} t={9} />} onTekan={() => aturBuka({ b: x, mode: 'lihat' })} />; })}</Daftar>
+          ? <Daftar key={saring}>{tampil.map((x, n) => { const batas = x.batas_menipis ? keRibu(x.batas_menipis) : 0; return <Baris key={x.id} n={n} ringkas={tampilan.ringkas} depan={<FotoBarang nama={x.nama} />} judul={x.nama} ket={!tampilan.ringkas && batas ? `Ingatkan di ${angkaBiasa(x.batas_menipis!)} ${x.satuan_dasar}` : undefined} kanan={<><B s={18}>{angkaBiasa(x.stok!)} {x.satuan_dasar}</B>{pakaiTanggal && jumlahLewat(x) > 0 ? <Lencana nada="penting" teks={`Lewat tanggal ${angkaBiasa(dariRibu(jumlahLewat(x)))}`} /> : tipis(x) && <Lencana nada="penting" teks="Mau habis" />}</>} bawah={batas > 0 && <Batang bagian={Math.min(keRibu(x.stok!) / (batas * 4), 1)} n={n} warna={tipis(x) ? 'bata' : 'hijau'} t={9} />} onTekan={() => aturBuka({ b: x, mode: 'lihat' })} />; })}</Daftar>
           : <T s={18} rata="center" style={{ paddingVertical: 36 }}>{saring === 'tipis' && !cari ? 'Aman, belum ada yang mau habis.' : 'Nggak ketemu. Coba kata lain.'}</T>;
       }}</Ambil>
       <Panel buka={!!b} onBuka={() => aturBuka(null)} judul={buka?.mode === 'hitung' ? `Hitung ulang ${b!.nama}` : buka?.mode === 'rusak' ? `${b!.nama} rusak` : buka?.mode === 'tanggal' ? `Tanggal ${b!.nama}` : b?.nama ?? ''} ket={b ? `Di catatan sekarang ada ${angkaBiasa(b.stok!)} ${b.satuan_dasar}.` : undefined}>

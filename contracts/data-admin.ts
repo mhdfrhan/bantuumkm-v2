@@ -4,7 +4,7 @@
  */
 import type { Hasil, Id, Layanan, StatusKhusus, Modul, Pola, Rupiah, Subkategori, Waktu } from './data-tampilan';
 
-export type MenuAdmin = 'usaha' | 'tiket' | 'jenis' | 'paket' | 'tagihan' | 'perangkat' | 'tulisan' | 'sistem' | 'tim' | 'catatan' | 'kesehatan';
+export type MenuAdmin = 'usaha' | 'tiket' | 'jenis' | 'paket' | 'tagihan' | 'perangkat' | 'tulisan' | 'artikel' | 'sistem' | 'tim' | 'catatan' | 'kesehatan';
 /** ubah: menambah dan mengubah. atur: juga menghapus dan memakai pengaturan yang berdampak besar. */
 export type HakAdmin = 'lihat' | 'ubah' | 'atur';
 export type IzinAdmin = 'data_usaha' | 'unduh';
@@ -88,17 +88,29 @@ export interface PesananPerangkat {
 }
 export interface KirimPesanan { usaha_id: Id; barang: Record<string, number>; set: Record<string, number>; alamat: string; ongkir: Rupiah; jatuh_tempo: string; /** Pasangannya nggak ikut dibeli karena pelanggan udah punya. */ yakin?: boolean }
 export interface Promo { id: string; nama: string; jenis: 'persen' | 'rupiah'; nilai: string; paket: string[]; mulai: string; selesai: string; jatah: number | null; nyala: boolean }
-/** Kabar dari Midtrans. ditinjau: ditahan karena dicurigai, jadi perlu dilihat orang. */
-export interface BayarMidtrans { status: 'menunggu' | 'ditinjau' | 'berhasil' | 'gagal'; cara: string; nomor: string; waktu: Waktu }
+/** Kabar dari penyedia bayar. ditinjau: ditahan karena dicurigai, jadi perlu dilihat orang. `biaya`: ongkos QRIS yang dibayar pelanggan di luar tagihannya, jadi nggak masuk omset. */
+export interface BayarOnline { /** Penyedianya. */ nama: string; status: 'menunggu' | 'ditinjau' | 'berhasil' | 'gagal'; cara: string; nomor: string; waktu: Waktu; biaya: Rupiah; /** Penyedianya bisa ditanya langsung dari admin. */ bisa_dicek?: boolean }
+/** Satu pilihan penyedia bayar. Kuncinya dipasang di server dan nggak pernah dikirim ke layar. */
+export interface CaraBayar { id: string; nama: string; terpasang: boolean; uji: boolean; dipakai: boolean; /** Yang kabarnya hilang ditanyain sendiri sama server. */ cek_sendiri: boolean; webhook: string; kabar_terakhir: Waktu | null; menunggu: number }
+/** proses: udah diputusin, uangnya belum dikirim. dikirim: udah ada nomor buktinya. */
+export interface BalikAdmin { id: Id; status: 'proses' | 'dikirim'; /** Semuanya dibalikin, bukan sebagian. */ semua: boolean; cara: string; bukti: string; oleh: string; waktu: Waktu | null }
 export interface TagihanAdmin {
-  /** Kosong kalau belum pernah dibayar lewat Midtrans. */
-  bayar?: BayarMidtrans | null;
+  /** Kosong kalau belum pernah dibayar online. */
+  bayar?: BayarOnline | null;
+  /** Uangnya udah masuk tapi belum bisa dipasang sendiri. Isinya alasannya. */
+  ditahan?: string | null;
   id: Id; nomor: string; usaha_id: Id; terbit: Waktu; jatuh_tempo: string; baris: { nama: string; jumlah: Rupiah }[]; total: Rupiah; promo: string | null;
   /** Yang didapat setelah lunas. */
   dapat: { jenis: 'paket'; paket: string; siklus: Siklus; /** Nilai sisa paket lama yang jadi potongan. */ potong?: Rupiah } | { jenis: 'khusus'; khusus: Id; potong?: Rupiah } | { jenis: 'tambahan'; tambahan: string; cabang: Id[]; jumlah: number; isi: number; /** Terisi kalau ini memperpanjang yang sudah ada. */ punya: Id | null } | { jenis: 'perangkat'; pesanan: Id } | { jenis: 'lain' };
   status: 'belum' | 'lunas' | 'batal'; dibayar: { waktu: Waktu; cara: string; oleh: string } | null; batal: { waktu: Waktu; alasan: string; oleh: string } | null;
   /** Terisi kalau ini catatan lawan dari tagihan yang sudah dibayar. */
   lawan: Id | null;
+  /** Terisi di catatan lawan: uang baliknya udah sampai mana. */
+  balik?: BalikAdmin | null;
+  /** Uang yang kebayar dobel dan belum dibalikin. */
+  lebih?: Rupiah;
+  /** Paling banyak yang masih bisa dibalikin. */
+  sisa?: Rupiah;
 }
 
 export interface Tulisan { id: string; halaman: string; nama: string; nilai: string; maks: number }
@@ -133,6 +145,49 @@ export interface Pendapatan {
   pelanggan_bayar: number; mau_habis: number; lewat: number; belum_dibayar: Rupiah; kuota_sisa: { nama: string; saldo: number }[]; tiket_30_hari: number; cabang: number;
 }
 
+export type SumberUang = 'paket' | 'khusus' | 'bulan' | 'kredit' | 'sekali' | 'jasa' | 'perangkat' | 'lain';
+/** `tanpa_modal`: omset yang modalnya belum diisi. Nggak ikut dihitung di untung dan persennya. */
+export interface HitungUntung { omset: Rupiah; tanpa_modal: Rupiah; modal: Rupiah; untung: Rupiah; persen: number | null }
+export interface HargaUntung { nama: string; /** Berapa kali modalnya kepakai, misalnya 6 buat paket 6 bulan. */ kali: number; jual: Rupiah; modal: Rupiah | null; untung: Rupiah | null; persen: number | null }
+export interface BarangUntung {
+  sumber: SumberUang; jenis: JenisUang | 'set'; id: string; nama: string; per: string; usaha_id: Id | null; dijual: boolean;
+  /** Modal yang berlaku sekarang. Kosong berarti belum diisi. */
+  modal: Rupiah | null; /** Modalnya jumlah isi setnya, jadi nggak diisi sendiri. */ dihitung: boolean; sejak: Waktu | null; oleh: string; catatan: string;
+  /** Untung sekali jual, dari harga yang berlaku sekarang. */
+  harga: HargaUntung[]; terjual: number; hasil: HitungUntung;
+}
+export interface Untung {
+  lama: number; total: HitungUntung; sumber: ({ jenis: SumberUang; terjual: number } & HitungUntung)[]; bulan: ({ bulan: string } & HitungUntung)[];
+  /** Titipan buat kurir, jadi nggak masuk omset. */
+  ongkir: Rupiah; /** Ongkos QRIS yang dibayar pelanggan ke penyedia bayar. Nggak masuk omset. */ biaya: { total: Rupiah; transaksi: number; /** `masuk` ditambah `total` adalah yang dibayar pelanggan. */ per: { nama: string; masuk: Rupiah; total: Rupiah; transaksi: number }[] | null }; barang: BarangUntung[];
+}
+export interface KirimModal { jenis: string; id: string; modal: Rupiah; catatan: string; /** Modal lama salah ketik, jadi penjualan yang udah lewat ikut dibetulin. */ dari_awal: boolean }
+
+/* Artikel di situs. Isinya susunan bagian, bukan HTML, jadi nggak ada kode yang bisa ikut tersimpan. */
+export interface TandaTulisan { type: 'bold' | 'italic' | 'underline' | 'strike' | 'link'; attrs?: { href: string } }
+export interface BagianArtikel {
+  type: 'doc' | 'paragraph' | 'heading' | 'bulletList' | 'orderedList' | 'listItem' | 'blockquote' | 'image' | 'horizontalRule' | 'hardBreak' | 'text';
+  /** level buat judul, src berisi id gambar di server. */
+  attrs?: { level?: 2 | 3; src?: Id; alt?: string; width?: number; height?: number }; content?: BagianArtikel[]; text?: string; marks?: TandaTulisan[];
+}
+export type StatusArtikel = 'draf' | 'dicek' | 'terbit';
+export interface ArtikelAdmin { id: Id; alamat: string; judul: string; ringkas: string; topik: string; sampul: Id | null; sampul_teks: string; menit: number; status: StatusArtikel; penulis_id: Id; penulis: string; terbit: Waktu | null; dibuat: Waktu; diubah: Waktu; versi: number; terhapus: Waktu | null }
+export interface ArtikelLengkap extends ArtikelAdmin { isi: BagianArtikel }
+export type KirimArtikel = Pick<ArtikelLengkap, 'alamat' | 'judul' | 'ringkas' | 'topik' | 'sampul' | 'sampul_teks' | 'isi'> & { versi: number };
+
+/* Server, cadangan, dan perawatan. Ukuran dalam byte. */
+export interface TitikServer { waktu: Waktu; cpu: number; ram: number; disk: number; permintaan: number; gagal: number; lambat: number }
+export interface KeadaanServer {
+  waktu: Waktu; nyala_sejak: Waktu; sistem: string; inti: number; cpu: number | null; ram: { pakai: number; total: number } | null; disk: { pakai: number; total: number } | null;
+  database: { versi: string; ukuran: number; sambungan: number; batas: number; terbesar: { nama: string; ukuran: number; baris: number }[] };
+  program: { nama: string; waktu: Waktu; ram: number; permintaan: number; gagal: number; lambat: number; sambungan: number }[]; riwayat: TitikServer[];
+  surat_antre: number; surat_tertua: Waktu | null; cadangan_terakhir: Waktu | null;
+}
+export interface Cadangan { id: Id; mulai: Waktu; selesai: Waktu | null; status: 'jalan' | 'jadi' | 'gagal' | 'dihapus'; ukuran: number; baris: number; tabel: number; sidik: string; dicek: Waktu | null; otomatis: boolean; oleh: string; masalah: string }
+export interface Perawatan { id: Id; waktu: Waktu; otomatis: boolean; oleh: string; ms: number; hasil: { nama: string; jumlah: number }[] }
+/** Yang dihapus tim. Baru benar-benar hilang kalau Admin Utama membuangnya. */
+export interface SampahAdmin { koleksi: Koleksi; id: string; nama: string; waktu: Waktu; oleh: string; bisa_buang: boolean }
+
 export interface LayananAdmin {
   /** Jawaban gagalnya selalu sama, supaya orang luar tidak tahu email mana yang terdaftar. */
   masuk(email: string, kataSandi: string): Promise<Hasil<null>>;
@@ -143,6 +198,10 @@ export interface LayananAdmin {
   /** Dipanggil saat ada gerakan di layar, supaya tidak terkunci waktu masih dipakai. */
   sentuh(): Promise<Hasil<null>>;
   keluar(): Promise<Hasil<null>>;
+  /** Tautan sekali pakai buat menyiapkan sandi dan autentikator. Berlaku tiga hari, dan yang lama langsung mati. */
+  undang(anggotaId: Id): Promise<Hasil<{ kode: string }>>;
+  bukaUndangan(kode: string): Promise<Hasil<{ nama: string; email: string; kunci: string; alamat: string }>>;
+  siapkanAkun(kode: string, kataSandi: string, angka: string): Promise<Hasil<{ cadangan: string[] }>>;
   beranda(): Promise<Hasil<BerandaAdmin>>;
   semua<K extends Koleksi>(koleksi: K): Promise<Hasil<IsiKoleksi[K][]>>;
   simpan<K extends Koleksi>(koleksi: K, id: string | null, isi: Partial<IsiKoleksi[K]>, opsi?: OpsiSimpan): Promise<Hasil<HasilSimpan<IsiKoleksi[K]>>>;
@@ -151,6 +210,9 @@ export interface LayananAdmin {
   catatan(): Promise<Hasil<Catatan[]>>;
   antrean(): Promise<Hasil<Antrean[]>>;
   putuskan(antreanId: Id, setuju: boolean): Promise<Hasil<null>>;
+  sampah(): Promise<Hasil<SampahAdmin[]>>;
+  pulihkan(koleksi: Koleksi, id: string): Promise<Hasil<null>>;
+  buang(koleksi: Koleksi, id: string): Promise<Hasil<null>>;
   daftarUsaha(): Promise<Hasil<BarisUsaha[]>>;
   buatUsaha(isi: Omit<ProfilUsaha, 'id'> & { paket: string }): Promise<Hasil<BarisUsaha>>;
   /** Tanpa menunggu pembayaran. Yang lewat jatah ditolak supaya tidak ada cabang atau karyawan yang mendadak mati. */
@@ -160,15 +222,22 @@ export interface LayananAdmin {
   lanjutkan(usahaId: Id): Promise<Hasil<BarisUsaha>>;
   hapusUsaha(usahaId: Id, alasan: string): Promise<Hasil<BarisUsaha>>;
   pulihkanUsaha(usahaId: Id): Promise<Hasil<BarisUsaha>>;
-  bantuAkun(usahaId: Id, apa: 'keluarkan' | 'autentikator'): Promise<Hasil<null>>;
+  bantuAkun(usahaId: Id, apa: 'keluarkan'): Promise<Hasil<null>>;
   terbitkan(isi: KirimTagihan): Promise<Hasil<TagihanAdmin>>;
   lunasi(tagihanId: Id, cara: string): Promise<Hasil<TagihanAdmin>>;
-  /** Tanya status terakhirnya ke Midtrans, buat yang kabarnya nggak sampai atau ditahan. */
+  /** Tanya status terakhirnya ke penyedia bayar, buat yang kabarnya nggak sampai atau ditahan. */
   cekBayar(tagihanId: Id): Promise<Hasil<TagihanAdmin>>;
+  /** Buat uang yang udah masuk tapi ditahan. Dihitung ulang, lalu dipasang kalau udah cocok. */
+  pasangUlang(tagihanId: Id): Promise<Hasil<TagihanAdmin>>;
   /** Pindahin modul khusus ke langkah berikutnya. `jalan` cuma lewat pembayaran. */
   majukanKhusus(khususId: Id, ke: 'ditawarkan' | 'dibuat' | 'siap' | 'ditolak'): Promise<Hasil<ModulKhusus>>;
-  /** `cabut`: yang didapat dari tagihan ini ikut ditarik. */
-  batalkanTagihan(tagihanId: Id, alasan: string, cabut?: boolean): Promise<Hasil<TagihanAdmin>>;
+  /** `cabut`: yang didapat dari tagihan ini ikut ditarik. `jumlah` kosong berarti balikin semua sisanya. */
+  batalkanTagihan(tagihanId: Id, alasan: string, cabut?: boolean, jumlah?: Rupiah): Promise<Hasil<TagihanAdmin>>;
+  /** Uangnya udah beneran dikirim. Nomor buktinya ikut dilihat pelanggan. */
+  kirimUangBalik(balikId: Id, cara: string, bukti: string): Promise<Hasil<TagihanAdmin>>;
+  /** Kirimannya gagal atau salah rekening, jadi harus dikirim lagi. */
+  ulangUangBalik(balikId: Id): Promise<Hasil<TagihanAdmin>>;
+  batalUangBalik(balikId: Id): Promise<Hasil<TagihanAdmin>>;
   pantauTambahan(): Promise<Hasil<PantauTambahan>>;
   /** Kasih gratis tanpa tagihan. `hari` kosong buat yang nggak ada habisnya. */
   pasangTambahan(usahaId: Id, isi: { tambahan: string; cabang: Id[]; jumlah: number; hari: number | null; alasan: string }): Promise<Hasil<null>>;
@@ -186,6 +255,24 @@ export interface LayananAdmin {
   klaimGaransi(pesananId: Id, isi: { perangkat: string; seri: string; masalah: string }): Promise<Hasil<PesananPerangkat>>;
   jawabKlaim(pesananId: Id, klaimId: Id, isi: { status: KlaimGaransi['status']; jawaban: string; seri_baru: string }): Promise<Hasil<PesananPerangkat>>;
   pendapatan(): Promise<Hasil<Pendapatan>>;
+  /** Omset, modal, dan untung per sumber. `lama` dalam bulan: 1, 3, 6, atau 12. */
+  untung(lama: number): Promise<Hasil<Untung>>;
+  aturModal(isi: KirimModal): Promise<Hasil<null>>;
+  /** Pindahnya lewat simpan pengaturan `bayar_lewat`. */
+  caraBayar(): Promise<Hasil<CaraBayar[]>>;
+  daftarArtikel(): Promise<Hasil<ArtikelAdmin[]>>;
+  bukaArtikel(artikelId: Id): Promise<Hasil<ArtikelLengkap>>;
+  simpanArtikel(artikelId: Id | null, isi: KirimArtikel): Promise<Hasil<ArtikelLengkap>>;
+  /** kirim: minta dicek. tarik: balik jadi draf dan hilang dari situs. */
+  aturArtikel(artikelId: Id, apa: 'kirim' | 'terbit' | 'tarik' | 'hapus' | 'pulihkan' | 'buang'): Promise<Hasil<null>>;
+  unggahGambar(jpeg: string): Promise<Hasil<{ id: Id; lebar: number; tinggi: number }>>;
+  keadaanServer(): Promise<Hasil<KeadaanServer>>;
+  daftarCadangan(): Promise<Hasil<Cadangan[]>>;
+  buatCadangan(): Promise<Hasil<Cadangan>>;
+  /** Dibuka dan dibaca ulang seluruhnya, supaya ketahuan bisa dipakai. */
+  cekCadangan(cadanganId: Id): Promise<Hasil<Cadangan>>;
+  daftarPerawatan(): Promise<Hasil<Perawatan[]>>;
+  rawatSekarang(): Promise<Hasil<Perawatan>>;
   catatUnduh(apa: string): Promise<Hasil<null>>;
   /** Data satu usaha, langsung tanpa persetujuan pelanggan. Perlu izin khusus dan kode, dan semuanya tercatat. */
   data(usahaId: Id): Layanan;

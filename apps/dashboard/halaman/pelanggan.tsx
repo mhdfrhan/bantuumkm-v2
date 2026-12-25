@@ -7,6 +7,7 @@ import { Isian, IsianPilih } from '@bantu/ui/components/isian';
 import { kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
+import { PilihTampilan, useTampilan } from '@bantu/ui/components/tampilan';
 import { rupiah } from '@bantu/ui/gerak';
 import { daftarWadah } from '@bantu/data/khas';
 import type { Pelanggan } from '@bantu/data/tipe';
@@ -29,17 +30,18 @@ export default function DaftarPelanggan() {
   const [dibuka, buka] = useState<{ p: Pelanggan; mode: 'lihat' | 'ubah' | 'bayar' | 'wadah' } | null>(null);
   const [galat, aturGalat] = useState<string | null>(null);
   const beres = (pesan: string) => { aturTambah(false); buka(null); dari.ulang(); kabari(pesan); };
+  const tampilan = useTampilan('pelanggan');
   const p = dibuka?.p;
   const berwadah = daftarWadah(bisnis).length > 0;
   if (sampah) return <LayarSampah balik="Balik ke pelanggan" onTutup={() => bukaSampah(false)} jenis={['pelanggan']} kosong="Pelanggan yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." onBalik={dari.ulang} />;
   return (
     <>
-      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" className="max-sm:basis-full" />{boleh('pelanggan') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}{boleh('pelanggan') && <TombolSampah onBuka={() => bukaSampah(true)} />}</Bilah>
+      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" className="max-sm:basis-full" /><PilihTampilan dari={tampilan} />{boleh('pelanggan') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}{boleh('pelanggan') && <TombolSampah onBuka={() => bukaSampah(true)} />}</Bilah>
       <Ambil dari={dari}>{({ isi }) => {
         if (!isi.length) return <Keadaan gambar="label" judul="Belum ada pelanggan" tindakan={boleh('pelanggan') && <Button onClick={() => aturTambah(true)}>Tambah pelanggan</Button>}>Simpan yang memang perlu dicatat aja, misalnya langganan tetap.</Keadaan>;
         const tampil = isi.filter((p) => p.nama.toLowerCase().includes(cari.trim().toLowerCase()));
         const diLuar = daftarWadah(bisnis).map((w) => ({ nama: w.nama, sisa: isi.reduce((a, x) => a + (x.wadah?.find((y) => y.nama === w.nama)?.sisa ?? 0), 0), jaminan: isi.reduce((a, x) => a + (x.wadah?.find((y) => y.nama === w.nama)?.jaminan ?? 0), 0) })).filter((w) => w.sisa > 0);
-        return tampil.length ? <>{diLuar.length > 0 && <ul className="mb-4 grid gap-3 sm:grid-cols-2">{diLuar.map((w) => <li key={w.nama} className="animate-naik rounded-[2rem] bg-biru px-7 py-6">{w.nama} yang masih dibawa pelanggan<b className="block text-4xl font-extrabold tracking-[-0.05em] tabular-nums">{w.sisa}</b>{w.jaminan > 0 && <span>Jaminannya {rupiah(w.jaminan)}</span>}</li>)}</ul>}<Daftar>{tampil.map((p, n) => <Baris key={p.id} n={n} depan={<span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-full text-lg font-extrabold ${ALAS[p.nama.length % 4]}`}>{p.nama.replace(/^(Bu|Pak|Mas|Mbak) /, '').slice(0, 1)}</span>} judul={p.nama} ket={<>{samarkan(p.nomor_wa)}<br />Terakhir {kapan(p.terakhir)}{!!p.wadah?.length && <><br />Bawa {tulisWadah(p)}</>}</>} kanan={Number(p.belum_bayar) > 0 ? <><b>{rupiah(Number(p.belum_bayar))}</b><Lencana nada="tunggu">Belum bayar</Lencana></> : Number(p.sisa_pesanan) > 0 ? <><b>{rupiah(Number(p.sisa_pesanan))}</b><Lencana nada="tunggu">Sisa pesanan</Lencana></> : <Lencana nada="aman">Lunas semua</Lencana>} onTekan={() => { aturGalat(null); buka({ p, mode: 'lihat' }); }} />)}</Daftar></> : <p className="py-10 text-center text-lg">Nggak ketemu. Coba nama lain.</p>;
+        return tampil.length ? <>{diLuar.length > 0 && <ul className="mb-4 grid gap-3 sm:grid-cols-2">{diLuar.map((w) => <li key={w.nama} className="animate-naik rounded-[2rem] bg-biru px-7 py-6">{w.nama} yang masih dibawa pelanggan<b className="block text-4xl font-extrabold tracking-[-0.05em] tabular-nums">{w.sisa}</b>{w.jaminan > 0 && <span>Jaminannya {rupiah(w.jaminan)}</span>}</li>)}</ul>}<Daftar>{tampil.map((p, n) => <Baris key={p.id} n={n} ringkas={tampilan.ringkas} depan={<span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-full text-lg font-extrabold ${ALAS[p.nama.length % 4]}`}>{p.nama.replace(/^(Bu|Pak|Mas|Mbak) /, '').slice(0, 1)}</span>} judul={p.nama} ket={tampilan.ringkas ? undefined : <>{samarkan(p.nomor_wa)}<br />Terakhir {kapan(p.terakhir)}{!!p.wadah?.length && <><br />Bawa {tulisWadah(p)}</>}</>} kanan={Number(p.belum_bayar) > 0 ? <><b>{rupiah(Number(p.belum_bayar))}</b><Lencana nada="tunggu">Belum bayar</Lencana></> : Number(p.sisa_pesanan) > 0 ? <><b>{rupiah(Number(p.sisa_pesanan))}</b><Lencana nada="tunggu">Sisa pesanan</Lencana></> : <Lencana nada="aman">Lunas semua</Lencana>} onTekan={() => { aturGalat(null); buka({ p, mode: 'lihat' }); }} />)}</Daftar></> : <p className="py-10 text-center text-lg">Nggak ketemu. Coba nama lain.</p>;
       }}</Ambil>
       <Panel buka={tambah} onBuka={aturTambah} judul="Pelanggan baru">
         <FormPelanggan pakaiBatas={aktif('bayar_nanti')} kirim={(isi) => layanan.tambahPelanggan(bisnis.id, isi)} onBeres={(x) => beres(`${x.nama} udah masuk`)} />

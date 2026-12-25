@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -27,19 +28,29 @@ const (
 )
 
 // ticket adalah pesanan dapur baru. Dapurnya langsung dapat, jadi tahap mencatatnya sudah lewat.
-func (s Service) ticket(p *workspace.Place, b *sales.Bill, details *map[string]string) (*work, error) {
+func (s Service) ticket(ctx context.Context, p *workspace.Place, b *sales.Bill, details *map[string]string, way *catalog.Flow) (*work, error) {
 	w, err := s.blank(p, kitchen)
 	if err != nil {
 		return nil, err
 	}
 	w.bill = b
 	w.o = dbgen.ListOrdersRow{ID: uuid.New(), Module: kitchen, Stage: w.path[1], Title: workspace.Cut(b.Summary(), 2000), CreatedAt: time.Now()}
+	w.use(way)
 	if details != nil {
 		f := workspace.Form{}
 		w.details = w.readDetails(f, *details)
 		if err := f.Err(); err != nil {
 			return nil, err
 		}
+		// Dapur yang sedang dijeda tidak boleh menahan nota yang uangnya sudah diterima.
+		if err := w.place(ctx); err != nil && !closed(err) {
+			return nil, err
+		}
+	}
+	f := workspace.Form{}
+	w.demand(f)
+	if err := f.Err(); err != nil {
+		return nil, err
 	}
 	name := takeaway
 	if at := w.details[table]; at != "" {
@@ -55,11 +66,14 @@ func closed(err error) bool {
 }
 
 // Sold mengirim isi nota kasir ke dapur. Uang dan stoknya sudah selesai di notanya, jadi di sini cuma dimasak.
-func (s Service) Sold(ctx context.Context, p *workspace.Place, sale uuid.UUID, b *sales.Bill, details *map[string]string) error {
+func (s Service) Sold(ctx context.Context, p *workspace.Place, sale uuid.UUID, b *sales.Bill, details *map[string]string, way *catalog.Flow) error {
+	if (way != nil && way.Board != kitchen) || (way == nil && len(p.Flows()) > 0) {
+		return nil // cara ini beres di kasir
+	}
 	if _, ok := s.Rooms.Flow(p.Outlet.GroupID, kitchen); !ok || !p.On(kitchen) {
 		return nil
 	}
-	w, err := s.ticket(p, b, details)
+	w, err := s.ticket(ctx, p, b, details, way)
 	if err != nil {
 		return err
 	}
@@ -101,6 +115,10 @@ func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.A
 			return problem.Forbidden
 		}
 		id, err := workspace.Once(ctx, p, "order.kitchen", key, in, func() (id uuid.UUID, err error) {
+			way, err := p.LaterFlow(in.Flow)
+			if err != nil {
+				return id, err
+			}
 			b, err := sales.Price(ctx, p, in.Cart, product.Terms{Today: p.Today()})
 			if err != nil {
 				return id, err
@@ -108,7 +126,7 @@ func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.A
 			if err := b.Check(p); err != nil {
 				return id, err
 			}
-			w, err := s.ticket(p, b, in.Details)
+			w, err := s.ticket(ctx, p, b, in.Details, way)
 			if err != nil {
 				return id, err
 			}

@@ -20,6 +20,7 @@ sql:
           - { db_type: rupiah, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Rupiah, pointer: true } }
           - { db_type: qty, go_type: bantuumkm/api/internal/money.Qty }
           - { db_type: qty, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Qty, pointer: true } }
+          - { column: '*.businesses.receipt_identity', go_type: bantuumkm/api/internal/contract.ReceiptIdentity }
           - { column: '*.products.wholesale', go_type: bantuumkm/api/internal/money.Tiers }
           - { db_type: date, go_type: bantuumkm/api/internal/money.Day }
           - { db_type: date, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Day, pointer: true } }

@@ -3,8 +3,8 @@ import { useRef, type CSSProperties } from 'react';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import { Angka, useTerlihat } from '@bantu/ui/gerak';
 
-const HARI = PENGATURAN.trialHari;
 export function MasaCoba() {
+  const HARI = PENGATURAN.trialHari;
   const kotak = useRef<HTMLDivElement>(null);
   const terlihat = useTerlihat(kotak, 0.6);
   return (

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckIcon, ChevronRightIcon, EyeIcon, EyeOffIcon } from 'lucide-react-native';
+import { alurCabang } from '@bantu/data/alur';
 import { hargaBerlaku } from '@bantu/data/harga';
 import type { Barang, Kerjaan } from '@bantu/data/tipe';
 import { angkaSaja, kapanKecil } from '@/lib/format';
@@ -52,7 +53,9 @@ function Loket({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const b = jual.find((x) => x.id === pilih);
   const tunggu = isi.filter((k) => !DIPROSES.includes(k.tahap));
   const proses = isi.filter((k) => DIPROSES.includes(k.tahap));
-  const pakaiNomor = aktif('tujuan');
+  /* Voucher nggak perlu nomor tujuan, kodenya langsung dikasih. */
+  const cara = alurCabang(bisnis, cabang);
+  const pakaiNomor = aktif('tujuan') && !(cara.length > 0 && cara.every((a) => a.kunci === 'D2'));
   const token = /token|listrik/i.test(kini);
   const cukup = !pakaiNomor || nomor.length >= 6;
   const lanjut = (x: Barang) => { aturPilih(x.id); if (cukup) aturTerima(true); else ingatkan(token ? 'Isi nomor meterannya dulu, ya.' : 'Isi nomornya dulu, ya.'); };

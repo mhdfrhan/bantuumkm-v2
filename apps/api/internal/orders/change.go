@@ -58,7 +58,7 @@ func (w *work) sold() string {
 func (w *work) step(ctx context.Context, to string) error {
 	o := &w.o
 	from, next := w.at(o.Stage), w.at(to)
-	if next < 0 || from < 0 || (next != from+1 && next != from-1) {
+	if before, after := w.near(); next < 0 || from < 0 || (to != before && to != after) {
 		return problem.Field("to", "Tahapnya harus urut, satu-satu.")
 	}
 	if o.CancelledAt != nil {
@@ -90,6 +90,9 @@ func (w *work) forward(ctx context.Context, to string) error {
 	o, now := &w.o, time.Now()
 	if to == w.flow.Paid && o.Paid < o.Total {
 		return problem.Rule(unpaid, "Belum lunas. Terima bayarannya dulu sebelum ke "+to+".")
+	}
+	if err := w.gate(to); err != nil {
+		return err
 	}
 	if w.pending() && (to == w.flow.Paid || to == w.sold() || to == w.last()) {
 		return waiting
@@ -185,8 +188,24 @@ func (w *work) jump(ctx context.Context, to string) error {
 	if next < from {
 		return problem.Field("to", "Tahapnya udah lewat.")
 	}
+	if w.skips(to) {
+		return problem.Field("to", "Tahap "+to+" nggak dipakai di cara ini.")
+	}
 	for _, s := range w.path[from+1 : next+1] {
+		if w.skips(s) {
+			continue
+		}
+		if w.way != nil && s == w.way.Agreed && s != to {
+			return problem.Rule("NOT_APPROVED", "Pelanggannya harus setuju dulu, baru dikerjain.")
+		}
 		if err := w.step(ctx, s); err != nil {
+			return err
+		}
+		if s == to {
+			break
+		}
+		// Kamarnya bisa mencatat sesuatu di tiap tahap, misalnya barang yang balik. Tahap berikutnya harus tahu, supaya tidak tercatat dua kali.
+		if err := w.know(ctx); err != nil {
 			return err
 		}
 	}
@@ -236,6 +255,10 @@ func (w *work) apply(ctx context.Context, e industry.Effect) error {
 		w.reopen(e.Reset)
 		w.note(e.Reset)
 	}
+	if e.Unschedule {
+		// Dikosongkan sebelum tahapnya maju, supaya ruangannya tidak terpegang lagi di jalan.
+		o.StartsAt, o.EndsAt = nil, nil
+	}
 	if e.To != "" && w.at(e.To) > w.at(o.Stage) {
 		if err := w.jump(ctx, e.To); err != nil {
 			return err
@@ -270,6 +293,9 @@ func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrd
 		return id, err
 	}
 	w.o = dbgen.ListOrdersRow{ID: uuid.New(), Module: in.Module, Stage: w.path[0], CreatedAt: time.Now()}
+	if err := w.pick(in.Flow, in.ClassId != nil, in.Details != nil && (*in.Details)[queue] != ""); err != nil {
+		return id, err
+	}
 	if err := w.fill(ctx, input{Assignee: in.AssigneeId, Class: in.ClassId, Customer: in.CustomerId, Name: in.Customer, Title: in.Title, Details: in.Details, Discount: in.Discount, Start: in.StartsAt, End: in.EndsAt, Lines: in.Lines,
 		Reason: in.Reason, Terms: in.Terms, Total: in.Total}, true); err != nil {
 		return id, err
@@ -298,7 +324,7 @@ func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrd
 			return id, err
 		}
 	}
-	if err := w.insert(ctx, fmt.Sprintf("%02d-", time.Now().In(p.Zone()).Day())); err != nil {
+	if err := w.insert(ctx, dayPrefix(p)); err != nil {
 		return id, err
 	}
 	if err := w.keep(ctx, nil); err != nil {
@@ -315,6 +341,10 @@ func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrd
 		}
 	}
 	return w.o.ID, w.save(ctx)
+}
+
+func dayPrefix(p *workspace.Place) string {
+	return fmt.Sprintf("%02d-", time.Now().In(p.Zone()).Day())
 }
 
 // claim menautkan garansi ke servis asalnya. Servisnya harus dari cabang ini dan sudah diserahkan.
@@ -339,7 +369,10 @@ func (w *work) insert(ctx context.Context, prefix string) (err error) {
 			return err
 		}
 	}
-	if o.Module == "jadwal" && o.EndsAt != nil && !o.InClass && w.at(confirm) > w.at(o.Stage) {
+	if err := w.unseen(ctx); err != nil {
+		return err
+	}
+	if o.Module == "jadwal" && o.EndsAt != nil && !o.InClass && w.at(confirm) > w.at(o.Stage) && !w.skips("Tahan sementara") {
 		until := time.Now().Add(holdFor)
 		o.HoldUntil = &until
 	}
@@ -350,7 +383,7 @@ func (w *work) insert(ctx context.Context, prefix string) (err error) {
 	o.TenantID, o.BusinessID, o.OutletID, o.CreatedBy, o.Version = p.Tenant, p.Business.ID, p.Outlet.ID, p.Me(), 1
 	if err := p.InsertOrder(ctx, dbgen.InsertOrderParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, ID: o.ID, Module: o.Module, Number: o.Number, Title: o.Title, CustomerID: o.CustomerID, CustomerName: o.CustomerName, Stage: o.Stage,
 		StartsAt: o.StartsAt, EndsAt: o.EndsAt, HoldUntil: o.HoldUntil, AssigneeID: o.AssigneeID, InClass: o.InClass, Details: plain, SealedDetails: sealed, Total: o.Total, Extra: o.Extra, Paid: o.Paid, DiscountKind: o.DiscountKind,
-		DiscountValue: o.DiscountValue, PriceGroupID: o.PriceGroupID, Approval: o.Approval, ApprovalReason: o.ApprovalReason, ApprovalBy: o.ApprovalBy, SaleID: o.SaleID, CreatedBy: p.Me()}); err != nil {
+		DiscountValue: o.DiscountValue, PriceGroupID: o.PriceGroupID, Approval: o.Approval, ApprovalReason: o.ApprovalReason, ApprovalBy: o.ApprovalBy, SaleID: o.SaleID, CreatedBy: p.Me(), Flow: o.Flow, MadeFor: o.MadeFor, MadeForLine: o.MadeForLine}); err != nil {
 		return err
 	}
 	if err := w.bill.Insert(ctx, p, o.ID, 0); err != nil {
@@ -390,13 +423,23 @@ func (s Service) Update(ctx context.Context, c workspace.Caller, at workspace.At
 		if err != nil {
 			return err
 		}
-		was := o.Total
+		was, app := o.Total, w.details[appNumber]
 		if err := w.fill(ctx, input{Assignee: in.AssigneeId, Class: in.ClassId, Customer: in.CustomerId, Name: in.Customer, Title: in.Title, Details: in.Details, Discount: in.Discount, Start: in.StartsAt, End: in.EndsAt, Lines: in.Lines,
 			Reason: in.Reason, Terms: in.Terms, Total: in.Total}, false); err != nil {
 			return err
 		}
 		if o.Total < o.Paid {
 			return problem.Field("total", "Udah dibayar lebih dari ini.")
+		}
+		if w.replaced && len(o.Planned) > 0 {
+			if err := w.keepsPlan(before.Lines); err != nil {
+				return err
+			}
+		}
+		if w.details[appNumber] != app {
+			if err := w.unseen(ctx); err != nil {
+				return err
+			}
 		}
 		if w.lapsed() && o.EndsAt != nil && w.at(o.Stage) < w.at(confirm) {
 			until := time.Now().Add(holdFor)
@@ -406,7 +449,7 @@ func (s Service) Update(ctx context.Context, c workspace.Caller, at workspace.At
 			return err
 		}
 		// Tagihan yang dinaikin sesudah batas kreditnya dicek harus lolos lagi.
-		if o.Total > was && w.flow.Credit != "" && w.at(o.Stage) > w.at(w.flow.Credit) {
+		if o.Total > was && w.flow.Credit != "" && !w.skips(w.flow.Credit) && w.at(o.Stage) > w.at(w.flow.Credit) {
 			if err := w.credit(ctx); err != nil {
 				return err
 			}
@@ -423,7 +466,7 @@ func (s Service) Move(ctx context.Context, c workspace.Caller, at workspace.At, 
 		if err := w.know(ctx); err != nil {
 			return err
 		}
-		if w.at(in.To) == w.at(w.o.Stage)-1 && w.at(in.To) >= 0 {
+		if before, _ := w.near(); before != "" && in.To == before {
 			return w.step(ctx, in.To)
 		}
 		if in.To == w.o.Stage {
@@ -461,15 +504,24 @@ func (s Service) Note(ctx context.Context, c workspace.Caller, at workspace.At, 
 				return problem.Rule("ALREADY_DONE", "Yang udah selesai nggak bisa diubah.")
 			}
 			f := workspace.Form{}
+			was := w.details[appNumber]
 			for k, v := range w.readDetails(f, *in.Details) {
 				w.details[k] = v
 			}
 			if err := f.Err(); err != nil {
 				return err
 			}
+			if w.details[appNumber] != was {
+				if err := w.unseen(ctx); err != nil {
+					return err
+				}
+			}
 			if table := w.details["meja"]; o.Module == "dapur" && table != "" && (*in.Details)["meja"] != "" {
 				name := workspace.Cut(table, 80)
 				o.CustomerName, o.CustomerID = &name, nil
+				if err := w.place(ctx); err != nil {
+					return err
+				}
 			}
 		}
 		if in.Ticks != nil {

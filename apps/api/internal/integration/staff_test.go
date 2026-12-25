@@ -25,7 +25,7 @@ func roleBody(name, modules string) string {
 
 func TestStaffAndInvitations(t *testing.T) {
 	ctx := context.Background()
-	o := securedOwner(t, "kelontong", 1)
+	o := signup(t, "kelontong", 1)
 	cashier, here := o.role(t, "cashier"), o.outlets[0]
 
 	// Nomor kirim yang sama tetap satu orang.
@@ -128,7 +128,7 @@ func TestStaffAndInvitations(t *testing.T) {
 }
 
 func TestAccessStopsAtOnce(t *testing.T) {
-	o := securedOwner(t, "kelontong", 2)
+	o := signup(t, "kelontong", 2)
 	cashier := o.role(t, "cashier")
 	k := o.hire(t, "Rina", cashier, o.outlets[0])
 	context := func(c client, outlet uuid.UUID) *httptest.ResponseRecorder {
@@ -205,11 +205,10 @@ func TestAccessStopsAtOnce(t *testing.T) {
 // Perubahan di satu usaha bergantian. Yang aksesnya dicabut selagi antre harus ikut ditolak, dan jatah tidak bisa ditembus dengan menekan bersamaan.
 func TestChangesTakeTurns(t *testing.T) {
 	ctx := context.Background()
-	o := securedOwner(t, "kelontong", 4)
+	o := signup(t, "kelontong", 4)
 	light := read[contract.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
 	hr := read[contract.Created](t, o.post("/roles", roleBody("Kepala orang", `"karyawan":"manage","kasir":"own"`))).Id
 	m := o.hire(t, "Budi", hr, o.outlets[0])
-	m.client, _, _ = secure(t, m.client, otherPass)
 	mine := owner{client: m.client, tenant: o.tenant, business: o.business}
 	if w := mine.post("/staff", staffBody("Sah", newPhone(), light, o.outlets[0])); w.Code != 201 {
 		t.Fatal(w.Code, w.Body)
@@ -243,14 +242,14 @@ func TestChangesTakeTurns(t *testing.T) {
 
 // Inti Fase 2: tidak ada yang bisa menaikkan aksesnya sendiri.
 func TestNobodyClimbs(t *testing.T) {
-	small := securedOwner(t, "kelontong", 1)
+	small := signup(t, "kelontong", 1)
 	w := small.post("/roles", roleBody("Kepala", `"karyawan":"manage"`))
 	want(t, "peran sendiri di paket Mulai", w, 403, "PLAN_REQUIRED")
 	if !strings.Contains(w.Body.String(), `"plan":"maju"`) {
 		t.Error("paket yang dibutuhkan tidak disebut:", w.Body)
 	}
 
-	o := securedOwner(t, "kelontong", 4)
+	o := signup(t, "kelontong", 4)
 	a, b := o.outlets[0], o.outlets[1]
 	for name, body := range map[string]string{
 		"menu tak dikenal":   roleBody("X", `"rahasia":"view"`),
@@ -266,8 +265,6 @@ func TestNobodyClimbs(t *testing.T) {
 	light := read[contract.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
 	cashier := o.role(t, "cashier")
 	boss := o.hire(t, "Kepala", hr, a)
-	want(t, "tanpa kode keamanan", boss.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
-	boss.client, _, _ = secure(t, boss.client, otherPass)
 	mine := owner{client: boss.client, tenant: o.tenant, business: o.business}
 	self := mine.staff(t, boss.id)
 	far := o.hire(t, "Jauh", light, b)
@@ -359,14 +356,18 @@ func (owner) staffNamed(t *testing.T, o owner, name string) uuid.UUID {
 
 // Semua jalur di kontrak dicoba dari luar, dari usaha lain, dan dari kasir. Jalur baru yang lupa diuji membuat uji ini gagal.
 func TestEveryRouteIsClosed(t *testing.T) {
-	o, b := securedOwner(t, "kelontong", 2), securedOwner(t, "kelontong", 2)
+	o, b := signup(t, "kelontong", 2), signup(t, "kelontong", 2)
 	cashier := o.role(t, "cashier")
 	k := o.hire(t, "Rina", cashier, o.outlets[0])
 	victim := o.hire(t, "Budi", cashier, o.outlets[1])
 	routes := []struct{ method, path, body string }{
 		{"PATCH", "", `{"name":"X","receipt_address":"","receipt_phone":"","receipt_footer":"","expected_version":1}`},
+		{"GET", "/logo", ""},
+		{"PUT", "/logo", `{"jpeg":"eA=="}`},
+		{"DELETE", "/logo", ""},
 		{"PUT", "/modules/varian", `{"enabled":true}`},
 		{"POST", "/template/preview", `{"template_id":"kelontong"}`},
+		{"PUT", "/flows", `{"flows":["T1"],"outlet_id":null,"expected_version":1}`},
 		{"PUT", "/template", `{"template_id":"kelontong","expected_version":1}`},
 		{"POST", "/outlets", `{"name":"X"}`},
 		{"PATCH", "/outlets/{outlet}", `{"name":"X","expected_version":1}`},
@@ -412,6 +413,25 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"POST", "/attendance/{record}/decision", `{"approve":true}`},
 		{"GET", "/attendance/{record}/photos/in", ""},
 		{"DELETE", "/staff/{staff}/attendance-pin", ""},
+		{"GET", "/billing", ""},
+		{"POST", "/billing/quotes", `{"kind":"plan","plan":"mulai","months":1}`},
+		{"GET", "/billing/payments", ""},
+		{"POST", "/billing/payments", `{"request":{"kind":"plan","plan":"mulai","months":1},"expected_total":"69000"}`},
+		{"GET", "/billing/payments/{record}", ""},
+		{"POST", "/billing/payments/{record}/cancel", ""},
+		{"POST", "/billing/payments/{record}/page", ""},
+		{"PUT", "/billing/trial-plan", `{"plan":"maju"}`},
+		{"PUT", "/billing/addons/{record}/reminder", `{"enabled":true}`},
+		{"GET", "/support/tickets", ""},
+		{"POST", "/support/tickets", `{"category":"Cara pakai","title":"Tanya","body":"Gimana caranya, ya?"}`},
+		{"POST", "/support/tickets/{record}/messages", `{"body":"Halo"}`},
+		{"POST", "/support/tickets/{record}/close", ""},
+		{"POST", "/support/tickets/{record}/offer-answer", `{"agree":true}`},
+		{"GET", "/hardware/orders", ""},
+		{"POST", "/hardware/orders", `{"bundles":{"ringkas":1},"items":{},"address":"Jalan Mawar 10","note":"","sure":false}`},
+		{"POST", "/hardware/orders/{record}/actions", `{"action":"cancel"}`},
+		{"POST", "/hardware/orders/{record}/claims", `{"device":"hp","problem":"Mati total sejak kemarin"}`},
+		{"GET", "/notices", ""},
 	}
 	for _, x := range []struct{ method, path, body string }{
 		{"GET", "/products", ""},
@@ -481,16 +501,18 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"POST", "/orders/{order}/return", `{"ticks":[],"care":false,"lost":false,"version":1}`},
 		{"POST", "/orders/{order}/ready", `{"version":1}`},
 		{"POST", "/orders/{order}/attendance", `{"day":"2026-12-24","undo":false,"version":1}`},
+		{"POST", "/orders/{order}/production", `{"version":1}`},
 		{"POST", "/orders/{order}/link", ""},
 		{"DELETE", "/orders/{order}/link", ""},
 		{"POST", "/kitchen-orders", `{"cart":{"lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1"}]}}`},
 		{"GET", "/board", ""},
-		{"PUT", "/board/tables", `{"tables":3}`},
+		{"PUT", "/board/tables", `{"areas":[{"name":"","tables":[1,2,3]}]}`},
 		{"PUT", "/board/gap", `{"minutes":3}`},
 		{"PUT", "/board/peak-hours", `{"rules":[]}`},
 		{"POST", "/classes", `{"name":"X","capacity":1,"days":[1],"from":"08:00","until":"09:00"}`},
 		{"PUT", "/classes/{class}?expected_version=1", `{"name":"X","capacity":1,"days":[1],"from":"08:00","until":"09:00"}`},
 		{"DELETE", "/classes/{class}?expected_version=1", ""},
+		{"POST", "/assist", `{"form":"tables","text":"teras 6 meja"}`},
 	} {
 		x.path = "/outlets/{outlet}" + x.path
 		routes = append(routes, x)
@@ -505,7 +527,8 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, inside, _ := strings.Cut(string(contract), "/v1/tenants/{tenantId}/businesses/{businessId}:")
-	if n := len(regexp.MustCompile(`operationId:`).FindAllString(inside, -1)); n != len(routes) {
+	// Jalur kabar bayar bukan jalur usaha, diuji di billing_test.go.
+	if n := len(regexp.MustCompile(`operationId:`).FindAllString(inside, -1)) - strings.Count(inside, "\n  /v1/webhooks/"); n != len(routes) {
 		t.Errorf("kontrak punya %d jalur usaha, yang diuji %d", n, len(routes))
 	}
 	audits := func() int { return scalar[int](t, `SELECT count(*) FROM audit_events WHERE tenant_id = $1`, o.tenant) }
@@ -528,7 +551,8 @@ func TestEveryRouteIsClosed(t *testing.T) {
 			}
 		}
 		// Pelanggan dan Sampah dipakai bersama satu usaha, jadi kasir cabang mana pun memang boleh membukanya.
-		if !strings.HasPrefix(r.path, "/customers") && r.path != "/trash" {
+		// Kabar buat karyawan sengaja kosong, bukan ditolak. Isinya diperiksa di TestWhoMayPay.
+		if !strings.HasPrefix(r.path, "/customers") && r.path != "/trash" && r.path != "/notices" {
 			if w := send(k.client, o.tenant, o.business); w.Code != 403 && w.Code != 404 {
 				t.Errorf("%s dari kasir: %d %s", name, w.Code, w.Body)
 			}

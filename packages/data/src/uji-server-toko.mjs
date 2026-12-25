@@ -1,8 +1,7 @@
 // Memanggil semua fungsi toko lewat penerjemah yang sama dengan layar, ke server percobaan yang lagi jalan. Bikin usaha uji baru, jadi jangan diarahkan ke server asli.
-// Jalankan: ALAMAT_UJI=http://127.0.0.1:8080 ASAL_UJI=http://localhost:3004 node src/uji-server-toko.mjs kelontong
-// PERINTAH_SQL diisi program yang menjalankan satu perintah SQL, supaya paketnya bisa dinaikkan dan pindah stok antar cabang ikut diuji.
+// Jalankan: ALAMAT_UJI=http://127.0.0.1:8080 ASAL_UJI=http://localhost:3001 node src/uji-server-toko.mjs kelontong
 import './uji-muat.mjs';
-const { ALAMAT_UJI, ASAL_UJI = 'http://localhost:3000', PERINTAH_SQL } = process.env;
+const { ALAMAT_UJI, ASAL_UJI = 'http://localhost:3000' } = process.env;
 if (!ALAMAT_UJI) { console.log('Dilewati: isi ALAMAT_UJI dengan alamat server percobaan'); process.exit(0); }
 if (!/^http:\/\/(127\.0\.0\.1|localhost)(:|$)/.test(ALAMAT_UJI)) { console.log('Cuma boleh ke server di laptop sendiri'); process.exit(1); }
 const { buatLayananServer } = await import('./layanan-server.ts');
@@ -65,7 +64,7 @@ const th = isi('tahan', await L.tahan(c, { nama: 'Bu Wati', isi: beli().isi, dis
 cek('tahanan', isi('daftar tahan', await L.tahanan(c)).isi.map((x) => [x.nama, x.total, x.izin, x.isi.length]), [['Bu Wati', '36250', null, 1]]);
 isi('hapus tahan', await L.hapusTahanan(c, th.id));
 cek('sampah tahan', isi('sampah', await L.sampah(b.id, ['tahanan'])).map((x) => [x.jenis, x.id === th.id, x.nama]), [['tahanan', true, 'Bu Wati']]);
-cek('sampah tim minta kode', kode(await L.sampah(b.id, ['karyawan', 'peran'])), 'perlu_mfa');
+isi('sampah tim', await L.sampah(b.id, ['karyawan', 'peran']));
 isi('pulihkan tahan', await L.pulihkan(b.id, 'tahanan', th.id));
 isi('bayar tahanan', await L.jual(c, beli({ tahan_id: th.id })));
 cek('tahanan habis', isi('t', await L.tahanan(c)).isi, []);
@@ -88,6 +87,16 @@ const { kode: tautan } = isi('bagikan', await L.bagikanNota(c, 'transaksi', nota
 cek('tautan sama', isi('b', await L.bagikanNota(c, 'transaksi', nota.id)).kode, tautan);
 const pub = isi('nota publik', await L.notaPublik(tautan.toLowerCase()));
 cek('isi publik', [pub.usaha, pub.nomor, pub.total, pub.dibayar, pub.batal], ['Toko Uji', nota.nomor, '36250', '36250', false]);
+/* Yang dilihat pelanggan harus pas dijumlah, termasuk yang didiskon, ditawar, dibeli senilai uang, atau dibalikin. */
+const pas = (x) => x.baris.reduce((a, y) => a + Number(y.nilai), 0) - Number(x.potongan ?? 0) + Number(x.lain ?? 0);
+for (const [nama, t] of Object.entries({ camp, nego, senilai, utang })) {
+  const x = isi(`publik ${nama}`, await L.notaPublik(isi('bagi', await L.bagikanNota(c, 'transaksi', t.id)).kode));
+  cek(`pas dijumlah ${nama}`, String(pas(x)), t.total);
+  cek(`bayar nanti nggak ikut ${nama}`, x.bayar.some((y) => y.cara === 'nanti'), false);
+}
+cek('cara bayar campur', isi('publik campur', await L.notaPublik(isi('bagi', await L.bagikanNota(c, 'transaksi', camp.id)).kode)).bayar.length, 2);
+const pubRetur = isi('publik retur', await L.notaPublik(isi('bagi', await L.bagikanNota(c, 'transaksi', ret.id)).kode));
+cek('nota retur', [pubRetur.total, pas(pubRetur), pubRetur.potongan], ['-7250', 7250, undefined]);
 isi('cabut', await L.cabutNota(c, 'transaksi', nota.id));
 cek('tautan mati', kode(await L.notaPublik(tautan)), 'nota_tidak_ada');
 const semua = isi('transaksi', await L.transaksi(c)).isi;
@@ -108,7 +117,7 @@ cek('pemasok', [ag.nama, ag.tagihan], ['Toko Agen', '0']);
 isi('ubah pemasok', await L.simpanPemasok(b.id, ag.id, { nama: 'Toko Agen', nomor_wa: '081200000001', catatan: 'Buka pagi' }));
 const pm = isi('pemasok baru', await L.simpanPemasok(b.id, null, { nama: 'Lain', nomor_wa: null, catatan: '' }));
 isi('hapus pemasok', await L.hapusPemasok(b.id, pm.id));
-cek('hapus permanen minta kode', kode(await L.hapusPermanen(b.id, 'pemasok', pm.id)), 'perlu_mfa');
+isi('hapus permanen', await L.hapusPermanen(b.id, 'pemasok', pm.id));
 // Stok
 cek('batch telur', isi('barang', await L.barang(c, 'telur')).isi[0].batch.map((x) => [x.kode, x.jumlah]).length >= 2, true);
 cek('stok basi ditolak', kode(await L.ubahStok(c, beras.id, '40', 'Hitungan fisik')), 'stok_berubah');
@@ -156,7 +165,7 @@ if (w.ok) {
 isi('hapus barang', await L.hapusBarang(c, varian.id));
 cek('barang di sampah', isi('s', await L.sampah(b.id, ['barang'])).map((x) => [x.nama, x.cabang]), [['Kaos, S', b.cabang[0].nama]]);
 cek('pulih', isi('pulihkan', await L.pulihkanBarang(c, varian.id)).nama, 'Kaos, S');
-if (PERINTAH_SQL) (await import('node:child_process')).execFileSync(PERINTAH_SQL, [`UPDATE subscriptions SET plan_version_id = 'maju-1' WHERE tenant_id = '${b.ruang_id}'`]);
+isi('coba Maju', await L.cobaPaket(b.id, 'Maju'));
 const cb = await L.tambahCabang(b.id, { nama: 'Cabang Dua', salin: c });
 if (cb.ok) {
   const dua = isi('barang cabang', await L.barang(cb.data.id, '')).isi;
@@ -178,16 +187,8 @@ cek('jumlah cabang', lp.cabang.reduce((a, x) => a + Number(x.jual), 0), Number(l
 cek('nota per kasir', lp.karyawan.reduce((a, x) => a + x.nota, 0), nota4.filter((x) => x.jenis === 'jual').length);
 cek('laporan satu cabang', Number(isi('laporan cabang', await L.laporan(b.id, c, 'bulan')).jual), Number(lp.jual));
 for (const w of ['hari', 'minggu', 'bulan']) { const r = isi(`beranda ${w}`, await L.ringkasan(b.id, null, w)); cek(`uang masuk ${w}`, [r.angka.find((x) => x.kunci === 'masuk').nilai, r.tren.reduce((a, x) => a + Number(x.nilai), 0)], [lp.uang_masuk, Number(lp.uang_masuk)]); }
-cek('aktivitas tanpa kode', kode(await L.aktivitas(b.id)), 'perlu_mfa');
+isi('aktivitas', await L.aktivitas(b.id));
 // Absensi, pakai akun karyawan sungguhan
-const { createHmac } = await import('node:crypto');
-const totp = (rahasia, mundur = 0) => {
-  const bit = [...rahasia.replace(/ /g, '')].map((h) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(h).toString(2).padStart(5, '0')).join('');
-  const waktu = Buffer.alloc(8); waktu.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + mundur));
-  const h = createHmac('sha1', Buffer.from(bit.match(/.{8}/g).map((x) => Number.parseInt(x, 2)))).update(waktu).digest();
-  return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
-};
-isi('kode autentikator', await L.aktifkanMfa(totp(isi('siapkan', await L.siapkanMfa('kebun jeruk di belakang')).rahasia)));
 const ak = isi('aktivitas', await L.aktivitas(b.id)).isi;
 cek('aktivitas', [ak.length > 20, new Set(ak.map((x) => x.id)).size === ak.length, ak.every((x) => x.teks && x.oleh && !/undefined|[a-z]+\.[a-z]+$/.test(x.teks))], [true, true, true]);
 isi('nyalain absensi', await L.aturFitur(b.id, 'absensi', true));

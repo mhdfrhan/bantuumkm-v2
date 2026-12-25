@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { ChevronRightIcon, MinusIcon, PlusIcon, SlidersHorizontalIcon, TagIcon, Trash2Icon } from 'lucide-react-native';
 import { nilaiAwal, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, kaliRupiah, keRibu } from '@bantu/data/hitung';
-import { khas } from '@bantu/data/khas';
+import { cariKhas, khas, PESANAN_APP } from '@bantu/data/khas';
 import type { BarisNota, Pelanggan, Tahanan } from '@bantu/data/tipe';
 import { angkaSaja, desimal, kapan } from '@/lib/format';
 import { jumlahSah, rapikanPotongan, satuanBaris, tambahSatu, type AturanNota, type BarisKeranjang, type HitunganKeranjang } from '@/lib/keranjang';
@@ -33,6 +33,7 @@ export function IsiKeranjang({ isi, hitung, aturan, onAturan, onUbah, pelanggan,
   const [nota, aturNota] = useState(false);
   const { baris } = hitung;
   const minta = khas(bisnis.subkategori).catatan;
+  const app = cariKhas(bisnis.subkategori, PESANAN_APP);
   const kelompok = pelanggan.find((p) => p.id === aturan.pelanggan)?.kelompok;
   const tanda = [rapikanPotongan(aturan.diskon) && 'diskon nota', aturan.pelanggan && pelanggan.find((p) => p.id === aturan.pelanggan)?.nama, aturan.asal && bisnis.kelompok_harga?.find((k) => k.id === aturan.asal)?.nama, aturan.sales && `sales ${aturan.sales}`].filter(Boolean).join(', ');
   const diketik = ketik === null ? undefined : isi[ketik];
@@ -56,17 +57,18 @@ export function IsiKeranjang({ isi, hitung, aturan, onAturan, onUbah, pelanggan,
           </Samping>
         );
       })}
+      {app && pesanan && onAturan && <Isian style={{ marginTop: 10 }} label={app.label} opsional maks={40} contoh={app.contoh} nilai={aturan.app ?? ''} onUbah={(t) => onAturan({ ...aturan, app: t })} />}
       {onAturan && <Tekan skala={0.98} onTekan={() => aturNota(true)} luar={{ marginTop: 8 }} style={{ minHeight: 48, borderRadius: 16, backgroundColor: W.abu, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15 }}><TagIcon size={18} color={W.teks} /><B s={16} style={{ flex: 1 }} numberOfLines={1}>{tanda ? tanda[0]!.toUpperCase() + tanda.slice(1) : 'Diskon dan pembeli'}</B><ChevronRightIcon size={18} color={W.sekunder} /></Tekan>}
       <Panel buka={atur !== null && !!isi[atur]} onBuka={() => aturAtur(null)} judul={atur === null ? '' : isi[atur]?.barang.nama ?? ''} ket="Diskon, harga tawar, atau timbang pakai wadah.">
         {atur !== null && isi[atur] && <AturBarang key={atur} b={isi[atur]!} n={baris[atur]!} onUbah={(x) => onUbah(atur, x)} onTutup={() => aturAtur(null)} />}
       </Panel>
-      <PanelJumlah barang={diketik?.barang ?? null} awal={diketik} aturan={aturan} kelompok={kelompok} dipakai={isi.filter((x) => x !== diketik && x.barang.id === diketik?.barang.id).map((x) => x.satuan)} onBuka={() => aturKetik(null)} onSimpan={(h) => { onUbah(ketik!, h.satuan === diketik!.satuan ? h : { ...h, harga: undefined, alasan: undefined, diskon: null }); aturKetik(null); }} />
+      <PanelJumlah barang={diketik?.barang ?? null} awal={diketik} aturan={aturan} kelompok={kelompok} dipakai={isi.filter((x) => x !== diketik && x.barang.id === diketik?.barang.id).map((x) => x.satuan)} onBuka={() => aturKetik(null)} onSimpan={(h) => { onUbah(ketik!, h.satuan === diketik?.satuan ? h : { ...h, harga: undefined, alasan: undefined, diskon: null }); aturKetik(null); }} />
       <Panel buka={nota} onBuka={aturNota} judul="Diskon dan pembeli"><AturNota isi={baris} aturan={aturan} onUbah={onAturan ?? (() => {})} pelanggan={pesanan ? [] : pelanggan} petugas={pesanan ? [] : petugas} onTutup={() => aturNota(false)} /></Panel>
     </View>
   );
 }
 /** Total dan tombol bayar, selalu kelihatan di bawah keranjang. */
-export function KakiKeranjang({ isi, hitung, sibuk, ringkas, onBayar, onSimpan, kirim }: { isi: BarisKeranjang[]; hitung: HitunganKeranjang; sibuk: boolean; /** Untuk layar yang pendek. */ ringkas?: boolean; onBayar?: () => void; onSimpan?: () => void; /** Kirim ke dapur. `utama` berarti ini yang paling sering dipakai, bayarnya belakangan. */ kirim?: { teks: string; utama: boolean; onTekan: () => void } }) {
+export function KakiKeranjang({ isi, hitung, sibuk, ringkas, onBayar, onSimpan, teksSimpan, kirim }: { teksSimpan?: string; isi: BarisKeranjang[]; hitung: HitunganKeranjang; sibuk: boolean; /** Untuk layar yang pendek. */ ringkas?: boolean; onBayar?: () => void; onSimpan?: () => void; /** Kirim ke dapur. `utama` berarti ini yang paling sering dipakai, bayarnya belakangan. */ kirim?: { teks: string; utama: boolean; onTekan: () => void } }) {
   const { baris, awal, total, salah } = hitung;
   const lihatModal = isi.some((b) => b.barang.modal !== undefined);
   const untung = baris.some((b) => !b.modal) ? null : baris.reduce((a, b) => a + Number(b.total) - kaliRupiah(b.modal!, b.jumlah), 0);
@@ -75,7 +77,7 @@ export function KakiKeranjang({ isi, hitung, sibuk, ringkas, onBayar, onSimpan, 
       <Kotak baris antara gap={10}><View><T s={ringkas ? 16 : 18}>Total</T>{total < awal && <T s={16} w="sekunder" angka style={{ textDecorationLine: 'line-through' }}>{rupiah(awal)}</T>}</View><T x s={ringkas ? 24 : 32} angka accessibilityLiveRegion="polite">{rupiah(total)}</T></Kotak>
       {lihatModal && !ringkas && <Kotak baris antara alas="mint" r={14} px={14} py={8}><T s={16}>Untung kotor</T><B s={16} angka w={untung !== null && untung < 0 ? 'bahaya' : 'teks'}>{untung === null ? 'Modal belum lengkap' : rupiah(untung)}</B></Kotak>}
       {salah && <T s={16} b w="bahaya" rata="center" accessibilityRole="alert">{salah}</T>}
-      <Kotak baris gap={8}>{onSimpan && <Tombol gaya="kedua" u={ringkas ? 'sedang' : 'besar'} teks={ringkas ? 'Simpan' : 'Simpan dulu'} mati={!!salah || sibuk} onTekan={onSimpan} style={{ paddingHorizontal: 14 }} penuh />}{onBayar && <Tombol gaya={kirim?.utama ? 'kedua' : 'utama'} u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dicek' : 'Bayar'} mati={!!salah || sibuk} onTekan={onBayar} style={{ paddingHorizontal: 14 }} penuh />}{kirim?.utama && <Tombol u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dikirim' : kirim.teks} mati={!!salah || sibuk} onTekan={kirim.onTekan} style={{ paddingHorizontal: 14 }} luar={{ flex: 1.5, minWidth: 0 }} />}</Kotak>
+      <Kotak baris gap={8}>{onSimpan && <Tombol gaya="kedua" u={ringkas ? 'sedang' : 'besar'} teks={teksSimpan ?? (ringkas ? 'Simpan' : 'Simpan dulu')} mati={!!salah || sibuk} onTekan={onSimpan} style={{ paddingHorizontal: 14 }} penuh />}{onBayar && <Tombol gaya={kirim?.utama ? 'kedua' : 'utama'} u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dicek' : 'Bayar'} mati={!!salah || sibuk} onTekan={onBayar} style={{ paddingHorizontal: 14 }} penuh />}{kirim?.utama && <Tombol u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dikirim' : kirim.teks} mati={!!salah || sibuk} onTekan={kirim.onTekan} style={{ paddingHorizontal: 14 }} luar={{ flex: 1.5, minWidth: 0 }} />}</Kotak>
       {kirim && !kirim.utama && <Tombol gaya="polos" u="kecil" teks={kirim.teks} mati={!!salah || sibuk} onTekan={kirim.onTekan} />}
     </View>
   );

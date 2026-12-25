@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/db"
@@ -33,7 +34,7 @@ type Service struct {
 
 // Kitchen diberi tahu waktu nota jadi dan waktu isinya dikembalikan semua. Keduanya jalan di transaksi notanya.
 type Kitchen interface {
-	Sold(ctx context.Context, p *workspace.Place, sale uuid.UUID, b *Bill, details *map[string]string) error
+	Sold(ctx context.Context, p *workspace.Place, sale uuid.UUID, b *Bill, details *map[string]string, way *catalog.Flow) error
 	Refunded(ctx context.Context, p *workspace.Place, sale uuid.UUID, reason string) error
 }
 

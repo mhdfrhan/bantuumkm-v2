@@ -1,4 +1,10 @@
 {
+  "cloud_kitchen": {
+    "khas.pesanan_app": "teks"
+  },
+  "online": {
+    "khas.pesanan_app": "teks"
+  },
   "laundry": {
     "khas.potong": "angka",
     "khas.pesan": "teks"

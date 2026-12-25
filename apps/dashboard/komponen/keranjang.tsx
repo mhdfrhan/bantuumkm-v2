@@ -11,7 +11,7 @@ import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { type CaraHarga, diubahHarganya, hargaBerlaku, hitungNota, jumlahSenilai, nilaiAwal, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, kaliRupiah, keRibu } from '@bantu/data/hitung';
-import { khas } from '@bantu/data/khas';
+import { cariKhas, khas, PESANAN_APP } from '@bantu/data/khas';
 import type { Barang, BarisNota, KirimJual, Pelanggan, Potongan, Tahanan } from '@bantu/data/tipe';
 import { angkaSaja, desimal, kapan, TombolYakin } from './alat';
 import { IsianPotongan, rapikanPotongan, Untung } from './potongan';
@@ -19,7 +19,7 @@ import { useRuang } from './ruang';
 
 export type BarisKeranjang = { barang: Barang; satuan: string; jumlah: string; catatan?: string; diskon?: Potongan | null; harga?: string; alasan?: string; senilai?: string };
 /** Yang berlaku untuk seluruh nota. `asal` adalah aplikasi pesan antar. */
-export type AturanNota = { diskon: Potongan | null; pelanggan: string; asal: string; sales: string };
+export type AturanNota = { diskon: Potongan | null; pelanggan: string; asal: string; sales: string; /** Nomor dari aplikasi pesan antar. */ app?: string };
 export const NOTA_POLOS: AturanNota = { diskon: null, pelanggan: '', asal: '', sales: '' };
 export type HitunganKeranjang = { baris: BarisNota[]; awal: number; total: number; salah: string | null };
 
@@ -29,6 +29,7 @@ const barisSah = (b: BarisKeranjang) => !!Number(b.senilai) || jumlahSah(b.jumla
 export const tambahSatu = (n: string, beda: number) => dariRibu(Math.max(keRibu(jumlahSah(n) ? desimal(n) : '0') + beda * 1000, 0)).replace('.', ',');
 export const kirimBaris = (isi: BarisKeranjang[]) => isi.map((b) => ({ barang_id: b.barang.id, satuan_id: b.satuan, jumlah: b.senilai ? '0' : desimal(b.jumlah), catatan: b.catatan, diskon: rapikanPotongan(b.diskon), harga: b.harga || null, alasan: b.alasan, senilai: b.senilai || null }));
 export const kirimNota = (isi: BarisKeranjang[], a: AturanNota): Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga'> => ({ isi: kirimBaris(isi), diskon: rapikanPotongan(a.diskon), pelanggan_id: a.pelanggan || null, asal_harga: a.asal || null });
+export const rincianNota = (a: AturanNota): Record<string, string> => (a.app?.trim() ? { [PESANAN_APP]: a.app.trim() } : {});
 
 /** Angka di layar. Rumusnya sama persis dengan yang dipakai saat menyimpan, dan saat dibayar tetap dihitung ulang. */
 export function hitungKeranjang(isi: BarisKeranjang[], a: AturanNota, cara: { bertingkat: boolean; kelompok?: string | null; ramai?: CaraHarga['ramai'] }): HitunganKeranjang {
@@ -50,13 +51,14 @@ const JENIS: Record<string, string> = { grosir: 'Harga grosir', kelompok: 'Harga
 
 type Props = {
   isi: BarisKeranjang[]; hitung: HitunganKeranjang; aturan: AturanNota; /** Kosong untuk tambahan pesanan: diskonnya diatur di tagihannya. */ onAturan?: (a: AturanNota) => void; onUbah: (i: number, b: Partial<BarisKeranjang> | null) => void;
-  pelanggan: Pelanggan[]; petugas: string[]; onBayar?: () => void; onSimpan?: () => void; kirim?: { teks: string; sibuk: boolean; onTekan: () => void }; utamaKirim?: boolean; sibuk?: boolean;
+  pelanggan: Pelanggan[]; petugas: string[]; onBayar?: () => void; onSimpan?: () => void; teksSimpan?: string; kirim?: { teks: string; sibuk: boolean; onTekan: () => void }; utamaKirim?: boolean; sibuk?: boolean;
 };
-export function Keranjang({ isi, hitung, aturan, onAturan, onUbah, onBayar, onSimpan, kirim, utamaKirim, pelanggan, petugas, sibuk }: Props) {
+export function Keranjang({ isi, hitung, aturan, onAturan, onUbah, onBayar, onSimpan, teksSimpan = 'Simpan dulu', kirim, utamaKirim, pelanggan, petugas, sibuk }: Props) {
   const { aktif, bisnis } = useRuang();
   const [atur, aturAtur] = useState<number | null>(null);
   const [nota, aturNota] = useState(false);
   const minta = khas(bisnis.subkategori).catatan;
+  const app = cariKhas(bisnis.subkategori, PESANAN_APP);
   if (!isi.length) return <div className="grid justify-items-center gap-3 py-10 text-center text-sekunder"><Gambar nama="dus" kecil className="h-24 w-auto opacity-80" /><p className="max-w-[24ch]">Masih kosong. Pilih barang dulu, ya.</p></div>;
   const { baris, awal, total, salah } = hitung;
   const lihatModal = isi.some((b) => b.barang.modal !== undefined);
@@ -86,10 +88,11 @@ export function Keranjang({ isi, hitung, aturan, onAturan, onUbah, onBayar, onSi
             </li>
           );
         })}
+        {app && kirim && onAturan && <li className="px-1 pt-2 pb-1"><Isian label={app.label} opsional autoComplete="off" maxLength={40} placeholder={app.contoh} value={aturan.app ?? ''} onChange={(e) => onAturan({ ...aturan, app: e.target.value })} /></li>}
       </ul>
       <div className="mt-2 grid grid-cols-[1fr_auto] gap-2 empty:hidden">
         {onAturan && <button type="button" onClick={() => aturNota(true)} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl bg-abu px-3.5 text-left text-base font-bold transition-[scale] active:scale-97"><TagIcon className="size-4 shrink-0" aria-hidden /><span className="truncate">{tanda ? tanda[0]!.toUpperCase() + tanda.slice(1) : 'Diskon dan pembeli'}</span></button>}
-        {onSimpan && <button type="button" onClick={onSimpan} disabled={!!salah || sibuk} className="min-h-11 rounded-xl bg-abu px-3.5 text-base font-bold transition-[scale] active:scale-97 disabled:opacity-50">Simpan dulu</button>}
+        {onSimpan && <button type="button" onClick={onSimpan} disabled={!!salah || sibuk} className="min-h-11 rounded-xl bg-abu px-3.5 text-base font-bold transition-[scale] active:scale-97 disabled:opacity-50">{teksSimpan}</button>}
       </div>
       <div className="mt-3 flex items-baseline justify-between"><span className="text-lg">Total{total < awal && <s className="block text-base text-sekunder tabular-nums">{rupiah(awal)}</s>}</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums" aria-live="polite">{rupiah(total)}</b></div>
       {lihatModal && <p className="mt-2 flex items-baseline justify-between rounded-2xl bg-mint px-4 py-2.5 text-base"><span>Untung kotor</span><b className={cn('tabular-nums', untung !== null && untung < 0 && 'text-bahaya')}>{untung === null ? 'Modal belum lengkap' : rupiah(untung)}</b></p>}
@@ -166,5 +169,5 @@ export function DaftarTahanan({ isi, onBuka, onHapus }: { isi: Tahanan[]; onBuka
 export function bukaTahanan(t: Tahanan, barang: Barang[]): { isi: BarisKeranjang[]; aturan: AturanNota } {
   const isi = t.isi.flatMap((x): BarisKeranjang[] => { const b = barang.find((y) => y.id === x.barang_id && !y.arsip); return b?.satuan.some((s) => s.id === x.satuan_id) ? [{ barang: b, satuan: x.satuan_id, jumlah: x.senilai ? '1' : x.jumlah.replace('.', ','), catatan: x.catatan, diskon: x.diskon, harga: x.harga ?? undefined, alasan: x.alasan, senilai: x.senilai ?? undefined }] : []; });
   if (isi.length < t.isi.length) ingatkan('Ada barang yang udah nggak dijual, jadi dilewati');
-  return { isi, aturan: { diskon: t.diskon, pelanggan: t.pelanggan_id ?? '', asal: t.asal_harga ?? '', sales: '' } };
+  return { isi, aturan: { diskon: t.diskon, pelanggan: t.pelanggan_id ?? '', asal: t.asal_harga ?? '', sales: '', app: t.rincian[PESANAN_APP] } };
 }

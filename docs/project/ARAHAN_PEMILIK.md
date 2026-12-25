@@ -14,9 +14,10 @@ Tampilan harus rapi di **tablet Advan A10** (10,1 inci, 1280×800, Android 14) d
 | Arahan | Beda dari v2 | Akibat |
 |---|---|---|
 | Daftar cukup nomor WA dan kata sandi, tanpa OTP | v2 meminta verifikasi kontak | Nomor WA dianggap belum terbukti. Tidak boleh dipakai memulihkan akun atau mengirim data usaha |
-| MFA pemilik diminta saat pertama membuka ekspor, karyawan, paket, atau perangkat | v2 meminta MFA saat daftar | Server menahan tindakan itu sampai MFA aktif |
+| **Orang UMKM masuk tanpa autentikator dan tanpa kode keamanan** (25 Des 2026) | v2 meminta MFA pemilik | Cukup nomor WA dan kata sandi. Lihat [0016](../decisions/0016-umkm-tanpa-autentikator.md). Tim admin tetap wajib |
+| **Bayar lewat SumoPod atau Midtrans, dipilih di admin** (25 Des 2026). Biayanya ke pelanggan dan terlihat sebelum bayar | v2 memakai satu penyedia | Lihat [0015](../decisions/0015-dua-penyedia-bayar.md) |
 | Lupa kata sandi memakai kode ke email dulu, bisa berubah ke WA | v2 tidak menentukan salurannya | Email harus dicek sebelum dipakai memulihkan akun. Ingatkan pemilik sebelum rilis |
-| MFA memakai TOTP dulu, passkey menyusul | v2 mengutamakan passkey | Rancang tabel faktor supaya passkey bisa ditambah |
+| Tim admin memakai TOTP, passkey menyusul | v2 mengutamakan passkey | Cuma untuk akun tim BantuUMKM |
 | Kata sandi dikelola sendiri dengan Argon2id | Sejalan | Tidak memakai penyedia identitas luar |
 | **Jangan mempersulit orang UMKM, apa pun perannya** (24 Des 2026). Ditinggal sebentar lalu antrean ramai, kasir harus bisa langsung melayani | v2 meminta kunci otomatis saat tidak aktif dan MFA untuk tiap peran yang menyetujui uang | Tidak ada keluar atau kunci otomatis yang pendek. Sesi bertahan selama perangkatnya dipakai. Kunci layar di aplikasi mati dari awal dan cuma menyala kalau dipilih sendiri. Kode keamanan hanya untuk karyawan, peran, paket, pembayaran, dan ekspor, sekali untuk satu hari kerja. Menyetujui diskon dan retur tidak meminta kode. Pengaman yang ketat ditaruh di server, admin, dan pembayaran |
 | **Ingat saya nyala dari awal** (24 Des 2026). Buka aplikasi langsung masuk | v2 meminta sesi pendek | Sesi bertahan selama dipakai. Yang disimpan di perangkat tanda masuknya, bukan kata sandinya. Kalau dimatikan, sesinya berakhir saat browser ditutup atau setelah 24 jam. Web di Fase 2, aplikasi HP di Fase 8 |
@@ -59,7 +60,7 @@ v2 memakai enam peran tetap. Arahan pemilik: peran itu cuma titik awal. Pemilik 
 Pagar yang tidak bisa dimatikan:
 - Peran Pemilik tidak bisa diubah, dihapus, atau diberikan lewat menu karyawan. Alih pemilik punya jalur sendiri.
 - Hanya pemilik yang mengubah isi peran. Orang lain hanya bisa memberi peran yang aksesnya tidak melebihi miliknya.
-- Mengubah peran perlu MFA, dicatat sebelum dan sesudahnya, lalu versi izin naik supaya langsung berlaku.
+- Mengubah peran dicatat sebelum dan sesudahnya, lalu versi izin naik supaya langsung berlaku.
 - Peran yang masih dipakai tidak bisa dihapus. Peran satu usaha tidak berlaku di usaha lain dan tetap mengikuti cabang penugasan.
 - Peran hanya membuka fitur yang aktif di usaha itu.
 
@@ -164,3 +165,31 @@ Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhi
 - Gambar HP di halaman depan memperagakan beberapa fitur dengan tampilan yang sama seperti aplikasi, pelan, dan ikut gerakan mouse. Kalau layar aplikasi berubah, `apps/web/komponen/peraga.tsx` ikut diubah.
 - Semua alur tampilan di web, aplikasi, dan admin diselesaikan dan disetujui dulu, baru server.
 - Panel dan modal (25 Des 2026): isian pendek, konfirmasi, dan pilihan singkat muncul sebagai **modal di tengah**. Isian panjang, rincian, dan daftar tetap masuk dari samping, tapi lebih lebar dan lega. Di HP dua-duanya naik dari bawah. Gerakannya sama halus. Judul dan tombol tutup selalu kelihatan waktu isinya digulir. Berlaku di web usaha dan admin lewat `Panel` di `packages/ui`, pakai `tengah` untuk modal.
+
+## Alur usaha (25 Des 2026)
+- BantuUMKM bukan cuma fiturnya yang ikut kategori dan subkategori, tapi juga **alur usahanya**. Satu subkategori bisa punya beberapa alur, misalnya kafe yang bayar di awal dan restoran yang bayar di akhir.
+- Alurnya dipilih waktu daftar. Dijabarkan dulu untuk semua kategori, disetujui pemilik, baru didesain ulang dan dibuat. Waktunya sesudah Fase 5 dan sebelum Fase 6 (T07-M).
+- Penjabarannya **disetujui** 25 Des 2026: boleh lebih dari satu alur dengan satu yang utama, tiap cabang boleh beda dan cuma pemilik yang bisa mengubah, dan lima alur yang butuh bagian baru (J8, R6, G5, P4, P3) dibuat belakangan. Rinciannya di [alur usaha](../rancangan/alur-usaha.md).
+- Satu alur atau modul tidak boleh bisa merusak yang lain.
+- Pengaturan meja harus cepat: semua area sekali isi dan sekali simpan, dan nantinya cukup dideskripsikan lewat AI. Kalau AI-nya gagal, pesannya harus jelas dan isi manual tetap jalan.
+- Pilihan area dan Bungkus ada di atas denah meja, supaya 50 meja tidak perlu digulir jauh.
+- Denah meja punya tampilan detail (isi pesanan dan statusnya, jadi bawaan) dan ringkas. Pilihan orangnya diingat, tidak balik ke bawaan. Berlaku juga di daftar lain yang bisa panjang.
+- Kotak centang tidak boleh polos dan kaku. Satu desain di semua layar, geraknya halus waktu ditekan.
+- Browser cuma dibuka untuk tampilan yang baru atau diubah. Uji tiap fase fokus ke server: keamanan, bug, dan hitungan.
+
+## Admin tersambung penuh (25 Des 2026)
+- Fase 7 menyambungkan **semua** kategori, subkategori, alur, peran, dan fitur ke admin. Laporan pelanggan soal apa pun, yaitu ubah, tambah, hapus data, pembayaran bermasalah, dan transaksi yang salah, harus bisa dibereskan dari admin tanpa membuka database atau kode.
+- Yang tetap lewat kode cuma menambah kategori, mengubah alur, dan menambah alur.
+- Admin punya **pantauan server**: sisa RAM, penyimpanan, statistik, dan cadangan data. Cadangan otomatis nanti disimpan ke **Cloudflare R2**, disambungkan paling akhir.
+- **Perawatan otomatis** bisa diatur hari dan jamnya.
+- Peran tim tidak cuma Admin Utama. Ada peran baru **Penulis** untuk menulis artikel.
+- Situs punya halaman **artikel** dengan desain yang sama seperti halaman lain. Editornya harus sangat gampang: format tulisan, tautan, gambar, dan semuanya tersimpan rapi.
+- Saringan topik artikel harus rapi dalam satu baris. Di detail artikel ada tombol bagikan: salin tautan, WA, dan sosmed lain.
+- **Port tetap, juga waktu uji:** 3000 situs, 3001 dashboard, 3002 admin, 3003 aplikasi HP. Jangan memakai port lain untuk tampilan.
+
+## Alur bisnis sebelum Fase 8 (25 Des 2026)
+- Sebelum Fase 8, semua alur bisnis dijabarkan sampai matang: fitur tambahan, beli alat, paket Khusus, uang balik, garansi, kalau rusak atau error, syarat, dan hubungannya ke admin.
+- Usaha pelanggan harus tetap kelihatan profesional. Pembayaran otomatis tidak boleh membuat pembeli melihat nama yang salah. Kalau tidak bisa, fiturnya boleh dihapus.
+- Tiap akun punya tempat menyimpan uang balik yang bisa dicairkan.
+- Alat dibeli dan disetel tim BantuUMKM, dipastikan jalan, dan ada panduannya. Statusnya diperbarui admin dan kelihatan di dashboard pelanggan.
+- Penjabarannya di [rencana bisnis](../rancangan/rencana-bisnis.md). **Masih usulan**, belum disetujui.

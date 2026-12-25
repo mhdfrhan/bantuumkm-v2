@@ -9,6 +9,8 @@ import (
 	"context"
 	"time"
 
+	"bantuumkm/api/internal/contract"
+	"bantuumkm/api/internal/money"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -41,14 +43,15 @@ func (q *Queries) ArchiveOutlet(ctx context.Context, arg ArchiveOutletParams) (i
 }
 
 const changeTemplate = `-- name: ChangeTemplate :execrows
-UPDATE businesses SET template_id = $3, version = version + 1
-WHERE tenant_id = $1 AND id = $2 AND version = $4 AND status = 'active'
+UPDATE businesses SET template_id = $3, flows = $4::text[], version = version + 1
+WHERE tenant_id = $1 AND id = $2 AND version = $5 AND status = 'active'
 `
 
 type ChangeTemplateParams struct {
 	TenantID        uuid.UUID
 	ID              uuid.UUID
 	TemplateID      string
+	Flows           []string
 	ExpectedVersion int32
 }
 
@@ -57,12 +60,27 @@ func (q *Queries) ChangeTemplate(ctx context.Context, arg ChangeTemplateParams) 
 		arg.TenantID,
 		arg.ID,
 		arg.TemplateID,
+		arg.Flows,
 		arg.ExpectedVersion,
 	)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const clearOutletFlows = `-- name: ClearOutletFlows :exec
+UPDATE outlets SET flows = NULL, version = version + 1 WHERE tenant_id = $1 AND business_id = $2 AND flows IS NOT NULL
+`
+
+type ClearOutletFlowsParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+}
+
+func (q *Queries) ClearOutletFlows(ctx context.Context, arg ClearOutletFlowsParams) error {
+	_, err := q.db.Exec(ctx, clearOutletFlows, arg.TenantID, arg.BusinessID)
+	return err
 }
 
 const countOpenOutlets = `-- name: CountOpenOutlets :one
@@ -118,8 +136,28 @@ func (q *Queries) CountTrashedStaff(ctx context.Context, arg CountTrashedStaffPa
 	return count, err
 }
 
+const dropLogo = `-- name: DropLogo :execrows
+DELETE FROM business_logos WHERE tenant_id = $1 AND business_id = $2
+`
+
+type DropLogoParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+}
+
+func (q *Queries) DropLogo(ctx context.Context, arg DropLogoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dropLogo, arg.TenantID, arg.BusinessID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findBusiness = `-- name: FindBusiness :one
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.sales_mode, b.sales_pct, b.containers, b.version, t.group_id, t.status AS template_status
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.receipt_design, b.receipt_identity, coalesce((SELECT l.tag FROM business_logos l WHERE l.tenant_id = b.tenant_id AND l.business_id = b.id), '')::text AS logo_tag, b.sales_mode, b.sales_pct, b.containers, b.version, t.group_id, t.status AS template_status, b.flows,
+  -- Alur cabang yang beda sendiri, dan alur lama yang kerjaannya belum beres.
+  ARRAY(SELECT DISTINCT f FROM outlets o, unnest(o.flows) f WHERE o.tenant_id = b.tenant_id AND o.business_id = b.id AND o.status = 'active')::text[] AS outlet_flows,
+  ARRAY(SELECT DISTINCT o.flow FROM orders o WHERE o.tenant_id = b.tenant_id AND o.business_id = b.id AND o.flow IS NOT NULL AND o.deleted_at IS NULL AND o.cancelled_at IS NULL AND (o.closed_at IS NULL OR o.paid < o.total))::text[] AS open_flows
 FROM businesses b JOIN business_templates t ON t.id = b.template_id
 WHERE b.tenant_id = $1 AND b.id = $2 AND b.status = 'active'
 `
@@ -130,18 +168,24 @@ type FindBusinessParams struct {
 }
 
 type FindBusinessRow struct {
-	ID             uuid.UUID
-	Name           string
-	TemplateID     string
-	ReceiptAddress string
-	ReceiptPhone   string
-	ReceiptFooter  string
-	SalesMode      string
-	SalesPct       int16
-	Containers     []byte
-	Version        int32
-	GroupID        string
-	TemplateStatus string
+	ID              uuid.UUID
+	Name            string
+	TemplateID      string
+	ReceiptAddress  string
+	ReceiptPhone    string
+	ReceiptFooter   string
+	ReceiptDesign   string
+	ReceiptIdentity contract.ReceiptIdentity
+	LogoTag         string
+	SalesMode       string
+	SalesPct        int16
+	Containers      []byte
+	Version         int32
+	GroupID         string
+	TemplateStatus  string
+	Flows           []string
+	OutletFlows     []string
+	OpenFlows       []string
 }
 
 func (q *Queries) FindBusiness(ctx context.Context, arg FindBusinessParams) (FindBusinessRow, error) {
@@ -154,12 +198,18 @@ func (q *Queries) FindBusiness(ctx context.Context, arg FindBusinessParams) (Fin
 		&i.ReceiptAddress,
 		&i.ReceiptPhone,
 		&i.ReceiptFooter,
+		&i.ReceiptDesign,
+		&i.ReceiptIdentity,
+		&i.LogoTag,
 		&i.SalesMode,
 		&i.SalesPct,
 		&i.Containers,
 		&i.Version,
 		&i.GroupID,
 		&i.TemplateStatus,
+		&i.Flows,
+		&i.OutletFlows,
+		&i.OpenFlows,
 	)
 	return i, err
 }
@@ -186,8 +236,26 @@ func (q *Queries) FindDeletedOutlet(ctx context.Context, arg FindDeletedOutletPa
 	return i, err
 }
 
+const findLogo = `-- name: FindLogo :one
+SELECT jpeg FROM business_logos WHERE tenant_id = $1 AND business_id = $2
+`
+
+type FindLogoParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+}
+
+func (q *Queries) FindLogo(ctx context.Context, arg FindLogoParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, findLogo, arg.TenantID, arg.BusinessID)
+	var jpeg []byte
+	err := row.Scan(&jpeg)
+	return jpeg, err
+}
+
 const findOutlet = `-- name: FindOutlet :one
-SELECT b.template_id, t.group_id, g.schema_version, (g.paused_at IS NOT NULL)::boolean AS paused, o.id, o.name, o.kind, o.timezone, o.resting_at, o.opens_at, o.closes_at, o.version
+SELECT b.template_id, t.group_id, g.schema_version, (g.paused_at IS NOT NULL)::boolean AS paused, o.id, o.name, o.kind, o.timezone, o.resting_at, o.opens_at, o.closes_at, o.version, o.flows,
+  -- Cabang buka yang lebih dulu ditambahkan, dipakai waktu jatah paketnya menyusut.
+  (SELECT count(*) FROM outlets x WHERE x.tenant_id = o.tenant_id AND x.status = 'active' AND x.kind = 'branch' AND x.resting_at IS NULL AND (x.created_at, x.id) < (o.created_at, o.id)) AS ahead
 FROM outlets o
 JOIN businesses b ON b.tenant_id = o.tenant_id AND b.id = o.business_id
 JOIN business_templates t ON t.id = b.template_id
@@ -214,6 +282,8 @@ type FindOutletRow struct {
 	OpensAt       pgtype.Time
 	ClosesAt      pgtype.Time
 	Version       int32
+	Flows         []string
+	Ahead         int64
 }
 
 func (q *Queries) FindOutlet(ctx context.Context, arg FindOutletParams) (FindOutletRow, error) {
@@ -232,6 +302,8 @@ func (q *Queries) FindOutlet(ctx context.Context, arg FindOutletParams) (FindOut
 		&i.OpensAt,
 		&i.ClosesAt,
 		&i.Version,
+		&i.Flows,
+		&i.Ahead,
 	)
 	return i, err
 }
@@ -252,50 +324,34 @@ func (q *Queries) FindOutletName(ctx context.Context, arg FindOutletNameParams) 
 	return name, err
 }
 
-const findSubscription = `-- name: FindSubscription :one
-SELECT s.kind, s.start_at, s.end_at, p.plan, p.name, p.rank,
-  coalesce(s.outlet_limit, p.outlet_limit)::integer AS outlet_limit, coalesce(s.staff_limit, p.staff_limit)::integer AS staff_limit
-FROM subscriptions s JOIN plan_versions p ON p.id = s.plan_version_id
-WHERE s.tenant_id = $1 AND s.start_at <= now() ORDER BY s.start_at DESC LIMIT 1
+const findOwnLimits = `-- name: FindOwnLimits :one
+SELECT outlet_limit, staff_limit FROM backoffice.tenant_notes WHERE tenant_id = $1
 `
 
-type FindSubscriptionRow struct {
-	Kind        string
-	StartAt     time.Time
-	EndAt       time.Time
-	Plan        string
-	Name        string
-	Rank        int32
-	OutletLimit int32
-	StaffLimit  int32
+type FindOwnLimitsRow struct {
+	OutletLimit *int32
+	StaffLimit  *int32
 }
 
-// Masa terakhir yang sudah mulai.
-func (q *Queries) FindSubscription(ctx context.Context, tenantID uuid.UUID) (FindSubscriptionRow, error) {
-	row := q.db.QueryRow(ctx, findSubscription, tenantID)
-	var i FindSubscriptionRow
-	err := row.Scan(
-		&i.Kind,
-		&i.StartAt,
-		&i.EndAt,
-		&i.Plan,
-		&i.Name,
-		&i.Rank,
-		&i.OutletLimit,
-		&i.StaffLimit,
-	)
+// Jatah khusus dari tim. Kosong berarti ikut paketnya.
+func (q *Queries) FindOwnLimits(ctx context.Context, tenantID uuid.UUID) (FindOwnLimitsRow, error) {
+	row := q.db.QueryRow(ctx, findOwnLimits, tenantID)
+	var i FindOwnLimitsRow
+	err := row.Scan(&i.OutletLimit, &i.StaffLimit)
 	return i, err
 }
 
 const insertBusiness = `-- name: InsertBusiness :exec
-INSERT INTO businesses (tenant_id, id, name, template_id) VALUES ($1, $2, $3, $4)
+INSERT INTO businesses (tenant_id, id, name, template_id, receipt_footer, flows) VALUES ($1, $2, $3, $4, $5, $6::text[])
 `
 
 type InsertBusinessParams struct {
-	TenantID   uuid.UUID
-	ID         uuid.UUID
-	Name       string
-	TemplateID string
+	TenantID      uuid.UUID
+	ID            uuid.UUID
+	Name          string
+	TemplateID    string
+	ReceiptFooter string
+	Flows         []string
 }
 
 func (q *Queries) InsertBusiness(ctx context.Context, arg InsertBusinessParams) error {
@@ -304,6 +360,8 @@ func (q *Queries) InsertBusiness(ctx context.Context, arg InsertBusinessParams) 
 		arg.ID,
 		arg.Name,
 		arg.TemplateID,
+		arg.ReceiptFooter,
+		arg.Flows,
 	)
 	return err
 }
@@ -394,7 +452,7 @@ func (q *Queries) InsertTenant(ctx context.Context, arg InsertTenantParams) erro
 }
 
 const insertTrial = `-- name: InsertTrial :exec
-INSERT INTO subscriptions (tenant_id, plan_version_id, kind, start_at, end_at) VALUES ($1, $2, 'trial', now(), now() + interval '14 days')
+INSERT INTO subscriptions (tenant_id, plan_version_id, kind, start_at, end_at) VALUES ($1, $2, 'trial', now(), now() + make_interval(days => trial_days()))
 `
 
 type InsertTrialParams struct {
@@ -402,13 +460,54 @@ type InsertTrialParams struct {
 	PlanVersionID string
 }
 
+// Lamanya dari pengaturan admin, dan database menolak yang lebih panjang dari itu.
 func (q *Queries) InsertTrial(ctx context.Context, arg InsertTrialParams) error {
 	_, err := q.db.Exec(ctx, insertTrial, arg.TenantID, arg.PlanVersionID)
 	return err
 }
 
+const listActiveAddons = `-- name: ListActiveAddons :many
+SELECT g.sku, g.business_id, g.outlet_id, v.needs FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
+WHERE g.tenant_id = $1 AND v.billing <> 'service' AND g.held_at IS NULL AND EXISTS (
+  SELECT 1 FROM addon_periods p WHERE p.tenant_id = g.tenant_id AND p.grant_id = g.id AND p.revoked_at IS NULL AND p.start_at <= now() AND (p.end_at IS NULL OR p.end_at > now())
+)
+`
+
+type ListActiveAddonsRow struct {
+	Sku        string
+	BusinessID *uuid.UUID
+	OutletID   *uuid.UUID
+	Needs      string
+}
+
+// Fitur tambahan yang masanya sedang berjalan. Paket dan syaratnya diperiksa di internal/plan dan internal/workspace.
+func (q *Queries) ListActiveAddons(ctx context.Context, tenantID uuid.UUID) ([]ListActiveAddonsRow, error) {
+	rows, err := q.db.Query(ctx, listActiveAddons, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActiveAddonsRow{}
+	for rows.Next() {
+		var i ListActiveAddonsRow
+		if err := rows.Scan(
+			&i.Sku,
+			&i.BusinessID,
+			&i.OutletID,
+			&i.Needs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBusinesses = `-- name: ListBusinesses :many
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.sales_mode, b.sales_pct, b.containers, b.version
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.receipt_design, b.sales_mode, b.sales_pct, b.containers, b.version, b.flows
 FROM businesses b WHERE b.tenant_id = $1 AND b.status = 'active' ORDER BY b.name, b.id
 `
 
@@ -419,10 +518,12 @@ type ListBusinessesRow struct {
 	ReceiptAddress string
 	ReceiptPhone   string
 	ReceiptFooter  string
+	ReceiptDesign  string
 	SalesMode      string
 	SalesPct       int16
 	Containers     []byte
 	Version        int32
+	Flows          []string
 }
 
 func (q *Queries) ListBusinesses(ctx context.Context, tenantID uuid.UUID) ([]ListBusinessesRow, error) {
@@ -441,10 +542,12 @@ func (q *Queries) ListBusinesses(ctx context.Context, tenantID uuid.UUID) ([]Lis
 			&i.ReceiptAddress,
 			&i.ReceiptPhone,
 			&i.ReceiptFooter,
+			&i.ReceiptDesign,
 			&i.SalesMode,
 			&i.SalesPct,
 			&i.Containers,
 			&i.Version,
+			&i.Flows,
 		); err != nil {
 			return nil, err
 		}
@@ -524,7 +627,7 @@ func (q *Queries) ListEnabledModules(ctx context.Context, tenantID uuid.UUID) ([
 }
 
 const listOutlets = `-- name: ListOutlets :many
-SELECT o.business_id, o.id, o.name, o.kind, o.timezone, o.resting_at, o.opens_at, o.closes_at, o.version
+SELECT o.business_id, o.id, o.name, o.kind, o.timezone, o.resting_at, o.opens_at, o.closes_at, o.version, o.flows
 FROM outlets o WHERE o.tenant_id = $1 AND o.status = 'active' ORDER BY o.created_at, o.id
 `
 
@@ -538,6 +641,7 @@ type ListOutletsRow struct {
 	OpensAt    pgtype.Time
 	ClosesAt   pgtype.Time
 	Version    int32
+	Flows      []string
 }
 
 func (q *Queries) ListOutlets(ctx context.Context, tenantID uuid.UUID) ([]ListOutletsRow, error) {
@@ -559,6 +663,71 @@ func (q *Queries) ListOutlets(ctx context.Context, tenantID uuid.UUID) ([]ListOu
 			&i.OpensAt,
 			&i.ClosesAt,
 			&i.Version,
+			&i.Flows,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPeriods = `-- name: ListPeriods :many
+SELECT s.id, s.kind, s.start_at, s.end_at, s.paid_from, s.price, s.anchor_day, s.offer_id, s.invoice_id, p.plan, p.name, p.rank, p.features,
+  coalesce(s.outlet_limit, p.outlet_limit)::integer AS outlet_limit, coalesce(s.staff_limit, p.staff_limit)::integer AS staff_limit
+FROM subscriptions s JOIN plan_versions p ON p.id = s.plan_version_id
+WHERE s.tenant_id = $1 AND s.replaced_at IS NULL
+  AND s.start_at >= (SELECT max(x.start_at) FROM subscriptions x WHERE x.tenant_id = s.tenant_id AND x.replaced_at IS NULL AND x.start_at <= now())
+ORDER BY s.start_at
+`
+
+type ListPeriodsRow struct {
+	ID          uuid.UUID
+	Kind        string
+	StartAt     time.Time
+	EndAt       time.Time
+	PaidFrom    *time.Time
+	Price       *money.Rupiah
+	AnchorDay   *int16
+	OfferID     *uuid.UUID
+	InvoiceID   *uuid.UUID
+	Plan        string
+	Name        string
+	Rank        int32
+	Features    []string
+	OutletLimit int32
+	StaffLimit  int32
+}
+
+// Masa yang berlaku sekarang, lalu masa berikutnya yang sudah dibayar.
+func (q *Queries) ListPeriods(ctx context.Context, tenantID uuid.UUID) ([]ListPeriodsRow, error) {
+	rows, err := q.db.Query(ctx, listPeriods, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPeriodsRow{}
+	for rows.Next() {
+		var i ListPeriodsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.StartAt,
+			&i.EndAt,
+			&i.PaidFrom,
+			&i.Price,
+			&i.AnchorDay,
+			&i.OfferID,
+			&i.InvoiceID,
+			&i.Plan,
+			&i.Name,
+			&i.Rank,
+			&i.Features,
+			&i.OutletLimit,
+			&i.StaffLimit,
 		); err != nil {
 			return nil, err
 		}
@@ -571,7 +740,7 @@ func (q *Queries) ListOutlets(ctx context.Context, tenantID uuid.UUID) ([]ListOu
 }
 
 const listPlans = `-- name: ListPlans :many
-SELECT id, plan, name, rank, outlet_limit, staff_limit, features FROM plan_versions WHERE is_current ORDER BY rank
+SELECT id, plan, name, rank, outlet_limit, staff_limit, features, price_1, price_6, price_12, on_sale FROM plan_versions WHERE is_current ORDER BY rank
 `
 
 type ListPlansRow struct {
@@ -582,6 +751,10 @@ type ListPlansRow struct {
 	OutletLimit int32
 	StaffLimit  int32
 	Features    []string
+	Price1      *money.Rupiah
+	Price6      *money.Rupiah
+	Price12     *money.Rupiah
+	OnSale      bool
 }
 
 func (q *Queries) ListPlans(ctx context.Context) ([]ListPlansRow, error) {
@@ -601,6 +774,10 @@ func (q *Queries) ListPlans(ctx context.Context) ([]ListPlansRow, error) {
 			&i.OutletLimit,
 			&i.StaffLimit,
 			&i.Features,
+			&i.Price1,
+			&i.Price6,
+			&i.Price12,
+			&i.OnSale,
 		); err != nil {
 			return nil, err
 		}
@@ -767,6 +944,53 @@ func (q *Queries) RestoreOutlet(ctx context.Context, arg RestoreOutletParams) (i
 	return result.RowsAffected(), nil
 }
 
+const saveLogo = `-- name: SaveLogo :exec
+INSERT INTO business_logos (tenant_id, business_id, jpeg, tag) VALUES ($1, $2, $3, $4)
+ON CONFLICT (tenant_id, business_id) DO UPDATE SET jpeg = excluded.jpeg, tag = excluded.tag, updated_at = now()
+`
+
+type SaveLogoParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	Jpeg       []byte
+	Tag        string
+}
+
+func (q *Queries) SaveLogo(ctx context.Context, arg SaveLogoParams) error {
+	_, err := q.db.Exec(ctx, saveLogo,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.Jpeg,
+		arg.Tag,
+	)
+	return err
+}
+
+const setBusinessFlows = `-- name: SetBusinessFlows :execrows
+UPDATE businesses SET flows = $3::text[], version = version + 1
+WHERE tenant_id = $1 AND id = $2 AND version = $4 AND status = 'active'
+`
+
+type SetBusinessFlowsParams struct {
+	TenantID        uuid.UUID
+	ID              uuid.UUID
+	Flows           []string
+	ExpectedVersion int32
+}
+
+func (q *Queries) SetBusinessFlows(ctx context.Context, arg SetBusinessFlowsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setBusinessFlows,
+		arg.TenantID,
+		arg.ID,
+		arg.Flows,
+		arg.ExpectedVersion,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setModule = `-- name: SetModule :exec
 INSERT INTO enabled_modules (tenant_id, business_id, module_key, enabled) VALUES ($1, $2, $3, $4)
 ON CONFLICT (tenant_id, business_id, module_key) DO UPDATE SET enabled = excluded.enabled, updated_at = now()
@@ -787,6 +1011,33 @@ func (q *Queries) SetModule(ctx context.Context, arg SetModuleParams) error {
 		arg.Enabled,
 	)
 	return err
+}
+
+const setOutletFlows = `-- name: SetOutletFlows :execrows
+UPDATE outlets SET flows = $4::text[], version = version + 1
+WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND version = $5 AND status = 'active'
+`
+
+type SetOutletFlowsParams struct {
+	TenantID        uuid.UUID
+	BusinessID      uuid.UUID
+	ID              uuid.UUID
+	Flows           []string
+	ExpectedVersion int32
+}
+
+func (q *Queries) SetOutletFlows(ctx context.Context, arg SetOutletFlowsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setOutletFlows,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.ID,
+		arg.Flows,
+		arg.ExpectedVersion,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setOutletSettings = `-- name: SetOutletSettings :execrows
@@ -821,8 +1072,8 @@ func (q *Queries) SetOutletSettings(ctx context.Context, arg SetOutletSettingsPa
 }
 
 const updateBusiness = `-- name: UpdateBusiness :execrows
-UPDATE businesses SET name = $3, receipt_address = $4, receipt_phone = $5, receipt_footer = $6, version = version + 1
-WHERE tenant_id = $1 AND id = $2 AND version = $7 AND status = 'active'
+UPDATE businesses SET name = $3, receipt_address = $4, receipt_phone = $5, receipt_footer = $6, receipt_design = coalesce($7::text, receipt_design), receipt_identity = coalesce($8::jsonb, receipt_identity), version = version + 1
+WHERE tenant_id = $1 AND id = $2 AND version = $9 AND status = 'active'
 `
 
 type UpdateBusinessParams struct {
@@ -832,6 +1083,8 @@ type UpdateBusinessParams struct {
 	ReceiptAddress  string
 	ReceiptPhone    string
 	ReceiptFooter   string
+	ReceiptDesign   *string
+	ReceiptIdentity []byte
 	ExpectedVersion int32
 }
 
@@ -843,6 +1096,8 @@ func (q *Queries) UpdateBusiness(ctx context.Context, arg UpdateBusinessParams) 
 		arg.ReceiptAddress,
 		arg.ReceiptPhone,
 		arg.ReceiptFooter,
+		arg.ReceiptDesign,
+		arg.ReceiptIdentity,
 		arg.ExpectedVersion,
 	)
 	if err != nil {

@@ -1,10 +1,13 @@
 /**
- * Pembuat kode QR (ISO 18004, isi byte, koreksi tingkat M, versi 1 sampai 10, paling panjang 213 byte).
+ * Pembuat kode QR (ISO 18004, isi byte, koreksi tingkat M, versi 1 sampai 18, paling panjang 560 byte). Isi QRIS sendiri paling panjang 512.
  * Dibuat sendiri karena yang digambar adalah kunci keamanan akun: tidak boleh lewat layanan gambar milik orang lain.
  * Hasilnya disamakan dengan pustaka lain di uji-qr.mjs.
  */
 /** Per versi: isi data, koreksi per blok, jumlah blok. */
-const SUSUNAN = [[16, 10, 1], [28, 16, 1], [44, 26, 1], [64, 18, 2], [86, 24, 2], [108, 16, 4], [124, 18, 4], [154, 22, 4], [182, 22, 5], [216, 26, 5]] as const;
+const SUSUNAN = [[16, 10, 1], [28, 16, 1], [44, 26, 1], [64, 18, 2], [86, 24, 2], [108, 16, 4], [124, 18, 4], [154, 22, 4], [182, 22, 5], [216, 26, 5],
+  [254, 30, 5], [290, 22, 8], [334, 22, 9], [365, 24, 9], [415, 24, 10], [453, 28, 10], [507, 28, 11], [563, 26, 13]] as const;
+/** Isinya muat digambar. Yang nggak muat jangan sampai jadi kotak kosong di layar. */
+export const muatQr = (isi: string) => new TextEncoder().encode(isi).length <= SUSUNAN.at(-1)![0] - 3;
 const kali = (a: number, b: number) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((b >>> i) & 1) * a; } return z; };
 function koreksi(data: number[], n: number): number[] {
   const pembagi = Array<number>(n).fill(0); pembagi[n - 1] = 1;
@@ -53,7 +56,7 @@ export function buatQr(isi: string, topeng?: number): boolean[][] | null {
   const pasang = (x: number, y: number, g: boolean) => { if (x >= 0 && y >= 0 && x < n && y < n) { m[y]![x] = g; tetap[y]![x] = true; } };
   for (let i = 0; i < n; i++) { pasang(6, i, i % 2 === 0); pasang(i, 6, i % 2 === 0); }
   for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]] as const) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const j = Math.max(Math.abs(dx), Math.abs(dy)); pasang(cx + dx, cy + dy, j !== 2 && j !== 4); }
-  const letak = versi === 1 ? [] : versi < 7 ? [6, n - 7] : [6, (6 + n - 7) / 2, n - 7];
+  const letak = versi === 1 ? [] : versi < 7 ? [6, n - 7] : versi < 14 ? [6, (6 + n - 7) / 2, n - 7] : [6, ...[2, 1, 0].map((i) => n - 7 - i * Math.floor((versi * 8 + 17) / 12) * 2)];
   letak.forEach((x, i) => letak.forEach((y, j) => {
     const akhir = letak.length - 1;
     if ((i === 0 && j === 0) || (i === 0 && j === akhir) || (i === akhir && j === 0)) return;

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { TombolTautan } from '@bantu/ui/components/tombol';
 import { PaketKhusus } from './paket-khusus';
-import { PENGATURAN } from '@bantu/data/pengaturan';
+import { paketDijual, PENGATURAN } from '@bantu/data/pengaturan';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { Angka, rupiah } from '@bantu/ui/gerak';
@@ -19,7 +19,7 @@ function IsiPaket() {
       <h3 data-masuk="naik">Isinya apa aja?</h3>
       <ul>
         <li data-masuk="naik"><h4>Semua paket</h4><ul>{PENGATURAN.dasarPaket.map((t) => <li key={t}><CheckIcon aria-hidden strokeWidth={3} />{t}</li>)}</ul></li>
-        {PENGATURAN.paket.map((p, n) => tambah(p.nama).length > 0 && <li key={p.kunci} data-masuk="naik"><h4>{p.nama}, ditambah</h4><ul>{tambah(p.nama).map((f) => <li key={f.kunci}><CheckIcon aria-hidden strokeWidth={3} /><span><b>{f.nama}</b>{f.guna}</span></li>)}</ul>{n === 1 && <p>Yang muncul cuma yang cocok sama jenis usahamu.</p>}</li>)}
+        {paketDijual().map((p, n) => tambah(p.nama).length > 0 && <li key={p.kunci} data-masuk="naik"><h4>{p.nama}, ditambah</h4><ul>{tambah(p.nama).map((f) => <li key={f.kunci}><CheckIcon aria-hidden strokeWidth={3} /><span><b>{f.nama}</b>{f.guna}</span></li>)}</ul>{n === 1 && <p>Yang muncul cuma yang cocok sama jenis usahamu.</p>}</li>)}
       </ul>
     </div>
   );
@@ -33,7 +33,7 @@ export function DaftarHarga() {
     <section className="isi" id="paket" aria-label="Pilihan paket">
       <div data-masuk="naik"><Pilihan nama="masa" label="Lama langganan" labelTersembunyi opsi={MASA} nilai={masa} onUbah={atur} className="mx-auto max-w-[460px] grid-cols-3" /></div>
       <ul className="paket">
-        {PENGATURAN.paket.map((p) => (
+        {paketDijual().map((p) => (
           <li key={p.kunci} data-masuk="naik">
             <div><h3>{p.nama}</h3><p>{p.isi}</p></div>
             <div><b><Angka nilai={p.harga[bulan]} lama={900} /></b><span>{bulan === 1 ? ket : `${ket}, sekitar ${rupiah(Math.round(p.harga[bulan] / bulan / 1000) * 1000)} sebulan`}</span></div>

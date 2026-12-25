@@ -13,11 +13,15 @@ const BIAYA_LAIN: Record<string, string> = {
   labels: 'Printer dan kertas labelnya nggak termasuk.',
   kds: 'Layar atau tabletnya nggak termasuk.',
 };
-export type TambahanJual = Omit<FiturTambahan, 'harga' | 'butuh'> & { harga: number; butuh: string[]; lingkup: 'usaha' | 'cabang' | 'ruang'; isi: number; hasil: string; berhenti: string; letak: string; jatah: boolean; biaya_lain: string | null };
-export const katalogTambahan = (): TambahanJual[] => peta.tambahan.map((t) => {
-  const a = lengkapi({ id: t.kunci, nama: t.nama, guna: t.guna, tagihan: t.tagihan, harga: t.harga, per: t.per, butuh: t.butuh, dijual: false });
-  return { ...t, harga: Number(t.harga), butuh: a.butuh, lingkup: a.lingkup, isi: a.isi, hasil: a.hasil, berhenti: a.berhenti, letak: a.letak, jatah: !!a.jatah, biaya_lain: BIAYA_LAIN[t.kunci] ?? null };
+export type TambahanJual = Omit<FiturTambahan, 'harga' | 'butuh'> & { harga: number; butuh: string[]; lingkup: 'usaha' | 'cabang' | 'ruang'; isi: number; hasil: string; berhenti: string; letak: string; jatah: boolean; biaya_lain: string | null; /** Udah dijual buat umum. */ dibuka: boolean };
+/** Yang diubah tim dari admin ikut nempel di fiturnya, dan selalu menang dari aturan bawaan. */
+type Tersunting = FiturTambahan & Partial<Pick<TambahanJual, 'lingkup' | 'isi' | 'hasil' | 'berhenti' | 'letak' | 'dibuka'>> & { syarat?: string[]; jatah?: string | null };
+export const katalogTambahan = (): TambahanJual[] => (peta.tambahan as Tersunting[]).map((t) => {
+  const a = lengkapi({ id: t.kunci, nama: t.nama, guna: t.guna, tagihan: t.tagihan, harga: t.harga, per: t.per, butuh: t.syarat ?? t.butuh, dijual: false });
+  return { ...t, harga: Number(t.harga), butuh: a.butuh, lingkup: t.lingkup ?? a.lingkup, isi: t.isi ?? a.isi, hasil: t.hasil ?? a.hasil, berhenti: t.berhenti ?? a.berhenti, letak: t.letak ?? a.letak, jatah: !!(t.jatah === undefined ? a.jatah : t.jatah), dibuka: !!t.dibuka, biaya_lain: BIAYA_LAIN[t.kunci] ?? null };
 });
+/** Yang udah dihapus tim tetap punya nama, supaya catatan lama pemiliknya nggak rusak. */
+export const cariTambahan = (kunci: string): TambahanJual => katalogTambahan().find((t) => t.kunci === kunci) ?? { kunci, nama: 'Fitur lama', guna: '', tagihan: 'sekali', harga: 0, per: '', butuh: [], lingkup: 'usaha', isi: 1, hasil: '', berhenti: '', letak: '', jatah: false, biaya_lain: null, dibuka: false };
 /** Dikelompokkan dari kebutuhannya, bukan dari cara bayarnya. */
 export const KELOMPOK_TAMBAHAN = [
   { kunci: 'jualan', nama: 'Jualan dan pembayaran', singkat: 'Jualan', gambar: 'koin', alas: 'krem', isi: ['pay_auto', 'storefront', 'multichannel', 'delivery', 'ai_dispatch'] },
@@ -28,6 +32,12 @@ export const KELOMPOK_TAMBAHAN = [
   { kunci: 'nota', nama: 'Nota dan surat', singkat: 'Nota', gambar: 'laptop', alas: 'biru', isi: ['brand_receipt', 'documents'] },
   { kunci: 'bantu', nama: 'Dibantu tim kami', singkat: 'Bantuan', gambar: 'servis', alas: 'mint', isi: ['setup', 'migration'] },
 ] as const;
+/** Jasa yang dibuat tim dari admin belum punya kelompok, jadi masuk ke "Dibantu tim kami". */
+export const kelompokTambahan = (kunci: string) => KELOMPOK_TAMBAHAN.find((k) => (k.isi as readonly string[]).includes(kunci)) ?? KELOMPOK_TAMBAHAN.at(-1)!;
+const BAWAAN = new Set<string>(KELOMPOK_TAMBAHAN.flatMap((k) => k.isi));
+/** Buatan tim cuma muncul kalau udah bisa dibeli. Yang bawaan tetap kelihatan sebagai "Segera". */
+export const layakTampil = (t: Pick<TambahanJual, 'kunci' | 'dibuka'>, dijual?: string[]) => BAWAAN.has(t.kunci) || (dijual ? dijual.includes(t.kunci) : t.dibuka);
+export const perKelompok = <T extends { kunci: string }>(fitur: T[]) => KELOMPOK_TAMBAHAN.map((k) => ({ ...k, isi: fitur.filter((t) => kelompokTambahan(t.kunci).kunci === k.kunci) })).filter((k) => k.isi.length);
 
 export const cocokBuat = (t: TambahanJual, sub: Pick<Subkategori, 'kemampuan'>) => t.butuh.every((b) => !KEMAMPUAN[b] || sub.kemampuan.includes(b));
 /** Fitur tambahan lain yang harus aktif dulu. */

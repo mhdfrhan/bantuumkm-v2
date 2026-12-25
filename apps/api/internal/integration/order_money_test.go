@@ -31,7 +31,7 @@ func count(n *int) int {
 
 // DP sudah jadi uang masuk, tapi baru jadi penjualan waktu cuciannya diserahkan.
 func TestOrderMoneyReachesTheReport(t *testing.T) {
-	s := newSecuredShop(t, "laundry_item", 5).open("0")
+	s := newShop(t, "laundry_item", 5).open("0")
 	other := s.branch(1).open("0")
 	coat := s.add("Jas", "pcs", "25000", "", m{"kind": "service", "cost": "4000"})
 	free := s.add("Selimut", "pcs", "10000", "", m{"kind": "service"})
@@ -88,7 +88,7 @@ func TestOrderMoneyReachesTheReport(t *testing.T) {
 
 // Tiga hari sewa: penjualannya ikut waktu yang sudah berjalan. Harga beli kameranya tidak ikut terpotong.
 func TestRentIsEarnedOverTime(t *testing.T) {
-	s := newSecuredShop(t, "camera", 1).open("0")
+	s := newShop(t, "camera", 1).open("0")
 	cam := s.add("Kamera", "hari", "150000", "2", m{"cost": "9000000"})
 	o := s.order(m{"module": "sewa", "customer": "Raka", "title": "", "lines": []m{line(cam, 0, "1", nil)}, "total": "300000", "starts_at": time.Now().Add(-time.Minute), "ends_at": time.Now().Add(48 * time.Hour), "paid": "300000", "method": "cash"})
 	s.move(&o, "Reservasi")
@@ -120,7 +120,7 @@ func TestRentIsEarnedOverTime(t *testing.T) {
 
 // Fitur, jenis usaha, dan cabang tidak bisa ditutup selama masih ada kerjaan yang belum beres atau belum lunas.
 func TestOpenOrdersHoldTheDoor(t *testing.T) {
-	s := newSecuredShop(t, "grocery_wh", 2)
+	s := newShop(t, "grocery_wh", 2)
 	s = s.branch(1).open("0").turnOn("bayar_nanti", "kasir")
 	p := s.add("Minyak", "dus", "60000", "50", nil)
 	shop := s.customer("Toko Maju", m{"credit_limit": "1000000"})
@@ -160,7 +160,7 @@ func TestOpenOrdersHoldTheDoor(t *testing.T) {
 	want(t, "ganti jenis usaha betulan", s.do("PUT", "~/template", m{"template_id": "laundry", "expected_version": 1}), 422, "NOT_ALLOWED")
 
 	// Fitur pilihan yang punya papan, dan cabang yang mau istirahat.
-	k := newSecuredShop(t, "online", 2).branch(1).open("0")
+	k := newShop(t, "online", 2).branch(1).open("0")
 	tea := k.add("Teh", "pcs", "5000", "", nil)
 	n := k.order(m{"module": "pesanan", "customer": "Bu Ani", "title": "", "lines": []m{line(tea, 0, "2", nil)}})
 	off := func() int { return k.do("PUT", "~/modules/pesanan", m{"enabled": false}).Code }

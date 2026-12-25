@@ -35,7 +35,7 @@ func TestPassword(t *testing.T) {
 			t.Errorf("hash rusak diterima: %q", x)
 		}
 	}
-	if ok, err := VerifyPassword(ctx, "apa saja", dummyHash); ok || err != nil {
+	if ok, err := VerifyPassword(ctx, "apa saja", DummyHash); ok || err != nil {
 		t.Error("hash pengganti harus sah dan selalu gagal", err)
 	}
 	if _, err := HashPassword(ctx, "pendek"); err == nil {
@@ -56,7 +56,7 @@ func TestPassword(t *testing.T) {
 
 func TestToken(t *testing.T) {
 	a, b := NewToken(), NewToken()
-	if a == b || len(a) != 43 || len(a.hash()) != 32 {
+	if a == b || len(a) != 43 || len(a.Hash()) != 32 {
 		t.Fatal("token harus acak dan tetap panjangnya")
 	}
 	if !a.CheckCSRF(a.CSRF()) || a.CheckCSRF(b.CSRF()) || a.CheckCSRF("") || a.CSRF() == string(a) {
@@ -88,21 +88,21 @@ func TestTOTP(t *testing.T) {
 	now := time.Unix(1111111111, 0)
 	step := now.Unix() / 30
 	for shift, want := range map[int64]bool{-2: false, -1: true, 0: true, 1: true, 2: false} {
-		if _, ok := matchTOTP(key, totpCode(key, step+shift), now, 0); ok != want {
+		if _, ok := MatchTOTP(key, totpCode(key, step+shift), now, 0); ok != want {
 			t.Errorf("geser %d: %v", shift, ok)
 		}
 	}
-	got, ok := matchTOTP(key, totpCode(key, step), now, 0)
+	got, ok := MatchTOTP(key, totpCode(key, step), now, 0)
 	if !ok || got != step {
 		t.Error("langkahnya salah", got, ok)
 	}
-	if _, ok := matchTOTP(key, totpCode(key, step), now, step); ok {
+	if _, ok := MatchTOTP(key, totpCode(key, step), now, step); ok {
 		t.Error("kode yang sudah dipakai diterima lagi")
 	}
-	if _, ok := matchTOTP(key, "", now, 0); ok {
+	if _, ok := MatchTOTP(key, "", now, 0); ok {
 		t.Error("kode kosong diterima")
 	}
-	uri, err := url.Parse(totpURI(key, "Bu Sari & Co"))
+	uri, err := url.Parse(TOTPURI(key, "Bu Sari & Co"))
 	if err != nil || uri.Scheme != "otpauth" || uri.Host != "totp" || uri.Path != "/BantuUMKM:Bu Sari & Co" || uri.Query().Get("secret") != "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" || uri.Query().Get("issuer") != "BantuUMKM" {
 		t.Error("alamat untuk aplikasi kode salah:", uri, err)
 	}

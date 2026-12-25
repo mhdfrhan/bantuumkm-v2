@@ -2,6 +2,7 @@ package tenant
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/catalog"
+	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/idempotency"
@@ -37,13 +39,19 @@ func (s Service) change(ctx context.Context, c workspace.Caller, tenant, busines
 
 type BusinessInput struct {
 	Name, ReceiptAddress, ReceiptPhone, ReceiptFooter string
-	ExpectedVersion                                   int32
+	// Design kosong berarti tidak diganti.
+	Design *string
+	// Identity kosong berarti hiasan notanya tidak disentuh.
+	Identity        *contract.ReceiptIdentity
+	ExpectedVersion int32
 }
+
+var receiptDesigns = []string{"tint", "bold", "neat", "framed"}
 
 func (s Service) EditBusiness(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, in BusinessInput) error {
 	return s.change(ctx, c, tenant, business, false, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
 		fields := map[string]string{}
-		row := dbgen.UpdateBusinessParams{TenantID: tenant, ID: business, ExpectedVersion: in.ExpectedVersion}
+		row := dbgen.UpdateBusinessParams{TenantID: tenant, ID: business, ExpectedVersion: in.ExpectedVersion, ReceiptDesign: in.Design}
 		for _, f := range []struct {
 			to           *string
 			key, from, e string
@@ -55,6 +63,22 @@ func (s Service) EditBusiness(ctx context.Context, c workspace.Caller, tenant, b
 			var m string
 			if *f.to, m = workspace.Text(f.from, f.limit, f.e, "Paling panjang "+itoa(int32(f.limit))+" huruf."); m != "" {
 				fields[f.key] = m
+			}
+		}
+		if in.Design != nil && *in.Design != workspace.StandardReceipt {
+			if !slices.Contains(receiptDesigns, *in.Design) {
+				fields["receipt_design"] = "Gayanya nggak ada."
+			} else if !b.Brands(w.Plan) {
+				fields["receipt_design"] = needsBrand
+			}
+		}
+		if in.Identity != nil {
+			if !b.Brands(w.Plan) {
+				fields["receipt_identity"] = needsBrand
+			}
+			var err error
+			if row.ReceiptIdentity, err = json.Marshal(tidyIdentity(*in.Identity, fields)); err != nil {
+				return err
 			}
 		}
 		if err := problem.Input(fields); err != nil {
@@ -73,6 +97,9 @@ func (s Service) SetModule(ctx context.Context, c workspace.Caller, tenant, busi
 	return s.change(ctx, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
 		if !b.Template.Offered(module) {
 			return problem.Rule("NOT_OFFERED", "Fitur ini nggak ada buat jenis usahamu.")
+		}
+		if !on && slices.Contains(b.FlowModules(), module) {
+			return problem.Rule("STILL_USED", "Fitur ini dibutuhin cara usahamu sekarang. Ganti dulu caranya di Pengaturan.")
 		}
 		if on {
 			if p := w.Plan.Locked(module, b.Template); p != nil {
@@ -143,15 +170,76 @@ func kept(chosen []string, t catalog.Template) []string {
 	return out
 }
 
-// Pindah pola ditahan selama masih ada kerjaan yang belum beres, atau riwayatnya masih memakai urutan kerja yang lama. Fase 6 mengisi Stopped.
+// keptFlows adalah alur yang masih cocok di jenis usaha baru. Kalau tidak ada yang cocok dipakai sarannya, dan yang belum pernah memilih tetap kosong.
+func keptFlows(b workspace.Business, t catalog.Template) []string {
+	if b.Flows == nil {
+		return nil
+	}
+	fit := slices.DeleteFunc(slices.Clone(b.Flows), func(k string) bool { return !slices.Contains(t.Flows(), k) })
+	if len(fit) == 0 {
+		fit = t.Flows()[:1]
+	}
+	return fit
+}
+
+// SetFlows mengganti alur seluruh usaha, atau satu cabang kalau outlet diisi. flows kosong berarti cabangnya ikut usahanya lagi.
+// Kerjaan yang sudah jalan menyimpan alurnya sendiri, jadi tidak ikut berubah.
+func (s Service) SetFlows(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, outlet *uuid.UUID, flows *[]string, version int32) error {
+	return s.change(ctx, c, tenant, business, false, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
+		var next []string
+		if flows != nil {
+			var ok bool
+			if next, ok = b.Template.PickFlows(*flows); !ok {
+				return problem.Field("flows", "Pilih minimal satu cara.")
+			}
+			for _, k := range next {
+				if f, _ := catalog.FindFlow(k); !slices.Contains(b.Flows, k) && !slices.Contains(b.OutletFlows, k) {
+					if err := w.Sells(b, outlet, f); err != nil {
+						return err
+					}
+				}
+			}
+		} else if outlet == nil {
+			return problem.Field("flows", "Pilih minimal satu cara.")
+		}
+		log := workspace.Change{Action: "business.flows", Object: business, Business: &business, Before: map[string]any{"flows": b.Flows}, After: map[string]any{"flows": next}}
+		if outlet == nil {
+			if err := workspace.Changed(w.SetBusinessFlows(ctx, dbgen.SetBusinessFlowsParams{TenantID: tenant, ID: business, Flows: next, ExpectedVersion: version})); err != nil {
+				return err
+			}
+			return w.Audit(ctx, log)
+		}
+		_, o, err := findOutlet(ctx, w, business, *outlet)
+		if err != nil {
+			return err
+		}
+		if err := workspace.Changed(w.SetOutletFlows(ctx, dbgen.SetOutletFlowsParams{TenantID: tenant, BusinessID: business, ID: *outlet, Flows: next, ExpectedVersion: version})); err != nil {
+			return err
+		}
+		log.Action, log.Object, log.Outlet = "outlet.flows", *outlet, outlet
+		log.Before, log.After = map[string]any{"flows": o.Flows}, map[string]any{"name": o.Name, "flows": next}
+		return w.Audit(ctx, log)
+	})
+}
+
+// Pindah pola ditahan selama masih ada kerjaan yang belum beres, atau riwayatnya masih memakai urutan kerja yang lama. Stopped berisi fitur tambahan yang sudah dibeli tapi tidak cocok dengan jenis barunya.
 func previewTemplate(ctx context.Context, w *workspace.Space, b workspace.Business, t catalog.Template, ok bool) (TemplateChange, error) {
 	out := TemplateChange{Added: []string{}, Removed: []string{}, Stopped: []string{}}
 	if !ok || t.Key == b.TemplateID {
 		out.Blocked = "Pilih jenis usaha yang lain."
 		return out, nil
 	}
-	now, next := pages(b.Active), pages(w.Plan.Active(t, kept(b.Chosen, t)))
+	now, next := pages(b.Active), pages(w.Plan.Active(t, append(kept(b.Chosen, t), catalog.FlowModules(slices.Concat(keptFlows(b, t), b.OpenFlows))...)))
 	out.Added, out.Removed = names(next, now), names(now, next)
+	addons, err := w.ListAddonVersions(ctx)
+	if err != nil {
+		return out, err
+	}
+	for _, a := range addons {
+		if w.Plan.Owns(a.Sku, b.ID, nil, b.Template) && !w.Plan.Owns(a.Sku, b.ID, nil, t) {
+			out.Stopped = append(out.Stopped, a.Name)
+		}
+	}
 	if t.Pattern == b.Template.Pattern {
 		return out, nil
 	}
@@ -199,7 +287,11 @@ func (s Service) ChangeTemplate(ctx context.Context, c workspace.Caller, tenant,
 		if p.Blocked != "" {
 			return problem.Rule("NOT_ALLOWED", p.Blocked)
 		}
-		if err := workspace.Changed(w.Queries.ChangeTemplate(ctx, dbgen.ChangeTemplateParams{TenantID: tenant, ID: business, TemplateID: t.Key, ExpectedVersion: version})); err != nil {
+		if err := workspace.Changed(w.Queries.ChangeTemplate(ctx, dbgen.ChangeTemplateParams{TenantID: tenant, ID: business, TemplateID: t.Key, Flows: keptFlows(b, t), ExpectedVersion: version})); err != nil {
+			return err
+		}
+		// Pilihan per cabang disusun untuk jenis usaha yang lama, jadi semuanya ikut usahanya lagi.
+		if err := w.ClearOutletFlows(ctx, dbgen.ClearOutletFlowsParams{TenantID: tenant, BusinessID: business}); err != nil {
 			return err
 		}
 		next := kept(b.Chosen, t)

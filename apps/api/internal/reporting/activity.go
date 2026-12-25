@@ -3,6 +3,7 @@ package reporting
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -25,9 +26,6 @@ func (s Service) Activity(ctx context.Context, c workspace.Caller, tenant, busin
 		return out, err
 	}
 	err = open(ctx, s.DB, c, tenant, business, nil, access.StaffRead, func(ctx context.Context, w scope) error {
-		if err := w.NeedMFA(); err != nil {
-			return err
-		}
 		a, all := w.Actor.In(business)
 		cost := len(w.where(access.CostRead)) == len(w.outlets)
 		rows, err := w.ListActivity(ctx, dbgen.ListActivityParams{TenantID: tenant, BusinessID: business, Whole: all && a.Grant.Owner, Outlets: w.where(), Before: page.Before, BeforeID: page.ID, Size: activityPage})
@@ -130,6 +128,26 @@ func (e entry) text(action string) string {
 	case "business.template":
 		t, _ := catalog.FindTemplate(e.say("template_id"))
 		return "Ganti jenis usaha jadi " + t.Name
+	case "logo.set":
+		return "Ganti logo di nota"
+	case "logo.drop":
+		return "Lepas logo dari nota"
+	case "business.flows", "outlet.flows":
+		where, chosen := "Cara usaha", []string{}
+		if action == "outlet.flows" {
+			where = "Cara cabang " + name
+		}
+		keys, _ := e.After["flows"].([]any)
+		for _, k := range keys {
+			f, _ := catalog.FindFlow(fmt.Sprint(k))
+			chosen = append(chosen, f.Name)
+		}
+		if len(chosen) == 0 {
+			return where + " balik ikut usahanya"
+		}
+		return where + " jadi " + strings.Join(chosen, " + ")
+	case "order.plan":
+		return "Masukin isi pesanan " + e.say("number") + " ke rencana produksi"
 	case "module.set":
 		for k, v := range e.After {
 			if v == true {
@@ -284,6 +302,9 @@ func (e entry) text(action string) string {
 		}
 		return "Ubah kelas " + name
 	case "board.tables":
+		if n := e.say("areas"); n != "" && n != "1" {
+			return "Atur meja jadi " + e.say("tables") + " di " + n + " area"
+		}
 		return "Atur jumlah meja jadi " + e.say("tables")
 	case "board.gap":
 		return "Jeda antar janji jadi " + e.say("minutes") + " menit"
@@ -311,6 +332,68 @@ func (e entry) text(action string) string {
 		return "Tolak " + what
 	case "attendance.pin":
 		return "Hapus PIN absen " + who
+	case "billing.start":
+		return "Bikin tagihan " + e.say("title") + " " + e.money("total")
+	case "billing.cancel":
+		return "Batalin tagihan " + e.say("number")
+	case "billing.review":
+		return "Pembayaran " + e.say("number") + " lagi dicek"
+	case "billing.paid":
+		return "Pembayaran " + e.say("number") + " lunas " + e.money("total")
+	case "billing.failed":
+		return "Pembayaran " + e.say("number") + " gagal"
+	case "billing.expired":
+		return "Tagihan " + e.say("number") + " lewat waktunya"
+	case "billing.cancelled":
+		return "Tagihan " + e.say("number") + " dibatalin"
+	case "billing.refunded":
+		return "Uang tagihan " + e.say("number") + " dikembaliin " + e.money("total")
+	case "billing.disputed":
+		return "Pembayaran " + e.say("number") + " lagi diperiksa tim"
+	case "billing.trial_plan":
+		return "Coba paket " + name
+	case "billing.remind":
+		if e.on("on") {
+			return "Nyalain pengingat " + name
+		}
+		return "Matiin pengingat " + name
+	case "billing.team_plan":
+		return "Pindah ke paket " + name + " dari " + e.say("was")
+	case "billing.team_days":
+		if name == "" {
+			return "Tambah masa paket " + e.say("days") + " hari"
+		}
+		return "Tambah masa " + name + " " + e.say("days") + " hari"
+	case "billing.team_addon":
+		return "Kasih fitur " + name + " gratis"
+	case "billing.team_credit":
+		return "Betulin kuota " + name + ", " + e.say("count")
+	case "billing.team_drop":
+		return "Lepas fitur tambahan" + e.because()
+	case "team.open":
+		return "Tim BantuUMKM buka data usahamu buat bantu"
+	case "team.profile":
+		return "Tim BantuUMKM betulin data usaha " + name
+	case "team.account":
+		return "Tim BantuUMKM betulin akun pemilik, " + name
+	case "team.active":
+		return "Tim BantuUMKM aktifin lagi " + name
+	case "team.suspended":
+		return "Tim BantuUMKM hentiin sementara " + name
+	case "team.closed":
+		return "Tim BantuUMKM tutup " + name
+	case "support.agree":
+		return "Setuju tawaran Paket Khusus " + name
+	case "support.reject":
+		return "Nolak tawaran Paket Khusus " + name
+	case "hardware.order":
+		return "Pesan alat kasir " + e.say("number")
+	case "hardware.cancel":
+		return "Batalin pesanan alat " + e.say("number")
+	case "hardware.receive":
+		return "Terima alat kasir " + e.say("number")
+	case "hardware.test_print":
+		return "Tes cetak berhasil, garansi " + e.say("number") + " jalan"
 	case "offline.permit":
 		return "Siapin " + e.say("device") + " buat jualan tanpa internet"
 	}

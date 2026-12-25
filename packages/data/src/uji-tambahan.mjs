@@ -96,5 +96,16 @@ contoh.gantiPeran('pemilik');
 atur((r, s) => { s.bantuan = 'Petugas'; });
 cek(kode(await bayar(b.id, { ...minta('loyalty'), id_kirim: 'x', tagih: '29000' })) === 'tidak_diizinkan', 'petugas bantuan bisa membelikan');
 cek(peta.tambahan.length === 24, 'peta berubah');
+/* Yang diubah tim dari admin harus sampai ke daftar beli: nama, harga, tulisannya, dan jasa baru. */
+const { pasangSetelan } = await import('./setelan.ts');
+const setelan = (tambahan, addons) => ({ settings: {}, plans: [], addons, changes: { tambahan } });
+const jasa = { nama: 'Foto menu', guna: 'x', tagihan: 'jasa', harga: '200000', per: 'sesi', butuh: ['support'], lingkup: 'usaha', isi: 1, jatah: null, letak: 'Bantuan', hasil: 'Sepuluh foto.', berhenti: 'Selesai.' };
+pasangSetelan(setelan([{ id: 'setup', hasil: 'Sesi 90 menit.', berhenti: 'Tutup.', letak: 'Bantuan baru' }, { id: 'jasa_a', ...jasa }, { id: 'jasa_b', ...jasa, nama: 'Belum dibuka' }],
+  [{ id: 'setup', name: 'Disiapin bareng', price: '160000', on_sale: true }, { id: 'jasa_a', name: 'Foto menu', price: '210000', on_sale: true }, { id: 'jasa_b', name: 'Belum dibuka', price: '1', on_sale: false }]));
+const siap = T.cariTambahan('setup'); cek(siap.nama === 'Disiapin bareng' && siap.harga === 160000, 'nama dan harga baru'); cek(siap.hasil === 'Sesi 90 menit.' && siap.berhenti === 'Tutup.' && siap.letak === 'Bantuan baru', 'tulisan dari admin');
+const tampil = (d) => T.perKelompok(T.katalogTambahan().filter((t) => T.layakTampil(t, d))); const bantu = (d) => tampil(d).find((k) => k.kunci === 'bantu').isi.map((t) => t.kunci);
+cek(bantu().includes('jasa_a') && !bantu().includes('jasa_b'), 'jasa baru masuk Dibantu tim kami'); cek(bantu(['jasa_b']).includes('jasa_b') && !bantu(['jasa_b']).includes('jasa_a'), 'peserta uji lihat punyanya');
+cek(T.cariTambahan('jasa_a').harga === 210000 && T.satuanHarga(T.cariTambahan('jasa_a')) === 'sekali sesi', 'harga jasa'); cek(tampil().reduce((n, k) => n + k.isi.length, 0) === 25, 'nggak ada yang ketinggalan');
+pasangSetelan(setelan([{ id: 'jasa_a', hapus: true }], [])); cek(T.cariTambahan('jasa_a').nama === 'Fitur lama', 'yang dihapus nggak bikin rusak'); cek(T.cariTambahan('setup').hasil === 'Satu sesi sampai 60 menit.', 'balik ke bawaan');
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `Lolos: ${jumlah} pemeriksaan beli fitur tambahan`);
 process.exitCode = salah ? 1 : 0;

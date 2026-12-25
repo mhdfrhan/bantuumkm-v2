@@ -8,6 +8,7 @@ import (
 
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/settings"
 )
 
 // allowance adalah jatah percobaan dalam satu jendela waktu. Nol berarti tidak dibatasi lewat hitungan itu.
@@ -22,7 +23,6 @@ const quarter = 15 * time.Minute
 var allowances = map[string]allowance{
 	"login":          {quarter, 0, 10, 0, 50},
 	"signup":         {time.Hour, 0, 0, 30, 0},
-	"mfa":            {quarter, 0, 5, 0, 50},
 	"email_code":     {time.Hour, 5, 0, 20, 0},
 	"reset_password": {quarter, 0, 10, 0, 50},
 	"invitation":     {quarter, 0, 10, 0, 20},
@@ -48,6 +48,9 @@ func (s Service) Attempt(ctx context.Context, purpose, account string, ip netip.
 // attempt mencatat percobaan sebelum hasilnya diketahui, jadi permintaan bersamaan ikut terhitung. Yang berhasil ditandai lewat MarkLoginSucceeded.
 func (s Service) attempt(ctx context.Context, purpose, account string, ip netip.Addr) (id int64, err error) {
 	a := allowances[purpose]
+	if purpose == "login" {
+		a.accountFailed = int64(settings.Now().Int("coba_masuk"))
+	}
 	key := sha256.Sum256([]byte(account))
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) error {
 		if err := q.LockLoginKeys(ctx, dbgen.LockLoginKeysParams{Purpose: purpose, AccountKey: key[:], Ip: ip}); err != nil {

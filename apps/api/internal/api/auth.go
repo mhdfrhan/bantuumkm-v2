@@ -47,6 +47,9 @@ func (s server) Register(w http.ResponseWriter, r *http.Request) {
 	if in.Business.Modules != nil {
 		b.Modules = *in.Business.Modules
 	}
+	if in.Business.Flows != nil {
+		b.Flows = *in.Business.Flows
+	}
 	if in.Business.Timezone != nil {
 		b.Timezone = string(*in.Business.Timezone)
 	}
@@ -88,39 +91,6 @@ func (s server) ConfirmRecovery(w http.ResponseWriter, r *http.Request) {
 	s.done(w, r, err)
 }
 
-func (s server) SetupMfa(w http.ResponseWriter, r *http.Request) {
-	var in PasswordConfirm
-	if !decode(w, r, &in) {
-		return
-	}
-	m, err := s.identity.SetupMFA(r.Context(), currentUser(r).ID, in.Password, s.browser(r, nil))
-	respond(w, r, err, MfaSetup{Secret: m.Secret, OtpauthUri: m.URI})
-}
-
-func (s server) ActivateMfa(w http.ResponseWriter, r *http.Request) {
-	var in CodeRequest
-	if !decode(w, r, &in) {
-		return
-	}
-	g, backup, err := s.identity.ActivateMFA(r.Context(), currentUser(r).ID, in.Code, s.browser(r, nil))
-	if err == nil {
-		setCookies(w, g)
-	}
-	respond(w, r, err, MfaActivated{CsrfToken: g.Session.CSRF(), BackupCodes: backup})
-}
-
-func (s server) VerifyMfa(w http.ResponseWriter, r *http.Request) {
-	var in CodeRequest
-	if !decode(w, r, &in) {
-		return
-	}
-	g, left, err := s.identity.VerifyMFA(r.Context(), currentUser(r).ID, in.Code, s.browser(r, nil))
-	if err == nil {
-		setCookies(w, g)
-	}
-	respond(w, r, err, MfaVerified{CsrfToken: g.Session.CSRF(), BackupCodesLeft: left})
-}
-
 func (s server) RequestEmail(w http.ResponseWriter, r *http.Request) {
 	var in EmailRequest
 	if !decode(w, r, &in) {
@@ -143,7 +113,7 @@ func (s server) GetMe(w http.ResponseWriter, r *http.Request) {
 	a, err := s.identity.Account(r.Context(), u)
 	out := Me{CsrfToken: sessionToken(r).CSRF(), Memberships: []Membership{}}
 	out.User.Id, out.User.Name, out.User.Phone = u.ID, a.Name, a.Phone
-	out.User.Email, out.User.EmailVerified, out.User.MfaEnabled, out.User.MfaUntil = a.Email, a.EmailVerified, a.MFAEnabled, a.MFAUntil
+	out.User.Email, out.User.EmailVerified = a.Email, a.EmailVerified
 	if err == nil {
 		err = s.db.AsUser(r.Context(), u.ID, func(q *dbgen.Queries) error {
 			rows, err := q.ListMyMemberships(r.Context(), &u.ID)

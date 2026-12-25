@@ -4,10 +4,10 @@ Diperbarui 25 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Lapisan | Kode | Fitur | Untuk | Status | Task | Catatan |
 |---|---|---|---|---|---|---|
 | Inti | core.auth | Masuk dan sesi | Semua | TESTED | T01-B | Server dan dashboard tersambung, dengan ingat saya. Aplikasi HP di Fase 8 |
-| Inti | core.mfa | Keamanan pemilik (TOTP) | Pemilik | TESTED | T01-C | Autentikator dan sepuluh kode cadangan |
+| Inti | core.mfa | Keamanan pemilik (TOTP) | Pemilik | DIBATALKAN | T01-C | Dihapus dari sisi UMKM 25 Des 2026, lihat 0016 |
 | Inti | core.recovery | Lupa sandi | Semua | PARTIAL | T01-D | Server dan layar teruji. Email belum terkirim sampai D04 |
 | Inti | core.tenant | Ruang usaha dan isolasi | Sistem | TESTED | T01-A | Satu orang bisa punya beberapa usaha, ganti lewat menu akun |
-| Inti | core.industry | Sepuluh kategori terpisah, jeda per kategori | Sistem | PARTIAL | T01-F | Server teruji. Aturan khasnya diisi di T07 |
+| Inti | core.industry | Sepuluh kategori terpisah, jeda per kategori | Sistem | PARTIAL | T01-F | Server teruji, aturan khasnya sudah diisi |
 | Inti | core.idempotency | Catatan tidak dobel | Sistem | PARTIAL | T01-F | Teruji di semua perubahan toko. Kategori lain di Fase 5 |
 | Inti | core.outlet | Usaha dan cabang | Pemilik | TESTED | T01-A, T04 | Tambah, ubah, istirahat, perangkat, dan Sampah lewat server |
 | Inti | core.role | Peran dan izin | Pemilik | TESTED | T04 | Peran bawaan dan buatan, tidak bisa memberi melebihi miliknya |
@@ -24,30 +24,36 @@ Diperbarui 25 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Inti | core.report | Laporan | Pemilik, keuangan | TESTED | T04 | Beranda, laporan, dan banding cabang. Angkanya dicocokkan dengan notanya |
 | Inti | core.offline | Kasir tanpa internet | Kasir | BACKEND_ONLY | T05 | Server menerima sekali saja, tunai, paling lama 8 jam. Aplikasi masih simulasi sampai Fase 8 |
 | Inti | core.receipt | Cetak nota | Kasir | UI_ONLY | MOB-03 | Susunan 58 dan 80 mm teruji. Bluetooth belum disambungkan, belum dicoba di printer |
-| Industri | fnb.order | Pesanan dan dapur | Kasir, dapur | MOCK_IMPLEMENTED | T07-A | Denah meja, layar dapur, dan bayar belakangan di web dan aplikasi |
-| Industri | work.order | Terima, proses, ambil | Petugas | MOCK_IMPLEMENTED | T07-B | Loket timbang, rak proses, dan rak ambil di web dan aplikasi |
-| Industri | repair.order | Servis | Teknisi | MOCK_IMPLEMENTED | T07-D | Cek, biaya, persetujuan, dan serah di web dan aplikasi |
-| Industri | booking, rental, wholesale, production, project, digital | Kelompok lain | Sesuai kelompok | MOCK_IMPLEMENTED | T07-C, T07-E sampai T07-I | Tiap kelompok punya layar sendiri di web dan aplikasi. Server satu per satu |
+| Inti | core.assist | Isi otomatis pakai AI | Yang boleh menyimpan formnya | PARTIAL | T07-L | Tambah barang, belanja, dan atur meja. Teruji dengan model tiruan, model asli menunggu kunci |
+| Inti | core.flows | Alur usaha yang bisa dipilih | Pemilik | TESTED | T07-M | 44 cara di 57 jenis usaha, per usaha atau per cabang. Web lewat server, aplikasi di Fase 8. J6 dibuka lewat Paket kunjungan |
+| Industri | fnb.order | Pesanan dan dapur | Kasir, dapur | TESTED | T07-A | Denah meja per area, layar dapur, dan bayar belakangan. Web lewat server, aplikasi di Fase 8 |
+| Industri | work.order | Terima, proses, ambil | Petugas | TESTED | T07-B | Loket timbang, rak proses, dan rak ambil di web dan aplikasi |
+| Industri | repair.order | Servis | Teknisi | TESTED | T07-D | Cek, biaya, persetujuan, dan serah di web dan aplikasi |
+| Industri | booking, rental, wholesale, production, project, digital | Kelompok lain | Sesuai kelompok | TESTED | T07-C, T07-E sampai T07-I | Tiap kelompok punya layar sendiri di web dan aplikasi. Web lewat server, aplikasi di Fase 8 |
 | Opsional | opt.weight | Timbang manual | Kasir | TESTED | T03-A | Seperempat kilo sampai Rp4.000 dicoba lewat server |
 | Opsional | opt.multi_unit | Beli dus, jual satuan | Stok, kasir | TESTED | T03-A | 5 dus isi 40 sampai sisa 153 |
 | Opsional | opt.credit | Pelanggan Belum Bayar | Kasir, keuangan | TESTED | Setelah T03 | Pelunasan bersamaan tidak dobel |
 | Opsional | opt.transfer | Pindah stok antar cabang | Stok | TESTED | FE-04 | Rinciannya di stock.transfer |
-| Premium | billing.plan | Paket, masa coba, naik dan turun paket | Pemilik | MOCK_IMPLEMENTED | FE-07, T06 | Lengkap di dashboard, aplikasi, dan admin dengan data contoh |
-| Premium | billing.gate | Fitur terkunci sesuai paket | Pemilik | PARTIAL | FE-07, T06 | Jatah dan kunci fitur dijaga server. Mengubah isinya dari admin di Fase 7 |
-| Premium | billing.pay | Bayar lewat Midtrans | Pemilik | UI_ONLY | FE-07, D05 | Semua keadaan bayar ada, masih simulasi |
-| Premium | billing.custom | Paket Khusus dan modul khusus | Pemilik | MOCK_IMPLEMENTED | FE-07, T06 | Cerita, tawaran, dibuat, bayar, perpanjang |
+| Premium | billing.plan | Paket, masa coba, naik dan turun paket | Pemilik | TESTED | FE-07, T06 | Dashboard lewat server. Aplikasi di Fase 8 |
+| Premium | billing.gate | Fitur terkunci sesuai paket | Pemilik | TESTED | FE-07, T06 | Jatah, kunci fitur, dan yang kelebihan dijaga server. Isinya diubah dari admin |
+| Premium | billing.pay | Bayar lewat Midtrans | Pemilik | PARTIAL | FE-07, D05 | Tagihan dan kabar bayar teruji dengan penyedia tiruan. Midtrans asli di Fase 9 |
+| Premium | billing.custom | Paket Khusus dan modul khusus | Pemilik | TESTED | FE-07, T06 | Sisi pemilik lewat server. Tim menjawab dan membuat tawaran dari admin |
 | Opsional | opt.attendance | Absensi, izin, dan rekap | Pemilik, karyawan | TESTED | FE-07, T04 | Paket Tumbuh, awalnya mati. PIN, atau foto muka lalu PIN. Kamera di aplikasi HP menunggu Fase 8 |
-| Premium | addon.brand_receipt | Desain nota premium | Pemilik | NOT_STARTED | T06 | Add-on pertama |
-| Premium | addon.* | 23 SKU lain | Pemilik | DEFERRED | T08 sampai T10 | Semua belum dirilis |
+| Premium | addon.brand_receipt | Desain nota premium | Pemilik | TESTED | T06 | Logo, tagline, sosmed, bentuk halus atau bergerigi, dan empat gaya, di nota cetak web dan nota digital. Logo di printer HP di Fase 8 |
+| Inti | core.receipt_link | Kirim nota digital | Kasir | TESTED | T06-N | Lewat WA atau tautan, bisa dimatikan. Kebuka di HP pelanggan setelah domain dan server dipasang |
+| Premium | addon.service_plan, staff5, setup, migration | Paket kunjungan, 5 staf, bantuan atur, migrasi | Pemilik | TESTED | T06 | Dua yang terakhir dikerjakan tim lewat tiket |
+| Premium | addon.* | 19 SKU lain | Pemilik | DEFERRED | T08 sampai T10 | Tampil sebagai Segera, server menolak pembeliannya |
 | Izin | perm.engine | Penjaga izin per cabang | Sistem | TESTED | T01-A | Diperiksa di tiap permintaan |
 | Kasir | sales.discount | Diskon, ganti harga, persetujuan | Kasir, manajer, pemilik | TESTED | FE-04 | Batas per peran, persetujuan terikat ke isi keranjang |
 | Barang | catalog.cost | Rincian modal, paket, promo, kelompok harga | Pemilik | TESTED | FE-04 | Modal tidak dikirim ke yang tidak berhak |
 | Stok | stock.transfer | Kirim antar cabang, barang rusak, hitung stok | Stok, manajer | TESTED | FE-04 | Yang di jalan tidak dihitung dua kali |
 | Belanja | purchase.partial | Terima sebagian, tagihan, retur pemasok | Stok, manajer | TESTED | FE-04 | Terima sebagian, bayar, retur, dan uang balik |
 | Usaha khas | flow.special | Titipan wadah, kelas, jam ramai, stok per tanggal, ambil sebagian | Sesuai usaha | MOCK_IMPLEMENTED | FE-06 | Tersimpan di browser |
-| Admin | admin.addons | Fitur tambahan, kuota, hak per usaha | Tim | MOCK_IMPLEMENTED | ADM-03 | Hak cuma dari tagihan lunas atau pemberian beralasan |
-| Admin | admin.devices | Pesanan perangkat, seri, garansi | Tim | MOCK_IMPLEMENTED | ADM-03 | Ongkir masih manual |
-| Admin | admin.app | Aplikasi admin | Tim | MOCK_IMPLEMENTED | ADM-02, ADM-01 | [Rancangan](../rancangan/admin.md) |
+| Admin | admin.addons | Fitur tambahan, kuota, hak per usaha | Tim | TESTED | ADM-01, ADM-03 | Hak cuma dari tagihan lunas atau pemberian beralasan |
+| Admin | admin.devices | Pesanan perangkat, seri, garansi | Tim | TESTED | ADM-01, ADM-03 | Ongkir masih manual |
+| Admin | admin.app | Aplikasi admin | Tim | TESTED | ADM-01 | Semua menu lewat server. [Rancangan](../rancangan/admin.md) |
+| Admin | admin.server | Pantauan server, cadangan, perawatan terjadwal | Tim | TESTED | ADM-01 | Cadangan masih di disk server sampai R2 disambungkan |
+| Admin | admin.articles | Artikel situs dan peran Penulis | Penulis, konten | TESTED | ADM-01 | Editor sendiri, simpan otomatis, tayang setelah dicek |
 | Publik | web.public | Situs publik | Pengunjung | UI_ONLY | P5 | Formulir kontak belum terkirim |
 
 Ringkasan: MOCK_IMPLEMENTED 10, TESTED 26, PARTIAL 4, UI_ONLY 3, BACKEND_ONLY 1, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.

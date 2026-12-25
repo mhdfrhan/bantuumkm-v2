@@ -1,6 +1,6 @@
 /* Menyusun struk buat printer thermal ESC/POS. Isinya satu sumber dengan struk di layar, jadi angkanya selalu sama. */
 export type LebarKertas = '58' | '80';
-export interface IsiStruk { nama: string; ket: string[]; baris: { judul: string; ket?: string; nilai: string }[]; total: [label: string, nilai: string][]; bawah: [label: string, nilai: string][]; penutup: string }
+export interface IsiStruk { nama: string; tagline?: string; ket: string[]; baris: { judul: string; ket?: string; nilai: string }[]; total: [label: string, nilai: string][]; bawah: [label: string, nilai: string][]; penutup: string; /** Sosmed, satu baris satu akun. */ kaki?: string[] }
 export interface BarisCetak { teks: string; tengah?: boolean; tebal?: boolean; tinggi?: boolean }
 /** Huruf standar lebarnya 12 titik: 384 titik di kertas 58 mm muat 32 huruf, 576 titik di kertas 80 mm muat 48. */
 export const KOLOM: Record<LebarKertas, number> = { '58': 32, '80': 48 };
@@ -35,11 +35,12 @@ export function susunStruk(isi: IsiStruk, kertas: LebarKertas): BarisCetak[] {
   const tengah = (t: string, lain: Partial<BarisCetak> = {}) => lipat(t, lebar).map((teks) => ({ teks, tengah: true, ...lain }));
   const sisi = (a: string, b: string, lain: Partial<BarisCetak> = {}) => duaSisi(a, b, lebar).map((teks) => ({ teks, ...lain }));
   return [
-    ...tengah(isi.nama, { tebal: true, tinggi: true }), ...isi.ket.flatMap((k) => tengah(k)), garis,
+    ...tengah(isi.nama, { tebal: true, tinggi: true }), ...tengah(isi.tagline ?? ''), ...isi.ket.flatMap((k) => tengah(k)), garis,
     ...isi.baris.flatMap((b) => (b.ket ? [...lipat(b.judul, lebar).map((teks) => ({ teks, tebal: true })), ...sisi(b.ket, b.nilai)] : sisi(b.judul, b.nilai))), garis,
     ...isi.total.flatMap(([a, n]) => sisi(a, n, a === 'Total' ? { tebal: true, tinggi: true } : {})),
     ...(isi.bawah.length ? [garis, ...isi.bawah.flatMap(([a, n]) => sisi(a, n))] : []),
     ...(isi.penutup ? [{ teks: '' }, ...tengah(isi.penutup)] : []),
+    ...(isi.kaki?.length ? [{ teks: '' }, ...isi.kaki.flatMap((k) => tengah(k))] : []),
   ];
 }
 /** Byte yang dikirim ke printer. Printer 58 mm biasanya disobek tangan, jadi pemotong kertas cuma dipanggil di 80 mm. */

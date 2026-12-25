@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { PlusIcon } from 'lucide-react-native';
+import { alurCabang, berpaket, tertahan } from '@bantu/data/alur';
 import { hargaBerlaku } from '@bantu/data/harga';
 import { tambahanRamai } from '@bantu/data/kelas';
 import { khas } from '@bantu/data/khas';
@@ -21,6 +22,7 @@ import { dariNota, kirimPilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JAM, JudulBagian, lama, PanelKerja, PanelTambah, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
 import { DaftarKelas } from './kelas';
+import { DaftarPaket, Datang } from './paket';
 
 /** Tinggi satu jam. Setengah jam jadi 46, jadi janji terpendek tetap enak ditekan. */
 const TINGGI = 96;
@@ -44,18 +46,22 @@ function jejer(isi: Kerjaan[]) {
   return rapi;
 }
 
-const LIHAT = [{ nilai: 'kelas', teks: 'Kelas' }, { nilai: 'kalender', teks: 'Privat' }] as const;
+type Lihat = 'kelas' | 'kalender' | 'paket';
 export function Jadwal({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('jadwal');
-  const { bisnis } = useRuang();
+  const { bisnis, cabang } = useRuang();
   const berkelas = !!khas(bisnis.subkategori).kelas;
-  const [lihat, aturLihat] = useState<'kelas' | 'kalender'>('kelas');
+  const [pilih, aturLihat] = useState<Lihat | null>(null);
+  /* Paket lama tetap kelihatan walau cara jualannya udah nggak dipakai. */
+  const berjatah = alurCabang(bisnis, cabang).some((a) => a.paket) || !!kerja.dari.data?.isi.some(berpaket);
+  const opsi: { nilai: Lihat; teks: string }[] = [...(berkelas ? [{ nilai: 'kelas' as const, teks: 'Kelas' }] : []), { nilai: 'kalender', teks: berkelas ? 'Privat' : 'Kalender' }, ...(berjatah ? [{ nilai: 'paket' as const, teks: 'Paket' }] : [])];
+  const lihat = opsi.some((x) => x.nilai === pilih) ? pilih! : opsi[0]!.nilai;
   /* Peserta kelas punya layar sendiri, jadi tidak memenuhi kalender dan antrean. */
   const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.kelas_id);
   return (
     <Halaman>
-      {berkelas && bagian !== 'antrean' && <Pilihan label="Tampilkan" tanpaLabel alas="putih" opsi={LIHAT} nilai={lihat} onUbah={aturLihat} style={{ maxWidth: 320 }} />}
-      <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : berkelas && lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : <KalenderJanji isi={lepas(isi)} kerja={kerja} />)}</Ambil>
+      {opsi.length > 1 && bagian !== 'antrean' && <Pilihan label="Tampilkan" tanpaLabel alas="putih" kolom={opsi.length} opsi={opsi} nilai={lihat} onUbah={aturLihat} style={{ maxWidth: 160 * opsi.length }} />}
+      <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : lihat === 'paket' ? <DaftarPaket isi={isi} kerja={kerja} /> : <KalenderJanji isi={lepas(isi)} kerja={kerja} />)}</Ambil>
       <PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} />
     </Halaman>
   );
@@ -63,16 +69,31 @@ export function Jadwal({ bagian }: { bagian: string | null }) {
 /** Datang, selesai, atau tidak datang. Selesai sekalian menerima bayarannya. */
 function Aksi({ k, kerja }: { k: Kerjaan; kerja: Kerja }) {
   if (!kerja.bisaGerak || k.dibatalkan || k.kelas_id || k.tahap === 'Selesai') return null;
+  if (berpaket(k)) return <Datang k={k} kerja={kerja} />;
   const hadir = k.tahap === 'Hadir';
+  /* Uangnya belum masuk, jadi janjinya belum pasti. */
+  const tahan = hadir ? null : tertahan('booking', k, 'Konfirmasi');
   const mati = kerja.sibuk === k.id;
   return (
     <Kotak alas="abu" r={24} p={14} gap={8}>
-      <Tombol u="besar" mati={mati} teks={hadir ? 'Selesai dilayani' : 'Udah datang'} onTekan={() => (hadir ? selesai(k, kerja) : void kerja.majukan(k, 'Hadir', `${k.pelanggan} udah datang`))} />
+      {tahan && <T style={{ paddingHorizontal: 4, paddingBottom: 4 }}>{tahan.kode === 'belum_muka' ? 'Jamnya belum dikunci. Nunggu uang mukanya dulu.' : 'Jamnya belum dikunci. Nunggu dibayar lunas dulu.'}</T>}
+      {tahan ? <Tombol u="besar" mati={mati} teks={tahan.kode === 'belum_muka' ? 'Terima uang muka' : 'Terima bayarannya'} onTekan={() => void kerja.majukan(k, 'Konfirmasi', `Jam ${k.pelanggan} udah dikunci`)} />
+        : hadir ? <Beres k={k} kerja={kerja} besar /> : <Tombol u="besar" mati={mati} teks={k.alur === 'J5' ? 'Udah dititip' : 'Udah datang'} onTekan={() => void kerja.majukan(k, 'Hadir', `${k.pelanggan} udah ${k.alur === 'J5' ? 'dititip' : 'datang'}`)} />}
       {!hadir && kerja.bisaAtur && <Tombol gaya="putih" mati={mati} teks="Nggak datang" onTekan={() => void kerja.jalankan(k, () => layanan.batalkanKerjaan(kerja.cabang, k.id, { alasan: 'Nggak datang', uang_kembali: null }), `${k.pelanggan} dicatat nggak datang`)} />}
     </Kotak>
   );
 }
 const selesai = (k: Kerjaan, kerja: Kerja) => (sisaBayar(k) && kerja.bisaTerimaUang ? kerja.aturBuka({ id: k.id, mode: 'bayar', lalu: 'Selesai' }) : void kerja.majukan(k, 'Selesai', `${k.pelanggan} beres`));
+
+const SIAP = 'Siap dijemput';
+/** Yang dititip dikabarin dulu kalau udah siap, baru dibayar dan diserahin waktu dijemput. */
+function Beres({ k, kerja, besar }: { k: Kerjaan; kerja: Kerja; besar?: boolean }) {
+  const u = besar ? 'besar' : 'sedang';
+  const mati = kerja.sibuk === k.id;
+  if (k.alur === 'J5' && !k.centang?.includes(SIAP)) return <Tombol u={u} mati={mati} teks={SIAP} onTekan={() => void kerja.catat(k, { centang: [...(k.centang ?? []), SIAP] }, `${k.pelanggan} siap dijemput`)} />;
+  const sisa = sisaBayar(k);
+  return <Tombol u={u} mati={mati} teks={`${k.alur === 'J5' ? 'Dijemput' : besar ? 'Selesai dilayani' : 'Selesai'}${sisa ? `, ${rupiah(sisa)}` : ''}`} onTekan={() => selesai(k, kerja)} />;
+}
 
 /* Kalender harian. Di layar lebar tiap petugas satu kolom, di HP dipilih satu-satu supaya tetap lega. */
 function KalenderJanji({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
@@ -123,7 +144,7 @@ function KalenderJanji({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       {kerja.bisaAtur && <Pressable accessibilityLabel={`Catat jadwal baru${k ? `, ${k}` : ''}`} onPress={(e) => tekan(k, e.nativeEvent.locationY ?? (e.nativeEvent as unknown as { offsetY: number }).offsetY)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
       {garisKini !== null && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: garisKini, height: 2, backgroundColor: W.bahaya }} />}
       {jejer(hariIni.filter((x) => dimana(x) === k && jam(beresnya(x)) > mula)).map(({ k: x, a, z, jalur, dari }) => {
-        const hadir = x.tahap === 'Hadir';
+        const hadir = x.tahap === 'Hadir' && !berpaket(x);
         const atas = Math.max(jam(a) - mula, 0);
         const t = Math.max((Math.min(jam(z), tutup) - mula - atas) * TINGGI - 4, 44);
         return (
@@ -161,7 +182,7 @@ function KalenderJanji({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       {luas ? <Kotak baris gap={18}><Kotak isi baris lipat gap={18}>{tautPagi}{artiRamai}</Kotak>{catatBaru}</Kotak> : catatBaru}
       {satuan && <Keping label={perTempat ? 'Tempat' : 'Petugas'} tepi={tepi} nyala="hijau" opsi={[{ nilai: '', teks: 'Semua' }, ...kolom.map((k) => ({ nilai: k ?? '-', teks: judul(k) }))]} nilai={dipilih} onUbah={aturSiapa} />}
       {satuan && !dipilih ? (
-        urut.length ? <Daftar>{urut.map((k, n) => <Baris key={k.id} n={Math.min(n, 8)} depan={<KotakJam teks={formatJam(k.mulai!)} alas={k.tahap === 'Hadir' ? 'terang' : k.tahap === 'Selesai' ? 'abu' : 'krem'} />} judul={k.pelanggan ?? k.nomor} ket={[k.judul, dimana(k)].filter(Boolean).join(', ')} kanan={k.tahap === 'Hadir' ? <Lencana nada="aman" teks="Dilayani" /> : k.tahap === 'Selesai' ? <Lencana teks="Beres" /> : undefined} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar>
+        urut.length ? <Daftar>{urut.map((k, n) => <Baris key={k.id} n={Math.min(n, 8)} depan={<KotakJam teks={formatJam(k.mulai!)} alas={k.tahap === 'Hadir' && !berpaket(k) ? 'terang' : k.tahap === 'Selesai' ? 'abu' : 'krem'} />} judul={k.pelanggan ?? k.nomor} ket={[k.judul, dimana(k)].filter(Boolean).join(', ')} kanan={k.tahap === 'Hadir' && !berpaket(k) ? <Lencana nada="aman" teks="Dilayani" /> : k.tahap === 'Selesai' ? <Lencana teks="Beres" /> : undefined} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar>
           : <Keadaan gambar="gunting" judul="Belum ada janji">{perTempat ? 'Pilih tempatnya di atas buat lihat jam yang kosong.' : 'Pilih nama petugasnya di atas buat lihat jam yang kosong.'}</Keadaan>
       ) : <>
         {!luas && <>{tautPagi}{artiRamai}</>}
@@ -176,7 +197,7 @@ const KotakJam = ({ teks, alas = 'krem' }: { teks: string; alas?: Warna }) => <K
 
 /* Antrean: siapa berikutnya, siapa yang lagi dilayani, lalu sisanya. */
 function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
-  const { cabang, aktif } = useRuang();
+  const { cabang, bisnis, aktif } = useRuang();
   const kini = useKini();
   const luas = useLayar().isi >= 820;
   const orang = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
@@ -184,12 +205,13 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const [panggil, aturPanggil] = useState<Kerjaan | null>(null);
   const besok = awalHari(kini, 1);
   const jalan = kerja.aktif(isi);
-  const dilayani = jalan.filter((k) => k.tahap === 'Hadir');
-  const nunggu = jalan.filter((k) => k.tahap !== 'Hadir' && k.mulai && pada(k) < besok).sort((a, b) => pada(a) - pada(b));
+  const dilayani = jalan.filter((k) => k.tahap === 'Hadir' && !berpaket(k));
+  const nunggu = jalan.filter((k) => (k.tahap !== 'Hadir' || berpaket(k)) && k.mulai && pada(k) < besok).sort((a, b) => pada(a) - pada(b));
   const langsung = nunggu.filter((k) => k.rincian.antrean);
   const janji = nunggu.filter((k) => !k.rincian.antrean);
   const nomor = Math.max(0, ...isi.filter((k) => k.mulai && pada(k) >= awalHari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;
-  const bisaLangsung = aktif('antrean') || langsung.length > 0;
+  const cara = alurCabang(bisnis, cabang);
+  const bisaLangsung = (cara.length ? cara.some((a) => a.langsung) : aktif('antrean')) || langsung.length > 0;
   /* Yang janjinya udah masuk jamnya didahulukan, supaya nggak kalah sama yang baru datang. */
   const berikut = janji.find((k) => pada(k) <= kini) ?? langsung[0] ?? janji[0];
   const kosong = (orang.data ?? []).filter((n) => !dilayani.some((k) => k.petugas === n));
@@ -205,10 +227,10 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       <DuaKolom kiri={<Kotak alas="hijau" r={28} p={22} gap={18}>
         {berikut ? <>
           <View><T w="putih">Berikutnya</T><T x s={luas ? 60 : 46} w="putih" numberOfLines={1} adjustsFontSizeToFit>{berikut.rincian.antrean ? `Nomor ${berikut.rincian.antrean}` : formatJam(berikut.mulai!)}</T><B s={19} w="putih">{berikut.pelanggan}</B><T w="putih">{berikut.judul}</T></View>
-          {kerja.bisaGerak && <Tombol u="besar" gaya="terang" teks="Panggil" mati={!!kerja.sibuk} onTekan={() => (kerja.bisaAtur && orang.data?.length ? aturPanggil(berikut) : void kerja.majukan(berikut, 'Hadir', `${berikut.pelanggan} dipanggil`))} />}
+          {kerja.bisaGerak && <Tombol u="besar" gaya="terang" teks="Panggil" mati={!!kerja.sibuk} onTekan={() => (berpaket(berikut) ? kerja.aturBuka({ id: berikut.id, mode: 'lihat' }) : kerja.bisaAtur && orang.data?.length ? aturPanggil(berikut) : void kerja.majukan(berikut, 'Hadir', `${berikut.pelanggan} dipanggil`))} />}
         </> : <T x s={30} w="putih">Nggak ada yang nunggu</T>}
       </Kotak>} kanan={<Kotak alas="putih" r={28} p={16} gap={12}><Judul s={20} style={{ paddingHorizontal: 4 }}>Lagi dilayani</Judul>
-        {dilayani.length ? dilayani.map((k) => <Kotak key={k.id} baris lipat alas="abu" r={22} p={10} gap={10} style={{ paddingLeft: 16 }}><Tekan skala={0.98} label={`Buka ${k.pelanggan}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} luar={{ flexGrow: 1, flexBasis: 140 }}><B s={18}>{k.pelanggan}</B><T s={16} w="sekunder">{k.petugas ? `Sama ${k.petugas}, ` : ''}{lama(kini - +new Date(k.jejak?.Hadir ?? k.mulai!))}</T></Tekan>{kerja.bisaGerak && <Tombol mati={kerja.sibuk === k.id} teks={sisaBayar(k) ? `Selesai, ${rupiah(sisaBayar(k))}` : 'Selesai'} onTekan={() => selesai(k, kerja)} />}</Kotak>) : <T w="sekunder" style={{ paddingHorizontal: 4 }}>Belum ada.</T>}
+        {dilayani.length ? dilayani.map((k) => <Kotak key={k.id} baris lipat alas="abu" r={22} p={10} gap={10} style={{ paddingLeft: 16 }}><Tekan skala={0.98} label={`Buka ${k.pelanggan}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} luar={{ flexGrow: 1, flexBasis: 140 }}><B s={18}>{k.pelanggan}</B><T s={16} w="sekunder">{k.petugas ? `Sama ${k.petugas}, ` : ''}{lama(kini - +new Date(k.jejak?.Hadir ?? k.mulai!))}</T></Tekan>{kerja.bisaGerak && <Beres k={k} kerja={kerja} />}</Kotak>) : <T w="sekunder" style={{ paddingHorizontal: 4 }}>Belum ada.</T>}
         {kosong.length > 0 && aktif('petugas') && <T s={16} style={{ paddingHorizontal: 4 }}>Lagi kosong: <B>{kosong.slice(0, 6).join(', ')}{kosong.length > 6 ? ` +${kosong.length - 6}` : ''}</B></T>}
       </Kotak>} />
       <View style={luas && bisaLangsung ? { flexDirection: 'row', gap: 18, alignItems: 'flex-start' } : { gap: 16 }}>

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/platform/secret"
+	"bantuumkm/api/internal/settings"
 )
 
 const (
@@ -56,12 +58,12 @@ func (s Service) notify(ctx context.Context, q *dbgen.Queries, user uuid.UUID, s
 }
 
 func (s Service) newEmailCode(ctx context.Context, q *dbgen.Queries, user uuid.UUID, purpose, email, subject, intro string) (uuid.UUID, error) {
-	code := secret.Digits(emailCodeLength)
-	id, err := q.InsertEmailCode(ctx, dbgen.InsertEmailCodeParams{UserID: user, Purpose: purpose, Email: email, CodeHash: s.Box.Fingerprint(purpose+":"+user.String(), code)})
+	code, minutes := secret.Digits(emailCodeLength), settings.Now().Int("kode_menit")
+	id, err := q.InsertEmailCode(ctx, dbgen.InsertEmailCodeParams{UserID: user, Purpose: purpose, Email: email, CodeHash: s.Box.Fingerprint(purpose+":"+user.String(), code), Minutes: int32(minutes)})
 	if err != nil {
 		return id, err
 	}
-	return id, s.send(ctx, q, Mail{email, subject, intro + "\n\n" + code + "\n\nBerlaku 15 menit dan cuma bisa dipakai sekali. Tim BantuUMKM nggak pernah minta kode ini."})
+	return id, s.send(ctx, q, Mail{email, subject, intro + "\n\n" + code + "\n\nBerlaku " + strconv.Itoa(minutes) + " menit dan cuma bisa dipakai sekali. Tim BantuUMKM nggak pernah minta kode ini."})
 }
 
 // checkEmailCode menyimpan percobaannya walau kodenya salah, jadi harus berjalan di transaksi sendiri.
@@ -234,7 +236,7 @@ func (s Service) ResetPassword(ctx context.Context, email string, id uuid.UUID, 
 		}
 		// Browser ini baru membuktikan pemilik akunnya, jadi tidak ikut tertahan oleh percobaan orang lain di halaman masuk.
 		g.Device = NewToken()
-		if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.hash(), UserID: user.ID}); err != nil {
+		if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.Hash(), UserID: user.ID}); err != nil {
 			return err
 		}
 		return q.MarkLoginSucceeded(ctx, attempt)

@@ -12,7 +12,7 @@ import { Gagal, Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { cukup } from '@bantu/data/admin-izin';
 import type { Galat, Hasil } from '@bantu/data/tipe';
 import type { HakAdmin, IzinAdmin, Koleksi, MenuAdmin, SesiAdmin } from '@bantu/data/tipe-admin';
-import { layanan } from './layanan';
+import { cobaAdmin, kait, layanan } from './layanan';
 
 type Jalankan = <T>(f: () => Promise<Hasil<T>>) => Promise<Hasil<T>>;
 type Admin = {
@@ -55,6 +55,7 @@ export function PenyediaAdmin({ children }: { children: ReactNode }) {
 
   /* Beberapa permintaan yang sama-sama butuh kode cukup ditanya sekali. */
   const mintaKode = useCallback(() => (bertanya.current ??= new Promise<boolean>((jawab) => { aturTanya(() => (jadi: boolean) => { bertanya.current = null; aturTanya(null); jawab(jadi); }); })), []);
+  useEffect(() => { kait.mintaKode = mintaKode; kait.periksaSesi = () => void muatUlang(); }, [mintaKode, muatUlang]);
   const jalankan = useCallback<Jalankan>(async (f) => {
     const h = await f().catch((): Hasil<never> => ({ ok: false, galat: { kode: 'jaringan', pesan: 'Koneksinya lagi bermasalah. Coba lagi, ya.', request_id: '', isian: {} } }));
     if (h.ok) return h;
@@ -85,7 +86,7 @@ export function PenyediaAdmin({ children }: { children: ReactNode }) {
   );
 }
 
-export function IsiKode({ tombol, onBeres, kirim = (k) => layanan.kodeBaru(k) }: { tombol: string; onBeres: (s: SesiAdmin) => void; kirim?: (kode: string) => Promise<Hasil<SesiAdmin>> }) {
+export function IsiKode({ tombol, onBeres, cadangan, kirim = (k) => layanan.kodeBaru(k) }: { tombol: string; onBeres: (s: SesiAdmin) => void; /** Kode cadangan cuma laku waktu masuk. */ cadangan?: boolean; kirim?: (kode: string) => Promise<Hasil<SesiAdmin>> }) {
   const [salah, aturSalah] = useState<string>();
   const [sibuk, aturSibuk] = useState(false);
   async function ajukan(e: FormEvent<HTMLFormElement>) {
@@ -98,7 +99,7 @@ export function IsiKode({ tombol, onBeres, kirim = (k) => layanan.kodeBaru(k) }:
   }
   return (
     <form onSubmit={ajukan} noValidate className="grid gap-4">
-      <Isian label="Kode 6 angka" name="kode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus salah={salah} bantu="Versi percobaan: pakai 123456." />
+      <Isian label={cadangan ? 'Kode' : 'Kode 6 angka'} name="kode" inputMode={cadangan ? undefined : 'numeric'} autoComplete="one-time-code" autoCapitalize="characters" maxLength={cadangan ? 14 : 7} autoFocus salah={salah} bantu={cobaAdmin ? 'Versi percobaan: pakai 123456.' : undefined} />
       <Button type="submit" size="lg" disabled={sibuk}>{sibuk ? 'Lagi dicek' : tombol}</Button>
     </form>
   );

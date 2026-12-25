@@ -33,7 +33,8 @@ export function Formulir<T>({ kirim, onBeres, tombol, children }: { kirim: (d: (
     if (!awal) { aturUmum(h.galat.pesan); return; }
     form.querySelector<HTMLElement>(`[name="${awal}"]`)?.focus();
     /* Isian yang ditolak bisa jadi nggak punya kolom di layar ini. Alasannya tetap harus kebaca. */
-    const alasan = h.galat.isian[awal]!;
+    /* Isinya kadang kode, misalnya nama fitur tambahan. Yang itu pakai kalimat umumnya. */
+    const alasan = h.galat.isian[awal]!.includes(' ') ? h.galat.isian[awal]! : h.galat.pesan;
     setTimeout(() => { if (!form.textContent?.includes(alasan)) aturUmum(alasan); }, 60);
   }
   return <form onSubmit={ajukan} noValidate className="grid gap-6">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" disabled={sibuk || basi}>{sibuk ? 'Lagi disimpan' : tombol}</Button></form>;
@@ -49,11 +50,12 @@ export function TombolYakin({ teks, yakin, onYakin }: { teks: string; yakin: str
 const CARA_UANG = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }, { nilai: 'transfer', teks: 'Transfer' }] as const;
 export type CaraUang = (typeof CARA_UANG)[number]['nilai'];
 export const PilihCara = ({ nilai, onUbah, label = 'Bayar pakai apa?' }: { nilai: CaraUang; onUbah: (c: CaraUang) => void; label?: string }) => <Pilihan nama="cara_bayar" label={label} opsi={CARA_UANG} nilai={nilai} onUbah={onUbah} className="grid-cols-3" />;
-export function TerimaBayaran<T>({ sisa, kirim, onBeres }: { sisa: number; kirim: (jumlah: string, cara: CaraUang) => Promise<Hasil<T>>; onBeres: (d: T) => void }) {
+/** Uang muka dibiarkan kosong, supaya nggak kecatat lunas cuma karena langsung ditekan. */
+export function TerimaBayaran<T>({ sisa, muka, kirim, onBeres }: { sisa: number; muka?: boolean; kirim: (jumlah: string, cara: CaraUang) => Promise<Hasil<T>>; onBeres: (d: T) => void }) {
   const [cara, aturCara] = useState<CaraUang>('tunai');
   return (
     <Formulir tombol="Uangnya udah diterima" kirim={(d) => kirim(angkaSaja(d('jumlah')), cara)} onBeres={onBeres}>
-      {(salah) => <><Isian label="Berapa yang dibayar?" name="jumlah" inputMode="numeric" defaultValue={String(sisa)} bantu={`Sisa tagihannya ${rupiah(sisa)}. Boleh dibayar sebagian.`} salah={salah.jumlah} /><PilihCara nilai={cara} onUbah={aturCara} /></>}
+      {(salah) => <><Isian label={muka ? 'Uang mukanya berapa?' : 'Berapa yang dibayar?'} name="jumlah" inputMode="numeric" defaultValue={muka ? '' : String(sisa)} placeholder="Rp0" bantu={muka ? `Biayanya ${rupiah(sisa)}. Langsung lunas juga boleh.` : `Sisa tagihannya ${rupiah(sisa)}. Boleh dibayar sebagian.`} salah={salah.jumlah} /><PilihCara nilai={cara} onUbah={aturCara} /></>}
     </Formulir>
   );
 }

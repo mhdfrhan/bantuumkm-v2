@@ -38,12 +38,23 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | Foto wajah: perlu persetujuan, terkunci di database, dibatasi ukurannya, dan cuma dilihat yang berhak | ADA | `TestClockWithPhoto`, 24 Des 2026. Bukan bukti identitas: orang masih bisa mengakali layar dengan foto orang lain, jadi pemilik perlu sesekali melihat fotonya |
 | Tidak ada yang menyetujui izin atau membetulkan jamnya sendiri | ADA | `TestLeaveAndFixes`, 24 Des 2026 |
 | Nota tanpa internet: masuk sekali, perlu izin yang terbatas, yang janggal menunggu pemilik | ADA di server | `TestOfflineNoteIsPostedOnce`, `TestOddOfflineNotesWaitForTheOwner`, `TestOfflineAfterTheDrawerIsClosed`. 29 pengaman Fase 4 sengaja dirusak di salinan, semuanya ketahuan |
+| Kerjaan sembilan kategori: harga, tahap, batas utang, jaminan, dan garansi diputuskan server | ADA | Uji contoh tiap `usaha/*.md`, 39 pengaman sengaja dirusak di salinan 25 Des 2026. Tiga sempat belum punya uji, sekarang ketahuan semua |
+| Pesanan aplikasi yang sama tidak bisa masuk dua kali, juga kalau dicatat bersamaan | ADA | `TestSameAppOrder`, `TestSameMarketplaceOrder`, 25 Des 2026 |
+| Area meja diisi server, bukan dari layar. Meja yang masih ada pesanannya tidak bisa dibuang | ADA | `TestTableAreas`, 25 Des 2026 |
+| Migrasi tidak bisa mundur selama ada catatan, di inti dan tiap kategori | ADA | `TestRollbackKeepsRecords`, 25 Des 2026. Pagar lama ternyata buta karena RLS, sudah dibetulkan |
 | Idempotensi | ADA di dasarnya | `internal/platform/idempotency`. 30 kiriman bersamaan jadi satu catatan, nomor tidak bisa dipakai orang atau cabang lain. Dipakai mulai T02 |
-| Webhook terverifikasi, dua jalur terpisah | BELUM | Fase 6 dan 9, T06, T08 |
-| Admin terpisah, akses bantuan butuh izin pemilik dan kedaluwarsa | BELUM | Fase 7, ADM-01 |
+| Kabar bayar langganan: tanda tangan, nominal, dan nomor tagihan cocok, dan dipasang sekali | ADA, dengan penyedia tiruan | `TestOnePaymentOneBenefit`, `TestStrayMoney`, 25 Des 2026. Midtrans asli di Fase 9. Jalur pembayaran pembeli ke pedagang BELUM, T08 |
+| Hak berbayar cuma dari tagihan lunas, dijaga juga oleh database | ADA | `TestBillingRoleIsCaged`, `TestReceiptLicence`, `TestOutletLicence`, `TestCredits`. Empat belas pengaman sengaja dirusak di salinan 25 Des 2026, semuanya ketahuan. Satu sempat lolos dari uji karena masih ditahan dua lapis lain, ujinya sudah dipertajam |
+| Membayar cuma oleh pemilik dan perlu kode keamanan | ADA | `TestWhoMayPay`, 25 Des 2026 |
+| Penyedia bayar tiruan tidak bisa menyala di server asli | ADA | `TestFakePaymentStaysLocal`, 25 Des 2026 |
+| Admin terpisah: program, akun database, alamat, dan cookie sendiri. Semua anggota wajib autentikator | ADA | `TestTeamDoor`, `TestTeamTablesAreHidden`, 25 Des 2026. Sepuluh pengaman Fase 7 sengaja dirusak di salinan. Tiga sempat belum punya uji, sekarang ketahuan semua. Pembatasan jaringan BELUM, Fase 9 |
+| Tim membuka data usaha: izin khusus, kode baru, jalur terdaftar, dan tercatat di dua tempat | ADA | Atas keputusan pemilik tanpa izin pelanggan. Pembayaran, langganan, akun, dan absensi tidak bisa disentuh lewat jalur ini. Kebijakan privasi wajib menyebutkannya |
+| Artikel tidak bisa membawa kode, tautan jahat, atau gambar dari luar. Draf tidak terbaca umum | ADA | `TestArticles`, 25 Des 2026 |
 | Token aplikasi berotasi, pemakaian ulang ketahuan, PIN tiap orang | BELUM | Fase 8, T05 |
+| AI tidak bisa dipakai di luar form, tidak menyimpan, dan dibatasi pemakaiannya | ADA, model asli BELUM diuji | `TestAssist` dan uji `internal/ai`: perintah tersembunyi, nama karangan, izin, jatah harian, nomor HP dibuang, semua model mati. Lima pengaman dirusak, semuanya ketahuan |
 | Layanan luar: tujuan terdaftar, jaringan dalam diblokir, batas waktu | BELUM | Fase 9 |
-| Retensi dan penghapusan data pribadi, salinan audit tahan ubah, cadangan terenkripsi | BELUM | Fase 9 dan 10 |
+| Cadangan terenkripsi dan bisa dipulihkan ke database kosong | ADA di disk server | Diuji 25 Des 2026. Salinan di luar server lewat R2 di Fase 9 |
+| Retensi dan penghapusan data pribadi, salinan audit tahan ubah | SEBAGIAN | Pembuangan terjadwal ADA. Sisanya Fase 9 dan 10 |
 | Enkripsi kontak pelanggan | ADA | `TestDebts` membaca langsung isi database |
 | CSP dengan nonce, HSTS | HSTS dan CSP server ADA. Dashboard ADA tanpa nonce, situs dan admin BELUM | Dashboard hanya boleh menghubungi alamat sendiri dan server kita, percobaan kirim ke alamat lain ditolak browser 24 Des 2026. Nonce di T11 |
 | Pemeriksaan celah dependensi | ADA untuk server | govulncheck 25 Des 2026 dengan Go 1.27.5: tidak ada temuan. Paket tampilan belum diperiksa |
@@ -54,3 +65,5 @@ Tidak ada sistem yang bisa dijamin tidak bisa ditembus. Tujuannya pengaman berla
 
 ## Larangan tetap
 Jangan percaya harga, peran, atau tenant_id dari layar. Jangan menentukan lunas dari UI. Jangan memakai float untuk uang. Jangan menghapus riwayat keuangan. Jangan menyimpan sandi atau rahasia apa adanya. Jangan membuat jalan pintas login. Jangan mengirim data produksi ke AI. Jangan mematikan pengaman supaya tes lolos.
+
+Sejak 25 Des 2026 semua butir MFA di sini cuma berlaku untuk tim admin, lihat [0016](../decisions/0016-umkm-tanpa-autentikator.md).

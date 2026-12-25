@@ -7,9 +7,12 @@ import (
 	"slices"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/ai"
 	"bantuumkm/api/internal/attendance"
+	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
 	"bantuumkm/api/internal/customer"
+	"bantuumkm/api/internal/hardware"
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/inventory"
 	"bantuumkm/api/internal/modules/industry"
@@ -23,6 +26,7 @@ import (
 	"bantuumkm/api/internal/reporting"
 	"bantuumkm/api/internal/sales"
 	"bantuumkm/api/internal/staff"
+	"bantuumkm/api/internal/support"
 	"bantuumkm/api/internal/tenant"
 	"bantuumkm/api/internal/workspace"
 
@@ -30,6 +34,7 @@ import (
 )
 
 type server struct {
+	ai                        ai.Service
 	cfg                       config.Config
 	db                        *db.DB
 	identity                  identity.Service
@@ -44,6 +49,9 @@ type server struct {
 	customers                 customer.Service
 	reports                   reporting.Service
 	attendance                attendance.Service
+	billing                   billing.Service
+	support                   support.Service
+	hardware                  hardware.Service
 	industries                *industry.Set
 	perIP, perUser, perTenant *limit.Limiter
 	slots                     chan struct{}
@@ -61,7 +69,7 @@ func (s server) ListBusinesses(w http.ResponseWriter, r *http.Request, tenantId 
 	}
 	out := Workspace{
 		Name: o.Name, MembershipId: o.MembershipID, AccessVersion: o.AccessVersion, Businesses: []Business{}, Duties: []Duty{},
-		Plan: Plan{Key: o.Plan.Key, Name: o.Plan.Name, Status: PlanStatus(o.Plan.Status), StartAt: o.Plan.Start, EndAt: o.Plan.EndAt, OutletLimit: o.Plan.OutletLimit, StaffLimit: o.Plan.StaffLimit},
+		Plan: planOf(o.Plan),
 	}
 	if o.Usage != nil {
 		out.Usage = &struct {
@@ -70,7 +78,7 @@ func (s server) ListBusinesses(w http.ResponseWriter, r *http.Request, tenantId 
 		}{o.Usage.Outlets, o.Usage.Staff}
 	}
 	for _, b := range o.Businesses {
-		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ChosenModules: list(b.Chosen), PriceGroups: b.Groups, Sales: b.Sales, Containers: b.Containers, Outlets: []Outlet{}, Version: b.Version}
+		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ReceiptDesign: BusinessReceiptDesign(b.Design), ReceiptIdentity: b.Identity, ReceiptLogo: b.Logo, ChosenModules: list(b.Chosen), Flows: list(b.Flows), PriceGroups: b.Groups, Sales: b.Sales, Containers: b.Containers, Outlets: []Outlet{}, Version: b.Version}
 		for _, o := range b.Outlets {
 			x.Outlets = append(x.Outlets, outlet(o))
 		}
@@ -109,6 +117,9 @@ func text(s string) *string {
 
 func outlet(o tenant.Outlet) Outlet {
 	x := Outlet{Id: o.ID, Name: o.Name, Kind: OutletKind(o.Kind), Timezone: o.Zone, Resting: o.Resting, OpensAt: text(o.OpensAt), ClosesAt: text(o.ClosAt), Devices: []Device{}, Version: o.Version}
+	if len(o.Flows) > 0 {
+		x.Flows = &o.Flows
+	}
 	for _, d := range o.Devices {
 		x.Devices = append(x.Devices, Device{Id: d.ID, Name: d.Name, PrinterMm: d.PrinterMM, CreatedAt: d.CreatedAt})
 	}

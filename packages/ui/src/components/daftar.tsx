@@ -16,18 +16,19 @@ const SEMPIT = {
   kanan: '@max-[27rem]:contents @max-[27rem]:text-left @max-[27rem]:*:first:col-start-3 @max-[27rem]:*:first:row-start-1 @max-[27rem]:*:first:ml-3.5 @max-[27rem]:*:first:justify-self-end @max-[27rem]:*:not-first:col-start-2 @max-[27rem]:*:not-first:col-end-4 @max-[27rem]:*:not-first:mt-2 @max-[27rem]:*:not-first:justify-self-start',
 };
 /** Satu baris daftar. Kalau `onTekan` diisi, seluruh barisnya jadi tombol. */
-export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void }) {
+export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan, ringkas }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void; /** Sebaris pendek. Gambar dan batangnya disembunyikan, angka dan tandanya tetap ada. */ ringkas?: boolean }) {
+  if (ringkas) { depan = undefined; bawah = undefined; }
   const turun = !!ket && !!kanan;
   const isi = (
     <>
       {depan && <span className={cn('contents', turun && SEMPIT.depan, turun && '@max-[27rem]:block')}>{depan}</span>}
       <span className={cn('grid min-w-0 flex-1 gap-0.5', turun && SEMPIT.isi)}><b className={cn('leading-snug', turun && SEMPIT.judul)}>{judul}</b>{ket && <span className={cn('text-base leading-snug text-sekunder', turun && SEMPIT.ket)}>{ket}</span>}</span>
-      {kanan && <span className={cn('grid shrink-0 justify-items-end gap-1 text-right tabular-nums', turun && SEMPIT.kanan)}>{kanan}</span>}
+      {kanan && <span className={cn('grid shrink-0 justify-items-end gap-1 text-right tabular-nums', ringkas && !turun && 'flex max-w-[58%] flex-wrap items-center justify-end gap-x-2.5 gap-y-0.5', turun && SEMPIT.kanan)}>{kanan}</span>}
     </>
   );
-  const kelas = cn('flex w-full items-center gap-4 rounded-3xl p-3.5 text-left sm:px-4', turun && SEMPIT.baris);
+  const kelas = cn('flex w-full items-center gap-4 rounded-3xl text-left sm:px-4', ringkas ? 'min-h-12 px-3.5 py-2' : 'p-3.5', turun && SEMPIT.baris);
   return (
-    <li className="@container animate-samping not-first:mt-1" style={urut(n)}>
+    <li className={cn('@container animate-samping', ringkas ? 'not-first:border-t not-first:border-garis' : 'not-first:mt-1')} style={urut(n)}>
       {onTekan ? <button type="button" onClick={onTekan} className={cn(kelas, 'transition-[background-color,scale] duration-200 ease-pegas hover:bg-abu active:scale-[0.985]')}>{isi}</button> : <div className={kelas}>{isi}</div>}
       {bawah && <div className="px-3.5 pb-3.5 sm:px-4">{bawah}</div>}
     </li>

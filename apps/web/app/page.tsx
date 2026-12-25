@@ -12,12 +12,16 @@ import { Panggung } from '@/komponen/panggung';
 import { PintuTambahan } from '@/komponen/pintu-tambahan';
 import { PilihUsaha } from '@/komponen/pilih-usaha';
 import { TanyaJawab } from '@/komponen/tanya-jawab';
-import { TANYA_DEPAN } from '@/isi/tanya';
+import { KartuArtikel } from '@/komponen/kartu-artikel';
+import { daftarArtikel } from '@/isi/artikel';
+import { DARI_SERVER, siapkan } from '@/isi/setelan';
+import { tanyaDepan } from '@/isi/tanya';
 
 const DAFTAR = `${ALAMAT.dashboard}/daftar`;
 const jeda = (d: string) => ({ '--d': d }) as React.CSSProperties;
 
-export default function Depan() {
+export default async function Depan() {
+  const [, artikel] = await Promise.all([siapkan(), daftarArtikel()]);
   return (
     <>
       <section className="pembuka" aria-labelledby="judul-utama">
@@ -81,10 +85,17 @@ export default function Depan() {
         <PintuTambahan />
       </section>
 
+      {artikel.isi.length > 0 && <section id="artikel" className="bagian" aria-labelledby="judul-artikel">
+        <Judul id="judul-artikel" teks="Baca-baca dulu" />
+        <p className="ringkas" data-masuk="naik">Tips singkat dan cerita dari sesama pemilik usaha.</p>
+        <KartuArtikel isi={artikel.isi.slice(0, 3)} />
+        <p className="lanjut" data-masuk="naik"><TombolTautan teks="Lihat semua artikel" href="/artikel" size="lg" variant="outline" /></p>
+      </section>}
+
       <section id="tanya-jawab" className="bagian tj" aria-labelledby="judul-tj">
         <Judul id="judul-tj" teks="Sering ditanyakan" />
         <div className="tj__daftar">
-          <TanyaJawab isi={TANYA_DEPAN} />
+          <TanyaJawab isi={tanyaDepan()} />
           <p className="lanjut" data-masuk="naik"><TombolTautan teks="Cari jawaban lain" href="/bantuan" size="lg" variant="outline" /></p>
         </div>
       </section>
@@ -92,7 +103,7 @@ export default function Depan() {
       <section className="penutup" aria-labelledby="judul-penutup">
         <Judul id="judul-penutup" teks="Kamu jualan, | kami bantu catat" />
         <p className="penutup__aksi" data-masuk="naik"><TombolTautan teks="Coba gratis" href={DAFTAR} size="lg" /></p>
-        <p data-masuk="naik">Masih versi percobaan, jadi datamu cuma tersimpan di browser kamu.</p>
+        {!DARI_SERVER && <p data-masuk="naik">Masih versi percobaan, jadi datamu cuma tersimpan di browser kamu.</p>}
         <Barisan />
       </section>
     </>

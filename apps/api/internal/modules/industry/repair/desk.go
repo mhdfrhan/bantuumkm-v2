@@ -44,6 +44,22 @@ func offer(ctx context.Context, r industry.Room, j *industry.Job) error {
 	return store.New(r.DB).AddEstimate(ctx, store.AddEstimateParams{TenantID: r.Tenant, OrderID: j.ID, Version: e.Version + 1, Total: j.Total, ActorID: r.Me})
 }
 
+// onSpot mencatat biaya yang langsung disetujui di depan pelanggannya, supaya riwayat biayanya tetap ada.
+func onSpot(ctx context.Context, r industry.Room, j *industry.Job) error {
+	if j.Total == 0 {
+		return nil
+	}
+	if err := offer(ctx, r, j); err != nil {
+		return err
+	}
+	e, err := last(ctx, r, j.ID)
+	if err != nil || e.ApprovedAt != nil {
+		return err
+	}
+	through := "di tempat"
+	return industry.Changed(store.New(r.DB).ApproveEstimate(ctx, store.ApproveEstimateParams{TenantID: r.Tenant, OrderID: j.ID, Version: e.Version, ApprovedThrough: &through, ApprovedBy: &r.Me}))
+}
+
 func (desk) Save(ctx context.Context, r industry.Room, old, now *industry.Job) (e industry.Effect, err error) {
 	if old == nil {
 		if now.Origin != nil {
@@ -53,6 +69,9 @@ func (desk) Save(ctx context.Context, r industry.Room, old, now *industry.Job) (
 	}
 	if old.Total == now.Total || !slices.Contains([]string{offered, agreed, fixing, "Uji"}, now.Stage) {
 		return e, nil
+	}
+	if now.OnSpot {
+		return e, onSpot(ctx, r, now)
 	}
 	// Biaya yang berubah harus disetujui lagi sebelum lanjut dikerjakan.
 	if now.Stage != offered {
@@ -85,6 +104,9 @@ func (desk) Enter(ctx context.Context, r industry.Room, j *industry.Job, to stri
 	case fixing:
 		if free {
 			return nil
+		}
+		if j.OnSpot {
+			return onSpot(ctx, r, j)
 		}
 		e, err := last(ctx, r, j.ID)
 		if err != nil {

@@ -31,7 +31,7 @@ const ATURAN: Record<string, Baris> = {
   service_plan: ['usaha', 1, 'Layanan, Paket kunjungan', [P, M, K], 'Sisa kunjungan dan masa berlaku tiap pelanggan.', 'Nggak bisa jual paket baru. Sisa kunjungan lama tetap dilayani.'],
   reports_plus: ['ruang', 1, 'Laporan, Jadwal', [P, U], 'Bandingin periode dan kirim laporan berkala.', 'Jadwal kirimnya berhenti. Laporan dasar tetap ada.'],
   staff5: ['ruang', 5, 'Karyawan, Tambah jatah', [P], 'Jatah lima karyawan lagi. Hak aksesnya tetap diatur pemilik.', 'Pemilik pilih siapa yang tetap aktif. Riwayatnya nggak dihapus.'],
-  brand_receipt: ['usaha', 1, 'Pengaturan, Nota', [P], 'Gaya nota sendiri buat satu usaha.', 'Tetap punya selama usahanya ada.'],
+  brand_receipt: ['usaha', 1, 'Pengaturan, Nota', [P], 'Logo, tagline, sosmed, dan desain nota buat satu usaha.', 'Tetap punya selama usahanya ada.'],
   labels: ['usaha', 1, 'Stok, Cetak label', [P, M, S], 'Ukuran label sendiri dan cetak banyak sekaligus.', 'Tetap punya. Pengaturannya disimpan.'],
   documents: ['usaha', 1, 'Pengaturan, Dokumen', [P], 'Tata letak surat kerja, penawaran, dan serah terima.', 'Tetap punya. Dokumen biasa selalu gratis.'],
   scale_link: ['cabang', 1, 'Jumlah, Ambil berat', [P, M, K], 'Berat dari timbangan masuk sendiri. Timbangannya nggak termasuk.', 'Tetap punya. Beratnya juga bisa diketik.'],

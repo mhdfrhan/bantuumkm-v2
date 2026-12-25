@@ -1,3 +1,5 @@
+import { berpaket } from '@bantu/data/alur';
+import { areaCabang, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -14,7 +16,6 @@ import { useLayar, W, type Warna } from '@/ui/warna';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 import { temaPola } from '@/komponen/tema';
 import { JAM, lama, sisaBayar, useKerja, useKini } from './dasar';
-import { nomorMeja } from './dapur';
 import { jatuhTempo } from './grosir';
 import { rakKerja } from './pengerjaan';
 import { bisaBikin } from './produksi';
@@ -60,13 +61,13 @@ const Angkanya = ({ isi }: { isi: [teks: string, nilai: ReactNode, alas?: Warna]
 const Deret = ({ isi, kosong }: { isi: { id: string; judul: ReactNode; kanan: ReactNode; awas?: boolean }[]; kosong: string }) => <Kotak alas="putih" r={22} px={16} py={8}>{isi.length ? isi.map((x) => <Kotak key={x.id} baris antara gap={12} style={{ minHeight: 42 }}><T numberOfLines={1} style={{ flex: 1 }}>{x.judul}</T><B w={x.awas ? 'bahaya' : 'teks'} angka>{x.kanan}</B></Kotak>) : <T w="sekunder" style={{ paddingVertical: 8 }}>{kosong}</T>}</Kotak>;
 
 function Meja({ jalan }: Isi) {
-  const { bisnis, aktif, hak, boleh } = useRuang();
+  const { bisnis, cabang, aktif, hak, boleh } = useRuang();
   const siap = jalan.filter((k) => k.tahap === 'Siap disajikan').length;
   const bayar = jalan.filter((k) => k.tahap === 'Serahkan').reduce((a, k) => a + sisaBayar(k), 0);
   const isi = new Set(jalan.flatMap((k) => nomorMeja(k) || []));
   const meja = aktif('meja');
   return <>
-    <Kepala angka={meja ? `${isi.size} dari ${Math.max(bisnis.meja ?? 8, ...isi)}` : jalan.length}>{meja ? 'meja keisi' : 'pesanan jalan'}</Kepala>
+    <Kepala angka={meja ? `${isi.size} dari ${semuaMeja(denahMeja(areaCabang(bisnis, cabang), isi)).length}` : jalan.length}>{meja ? 'meja keisi' : 'pesanan jalan'}</Kepala>
     <Angkanya isi={[['Siap diantar', siap, siap ? 'terang' : 'putih'], ['Lagi dibikin', jalan.filter((k) => ['Catat pesanan', 'Konfirmasi', 'Siapkan'].includes(k.tahap)).length], ...(boleh('kas') ? [['Tinggal bayar', rupiah(bayar)] as [string, string]] : [])]} />
     <Pergi ke={[...(hak('kasir') ? [[meja ? 'Lihat meja' : 'Catat pesanan', '/kasir'] as [string, string]] : []), ['Lihat dapur', '/dapur']]} />
   </>;
@@ -87,11 +88,11 @@ function Cucian({ jalan, kini }: Isi) {
 }
 function Janji({ semua, kini }: Isi) {
   const hari = semua.filter((k) => !k.kelas_id && k.mulai && +new Date(k.mulai) >= awalHari(kini) && +new Date(k.mulai) < awalHari(kini, 1)).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
-  const nanti = hari.filter((k) => !['Hadir', 'Selesai'].includes(k.tahap));
+  const nanti = hari.filter((k) => k.tahap !== 'Selesai' && (k.tahap !== 'Hadir' || berpaket(k)));
   const berikut = nanti.find((k) => +new Date(k.mulai!) >= kini) ?? nanti[0];
   return <>
     {berikut ? <Kepala angka={formatJam(berikut.mulai!)}>berikutnya {berikut.pelanggan}, {berikut.judul}</Kepala> : <Kepala angka="Kosong">nggak ada janji lagi hari ini</Kepala>}
-    <Angkanya isi={[['Masih nunggu', nanti.length], ['Lagi dilayani', hari.filter((k) => k.tahap === 'Hadir').length], ['Udah beres', hari.filter((k) => k.tahap === 'Selesai').length]]} />
+    <Angkanya isi={[['Masih nunggu', nanti.length], ['Lagi dilayani', hari.filter((k) => k.tahap === 'Hadir' && !berpaket(k)).length], ['Udah beres', hari.filter((k) => k.tahap === 'Selesai').length]]} />
     <Pergi ke={[['Lihat antrean', '/jadwal?bagian=antrean'], ['Lihat jadwal', '/jadwal']]} />
   </>;
 }

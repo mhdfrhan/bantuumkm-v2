@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,7 @@ import (
 const (
 	needNumber = "Isi pakai angka."
 	quota      = "khas.jatah"
+	until      = "khas.sampai"
 	holdFor    = 15 * time.Minute
 	confirm    = "Konfirmasi"
 )
@@ -44,6 +46,9 @@ type input struct {
 	Total                     *string
 }
 
+// appNumber adalah nomor pesanan di aplikasi pesan antar atau marketplace.
+const appNumber = "khas.pesanan_app"
+
 var whole = regexp.MustCompile(`^[0-9]{1,3}$`)
 
 // meetings adalah jatah pertemuan paketnya. Yang kosong atau rusak dihitung satu kali.
@@ -57,6 +62,9 @@ func (w *work) asked(key string) (kind string) {
 	template, _ := catalog.FindTemplate(w.p.Business.TemplateID)
 	if kind = template.Own(key); kind != "" {
 		return kind
+	}
+	if w.way != nil && w.way.Asks[key] != "" {
+		return w.way.Asks[key]
 	}
 	place := "papan"
 	if w.o.Module == "dapur" {
@@ -92,9 +100,35 @@ func (w *work) readDetails(f workspace.Form, in map[string]string) map[string]st
 				f.Wrong("details."+k, needNumber)
 			}
 		}
+		if k == appNumber {
+			// "gf 123" dan "#GF-123" adalah pesanan yang sama. Yang cuma diisi "-" berarti tidak punya nomor.
+			v = strings.ToUpper(strings.TrimLeft(strings.Join(strings.Fields(v), ""), "#"))
+			if !strings.ContainsFunc(v, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
+				continue
+			}
+		}
 		out[k] = v
 	}
 	return out
+}
+
+// unseen menolak pesanan aplikasi yang sudah tercatat, supaya tidak dimasak atau dikirim dua kali.
+func (w *work) unseen(ctx context.Context) error {
+	n := w.details[appNumber]
+	if n == "" {
+		return nil
+	}
+	if err := w.p.LockAppNumbers(ctx, w.p.Outlet.ID); err != nil {
+		return err
+	}
+	same, err := w.p.FindSameAppNumber(ctx, dbgen.FindSameAppNumberParams{TenantID: w.p.Tenant, OutletID: w.p.Outlet.ID, ID: w.o.ID, AppNumber: n, PriceGroupID: w.o.PriceGroupID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return problem.Field("details."+appNumber, "Pesanan "+n+" udah dicatat di nomor "+same+".")
 }
 
 // frozen berarti barangnya sudah dipotong stoknya atau sudah berpindah tangan, jadi isinya tidak boleh diganti.
@@ -154,7 +188,7 @@ func (w *work) fill(ctx context.Context, in input, fresh bool) error {
 		return err
 	}
 	if !kept {
-		if w.bill, err = w.price(ctx, lines, setup.Peaks, class != nil); err != nil {
+		if w.bill, err = w.price(ctx, lines, setup.Peaks, class != nil || w.pack()); err != nil {
 			return err
 		}
 		w.units, w.replaced = nil, !fresh
@@ -178,7 +212,7 @@ func (w *work) fill(ctx context.Context, in input, fresh bool) error {
 			f.Wrong("lines", "Pilih dulu yang disewa.")
 		}
 	}
-	if (module == "jadwal" || module == "sewa") && o.StartsAt == nil {
+	if ((module == "jadwal" && !w.pack()) || module == "sewa") && o.StartsAt == nil {
 		f.Wrong("starts_at", "Pilih tanggal dan jamnya.")
 	}
 	if module == "sewa" && o.EndsAt == nil {
@@ -193,6 +227,9 @@ func (w *work) fill(ctx context.Context, in input, fresh bool) error {
 			given = *in.Details
 		}
 		w.details = w.readDetails(f, given)
+	}
+	if class != nil || w.pack() {
+		w.quota(f, oldDetails, old.Paid > 0)
 	}
 
 	if err := w.count(f, in, module, len(rows) > 0, old, fresh); err != nil {
@@ -226,6 +263,7 @@ func (w *work) fill(ctx context.Context, in input, fresh bool) error {
 	} else if err := w.assign(ctx, f, in.Assignee, old.AssigneeID); err != nil {
 		return err
 	}
+	w.demand(f)
 	if err := f.Err(); err != nil {
 		return err
 	}
@@ -237,6 +275,11 @@ func (w *work) fill(ctx context.Context, in input, fresh bool) error {
 		strings.EqualFold(w.details["ruangan"], oldDetails["ruangan"]) && !w.lapsed()
 	if module == "jadwal" && class == nil && !w.skip {
 		if err := w.clash(ctx, setup); err != nil {
+			return err
+		}
+	}
+	if !w.skip {
+		if err := w.driver(ctx); err != nil {
 			return err
 		}
 	}
@@ -334,7 +377,7 @@ func (w *work) keeps(ctx context.Context, in input, lines []contract.CartLine, o
 		}
 	}
 	same := industry.Same(w.o.StartsAt, old.StartsAt) && industry.Same(w.o.EndsAt, old.EndsAt)
-	return w.o.Module != "jadwal" || same || (in.Total != nil && *in.Total == old.Total.String()), nil
+	return w.o.Module != "jadwal" || same || w.pack() || (in.Total != nil && *in.Total == old.Total.String()), nil
 }
 
 // price menghitung harga baru. Slot di jam ramai kena tarif tambahannya.
@@ -458,14 +501,32 @@ func (w *work) permit(reason *string, old cut) error {
 	return nil
 }
 
-// member memeriksa peserta kelas. Kursinya dihitung ulang di sini, jadi dua orang yang berebut kursi terakhir cuma satu yang dapat.
-func (w *work) member(ctx context.Context, f workspace.Form, class *industry.Class) error {
-	n, text := meetings(w.details), w.details[quota]
-	if text != "" && (!whole.MatchString(text) || text[0] == '0') {
+// quota memeriksa jatah dan masa berlakunya. Sesudah dibayar cuma atasan yang boleh mengganti, soalnya nambah jatah sama dengan ngasih gratis.
+func (w *work) quota(f workspace.Form, old map[string]string, paid bool) {
+	text, last := w.details[quota], w.details[until]
+	if (text != "" || w.pack()) && (!whole.MatchString(text) || text[0] == '0') {
 		f.Wrong("details."+quota, "Isi jumlah pertemuannya, misalnya 8.")
-	} else if done := len(w.facts.Attended); n < done {
+	} else if done := len(w.facts.Attended); meetings(w.details) < done {
 		f.Wrong("details."+quota, "Udah hadir "+strconv.Itoa(done)+" kali.")
 	}
+	if w.pack() && last != old[until] {
+		if day, err := money.ParseDay(last); err != nil || day < w.p.Today() {
+			f.Wrong("details."+until, "Pilih tanggal yang belum lewat.")
+		}
+	}
+	if !paid || w.p.Level(w.o.Module) >= access.Manage {
+		return
+	}
+	if text != old[quota] {
+		f.Wrong("details."+quota, "Udah dibayar. Minta manajer atau pemilik yang ganti.")
+	}
+	if last != old[until] {
+		f.Wrong("details."+until, "Udah dibayar. Minta manajer atau pemilik yang ganti.")
+	}
+}
+
+// member memeriksa peserta kelas. Kursinya dihitung ulang di sini, jadi dua orang yang berebut kursi terakhir cuma satu yang dapat.
+func (w *work) member(ctx context.Context, f workspace.Form, class *industry.Class) error {
 	others := slices.DeleteFunc(slices.Clone(class.Members), func(id uuid.UUID) bool { return id == w.o.ID })
 	same, err := w.p.CountSameCustomer(ctx, dbgen.CountSameCustomerParams{TenantID: w.p.Tenant, Ids: others, ID: w.o.ID, CustomerID: w.o.CustomerID, Name: w.o.Customer})
 	if err != nil {

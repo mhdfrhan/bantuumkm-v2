@@ -28,9 +28,10 @@ Satu fase selesai dan teruji dulu, baru lanjut. Mulai Fase 2, layar yang fiturny
 | **2. Akun dan usaha** | Daftar, masuk dengan "ingat saya", kode keamanan, cek email, lupa sandi, karyawan, undangan, peran, cabang, Sampah untuk ketiganya, fitur nyala atau mati, masa coba, jatah, dan kunci fitur per paket | T01-C, T01-D, T01-E, T02, T04 bagian akses | Tidak ada yang bisa menaikkan aksesnya sendiri. Akses dicabut langsung berhenti. Daftar dua kali tetap satu usaha | Selesai |
 | **3. Toko** | Barang, satuan, harga, stok, belanja, kasir, kas, retur, diskon dan persetujuan, pelanggan dan utang, pengeluaran, pindah stok | T03-A sampai T03-E | POS01 sampai POS05 lulus. Stok, kas, dan nota cocok sampai retur | Selesai |
 | **4. Laporan dan absensi** | Beranda, laporan, bandingkan cabang, aktivitas, absensi dengan foto wajah dan PIN ([arahannya](ARAHAN_PEMILIK.md)), penerima nota yang dijual tanpa internet | T04 bagian laporan, T05 bagian server | Angka dua cabang cocok dengan notanya. Nota tanpa internet masuk sekali | Selesai |
-| **5. Kategori lain** | Satu per satu: fnb, work, booking, repair, rental, wholesale, production, project, digital | T07-A sampai T07-I | Contoh di `usaha/*.md` tiap kategori lulus, dan uji kategori sebelumnya tetap lulus | Berikutnya |
-| **6. Paket dan tagihan** | Paket, naik dan turun paket, fitur tambahan, kuota, paket Khusus, alat kasir, bantuan. Bayarnya memakai penyedia tiruan dulu | T06 | BILL01, V01 sampai V04, V12, V13. Tidak ada fitur aktif tanpa lunas | Belum |
-| **7. Admin** | Akun tim terpisah, semua menu admin, jejak perubahan, jeda kategori dari layar | ADM-01 | Tim cuma bisa yang diizinkan, semuanya tercatat | Belum |
+| **5. Kategori lain** | Satu per satu: fnb, work, booking, repair, rental, wholesale, production, project, digital | T07-A sampai T07-I | Contoh di `usaha/*.md` tiap kategori lulus, dan uji kategori sebelumnya tetap lulus | Selesai 25 Des 2026. T07-L menunggu kunci NVIDIA untuk diuji dengan model asli |
+| **5+. Alur usaha** | Satu subkategori bisa punya beberapa alur, dipilih waktu daftar dan bisa diganti di pengaturan. Alurnya dijabarkan dan disetujui pemilik dulu, baru dibuat | T07-M | Tiap alur terpisah dan lulus uji uang, stok, dan laporan. Ganti alur tidak merusak pesanan yang masih jalan | Selesai 25 Des 2026 |
+| **6. Paket dan tagihan** | Paket, naik dan turun paket, fitur tambahan, kuota, paket Khusus, alat kasir, bantuan. Bayarnya memakai penyedia tiruan dulu | T06 | BILL01, V01 sampai V04, V12, V13. Tidak ada fitur aktif tanpa lunas | Selesai 25 Des 2026 dengan penyedia tiruan, lihat [0012](../decisions/0012-paket-dan-tagihan.md) |
+| **7. Admin** | Akun tim terpisah, semua menu admin, jejak perubahan, jeda kategori dari layar | ADM-01 | Tim cuma bisa yang diizinkan, semuanya tercatat | Selesai 25 Des 2026, lihat [0014](../decisions/0014-server-admin.md). Cadangan ke R2 di Fase 9 |
 | **8. Aplikasi HP** | Simpan tanpa internet yang terenkripsi, ingat saya, masuk pakai sidik jari, PIN tiap orang yang tidak mengunci sendiri, Sampah, printer | T05, MOB-03 | OFF01, OFF02, UX01, UX02 di HP asli | Belum |
 | **9. Layanan luar** | Email, Midtrans, cadangan, penyimpanan berkas, WA, kurir, AI | T08, T09, T10, OPS-04 | Uji di mode percobaan penyedianya | Menunggu akun pemilik |
 | **10. Siap rilis** | Beban, pemulihan, tinjauan keamanan, bersih-bersih data contoh | T11, OPS-01, OPS-02 | Semua baris [SEBELUM_RILIS](SEBELUM_RILIS.md) beres | Belum |
@@ -77,7 +78,7 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 | Fase | Modul server | Fungsi |
 |---|---|---|
 | 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `siapkanMfa` `aktifkanMfa` `cekMfa` `mintaKodeEmail` `cekEmail` `pilihUsaha` |
-| 2 | tenant | `petaUsaha` `modul` `aturFitur` `ubahBisnis` `pratinjauJenis` `gantiJenis` `tambahCabang` `ubahCabang` `hapusCabang` `istirahatkanCabang` `aturCabang` `sampah` `pulihkan` `hapusPermanen` |
+| 2 | tenant | `petaUsaha` `modul` `aturFitur` `ubahBisnis` `logoUsaha` `aturLogo` `pratinjauJenis` `gantiJenis` `tambahCabang` `ubahCabang` `hapusCabang` `istirahatkanCabang` `aturCabang` `sampah` `pulihkan` `hapusPermanen` |
 | 2 | access | `daftarPeran` `simpanPeran` `hapusPeran` `karyawan` `tambahKaryawan` `ubahKaryawan` `hapusKaryawan` `gantiPeranKaryawan` `undang` `lihatUndangan` `terimaUndangan` `petugas` |
 | 3 | catalog | `barang` `tambahBarang` `ubahBarang` `hapusBarang` `pulihkanBarang` `imporBarang` `aturHarga` |
 | 3 | inventory | `ubahStok` `riwayatStok` `catatRusak` `hitungFisik` `aturBatch` `pindahan` `kirimStok` `terimaStok` `batalkanPindahan` |
@@ -87,7 +88,9 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 | 3 | customers | `pelanggan` `tambahPelanggan` `ubahPelanggan` `hapusPelanggan` `bayarUtang` `riwayatPelanggan` `aturWadah` `catatWadah` `riwayatWadah` |
 | 4 | reporting | `ringkasan` `laporan` `aktivitas` |
 | 4 | attendance | `absensi` `absenKerja` `aturPinAbsen` `hapusPinAbsen` `fotoAbsen` `ajukanIzin` `putuskanIzin` `betulinAbsen` `aturAbsensi` |
-| 5 | orders, dasar kerjaan yang dipakai kategori | `kerjaan` `tambahKerjaan` `ubahKerjaan` `ubahTahap` `majukan` `catatKerjaan` `bayarKerjaan` `batalkanKerjaan` `hapusKerjaan` `aturDiskon` |
+| 5 | orders, dasar kerjaan yang dipakai kategori | `kerjaan` `tambahKerjaan` `ubahKerjaan` `ubahTahap` `majukan` `catatKerjaan` `bayarKerjaan` `batalkanKerjaan` `hapusKerjaan` `aturDiskon` `rencanakan` |
+| 5 | business, alur usaha (T07-M) | `aturAlur` |
+| 5 | ai, isi otomatis (T07-L) | `isiOtomatis` |
 | 5A | fnb | `pesan` `tambahPesanan` `aturMeja` |
 | 5B | work | `ambilSebagian` |
 | 5C | booking | `simpanKelas` `hapusKelas` `absen` `aturJamRamai` `aturJeda` |
@@ -103,21 +106,23 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 ### Admin
 | Fase | Modul server | Fungsi |
 |---|---|---|
-| 7 | admin: akun tim | `masuk` `kodeMasuk` `kodeBaru` `sesi` `sentuh` `keluar` |
-| 7 | admin: isi dan catatan | `beranda` `semua` `simpan` `hapus` `kembalikan` `catatan` `antrean` `putuskan` `catatUnduh` |
+| 7 | admin: akun tim | `masuk` `kodeMasuk` `kodeBaru` `sesi` `sentuh` `keluar` `undang` `bukaUndangan` `siapkanAkun` `pasangUlang` |
+| 7 | admin: isi dan catatan | `beranda` `semua` `simpan` `hapus` `kembalikan` `catatan` `antrean` `putuskan` `catatUnduh` `sampah` `pulihkan` `buang` |
 | 7 | admin: usaha | `daftarUsaha` `buatUsaha` `pindahPaket` `perpanjang` `hentikan` `lanjutkan` `hapusUsaha` `pulihkanUsaha` `bantuAkun` `data` |
 | 7 | admin: tagihan | `terbitkan` `lunasi` `cekBayar` `batalkanTagihan` `pendapatan` `majukanKhusus` |
 | 7 | admin: fitur tambahan | `pantauTambahan` `pasangTambahan` `aturPunya` `koreksiKuota` `aturSaran` |
 | 7 | admin: alat kasir | `hargaiPesanan` `tolakPesanan` `bikinPesanan` `majukanPesanan` `klaimGaransi` `jawabKlaim` |
+| 7 | admin: artikel | `daftarArtikel` `bukaArtikel` `simpanArtikel` `aturArtikel` `unggahGambar` |
+| 7 | admin: server | `keadaanServer` `daftarCadangan` `buatCadangan` `cekCadangan` `daftarPerawatan` `rawatSekarang` |
 
 ## Titipan dari fase sebelumnya
 | Fase | Yang harus diingat |
 |---|---|
-| 5 | Jenis usaha tiap kategori dibuka dari status draf setelah kategorinya selesai, seperti retail di migrasi 00006. Beranda dan laporan ikut memuat uang dari kerjaan. Pemeriksaan pekerjaan terbuka yang sama untuk kerjaan tiap kategori, termasuk saat ganti jenis usaha |
-| 6 | Fitur tambahan berhenti sendiri saat masanya habis. Kunci fitur dan jatah dasarnya sudah ada di server |
-| 7 | Permintaan jenis usaha yang tidak ada di katalog perlu layar tinjauan di admin |
-| 8 | Aplikasi HP: panel isian ikut aturan panel dan modal yang baru, terutama di tablet. Tab Sampah, ingat saya, dan sidik jari. Kamera untuk absen foto muka, perlu izin pemilik memasang paket kamera. Kirim nota tanpa internet ke penerima yang sudah ada di server |
-| 9 | Tugas terjadwal, termasuk membuang foto absen yang lewat 30 hari di usaha yang sedang tidak dipakai. Pengirim email untuk surat yang sudah menunggu di database. Cerita usaha masih dibaca aturan di browser, belum AI |
+| 7 | Permintaan jenis usaha yang tidak ada di katalog perlu layar tinjauan di admin. Dari Fase 6: uang yang ditahan, jawaban tiket, tawaran Khusus sampai modulnya siap, harga dan pengiriman alat kasir, kabar tim, dan pengembalian uang. Semuanya selesai 25 Des 2026 |
+| 8 | Aplikasi HP: panel isian ikut aturan panel dan modal yang baru, terutama di tablet. Alur usaha sudah ada di layarnya, tinggal disambungkan. Form di HP perlu pesan "datanya baru diubah orang lain" seperti di web. Di dalam fungsi tombol jangan memaksa isi yang bisa kosong (`x!.y`), karena pengoptimal React membacanya lebih dulu dan layarnya mati. Tab Sampah, ingat saya, dan sidik jari. Kamera untuk absen foto muka, perlu izin pemilik memasang paket kamera. Kirim nota tanpa internet ke penerima yang sudah ada di server |
+| 9 | Cadangan otomatis ke Cloudflare R2. Perawatan terjadwal sudah ada sejak Fase 7, termasuk membuang foto absen yang lewat 30 hari. Pengirim email untuk surat yang sudah menunggu di database. Cerita usaha masih dibaca aturan di browser, belum AI |
 
 ## Yang perlu dikerjakan di akhir
 Tidak dicatat di sini. Akun dan kunci layanan masuk [EXTERNAL_SETUP](EXTERNAL_SETUP.md), pengecekan sebelum rilis masuk [SEBELUM_RILIS](SEBELUM_RILIS.md). Tiap fase wajib memperbarui keduanya.
+
+Sejak 25 Des 2026 kode keamanan orang UMKM dihapus ([0016](../decisions/0016-umkm-tanpa-autentikator.md)), dan penyedia bayarnya dua ([0015](../decisions/0015-dua-penyedia-bayar.md)).
