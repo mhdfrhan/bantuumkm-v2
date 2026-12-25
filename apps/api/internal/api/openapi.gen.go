@@ -509,7 +509,7 @@ type ServerInterface interface {
 	// PreviewTemplate Lihat menu yang berubah kalau jenis usahanya diganti
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/template/preview)
 	PreviewTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
-	// ListTrash Isi Sampah yang boleh dilihat akun ini. Kode keamanan cuma untuk bagian team
+	// ListTrash Isi Sampah yang boleh dilihat akun ini.
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/trash)
 	ListTrash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params ListTrashParams)
 	// PurgeTrash Hapus permanen. Cuma pemilik, dan tidak bisa dibalikin
@@ -1510,7 +1510,7 @@ func (_ Unimplemented) PreviewTemplate(w http.ResponseWriter, r *http.Request, t
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListTrash Isi Sampah yang boleh dilihat akun ini. Kode keamanan cuma untuk bagian team
+// ListTrash Isi Sampah yang boleh dilihat akun ini.
 // (GET /v1/tenants/{tenantId}/businesses/{businessId}/trash)
 func (_ Unimplemented) ListTrash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params ListTrashParams) {
 	w.WriteHeader(http.StatusNotImplemented)

@@ -6,7 +6,7 @@ export const IZIN_KHUSUS: { kunci: IzinKhusus; nama: string; ket: string }[] = [
   { kunci: 'uang', nama: 'Lihat total uang masuk', ket: 'Termasuk grafik penjualan di beranda.' },
   { kunci: 'modal', nama: 'Lihat modal dan untung', ket: 'Di kasir, daftar barang, dan laporan.' },
   { kunci: 'harga', nama: 'Ganti harga jadi', ket: 'Isi harga hasil tawar di kasir. Selalu wajib alasan.' },
-  { kunci: 'unduh', nama: 'Unduh laporan', ket: 'Tetap minta kode keamanan.' },
+  { kunci: 'unduh', nama: 'Unduh laporan', ket: 'Simpan laporan jadi berkas di HP atau laptop.' },
 ];
 export const NAMA_HAK: Record<Hak, string> = { lihat: 'Lihat aja', sendiri: 'Punya sendiri', buat: 'Catat dan ubah', kelola: 'Atur semuanya' };
 

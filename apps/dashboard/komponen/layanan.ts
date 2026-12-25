@@ -5,7 +5,7 @@ import type { Layanan } from '@bantu/data/tipe';
 
 /** Ditentukan waktu build di next.config.ts. */
 export const DARI_SERVER = process.env.NEXT_PUBLIC_SUMBER === 'server';
-/** Diisi PenyediaRuang, supaya server bisa minta kode keamanan atau minta masuk lagi. */
+/** Diisi PenyediaRuang, supaya server bisa minta masuk lagi. */
 export const kait: Kait = {};
 export const layanan: Layanan = DARI_SERVER ? buatLayananServer(ALAMAT.api, kait) : percobaan.layananContoh;
 /** Alat uji coba. Kosong kalau datanya dari server, jadi semua yang memakainya ikut hilang. */

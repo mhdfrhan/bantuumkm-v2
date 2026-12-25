@@ -289,7 +289,7 @@ func Next(full bool, at time.Time, id uuid.UUID) *string {
 type Trashed struct {
 	Tenant, Business, ID uuid.UUID
 	Code                 string // izin yang diperlukan untuk memulihkan
-	Purge                bool   // cuma pemilik, dan harus sudah memasukkan kode keamanan
+	Purge                bool   // cuma pemilik
 }
 
 // OpenTrash menjalankan satu perubahan dari tab Sampah. find mengembalikan cabangnya, atau nomor kosong kalau dipakai bersama.

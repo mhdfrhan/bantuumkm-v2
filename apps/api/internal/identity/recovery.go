@@ -179,7 +179,7 @@ func (s Service) findByEmail(ctx context.Context, email string) (u dbgen.FindUse
 	return u, err
 }
 
-// ResetPassword mematikan semua sesi dan perangkat yang dikenal. Kode keamanan tetap diminta untuk bagian yang rawan.
+// ResetPassword mematikan semua sesi dan perangkat yang dikenal.
 func (s Service) ResetPassword(ctx context.Context, email string, id uuid.UUID, code, password string, b Browser) (g Granted, err error) {
 	if email, err = NormalizeEmail(email); err != nil {
 		return g, err

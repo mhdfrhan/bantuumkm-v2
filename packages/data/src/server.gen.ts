@@ -1014,7 +1014,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Isi Sampah yang boleh dilihat akun ini. Kode keamanan cuma untuk bagian team */
+        /** Isi Sampah yang boleh dilihat akun ini. */
         get: operations["listTrash"];
         put?: never;
         post?: never;

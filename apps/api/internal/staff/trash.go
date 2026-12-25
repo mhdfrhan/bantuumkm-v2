@@ -32,7 +32,6 @@ var keep = map[string]string{"product": access.CatalogWrite, "customer": access.
 	"order": access.OrdersCreate, "class": access.OrdersCreate}
 
 // Trash menampilkan karyawan ke yang boleh mengaturnya, dan barang toko ke yang boleh mengubahnya. Peran dan cabang cuma terlihat oleh pemilik.
-// Kode keamanan cuma diminta untuk urusan karyawan, supaya kasir yang salah hapus keranjang tidak ikut ditanya.
 func (s Service) Trash(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, team, shop bool) (out []TrashItem, err error) {
 	out = []TrashItem{}
 	err = workspace.Open(ctx, s.DB, c, tenant, func(ctx context.Context, w *workspace.Space) error {

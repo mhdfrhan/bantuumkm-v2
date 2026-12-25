@@ -1258,7 +1258,7 @@ paths:
       - $ref: '#/components/parameters/BusinessId'
     get:
       operationId: listTrash
-      summary: Isi Sampah yang boleh dilihat akun ini. Kode keamanan cuma untuk bagian team
+      summary: Isi Sampah yang boleh dilihat akun ini.
       parameters:
         - { $ref: '#/components/parameters/TrashSection' }
       responses:

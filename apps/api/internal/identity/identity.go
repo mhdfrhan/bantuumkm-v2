@@ -1,4 +1,4 @@
-// Package identity mengurus akun, sesi, kode keamanan, pemulihan akun, dan batas percobaannya.
+// Package identity mengurus akun, sesi, pemulihan akun, dan batas percobaannya.
 package identity
 
 import (
