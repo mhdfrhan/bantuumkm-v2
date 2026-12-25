@@ -17,6 +17,7 @@ import { khas } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
 import { sisaDiambil, tulisSisa } from '@bantu/data/sebagian';
 import type { Kerjaan } from '@bantu/data/tipe';
+import { awalHari } from '@bantu/data/waktu';
 import { angkaSaja, Cari, desimal, formatTanggal, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
 import { JumlahBaris, teksJumlah } from '@/komponen/jumlah-baris';
 import { layanan } from '@/komponen/layanan';
@@ -51,7 +52,7 @@ function Loket({ semua, isi, kerja }: { semua: Kerjaan[]; isi: Kerjaan[]; kerja:
   const nama = benda(bisnis.subkategori);
   const kata = cari.trim().toLowerCase();
   const belum = isi.filter((k) => k.tahap !== 'Siap diambil' && `${k.nomor} ${k.pelanggan} ${k.judul}`.toLowerCase().includes(kata));
-  const besok = new Date(kini).setHours(24, 0, 0, 0);
+  const besok = awalHari(kini, 1);
   const bagi: [string, Kerjaan[], string][] = [
     ['Telat', belum.filter((k) => k.tenggat && +new Date(k.tenggat) < kini), 'bg-peach'],
     ['Janji hari ini', belum.filter((k) => k.tenggat && +new Date(k.tenggat) >= kini && +new Date(k.tenggat) < besok), 'bg-krem'],
@@ -151,7 +152,7 @@ function TerimaBarang({ kerja, onBeres }: { kerja: Kerja; onBeres: (k: Kerjaan) 
         })}
         {kolom.map((m) => <IsianKhas key={m.kunci} m={m} salah={salah[`rincian.${m.kunci}`]} />)}
         {aktif('kirim') && <KolomFitur m={cariModul('kirim')!} />}
-        {aktif('tenggat') && <Pilihan nama="janji" label="Selesai kapan?" opsi={JANJI} nilai={janji} onUbah={aturJanji} className="grid-cols-4" kelasOpsi="px-1 text-base" />}
+        {aktif('tenggat') && <Pilihan nama="janji" label="Selesai kapan?" opsi={JANJI} nilai={janji} onUbah={aturJanji} className="grid-cols-2 sm:grid-cols-4" />}
         {total > 0 && <p className="flex items-baseline justify-between"><span>Total</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums" aria-live="polite">{rupiah(total)}</b></p>}
         {bolehMuka && <><Isian label="Dibayar sekarang" opsional name="dibayar" inputMode="numeric" placeholder="Rp0, dibayar waktu ambil" value={muka ? rupiah(Number(muka)) : ''} onChange={(e) => aturMuka(angkaSaja(e.target.value).slice(0, 11))} salah={salah.dibayar} />{muka && <PilihCara nilai={cara} onUbah={aturCara} />}</>}
         {kerja.sibuk && <span className="sr-only" role="status">Lagi disimpan</span>}
@@ -223,7 +224,7 @@ function RakAmbil({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
           {kerja.bisaGerak && <Button size="lg" className="mt-5 w-full" disabled={kerja.sibuk === k.id} onClick={() => (sisa && kerja.bisaTerimaUang ? kerja.aturBuka({ id: k.id, mode: 'bayar', lalu: 'Serahkan' }) : kerja.majukan(k, 'Serahkan', `${k.nomor} udah diserahin ke ${k.pelanggan}`))}>{sisa ? 'Bayar dan serahin' : k.diambil?.length ? 'Serahin sisanya' : 'Serahin'}</Button>}
           {kerja.bisaGerak && !sisa && sisaDiambil(k).reduce((a, n) => a + n, 0) > 1000 && <Button variant="ghost" className="mt-2 w-full" onClick={() => aturSebagian(k)}>Diambil sebagian</Button>}
         </li>); })}</ul> : <div className="grid justify-items-center gap-3 rounded-[2rem] bg-white py-12 text-center"><SearchXIcon className="size-10" aria-hidden /><p>Nomor itu belum ada di rak. Cek di menu Proses, ya.</p></div>}
-      <Panel buka={!!sebagian} onBuka={() => aturSebagian(null)} judul={`${sebagian?.pelanggan ?? ''} ambil sebagian`} ket="Isi yang beneran dibawa. Sisanya tetap di rak.">{sebagian && <AmbilSebagian k={sebagian} onBeres={(h) => { aturSebagian(null); kerja.taruh(h); kabari(h.tahap === 'Serahkan' ? `${h.nomor} udah diambil semua` : `${tulisSisa(h, sisaDiambil(h))} masih di rak`); }} />}</Panel>
+      <Panel buka={!!sebagian} onBuka={() => aturSebagian(null)} tengah judul={`${sebagian?.pelanggan ?? ''} ambil sebagian`} ket="Isi yang beneran dibawa. Sisanya tetap di rak.">{sebagian && <AmbilSebagian k={sebagian} onBeres={(h) => { aturSebagian(null); kerja.taruh(h); kabari(h.tahap === 'Serahkan' ? `${h.nomor} udah diambil semua` : `${tulisSisa(h, sisaDiambil(h))} masih di rak`); }} />}</Panel>
     </>
   );
 }

@@ -9,6 +9,7 @@ import { urut } from '@bantu/ui/lib/urut';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
 import type { Kerjaan } from '@bantu/data/tipe';
+import { awalHari } from '@bantu/data/waktu';
 import { formatJam, kapan } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { useAmbil, useRuang } from '@/komponen/ruang';
@@ -21,7 +22,6 @@ import { terminKini } from './proyek';
 import { Plat } from './servis';
 
 const HARI = 24 * JAM;
-const awalHari = (w: number, n = 0) => { const d = new Date(w); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
 type Isi = { semua: Kerjaan[]; jalan: Kerjaan[]; kini: number };
 
 /** Blok utama beranda. Tiap usaha membuka hal yang paling dulu ditanya pemiliknya. */

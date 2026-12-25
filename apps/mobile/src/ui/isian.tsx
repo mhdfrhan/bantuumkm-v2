@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { hariIniTeks } from '@bantu/data/waktu';
 import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, EyeOffIcon, SearchIcon } from 'lucide-react-native';
 import type { Hasil } from '@bantu/data/tipe';
 import { B, Galat, Kotak, T, Tekan, Tombol, TombolIkon } from './dasar';
@@ -175,7 +176,7 @@ export function Kalender({ nilai, maks, onPilih }: { nilai: string; /** Setelah 
   const geser = (n: number) => atur(new Date(bulan.getFullYear(), bulan.getMonth() + n, 1));
   const kosong = (bulan.getDay() + 6) % 7;
   const banyak = new Date(bulan.getFullYear(), bulan.getMonth() + 1, 0).getDate();
-  const kini = keTanggal(new Date());
+  const kini = hariIniTeks();
   return (
     <View style={{ gap: 12 }}>
       <Kotak baris antara><TombolIkon Ikon={ChevronLeftIcon} label="Bulan sebelumnya" onTekan={() => geser(-1)} bulat /><T x s={20}>{BULAN[bulan.getMonth()]} {bulan.getFullYear()}</T><TombolIkon Ikon={ChevronRightIcon} label="Bulan berikutnya" mati={!!maks && keTanggal(bulan).slice(0, 7) >= maks.slice(0, 7)} onTekan={() => geser(1)} bulat /></Kotak>

@@ -30,13 +30,13 @@ export default function RiwayatTransaksi() {
   const [detail, aturDetail] = useState<Transaksi | null>(null);
   return (
     <>
-      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nomor atau barang" /><Pilihan nama="cara" label="Cara bayar" labelTersembunyi alas="putih" opsi={pilih(nanti)} nilai={cara} onUbah={aturCara} className={nanti ? 'grid-cols-5 max-sm:w-full max-sm:grid-cols-3' : 'grid-cols-4 max-sm:w-full'} kelasOpsi="px-3 sm:px-5" /></Bilah>
+      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nomor atau barang" /><Pilihan nama="cara" label="Cara bayar" labelTersembunyi alas="putih" opsi={pilih(nanti)} nilai={cara} onUbah={aturCara} className={nanti ? 'grid-cols-5 max-sm:w-full max-sm:grid-cols-6 max-sm:*:col-span-2 max-sm:*:nth-last-[-n+2]:col-span-3' : 'grid-cols-[repeat(4,auto)] max-sm:w-full'} kelasOpsi="max-sm:px-1 sm:px-5" /></Bilah>
       <Ambil dari={dari}>{({ isi }) => {
         if (!isi.length) return <Keadaan gambar="koin" judul="Belum ada transaksi">Begitu ada yang bayar, notanya langsung masuk sini.</Keadaan>;
         const tampil = isi.filter((t) => (cara === 'semua' || bagianBayar(t).some((b) => b.cara === cara)) && `${t.nomor} ${t.ringkas}`.toLowerCase().includes(cari.trim().toLowerCase()));
         return <>
           <p className="flex flex-wrap items-baseline justify-between gap-x-6 px-4 pt-2 pb-4"><span>{tampil.length} nota, {cara === 'nanti' ? 'uangnya belum masuk' : 'uang yang masuk'}</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums"><Angka nilai={tampil.reduce((a, t) => a + (t.jenis === 'titipan' ? 0 : cara === 'semua' ? uangDiterima(t) : cara === 'nanti' ? 0 : uangLewat(t, cara as CaraBayar)), 0)} /></b></p>
-          {tampil.length ? <Daftar key={cara}>{tampil.map((t, n) => { const [nama, I, alas] = CARA[t.cara_bayar]; return <Baris key={t.id} n={n} depan={<span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${alas}`}><I className="size-6" aria-label={nama} /></span>} judul={t.ringkas} ket={`${t.nomor}, ${kapan(t.waktu)}, ${t.oleh}${t.bayar ? `, ${namaBayar(t)}` : ''}`} kanan={<><b className="text-lg">{rupiah(Number(t.total))}</b>{t.jenis !== 'jual' ? <Lencana nada={t.jenis === 'retur' ? 'penting' : 'aman'}>{JENIS[t.jenis]}</Lencana> : t.status === 'dikembalikan' && <Lencana nada="penting">Dikembaliin</Lencana>}</>} onTekan={() => aturDetail(t)} />; })}</Daftar> : <p className="py-10 text-center text-lg">Nggak ada nota yang cocok.</p>}
+          {tampil.length ? <Daftar key={cara}>{tampil.map((t, n) => { const [nama, I, alas] = CARA[t.cara_bayar]; return <Baris key={t.id} n={n} depan={<span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${alas}`}><I className="size-6" aria-label={nama} /></span>} judul={<span className="line-clamp-2">{t.ringkas}</span>} ket={`${t.nomor}, ${kapan(t.waktu)}, ${t.oleh}${t.bayar ? `, ${namaBayar(t)}` : ''}`} kanan={<><b className="text-lg">{rupiah(Number(t.total))}</b>{t.jenis !== 'jual' ? <Lencana nada={t.jenis === 'retur' ? 'penting' : 'aman'}>{JENIS[t.jenis]}</Lencana> : t.status === 'dikembalikan' && <Lencana nada="penting">Dikembaliin</Lencana>}</>} onTekan={() => aturDetail(t)} />; })}</Daftar> : <p className="py-10 text-center text-lg">Nggak ada nota yang cocok.</p>}
         </>;
       }}</Ambil>
       <Panel buka={!!detail} onBuka={() => { aturDetail(null); dari.ulang(); }} judul={`Nota ${detail?.nomor ?? ''}`} ket={detail ? `Dicatat ${detail.oleh}` : undefined}>
@@ -73,7 +73,7 @@ function Detail({ t, onBeres }: { t: Transaksi; onBeres: () => void }) {
     </Formulir>
   );
   return <>
-    <StrukNota t={t} />
+    <StrukNota t={t} lama />
     {t.catatan && <p className="rounded-2xl bg-krem px-5 py-4">{t.catatan}</p>}
     {t.kerjaan_id && t.jenis === 'jual' && <p className="text-base text-sekunder">Nota ini punya kerjaan. Kalau mau dibatalin, buka kerjaannya di papan {bisnis.pola === 'fnb' ? 'Dapur' : 'kerja'}.</p>}
     {bisa && <Button variant="secondary" onClick={() => aturRetur(true)}>{langsung ? 'Kembaliin atau tukar barang' : 'Ajuin pengembalian'}</Button>}

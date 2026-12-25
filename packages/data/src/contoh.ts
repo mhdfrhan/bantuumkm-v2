@@ -13,7 +13,7 @@ export type UsahaContoh = {
   kunci: string; nama: string; pemilik: string; subkategori: string; modul_tambahan: string[]; cabang: string[];
   /** Rata-rata penjualan sehari per cabang dan bagian modalnya, untuk grafik. */
   harian: number[]; bagianModal: number;
-  minimum?: Record<string, string>; grosir?: Record<string, [min: string, harga: Rupiah]>; resep?: Record<string, [bahan: string, jumlah: string][]>;
+  minimum?: Record<string, string>; grosir?: Record<string, [min: string, harga: Rupiah][]>; resep?: Record<string, [bahan: string, jumlah: string][]>;
   /** Rincian modal. `naik` berarti modalnya sudah naik sekian sejak harganya terakhir ditetapkan. */
   hpp?: Record<string, { biaya: [jenis: Hpp['biaya'][number]['jenis'], nama: string, biaya: Rupiah][]; susut?: string; naik?: number }>;
   kelompok?: { nama: string; asal?: boolean; harga: Record<string, Rupiah>; pelanggan?: string[] }[];
@@ -31,7 +31,7 @@ export type UsahaContoh = {
 
 export const USAHA_CONTOH: UsahaContoh[] = [
   {
-    kunci: 'warung', nama: 'Toko Bu Sari', kode: { 'Mi goreng': ['2000000000015', '2000000000022'], 'Kopi sachet': ['2000000000039'], 'Sabun cuci': ['2000000000046'] }, pemilik: 'Sari', subkategori: 'kelontong', modul_tambahan: ['bayar_nanti', 'harga_bertingkat'], grosir: { Beras: ['10', '15500'], 'Mi goreng': ['10', '3300'] }, promo: { 'Sabun cuci': '5000' }, kelompok: [{ nama: 'Langganan', harga: { Beras: '15700', 'Telur ayam': '28500' }, pelanggan: ['Warung Mbak Ning'] }], cabang: ['Pasar', 'Kampus'], harian: [1850000, 1240000], bagianModal: 0.81,
+    kunci: 'warung', nama: 'Toko Bu Sari', kode: { 'Mi goreng': ['2000000000015', '2000000000022'], 'Kopi sachet': ['2000000000039'], 'Sabun cuci': ['2000000000046'] }, pemilik: 'Sari', subkategori: 'kelontong', modul_tambahan: ['bayar_nanti', 'harga_bertingkat'], grosir: { Beras: [['10', '15500']], 'Mi goreng': [['3', '3200'], ['5', '3000']] }, promo: { 'Sabun cuci': '5000' }, kelompok: [{ nama: 'Langganan', harga: { Beras: '15700', 'Telur ayam': '28500' }, pelanggan: ['Warung Mbak Ning'] }], cabang: ['Pasar', 'Kampus'], harian: [1850000, 1240000], bagianModal: 0.81,
     barang: [
       ['Beras', 'barang', 'Sembako', 'kg', [['kg', '1', '16000'], ['karung 25 kg', '25', '385000']], '86.5', '20', '14200'],
       ['Telur ayam', 'barang', 'Sembako', 'kg', [['kg', '1', '29000'], ['peti 15 kg', '15', '420000']], '12.25', '15', '26500'],
@@ -157,7 +157,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
     karyawan: [['Yoga', 'Petugas barang', 'pelaksana', 0, true], ['Lina', 'Kasir', 'kasir', 0, true]],
   },
   {
-    kunci: 'grosir', nama: 'Grosir Sumber Jaya', pemilik: 'Hendra', subkategori: 'grocery_wh', modul_tambahan: ['harga_bertingkat', 'bayar_nanti', 'kirim_sebagian', 'kirim'], cabang: ['Gudang utama'], harian: [6800000], bagianModal: 0.9, grosir: { Beras: ['250', '13800'], 'Gula pasir': ['100', '15400'] }, kelompok: [{ nama: 'Toko langganan', harga: { Beras: '14000', 'Gula pasir': '15700' }, pelanggan: ['Toko Berkah'] }, { nama: 'Rumah makan', harga: { Beras: '14200' }, pelanggan: ['RM Sederhana'] }],
+    kunci: 'grosir', nama: 'Grosir Sumber Jaya', pemilik: 'Hendra', subkategori: 'grocery_wh', modul_tambahan: ['harga_bertingkat', 'bayar_nanti', 'kirim_sebagian', 'kirim'], cabang: ['Gudang utama'], harian: [6800000], bagianModal: 0.9, grosir: { Beras: [['250', '13800']], 'Gula pasir': [['100', '15400']] }, kelompok: [{ nama: 'Toko langganan', harga: { Beras: '14000', 'Gula pasir': '15700' }, pelanggan: ['Toko Berkah'] }, { nama: 'Rumah makan', harga: { Beras: '14200' }, pelanggan: ['RM Sederhana'] }],
     barang: [['Beras', 'barang', 'Sembako', 'kg', [['kg', '1', '14400'], ['karung 25 kg', '25', '352000']], '1850', '500', '13100'], ['Gula pasir', 'barang', 'Sembako', 'kg', [['kg', '1', '16000'], ['karung 50 kg', '50', '785000']], '620', '200', '14700'], ['Minyak goreng', 'barang', 'Sembako', 'dus', [['dus isi 12', '1', '205000']], '74', '30', '191000'], ['Mi instan', 'barang', 'Makanan', 'dus', [['dus isi 40', '1', '112000']], '26', '40', '104500']],
     modulKerja: 'pesanan',
     kerjaan: [

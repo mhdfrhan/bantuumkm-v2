@@ -7,12 +7,11 @@ import { kabari } from '@bantu/ui/components/kabar';
 import { Memuat } from '@bantu/ui/components/keadaan';
 import { rupiah } from '@bantu/ui/gerak';
 import { KHUSUS } from '@bantu/data/langganan';
-import { contoh } from '@bantu/data/layanan-contoh';
 import type { Bantuan, Pembayaran, StatusKhusus } from '@bantu/data/tipe';
 import { formatPanjang } from './alat';
 import { BayarTagihan, MulaiBayar, RincianBayar } from './bayar-tagihan';
 import { GalatUmum } from './galat-umum';
-import { layanan } from './layanan';
+import { contoh, layanan } from './layanan';
 import { useAmbil, useRuang } from './ruang';
 
 const STATUS: Record<StatusKhusus, [string, 'aman' | 'tunggu' | 'biasa']> = { ditawarkan: ['Nunggu kamu', 'tunggu'], dibuat: ['Lagi dibikinin', 'tunggu'], siap: ['Udah siap', 'aman'], jalan: ['Lagi kepakai', 'aman'], ditolak: ['Belum cocok', 'biasa'] };
@@ -28,7 +27,7 @@ export function TawaranModul({ t, onUbah }: { t: Bantuan; onUbah: () => void }) 
   const nunggu = k?.status === 'jalan' && langganan.paket !== KHUSUS;
   const jawab = async (setuju: boolean) => { aturSibuk(true); aturGalat(null); const h = await layanan.jawabKhusus(bisnis.id, t.id, setuju); aturSibuk(false); if (!h.ok) { aturGalat(h.galat.pesan); return; } onUbah(); kabari(setuju ? 'Sip, langsung kami kerjain' : 'Udah kami catat'); };
   /* Khusus versi percobaan: pura-pura jadi tim BantuUMKM. */
-  const simulasi = !k || k.status === 'dibuat' || k.status === 'ditolak' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-krem p-5"><p>Masih simulasi. Nanti tim kami yang ngerjain bagian ini.</p><Button variant="putih" onClick={() => { contoh.majukanKhusus(bisnis.id, t.id); onUbah(); }}>{k?.status === 'dibuat' ? 'Anggap udah siap' : 'Lihat contoh tawaran'}</Button></div> : null;
+  const simulasi = contoh && (!k || k.status === 'dibuat' || k.status === 'ditolak') ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-krem p-5"><p>Masih simulasi. Nanti tim kami yang ngerjain bagian ini.</p><Button variant="putih" onClick={() => { contoh?.majukanKhusus(bisnis.id, t.id); onUbah(); }}>{k?.status === 'dibuat' ? 'Anggap udah siap' : 'Lihat contoh tawaran'}</Button></div> : null;
   if (!k) return simulasi;
   if (bayar) return <BeliKhusus tiket={t.id} onBeres={async () => { aturBayar(false); await muatUlang(); onUbah(); kabari('Paket Khusus udah dibayar'); }} />;
   return <>

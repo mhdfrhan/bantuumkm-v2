@@ -14,7 +14,15 @@ import (
 	"bantuumkm/api/internal/platform/dbgen"
 )
 
-type DB struct{ pool *pgxpool.Pool }
+type DB struct {
+	pool *pgxpool.Pool
+	opts pgx.TxOptions
+}
+
+// Snapshot membuat semua query dalam satu transaksi membaca keadaan di detik yang sama, jadi angka laporan tidak saling beda. Tidak bisa menulis.
+func (d *DB) Snapshot() *DB {
+	return &DB{d.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}}
+}
 
 // Open menolak akun database yang bisa melewati RLS.
 func Open(ctx context.Context, url string) (*DB, error) {
@@ -40,7 +48,7 @@ func Open(ctx context.Context, url string) (*DB, error) {
 		pool.Close()
 		return nil, fmt.Errorf("database tidak siap: %w", err)
 	}
-	return &DB{pool}, nil
+	return &DB{pool: pool}, nil
 }
 
 func (d *DB) Close()                         { d.pool.Close() }
@@ -68,7 +76,7 @@ func (d *DB) InTenantTx(ctx context.Context, user, tenant uuid.UUID, fn func(pgx
 }
 
 func (d *DB) scoped(ctx context.Context, user uuid.UUID, tenant string, fn func(pgx.Tx, *dbgen.Queries) error) error {
-	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
+	return pgx.BeginTxFunc(ctx, d.pool, d.opts, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		if err := q.SetScope(ctx, dbgen.SetScopeParams{UserID: user.String(), TenantID: tenant}); err != nil {
 			return err

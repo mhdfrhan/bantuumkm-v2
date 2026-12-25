@@ -242,6 +242,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nota untuk pembeli lewat kode di tautannya */
+        post: operations["openReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenantId}/businesses": {
         parameters: {
             query?: never;
@@ -606,7 +623,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Isi Sampah yang boleh dilihat akun ini. Perlu kode keamanan */
+        /** Isi Sampah yang boleh dilihat akun ini. Kode keamanan cuma untuk bagian team */
         get: operations["listTrash"];
         put?: never;
         post?: never;
@@ -654,6 +671,1750 @@ export interface paths {
         put?: never;
         /** Pulihkan dari Sampah */
         post: operations["restoreTrash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Barang di satu cabang, yang baru di atas */
+        get: operations["listProducts"];
+        put?: never;
+        /** Tambah barang, atau beberapa pilihan sekaligus */
+        post: operations["addProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Masukkan banyak barang dari berkas. Yang salah dilewati dan disebut */
+        post: operations["importProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Ganti seluruh isian barang. Stoknya tidak ikut berubah */
+        put: operations["updateProduct"];
+        post?: never;
+        /** Pindahkan barang ke Sampah */
+        delete: operations["deleteProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/{productId}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Betulkan jumlah stok */
+        put: operations["setStock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/{productId}/damage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat barang rusak atau hilang */
+        post: operations["addDamage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/{productId}/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur stok per tanggal kedaluwarsa */
+        put: operations["setBatches"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hitung fisik banyak barang */
+        post: operations["countStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/stock-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Riwayat stok */
+        get: operations["listMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Kiriman stok dari atau ke cabang ini */
+        get: operations["listTransfers"];
+        put?: never;
+        /** Kirim stok ke cabang lain */
+        post: operations["sendStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/transfers/{transferId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terima kiriman di cabang tujuan */
+        post: operations["receiveStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/transfers/{transferId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan kiriman yang masih di jalan */
+        post: operations["cancelTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Belanja di satu cabang */
+        get: operations["listPurchases"];
+        put?: never;
+        /** Pesan barang ke pemasok */
+        post: operations["addPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchases/{purchaseId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat barang yang datang */
+        post: operations["receivePurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchases/{purchaseId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bayar pemasok */
+        post: operations["payPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchases/{purchaseId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terima uang balik dari pemasok */
+        post: operations["refundPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchases/{purchaseId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Balikin barang ke pemasok */
+        post: operations["returnPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchases/{purchaseId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan pesanan atau sisanya */
+        post: operations["cancelPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hitung keranjang tanpa menyimpan apa pun */
+        post: operations["quoteCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Riwayat nota */
+        get: operations["listSales"];
+        put?: never;
+        /** Catat penjualan */
+        post: operations["sell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/sales/{saleId}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                saleId: components["parameters"]["SaleId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kembalikan uang dan barang */
+        post: operations["returnSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/sales/{saleId}/return-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                saleId: components["parameters"]["SaleId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan pengembalian ke atasan */
+        post: operations["requestReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/sales/{saleId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                saleId: components["parameters"]["SaleId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Buat tautan nota untuk pembeli */
+        put: operations["shareReceipt"];
+        post?: never;
+        /** Cabut tautan nota */
+        delete: operations["revokeReceipt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/held-carts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Keranjang yang disimpan */
+        get: operations["listHeldCarts"];
+        put?: never;
+        /** Simpan keranjang, bisa sekalian minta persetujuan */
+        post: operations["holdCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/held-carts/{heldId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                heldId: components["parameters"]["HeldId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Pindahkan keranjang ke Sampah */
+        delete: operations["deleteHeldCart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Yang menunggu persetujuan */
+        get: operations["listApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/approvals/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                approvalId: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui atau tolak */
+        post: operations["decideApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/shift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Kasir terakhir di cabang ini */
+        get: operations["getShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Kasir yang sudah ditutup */
+        get: operations["listShifts"];
+        put?: never;
+        /** Buka kasir */
+        post: operations["openShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/shifts/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tutup kasir */
+        post: operations["closeShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/cash-moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tambah atau ambil uang laci */
+        post: operations["moveCash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Pengeluaran */
+        get: operations["listExpenses"];
+        put?: never;
+        /** Catat pengeluaran */
+        post: operations["addExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/expenses/{expenseId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                expenseId: components["parameters"]["ExpenseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan pengeluaran yang salah catat */
+        post: operations["cancelExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/recurring-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Biaya rutin */
+        get: operations["listRecurring"];
+        put?: never;
+        /** Tambah biaya rutin */
+        post: operations["addRecurring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/recurring-costs/{recurringId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                recurringId: components["parameters"]["RecurringId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Ubah biaya rutin */
+        put: operations["updateRecurring"];
+        post?: never;
+        /** Pindahkan biaya rutin ke Sampah */
+        delete: operations["deleteRecurring"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/customers/{customerId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terima pelunasan utang */
+        post: operations["payDebt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/container-moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat wadah yang dibawa atau balik */
+        post: operations["moveContainers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        /** Pelanggan */
+        get: operations["listCustomers"];
+        put?: never;
+        /** Tambah pelanggan */
+        post: operations["addCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Ubah pelanggan */
+        put: operations["updateCustomer"];
+        post?: never;
+        /** Pindahkan pelanggan ke Sampah */
+        delete: operations["deleteCustomer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        /** Riwayat satu pelanggan */
+        get: operations["getCustomerHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/containers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        /** Riwayat wadah satu pelanggan */
+        get: operations["listContainerMoves"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        /** Pemasok */
+        get: operations["listSuppliers"];
+        put?: never;
+        /** Tambah pemasok */
+        post: operations["addSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/suppliers/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                supplierId: components["parameters"]["SupplierId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Ubah pemasok */
+        put: operations["updateSupplier"];
+        post?: never;
+        /** Pindahkan pemasok ke Sampah */
+        delete: operations["deleteSupplier"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur kelompok harga dan hak sales */
+        put: operations["setPricing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/containers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur wadah titipan */
+        put: operations["setContainers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        /** Angka di Beranda */
+        get: operations["getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        /** Laporan satu atau semua cabang */
+        get: operations["getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        /** Siapa mengubah apa */
+        get: operations["listActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        /** Absen sebulan */
+        get: operations["getAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur toleransi telat dan wajib tidaknya foto muka */
+        put: operations["updateAttendanceSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Buat atau ganti PIN absen sendiri */
+        put: operations["setAttendancePin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Absen masuk atau pulang */
+        post: operations["clockAttendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan izin atau sakit */
+        post: operations["requestLeave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance/fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Betulkan jam orang lain */
+        post: operations["fixAttendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance/{recordId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                recordId: components["parameters"]["RecordId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui atau tolak */
+        post: operations["decideAttendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/attendance/{recordId}/photos/{photoMoment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                recordId: components["parameters"]["RecordId"];
+                photoMoment: components["parameters"]["PhotoMoment"];
+            };
+            cookie?: never;
+        };
+        /** Foto muka waktu absen */
+        get: operations["getAttendancePhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/staff/{staffId}/attendance-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                staffId: components["parameters"]["StaffId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Hapus PIN absen karyawan yang lupa */
+        delete: operations["resetAttendancePin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Kerjaan di satu papan */
+        get: operations["listOrders"];
+        put?: never;
+        /** Catat kerjaan baru */
+        post: operations["addOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        /** Satu kerjaan */
+        get: operations["getOrder"];
+        /** Ubah isi kerjaan */
+        put: operations["updateOrder"];
+        post?: never;
+        /** Pindahkan kerjaan ke Sampah */
+        delete: operations["deleteOrder"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pindah tahap */
+        post: operations["moveOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat isian dan centang */
+        post: operations["noteOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terima uang muka atau pelunasan */
+        post: operations["payOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan kerjaan */
+        post: operations["cancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/discount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atur diskon satu kerjaan */
+        post: operations["discountOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tambah pesanan di meja yang sama */
+        post: operations["addOrderLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kirim barang grosir */
+        post: operations["shipOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat barang yang benar-benar diterima pelanggan */
+        post: operations["receiveOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/pickups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ambil sebagian barang jadi */
+        post: operations["pickUpOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Serahkan barang sewa */
+        post: operations["handOverRental"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terima barang sewa yang balik */
+        post: operations["returnRental"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Barang sewa selesai dirawat */
+        post: operations["readyRental"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Absen peserta kelas */
+        post: operations["attendOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buat tautan nota kerjaan */
+        post: operations["shareOrder"];
+        /** Matikan tautan nota kerjaan */
+        delete: operations["revokeOrder"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kirim pesanan ke dapur sebelum dibayar */
+        post: operations["addKitchenOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Pengaturan papan kerja */
+        get: operations["getBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/board/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur jumlah meja */
+        put: operations["setTables"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/board/gap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur jeda antar janji */
+        put: operations["setGap"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/board/peak-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur harga jam ramai */
+        put: operations["setPeakHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tambah kelas */
+        post: operations["addClass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/classes/{classId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                classId: components["parameters"]["ClassId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Ubah kelas */
+        put: operations["updateClass"];
+        post?: never;
+        /** Pindahkan kelas ke Sampah */
+        delete: operations["deleteClass"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/offline-permits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Minta izin jualan tanpa internet untuk satu perangkat */
+        post: operations["createOfflinePermit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/offline-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kirim nota yang dijual tanpa internet */
+        post: operations["sendOfflineSales"];
         delete?: never;
         options?: never;
         head?: never;
@@ -824,6 +2585,9 @@ export interface components {
             receipt_footer: string;
             /** @description Fitur yang dinyalakan pemilik. Yang terkunci paket tetap disebut. */
             chosen_modules: string[];
+            price_groups: components["schemas"]["PriceGroup"][];
+            sales: components["schemas"]["SalesRule"];
+            containers: components["schemas"]["Container"][];
             outlets: components["schemas"]["Outlet"][];
             /** Format: int32 */
             version: number;
@@ -912,6 +2676,11 @@ export interface components {
         };
         AddOutletRequest: {
             name: string;
+            /**
+             * Format: uuid
+             * @description Cabang yang daftar barangnya disalin. Stoknya mulai dari nol.
+             */
+            copy_from?: string;
         };
         RenameOutletRequest: {
             name: string;
@@ -1060,7 +2829,7 @@ export interface components {
             expires_at: string;
         };
         /** @enum {string} */
-        TrashKind: "staff" | "role" | "outlet";
+        TrashKind: "staff" | "role" | "outlet" | "product" | "customer" | "supplier" | "recurring" | "held" | "order" | "class";
         TrashList: {
             items: components["schemas"]["TrashItem"][];
         };
@@ -1072,6 +2841,824 @@ export interface components {
             /** Format: date-time */
             deleted_at: string;
             deleted_by: string;
+            /** @description Cabang asalnya. Kosong kalau berlaku buat semua cabang */
+            outlet?: string;
+        };
+        /** @description Rupiah bulat */
+        Rupiah: string;
+        /** @description Paling banyak tiga angka di belakang koma */
+        Quantity: string;
+        /** @description Tanggal di cabangnya */
+        Day: string;
+        Discount: {
+            /** @enum {string} */
+            kind: "amount" | "percent";
+            value: string;
+        };
+        ProductUnit: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            factor: components["schemas"]["Quantity"];
+            price: components["schemas"]["Rupiah"];
+            barcode?: string;
+        };
+        ProductPart: {
+            /** Format: uuid */
+            product_id: string;
+            quantity: components["schemas"]["Quantity"];
+        };
+        ProductBatch: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            expires_on?: components["schemas"]["Day"];
+            quantity: components["schemas"]["Quantity"];
+        };
+        GroupPrice: {
+            /** Format: uuid */
+            group_id: string;
+            price: components["schemas"]["Rupiah"];
+        };
+        Wholesale: {
+            min: components["schemas"]["Quantity"];
+            price: components["schemas"]["Rupiah"];
+        };
+        Promo: {
+            price: components["schemas"]["Rupiah"];
+            from: components["schemas"]["Day"];
+            until: components["schemas"]["Day"];
+        };
+        CostItem: {
+            /** @enum {string} */
+            kind: "material" | "packaging" | "labor" | "vendor" | "other";
+            name: string;
+            quantity: components["schemas"]["Quantity"];
+            unit: string;
+            cost: components["schemas"]["Rupiah"];
+        };
+        /** @description Cuma dikirim ke peran yang boleh melihat modal */
+        Costing: {
+            /** Format: int32 */
+            version: number;
+            benchmark?: components["schemas"]["Rupiah"];
+            items: components["schemas"]["CostItem"][];
+        };
+        Recipe: {
+            yield: components["schemas"]["Quantity"];
+            waste: components["schemas"]["Quantity"];
+            costing?: components["schemas"]["Costing"];
+        };
+        Product: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "goods" | "service" | "bundle" | "ingredient";
+            name: string;
+            category?: string;
+            base_unit: string;
+            units: components["schemas"]["ProductUnit"][];
+            stock?: components["schemas"]["Quantity"];
+            low_stock?: components["schemas"]["Quantity"];
+            min_quantity?: components["schemas"]["Quantity"];
+            /** @description Urut dari jumlah paling sedikit, makin banyak makin murah */
+            wholesale: components["schemas"]["Wholesale"][];
+            promo?: components["schemas"]["Promo"];
+            group_prices: components["schemas"]["GroupPrice"][];
+            expires_on?: components["schemas"]["Day"];
+            batches: components["schemas"]["ProductBatch"][];
+            ingredients: components["schemas"]["ProductPart"][];
+            contents: components["schemas"]["ProductPart"][];
+            recipe?: components["schemas"]["Recipe"];
+            cost?: components["schemas"]["Rupiah"];
+            /** Format: int32 */
+            version: number;
+        };
+        ProductPage: {
+            items: components["schemas"]["Product"][];
+            next?: string;
+        };
+        UnitInput: {
+            name: string;
+            factor: string;
+            price: string;
+            barcode?: string;
+        };
+        PartInput: {
+            /** Format: uuid */
+            product_id: string;
+            quantity: string;
+        };
+        WholesaleInput: {
+            min: string;
+            price: string;
+        };
+        PromoInput: {
+            price: string;
+            from: string;
+            until: string;
+        };
+        GroupPriceInput: {
+            /** Format: uuid */
+            group_id: string;
+            price: string;
+        };
+        CostInput: {
+            /** @enum {string} */
+            kind: "material" | "packaging" | "labor" | "vendor" | "other";
+            name: string;
+            quantity: string;
+            unit: string;
+            cost: string;
+        };
+        RecipeInput: {
+            yield: string;
+            waste: string;
+            items: components["schemas"]["CostInput"][];
+        };
+        /** @description Yang tidak dikirim berarti dikosongkan. Kecuali cost dan recipe, yang berarti tidak diubah. */
+        ProductInput: {
+            /** @enum {string} */
+            kind: "goods" | "service" | "bundle" | "ingredient";
+            name: string;
+            base_unit: string;
+            price: string;
+            category?: string;
+            low_stock?: string;
+            min_quantity?: string;
+            barcode?: string;
+            other_units?: components["schemas"]["UnitInput"][];
+            wholesale?: components["schemas"]["WholesaleInput"][];
+            promo?: components["schemas"]["PromoInput"];
+            group_prices?: components["schemas"]["GroupPriceInput"][];
+            expires_on?: string;
+            ingredients?: components["schemas"]["PartInput"][];
+            contents?: components["schemas"]["PartInput"][];
+            cost?: string;
+            recipe?: components["schemas"]["RecipeInput"];
+            remove_recipe?: boolean;
+        };
+        /** @description stock kosong berarti stoknya tidak dihitung */
+        AddProductRequest: {
+            product: components["schemas"]["ProductInput"];
+            stock?: string;
+            variants?: string[];
+        };
+        UpdateProductRequest: {
+            product: components["schemas"]["ProductInput"];
+            /** Format: int32 */
+            expected_version: number;
+        };
+        ImportItem: {
+            product: components["schemas"]["ProductInput"];
+            stock?: string;
+        };
+        ImportRequest: {
+            items: components["schemas"]["ImportItem"][];
+        };
+        RejectedItem: {
+            name: string;
+            reason: string;
+        };
+        ImportResult: {
+            added: number;
+            rejected: components["schemas"]["RejectedItem"][];
+        };
+        SetStockRequest: {
+            quantity: string;
+            expected_quantity: string;
+            reason: string;
+        };
+        DamageRequest: {
+            quantity: string;
+            reason: string;
+            /** Format: uuid */
+            batch_id?: string;
+        };
+        BatchInput: {
+            /** Format: uuid */
+            id?: string;
+            code: string;
+            expires_on?: string;
+            quantity: string;
+        };
+        SetBatchesRequest: {
+            batches: components["schemas"]["BatchInput"][];
+            expected_quantity: string;
+            reason: string;
+        };
+        CountItem: {
+            /** Format: uuid */
+            product_id: string;
+            quantity: string;
+        };
+        CountRequest: {
+            items: components["schemas"]["CountItem"][];
+        };
+        CountResult: {
+            changed: number;
+        };
+        Movement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            product_id: string;
+            name: string;
+            unit: string;
+            quantity: components["schemas"]["Quantity"];
+            balance: components["schemas"]["Quantity"];
+            reason: string;
+            actor: string;
+            reference?: string;
+            value?: components["schemas"]["Rupiah"];
+        };
+        MovementPage: {
+            items: components["schemas"]["Movement"][];
+            next?: string;
+        };
+        SendStockRequest: {
+            /** Format: uuid */
+            to_outlet_id: string;
+            note: string;
+            lines: components["schemas"]["PartInput"][];
+        };
+        ReceiveStockRequest: {
+            received: string[];
+            reason: string;
+        };
+        TransferLine: {
+            /** Format: uuid */
+            product_id: string;
+            name: string;
+            unit: string;
+            quantity: components["schemas"]["Quantity"];
+            received?: components["schemas"]["Quantity"];
+        };
+        Transfer: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            /** Format: uuid */
+            from_outlet_id: string;
+            /** Format: uuid */
+            to_outlet_id: string;
+            from_name: string;
+            to_name: string;
+            /** @enum {string} */
+            status: "sent" | "received" | "cancelled";
+            note: string;
+            difference?: string;
+            lines: components["schemas"]["TransferLine"][];
+        };
+        TransferPage: {
+            items: components["schemas"]["Transfer"][];
+            next?: string;
+        };
+        PurchaseLineInput: {
+            /** Format: uuid */
+            product_id: string;
+            quantity: string;
+            total: string;
+        };
+        AddPurchaseRequest: {
+            supplier: string;
+            due_on?: string;
+            lines: components["schemas"]["PurchaseLineInput"][];
+        };
+        ArrivalInput: {
+            code: string;
+            expires_on?: string;
+        };
+        /** @description received kosong berarti semua sisanya datang */
+        ReceivePurchaseRequest: {
+            received?: string[];
+            batches?: components["schemas"]["ArrivalInput"][];
+        };
+        PayRequest: {
+            amount: string;
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer";
+        };
+        ReturnPurchaseRequest: {
+            quantities: string[];
+            reason: string;
+        };
+        CancelPurchaseRequest: {
+            /** @enum {string} */
+            refund_method?: "cash" | "qris" | "transfer";
+        };
+        PurchaseLine: {
+            /** Format: uuid */
+            product_id: string;
+            name: string;
+            unit: string;
+            quantity: components["schemas"]["Quantity"];
+            total: components["schemas"]["Rupiah"];
+            received: components["schemas"]["Quantity"];
+            returned: components["schemas"]["Quantity"];
+        };
+        PurchasePayment: {
+            /** Format: date-time */
+            at: string;
+            amount: components["schemas"]["Rupiah"];
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer";
+            actor: string;
+        };
+        PurchaseReturn: {
+            /** Format: date-time */
+            at: string;
+            reason: string;
+            value: components["schemas"]["Rupiah"];
+            summary: string;
+        };
+        Purchase: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            supplier_id: string;
+            supplier: string;
+            /** @enum {string} */
+            status: "ordered" | "partial" | "received" | "cancelled";
+            due_on?: components["schemas"]["Day"];
+            summary: string;
+            total: components["schemas"]["Rupiah"];
+            lines: components["schemas"]["PurchaseLine"][];
+            payments: components["schemas"]["PurchasePayment"][];
+            returns: components["schemas"]["PurchaseReturn"][];
+        };
+        PurchasePage: {
+            items: components["schemas"]["Purchase"][];
+            next?: string;
+        };
+        Supplier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone?: string;
+            note: string;
+            owed: components["schemas"]["Rupiah"];
+            /** Format: int32 */
+            version: number;
+        };
+        SupplierList: {
+            items: components["schemas"]["Supplier"][];
+        };
+        SupplierInput: {
+            name: string;
+            phone?: string;
+            note: string;
+            /** Format: int32 */
+            expected_version?: number;
+        };
+        /** @description amount berarti dibeli senilai uang ini dan jumlahnya mengikuti. price berarti harganya ditawar. */
+        CartLine: {
+            /** Format: uuid */
+            product_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            quantity: string;
+            amount?: string;
+            price?: string;
+            reason?: string;
+            discount?: components["schemas"]["Discount"];
+            note?: string;
+        };
+        Cart: {
+            lines: components["schemas"]["CartLine"][];
+            discount?: components["schemas"]["Discount"];
+            /** Format: uuid */
+            customer_id?: string;
+            /** Format: uuid */
+            channel_id?: string;
+        };
+        /** @description Modal sengaja tidak pernah ada di sini */
+        SaleLine: {
+            /** Format: uuid */
+            product_id: string;
+            name: string;
+            quantity: components["schemas"]["Quantity"];
+            unit: string;
+            factor: components["schemas"]["Quantity"];
+            price: components["schemas"]["Rupiah"];
+            list_price?: components["schemas"]["Rupiah"];
+            /** @enum {string} */
+            price_kind: "normal" | "wholesale" | "group" | "channel" | "promo" | "peak";
+            discount?: components["schemas"]["Discount"];
+            note_discount: components["schemas"]["Rupiah"];
+            amount?: components["schemas"]["Rupiah"];
+            billed_quantity?: components["schemas"]["Quantity"];
+            total: components["schemas"]["Rupiah"];
+            returned: components["schemas"]["Quantity"];
+            reason?: string;
+            note?: string;
+        };
+        /** @description discount_bp adalah potongan terbesar dalam per seratus persen */
+        Quote: {
+            lines: components["schemas"]["SaleLine"][];
+            gross: components["schemas"]["Rupiah"];
+            total: components["schemas"]["Rupiah"];
+            discount_bp: number;
+            needs_approval: boolean;
+        };
+        Payment: {
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer" | "credit";
+            amount: components["schemas"]["Rupiah"];
+        };
+        PaymentInput: {
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer" | "credit";
+            amount: string;
+        };
+        /** @description billed adalah total yang sudah disebut ke pembeli. Kalau beda dengan hitungan server, notanya ditahan. */
+        SellRequest: {
+            cart: components["schemas"]["Cart"];
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer" | "credit";
+            payments?: components["schemas"]["PaymentInput"][];
+            received: string;
+            billed?: string;
+            /** Format: uuid */
+            held_id?: string;
+            /** Format: uuid */
+            salesperson_id?: string;
+            details?: {
+                [key: string]: string;
+            };
+        };
+        SalesShare: {
+            name: string;
+            difference: components["schemas"]["Rupiah"];
+            share: components["schemas"]["Rupiah"];
+        };
+        Sale: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            /** @enum {string} */
+            kind: "sale" | "return" | "debt_payment" | "deposit" | "order_payment" | "order_refund";
+            summary: string;
+            total: components["schemas"]["Rupiah"];
+            debt: components["schemas"]["Rupiah"];
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer" | "credit";
+            payments: components["schemas"]["Payment"][];
+            discount?: components["schemas"]["Discount"];
+            /** Format: uuid */
+            customer_id?: string;
+            customer?: string;
+            /** Format: uuid */
+            group_id?: string;
+            details: {
+                [key: string]: string;
+            };
+            note?: string;
+            origin?: string;
+            /** Format: uuid */
+            order_id?: string;
+            refunded: boolean;
+            approver?: string;
+            salesperson?: components["schemas"]["SalesShare"];
+            lines: components["schemas"]["SaleLine"][];
+        };
+        SalePage: {
+            items: components["schemas"]["Sale"][];
+            next?: string;
+        };
+        SaleResult: {
+            sale: components["schemas"]["Sale"];
+            change: components["schemas"]["Rupiah"];
+        };
+        ReturnLine: {
+            line: number;
+            quantity: string;
+        };
+        /** @description lines kosong berarti semua sisanya. sellable berarti barangnya masuk stok lagi. */
+        ReturnRequest: {
+            lines?: components["schemas"]["ReturnLine"][];
+            sellable: boolean;
+            reason: string;
+            /** @enum {string} */
+            method?: "cash" | "qris" | "transfer";
+        };
+        ReceiptLink: {
+            code: string;
+        };
+        OpenReceiptRequest: {
+            code: string;
+        };
+        ReceiptLine: {
+            name: string;
+            detail: string;
+            value: components["schemas"]["Rupiah"];
+        };
+        PublicReceipt: {
+            business: string;
+            place: string;
+            phone: string;
+            footer: string;
+            number: string;
+            /** Format: date-time */
+            at: string;
+            timezone: components["schemas"]["Timezone"];
+            title: string;
+            lines: components["schemas"]["ReceiptLine"][];
+            total: components["schemas"]["Rupiah"];
+            paid: components["schemas"]["Rupiah"];
+            cancelled: boolean;
+            /** Format: date-time */
+            ends_at?: string;
+            /** @description Tahap kerjaan. Kosong untuk nota kasir. */
+            progress?: components["schemas"]["ReceiptStage"][];
+        };
+        ReceiptStage: {
+            name: string;
+            passed: boolean;
+        };
+        HeldApproval: {
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            reason: string;
+            approver?: string;
+            note?: string;
+        };
+        HeldCart: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            cart: components["schemas"]["Cart"];
+            details: {
+                [key: string]: string;
+            };
+            summary: string;
+            gross: components["schemas"]["Rupiah"];
+            total: components["schemas"]["Rupiah"];
+            approval?: components["schemas"]["HeldApproval"];
+        };
+        HeldCartList: {
+            items: components["schemas"]["HeldCart"][];
+        };
+        HoldCartRequest: {
+            name: string;
+            cart: components["schemas"]["Cart"];
+            details?: {
+                [key: string]: string;
+            };
+            reason?: string;
+        };
+        Approval: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "price" | "return" | "offline" | "order";
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            title: string;
+            reason: string;
+            gross: components["schemas"]["Rupiah"];
+            total: components["schemas"]["Rupiah"];
+            discount_bp: number;
+            can_decide: boolean;
+        };
+        ApprovalList: {
+            items: components["schemas"]["Approval"][];
+        };
+        DecideRequest: {
+            approve: boolean;
+            note: string;
+        };
+        CashMove: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "top_up" | "withdraw";
+            amount: components["schemas"]["Rupiah"];
+            reason: string;
+            actor: string;
+        };
+        ShiftClosing: {
+            /** Format: date-time */
+            at: string;
+            counted: components["schemas"]["Rupiah"];
+            reason?: string;
+        };
+        Shift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            opened_at: string;
+            actor: string;
+            opening_cash: components["schemas"]["Rupiah"];
+            cash_in: components["schemas"]["Rupiah"];
+            cash_out: components["schemas"]["Rupiah"];
+            expected: components["schemas"]["Rupiah"];
+            moves: components["schemas"]["CashMove"][];
+            closed?: components["schemas"]["ShiftClosing"];
+        };
+        ShiftState: {
+            shift?: components["schemas"]["Shift"];
+        };
+        ShiftPage: {
+            items: components["schemas"]["Shift"][];
+            next?: string;
+        };
+        OpenShiftRequest: {
+            opening_cash: string;
+        };
+        CloseShiftRequest: {
+            counted: string;
+            reason?: string;
+        };
+        MoveCashRequest: {
+            /** @enum {string} */
+            kind: "top_up" | "withdraw";
+            amount: string;
+            reason: string;
+        };
+        Expense: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            description: string;
+            category: string;
+            amount: components["schemas"]["Rupiah"];
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer";
+            actor: string;
+            /** Format: uuid */
+            recurring_id?: string;
+            /** Format: uuid */
+            order_id?: string;
+            cancel_reason?: string;
+        };
+        ExpensePage: {
+            items: components["schemas"]["Expense"][];
+            next?: string;
+        };
+        AddExpenseRequest: {
+            description: string;
+            category: string;
+            amount: string;
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer";
+            /** Format: uuid */
+            recurring_id?: string;
+            /**
+             * Format: uuid
+             * @description Biaya nyata satu proyek atau servis.
+             */
+            order_id?: string;
+        };
+        ReasonRequest: {
+            reason: string;
+        };
+        Recurring: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            category: string;
+            amount: components["schemas"]["Rupiah"];
+            /** @enum {string} */
+            every: "week" | "month";
+            next_on: components["schemas"]["Day"];
+            /** Format: int32 */
+            version: number;
+        };
+        RecurringList: {
+            items: components["schemas"]["Recurring"][];
+        };
+        RecurringInput: {
+            description: string;
+            category: string;
+            amount: string;
+            /** @enum {string} */
+            every: "week" | "month";
+            next_on: string;
+            /** Format: int32 */
+            expected_version?: number;
+        };
+        HeldContainer: {
+            name: string;
+            held: number;
+            deposit: components["schemas"]["Rupiah"];
+        };
+        Customer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone?: string;
+            address?: string;
+            note: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            debt: components["schemas"]["Rupiah"];
+            order_debt: components["schemas"]["Rupiah"];
+            credit_limit?: components["schemas"]["Rupiah"];
+            /** Format: uuid */
+            price_group_id?: string;
+            containers: components["schemas"]["HeldContainer"][];
+            /** Format: int32 */
+            version: number;
+        };
+        CustomerPage: {
+            items: components["schemas"]["Customer"][];
+            next?: string;
+        };
+        CustomerInput: {
+            name: string;
+            phone?: string;
+            address?: string;
+            note?: string;
+            credit_limit?: string;
+            /** Format: uuid */
+            price_group_id?: string;
+            /** Format: int32 */
+            expected_version?: number;
+        };
+        CustomerHistory: {
+            customer: components["schemas"]["Customer"];
+            visits: number;
+            total: components["schemas"]["Rupiah"];
+            sales: components["schemas"]["Sale"][];
+            orders: components["schemas"]["CustomerOrder"][];
+        };
+        MoveContainersRequest: {
+            /** Format: uuid */
+            customer_id: string;
+            name: string;
+            given: number;
+            back: number;
+            lost: number;
+            deposit: string;
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer";
+        };
+        ContainerMove: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            /** Format: uuid */
+            outlet_id: string;
+            name: string;
+            given: number;
+            back: number;
+            lost: number;
+            deposit: components["schemas"]["Rupiah"];
+        };
+        ContainerMoveList: {
+            items: components["schemas"]["ContainerMove"][];
+        };
+        PriceGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            is_channel: boolean;
+        };
+        SalesRule: {
+            /** @enum {string} */
+            mode: "shop" | "sales" | "split";
+            pct: number;
+        };
+        Container: {
+            name: string;
+            deposit: string;
+        };
+        PriceGroupInput: {
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            is_channel: boolean;
+        };
+        PricingRequest: {
+            groups: components["schemas"]["PriceGroupInput"][];
+            sales: components["schemas"]["SalesRule"];
+            /** Format: int32 */
+            expected_version: number;
+        };
+        ContainersRequest: {
+            containers: components["schemas"]["Container"][];
+            /** Format: int32 */
+            expected_version: number;
         };
         Error: {
             code: string;
@@ -1080,6 +3667,605 @@ export interface components {
             field_errors?: {
                 [key: string]: string;
             };
+        };
+        OverviewIncome: {
+            amount: components["schemas"]["Rupiah"];
+            previous: components["schemas"]["Rupiah"];
+        };
+        /** @description hour diisi kalau per tiga jam. Tanggal dan jamnya sudah jam setempat cabangnya */
+        OverviewTrend: {
+            day: components["schemas"]["Day"];
+            hour?: number;
+            amount: components["schemas"]["Rupiah"];
+        };
+        LowStockItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            quantity: components["schemas"]["Quantity"];
+            unit: string;
+        };
+        ExpiringItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            expires_on: components["schemas"]["Day"];
+        };
+        AwaitedPurchase: {
+            /** Format: uuid */
+            id: string;
+            supplier: string;
+        };
+        /** @description Modal tidak pernah ada di sini */
+        Order: {
+            /** Format: uuid */
+            id: string;
+            module: string;
+            number: string;
+            title: string;
+            customer?: string;
+            /** Format: uuid */
+            customer_id?: string;
+            stage: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /** Format: date-time */
+            hold_until?: string;
+            assignee?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            lines: components["schemas"]["SaleLine"][];
+            details: {
+                [key: string]: string;
+            };
+            total: components["schemas"]["Rupiah"];
+            paid: components["schemas"]["Rupiah"];
+            extra: components["schemas"]["Rupiah"];
+            discount?: components["schemas"]["Discount"];
+            /** Format: uuid */
+            group_id?: string;
+            stock_out: boolean;
+            stock_in: boolean;
+            trail: components["schemas"]["StageTime"][];
+            ticks: string[];
+            rounds?: components["schemas"]["OrderRound"][];
+            shipments?: components["schemas"]["OrderMove"][];
+            returns?: components["schemas"]["OrderMove"][];
+            pickups?: components["schemas"]["OrderMove"][];
+            /** Format: uuid */
+            class_id?: string;
+            attended?: components["schemas"]["Day"][];
+            deposit?: components["schemas"]["OrderDeposit"];
+            terms?: components["schemas"]["Term"][];
+            revisions?: number;
+            /** Format: uuid */
+            origin_id?: string;
+            approval?: components["schemas"]["OrderApproval"];
+            cancelled?: components["schemas"]["OrderCancelled"];
+            /** @description Lahir dari nota kasir. Uangnya sudah dihitung di nota itu. */
+            from_till?: boolean;
+            /** Format: int32 */
+            version: number;
+        };
+        OrderPage: {
+            items: components["schemas"]["Order"][];
+            next?: string;
+        };
+        StageTime: {
+            stage: string;
+            /** Format: date-time */
+            at: string;
+        };
+        OrderRound: {
+            /** Format: date-time */
+            at: string;
+            first: number;
+            lines: number;
+        };
+        /** @description Jumlahnya urut sesuai barisnya */
+        OrderMove: {
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            quantities: components["schemas"]["Quantity"][];
+            care: boolean;
+            lost: boolean;
+        };
+        OrderDeposit: {
+            amount: components["schemas"]["Rupiah"];
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer";
+            returned?: components["schemas"]["Rupiah"];
+        };
+        Term: {
+            name: string;
+            amount: components["schemas"]["Rupiah"];
+        };
+        TermInput: {
+            name: string;
+            amount: string;
+        };
+        OrderApproval: {
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            actor: string;
+            reason: string;
+            approver?: string;
+        };
+        OrderCancelled: {
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            reason: string;
+        };
+        AddOrderRequest: {
+            module: string;
+            title: string;
+            /** @description Namanya. Yang sudah ada di daftar pelanggan otomatis tersambung. */
+            customer: string;
+            /** Format: uuid */
+            customer_id?: string;
+            /** @description Kosong berarti ikut jumlah barangnya. */
+            total?: string;
+            lines?: components["schemas"]["CartLine"][];
+            discount?: components["schemas"]["Discount"];
+            reason?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            details?: {
+                [key: string]: string;
+            };
+            terms?: components["schemas"]["TermInput"][];
+            /** Format: uuid */
+            class_id?: string;
+            paid?: string;
+            /** @enum {string} */
+            method?: "cash" | "qris" | "transfer";
+            /**
+             * Format: uuid
+             * @description Servis asalnya kalau ini klaim garansi.
+             */
+            origin_id?: string;
+        };
+        UpdateOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            title: string;
+            /** @description Namanya. Yang sudah ada di daftar pelanggan otomatis tersambung. */
+            customer: string;
+            /** Format: uuid */
+            customer_id?: string;
+            /** @description Kosong berarti ikut jumlah barangnya. Tidak dikirim berarti tetap. */
+            total?: string;
+            lines?: components["schemas"]["CartLine"][];
+            discount?: components["schemas"]["Discount"];
+            reason?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            details?: {
+                [key: string]: string;
+            };
+            terms?: components["schemas"]["TermInput"][];
+            /** Format: uuid */
+            class_id?: string;
+        };
+        OrderVersionRequest: {
+            /** Format: int32 */
+            version: number;
+        };
+        /** @description Maju boleh beberapa tahap sekaligus dan semuanya tetap diperiksa. Mundur cuma satu tahap. */
+        MoveOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            to: string;
+        };
+        NoteOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            details?: {
+                [key: string]: string;
+            };
+            ticks?: string[];
+            revisions?: number;
+        };
+        PayOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            amount: string;
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer";
+        };
+        CancelOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            reason: string;
+            /**
+             * @description Kosong berarti uangnya tidak dibalikin.
+             * @enum {string}
+             */
+            refund_method?: "cash" | "qris" | "transfer";
+            fee?: string;
+            /** @description Barangnya telanjur kepakai. */
+            used: boolean;
+        };
+        DiscountOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            discount?: components["schemas"]["Discount"];
+            reason?: string;
+        };
+        AddOrderLinesRequest: {
+            /** Format: int32 */
+            version: number;
+            lines: components["schemas"]["CartLine"][];
+        };
+        QuantitiesRequest: {
+            /** Format: int32 */
+            version: number;
+            quantities: string[];
+        };
+        ReceiveOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            quantities: string[];
+            reason: string;
+            /**
+             * @description Wajib kalau yang sudah dibayar jadi lebih dari tagihannya.
+             * @enum {string}
+             */
+            refund_method?: "cash" | "qris" | "transfer";
+        };
+        HandOverRequest: {
+            /** Format: int32 */
+            version: number;
+            deposit?: string;
+            /** @enum {string} */
+            method?: "cash" | "qris" | "transfer";
+            condition?: string;
+            ticks: string[];
+        };
+        /** @description Tanpa quantities berarti semuanya balik. */
+        ReturnRentalRequest: {
+            /** Format: int32 */
+            version: number;
+            quantities?: string[];
+            care: boolean;
+            lost: boolean;
+            penalty?: string;
+            /** @enum {string} */
+            method?: "cash" | "qris" | "transfer";
+            reason?: string;
+            ticks: string[];
+        };
+        AttendOrderRequest: {
+            /** Format: int32 */
+            version: number;
+            day: string;
+            undo: boolean;
+        };
+        KitchenOrderRequest: {
+            cart: components["schemas"]["Cart"];
+            details?: {
+                [key: string]: string;
+            };
+        };
+        Board: {
+            tables: number;
+            gap_minutes: number;
+            peak_hours: components["schemas"]["PeakHour"][];
+            classes: components["schemas"]["Class"][];
+        };
+        PeakHour: {
+            days: number[];
+            from: string;
+            until: string;
+            /** @enum {string} */
+            kind: "amount" | "percent";
+            value: string;
+        };
+        Class: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            capacity: number;
+            taken: number;
+            /** Format: uuid */
+            teacher_id?: string;
+            teacher?: string;
+            days: number[];
+            from: string;
+            until: string;
+            /** Format: int32 */
+            version: number;
+        };
+        ClassInput: {
+            name: string;
+            capacity: number;
+            /** Format: uuid */
+            teacher_id?: string;
+            days: number[];
+            from: string;
+            until: string;
+        };
+        SetTablesRequest: {
+            tables: number;
+        };
+        SetGapRequest: {
+            minutes: number;
+        };
+        SetPeakHoursRequest: {
+            rules: components["schemas"]["PeakHour"][];
+        };
+        CustomerOrder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            outlet_id: string;
+            module: string;
+            number: string;
+            title: string;
+            stage: string;
+            total: components["schemas"]["Rupiah"];
+            paid: components["schemas"]["Rupiah"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            ends_at?: string;
+            cancelled: boolean;
+        };
+        Overview: {
+            /** Format: date-time */
+            updated_at: string;
+            income?: components["schemas"]["OverviewIncome"];
+            trend: components["schemas"]["OverviewTrend"][];
+            sales_today?: number;
+            drawer?: components["schemas"]["Rupiah"];
+            low_stock_count?: number;
+            low_stock: components["schemas"]["LowStockItem"][];
+            debt?: components["schemas"]["Rupiah"];
+            expiring: components["schemas"]["ExpiringItem"][];
+            awaited: components["schemas"]["AwaitedPurchase"][];
+            /** @description Kosong kalau tidak ada papan kerja yang boleh dilihat */
+            open_orders?: number;
+            late: components["schemas"]["LateOrder"][];
+        };
+        LateOrder: {
+            /** Format: uuid */
+            id: string;
+            module: string;
+            title: string;
+            customer?: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
+        /** @description notes cuma ada kalau paketnya punya bandingkan cabang. left cuma ada kalau perannya juga boleh melihat modal */
+        ReportOutlet: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sales: components["schemas"]["Rupiah"];
+            spent: components["schemas"]["Rupiah"];
+            notes?: number;
+            left?: components["schemas"]["Rupiah"];
+        };
+        ReportPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            notes: number;
+            sales: components["schemas"]["Rupiah"];
+            discount: components["schemas"]["Rupiah"];
+        };
+        ReportSalesperson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            difference: components["schemas"]["Rupiah"];
+            paid: components["schemas"]["Rupiah"];
+            waiting: components["schemas"]["Rupiah"];
+        };
+        ReportTopItem: {
+            name: string;
+            unit: string;
+            quantity: components["schemas"]["Quantity"];
+            total: components["schemas"]["Rupiah"];
+        };
+        Report: {
+            sales: components["schemas"]["Rupiah"];
+            cost?: components["schemas"]["Rupiah"];
+            missing_cost: number;
+            without_cost: components["schemas"]["Rupiah"];
+            spent: components["schemas"]["Rupiah"];
+            wages_in_cost?: components["schemas"]["Rupiah"];
+            lost?: components["schemas"]["Rupiah"];
+            discount: components["schemas"]["Rupiah"];
+            cash_in: components["schemas"]["Rupiah"];
+            cash_out: components["schemas"]["Rupiah"];
+            outlets: components["schemas"]["ReportOutlet"][];
+            people: components["schemas"]["ReportPerson"][];
+            salespeople: components["schemas"]["ReportSalesperson"][];
+            top: components["schemas"]["ReportTopItem"][];
+        };
+        Activity: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            text: string;
+            outlet: string;
+        };
+        ActivityPage: {
+            items: components["schemas"]["Activity"][];
+            next?: string;
+        };
+        AttendancePerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            title: string;
+            /** Format: uuid */
+            outlet_id: string;
+            schedule?: components["schemas"]["WorkSchedule"];
+            since: components["schemas"]["Day"];
+            pin_set: boolean;
+        };
+        /** @description Jam sebelum dibetulkan */
+        AttendanceFix: {
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            reason: string;
+            /** Format: date-time */
+            in?: string;
+            /** Format: date-time */
+            out?: string;
+        };
+        AttendanceRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            staff_id: string;
+            /** Format: uuid */
+            outlet_id: string;
+            day: components["schemas"]["Day"];
+            /** @enum {string} */
+            kind: "present" | "leave" | "sick";
+            /** Format: date-time */
+            in?: string;
+            /** Format: date-time */
+            out?: string;
+            late_minutes: number;
+            reason: string;
+            /** @enum {string} */
+            status: "ok" | "pending" | "rejected";
+            no_photo_in?: string;
+            no_photo_out?: string;
+            photo_in: boolean;
+            photo_out: boolean;
+            fixes: components["schemas"]["AttendanceFix"][];
+        };
+        /** @description photo_days adalah lama foto disimpan */
+        AttendanceMonth: {
+            today: components["schemas"]["Day"];
+            tolerance: number;
+            photo_required: boolean;
+            photo_days: number;
+            /** Format: uuid */
+            me?: string;
+            photo_agreed: boolean;
+            people: components["schemas"]["AttendancePerson"][];
+            records: components["schemas"]["AttendanceRecord"][];
+        };
+        AttendanceSettingsRequest: {
+            tolerance: number;
+            photo_required: boolean;
+        };
+        /** @description current wajib kalau sudah punya PIN */
+        AttendancePinRequest: {
+            pin: string;
+            current?: string;
+        };
+        /** @description photo adalah JPEG dalam base64. no_photo_reason dipakai kalau kameranya bermasalah */
+        ClockRequest: {
+            /** @enum {string} */
+            action: "in" | "out";
+            pin: string;
+            photo?: string;
+            agree_photo?: boolean;
+            no_photo_reason?: string;
+        };
+        LeaveRequest: {
+            /** @enum {string} */
+            kind: "leave" | "sick";
+            day: string;
+            reason: string;
+        };
+        /** @description Jam pulang yang lebih kecil dari jam masuk berarti lewat tengah malam */
+        AttendanceFixRequest: {
+            /** Format: uuid */
+            staff_id: string;
+            day: string;
+            in: string;
+            out?: string;
+            reason: string;
+        };
+        AttendanceDecision: {
+            approve: boolean;
+        };
+        AttendancePhoto: {
+            /** @description Isi JPEG dalam base64 */
+            jpeg: string;
+        };
+        OfflinePermitRequest: {
+            /** Format: uuid */
+            device_id: string;
+        };
+        OfflinePermit: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** Format: uuid */
+            shift_id: string;
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            max_sales: number;
+            max_total: components["schemas"]["Rupiah"];
+        };
+        /** @description name dan unit adalah yang tercetak di nota pembeli */
+        OfflineLine: {
+            /** Format: uuid */
+            product_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            quantity: string;
+            name: string;
+            unit: string;
+            price: string;
+        };
+        /** @description Cuma penjualan tunai tanpa diskon */
+        OfflineSale: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            sequence: number;
+            /** Format: date-time */
+            sold_at: string;
+            lines: components["schemas"]["OfflineLine"][];
+            total: string;
+            received: string;
+        };
+        OfflineSalesRequest: {
+            /** Format: uuid */
+            permit_id: string;
+            key: string;
+            items: components["schemas"]["OfflineSale"][];
+        };
+        OfflineResult: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "posted" | "review" | "voided" | "conflict";
+            number?: string;
+            code?: string;
+            message?: string;
+        };
+        OfflineResultList: {
+            items: components["schemas"]["OfflineResult"][];
         };
     };
     responses: {
@@ -1165,10 +4351,40 @@ export interface components {
         StaffId: string;
         TrashId: string;
         TrashKind: components["schemas"]["TrashKind"];
+        ProductId: string;
+        TransferId: string;
+        PurchaseId: string;
+        SaleId: string;
+        HeldId: string;
+        ApprovalId: string;
+        ExpenseId: string;
+        RecurringId: string;
+        SupplierId: string;
+        CustomerId: string;
+        OrderId: string;
+        ClassId: string;
+        /** @description Papan kerjanya misalnya dapur atau jadwal */
+        OrderModule: string;
+        /** @description open untuk yang masih jalan atau belum lunas */
+        OrderState: "open" | "done";
+        /** @description Isi next dari halaman sebelumnya */
+        Cursor: string;
+        Search: string;
+        ProductFilter: string;
+        /** @description team untuk karyawan peran dan cabang. shop untuk barang toko. Kosong berarti dua-duanya */
+        TrashSection: "team" | "shop";
         ModuleKey: string;
         ExpectedVersion: number;
         /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
         IdempotencyKey: string;
+        RecordId: string;
+        PhotoMoment: "in" | "out";
+        /** @description Kosong berarti semua cabang yang boleh dilihat */
+        OutletFilter: string;
+        /** @description Hari ini atau 7 atau 30 hari terakhir di jam setempat cabangnya */
+        Period: "day" | "week" | "month";
+        /** @description Contoh 2026-12 */
+        Month: string;
     };
     requestBodies: never;
     headers: never;
@@ -1638,6 +4854,34 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    openReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description Tanpa nama dan nomor siapa pun */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooMany"];
             503: components["responses"]["Unavailable"];
         };
@@ -2469,7 +5713,10 @@ export interface operations {
     };
     listTrash: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description team untuk karyawan peran dan cabang. shop untuk barang toko. Kosong berarti dua-duanya */
+                section?: components["parameters"]["TrashSection"];
+            };
             header?: never;
             path: {
                 tenantId: components["parameters"]["TenantId"];
@@ -2546,6 +5793,3630 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listProducts: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+                search?: components["parameters"]["Search"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Modal cuma ikut kalau perannya boleh melihat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Barang pertama yang dibuat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    importProducts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Hasilnya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bisa dipulihkan dari Sampah */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStockRequest"];
+            };
+        };
+        responses: {
+            /** @description Ditolak kalau stoknya sudah bergerak sejak dilihat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addDamage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DamageRequest"];
+            };
+        };
+        responses: {
+            /** @description Tercatat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setBatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBatchesRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    countStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountRequest"];
+            };
+        };
+        responses: {
+            /** @description Yang beda langsung dibetulkan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listMovements: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+                product_id?: components["parameters"]["ProductFilter"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang baru di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listTransfers: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang baru di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    sendStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendStockRequest"];
+            };
+        };
+        responses: {
+            /** @description Stok berkurang, menunggu diterima */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    receiveStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveStockRequest"];
+            };
+        };
+        responses: {
+            /** @description Selisihnya dicatat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    cancelTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stoknya balik */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listPurchases: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang baru berubah di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Stok belum bertambah */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    receivePurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceivePurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    payPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    refundPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    returnPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    cancelPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                purchaseId: components["parameters"]["PurchaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    quoteCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cart"];
+            };
+        };
+        responses: {
+            /** @description Harga dari server */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listSales: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang cuma boleh melihat miliknya tidak melihat nota orang lain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    sell: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SellRequest"];
+            };
+        };
+        responses: {
+            /** @description Nota, stok, dan kas tersimpan bersama */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    returnSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                saleId: components["parameters"]["SaleId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Nota pengembalian */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    requestReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                saleId: components["parameters"]["SaleId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Menunggu diputuskan */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    shareReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                saleId: components["parameters"]["SaleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kode yang sama selama belum dicabut */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptLink"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    revokeReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                saleId: components["parameters"]["SaleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tautan lama langsung mati */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listHeldCarts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang baru di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldCartList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    holdCart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldCartRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldCart"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteHeldCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                heldId: components["parameters"]["HeldId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bisa dipulihkan dari Sampah */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listApprovals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang meminta cuma melihat miliknya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    decideApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                approvalId: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRequest"];
+            };
+        };
+        responses: {
+            /** @description Yang meminta tidak bisa menyetujui sendiri */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kosong kalau belum pernah dibuka */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listShifts: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang baru di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    openShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description Satu cabang satu laci */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    closeShift: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description Uang yang seharusnya dihitung server */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    moveCash: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveCashRequest"];
+            };
+        };
+        responses: {
+            /** @description Tercatat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listExpenses: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang dibatalkan tetap terlihat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpensePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addExpense: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Yang tunai langsung keluar dari laci */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    cancelExpense: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                expenseId: components["parameters"]["ExpenseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Catatannya tidak dihapus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listRecurring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang paling dekat di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addRecurring: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringInput"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recurring"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateRecurring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                recurringId: components["parameters"]["RecurringId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringInput"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recurring"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteRecurring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                recurringId: components["parameters"]["RecurringId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bisa dipulihkan dari Sampah */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    payDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+            };
+        };
+        responses: {
+            /** @description Nota paling lama dilunasi duluan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    moveContainers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveContainersRequest"];
+            };
+        };
+        responses: {
+            /** @description Jaminannya ikut dihitung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listCustomers: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Utangnya dihitung dari nota yang belum lunas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addCustomer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerInput"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerInput"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ditolak kalau masih punya utang atau wadah */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getCustomerHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notanya mengikuti hak peran di menu Riwayat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listContainerMoves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang baru di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerMoveList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listSuppliers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dengan tagihan yang belum dibayar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierInput"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                supplierId: components["parameters"]["SupplierId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierInput"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                supplierId: components["parameters"]["SupplierId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ditolak kalau masih ada belanja yang jalan */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setPricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingRequest"];
+            };
+        };
+        responses: {
+            /** @description Cuma pemilik */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setContainers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContainersRequest"];
+            };
+        };
+        responses: {
+            /** @description Cuma pemilik */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getOverview: {
+        parameters: {
+            query: {
+                /** @description Kosong berarti semua cabang yang boleh dilihat */
+                outlet_id?: components["parameters"]["OutletFilter"];
+                /** @description Hari ini atau 7 atau 30 hari terakhir di jam setempat cabangnya */
+                period: components["parameters"]["Period"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang tidak boleh dilihat perannya tidak ikut dikirim */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getReport: {
+        parameters: {
+            query: {
+                /** @description Kosong berarti semua cabang yang boleh dilihat */
+                outlet_id?: components["parameters"]["OutletFilter"];
+                /** @description Hari ini atau 7 atau 30 hari terakhir di jam setempat cabangnya */
+                period: components["parameters"]["Period"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Modal dan sisa cuma ikut kalau perannya boleh melihat di semua cabang yang dihitung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listActivity: {
+        parameters: {
+            query?: {
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang baru di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getAttendance: {
+        parameters: {
+            query: {
+                /** @description Contoh 2026-12 */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang aksesnya punya sendiri cuma melihat catatannya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceMonth"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateAttendanceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Cuma pemilik */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setAttendancePin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendancePinRequest"];
+            };
+        };
+        responses: {
+            /** @description Tersimpan */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    clockAttendance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClockRequest"];
+            };
+        };
+        responses: {
+            /** @description Jamnya dari server */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceRecord"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    requestLeave: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Menunggu diputuskan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceRecord"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    fixAttendance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceFixRequest"];
+            };
+        };
+        responses: {
+            /** @description Jam lamanya tetap tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceRecord"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    decideAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                recordId: components["parameters"]["RecordId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceDecision"];
+            };
+        };
+        responses: {
+            /** @description Tidak bisa memutuskan punyanya sendiri */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceRecord"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getAttendancePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                recordId: components["parameters"]["RecordId"];
+                photoMoment: components["parameters"]["PhotoMoment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuma untuk orangnya sendiri dan yang mengatur absensi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendancePhoto"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    resetAttendancePin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                staffId: components["parameters"]["StaffId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orangnya membuat PIN baru sendiri */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listOrders: {
+        parameters: {
+            query: {
+                /** @description Papan kerjanya misalnya dapur atau jadwal */
+                module: components["parameters"]["OrderModule"];
+                /** @description open untuk yang masih jalan atau belum lunas */
+                state: components["parameters"]["OrderState"];
+                /** @description Isi next dari halaman sebelumnya */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang cuma boleh lihat punya sendiri tidak melihat milik orang lain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Harga dan totalnya dihitung server */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kerjaannya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Barang yang stoknya sudah keluar tidak ikut berubah */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteOrder: {
+        parameters: {
+            query: {
+                expected_version: components["parameters"]["ExpectedVersion"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuma yang belum ada uang dan stoknya */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    moveOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    noteOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    payOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    cancelOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    discountOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addOrderLines: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOrderLinesRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    shipOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuantitiesRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    receiveOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    pickUpOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuantitiesRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    handOverRental: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOverRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    returnRental: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnRentalRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    readyRental: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    attendOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    shareOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kodenya sama selama belum dicabut */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptLink"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    revokeOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tautan lama tidak bisa dibuka lagi */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addKitchenOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KitchenOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Bahannya baru keluar waktu mulai dibuat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meja jeda jam ramai dan kelas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setTables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTablesRequest"];
+            };
+        };
+        responses: {
+            /** @description Pengaturan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setGap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetGapRequest"];
+            };
+        };
+        responses: {
+            /** @description Pengaturan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setPeakHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPeakHoursRequest"];
+            };
+        };
+        responses: {
+            /** @description Pengaturan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addClass: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassInput"];
+            };
+        };
+        responses: {
+            /** @description Kelasnya */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Class"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateClass: {
+        parameters: {
+            query: {
+                expected_version: components["parameters"]["ExpectedVersion"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                classId: components["parameters"]["ClassId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassInput"];
+            };
+        };
+        responses: {
+            /** @description Jadwal pesertanya ikut pindah */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Class"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteClass: {
+        parameters: {
+            query: {
+                expected_version: components["parameters"]["ExpectedVersion"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                classId: components["parameters"]["ClassId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuma yang tidak punya peserta */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    createOfflinePermit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflinePermitRequest"];
+            };
+        };
+        responses: {
+            /** @description Kuncinya cuma muncul sekali */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflinePermit"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    sendOfflineSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineSalesRequest"];
+            };
+        };
+        responses: {
+            /** @description Satu jawaban untuk tiap nota. Nomor yang sama dicatat sekali */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineResultList"];
+                };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

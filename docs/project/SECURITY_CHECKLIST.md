@@ -20,24 +20,33 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | Tidak ada SQL yang disusun dari isian orang | ADA | `TestNoHandWrittenQueries` menolak query di luar `queries/*.sql` |
 | Batas masuk per IP tidak bisa diakali dengan ganti alamat IPv6 | ADA | Tes unit, 24 Des 2026. Satu blok /64 dihitung satu alamat |
 | Rahasia tidak ada di repo | ADA | `.gitignore`, `.env.example` hanya contoh |
-| MFA pemilik, admin, dan penyetuju uang | BELUM | Fase 2, T01-C. Admin di Fase 7 |
-| Pemulihan akun, token sekali pakai, sesi lama dicabut | BELUM | Fase 2, T01-D |
-| Cabut akses dan sesi staf, pemilik terakhir tidak bisa dihapus, tidak bisa memberi akses melebihi miliknya | BELUM | Fase 2, T04 |
-| Batas permintaan per akun, per usaha, dan keseluruhan, termasuk serangan otomatis | BELUM | Fase 2. Baru halaman masuk yang dibatasi |
+| MFA pemilik untuk karyawan, peran, dan hapus permanen | ADA | `TestSecurityCode`, `TestOutlets`, dan dicoba di browser 24 Des 2026. Kode yang sama ditolak kedua kalinya, tebakan keenam ditahan. Berlaku 12 jam per sesi. Paket, bayar, dan ekspor menyusul di fasenya, admin di Fase 7. Persetujuan diskon dan retur tanpa kode, atas arahan pemilik |
+| Pemulihan akun, kode sekali pakai, sesi lama dicabut | ADA | `TestRecovery`. Hanya ke email yang sudah dicek, jawabannya sama untuk email yang ada dan tidak, email lama dikabari. Pengiriman aslinya menunggu D04 |
+| Cabut akses dan sesi staf, pemilik terakhir tidak bisa dihapus, tidak bisa memberi akses melebihi miliknya | ADA | `TestNobodyClimbs`, `TestAccessStopsAtOnce`, `TestChangesTakeTurns`, 24 Des 2026. Semua jalur di kontrak dicoba dari luar, dari usaha lain, dan dari kasir di `TestEveryRouteIsClosed` |
+| Isian lama tidak menimpa perubahan orang lain | ADA | Nomor versi di server, formulirnya terkunci. Dicoba di browser 24 Des 2026 |
+| Hapus permanen hanya pemilik, isinya benar-benar dibuang | ADA | `TestOutlets`, `TestNobodyClimbs` |
+| Batas permintaan per alamat, per akun, per usaha, dan keseluruhan | ADA untuk satu server | `TestFloodStaysWithItsSender`, `TestFloodIsStopped`. Orang luar tidak bisa menghabiskan jatah usaha orang. Kalau server lebih dari satu, hitungannya perlu tempat bersama. Serangan besar dari banyak alamat perlu penahan di depan server, D13 |
 | Peringatan login aneh, percobaan ke usaha lain, retur melonjak | BELUM | Dicatat di log. Peringatannya Fase 10, D12 |
-| Harga dan diskon dihitung ulang server | BELUM | Fase 3, T03. Mesin hitungnya sudah ada dan sama dengan tampilan di 700 contoh |
-| Batas diskon staf, persetujuan terikat ke nilai dan objek, retur tidak melebihi pembelian | BELUM | Fase 3 |
-| Impor dan gambar: ukuran, jenis asli, SVG aktif ditolak, bucket privat | BELUM | Impor Fase 3, gambar Fase 9 |
-| Unduh CSV aman dari rumus, nota publik bisa dicabut | BELUM | Fase 3 dan 4 |
+| Harga dan diskon dihitung ulang server | ADA | `TestServerDecidesThePrice`, 24 Des 2026. Hitungan server dan tampilan sama di 1.200 contoh |
+| Batas diskon staf, persetujuan terikat ke nilai dan objek, retur tidak melebihi pembelian | ADA | `TestApprovals`, `TestReturns`, `TestNothingPartial`. 21 pengaman Fase 3 sengaja dirusak di salinan, semuanya ketahuan |
+| Stok dan laci tidak bisa minus, kiriman ulang tidak dobel | ADA | `TestLastItem`, `TestCashDrawer`, `TestSellByWeightOnce`, 24 Des 2026 |
+| Modal tidak bocor ke kasir | ADA | `TestServerDecidesThePrice` memeriksa jawaban barang, hitungan, jual, dan riwayat |
+| Impor dan gambar: ukuran, jenis asli, SVG aktif ditolak, bucket privat | Impor ADA, gambar BELUM | Impor dibatasi 1 MB dan 500 baris, tiap baris diperiksa seperti isian biasa. Gambar Fase 9 |
+| Unduh CSV aman dari rumus, nota publik bisa dicabut | Nota ADA. CSV BELUM DIUJI | `TestReceiptLink` dan dicoba di browser 24 Des 2026. CSV dibuat di browser dan tanda rumusnya dimatikan di `unduh.ts`, belum punya uji sendiri |
+| Laporan cuma memuat cabang yang boleh dilihat, untungnya cuma ke yang berhak | ADA | `TestReportShowsOnlyWhatTheRoleMay`, 24 Des 2026 |
+| PIN absen: disimpan sebagai hash, salah lima kali ditahan 15 menit | ADA | `TestClockWithPinOnly`, 24 Des 2026 |
+| Foto wajah: perlu persetujuan, terkunci di database, dibatasi ukurannya, dan cuma dilihat yang berhak | ADA | `TestClockWithPhoto`, 24 Des 2026. Bukan bukti identitas: orang masih bisa mengakali layar dengan foto orang lain, jadi pemilik perlu sesekali melihat fotonya |
+| Tidak ada yang menyetujui izin atau membetulkan jamnya sendiri | ADA | `TestLeaveAndFixes`, 24 Des 2026 |
+| Nota tanpa internet: masuk sekali, perlu izin yang terbatas, yang janggal menunggu pemilik | ADA di server | `TestOfflineNoteIsPostedOnce`, `TestOddOfflineNotesWaitForTheOwner`, `TestOfflineAfterTheDrawerIsClosed`. 29 pengaman Fase 4 sengaja dirusak di salinan, semuanya ketahuan |
 | Idempotensi | ADA di dasarnya | `internal/platform/idempotency`. 30 kiriman bersamaan jadi satu catatan, nomor tidak bisa dipakai orang atau cabang lain. Dipakai mulai T02 |
 | Webhook terverifikasi, dua jalur terpisah | BELUM | Fase 6 dan 9, T06, T08 |
 | Admin terpisah, akses bantuan butuh izin pemilik dan kedaluwarsa | BELUM | Fase 7, ADM-01 |
 | Token aplikasi berotasi, pemakaian ulang ketahuan, PIN tiap orang | BELUM | Fase 8, T05 |
 | Layanan luar: tujuan terdaftar, jaringan dalam diblokir, batas waktu | BELUM | Fase 9 |
 | Retensi dan penghapusan data pribadi, salinan audit tahan ubah, cadangan terenkripsi | BELUM | Fase 9 dan 10 |
-| Enkripsi kontak pelanggan | BELUM | T04 |
-| CSP dengan nonce, HSTS | HSTS dan CSP server ADA, situs BELUM | T11 |
-| Pemeriksaan celah dependensi | ADA untuk server | govulncheck 24 Des 2026 dengan Go 1.27.5: tidak ada temuan. Paket tampilan belum diperiksa |
+| Enkripsi kontak pelanggan | ADA | `TestDebts` membaca langsung isi database |
+| CSP dengan nonce, HSTS | HSTS dan CSP server ADA. Dashboard ADA tanpa nonce, situs dan admin BELUM | Dashboard hanya boleh menghubungi alamat sendiri dan server kita, percobaan kirim ke alamat lain ditolak browser 24 Des 2026. Nonce di T11 |
+| Pemeriksaan celah dependensi | ADA untuk server | govulncheck 25 Des 2026 dengan Go 1.27.5: tidak ada temuan. Paket tampilan belum diperiksa |
 | Pengujian balapan data (`-race`) | BELUM | Perlu gcc 64-bit atau CI. OPS-01 |
 | Tinjauan keamanan independen | BELUM | T11, wajib sebelum pilot berbayar |
 

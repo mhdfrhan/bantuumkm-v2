@@ -6,10 +6,11 @@
 import { dariRibu, kaliRupiah, keRibu } from './hitung';
 import { tambahanRamai } from './kelas';
 import type { Barang, BarisNota, Belanja, Desimal, JamRamai, JenisHarga, Kerjaan, Laporan, Potongan, Rupiah, Transaksi } from './tipe';
+import { hariIniTeks } from './waktu';
 
 const jumlahkan = (n: number[]) => n.reduce((a, b) => a + b, 0);
 /** a x b / c dibulatkan setengah naik, lewat BigInt supaya nota besar tidak kehilangan angka. */
-const kaliBagi = (a: number, b: number, c: number): number => {
+export const kaliBagi = (a: number, b: number, c: number): number => {
   if (c <= 0) return 0;
   const [x, y] = [BigInt(a) * BigInt(b), BigInt(c)];
   return x < 0n ? -Number((-x * 2n + y) / (2n * y)) : Number((x * 2n + y) / (2n * y));
@@ -18,7 +19,7 @@ const kaliBagi = (a: number, b: number, c: number): number => {
 /* Harga dasar */
 type BahanHarga = Pick<Barang, 'grosir' | 'promo' | 'harga_kelompok'>;
 export type CaraHarga = { bertingkat: boolean; /** Kelompok pembeli, misalnya member. */ kelompok?: string | null; /** Aplikasi pesan antar. Harganya selalu dipakai walau lebih mahal. */ asal?: string | null; hariIni?: string; /** Janji yang jamnya kena tarif ramai. */ ramai?: { aturan: JamRamai[] | undefined; mulai?: string | null; tenggat?: string | null } };
-export const hariIniTeks = () => new Date().toLocaleDateString('sv');
+export { hariIniTeks };
 /** Harga dasar yang termurah, lalu ditambah tarif jam ramai kalau jamnya kena. */
 export function hargaBerlaku(b: BahanHarga, s: Barang['satuan'][number], jumlah: Desimal, cara: CaraHarga): { harga: Rupiah; jenis: JenisHarga } {
   const h = hargaDasar(b, s, jumlah, cara);
@@ -32,7 +33,7 @@ function hargaDasar(b: BahanHarga, s: Barang['satuan'][number], jumlah: Desimal,
   const dariAplikasi = cara.asal && b.harga_kelompok?.[cara.asal];
   if (dariAplikasi) return { harga: dariAplikasi, jenis: 'aplikasi' };
   const pilihan = [jual];
-  if (cara.bertingkat && b.grosir && keRibu(jumlah) >= keRibu(b.grosir.min)) pilihan.push({ harga: b.grosir.harga, jenis: 'grosir' });
+  if (cara.bertingkat) for (const g of b.grosir) if (keRibu(jumlah) >= keRibu(g.min)) pilihan.push({ harga: g.harga, jenis: 'grosir' });
   const kelompok = cara.kelompok && b.harga_kelompok?.[cara.kelompok];
   if (kelompok) pilihan.push({ harga: kelompok, jenis: 'kelompok' });
   const hari = cara.hariIni ?? hariIniTeks();
@@ -153,12 +154,12 @@ export const untungBaris = (b: BarisNota): number | null => (b.modal ? Number(b.
 /** Sisa untung di Laporan. Yang modalnya kosong tidak dianggap untung, dan upah yang sudah masuk modal tidak dipotong dua kali. */
 export const untungLaporan = (l: Pick<Laporan, 'jual' | 'tanpa_modal' | 'modal' | 'pengeluaran' | 'upah_ganda' | 'susut'>): number => Number(l.jual) - Number(l.tanpa_modal) - Number(l.modal) - Number(l.pengeluaran) - Number(l.susut ?? 0) + Number(l.upah_ganda ?? 0);
 /** Harga selain harga utama yang malah di bawah modalnya. Sering kejadian karena salah isi satuan. */
-export function hargaRugi(modal: number | null, isi: { satuan: { nama: string; faktor: Desimal; harga: Rupiah }[]; grosir?: Rupiah | null; promo?: Rupiah | null }): string[] {
+export function hargaRugi(modal: number | null, isi: { satuan: { nama: string; faktor: Desimal; harga: Rupiah }[]; grosir?: Rupiah[]; promo?: Rupiah | null }): string[] {
   if (!modal) return [];
-  return [
+  return [...new Set([
     ...isi.satuan.filter((s) => Number(s.harga) > 0 && Number(s.harga) < kaliRupiah(String(modal), s.faktor)).map((s) => `harga ${s.nama}`),
-    ...([['harga grosir', isi.grosir], ['harga promo', isi.promo]] as const).filter(([, h]) => Number(h) > 0 && Number(h) < modal).map(([n]) => n),
-  ];
+    ...([...(isi.grosir ?? []).map((h) => ['harga grosir', h] as const), ['harga promo', isi.promo] as const]).filter(([, h]) => Number(h) > 0 && Number(h) < modal).map(([n]) => n),
+  ])];
 }
 
 /* Sales */

@@ -7,6 +7,7 @@ import { Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import type { NotaPublik } from '@bantu/data/tipe';
+import { pakaiZona } from '@bantu/data/waktu';
 import { formatJam, formatPanjang } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 
@@ -14,7 +15,7 @@ import { layanan } from '@/komponen/layanan';
 export default function Nota() {
   const [isi, aturIsi] = useState<NotaPublik | null>(null);
   const [galat, aturGalat] = useState<string | null>(null);
-  useEffect(() => { void layanan.notaPublik(decodeURIComponent(location.hash.slice(1))).then((h) => (h.ok ? aturIsi(h.data) : aturGalat(h.galat.pesan))); }, []);
+  useEffect(() => { void layanan.notaPublik(decodeURIComponent(location.hash.slice(1))).then((h) => { if (!h.ok) { aturGalat(h.galat.pesan); return; } pakaiZona(h.data.zona_waktu); aturIsi(h.data); }); }, []);
   if (galat) return <main className="grid min-h-dvh place-items-center p-4"><Keadaan gambar="label" judul="Notanya nggak ketemu">{galat}</Keadaan></main>;
   if (!isi) return <main className="grid min-h-dvh place-items-center"><Memuat /></main>;
   const sisa = Number(isi.total) - Number(isi.dibayar);

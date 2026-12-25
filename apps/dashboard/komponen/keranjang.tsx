@@ -5,7 +5,7 @@ import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
@@ -98,7 +98,7 @@ export function Keranjang({ isi, hitung, aturan, onAturan, onUbah, onBayar, onSi
         {kirim && <Button size="lg" variant={utamaKirim ? 'default' : 'secondary'} disabled={!!salah || kirim.sibuk} onClick={kirim.onTekan}>{kirim.sibuk ? 'Lagi dikirim' : kirim.teks}</Button>}
       </div>
       {salah && <p role="status" className="pt-2 text-center text-base text-bahaya">{salah}</p>}
-      <Panel buka={atur !== null && !!isi[atur]} onBuka={() => aturAtur(null)} judul={atur === null ? '' : isi[atur]?.barang.nama ?? ''} ket="Diskon, harga tawar, atau beli seharga berapa.">
+      <Panel buka={atur !== null && !!isi[atur]} onBuka={() => aturAtur(null)} tengah judul={atur === null ? '' : isi[atur]?.barang.nama ?? ''} ket="Diskon, harga tawar, atau beli seharga berapa.">
         {atur !== null && isi[atur] && <AturBarang key={atur} b={isi[atur]} n={baris[atur]!} onUbah={(x) => onUbah(atur, x)} onTutup={() => aturAtur(null)} />}
       </Panel>
       <Panel buka={nota} onBuka={aturNota} judul="Diskon dan pembeli"><AturNota isi={baris} aturan={aturan} onUbah={onAturan ?? (() => {})} pelanggan={pelanggan} petugas={petugas} onTutup={() => aturNota(false)} pesanan={!!kirim} /></Panel>
@@ -125,7 +125,7 @@ export function AturBarang({ b, n, onUbah, onTutup, tanpaSenilai }: { b: BarisKe
   const kotor = n.senilai ? Number(n.senilai) : kaliRupiah(n.harga, n.ditagih ?? n.jumlah);
   const satuan = n.jumlah === '0' ? 0 : Math.round(Number(n.total) * 1000 / keRibu(n.jumlah));
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <p className="rounded-3xl bg-abu px-5 py-4">Harga toko<b className="block text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{rupiah(Number(toko))} <span className="text-base font-medium text-sekunder">per {s.nama}</span></b></p>
       {!tanpaSenilai && TAKARAN.test(s.nama) && <Isian label="Pembeli mau beli seharga" opsional inputMode="numeric" autoComplete="off" placeholder="Rp0" value={b.senilai ? rupiah(Number(b.senilai)) : ''} onChange={(e) => onUbah({ senilai: angkaSaja(e.target.value).slice(0, 9) || undefined })} bantu={b.senilai ? `Timbang ${angkaBiasa(n.jumlah)} ${s.nama}.` : `Misalnya Rp10.000. Jumlahnya kami hitung.`} />}
       {!tanpaSenilai && aktif('timbang') && s.nama === 'kg' && <Wadah jumlah={n.jumlah} onUbah={(jumlah) => onUbah({ jumlah, senilai: undefined })} />}
@@ -143,7 +143,7 @@ function AturNota({ isi, aturan, onUbah, pelanggan, petugas, onTutup, pesanan }:
   const sebelum = isi.reduce((a, b) => a + Number(b.total) + Number(b.potong_nota ?? 0), 0);
   const kelompok = (p: Pelanggan) => bisnis.kelompok_harga?.find((k) => k.id === p.kelompok)?.nama;
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <IsianPotongan label="Diskon semuanya" dari={sebelum} nilai={aturan.diskon} onUbah={(diskon) => onUbah({ ...aturan, diskon })} />
       {pelanggan.length > 0 && !pesanan && <IsianPilih label="Siapa yang beli?" opsional value={aturan.pelanggan} onChange={(e) => onUbah({ ...aturan, pelanggan: e.target.value })}><option value="">Pembeli umum</option>{pelanggan.map((p) => <option key={p.id} value={p.id}>{p.nama}{kelompok(p) ? `, ${kelompok(p)}` : ''}</option>)}</IsianPilih>}
       {asal.length > 0 && <IsianPilih label="Pesannya dari mana?" value={aturan.asal} onChange={(e) => onUbah({ ...aturan, asal: e.target.value })} bantu="Harga aplikasi selalu dipakai, bukan yang termurah."><option value="">Langsung di sini</option>{asal.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</IsianPilih>}
@@ -165,6 +165,6 @@ export function DaftarTahanan({ isi, onBuka, onHapus }: { isi: Tahanan[]; onBuka
 /** Barang yang sudah dihapus dari daftar dilewati dan dikabari, bukan diam-diam hilang. */
 export function bukaTahanan(t: Tahanan, barang: Barang[]): { isi: BarisKeranjang[]; aturan: AturanNota } {
   const isi = t.isi.flatMap((x): BarisKeranjang[] => { const b = barang.find((y) => y.id === x.barang_id && !y.arsip); return b?.satuan.some((s) => s.id === x.satuan_id) ? [{ barang: b, satuan: x.satuan_id, jumlah: x.senilai ? '1' : x.jumlah.replace('.', ','), catatan: x.catatan, diskon: x.diskon, harga: x.harga ?? undefined, alasan: x.alasan, senilai: x.senilai ?? undefined }] : []; });
-  if (isi.length < t.isi.length) kabari('Ada barang yang udah nggak dijual, jadi dilewati');
+  if (isi.length < t.isi.length) ingatkan('Ada barang yang udah nggak dijual, jadi dilewati');
   return { isi, aturan: { diskon: t.diskon, pelanggan: t.pelanggan_id ?? '', asal: t.asal_harga ?? '', sales: '' } };
 }

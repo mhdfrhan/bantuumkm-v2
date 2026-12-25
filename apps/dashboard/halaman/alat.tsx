@@ -5,7 +5,7 @@ import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
@@ -14,11 +14,10 @@ import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { ALAT, alatNggakCocok, cariAlat, cariSet, JALAN_ALAT, pecahAlat, SET_ALAT, type SetAlat } from '@bantu/data/alat';
 import { idBaru } from '@bantu/data/hitung';
-import { contoh } from '@bantu/data/layanan-contoh';
 import type { Pembayaran, PesananAlat } from '@bantu/data/tipe';
 import { Formulir, formatPanjang, TombolYakin } from '@/komponen/alat';
 import { BayarTagihan, MulaiBayar, RincianBayar } from '@/komponen/bayar-tagihan';
-import { layanan } from '@/komponen/layanan';
+import { contoh, layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 
 type Pilih = { set: Record<string, number>; barang: Record<string, number> };
@@ -42,7 +41,7 @@ export default function AlatKasir() {
       <Pilihan nama="bagian_alat" label="Bagian" labelTersembunyi alas="putih" opsi={[{ nilai: 'pilih', teks: 'Pilih alat' }, { nilai: 'pesanan', teks: dari.data?.length ? `Pesananku (${dari.data.length})` : 'Pesananku' }]} nilai={tab} onUbah={aturTab} className="grid-cols-2 sm:grid-cols-[repeat(2,auto)] sm:justify-start" kelasOpsi="sm:px-8" />
       {tab === 'pilih' ? <PilihAlat pilih={pilih} onUbah={ubah} /> : <Ambil dari={dari}>{(isi) => (isi.length ? <Daftar>{isi.map((p, n) => <Baris key={p.id} n={n} judul={p.baris.map((b) => `${b.jumlah > 1 ? `${b.jumlah} ` : ''}${b.nama}`).join(', ')} ket={`${p.nomor}, ${formatPanjang(p.dibuat)}`} kanan={<Lencana nada={p.status === 'selesai' ? 'aman' : p.status === 'batal' ? 'biasa' : 'tunggu'}>{namaStatus(p.status)}</Lencana>} onTekan={() => aturLihat(p.id)} />)}</Daftar> : <Keadaan gambar="dus" judul="Belum pernah pesan" tindakan={<Button onClick={() => aturTab('pilih')}>Lihat alatnya</Button>}>Alat yang kamu pesan nanti muncul di sini, sampai garansinya.</Keadaan>)}</Ambil>}
       {tab === 'pilih' && jumlah > 0 && <div className="sticky bottom-28 z-20 flex animate-naik flex-wrap items-center justify-between gap-3 rounded-[2rem] bg-hijau p-4 pl-7 text-white lg:bottom-5"><b className="text-lg">{jumlah} dipilih</b><Button variant="terang" onClick={() => aturKirim(true)}>Lanjut pesan</Button></div>}
-      <Panel buka={kirim} onBuka={aturKirim} judul="Kirim ke mana?" ket="Tim kami ngabarin harga dan ongkirnya dulu. Kamu baru bayar kalau setuju.">
+      <Panel buka={kirim} onBuka={aturKirim} tengah judul="Kirim ke mana?" ket="Tim kami ngabarin harga dan ongkirnya dulu. Kamu baru bayar kalau setuju.">
         {kirim && <FormPesan pilih={pilih} onBeres={(p) => { aturKirim(false); aturPilih(KOSONG); aturTab('pesanan'); dari.ulang(); aturLihat(p.id); kabari('Pesanannya udah dikirim'); }} />}
       </Panel>
       <Panel buka={!!dibuka} onBuka={() => aturLihat(null)} judul={dibuka?.nomor ?? ''} ket={dibuka ? namaStatus(dibuka.status) : undefined}>{dibuka && <RincianPesanan p={dibuka} onUbah={dari.ulang} />}</Panel>
@@ -96,7 +95,7 @@ function RincianPesanan({ p, onUbah }: { p: PesananAlat; onUbah: () => void }) {
   const { bisnis } = useRuang();
   const [tagihan, aturTagihan] = useState<Pembayaran | null>(null);
   const [lapor, aturLapor] = useState(false);
-  const aksi = async (a: 'batal' | 'terima' | 'tes_cetak', pesan: string) => { const h = await layanan.ubahPesananAlat(bisnis.id, p.id, a); if (h.ok) { onUbah(); kabari(pesan); } else kabari(h.galat.pesan); };
+  const aksi = async (a: 'batal' | 'terima' | 'tes_cetak', pesan: string) => { const h = await layanan.ubahPesananAlat(bisnis.id, p.id, a); if (h.ok) { onUbah(); kabari(pesan); } else ingatkan(h.galat.pesan); };
   if (tagihan) return <BayarTagihan key={tagihan.id} awal={tagihan} onLunas={() => { aturTagihan(null); onUbah(); }} onUlang={() => aturTagihan(null)} />;
   if (lapor) return <Formulir<PesananAlat> tombol="Kirim laporan" onBeres={() => { aturLapor(false); onUbah(); kabari('Laporannya udah dikirim'); }} kirim={(d) => layanan.klaimAlat(bisnis.id, p.id, { alat: d('alat'), masalah: d('masalah') })}>{(salah) => <><IsianPilih label="Alat yang mana?" name="alat" salah={salah.alat}>{p.garansi.map((g) => <option key={g.alat} value={g.alat}>{cariAlat(g.alat)?.nama ?? g.alat}</option>)}</IsianPilih><IsianPanjang label="Rusaknya kayak gimana?" name="masalah" rows={4} maxLength={500} salah={salah.masalah} /><Button type="button" variant="ghost" onClick={() => aturLapor(false)}>Kembali</Button></>}</Formulir>;
   const ke = JALAN_ALAT.findIndex(([k]) => k === p.status);
@@ -112,7 +111,7 @@ function RincianPesanan({ p, onUbah }: { p: PesananAlat; onUbah: () => void }) {
     {p.garansi.length > 0 && <div><b>Garansi</b><ul className="mt-2 grid gap-1">{p.garansi.map((g) => <li key={g.alat} className="flex flex-wrap justify-between gap-x-4"><span>{cariAlat(g.alat)?.nama}</span><span className="text-sekunder">sampai {formatPanjang(g.sampai)}</span></li>)}</ul><Button variant="secondary" className="mt-4" onClick={() => aturLapor(true)}>Lapor rusak</Button></div>}
     {p.klaim.map((k) => <div key={k.id} className="rounded-3xl bg-abu p-5"><p className="flex flex-wrap items-center justify-between gap-2"><b>{cariAlat(k.alat)?.nama}</b><Lencana nada={k.status === 'dicek' ? 'tunggu' : k.status === 'ditolak' ? 'penting' : 'aman'}>{{ dicek: 'Lagi dicek', diperbaiki: 'Diperbaiki', diganti: 'Diganti baru', ditolak: 'Ditolak' }[k.status]}</Lencana></p><p className="pt-1">{k.masalah}</p>{k.jawaban && <p className="pt-2 font-bold">{k.jawaban}</p>}</div>)}
     {/* Khusus versi percobaan: langkah tim BantuUMKM. */}
-    {['diminta', 'menunggu', 'dibayar', 'disiapkan'].includes(p.status) && !(p.status === 'menunggu' && p.total) && <div className="grid gap-3 rounded-3xl bg-krem p-5"><p><b className="block">Masih simulasi</b>Langkah berikutnya nanti dikerjain tim kami.</p><Button variant="putih" onClick={() => { contoh.majukanAlat(bisnis.id, p.id); onUbah(); }}>Lompat ke langkah berikutnya</Button></div>}
+    {contoh && ['diminta', 'menunggu', 'dibayar', 'disiapkan'].includes(p.status) && !(p.status === 'menunggu' && p.total) && <div className="grid gap-3 rounded-3xl bg-krem p-5"><p><b className="block">Masih simulasi</b>Langkah berikutnya nanti dikerjain tim kami.</p><Button variant="putih" onClick={() => { contoh?.majukanAlat(bisnis.id, p.id); onUbah(); }}>Lompat ke langkah berikutnya</Button></div>}
     {['diminta', 'menunggu'].includes(p.status) && <TombolYakin teks="Batalin pesanan" yakin="Yakin? Tekan lagi buat batalin" onYakin={() => aksi('batal', 'Pesanannya dibatalin')} />}
   </>;
 }

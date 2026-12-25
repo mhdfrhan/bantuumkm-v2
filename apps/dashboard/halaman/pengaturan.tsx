@@ -1,19 +1,17 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { CheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
-import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
-import { Isian } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { Baris, Daftar } from '@bantu/ui/components/daftar';
+import { BARIS_ISIAN, Isian } from '@bantu/ui/components/isian';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Memuat } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { urut } from '@bantu/ui/lib/urut';
 import { idBaru } from '@bantu/data/hitung';
-import { contoh } from '@bantu/data/layanan-contoh';
 import { kataLangganan } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
 import { cariModul, cariSub, semuaSub } from '@bantu/data/peta';
@@ -22,8 +20,8 @@ import type { JamRamai, KelompokHarga } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, TombolYakin } from '@/komponen/alat';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { PilihHari } from '@/komponen/hari';
-import { layanan } from '@/komponen/layanan';
-import { PasangMfa } from '@/komponen/pasang-mfa';
+import { contoh, layanan } from '@/komponen/layanan';
+import { Akunku } from '@/komponen/akunku';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 
 const CARA_SALES = [{ nilai: 'usaha', teks: 'Usaha' }, { nilai: 'bagi', teks: 'Dibagi' }, { nilai: 'sales', teks: 'Sales' }] as const;
@@ -77,18 +75,16 @@ function AturWadah() {
   return (
     <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(4)}><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Wadah titipan</h2><p className="pt-1 pb-5 text-sekunder">Yang dibawa pelanggan dan harus balik. Jaminannya buat satu buah, dan masih bisa diganti waktu dicatat.</p>
       <Formulir tombol="Simpan wadah" kirim={() => layanan.aturWadah(bisnis.id, isi)} onBeres={async () => { await muatUlang(); kabari('Wadahnya disimpan'); }}>{(salah) => <>
-        <ul className="grid gap-2">{isi.map((x, n) => <li key={n} className="grid grid-cols-[1fr_7.5rem_3rem] gap-2 rounded-3xl bg-abu p-3"><input aria-label={`Nama wadah ${n + 1}`} placeholder="Galon" maxLength={30} value={x.nama} onChange={(e) => ubah(n, { nama: e.target.value })} className={KOLOM} /><input aria-label={`Jaminan wadah ${n + 1}`} placeholder="Rp0" inputMode="numeric" value={Number(x.jaminan) ? rupiah(Number(x.jaminan)) : ''} onChange={(e) => ubah(n, { jaminan: angkaSaja(e.target.value).slice(0, 9) })} className={KOLOM} /><Button type="button" variant="ghost" size="icon" className="size-12 bg-white" aria-label={`Hapus wadah ${n + 1}`} onClick={() => aturIsi(isi.filter((_, i) => i !== n))}><Trash2Icon /></Button></li>)}</ul>
+        <ul className="grid gap-2">{isi.map((x, n) => <li key={n} className={BARIS_ISIAN}><input aria-label={`Nama wadah ${n + 1}`} placeholder="Galon" maxLength={30} value={x.nama} onChange={(e) => ubah(n, { nama: e.target.value })} className={KOLOM} /><input aria-label={`Jaminan wadah ${n + 1}`} placeholder="Rp0" inputMode="numeric" value={Number(x.jaminan) ? rupiah(Number(x.jaminan)) : ''} onChange={(e) => ubah(n, { jaminan: angkaSaja(e.target.value).slice(0, 9) })} className={KOLOM} /><Button type="button" variant="ghost" size="icon" className="size-12 bg-white" aria-label={`Hapus wadah ${n + 1}`} onClick={() => aturIsi(isi.filter((_, i) => i !== n))}><Trash2Icon /></Button></li>)}</ul>
         <Button type="button" variant="secondary" size="sm" className="w-fit" onClick={() => aturIsi([...isi, { nama: '', jaminan: '0' }])}><PlusIcon />Tambah wadah</Button><p role="alert" className="font-bold text-bahaya empty:hidden">{salah.wadah}</p></>}</Formulir>
     </section>
   );
 }
 export default function Pengaturan() {
   const { sesi, bisnis, peran, modul, aktif, muatUlang } = useRuang();
-  const router = useRouter();
-  const [mfa, aturMfa] = useState(false);
   const [ubah, aturUbah] = useState(false);
   const [jenis, aturJenis] = useState(false);
-  const [dariContoh] = useState(() => contoh.dibuka() !== null);
+  const [dariContoh] = useState(() => !!contoh && contoh.dibuka() !== null);
   const pemilik = peran === PEMILIK;
   const jadwal = aktif('jadwal');
   const { pengguna, langganan } = sesi;
@@ -100,12 +96,7 @@ export default function Pengaturan() {
         <h2>Paket {langganan.paket}</h2><p className="text-[clamp(2.25rem,5vw,3.5rem)] leading-tight font-extrabold tracking-[-0.05em]">{status.judul}</p><p className="pt-1">{status.ket}</p>
         {pemilik && <Button asChild variant="putih" className="mt-5"><Link href="/paket">Paket dan tagihan</Link></Button>}
       </section>
-      <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(1)}>
-        <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Keamanan akun</h2>
-        <p className="pt-2 text-sekunder">Kode dari aplikasi autentikator dipakai buat buka bagian penting, kayak karyawan dan unduh laporan.</p>
-        <div className="pt-5">{pengguna.mfa_aktif ? <Lencana nada="aman"><CheckIcon aria-hidden />Udah aktif</Lencana> : <Button onClick={() => aturMfa(true)}>Pasang sekarang</Button>}</div>
-        <div className="mt-6 border-t-2 border-abu pt-5"><Button variant="secondary" onClick={async () => { await layanan.keluar(); router.replace('/masuk'); }}>Keluar dari akun</Button></div>
-      </section>
+      <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(1)}><h2 className="pb-2 text-2xl font-extrabold tracking-[-0.035em]">Keamanan akun</h2><Akunku /></section>
       <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(2)}>
         <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Profil usaha</h2>
         <dl className="mt-3">{profil.map(([l, n]) => <div key={l} className="flex min-h-13 flex-wrap items-center justify-between gap-x-6 border-b-2 border-abu py-2 last:border-0"><dt className="text-sekunder">{l}</dt><dd className="min-w-0 font-bold break-words">{n}</dd></div>)}</dl>
@@ -120,26 +111,25 @@ export default function Pengaturan() {
       {pemilik && jadwal && <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(4)}><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Jeda antar janji</h2><p className="pt-1 pb-5 text-sekunder">Waktu buat beres-beres sebelum yang berikutnya. Janji yang terlalu mepet bakal ditolak.</p><Formulir tombol="Simpan jeda" kirim={(d) => layanan.aturJeda(bisnis.id, Number(d('jeda') || 'x'))} onBeres={async () => { await muatUlang(); kabari('Jedanya disimpan'); }}>{(salah) => <Isian label="Berapa menit?" name="jeda" inputMode="numeric" defaultValue={String(bisnis.jeda ?? 0)} salah={salah.jeda} />}</Formulir></section>}
       {pemilik && jadwal && !khas(bisnis.subkategori).kelas && <AturRamai />}
       {pemilik && (khas(bisnis.subkategori).wadah.length > 0 || !!bisnis.wadah?.length) && <AturWadah />}
-      {/* Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */}
-      <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9 lg:col-span-2" style={urut(4)}>
+      {/* Alat uji coba, nggak ada kalau datanya dari server. */}
+      {contoh && <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9 lg:col-span-2" style={urut(4)}>
         <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Data di browser ini</h2><p className="max-w-[64ch] pt-2 text-sekunder">Selama masa uji coba, semua yang kamu catat cuma tersimpan di browser ini. Orang lain nggak bisa lihat, dan datanya hilang kalau kamu hapus data browser.</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          {dariContoh && <TombolYakin teks="Balikin data contoh" yakin="Yakin? Perubahanmu di sini hilang" onYakin={() => { if (contoh.ulangi()) location.assign('/ringkasan'); else kabari('Belum bisa dibalikin. Coba lagi, ya.'); }} />}
-          <TombolYakin teks="Hapus semua data" yakin="Yakin? Semua usaha di browser ini hilang" onYakin={() => { contoh.hapusSemua(); location.assign('/masuk'); }} />
+          {dariContoh && <TombolYakin teks="Balikin data contoh" yakin="Yakin? Perubahanmu di sini hilang" onYakin={() => { if (contoh?.ulangi()) location.assign('/ringkasan'); else ingatkan('Belum bisa dibalikin. Coba lagi, ya.'); }} />}
+          <TombolYakin teks="Hapus semua data" yakin="Yakin? Semua usaha di browser ini hilang" onYakin={() => { contoh?.hapusSemua(); location.assign('/masuk'); }} />
         </div>
-      </section>
+      </section>}
       <Panel buka={ubah} onBuka={aturUbah} judul="Profil dan nota">
         <Formulir tombol="Simpan" kirim={(d) => layanan.ubahBisnis(bisnis.id, { nama: d('nama'), nota: { alamat: d('alamat'), telepon: d('telepon'), penutup: d('penutup') } })} onBeres={async () => { aturUbah(false); await muatUlang(); kabari('Udah disimpan'); }}>
           {(salah) => <>
             <Isian label="Nama usaha" name="nama" maxLength={80} defaultValue={bisnis.nama} salah={salah.nama} />
             <Isian label="Alamat" opsional name="alamat" maxLength={120} defaultValue={bisnis.nota.alamat} salah={salah.alamat} />
             <Isian label="Nomor di nota" opsional name="telepon" type="tel" maxLength={30} defaultValue={bisnis.nota.telepon} salah={salah.telepon} />
-            <Isian label="Kalimat penutup" opsional name="penutup" maxLength={100} placeholder="Makasih, datang lagi ya" defaultValue={bisnis.nota.penutup} salah={salah.penutup} />
+            <Isian label="Kalimat penutup" opsional name="penutup" maxLength={80} placeholder="Makasih, datang lagi ya" defaultValue={bisnis.nota.penutup} salah={salah.penutup} />
           </>}
         </Formulir>
       </Panel>
       <Panel buka={jenis} onBuka={aturJenis} judul="Ganti jenis usaha" ket="Catatan lamamu nggak ada yang hilang.">{jenis && <GantiJenis onBeres={async (nama) => { aturJenis(false); await muatUlang(); kabari(`Menunya udah ngikutin ${nama}`); }} />}</Panel>
-      <Panel buka={mfa} onBuka={aturMfa} judul="Aplikasi autentikator"><PasangMfa onBeres={() => { aturMfa(false); void muatUlang(); }} /></Panel>
     </div>
   );
 }

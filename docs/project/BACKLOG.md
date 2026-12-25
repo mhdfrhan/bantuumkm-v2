@@ -1,7 +1,7 @@
 # Backlog
 Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implementasi/04-aturan-agent.md), dipecah supaya sekali kerja selesai. Status: NOT_STARTED, UI_ONLY, MOCK_IMPLEMENTED, BACKEND_ONLY, PARTIAL, IMPLEMENTED, TESTED, DEFERRED, BLOCKED.
 
-**Berikutnya:** Fase 2 di [PETA_SERVER](PETA_SERVER.md), yaitu T01-C, T01-D, T01-E, dan T02. Pemilik memutuskan lanjut ke server 24 Des 2026.
+**Berikutnya:** Fase 5 di [PETA_SERVER](PETA_SERVER.md), dimulai dari T07-A (kafe). Fase 4 selesai 25 Des 2026.
 
 ## Ringkasan
 | ID | Tugas | Fase | Prioritas | Status | Menunggu |
@@ -9,9 +9,9 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | T01-A | Fondasi server dan database | P0 | Kritis | TESTED | — |
 | T01-B | Login, sesi, dan GET /me | P0 | Kritis | TESTED | T01-A |
 | T01-F | Kamar kategori, katalog, nomor kirim, dan mesin hitung | P0 | Kritis | TESTED | T01-A |
-| T01-C | MFA pemilik (TOTP) | P0 | Tinggi | UI_ONLY | T01-B |
-| T01-D | Pemulihan akun | P0 | Tinggi | UI_ONLY | T01-B, keputusan email atau WA |
-| T01-E | Dashboard masuk lewat server | P0 | Tinggi | MOCK_IMPLEMENTED | T01-B |
+| T01-C | MFA pemilik (TOTP) | P0 | Tinggi | TESTED | T01-B |
+| T01-D | Pemulihan akun | P0 | Tinggi | TESTED | Pengirim email (D04) |
+| T01-E | Dashboard masuk lewat server | P0 | Tinggi | TESTED | T01-B |
 | FE-01 | Katalog usaha memakai v2 | P0 | Tinggi | TESTED | — |
 | FE-02 | Menu dan warna mengikuti v2 | P0 | Sedang | MOCK_IMPLEMENTED | FE-01 |
 | FE-05 | Layar kerja khas tiap usaha | P0 | Tinggi | MOCK_IMPLEMENTED | FE-02 |
@@ -22,14 +22,14 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | OPS-01 | Git dan CI | P0 | Tinggi | BLOCKED | Persetujuan pemilik untuk tempat repo |
 | OPS-02 | Lint dan E2E tampilan | P0 | Sedang | NOT_STARTED | OPS-01 |
 | OPS-03 | Singkirkan HTML lama | P0 | Rendah | BLOCKED | Persetujuan pemilik |
-| T02 | Pendaftaran dan template | P1 | Tinggi | MOCK_IMPLEMENTED | T01-B, FE-01 |
-| T03-A | Barang, satuan, dan harga | P1 | Tinggi | MOCK_IMPLEMENTED | T02 |
-| T03-B | Stok dan penerimaan | P1 | Tinggi | MOCK_IMPLEMENTED | T03-A |
-| T03-C | Kasir tunai, kas, dan nota | P1 | Tinggi | MOCK_IMPLEMENTED | T03-B |
-| T03-D | Retur | P1 | Tinggi | MOCK_IMPLEMENTED | T03-C |
-| T03-E | Diskon, ganti harga, dan rincian HPP | P1 | Sedang | NOT_STARTED | T03-C |
-| T04 | Dashboard, karyawan, cabang, laporan | P2 | Tinggi | MOCK_IMPLEMENTED | T03-C, T01-C |
-| T05 | Android offline dan printer | P2 | Tinggi | NOT_STARTED | T04 |
+| T02 | Pendaftaran dan template | P1 | Tinggi | TESTED | T01-B, FE-01 |
+| T03-A | Barang, satuan, dan harga | P1 | Tinggi | TESTED | T02 |
+| T03-B | Stok dan penerimaan | P1 | Tinggi | TESTED | T03-A |
+| T03-C | Kasir tunai, kas, dan nota | P1 | Tinggi | TESTED | T03-B |
+| T03-D | Retur | P1 | Tinggi | TESTED | T03-C |
+| T03-E | Diskon, ganti harga, dan rincian HPP | P1 | Sedang | TESTED | T03-C |
+| T04 | Dashboard, karyawan, cabang, laporan | P2 | Tinggi | TESTED | T03-C, T01-C |
+| T05 | Android offline dan printer | P2 | Tinggi | PARTIAL | T04 |
 | T07-A | Kafe | P2 | Sedang | MOCK_IMPLEMENTED | T03, T06 |
 | T07-B | Laundry | P2 | Sedang | MOCK_IMPLEMENTED | T03, T06 |
 | T07-C | Reservasi | P2 | Sedang | MOCK_IMPLEMENTED | T03 |
@@ -79,8 +79,8 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 - **Uji:** Unit, aturan susunan kode, integrasi di PostgreSQL nyata, pengaman yang sengaja dirusak
 
 ### T01-C · MFA pemilik (TOTP)
-- **Deskripsi:** Pasang, verifikasi, kode cadangan, verifikasi ulang 10 menit, penahan tindakan sensitif.
-- **Prioritas:** Tinggi · **Status:** UI_ONLY · **Bergantung pada:** T01-B
+- **Deskripsi:** Pasang, verifikasi, kode cadangan, verifikasi ulang tiap 12 jam, penahan tindakan sensitif.
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T01-B
 - **Lingkup:** internal/identity, layar pasang-mfa
 - **Diterima bila:** Tindakan sensitif ditolak sebelum MFA. Kode yang sama ditolak pada pemakaian kedua.
 - **Risiko:** Pemilik kehilangan perangkat
@@ -88,7 +88,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T01-D · Pemulihan akun
 - **Deskripsi:** Token sekali pakai ke email, reset sandi, cabut semua sesi. Pengirim memakai penampung lokal.
-- **Prioritas:** Tinggi · **Status:** UI_ONLY · **Bergantung pada:** T01-B, keputusan email atau WA
+- **Prioritas:** Tinggi · **Status:** TESTED, email belum terkirim sampai D04 · **Bergantung pada:** T01-B
 - **Lingkup:** internal/identity, layar lupa-sandi
 - **Diterima bila:** Token kedaluwarsa dan pemakaian kedua ditolak. Reset tidak melewati MFA.
 - **Risiko:** Email salah ketik memberi akses orang lain
@@ -96,7 +96,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T01-E · Dashboard masuk lewat server
 - **Deskripsi:** `layananServer` untuk masuk, keluar, /me, daftar cabang, dan menu dari konteks.
-- **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T01-B
+- **Prioritas:** Tinggi · **Status:** TESTED di browser lokal. Uji E2E tetap menyusul di OPS-02 · **Bergantung pada:** T01-B
 - **Lingkup:** apps/dashboard/komponen/layanan.ts, klien hasil OpenAPI
 - **Diterima bila:** Ganti ruang mengosongkan tampilan lama. Data tiruan mati di build produksi.
 - **Risiko:** Data dua usaha bercampur di layar
@@ -211,15 +211,15 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T02 · Pendaftaran dan template
 - **Deskripsi:** Cari usaha, detail, maksimal 3 pertanyaan, pratinjau 4 tab, buat usaha dan cabang pertama. Mulai dari kelontong.
-- **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T01-B, FE-01
+- **Prioritas:** Tinggi · **Status:** TESTED di server dan dashboard. Aplikasi HP di Fase 8 · **Bergantung pada:** T01-B, FE-01
 - **Lingkup:** onboarding, internal/tenant
 - **Diterima bila:** Mengulang permintaan tidak membuat ruang, cabang, atau tagihan ganda.
 - **Risiko:** Pendaftaran massal palsu
 - **Uji:** V01, V17, idempotensi
 
 ### T03-A · Barang, satuan, dan harga
-- **Deskripsi:** Katalog, konversi dus ke pcs, gram, harga berversi.
-- **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T02
+- **Deskripsi:** Katalog, konversi dus ke pcs, gram, harga berversi. Barang yang dihapus masuk Sampah.
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T02
 - **Lingkup:** internal/catalog, katalog.tsx
 - **Diterima bila:** 5 dus isi 40, jual 1 dus, 1 pak isi 5, 2 pcs, sisa 153.
 - **Risiko:** Konversi salah merusak stok
@@ -227,7 +227,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T03-B · Stok dan penerimaan
 - **Deskripsi:** Mutasi, saldo, HPP rata-rata, hitung fisik.
-- **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03-A
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T03-A
 - **Lingkup:** internal/inventory, stok.tsx, pembelian.tsx
 - **Diterima bila:** Saldo selalu sama dengan jumlah mutasi.
 - **Risiko:** Balapan saldo
@@ -235,7 +235,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T03-C · Kasir tunai, kas, dan nota
 - **Deskripsi:** Buka shift, jual, kembalian, tutup kas, cetak ulang.
-- **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03-B
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T03-B
 - **Lingkup:** internal/sales, kasir.tsx, kas.tsx
 - **Diterima bila:** 250 g beras Rp16.000/kg jadi Rp4.000, dikirim 10 kali tetap satu nota.
 - **Risiko:** Nota ganda
@@ -243,7 +243,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T03-D · Retur
 - **Deskripsi:** Catatan lawan, batas jumlah, barang rusak dipisah.
-- **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03-C
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T03-C
 - **Lingkup:** internal/sales, transaksi.tsx
 - **Diterima bila:** Dua retur bersamaan tidak melebihi nota.
 - **Risiko:** Uang keluar dua kali
@@ -251,7 +251,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T03-E · Diskon, ganti harga, dan rincian HPP
 - **Deskripsi:** Sesuai [kasir dan untung](../rancangan/kasir-dan-untung.md).
-- **Prioritas:** Sedang · **Status:** NOT_STARTED · **Bergantung pada:** T03-C
+- **Prioritas:** Sedang · **Status:** TESTED · **Bergantung pada:** T03-C
 - **Lingkup:** kasir.tsx, internal/sales
 - **Diterima bila:** Lewat batas ditolak tanpa membocorkan modal.
 - **Risiko:** Modal bocor lewat pesan
@@ -261,22 +261,22 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T04 · Dashboard, karyawan, cabang, laporan
 - **Deskripsi:** Undangan sekali pakai, peran bebas, cabut akses, laporan lintas cabang.
-- **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03-C, T01-C
+- **Prioritas:** Tinggi · **Status:** TESTED di server dan dashboard lokal · **Bergantung pada:** T03-C, T01-C
 - **Lingkup:** internal/tenant, internal/reporting
 - **Diterima bila:** Dua cabang dan periode cocok. Akses yang dicabut langsung berhenti.
 - **Risiko:** Naik hak sendiri
 - **Uji:** SEC01, SEC04, V16
 
 ### T05 · Android offline dan printer
-- **Deskripsi:** Expo, SQLite, antrean, pasang printer.
-- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** T04
+- **Deskripsi:** Expo, SQLite, antrean, pasang printer. Termasuk ingat saya, masuk pakai sidik jari, tab Sampah, dan kamera untuk absen foto muka.
+- **Prioritas:** Tinggi · **Status:** PARTIAL. Penerima nota tanpa internet di server TESTED, bagian HP di Fase 8 · **Bergantung pada:** T04
 - **Lingkup:** apps/mobile
 - **Diterima bila:** Aplikasi ditutup paksa, antrean tetap ada dan tercatat sekali.
 - **Risiko:** Data hilang di HP
 - **Uji:** OFF01, OFF02, UX01, UX02 di perangkat
 
 ### T07-A · Kafe
-- **Deskripsi:** Satu template: pesanan, dapur, bahan.
+- **Deskripsi:** Satu template: pesanan, dapur, bahan. Yang dihapus masuk Sampah, berlaku untuk semua T07.
 - **Prioritas:** Sedang · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** T03, T06
 - **Lingkup:** modul fnb
 - **Diterima bila:** Bahan berkurang sekali per pesanan.
@@ -317,6 +317,30 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 - **Risiko:** Hak diberikan tanpa bayar
 - **Uji:** BILL01, V01 sampai V04, V12, V13
 
+### T07-J · Harga bertingkat lebih dari satu
+- **Deskripsi:** Permintaan pemilik 25 Des 2026. Satu barang boleh punya beberapa tingkat, tiap tingkat berisi minimal beli dan harga satuannya. Sekarang database, kontrak, dan formnya cuma punya satu tingkat.
+- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** T07
+- **Lingkup:** migrations, contracts, internal/product, packages/data, apps/dashboard
+- **Diterima bila:** Mi goreng satuan 3.500, beli 3 satuannya 3.200, beli 5 satuannya 3.000. Beli 3 jadi 9.600, beli 4 jadi 12.800, beli 5 jadi 15.000. Tingkat yang lebih banyak harus lebih murah. Barang lama dengan satu tingkat tidak berubah harganya.
+- **Risiko:** Harga di layar beda dengan server
+- **Uji:** Contoh harga yang sama dijalankan di Go dan TypeScript
+
+### T07-K · Scan barcode di tambah barang
+- **Deskripsi:** Permintaan pemilik 25 Des 2026. Scanner langsung jalan tanpa klik kolom dulu, dan enak dipakai untuk banyak barang berurutan. Cuma di usaha yang barangnya punya barcode, daftarnya ditentukan lewat audit kategori.
+- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** T07
+- **Lingkup:** packages/data, apps/dashboard
+- **Diterima bila:** Scan di mana saja pada layar Barang membuka barangnya kalau sudah ada, atau membuka tambah barang dengan barcode terisi kalau belum. Ketikan biasa tidak dianggap scan.
+- **Risiko:** Ketikan orang terbaca sebagai barcode
+- **Uji:** Scan cepat, ketikan biasa, barcode yang sudah dipakai
+
+### T07-L · Isi otomatis pakai AI
+- **Deskripsi:** Permintaan pemilik 25 Des 2026, dikerjakan di akhir Fase 5 sesudah planning diperbarui. Diawali audit form yang isiannya banyak. Orang mengetik atau bicara, bisa banyak barang sekaligus, lalu hasilnya diperiksa dulu sebelum disimpan. Pakai NVIDIA NIM dengan urutan model di [pendaftaran](../rancangan/pendaftaran.md).
+- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** T07-J, `NVIDIA_API_KEY` di server
+- **Lingkup:** internal/ai, contracts, apps/dashboard
+- **Diterima bila:** Model yang gagal digantikan cadangannya. Kalau semuanya mati, orang diberi tahu dengan jelas dan tetap bisa isi manual. AI cuma mengembalikan isian form, tidak punya alat, dan tidak bisa menyimpan sendiri.
+- **Risiko:** Disalahgunakan untuk hal lain, biaya bocor, harga salah baca
+- **Uji:** Perintah tersembunyi, permintaan di luar form, jawaban rusak, batas pemakaian, semua model mati
+
 ### ADM-02 · Tampilan admin dengan data contoh
 - **Deskripsi:** Layar admin di alamat sendiri sesuai [rancangan admin](../rancangan/admin.md). Data contoh di browser, belum ada server.
 - **Prioritas:** Tinggi · **Status:** MOCK_IMPLEMENTED · **Bergantung pada:** —
@@ -334,7 +358,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 - **Uji:** uji-admin dan layar yang diubah
 
 ### ADM-01 · Aplikasi admin
-- **Deskripsi:** Origin terpisah, peran tim, kategori, paket, audit.
+- **Deskripsi:** Origin terpisah, peran tim, kategori, paket, audit. Semua yang bisa dihapus masuk Sampah.
 - **Prioritas:** Sedang · **Status:** NOT_STARTED · **Bergantung pada:** T06, T01-C
 - **Lingkup:** apps/admin
 - **Diterima bila:** Tim tidak bisa membuka data jualan tanpa akses bantuan.

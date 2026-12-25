@@ -47,6 +47,8 @@ type Module struct {
 	ID         string
 	Tabs       []Tab
 	Migrations fs.FS
+	Flows      map[string]Flow // aturan uang dan stok per papan kerja
+	Desk       Desk            // kosong kalau kategorinya tidak menyimpan apa pun sendiri
 }
 
 func (m Module) Schema() string { return "industry_" + m.ID }
@@ -134,6 +136,7 @@ type Queries interface {
 // Room adalah semua yang boleh dipegang kode kategori.
 type Room struct {
 	Place
+	Me          uuid.UUID // keanggotaan orangnya, cuma diisi oleh Inside
 	Permissions []string
 	DB          Queries
 }
@@ -187,7 +190,7 @@ func (s *Set) Do(ctx context.Context, d *db.DB, id string, at Place, fn func(con
 		if _, err := tx.Exec(ctx, "SET LOCAL ROLE "+pgx.Identifier{r.DBRole()}.Sanitize()); err != nil {
 			return err
 		}
-		if err := fn(ctx, Room{at, here.Grant.Permissions(), tx}); err != nil {
+		if err := fn(ctx, Room{Place: at, Me: w.Actor.MembershipID, Permissions: here.Grant.Permissions(), DB: tx}); err != nil {
 			return err
 		}
 		// Ikut gagal kalau kode kategori menelan error database, jadi transaksi rusak tidak dikira berhasil.
@@ -197,7 +200,11 @@ func (s *Set) Do(ctx context.Context, d *db.DB, id string, at Place, fn func(con
 }
 
 func (s *Set) enter(ctx context.Context, r *room) (release func(), err error) {
-	ctx, cancel := context.WithTimeoutCause(ctx, waitForSlot, ErrBusy)
+	return s.enterWithin(ctx, r, waitForSlot)
+}
+
+func (s *Set) enterWithin(ctx context.Context, r *room, wait time.Duration) (release func(), err error) {
+	ctx, cancel := context.WithTimeoutCause(ctx, wait, ErrBusy)
 	defer cancel()
 	select {
 	case r.slots <- struct{}{}:
@@ -211,4 +218,53 @@ func (s *Set) enter(ctx context.Context, r *room) (release func(), err error) {
 		return nil, context.Cause(ctx)
 	}
 	return func() { <-s.shared; <-r.slots }, nil
+}
+
+// waitInside sengaja pendek, karena yang menunggu di sini sedang memegang koneksi dan kunci cabangnya.
+const (
+	waitInside  = 400 * time.Millisecond
+	insideLimit = 3 * time.Second
+)
+
+// Inside menjalankan aturan kategori di tengah transaksi inti yang sudah membuka cabangnya.
+// Akun databasenya berganti ke akun kamar itu, jadi kode kategori tetap tidak bisa menyentuh uang, stok, atau kamar lain.
+func (s *Set) Inside(ctx context.Context, p *workspace.Place, fn func(context.Context, Desk, Room) error) (err error) {
+	id := p.Outlet.GroupID
+	r := s.rooms[id]
+	if r == nil {
+		return ErrUpdating
+	}
+	switch s.State(id, p.Outlet.SchemaVersion, p.Outlet.Paused) {
+	case Paused:
+		return ErrPaused
+	case Updating:
+		return ErrUpdating
+	}
+	desk := r.Desk
+	if desk == nil {
+		return fn(ctx, Plain{}, Room{})
+	}
+	release, err := s.enterWithin(ctx, r, waitInside)
+	if err != nil {
+		return err
+	}
+	defer release()
+	defer func() {
+		if v := recover(); v != nil {
+			slog.ErrorContext(ctx, "kategori panic", "industry", id, "tenant_id", p.Tenant, "value", v, "stack", string(debug.Stack()))
+			err = ErrBroken
+		}
+	}()
+	inner, cancel := context.WithTimeout(ctx, insideLimit)
+	defer cancel()
+	tx := p.Tx()
+	if _, err := tx.Exec(inner, "SET LOCAL ROLE "+pgx.Identifier{r.DBRole()}.Sanitize()); err != nil {
+		return err
+	}
+	at := Place{User: p.User, Tenant: p.Tenant, Business: p.Business.ID, Outlet: p.Outlet.ID}
+	if err := fn(inner, desk, Room{Place: at, Me: p.Me(), DB: tx}); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, "SET LOCAL ROLE NONE")
+	return err
 }

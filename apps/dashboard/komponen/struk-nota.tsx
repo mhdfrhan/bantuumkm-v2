@@ -17,7 +17,7 @@ import { useRuang } from './ruang';
 export const NAMA_CARA: Record<CaraBayar, string> = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', nanti: 'Bayar nanti' };
 /** Isi nota dibaca dari catatan transaksinya, bukan dari keranjang yang sedang terbuka. */
 export const namaBayar = (t: Pick<Transaksi, 'bayar' | 'cara_bayar' | 'total'>) => bagianBayar(t).map((b) => NAMA_CARA[b.cara]).join(' + ');
-export function StrukNota({ t, tunai, kembalian = 0 }: { t: Transaksi; tunai?: number; kembalian?: number }) {
+export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tunai?: number; kembalian?: number; /** Dibuka dari riwayat, bukan yang barusan dibayar. */ lama?: boolean }) {
   const { bisnis, cabang } = useRuang();
   const total = Number(t.total);
   const hemat = t.baris.reduce((a, b) => a + potonganBaris(b), 0);
@@ -35,6 +35,6 @@ export function StrukNota({ t, tunai, kembalian = 0 }: { t: Transaksi; tunai?: n
       {(t.pelanggan || rincian.length > 0) && <dl className="grid gap-1 pt-4 text-[0.9375rem]">{t.pelanggan && <div className="flex justify-between gap-4"><dt>Pelanggan</dt><dd>{t.pelanggan}</dd></div>}{rincian.map(([m, n]) => <div key={m} className="flex justify-between gap-4"><dt>{cariModul(m)?.isian?.label ?? cariKhas(bisnis.subkategori, m)?.label}</dt><dd className="text-right">{n}</dd></div>)}</dl>}
       {bisnis.nota.penutup && <p className="pt-5 text-center text-sekunder">{bisnis.nota.penutup}</p>}
     </Struk></div>
-    <div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => cetak(lembar.current, bisnis.cabang.find((c) => c.id === cabang)?.perangkat?.find((p) => p.printer)?.printer)}><PrinterIcon />Cetak</Button><Button variant="secondary" onClick={() => bagikan(`Nota ${t.nomor}`, teks)}><Share2Icon />Bagikan</Button></div>{t.jenis !== 'titipan' && <KirimNota jenis="transaksi" id={t.id} teks="Kirim tautan nota" />}</div>
+    <div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => cetak(lembar.current, bisnis.cabang.find((c) => c.id === cabang)?.perangkat?.find((p) => p.printer)?.printer)}><PrinterIcon />Cetak</Button><Button variant="secondary" onClick={() => bagikan(`Nota ${t.nomor}`, teks)}><Share2Icon />Bagikan</Button></div>{t.jenis !== 'titipan' && <KirimNota jenis="transaksi" id={t.id} teks="Kirim tautan nota" bisaMatiin={lama} />}</div>
   );
 }

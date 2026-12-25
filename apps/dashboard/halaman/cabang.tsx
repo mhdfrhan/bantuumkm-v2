@@ -17,6 +17,7 @@ import { Bilah, Formulir, TombolYakin } from '@/komponen/alat';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
 import { useAmbil, useRuang } from '@/komponen/ruang';
+import { LayarSampah, TombolSampah } from '@/komponen/sampah';
 import { temaPola } from '@/komponen/tema';
 
 const ALAS = ['bg-mint', 'bg-krem', 'bg-biru', 'bg-peach'];
@@ -26,13 +27,17 @@ export default function DaftarCabang() {
   const [ubah, aturUbah] = useState<Cabang | null>(null);
   const [alat, aturAlat] = useState<Cabang | null>(null);
   const [galat, aturGalat] = useState<string | null>(null);
+  const [sampah, bukaSampah] = useState(false);
   const pemilik = peran === PEMILIK;
   const beres = async (pesan: string) => { aturTambah(false); aturUbah(null); await muatUlang(); kabari(pesan); };
+  if (sampah) return (
+    <LayarSampah balik="Balik ke cabang" onTutup={() => bukaSampah(false)} jenis={['cabang']} kosong="Cabang yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." onBalik={() => void muatUlang()} />
+  );
   return (
     <>
-      {pemilik && <Bilah><Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah cabang</Button></Bilah>}
+      {pemilik && <Bilah><Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah cabang</Button><TombolSampah onBuka={() => bukaSampah(true)} /></Bilah>}
       <ul className="grid gap-4 md:grid-cols-2">{bisnis.cabang.map((c, n) => <KartuCabang key={c.id} c={c} n={n} onUbah={pemilik ? () => { aturGalat(null); aturUbah(c); } : undefined} onAlat={pemilik ? () => aturAlat(c) : undefined} />)}</ul>
-      <Panel buka={tambah} onBuka={aturTambah} judul="Cabang baru">
+      <Panel buka={tambah} onBuka={aturTambah} tengah judul="Cabang baru">
         <Formulir tombol="Tambah cabang" kirim={(d) => layanan.tambahCabang(bisnis.id, { nama: d('nama'), salin: d('salin') || null })} onBeres={(c) => beres(`${c.nama} udah ditambah`)}>
           {(salah) => <>
             <Isian label="Nama cabangnya" name="nama" maxLength={60} autoComplete="off" placeholder="Misalnya: Pasar Baru" salah={salah.nama} />
@@ -40,11 +45,11 @@ export default function DaftarCabang() {
           </>}
         </Formulir>
       </Panel>
-      <Panel buka={!!ubah} onBuka={() => aturUbah(null)} judul={ubah?.nama ?? ''}>
+      <Panel buka={!!ubah} onBuka={() => aturUbah(null)} tengah judul={ubah?.nama ?? ''}>
         {ubah && <>
           <Formulir tombol="Simpan" kirim={(d) => layanan.ubahCabang(bisnis.id, ubah.id, d('nama'))} onBeres={(c) => beres(`Namanya jadi ${c.nama}`)}>{(salah) => <Isian label="Nama cabangnya" name="nama" maxLength={60} autoComplete="off" defaultValue={ubah.nama} salah={salah.nama} />}</Formulir>
           {bisnis.cabang.length > 1 && <div className="rounded-3xl bg-abu p-5"><b className="block">{ubah.istirahat ? 'Cabangnya lagi istirahat' : 'Lagi nggak dipakai?'}</b><p className="pt-1 pb-4 text-base text-sekunder">{ubah.istirahat ? 'Catatannya masih ada. Buka lagi kalau mau dipakai nyatet.' : 'Istirahatin aja. Catatannya tetap ada, dan nggak ngabisin jatah paketmu.'}</p><Button variant="putih" onClick={async () => { const h = await layanan.istirahatkanCabang(bisnis.id, ubah.id, !ubah.istirahat); if (!h.ok) { aturGalat(h.galat.pesan); return; } if (cabangId === ubah.id) aturCabang(null); await beres(ubah.istirahat ? `${ubah.nama} buka lagi` : `${ubah.nama} diistirahatin`); }}>{ubah.istirahat ? 'Buka lagi' : 'Istirahatin'}</Button></div>}
-          {bisnis.cabang.length > 1 && <TombolYakin teks="Hapus cabang" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusCabang(bisnis.id, ubah.id); if (!h.ok) { aturGalat(h.galat.pesan); return; } if (cabangId === ubah.id) aturCabang(null); await beres(`${ubah.nama} dihapus`); }} />}
+          {bisnis.cabang.length > 1 && <TombolYakin teks="Hapus cabang" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusCabang(bisnis.id, ubah.id); if (!h.ok) { aturGalat(h.galat.pesan); return; } if (cabangId === ubah.id) aturCabang(null); await beres(`${ubah.nama} dipindah ke Sampah`); }} />}
           <GalatUmum pesan={galat} />
         </>}
       </Panel>
@@ -83,7 +88,7 @@ function KartuCabang({ c, n, onUbah, onAlat }: { c: Cabang; n: number; onUbah?: 
       {onUbah && <Button variant="putih" size="sm" className="relative z-1 mt-3" aria-label={`Ubah ${c.nama}`} onClick={onUbah}>Ubah</Button>}
       {onAlat && <Button variant="putih" size="sm" className="relative z-1 mt-3 ml-2" aria-label={`Jam dan perangkat ${c.nama}`} onClick={onAlat}>Jam dan perangkat</Button>}
       {(c.jam || !!c.perangkat?.length) && <p className="pt-3 text-base">{[c.jam && `Buka ${c.jam.buka.replace(':', '.')} sampai ${c.jam.tutup.replace(':', '.')}`, c.perangkat?.length && `${c.perangkat.length} perangkat`].filter(Boolean).join(', ')}</p>}
-      {galat ? <p className="max-w-[60%] pt-6">Uang masuknya cuma kelihatan buat yang tugas di sini.</p> : <><p className="pt-6">Masuk 7 hari ini</p><p className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{masuk ? <Angka nilai={Number(masuk.nilai)} format={rupiah} /> : 'Rp0'}</p></>}
+      {galat?.kode === 'belum_siap' ? null : galat ? <p className="max-w-[60%] pt-6">Uang masuknya cuma kelihatan buat yang tugas di sini.</p> : <><p className="pt-6">Masuk 7 hari ini</p><p className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{masuk ? <Angka nilai={Number(masuk.nilai)} format={rupiah} /> : 'Rp0'}</p></>}
     </li>
   );
 }

@@ -40,15 +40,20 @@ type Space struct {
 	Tenant uuid.UUID
 	Actor  access.Actor
 	Plan   plan.Current
+	tx     pgx.Tx
 }
+
+// Tx cuma untuk internal/modules/industry, yang perlu berganti akun database di tengah transaksi ini.
+func (s *Space) Tx() pgx.Tx { return s.tx }
 
 // Open memeriksa keanggotaan sebelum membaca apa pun.
 func Open(ctx context.Context, d *db.DB, c Caller, tenant uuid.UUID, fn func(context.Context, *Space) error) error {
-	return d.InTenant(ctx, c.User, tenant, func(q *dbgen.Queries) error {
+	return d.InTenantTx(ctx, c.User, tenant, func(tx pgx.Tx, q *dbgen.Queries) error {
 		s, err := Enter(ctx, q, c, tenant)
 		if err != nil {
 			return err
 		}
+		s.tx = tx
 		return fn(ctx, s)
 	})
 }
@@ -70,7 +75,7 @@ func Enter(ctx context.Context, q *dbgen.Queries, c Caller, tenant uuid.UUID) (*
 // OpenToChange sama dengan Open, tapi perubahan di satu ruang usaha berjalan bergantian.
 // Izin dibaca sesudah antre, jadi orang yang baru dicabut di antrean depannya tidak ikut lolos.
 func OpenToChange(ctx context.Context, d *db.DB, c Caller, tenant uuid.UUID, fn func(context.Context, *Space) error) error {
-	return d.InTenant(ctx, c.User, tenant, func(q *dbgen.Queries) error {
+	return d.InTenantTx(ctx, c.User, tenant, func(tx pgx.Tx, q *dbgen.Queries) error {
 		if _, err := access.Load(ctx, q, c.User, tenant); err != nil {
 			return err
 		}
@@ -81,6 +86,7 @@ func OpenToChange(ctx context.Context, d *db.DB, c Caller, tenant uuid.UUID, fn 
 		if err != nil {
 			return err
 		}
+		s.tx = tx
 		return fn(ctx, s)
 	})
 }
@@ -123,6 +129,22 @@ func (s *Space) At(b Business, outlet uuid.UUID) (access.Assignment, bool) {
 	a, ok := s.Actor.At(b.ID, outlet)
 	a.Grant = a.Grant.Within(b.Active)
 	return a, ok
+}
+
+// Boards adalah papan kerja yang boleh dilihat dengan izin ini. Yang di own cuma terlihat kerjaannya sendiri.
+func (b Business) Boards(g access.Grant) (all, own []string) {
+	all, own = []string{}, []string{}
+	for _, m := range b.Active {
+		l := g.Levels[m]
+		if len(b.Template.Stages(m)) == 0 || (!g.Owner && l == access.None) {
+			continue
+		}
+		all = append(all, m)
+		if !g.Owner && l == access.Own {
+			own = append(own, m)
+		}
+	}
+	return all, own
 }
 
 // Owner memastikan yang memanggil adalah pemilik untuk seluruh usaha ini.

@@ -10,6 +10,7 @@ import { cariSub } from '@bantu/data/peta';
 import type { IsianUsaha, KirimDaftar, Sesi } from '@bantu/data/tipe';
 import { Button } from '@bantu/ui/components/button';
 import { CobaCepat } from '@/komponen/coba-cepat';
+import { contoh, DARI_SERVER, layanan } from '@/komponen/layanan';
 import { Cerita } from './cerita';
 import { PilihUsaha } from './pilih-usaha';
 import { CekUsaha } from './cek-usaha';
@@ -27,6 +28,9 @@ export function Pendaftaran() {
   const [usaha, aturUsaha] = useState(KOSONG);
   const [pengajuan, aturPengajuan] = useState<Pengajuan | null>(null);
   const [sesi, aturSesi] = useState<Sesi | null>(null);
+  /** Jenis usaha yang udah dibuka server. null selama belum tahu, jadi semuanya tampil dulu dan server yang mutusin. */
+  const [dibuka, aturDibuka] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => { void layanan.petaUsaha().then((h) => { if (h.ok) aturDibuka(new Set(h.data.kategori.flatMap((k) => k.subkategori.map((s) => s.kunci)))); }); }, []);
   const isi = useRef<HTMLDivElement>(null);
   const awal = useRef(true);
   useEffect(() => {
@@ -58,7 +62,7 @@ export function Pendaftaran() {
       <main ref={isi} tabIndex={-1} key={layar} className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-5 pt-4 pb-16 outline-none sm:px-8">
         {layar === 'mulai' && <Mulai onPilih={aturLayar} />}
         {layar === 'cerita' && <Cerita isian={usaha} onSelesai={(i) => { aturUsaha({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 }); aturPengajuan(null); aturLayar('cek'); }} onManual={(i) => { aturUsaha({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 }); aturLayar('pilih'); }} />}
-        {layar === 'pilih' && <PilihUsaha onPilih={pilih} onAjukan={(p) => { aturPengajuan(p); aturUsaha((u) => ({ ...u, subkategori: null, modul_tambahan: [] })); aturLayar('cek'); }} />}
+        {layar === 'pilih' && <PilihUsaha dibuka={dibuka} onPilih={pilih} onAjukan={(p) => { aturPengajuan(p); aturUsaha((u) => ({ ...u, subkategori: null, modul_tambahan: [] })); aturLayar('cek'); }} />}
         {layar === 'cek' && <CekUsaha usaha={usaha} pengajuan={pengajuan} onUbah={aturUsaha} onGanti={() => aturLayar('pilih')} onLanjut={() => aturLayar('akun')} />}
         {layar === 'akun' && <BuatAkun usaha={usaha} pengajuan={pengajuan} onSelesai={(s) => { aturSesi(s); aturLayar('siap'); }} />}
         {layar === 'siap' && sesi && <Siap sesi={sesi} pengajuan={pengajuan} />}
@@ -73,13 +77,13 @@ function Mulai({ onPilih }: { onPilih: (l: 'cerita' | 'pilih') => void }) {
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="animate-naik text-[clamp(2.5rem,6.4vw,4.5rem)] leading-[1.04] font-extrabold tracking-[-0.05em]">Usahamu tentang apa?</h1>
         <p className="animate-naik pt-4 text-lg text-sekunder" style={urut(1)}>Kami siapin menunya sesuai usahamu. Pilih aja cara yang paling enak.</p>
-        <Button asChild variant="secondary" className="mt-5 animate-naik" style={urut(2)}><a href="#contoh">Mau lihat-lihat dulu aja</a></Button>
+        {contoh && <Button asChild variant="secondary" className="mt-5 animate-naik" style={urut(2)}><a href="#contoh">Mau lihat-lihat dulu aja</a></Button>}
       </div>
       <div className="grid gap-4 md:grid-cols-[1.25fr_1fr]">
-        <PintuMasuk n={2} alas="bg-terang" judul="Cerita aja" ket="Tulis kayak lagi ngobrol. AI kami bantu isiin formulirnya, terus nanya kalau ada yang kurang." tombol="Mulai cerita" onTekan={() => onPilih('cerita')}><Gambar nama="toko" segera className="w-[62%] max-w-72 transition-transform duration-500 ease-pegas group-hover:-rotate-3 group-hover:scale-105" /></PintuMasuk>
+        <PintuMasuk n={2} alas="bg-terang" judul="Cerita aja" ket={DARI_SERVER ? 'Tulis kayak lagi ngobrol. Formulirnya kami bantu isiin, terus kami tanya kalau ada yang kurang.' : 'Tulis kayak lagi ngobrol. AI kami bantu isiin formulirnya, terus nanya kalau ada yang kurang.'} tombol="Mulai cerita" onTekan={() => onPilih('cerita')}><Gambar nama="toko" segera className="w-[62%] max-w-72 transition-transform duration-500 ease-pegas group-hover:-rotate-3 group-hover:scale-105" /></PintuMasuk>
         <PintuMasuk n={4} alas="bg-krem" judul="Pilih sendiri" ket="Cari jenis usahamu dari daftar, terus isi datanya." tombol="Lihat daftarnya" onTekan={() => onPilih('pilih')}><Gambar nama="label" segera className="w-[52%] max-w-56 transition-transform duration-500 ease-pegas group-hover:rotate-6 group-hover:scale-105" /></PintuMasuk>
       </div>
-      <CobaCepat lebar className="animate-naik" />
+      {contoh && <CobaCepat alat={contoh} lebar className="animate-naik" />}
     </div>
   );
 }

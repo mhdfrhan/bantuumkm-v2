@@ -5,7 +5,8 @@ import { angkaBiasa, jumlahBenar, keRibu } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
 import { lagiDirawat, sisaDiLuar, sisaTerpakai, tulisSisa } from '@bantu/data/sebagian';
 import type { Barang, Kerjaan } from '@bantu/data/tipe';
-import { angkaSaja, desimal, formatTanggal, kapan, kapanKecil } from '@/lib/format';
+import { awalHari, tanggalKe } from '@bantu/data/waktu';
+import { formatHari, angkaSaja, desimal, formatTanggal, kapan, kapanKecil } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Galat, Judul, Kotak, Petak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana } from '@/ui/daftar';
@@ -23,7 +24,6 @@ import { Lipat } from '@/komponen/lipat';
 import { JumlahBaris, teksJumlah, useHitungPilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JAM, JudulBagian, lama, PanelKerja, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
-import { hariDari, namaHariIni } from './jadwal';
 
 const HARI = 24 * JAM;
 const DI_LUAR = ['Dipakai', 'Dikembalikan'];
@@ -61,13 +61,13 @@ function KalenderSewa({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; ke
   const [baru, aturBaru] = useState<{ barang: Barang | null; mulai: number } | null>(null);
   const [buka, aturBuka] = useState<Dibuka | null>(null);
   const luas = lebar >= 700;
-  const hariIni = hariDari(kini);
-  const hari = Array.from({ length: 7 }, (_, n) => hariDari(kini, geser + n));
-  const [awal, akhir] = [hari[0]!, hariDari(hari[6]!, 1)];
+  const hariIni = awalHari(kini);
+  const hari = Array.from({ length: 7 }, (_, n) => awalHari(kini, geser + n));
+  const [awal, akhir] = [hari[0]!, awalHari(hari[6]!, 1)];
   const sewa = kerja.aktif(isi).filter((k) => k.mulai && k.tenggat).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
   const beres = isi.filter((k) => !k.dibatalkan && k.tahap === 'Tutup');
   const tampil = unit.filter((b) => b.nama.toLowerCase().includes(cari.trim().toLowerCase()));
-  const hariUntuk = (h: number) => [Math.max(h, kini), hariDari(h, 1)] as const;
+  const hariUntuk = (h: number) => [Math.max(h, kini), awalHari(h, 1)] as const;
   /** Tiap sewa ditaruh di baris pertama yang kosong pada waktunya. */
   const jalur = (b: Barang) => {
     const baris: { k: Kerjaan; a: number; z: number }[][] = Array.from({ length: banyakUnit(b) }, () => []);
@@ -80,7 +80,7 @@ function KalenderSewa({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; ke
   };
   const mulaiSewa = (b: Barang | null, h: number) => aturBaru({ barang: b, mulai: Math.max(h + 9 * JAM, Math.ceil(kini / JAM) * JAM) });
   if (!unit.length) return <Keadaan gambar="kamera" judul="Belum ada barang sewaan">Isi dulu barang dan jumlah unitnya di menu Barang dan layanan.</Keadaan>;
-  const kepala = <Kotak baris style={{ paddingLeft: luas ? 196 : 0 }}>{hari.map((h) => <View key={h} style={{ flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 12, backgroundColor: h === hariIni ? W.mint : W.kosong }}><T s={14} w={h === hariIni ? 'teks' : 'sekunder'}>{namaHariIni.format(h)}</T><B s={18}>{new Date(h).getDate()}</B></View>)}</Kotak>;
+  const kepala = <Kotak baris style={{ paddingLeft: luas ? 196 : 0 }}>{hari.map((h) => <View key={h} style={{ flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 12, backgroundColor: h === hariIni ? W.mint : W.kosong }}><T s={14} w={h === hariIni ? 'teks' : 'sekunder'}>{formatHari(h)}</T><B s={18}>{tanggalKe(h)}</B></View>)}</Kotak>;
   const dibuka = buka && { sisa: sisaUnit(buka.b, sewa, ...hariUntuk(buka.h), kini), siapa: sewa.filter((k) => beririsan(k, ...hariUntuk(buka.h), kini) && butuhUnit(k, buka.b) > 0) };
   return (
     <>
@@ -97,7 +97,7 @@ function KalenderSewa({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; ke
           const n = banyakUnit(b);
           const ada = sisaUnit(b, sewa, kini, kini + 1, kini);
           const nama = <View style={luas ? { width: 188, paddingRight: 10 } : { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 }}><B style={{ flexShrink: 1 }}>{b.nama}</B><T s={16} b={!ada} w={ada ? 'sekunder' : 'bahaya'}>{ada ? `${ada} dari ${n} ada` : 'Keluar semua'}</T></View>;
-          const sel = <Kotak baris gap={4} style={{ flex: luas ? 1 : undefined }}>{hari.map((h) => { const s = sisaUnit(b, sewa, ...hariUntuk(h), kini); return <Tekan key={h} skala={0.93} label={`${b.nama}, ${namaHariIni.format(h)} ${new Date(h).getDate()}, ${s ? `sisa ${s}` : 'habis'}`} onTekan={() => aturBuka({ b, h })} luar={{ flex: 1 }} style={{ height: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: !s ? W.peach : s < n ? W.krem : W.mint }}><B s={18}>{s}</B></Tekan>; })}</Kotak>;
+          const sel = <Kotak baris gap={4} style={{ flex: luas ? 1 : undefined }}>{hari.map((h) => { const s = sisaUnit(b, sewa, ...hariUntuk(h), kini); return <Tekan key={h} skala={0.93} label={`${b.nama}, ${formatHari(h)} ${tanggalKe(h)}, ${s ? `sisa ${s}` : 'habis'}`} onTekan={() => aturBuka({ b, h })} luar={{ flex: 1 }} style={{ height: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: !s ? W.peach : s < n ? W.krem : W.mint }}><B s={18}>{s}</B></Tekan>; })}</Kotak>;
           return (
             <View key={b.id} style={{ gap: 7, borderTopWidth: 2, borderColor: W.abu, paddingTop: 12 }}>
               {luas ? <Kotak baris gap={8}>{nama}{sel}</Kotak> : <>{nama}{sel}</>}
@@ -183,7 +183,7 @@ function Keluar({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   return (
     <View style={luas ? { flexDirection: 'row', gap: 18, alignItems: 'flex-start' } : { gap: 18 }}>
       <View style={{ flex: luas ? 1.3 : undefined, gap: 10 }}><JudulBagian jumlah={siap.length}>Mau diambil</JudulBagian>
-        {siap.length ? siap.map((k, n) => { const hariIni = +new Date(k.mulai!) < hariDari(kini, 1); return (
+        {siap.length ? siap.map((k, n) => { const hariIni = +new Date(k.mulai!) < awalHari(kini, 1); return (
           <Naik key={k.id} n={Math.min(n, 6)}><Kotak alas="putih" r={26} p={16} gap={14}>
             <Tekan skala={0.98} label={`Buka ${k.pelanggan}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} style={{ gap: 3 }}>
               <Kotak baris antara gap={10}><B s={19} style={{ flexShrink: 1 }}>{k.pelanggan}</B><Lencana nada={hariIni ? 'aman' : 'biasa'} teks={kapan(k.mulai!)} /></Kotak><T w="sekunder" numberOfLines={2}>{isinya(k)}</T>{sisaBayar(k) > 0 && <B style={{ paddingTop: 2 }}>Kurang {rupiah(sisaBayar(k))}</B>}

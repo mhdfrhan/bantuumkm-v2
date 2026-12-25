@@ -1,4 +1,4 @@
 { "name": "@bantu/data", "version": "0.0.0", "private": true, "type": "module",
   "exports": { "./*": "./src/*.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "uji": "node src/uji-cerita.mjs && node src/uji-harga.mjs && node src/uji-hitungan-server.mjs && node src/uji-cetak.mjs && node src/uji-layanan.mjs && node src/uji-selisih.mjs && node src/uji-lanjutan.mjs && node src/uji-rugi.mjs && node src/uji-tambahan.mjs && node src/uji-paket.mjs && node src/uji-admin.mjs" },
+  "scripts": { "typecheck": "tsc --noEmit", "uji": "node src/uji-cerita.mjs && node src/uji-waktu.mjs && node src/uji-harga.mjs && node src/uji-pindai.mjs && node src/uji-hitungan-server.mjs && node src/uji-cetak.mjs && node src/uji-qr.mjs && node src/uji-layanan.mjs && node src/uji-selisih.mjs && node src/uji-lanjutan.mjs && node src/uji-rugi.mjs && node src/uji-tambahan.mjs && node src/uji-paket.mjs && node src/uji-admin.mjs" },
   "devDependencies": { "typescript": "6.0.3" } }

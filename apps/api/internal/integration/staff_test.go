@@ -16,7 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"bantuumkm/api/internal/api"
+	"bantuumkm/api/internal/contract"
 )
 
 func roleBody(name, modules string) string {
@@ -32,8 +32,8 @@ func TestStaffAndInvitations(t *testing.T) {
 	phone := newPhone()
 	c := o.client
 	c.key = uuid.NewString()
-	first := read[api.Created](t, c.do("POST", o.at("/staff"), staffBody("Rina", phone, cashier, here)))
-	again := read[api.Created](t, c.do("POST", o.at("/staff"), staffBody("Rina", phone, cashier, here)))
+	first := read[contract.Created](t, c.do("POST", o.at("/staff"), staffBody("Rina", phone, cashier, here)))
+	again := read[contract.Created](t, c.do("POST", o.at("/staff"), staffBody("Rina", phone, cashier, here)))
 	if first.Id != again.Id {
 		t.Error("kirim ulang membuat dua orang")
 	}
@@ -45,7 +45,7 @@ func TestStaffAndInvitations(t *testing.T) {
 	want(t, "cabang tidak ada", o.post("/staff", staffBody("Siapa", newPhone(), cashier, uuid.New())), 404, "NOT_FOUND")
 
 	invite := func() string {
-		return read[api.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", first.Id), "")).Code
+		return read[contract.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", first.Id), "")).Code
 	}
 	accept := func(code, pass string) *httptest.ResponseRecorder {
 		return client{ip: newIP()}.do("POST", "/v1/invitations/accept", fmt.Sprintf(`{"code":%q,"password":%q}`, code, pass))
@@ -68,7 +68,7 @@ func TestStaffAndInvitations(t *testing.T) {
 			w := accept(code, otherPass)
 			mu.Lock()
 			if w.Code == 200 {
-				if v := read[api.LoginResult](t, w); v.TenantId != nil {
+				if v := read[contract.LoginResult](t, w); v.TenantId != nil {
 					joined = *v.TenantId
 				}
 			}
@@ -112,12 +112,12 @@ func TestStaffAndInvitations(t *testing.T) {
 
 	// Undangan yang belum dipakai mati begitu orangnya dinonaktifkan.
 	var waiting uuid.UUID
-	for _, s := range read[api.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
+	for _, s := range read[contract.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
 		if s.Id != first.Id {
 			waiting = s.Id
 		}
 	}
-	code = read[api.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", waiting), "")).Code
+	code = read[contract.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", waiting), "")).Code
 	if w := o.do("PATCH", o.at("/staff/%s", waiting), updateBody(o.staff(t, waiting), here, false)); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
 	}
@@ -138,7 +138,7 @@ func TestAccessStopsAtOnce(t *testing.T) {
 		t.Fatal(w.Code, w.Body)
 	}
 	want(t, "cabang lain", context(k.client, o.outlets[1]), 404, "NOT_FOUND")
-	if v := read[api.Workspace](t, k.do("GET", o.space(), "")); len(v.Businesses[0].Outlets) != 1 || v.Usage != nil || v.Name != "Rina" || v.Duties[0].Role.IsOwner {
+	if v := read[contract.Workspace](t, k.do("GET", o.space(), "")); len(v.Businesses[0].Outlets) != 1 || v.Usage != nil || v.Name != "Rina" || v.Duties[0].Role.IsOwner {
 		t.Errorf("kasir melihat terlalu banyak: %+v", v)
 	}
 
@@ -157,7 +157,7 @@ func TestAccessStopsAtOnce(t *testing.T) {
 	if w := o.do("PUT", o.at("/staff/%s/role", k.id), fmt.Sprintf(`{"role_id":%q,"expected_version":%d}`, o.role(t, "inventory"), s.Version)); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
 	}
-	if c := read[api.OutletContext](t, context(k.client, o.outlets[1])); slices.Contains(c.Actions, "sales.create") || !slices.Contains(c.Actions, "inventory.adjust") {
+	if c := read[contract.OutletContext](t, context(k.client, o.outlets[1])); slices.Contains(c.Actions, "sales.create") || !slices.Contains(c.Actions, "inventory.adjust") {
 		t.Error("izin lama masih hidup:", c.Actions)
 	}
 
@@ -173,7 +173,7 @@ func TestAccessStopsAtOnce(t *testing.T) {
 	if w := o.do("DELETE", o.at("/staff/%s", k.id), ""); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
 	}
-	if n := len(read[api.TrashList](t, o.do("GET", o.at("/trash"), "")).Items); n != 1 {
+	if n := len(read[contract.TrashList](t, o.do("GET", o.at("/trash"), "")).Items); n != 1 {
 		t.Error("isi Sampah:", n)
 	}
 	if w := o.do("POST", o.at("/trash/staff/%s/restore", k.id), ""); w.Code != 204 {
@@ -206,8 +206,8 @@ func TestAccessStopsAtOnce(t *testing.T) {
 func TestChangesTakeTurns(t *testing.T) {
 	ctx := context.Background()
 	o := securedOwner(t, "kelontong", 4)
-	light := read[api.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
-	hr := read[api.Created](t, o.post("/roles", roleBody("Kepala orang", `"karyawan":"manage","kasir":"own"`))).Id
+	light := read[contract.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
+	hr := read[contract.Created](t, o.post("/roles", roleBody("Kepala orang", `"karyawan":"manage","kasir":"own"`))).Id
 	m := o.hire(t, "Budi", hr, o.outlets[0])
 	m.client, _, _ = secure(t, m.client, otherPass)
 	mine := owner{client: m.client, tenant: o.tenant, business: o.business}
@@ -262,8 +262,8 @@ func TestNobodyClimbs(t *testing.T) {
 		want(t, name, o.post("/roles", body), 400, "INVALID_INPUT")
 	}
 	// Menu Cabang, Fitur, dan Pengaturan sengaja ikut dicentang: melihatnya boleh, mengubahnya tetap cuma pemilik.
-	hr := read[api.Created](t, o.post("/roles", roleBody("Kepala orang", `"karyawan":"manage","kasir":"own","katalog":"view","cabang":"manage","fitur":"manage","pengaturan":"manage"`))).Id
-	light := read[api.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
+	hr := read[contract.Created](t, o.post("/roles", roleBody("Kepala orang", `"karyawan":"manage","kasir":"own","katalog":"view","cabang":"manage","fitur":"manage","pengaturan":"manage"`))).Id
+	light := read[contract.Created](t, o.post("/roles", roleBody("Penjaga", `"kasir":"own"`))).Id
 	cashier := o.role(t, "cashier")
 	boss := o.hire(t, "Kepala", hr, a)
 	want(t, "tanpa kode keamanan", boss.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
@@ -308,10 +308,10 @@ func TestNobodyClimbs(t *testing.T) {
 	o.do("DELETE", o.at("/staff/%s", far.id), "")
 	o.do("DELETE", o.at("/staff/%s", strong.id), "")
 	o.do("DELETE", o.at("/outlets/%s?expected_version=1", o.outlets[3]), "")
-	if items := read[api.TrashList](t, mine.do("GET", o.at("/trash"), "")).Items; len(items) != 0 {
+	if items := read[contract.TrashList](t, mine.do("GET", o.at("/trash"), "")).Items; len(items) != 0 {
 		t.Errorf("Sampah kepala: %+v", items)
 	}
-	if items := read[api.TrashList](t, o.do("GET", o.at("/trash"), "")).Items; len(items) != 3 {
+	if items := read[contract.TrashList](t, o.do("GET", o.at("/trash"), "")).Items; len(items) != 3 {
 		t.Errorf("Sampah pemilik: %+v", items)
 	}
 	want(t, "pulihkan orang yang lebih tinggi", mine.do("POST", o.at("/trash/staff/%s/restore", strong.id), ""), 403, "FORBIDDEN")
@@ -348,7 +348,7 @@ func TestNobodyClimbs(t *testing.T) {
 
 func (owner) staffNamed(t *testing.T, o owner, name string) uuid.UUID {
 	t.Helper()
-	for _, s := range read[api.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
+	for _, s := range read[contract.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
 		if s.Name == name {
 			return s.Id
 		}
@@ -388,6 +388,117 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"GET", "/trash", ""},
 		{"POST", "/trash/staff/{staff}/restore", ""},
 		{"DELETE", "/trash/staff/{staff}", ""},
+		{"GET", "/customers", ""},
+		{"POST", "/customers", `{"name":"X"}`},
+		{"PUT", "/customers/{customer}", `{"name":"X","expected_version":1}`},
+		{"DELETE", "/customers/{customer}", ""},
+		{"GET", "/customers/{customer}/history", ""},
+		{"GET", "/customers/{customer}/containers", ""},
+		{"GET", "/suppliers", ""},
+		{"POST", "/suppliers", `{"name":"X","note":""}`},
+		{"PUT", "/suppliers/{supplier}", `{"name":"X","note":"","expected_version":1}`},
+		{"DELETE", "/suppliers/{supplier}", ""},
+		{"PUT", "/pricing", `{"groups":[],"sales":{"mode":"shop","pct":0},"expected_version":1}`},
+		{"PUT", "/containers", `{"containers":[],"expected_version":1}`},
+		{"GET", "/overview?period=day&outlet_id={outlet}", ""},
+		{"GET", "/report?period=day&outlet_id={outlet}", ""},
+		{"GET", "/activity", ""},
+		{"GET", "/attendance?month=2026-12", ""},
+		{"PUT", "/attendance/settings", `{"tolerance":10,"photo_required":true}`},
+		{"PUT", "/attendance/pin", `{"pin":"918273"}`},
+		{"POST", "/attendance/clock", `{"action":"in","pin":"918273"}`},
+		{"POST", "/attendance/leave", `{"kind":"leave","day":"2026-12-24","reason":"X"}`},
+		{"POST", "/attendance/fixes", `{"staff_id":"{staff}","day":"2026-12-24","in":"08:00","reason":"X"}`},
+		{"POST", "/attendance/{record}/decision", `{"approve":true}`},
+		{"GET", "/attendance/{record}/photos/in", ""},
+		{"DELETE", "/staff/{staff}/attendance-pin", ""},
+	}
+	for _, x := range []struct{ method, path, body string }{
+		{"GET", "/products", ""},
+		{"POST", "/products", `{"product":{"kind":"goods","name":"X","base_unit":"pcs","price":"1"}}`},
+		{"POST", "/products/import", `{"items":[{"product":{"kind":"goods","name":"X","base_unit":"pcs","price":"1"}}]}`},
+		{"PUT", "/products/{product}", `{"product":{"kind":"goods","name":"X","base_unit":"pcs","price":"1"},"expected_version":1}`},
+		{"DELETE", "/products/{product}", ""},
+		{"PUT", "/products/{product}/stock", `{"quantity":"1","expected_quantity":"9","reason":"X"}`},
+		{"POST", "/products/{product}/damage", `{"quantity":"1","reason":"X"}`},
+		{"PUT", "/products/{product}/batches", `{"batches":[],"expected_quantity":"9","reason":"X"}`},
+		{"POST", "/stock-counts", `{"items":[{"product_id":"{product}","quantity":"1"}]}`},
+		{"GET", "/stock-movements", ""},
+		{"GET", "/transfers", ""},
+		{"POST", "/transfers", `{"to_outlet_id":"{other}","note":"","lines":[{"product_id":"{product}","quantity":"1"}]}`},
+		{"POST", "/transfers/{transfer}/receive", `{"received":["1"],"reason":""}`},
+		{"POST", "/transfers/{transfer}/cancel", ""},
+		{"GET", "/purchases", ""},
+		{"POST", "/purchases", `{"supplier":"X","lines":[{"product_id":"{product}","quantity":"1","total":"1"}]}`},
+		{"POST", "/purchases/{purchase}/receive", `{}`},
+		{"POST", "/purchases/{purchase}/pay", `{"amount":"1","method":"qris"}`},
+		{"POST", "/purchases/{purchase}/refund", `{"amount":"1","method":"qris"}`},
+		{"POST", "/purchases/{purchase}/return", `{"quantities":["1"],"reason":"X"}`},
+		{"POST", "/purchases/{purchase}/cancel", `{}`},
+		{"POST", "/quotes", `{"lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1"}]}`},
+		{"GET", "/sales", ""},
+		{"POST", "/sales", `{"cart":{"lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1"}]},"method":"qris","received":""}`},
+		{"POST", "/sales/{sale}/returns", `{"sellable":true,"reason":"X"}`},
+		{"POST", "/sales/{sale}/return-requests", `{"sellable":true,"reason":"X"}`},
+		{"PUT", "/sales/{sale}/link", ""},
+		{"DELETE", "/sales/{sale}/link", ""},
+		{"GET", "/held-carts", ""},
+		{"POST", "/held-carts", `{"name":"X","cart":{"lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1"}]}}`},
+		{"DELETE", "/held-carts/{held}", ""},
+		{"GET", "/approvals", ""},
+		{"POST", "/approvals/{approval}", `{"approve":true,"note":""}`},
+		{"GET", "/shift", ""},
+		{"GET", "/shifts", ""},
+		{"POST", "/shifts", `{"opening_cash":"0"}`},
+		{"POST", "/shifts/close", `{"counted":"0"}`},
+		{"POST", "/cash-moves", `{"kind":"top_up","amount":"1","reason":"X"}`},
+		{"GET", "/expenses", ""},
+		{"POST", "/expenses", `{"description":"X","category":"X","amount":"1","method":"qris"}`},
+		{"POST", "/expenses/{expense}/cancel", `{"reason":"X"}`},
+		{"GET", "/recurring-costs", ""},
+		{"POST", "/recurring-costs", `{"description":"X","category":"X","amount":"1","every":"month","next_on":"2099-01-01"}`},
+		{"PUT", "/recurring-costs/{recurring}", `{"description":"X","category":"X","amount":"1","every":"month","next_on":"2099-01-01","expected_version":1}`},
+		{"DELETE", "/recurring-costs/{recurring}", ""},
+		{"POST", "/customers/{customer}/payments", `{"amount":"1","method":"qris"}`},
+		{"POST", "/offline-permits", `{"device_id":"{product}"}`},
+		{"POST", "/offline-sales", `{"permit_id":"{product}","key":"x","items":[{"id":"{sale}","sequence":1,"sold_at":"2026-12-24T00:00:00Z","lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1","name":"X","unit":"pcs","price":"1"}],"total":"1","received":"1"}]}`},
+		{"POST", "/container-moves", `{"customer_id":"{customer}","name":"Galon","given":1,"back":0,"lost":0,"deposit":"","method":"qris"}`},
+		{"GET", "/orders?module=pesanan&state=open", ""},
+		{"POST", "/orders", `{"module":"pesanan","customer":"X","title":"X","total":"1"}`},
+		{"GET", "/orders/{order}", ""},
+		{"PUT", "/orders/{order}", `{"customer":"X","title":"X","version":1}`},
+		{"DELETE", "/orders/{order}?expected_version=1", ""},
+		{"POST", "/orders/{order}/move", `{"to":"Dikemas","version":1}`},
+		{"POST", "/orders/{order}/notes", `{"ticks":["x"],"version":1}`},
+		{"POST", "/orders/{order}/payments", `{"amount":"1","method":"qris","version":1}`},
+		{"POST", "/orders/{order}/cancel", `{"reason":"X","used":false,"version":1}`},
+		{"POST", "/orders/{order}/discount", `{"version":1}`},
+		{"POST", "/orders/{order}/lines", `{"lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1"}],"version":1}`},
+		{"POST", "/orders/{order}/shipments", `{"quantities":["1"],"version":1}`},
+		{"POST", "/orders/{order}/receipt", `{"quantities":["1"],"reason":"","version":1}`},
+		{"POST", "/orders/{order}/pickups", `{"quantities":["1"],"version":1}`},
+		{"POST", "/orders/{order}/handover", `{"ticks":[],"version":1}`},
+		{"POST", "/orders/{order}/return", `{"ticks":[],"care":false,"lost":false,"version":1}`},
+		{"POST", "/orders/{order}/ready", `{"version":1}`},
+		{"POST", "/orders/{order}/attendance", `{"day":"2026-12-24","undo":false,"version":1}`},
+		{"POST", "/orders/{order}/link", ""},
+		{"DELETE", "/orders/{order}/link", ""},
+		{"POST", "/kitchen-orders", `{"cart":{"lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1"}]}}`},
+		{"GET", "/board", ""},
+		{"PUT", "/board/tables", `{"tables":3}`},
+		{"PUT", "/board/gap", `{"minutes":3}`},
+		{"PUT", "/board/peak-hours", `{"rules":[]}`},
+		{"POST", "/classes", `{"name":"X","capacity":1,"days":[1],"from":"08:00","until":"09:00"}`},
+		{"PUT", "/classes/{class}?expected_version=1", `{"name":"X","capacity":1,"days":[1],"from":"08:00","until":"09:00"}`},
+		{"DELETE", "/classes/{class}?expected_version=1", ""},
+	} {
+		x.path = "/outlets/{outlet}" + x.path
+		routes = append(routes, x)
+	}
+	ids := append(furnish(t, o), "{record}", uuid.NewString(), "{order}", uuid.NewString(), "{class}", uuid.NewString())
+	// Dinyalakan cuma di usaha penyerang, supaya yang menahan bukan fiturnya yang mati.
+	if w := b.do("PUT", b.at("/modules/absensi"), `{"enabled":true}`); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
 	}
 	contract, err := os.ReadFile("../../../../contracts/openapi.yaml")
 	if err != nil {
@@ -400,8 +511,9 @@ func TestEveryRouteIsClosed(t *testing.T) {
 	audits := func() int { return scalar[int](t, `SELECT count(*) FROM audit_events WHERE tenant_id = $1`, o.tenant) }
 	before := audits()
 	for _, r := range routes {
-		fill := strings.NewReplacer("{outlet}", o.outlets[1].String(), "{role}", cashier.String(), "{staff}", victim.id.String())
+		fill := strings.NewReplacer(append(ids, "{outlet}", o.outlets[1].String(), "{other}", o.outlets[0].String(), "{role}", cashier.String(), "{staff}", victim.id.String())...)
 		path := fill.Replace(r.path)
+		r.body = fill.Replace(r.body)
 		send := func(c client, tenant, business uuid.UUID) *httptest.ResponseRecorder {
 			c.key = uuid.NewString()
 			return c.do(r.method, fmt.Sprintf("/v1/tenants/%s/businesses/%s%s", tenant, business, path), r.body)
@@ -415,8 +527,11 @@ func TestEveryRouteIsClosed(t *testing.T) {
 				t.Errorf("%s dengan nomor milik usaha lain: %d %s", name, w.Code, w.Body)
 			}
 		}
-		if w := send(k.client, o.tenant, o.business); w.Code != 403 && w.Code != 404 {
-			t.Errorf("%s dari kasir: %d %s", name, w.Code, w.Body)
+		// Pelanggan dan Sampah dipakai bersama satu usaha, jadi kasir cabang mana pun memang boleh membukanya.
+		if !strings.HasPrefix(r.path, "/customers") && r.path != "/trash" {
+			if w := send(k.client, o.tenant, o.business); w.Code != 403 && w.Code != 404 {
+				t.Errorf("%s dari kasir: %d %s", name, w.Code, w.Body)
+			}
 		}
 		if r.method != "GET" {
 			c := o.client

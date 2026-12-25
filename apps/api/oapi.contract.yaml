@@ -1,0 +1,5 @@
+# Bentuk data yang dipakai langsung oleh aturan usaha di internal, jadi tidak perlu diterjemahkan dua kali.
+package: contract
+output: internal/contract/contract.gen.go
+generate: { models: true }
+output-options: { skip-prune: true }

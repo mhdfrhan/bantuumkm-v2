@@ -3,11 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PlusIcon } from 'lucide-react';
-import { Bilah, Cari, kapan } from '@bantu/ui/components/alat';
+import { Bilah, Cari } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
@@ -64,7 +65,7 @@ function IsiTiket({ t, nama, onUbah }: { t: Tiket; nama: string; onUbah: () => v
   const khususnya = usePilihan('khusus').find((k) => k.tiket === t.id);
   const [sibuk, aturSibuk] = useState(false);
   const bisa = boleh('tiket', 'ubah');
-  const kirim = async (isi: Partial<Tiket>, kabar?: string) => { aturSibuk(true); const h = await jalankan(() => layanan.simpan('tiket', t.id, isi)); aturSibuk(false); if (!h.ok) { kabari(h.galat.pesan); return false; } if (kabar) kabari(kabar); onUbah(); return true; };
+  const kirim = async (isi: Partial<Tiket>, kabar?: string) => { aturSibuk(true); const h = await jalankan(() => layanan.simpan('tiket', t.id, isi)); aturSibuk(false); if (!h.ok) { ingatkan(h.galat.pesan); return false; } if (kabar) kabari(kabar); onUbah(); return true; };
   const balas = async () => { if (!teks.trim()) return; const pesan = [...t.pesan, { id: '', waktu: '', dari: 'tim' as const, oleh: '', isi: teks, dalam }]; if (await kirim(dalam ? { pesan } : { pesan, status: 'tunggu', petugas: t.petugas ?? sesi.anggota.id }, dalam ? 'Catatannya disimpan' : 'Balasannya disimpan')) aturTeks(''); };
   return (
     <>

@@ -136,8 +136,22 @@ FROM (
   UNION ALL
   SELECT 'outlet', o.id, o.business_id, o.id, o.name, o.deleted_at, o.deleted_by FROM outlets o
   WHERE o.tenant_id = sqlc.arg(tenant_id) AND o.deleted_at IS NOT NULL AND o.purged_at IS NULL
+  UNION ALL
+  SELECT 'product', x.id, x.business_id, x.outlet_id, x.name, x.deleted_at, x.deleted_by FROM products x WHERE x.tenant_id = sqlc.arg(tenant_id) AND x.deleted_at IS NOT NULL AND x.purged_at IS NULL
+  UNION ALL
+  SELECT 'customer', x.id, x.business_id, NULL, x.name, x.deleted_at, x.deleted_by FROM customers x WHERE x.tenant_id = sqlc.arg(tenant_id) AND x.deleted_at IS NOT NULL AND x.purged_at IS NULL
+  UNION ALL
+  SELECT 'supplier', x.id, x.business_id, NULL, x.name, x.deleted_at, x.deleted_by FROM suppliers x WHERE x.tenant_id = sqlc.arg(tenant_id) AND x.deleted_at IS NOT NULL AND x.purged_at IS NULL
+  UNION ALL
+  SELECT 'recurring', x.id, x.business_id, x.outlet_id, x.description, x.deleted_at, x.deleted_by FROM recurring_costs x WHERE x.tenant_id = sqlc.arg(tenant_id) AND x.deleted_at IS NOT NULL AND x.purged_at IS NULL
+  UNION ALL
+  SELECT 'held', x.id, x.business_id, x.outlet_id, x.name, x.deleted_at, x.deleted_by FROM held_carts x WHERE x.tenant_id = sqlc.arg(tenant_id) AND x.deleted_at IS NOT NULL AND x.purged_at IS NULL
+  UNION ALL
+  SELECT 'order', x.id, x.business_id, x.outlet_id, x.number || ' ' || x.title, x.deleted_at, x.deleted_by FROM orders x WHERE x.tenant_id = sqlc.arg(tenant_id) AND x.deleted_at IS NOT NULL AND x.purged_at IS NULL
+  UNION ALL
+  SELECT x.kind, x.id, x.business_id, x.outlet_id, x.name, x.deleted_at, x.deleted_by FROM room_trash x WHERE x.tenant_id = sqlc.arg(tenant_id)
 ) x
-ORDER BY x.deleted_at DESC, x.id;
+ORDER BY x.deleted_at DESC, x.id LIMIT 2000;
 
 -- name: FindDeletedStaff :one
 SELECT m.id, m.phone_e164, a.business_id, a.outlet_id, a.role_id, (r.deleted_at IS NOT NULL)::boolean AS role_deleted, (o.status = 'archived')::boolean AS outlet_deleted,

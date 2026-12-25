@@ -1,3 +1,6 @@
+# Bentuk datanya ada di internal/contract, jadi aturan usaha dan alamatnya memakai bentuk yang sama.
 package: api
 output: internal/api/openapi.gen.go
-generate: { models: true, chi-server: true }
+generate: { chi-server: true }
+additional-imports:
+  - { alias: ., package: bantuumkm/api/internal/contract }

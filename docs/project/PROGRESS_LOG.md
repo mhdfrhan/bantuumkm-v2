@@ -1,6 +1,45 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 25 Des 2026 — T04 bagian laporan, T05 bagian server — Laporan, absensi, dan nota tanpa internet
+- **Status:** TESTED di server dan dashboard lokal. Penerima nota tanpa internet BACKEND_ONLY
+- **Tujuan:** Angka laporan selalu cocok dengan notanya, absensi tidak gampang dicurangi, dan nota tanpa internet tidak dobel.
+- **Pekerjaan yang selesai:** Beranda, laporan, banding cabang, aktivitas, absensi yang bisa dinyalakan atau dimatikan pemilik dengan pilihan wajib foto muka atau cukup PIN, izin dan sakit, betulkan jam, serta penerima nota tanpa internet. Jam mengikuti daerah cabang. Jenis usaha retail dibuka. Label kolom yang tidak sejajar dirapikan di komponen bersama atas laporan pemilik.
+- **File/modul utama:** `apps/api/internal/reporting`, `attendance`, `sales/offline.go`, `packages/data/src/layanan-server-laporan.ts`, `muka.ts`, `muka-pola.ts`, `apps/dashboard/komponen/layar-absen.tsx`, `kamera-muka.tsx`, `foto-absen.tsx`, `packages/ui/src/components/isian-pin.tsx`, `isian.tsx`, `apps/mobile/src/komponen/layar-absen.tsx`.
+- **Perubahan database/API:** Migrasi 00005 dan 00006. Kontrak bertambah jalur laporan, aktivitas, absensi, dan nota tanpa internet.
+- **Keputusan teknis:** [0008](../decisions/0008-laporan-absensi-tanpa-internet.md), TD-32 sampai TD-35.
+- **Testing:** Unit, 61 uji di PostgreSQL 18.3, 29 pengaman baru sengaja dirusak, govulncheck, 201 cek lewat penerjemah layar di tiga jenis usaha, semua uji data, dan alur di browser. Pengaman fase lama tidak dirusak ulang, atas arahan pemilik.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: absen lewat tengah malam di akhir bulan sempat tidak kelihatan, uang jaminan dan pengeluaran yang dibatalkan belum punya uji, dan PIN gampang ditebak baru ditolak di akhir.
+- **Kendala tersisa:** Kamera di aplikasi HP dan pengiriman nota tanpa internet menunggu Fase 8. Kamera asli, HP murah, `-race`, dan uji beban belum. Belum ditinjau pihak luar.
+- **Cara mundur:** Lihat 0008. Belum ada data nyata.
+- **Langkah berikutnya:** Fase 5, mulai dari kafe.
+
+## 24 Des 2026 — T03-A sampai T03-E — Toko lewat server
+- **Status:** TESTED di server dan dashboard lokal
+- **Tujuan:** Stok, kas, dan nota selalu cocok, dan tidak ada celah yang membuat toko rugi.
+- **Pekerjaan yang selesai:** Barang sampai resep dan paket, stok per tanggal, belanja dan pemasok, pindah stok, kasir, dua cara bayar, retur, persetujuan, kas, pelanggan dan utang, wadah titipan, pengeluaran dan biaya rutin, tautan nota yang bisa dimatikan, dan Sampah untuk lima jenis data baru. Semua halamannya memakai server. Tampilan daftar di HP dirapikan atas laporan pemilik.
+- **File/modul utama:** `apps/api/internal/product`, `inventory`, `stock`, `purchasing`, `sales`, `cash`, `customer`, `packages/data/src/layanan-server-toko.ts`, `packages/ui/src/components/daftar.tsx`.
+- **Perubahan database/API:** Migrasi 00004. Kontrak bertambah semua jalur toko, dan Sampah bisa diminta per bagian.
+- **Keputusan teknis:** [0007](../decisions/0007-inti-toko.md), TD-30, TD-31.
+- **Testing:** Unit, 49 uji di PostgreSQL 18.3, 21 pengaman baru sengaja dirusak, govulncheck, 1.200 contoh hitungan, 149 cek lewat penerjemah layar di tiga jenis usaha, semua uji data, dan alur di browser. Pengaman fase lama tidak dirusak ulang, atas arahan pemilik.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi: batas diskon dan larangan menyetujui permintaan sendiri belum punya uji tersendiri, layar tidak memuat ulang saat stoknya keburu berubah, tautan nota gagal dibagikan di sebagian browser, dan baris daftar kejepit di HP.
+- **Kendala tersisa:** Beranda dan laporan menunggu Fase 4. QRIS masih dicek manual. `-race`, uji beban, dan HP asli belum.
+- **Cara mundur:** Lihat 0007. Belum ada data nyata.
+- **Langkah berikutnya:** Fase 4.
+
+## 24 Des 2026 — T01-C, T01-D, T01-E, T02, T04 bagian akses — Akun dan usaha
+- **Status:** TESTED di server dan dashboard lokal
+- **Tujuan:** Orang bisa daftar, masuk, dan mengatur karyawan serta cabang lewat server. Tidak ada yang bisa menaikkan aksesnya sendiri.
+- **Pekerjaan yang selesai:** Daftar dengan masa coba, ingat saya, autentikator dan kode cadangan, cek email, lupa sandi, undangan, peran buatan, cabang, fitur dan jatah per paket, ganti jenis usaha, satu akun beberapa usaha, dan Sampah. Dashboard memakai server untuk semua itu. Menu "Akunku" untuk karyawan. Semua kabar pindah ke atas layar.
+- **File/modul utama:** `apps/api/internal/identity`, `staff`, `tenant`, `workspace`, `access`, `packages/data/src/layanan-server.ts`, `qr.ts`, `apps/dashboard/komponen/sampah.tsx`, `akunku.tsx`, `packages/ui/src/components/kabar.tsx`.
+- **Perubahan database/API:** Migrasi 00003. Kontrak bertambah jalur akun, usaha, karyawan, peran, cabang, dan Sampah.
+- **Keputusan teknis:** [0006](../decisions/0006-akun-dan-akses.md), TD-27, TD-28, TD-29.
+- **Testing:** Unit, 32 uji di PostgreSQL 18.3, 16 pengaman sengaja dirusak, govulncheck, semua uji data, build versi server, dan alur di browser.
+- **Hasil testing:** Lulus. Yang ditemukan dan dibenahi saat uji: formulir lama bisa ditekan dua kali dan menimpa perubahan orang lain, batas permintaan per akun dan per usaha belum punya uji, karyawan tidak punya tempat mengisi email, dan cerita "cabang satu, karyawan dua" salah dibaca.
+- **Kendala tersisa:** Email belum terkirim sungguhan sampai Fase 9. Jenis usaha masih draft di database baru. `-race` dan uji beban belum. Belum ditinjau pihak luar.
+- **Cara mundur:** Lihat 0006. Belum ada data nyata.
+- **Langkah berikutnya:** Fase 3.
+
 ## 24 Des 2026 — T01-F — Peta server dan pondasi sepuluh kategori
 - **Status:** TESTED di server. Belum tersambung ke tampilan
 - **Tujuan:** Urutan kerja server jelas, dan kerusakan satu kategori tidak merusak yang lain.

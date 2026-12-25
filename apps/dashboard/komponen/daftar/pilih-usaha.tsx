@@ -4,6 +4,7 @@ import { ChevronRightIcon, SearchIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';
+import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
@@ -12,14 +13,17 @@ import { temaPola } from '@/komponen/tema';
 import type { Pengajuan } from './pendaftaran';
 
 const ALAS = ['bg-mint', 'bg-krem', 'bg-peach', 'bg-biru'];
-export function PilihUsaha({ onPilih, onAjukan }: { onPilih: (sub: string) => void; onAjukan: (p: Pengajuan) => void }) {
+export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<string> | null; onPilih: (sub: string) => void; onAjukan: (p: Pengajuan) => void }) {
   const [cari, aturCari] = useState('');
   const [kategori, aturKategori] = useState<string | null>(null);
   const [ajukan, aturAjukan] = useState(false);
   const kata = useDeferredValue(cari).trim().toLowerCase();
-  const k = peta.kategori.find((x) => x.kunci === kategori);
-  const hasil = kata ? semuaSub.filter((s) => [s.nama, ...s.kata_kunci].some((x) => x.toLowerCase().includes(kata))) : null;
+  const boleh = (s: { kunci: string }) => !dibuka || dibuka.has(s.kunci);
+  const kelompok = peta.kategori.map((x) => ({ ...x, subkategori: x.subkategori.filter(boleh) })).filter((x) => x.subkategori.length);
+  const k = kelompok.find((x) => x.kunci === kategori);
+  const hasil = kata ? semuaSub.filter((s) => boleh(s) && [s.nama, ...s.kata_kunci].some((x) => x.toLowerCase().includes(kata))) : null;
   const daftar = hasil ?? k?.subkategori ?? null;
+  if (dibuka?.size === 0) return <Keadaan gambar="toko" judul="Pendaftarannya belum dibuka">Lagi kami siapin. Coba lagi nanti, ya.</Keadaan>;
   return (
     <>
       <div className="mx-auto w-full max-w-2xl text-center">
@@ -32,7 +36,7 @@ export function PilihUsaha({ onPilih, onAjukan }: { onPilih: (sub: string) => vo
       <p role="status" className="sr-only">{hasil && `${hasil.length} jenis usaha ketemu`}</p>
       {!daftar ? (
         <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {peta.kategori.map((x, n) => (
+          {kelompok.map((x, n) => (
             <li key={x.kunci} className="animate-naik" style={urut(n / 2)}>
               <button type="button" onClick={() => aturKategori(x.kunci)} className={cn('group flex h-full min-h-44 w-full flex-col justify-between gap-3 rounded-[2rem] p-5 text-left transition-[scale] duration-200 ease-pegas active:scale-96', ALAS[(n + Math.floor(n / 4)) % 4])}>
                 <Gambar nama={temaPola(x.kunci).gambar} kecil className="size-20 object-contain transition-transform duration-300 ease-pegas group-hover:-rotate-6 group-hover:scale-112" />
@@ -59,7 +63,7 @@ export function PilihUsaha({ onPilih, onAjukan }: { onPilih: (sub: string) => vo
       <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-center">
         <p className="text-lg">Nggak ada yang cocok?</p><Button variant="secondary" onClick={() => aturAjukan(true)}>Ajukan usahamu</Button>
       </div>
-      <Panel buka={ajukan} onBuka={aturAjukan} judul="Ajukan jenis usaha" ket="Tim kami bakal cek. Sambil nunggu, kamu udah bisa pakai menu yang paling mirip."><Ajukan awal={cari} onKirim={onAjukan} /></Panel>
+      <Panel buka={ajukan} onBuka={aturAjukan} tengah judul="Ajukan jenis usaha" ket="Tim kami bakal cek. Sambil nunggu, kamu udah bisa pakai menu yang paling mirip."><Ajukan awal={cari} onKirim={onAjukan} /></Panel>
     </>
   );
 }

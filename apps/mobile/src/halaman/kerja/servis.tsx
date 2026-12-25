@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { ArrowLeftIcon, CheckIcon, PlusIcon } from 'lucide-react-native';
 import { angkaBiasa } from '@bantu/data/hitung';
-import { khas } from '@bantu/data/khas';
+import { dataTetap, khas } from '@bantu/data/khas';
+import { hariIniTeks } from '@bantu/data/waktu';
 import type { Barang, Kerjaan, Potongan } from '@bantu/data/tipe';
 import { kapanKecil } from '@/lib/format';
 import { rapikanPotongan } from '@/lib/keranjang';
@@ -36,8 +37,13 @@ export function Plat({ k, besar }: { k: Kerjaan; besar?: boolean }) {
   return <View style={{ alignSelf: 'flex-start', maxWidth: '100%', flexShrink: 1, borderRadius: 11, padding: 3, backgroundColor: plat ? W.teks : W.putih }}><View style={{ borderRadius: 8, borderWidth: plat ? 1.5 : 0, borderColor: W.putih, paddingHorizontal: besar ? 14 : 9, paddingVertical: besar ? 5 : 2 }}><T x s={besar ? 26 : 18} w={plat ? 'putih' : 'teks'} numberOfLines={1}>{tanda(k)}</T></View></View>;
 }
 
+/** Garansi masuk sebagai servis baru yang nempel ke servis lamanya, jadi riwayatnya nggak putus. */
+const klaimDari = (k: Kerjaan) => ({ asal_id: k.id, pelanggan: k.pelanggan, judul: k.judul, petugas: k.petugas, rincian: dataTetap(k.rincian) });
+
 export function Servis() {
   const kerja = useKerja('servis');
+  const { aktif } = useRuang();
+  const [klaim, aturKlaim] = useState<Kerjaan | null>(null);
   const { isi: lebar, tepi } = useLayar();
   const luas = lebar >= 900;
   const [id, aturId] = useState<string | null>(null);
@@ -51,7 +57,7 @@ export function Servis() {
         const kata = cari.trim().toLowerCase();
         const jalan = kerja.aktif(isi).filter((k) => `${tanda(k)} ${k.pelanggan} ${k.judul} ${k.nomor}`.toLowerCase().includes(kata));
         const dipilih = isi.find((k) => k.id === id && !k.dibatalkan);
-        if (dipilih && !luas) return <Lembar key={dipilih.id} k={dipilih} kerja={kerja} onTutup={() => aturId(null)} />;
+        if (dipilih && !luas) return <Lembar key={dipilih.id} k={dipilih} asal={isi.find((k) => k.id === dipilih.asal_id)} kerja={kerja} onTutup={() => aturId(null)} />;
         const beres = isi.filter((k) => k.tahap === 'Serahkan' && !k.dibatalkan);
         const per = (g: (typeof NUNGGU)[number]) => jalan.filter((x) => g.tahap.includes(x.tahap));
         const kini = NUNGGU.find((g) => g.judul === grup) ?? NUNGGU.find((g) => per(g).length) ?? NUNGGU[0]!;
@@ -67,19 +73,20 @@ export function Servis() {
             {!jalan.length ? (kata ? <Sepi>Nggak ketemu. Coba kata lain.</Sepi> : <Keadaan gambar="servis" judul="Nggak ada yang diservis">Catat barang yang masuk, nanti kelihatan lagi nunggu apa.</Keadaan>)
               : luas && !dipilih ? <Kotak baris gap={14} style={{ alignItems: 'flex-start' }}>{NUNGGU.map((g) => <View key={g.judul} style={{ flex: 1, minWidth: 0, gap: 12 }}><JudulBagian jumlah={per(g).length}>{g.judul}</JudulBagian>{kartu(g)}</View>)}</Kotak>
                 : <><Keping label="Lagi nunggu apa" tepi={luas ? 0 : tepi} nyala="hijau" opsi={NUNGGU.map((g) => ({ nilai: g.judul, teks: per(g).length ? `${g.judul} ${per(g).length}` : g.judul }))} nilai={kini.judul} onUbah={aturGrup} />{kartu(kini)}</>}
-            {beres.length > 0 && !dipilih && <Lipat judul="Udah diserahin" ket={`${beres.length} servis`}><Daftar>{beres.slice(0, 30).map((k) => <Baris key={k.id} judul={tanda(k)} ket={k.rincian.garansi ? `Garansi sampai ${k.rincian.garansi.split('-').reverse().join('/')}` : k.judul} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar></Lipat>}
+            {beres.length > 0 && !dipilih && <Lipat judul="Udah diserahin" ket={`${beres.length} servis`}><Daftar>{beres.slice(0, 30).map((k) => <Baris key={k.id} judul={tanda(k)} ket={k.rincian.garansi ? `Garansi sampai ${k.rincian.garansi.split('-').reverse().join('/')}` : k.judul} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} bawah={kerja.bisaAtur && aktif('garansi') && (k.rincian.garansi ?? '') >= hariIniTeks() && <Tombol gaya="kedua" teks="Klaim garansi" onTekan={() => aturKlaim(k)} />} />)}</Daftar></Lipat>}
           </>
         );
-        return dipilih ? <Kotak baris gap={18} style={{ alignItems: 'flex-start' }}><View style={{ width: 330, gap: 14 }}>{daftar}</View><Kotak isi><Lembar key={dipilih.id} k={dipilih} kerja={kerja} onTutup={() => aturId(null)} /></Kotak></Kotak> : daftar;
+        return dipilih ? <Kotak baris gap={18} style={{ alignItems: 'flex-start' }}><View style={{ width: 330, gap: 14 }}>{daftar}</View><Kotak isi><Lembar key={dipilih.id} k={dipilih} asal={isi.find((k) => k.id === dipilih.asal_id)} kerja={kerja} onTutup={() => aturId(null)} /></Kotak></Kotak> : daftar;
       }}</Ambil>
       <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Terima servis" ket="Biayanya diisi nanti, setelah dicek." sesudah={(k) => { kabari(`${k.nomor} udah diterima`); aturId(k.id); }} />
+      <PanelTambah kerja={kerja} buka={!!klaim} onBuka={() => aturKlaim(null)} judul="Klaim garansi" ket={`Nempel ke servis ${klaim?.nomor ?? ''} yang dulu.`} mula={klaim ? klaimDari(klaim) : undefined} sesudah={(k) => { kabari(`${k.nomor} udah diterima`); aturId(k.id); }} />
       <PanelKerja kerja={kerja} />
     </Halaman>
   );
 }
 
 /** Satu lembar servis dari diterima sampai diserahkan. Bagian yang belum waktunya belum terbuka. */
-function Lembar({ k, kerja, onTutup }: { k: Kerjaan; kerja: Kerja; onTutup: () => void }) {
+function Lembar({ k, asal, kerja, onTutup }: { k: Kerjaan; asal?: Kerjaan; kerja: Kerja; onTutup: () => void }) {
   const { bisnis, cabang, aktif, hak } = useRuang();
   const katalog = useAmbil(`pilih|${cabang}`, () => layanan.barang(cabang, ''));
   const urutan = kerja.alur.indexOf(k.tahap);
@@ -96,7 +103,7 @@ function Lembar({ k, kerja, onTutup }: { k: Kerjaan; kerja: Kerja; onTutup: () =
   return (
     <Naik style={{ gap: 12 }}>
       <Kotak baris antara gap={10}><Tombol u="kecil" gaya="putih" Ikon={ArrowLeftIcon} teks="Semua servis" onTekan={onTutup} /><Tombol u="kecil" gaya="kedua" teks="Rincian" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} /></Kotak>
-      <Kotak alas="putih" r={26} p={18} gap={8}><Plat k={k} besar /><Judul s={22}>{k.judul}</Judul><T s={16} w="sekunder">{orang}</T><KirimNota jenis="kerjaan" id={k.id} teks="Kirim status ke pelanggan" onKirim={bagikan} /></Kotak>
+      <Kotak alas="putih" r={26} p={18} gap={8}><Plat k={k} besar /><Judul s={22}>{k.judul}</Judul><T s={16} w="sekunder">{orang}</T>{!!k.asal_id && <Kotak baris lipat gap={8}><Lencana teks="Klaim garansi" />{asal && <Tombol u="kecil" gaya="abu" teks={`Lihat servis ${asal.nomor}`} onTekan={() => kerja.aturBuka({ id: asal.id, mode: 'lihat' })} />}</Kotak>}<KirimNota jenis="kerjaan" id={k.id} teks="Kirim status ke pelanggan" onKirim={bagikan} /></Kotak>
       <Langkah n={1} judul="Dicek dulu" buka={urutan <= 1} beres={urutan > 1} ringkas={perlu.length ? `Ganti ${perlu.join(', ')}` : 'Udah dicek'}>
         <View style={{ gap: 6 }}>{cek.map((c) => <Kotak key={c} baris gap={8} alas="abu" r={18} p={7} style={{ paddingLeft: 14 }}><B style={{ flex: 1 }}>{c}</B>{(['bagus', 'ganti'] as const).map((h) => <Tekan key={h} mati={!kerja.bisaGerak} keadaan={{ selected: hasil[c] === h }} label={`${c}, ${h}`} onTekan={() => void tandai(c, h)} style={{ minHeight: 46, minWidth: 74, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: hasil[c] !== h ? W.putih : h === 'bagus' ? W.terang : W.bata }}><B s={16}>{h === 'bagus' ? 'Bagus' : 'Ganti'}</B></Tekan>)}</Kotak>)}</View>
       </Langkah>
@@ -144,8 +151,8 @@ function Biaya({ k, barang, kerja }: { k: Kerjaan; barang: Barang[]; kerja: Kerj
   const h = useHitungPilih(semua, ada, diskon, orang.data?.isi.find((p) => p.nama === k.pelanggan)?.kelompok);
   const total = h.total + Number(lain || 0);
   return (
-    <Formulir<Kerjaan> tombol={total ? `Ajukan ${rupiah(total)}` : 'Ajukan'} onBeres={(x) => { kerja.taruh(x); void kerja.majukan(x, 'Ajukan biaya', x.izin_harga?.status === 'menunggu' ? 'Harganya nunggu disetujui dulu' : 'Tinggal nunggu kata pelanggan'); }} kirim={(d) => layanan.ubahKerjaan(kerja.cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: semua.length ? (Number(lain) ? String(total) : '') : lain || '0', diskon: rapikanPotongan(diskon), alasan: d('alasan'), petugas: k.petugas, mulai: k.mulai, tenggat: k.tenggat, rincian: k.rincian, barang: kirimPilih(semua, ada) })}>
-      {(salah) => <><PilihBanyak label="Suku cadang" barang={ada.filter((b) => b.jenis !== 'jasa')} nilai={suku} onUbah={aturSuku} salah={salah.barang} baris={h.baris.slice(0, suku.length)} /><PilihBanyak label="Ongkos kerja" barang={ada.filter((b) => b.jenis === 'jasa')} nilai={ongkos} onUbah={aturOngkos} baris={h.baris.slice(suku.length)} /><RincianBiaya hitung={h} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} /></>}
+    <Formulir<Kerjaan> tombol={total ? `Ajukan ${rupiah(total)}` : k.asal_id ? 'Gratis, lanjut kerjain' : 'Ajukan'} onBeres={(x) => { kerja.taruh(x); if (x.asal_id && Number(x.total) === 0) void kerja.majukan(x, 'Disetujui', 'Garansi, jadi nggak ditagih'); else void kerja.majukan(x, 'Ajukan biaya', x.izin_harga?.status === 'menunggu' ? 'Harganya nunggu disetujui dulu' : 'Tinggal nunggu kata pelanggan'); }} kirim={(d) => layanan.ubahKerjaan(kerja.cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: semua.length ? (Number(lain) ? String(total) : '') : lain || '0', diskon: rapikanPotongan(diskon), alasan: d('alasan'), petugas: k.petugas, mulai: k.mulai, tenggat: k.tenggat, rincian: k.rincian, barang: kirimPilih(semua, ada) })}>
+      {(salah) => <>{!!k.asal_id && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Suku cadang yang diganti tetap dicatat biar stoknya pas. Kasih diskon 100% kalau gratis.</T></Kotak>}<PilihBanyak label="Suku cadang" barang={ada.filter((b) => b.jenis !== 'jasa')} nilai={suku} onUbah={aturSuku} salah={salah.barang} baris={h.baris.slice(0, suku.length)} /><PilihBanyak label="Ongkos kerja" barang={ada.filter((b) => b.jenis === 'jasa')} nilai={ongkos} onUbah={aturOngkos} baris={h.baris.slice(suku.length)} /><RincianBiaya hitung={h} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} /></>}
     </Formulir>
   );
 }

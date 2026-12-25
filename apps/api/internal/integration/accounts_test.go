@@ -21,7 +21,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"bantuumkm/api/internal/api"
+	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/identity"
 )
 
@@ -37,7 +37,9 @@ func newPhone() string { return fmt.Sprintf("+62812700%05d", phones.Add(1)) }
 func open(t *testing.T, templates ...string) {
 	t.Helper()
 	admin.Exec(context.Background(), `UPDATE business_templates SET status = 'pilot' WHERE id = ANY($1)`, templates)
-	t.Cleanup(func() { admin.Exec(context.Background(), `UPDATE business_templates SET status = 'draft'`) })
+	t.Cleanup(func() {
+		admin.Exec(context.Background(), `UPDATE business_templates SET status = 'pilot' WHERE status = 'draft'`)
+	})
 }
 
 func scalar[T any](t *testing.T, sql string, args ...any) (v T) {
@@ -64,7 +66,7 @@ func authenticator(t *testing.T, secret string, at time.Time) string {
 
 func want(t *testing.T, name string, w *httptest.ResponseRecorder, status int, code string) {
 	t.Helper()
-	var e api.Error
+	var e contract.Error
 	json.Unmarshal(w.Body.Bytes(), &e)
 	if w.Code != status || e.Code != code {
 		t.Errorf("%s: dapat %d %s, harusnya %d %s", name, w.Code, w.Body, status, code)
@@ -97,9 +99,9 @@ func (o owner) at(path string, args ...any) string {
 	return o.space() + "/" + o.business.String() + fmt.Sprintf(path, args...)
 }
 
-func (o owner) overview(t *testing.T) api.Workspace {
+func (o owner) overview(t *testing.T) contract.Workspace {
 	t.Helper()
-	return read[api.Workspace](t, o.do("GET", o.space(), ""))
+	return read[contract.Workspace](t, o.do("GET", o.space(), ""))
 }
 
 func signup(t *testing.T, template string, outlets int) owner {
@@ -111,7 +113,7 @@ func signup(t *testing.T, template string, outlets int) owner {
 		t.Fatal("daftar:", w.Code, w.Body)
 	}
 	o.client = o.enter(t, w)
-	o.tenant = read[api.Me](t, o.do("GET", "/v1/me", "")).Memberships[0].TenantId
+	o.tenant = read[contract.Me](t, o.do("GET", "/v1/me", "")).Memberships[0].TenantId
 	b := o.overview(t).Businesses[0]
 	o.business = b.Id
 	for _, x := range b.Outlets {
@@ -122,9 +124,9 @@ func signup(t *testing.T, template string, outlets int) owner {
 
 func secure(t *testing.T, c client, pass string) (client, string, []string) {
 	t.Helper()
-	s := read[api.MfaSetup](t, c.do("POST", "/v1/auth/mfa/setup", fmt.Sprintf(`{"password":%q}`, pass)))
+	s := read[contract.MfaSetup](t, c.do("POST", "/v1/auth/mfa/setup", fmt.Sprintf(`{"password":%q}`, pass)))
 	w := c.do("POST", "/v1/auth/mfa/activate", fmt.Sprintf(`{"code":%q}`, authenticator(t, s.Secret, time.Now())))
-	return c.enter(t, w), s.Secret, read[api.MfaActivated](t, w).BackupCodes
+	return c.enter(t, w), s.Secret, read[contract.MfaActivated](t, w).BackupCodes
 }
 
 func securedOwner(t *testing.T, template string, outlets int) owner {
@@ -136,7 +138,7 @@ func securedOwner(t *testing.T, template string, outlets int) owner {
 
 func (o owner) role(t *testing.T, code string) uuid.UUID {
 	t.Helper()
-	for _, r := range read[api.RoleList](t, o.do("GET", o.at("/roles"), "")).Roles {
+	for _, r := range read[contract.RoleList](t, o.do("GET", o.at("/roles"), "")).Roles {
 		if r.Code != nil && *r.Code == code {
 			return r.Id
 		}
@@ -164,8 +166,8 @@ type worker struct {
 func (o owner) hire(t *testing.T, name string, role, outlet uuid.UUID) worker {
 	t.Helper()
 	k := worker{phone: newPhone(), client: client{ip: newIP()}}
-	k.id = read[api.Created](t, o.post("/staff", staffBody(name, k.phone, role, outlet))).Id
-	i := read[api.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", k.id), ""))
+	k.id = read[contract.Created](t, o.post("/staff", staffBody(name, k.phone, role, outlet))).Id
+	i := read[contract.Invitation](t, o.do("PUT", o.at("/staff/%s/invitation", k.id), ""))
 	w := k.do("POST", "/v1/invitations/accept", fmt.Sprintf(`{"code":%q,"password":%q}`, i.Code, otherPass))
 	if w.Code != 200 {
 		t.Fatal("terima undangan:", w.Code, w.Body)
@@ -174,17 +176,17 @@ func (o owner) hire(t *testing.T, name string, role, outlet uuid.UUID) worker {
 	return k
 }
 
-func (o owner) staff(t *testing.T, id uuid.UUID) api.Staff {
+func (o owner) staff(t *testing.T, id uuid.UUID) contract.Staff {
 	t.Helper()
-	for _, s := range read[api.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
+	for _, s := range read[contract.StaffList](t, o.do("GET", o.at("/staff"), "")).Staff {
 		if s.Id == id {
 			return s
 		}
 	}
-	return api.Staff{}
+	return contract.Staff{}
 }
 
-func updateBody(s api.Staff, outlet uuid.UUID, active bool) string {
+func updateBody(s contract.Staff, outlet uuid.UUID, active bool) string {
 	return fmt.Sprintf(`{"name":%q,"phone":%q,"outlet_id":%q,"active":%v,"expected_version":%d}`, s.Name, s.Phone, outlet, active, s.Version)
 }
 
@@ -202,7 +204,8 @@ var digits = regexp.MustCompile(`[0-9]{8}`)
 func TestSignupMakesOneBusiness(t *testing.T) {
 	ctx := context.Background()
 	phone, c := newPhone(), client{ip: newIP()}
-	want(t, "jenis usaha yang belum dibuka", c.do("POST", "/v1/auth/register", registerBody(phone, goodPass, "kelontong", 1)), 400, "INVALID_INPUT")
+	admin.Exec(ctx, `UPDATE business_templates SET status = 'draft' WHERE id = 'laundry'`)
+	want(t, "jenis usaha yang belum dibuka", c.do("POST", "/v1/auth/register", registerBody(phone, goodPass, "laundry", 1)), 400, "INVALID_INPUT")
 	open(t, "kelontong")
 	want(t, "sandi lemah", c.do("POST", "/v1/auth/register", registerBody(phone, "12345678", "kelontong", 1)), 400, "INVALID_INPUT")
 	want(t, "minta paket sendiri", c.do("POST", "/v1/auth/register", strings.Replace(registerBody(phone, goodPass, "kelontong", 1), `{"name"`, `{"plan":"maju","name"`, 1)), 400, "INVALID_INPUT")
@@ -221,7 +224,7 @@ func TestSignupMakesOneBusiness(t *testing.T) {
 				t.Error("daftar bersamaan:", w.Code, w.Body)
 				return
 			}
-			tenants.Store(read[api.Me](t, c.enter(t, w).do("GET", "/v1/me", "")).Memberships[0].TenantId, true)
+			tenants.Store(read[contract.Me](t, c.enter(t, w).do("GET", "/v1/me", "")).Memberships[0].TenantId, true)
 		})
 	}
 	wg.Wait()
@@ -284,14 +287,14 @@ func TestSecurityCode(t *testing.T) {
 	want(t, "sampah tanpa kode", o.do("GET", o.at("/trash"), ""), 403, "MFA_REQUIRED")
 	want(t, "aktifkan tanpa disiapkan", o.do("POST", "/v1/auth/mfa/activate", `{"code":"123456"}`), 409, "MFA_NOT_READY")
 	want(t, "siapkan dengan sandi salah", o.do("POST", "/v1/auth/mfa/setup", `{"password":"salah-sandi-ini"}`), 400, "INVALID_INPUT")
-	s := read[api.MfaSetup](t, o.do("POST", "/v1/auth/mfa/setup", fmt.Sprintf(`{"password":%q}`, goodPass)))
+	s := read[contract.MfaSetup](t, o.do("POST", "/v1/auth/mfa/setup", fmt.Sprintf(`{"password":%q}`, goodPass)))
 	want(t, "belum aktif tetap ditolak", o.do("GET", o.at("/staff"), ""), 403, "MFA_REQUIRED")
 	want(t, "kode asal", o.do("POST", "/v1/auth/mfa/activate", `{"code":"000000"}`), 422, "BAD_CODE")
 	want(t, "kode lama", o.do("POST", "/v1/auth/mfa/activate", fmt.Sprintf(`{"code":%q}`, authenticator(t, s.Secret, time.Now().Add(-10*time.Minute)))), 422, "BAD_CODE")
 	code := authenticator(t, s.Secret, time.Now())
 	w := o.do("POST", "/v1/auth/mfa/activate", fmt.Sprintf(`{"code":%q}`, code))
 	old, on := o.client, o.enter(t, w)
-	backup := read[api.MfaActivated](t, w).BackupCodes
+	backup := read[contract.MfaActivated](t, w).BackupCodes
 	want(t, "sesi sebelum kode", old.do("GET", "/v1/me", ""), 401, "LOGIN_REQUIRED")
 	if got := on.do("GET", o.at("/staff"), ""); got.Code != 200 || len(backup) != 10 {
 		t.Error("setelah kode:", got.Code, got.Body, backup)
@@ -305,7 +308,7 @@ func TestSecurityCode(t *testing.T) {
 	want(t, "kode dipakai ulang", thief.do("POST", "/v1/auth/mfa/verify", fmt.Sprintf(`{"code":%q}`, code)), 422, "BAD_CODE")
 	w = thief.do("POST", "/v1/auth/mfa/verify", fmt.Sprintf(`{"code":%q}`, strings.ToLower(backup[0][:5]+"-"+backup[0][5:])))
 	in := thief.enter(t, w)
-	if read[api.MfaVerified](t, w).BackupCodesLeft != 9 || in.do("GET", o.at("/staff"), "").Code != 200 {
+	if read[contract.MfaVerified](t, w).BackupCodesLeft != 9 || in.do("GET", o.at("/staff"), "").Code != 200 {
 		t.Error("kode cadangan tidak berlaku:", w.Body)
 	}
 	want(t, "kode cadangan dua kali", in.do("POST", "/v1/auth/mfa/verify", fmt.Sprintf(`{"code":%q}`, backup[0])), 422, "BAD_CODE")
@@ -326,14 +329,14 @@ func TestRecovery(t *testing.T) {
 	o, other := securedOwner(t, "kelontong", 1), signup(t, "kelontong", 1)
 	mail := strings.TrimPrefix(o.phone, "+") + "@contoh.id"
 	ask := func(c client, mail string) uuid.UUID {
-		return read[api.CodeSent](t, c.do("POST", "/v1/auth/recovery", fmt.Sprintf(`{"email":%q}`, mail))).RequestId
+		return read[contract.CodeSent](t, c.do("POST", "/v1/auth/recovery", fmt.Sprintf(`{"email":%q}`, mail))).RequestId
 	}
 	reset := func(c client, mail string, id uuid.UUID, code, pass string) *httptest.ResponseRecorder {
 		return c.do("POST", "/v1/auth/recovery/confirm", fmt.Sprintf(`{"email":%q,"request_id":%q,"code":%q,"password":%q}`, mail, id, code, pass))
 	}
 	letters := func() int { return scalar[int](t, `SELECT count(*) FROM identity.mail_outbox`) }
 	want(t, "ganti email pakai sandi salah", o.do("POST", "/v1/me/email", fmt.Sprintf(`{"email":%q,"password":"bukan-sandinya"}`, mail)), 400, "INVALID_INPUT")
-	id := read[api.CodeSent](t, o.do("POST", "/v1/me/email", fmt.Sprintf(`{"email":%q,"password":%q}`, mail, goodPass))).RequestId
+	id := read[contract.CodeSent](t, o.do("POST", "/v1/me/email", fmt.Sprintf(`{"email":%q,"password":%q}`, mail, goodPass))).RequestId
 	code := digits.FindString(lastMail(t).Text)
 
 	// Email yang belum dicek tidak bisa dipakai memulihkan akun.
@@ -403,5 +406,68 @@ func TestStrangerCannotLockOwnerOut(t *testing.T) {
 	want(t, "perangkat baru ikut tertahan", client{ip: newIP()}.do("POST", "/v1/auth/login", body), 429, "TOO_MANY_ATTEMPTS")
 	if w := o.do("POST", "/v1/auth/login", body); w.Code != 200 {
 		t.Error("pemilik terkunci di perangkatnya sendiri:", w.Code, w.Body)
+	}
+}
+
+// Satu akun yang membanjiri ditahan tanpa mengganggu akun lain, dan orang luar tidak bisa menghabiskan jatah usaha orang.
+func TestFloodStaysWithItsSender(t *testing.T) {
+	o := securedOwner(t, "kelontong", 2)
+	cashier := o.role(t, "cashier")
+	var insiders, outsiders []client
+	for i := range 8 {
+		insiders = append(insiders, o.hire(t, fmt.Sprintf("Kasir %d", i), cashier, o.outlets[0]).client)
+		outsiders = append(outsiders, signup(t, "kelontong", 1).client)
+	}
+	flood := func(from []client, times int, path string) map[int]int {
+		var mu sync.Mutex
+		var wg sync.WaitGroup
+		codes := map[int]int{}
+		slots := make(chan struct{}, 100) // di bawah batas serentak seluruh server
+		for _, c := range from {
+			c.rush = true
+			for range times {
+				slots <- struct{}{}
+				wg.Go(func() {
+					defer func() { <-slots }()
+					w := c.do("GET", path, "")
+					mu.Lock()
+					defer mu.Unlock()
+					codes[w.Code]++
+					if w.Code == 429 && w.Header().Get("Retry-After") == "" {
+						t.Error("tidak ada lama tunggunya")
+					}
+				})
+			}
+		}
+		wg.Wait()
+		return codes
+	}
+
+	path := o.at("/outlets/%s/context", o.outlets[0])
+	if codes := flood(outsiders, 55, path); codes[404] <= 300 || codes[200] != 0 {
+		t.Error("orang luar:", codes)
+	}
+	o.rush = true
+	if w := o.do("GET", path, ""); w.Code != 200 {
+		t.Error("orang luar menghabiskan jatah usaha ini:", w.Code, w.Body)
+	}
+	o.rush = false
+
+	// Alamatnya berganti-ganti, jadi yang menahan pasti batas per akun.
+	var hopping []client
+	for range 5 {
+		c := outsiders[0]
+		c.ip = newIP()
+		hopping = append(hopping, c)
+	}
+	if codes := flood(hopping, 50, "/v1/me"); codes[200] < 1 || codes[429] < 50 {
+		t.Error("satu akun membanjiri:", codes)
+	}
+	if w := o.do("GET", "/v1/me", ""); w.Code != 200 {
+		t.Error("akun lain ikut tertahan:", w.Code)
+	}
+	// Tiap orang masih di bawah jatahnya sendiri, jadi yang menahan pasti batas per usaha.
+	if codes := flood(insiders, 55, path); codes[429] < 1 || codes[200] < 300 {
+		t.Error("batas per usaha:", codes)
 	}
 }

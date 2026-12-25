@@ -1,14 +1,17 @@
-/* Sama dengan packages/ui/src/components/alat.tsx. */
+/* Tulisannya sama dengan packages/data/src/waktu.ts. */
+import { awalHari, setempat } from '@bantu/data/waktu';
 /* Ditulis sendiri karena Intl berat di mesin Android. Hasilnya sama persis dengan Intl id-ID. */
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const dua = (n: number) => String(n).padStart(2, '0');
-export const formatJam = (w: string) => { const d = new Date(w); return `${dua(d.getHours())}.${dua(d.getMinutes())}`; };
-export const formatTanggal = (w: string) => { const d = new Date(w); return `${d.getDate()} ${SINGKAT[d.getMonth()]}`; };
-export const formatPanjang = (w: string) => { const d = new Date(w); return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
-const hariKe = (d: Date) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+export const formatJam = (w: string) => { const d = setempat(w); return `${dua(d.getUTCHours())}.${dua(d.getUTCMinutes())}`; };
+export const formatTanggal = (w: string) => { const d = setempat(w); return `${d.getUTCDate()} ${SINGKAT[d.getUTCMonth()]}`; };
+export const formatPanjang = (w: string) => { const d = setempat(w); return `${d.getUTCDate()} ${BULAN[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+export const formatHari = (w: string | number) => HARI[setempat(w).getUTCDay()]!.slice(0, 3);
+export const formatHariPanjang = (w: string) => `${HARI[setempat(w).getUTCDay()]}, ${formatTanggal(w)}`;
 export function kapan(w: string): string {
-  const beda = hariKe(new Date()) - hariKe(new Date(w));
+  const beda = Math.round((awalHari() - awalHari(w)) / 86400000);
   const j = formatJam(w);
   return beda === 0 ? `Hari ini ${j}` : beda === 1 ? `Kemarin ${j}` : beda === -1 ? `Besok ${j}` : `${formatTanggal(w)} ${j}`;
 }

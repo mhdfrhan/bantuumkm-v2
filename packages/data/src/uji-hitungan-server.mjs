@@ -1,10 +1,10 @@
 // Membuat contoh hitungan dari mesin hitung tampilan, lalu server Go wajib mendapat angka yang sama.
-// Jalankan: node src/uji-hitungan-server.mjs. Tambah --tulis kalau aturannya memang diubah, lalu jalankan go test ./internal/money.
+// Jalankan: node src/uji-hitungan-server.mjs. Tambah --tulis kalau aturannya memang diubah, lalu jalankan go test ./internal/money ./internal/product.
 import './uji-muat.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const { kaliRupiah, dariRibu } = await import('./hitung.ts');
-const { hitungNota, nilaiRetur } = await import('./harga.ts');
+const { hargaBerlaku, hitungNota, memutar, modalBarang, nilaiRetur, takaran, upahBarang } = await import('./harga.ts');
 const berkas = new URL('../../../contracts/hitungan.json', import.meta.url);
 
 let benih = 20261224;
@@ -41,8 +41,39 @@ const retur = Array.from({ length: 150 }, () => {
   return { total, jumlah, langkah: bagian.map(dariRibu), hasil: bagian.map((b) => { const n = nilaiRetur({ total, jumlah, kembali: dariRibu(sudah) }, dariRibu(b)); sudah += b; return String(n); }) };
 });
 
-const isi = `{\n${Object.entries({ kali, nota, retur }).map(([k, v]) => `"${k}": [\n${v.map((x) => JSON.stringify(x)).join(',\n')}\n]`).join(',\n')}\n}\n`;
+/* Harga mana yang dipakai: jual, grosir, kelompok pembeli, aplikasi pesan antar, atau promo. */
+/** Sampai tiga tingkat, makin banyak makin murah. Tingkat pertamanya bisa lebih mahal dari harga satuannya. */
+const tingkat = (harga) => { const min = [...new Set(Array.from({ length: acak(4) }, jumlahAcak))].sort((a, b) => Number(a) - Number(b)); let h = Infinity; return min.flatMap((m) => { const x = Number(harga()); if (x >= h) return []; h = x; return [{ min: m, harga: String(x) }]; }); };
+const harga = Array.from({ length: 300 }, () => {
+  const jual = 100 * (1 + acak(500));
+  const sekitar = () => String(Math.max(1, jual + pilih([-1, 0, 1, -acak(5000), acak(5000)])));
+  const b = {
+    satuan: { harga: String(jual), faktor: acak(6) ? '1' : '12' }, grosir: tingkat(sekitar),
+    promo: acak(2) ? { harga: sekitar(), mulai: pilih(['2026-12-01', '2026-12-24', '2026-12-25']), selesai: pilih(['2026-12-25', '2026-12-31']) } : null, harga_kelompok: Object.fromEntries(['member', 'antar'].flatMap((k) => (acak(2) ? [[k, sekitar()]] : []))),
+  };
+  const jumlah = b.grosir.length && acak(3) === 0 ? pilih(b.grosir).min : jumlahAcak();
+  const cara = { bertingkat: acak(4) > 0, kelompok: pilih([null, 'member']), asal: pilih([null, null, 'antar']), hariIni: pilih(['2026-12-01', '2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) };
+  const h = hargaBerlaku(b, b.satuan, jumlah, cara);
+  return { ...b, jumlah, cara, hasil: [h.harga, h.jenis] };
+});
+
+/* Modal dari resep bertingkat dan isi paket. Yang urutannya lebih besar cuma memakai yang lebih kecil, kecuali sengaja dibuat berputar. */
+const modal = Array.from({ length: 200 }, () => {
+  const banyak = 2 + acak(6);
+  const bagian = (n) => Array.from({ length: 1 + acak(3) }, () => ({ barang_id: `b${acak(9) ? acak(Math.max(n, 1)) : acak(banyak)}`, jumlah: jumlahAcak() }));
+  const barang = Array.from({ length: banyak }, (_, n) => {
+    const jenis = n === 0 ? 0 : acak(4);
+    return {
+      id: `b${n}`, stok: jenis === 1 && acak(2) ? null : '5', modal: acak(8) ? String(acak(50_000)) : '0', resep: jenis === 1 || jenis === 2 ? bagian(n) : [], isi_paket: jenis === 3 ? bagian(n) : [],
+      hpp: jenis === 1 || (jenis === 2 && acak(2)) ? { hasil: pilih(['1', '10', '2.5', '24', '0.333']), susut: pilih(['0', '5', '12.5', '100']), biaya: Array.from({ length: acak(5) }, () => ({ jenis: pilih(['bahan', 'kemasan', 'upah', 'pihak_lain', 'lain']), biaya: hargaAcak() })) } : null,
+    };
+  });
+  const hasil = barang.map((b) => { const m = modalBarang(b, barang); return { modal: m === null ? null : String(m), upah: String(upahBarang(b)), putar: memutar(b.id, [...b.resep, ...b.isi_paket].map((r) => r.barang_id), barang), takaran: b.resep.length ? takaran(b, 7250).map((x) => String(x.perlu)) : [] }; });
+  return { barang, hasil };
+});
+
+const isi = `{\n${Object.entries({ kali, nota, retur, harga, modal }).map(([k, v]) => `"${k}": [\n${v.map((x) => JSON.stringify(x)).join(',\n')}\n]`).join(',\n')}\n}\n`;
 if (process.argv.includes('--tulis')) writeFileSync(berkas, isi);
 const sama = readFileSync(berkas, 'utf8').replace(/\r/g, '') === isi;
-console.log(sama ? `${kali.length + nota.length + retur.length} hitungan sama dengan contracts/hitungan.json` : 'GAGAL hitungan tampilan berubah dari contracts/hitungan.json');
+console.log(sama ? `${kali.length + nota.length + retur.length + harga.length + modal.length} hitungan sama dengan contracts/hitungan.json` : 'GAGAL hitungan tampilan berubah dari contracts/hitungan.json');
 process.exit(sama ? 0 : 1);

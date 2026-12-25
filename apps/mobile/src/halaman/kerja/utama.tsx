@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
 import type { Kerjaan } from '@bantu/data/tipe';
+import { awalHari } from '@bantu/data/waktu';
 import { formatJam, kapanKecil } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Kotak, T, Tombol } from '@/ui/dasar';
@@ -15,7 +16,6 @@ import { temaPola } from '@/komponen/tema';
 import { JAM, lama, sisaBayar, useKerja, useKini } from './dasar';
 import { nomorMeja } from './dapur';
 import { jatuhTempo } from './grosir';
-import { hariDari } from './jadwal';
 import { rakKerja } from './pengerjaan';
 import { bisaBikin } from './produksi';
 import { terminKini } from './proyek';
@@ -75,7 +75,7 @@ function Cucian({ jalan, kini }: Isi) {
   const { bisnis } = useRuang();
   const langkah = khas(bisnis.subkategori).langkah;
   const belum = jalan.filter((k) => k.tahap !== 'Siap diambil');
-  const hariIni = belum.filter((k) => k.tenggat && +new Date(k.tenggat) < hariDari(kini, 1));
+  const hariIni = belum.filter((k) => k.tenggat && +new Date(k.tenggat) < awalHari(kini, 1));
   const telat = hariIni.filter((k) => +new Date(k.tenggat!) < kini).length;
   const rak = [...['Antre', ...langkah, 'Cek akhir'].map((r) => [r, belum.filter((k) => rakKerja(k, langkah) === r).length] as const), ['Siap diambil', jalan.length - belum.length] as const].filter((r) => r[1]);
   const puncak = Math.max(...rak.map((r) => r[1]), 1);
@@ -86,7 +86,7 @@ function Cucian({ jalan, kini }: Isi) {
   </>;
 }
 function Janji({ semua, kini }: Isi) {
-  const hari = semua.filter((k) => !k.kelas_id && k.mulai && +new Date(k.mulai) >= hariDari(kini) && +new Date(k.mulai) < hariDari(kini, 1)).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
+  const hari = semua.filter((k) => !k.kelas_id && k.mulai && +new Date(k.mulai) >= awalHari(kini) && +new Date(k.mulai) < awalHari(kini, 1)).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
   const nanti = hari.filter((k) => !['Hadir', 'Selesai'].includes(k.tahap));
   const berikut = nanti.find((k) => +new Date(k.mulai!) >= kini) ?? nanti[0];
   return <>
@@ -105,7 +105,7 @@ function Bengkel({ jalan }: Isi) {
   </>;
 }
 function KeluarMasuk({ jalan, kini }: Isi) {
-  const besok = hariDari(kini, 1);
+  const besok = awalHari(kini, 1);
   const keluar = jalan.filter((k) => ['Cek ketersediaan', 'Reservasi', 'Serah keluar'].includes(k.tahap) && k.mulai && +new Date(k.mulai) < besok);
   const balik = jalan.filter((k) => ['Dipakai', 'Dikembalikan'].includes(k.tahap) && k.tenggat && +new Date(k.tenggat) < besok).sort((a, b) => a.tenggat!.localeCompare(b.tenggat!));
   const telat = balik.filter((k) => +new Date(k.tenggat!) < kini);

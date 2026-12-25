@@ -9,6 +9,8 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/staff"
 	"bantuumkm/api/internal/workspace"
+
+	. "bantuumkm/api/internal/contract"
 )
 
 func (s server) ListAssignees(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
@@ -107,22 +109,34 @@ func (s server) InviteStaff(w http.ResponseWriter, r *http.Request, tenantId Ten
 	respond(w, r, err, Invitation{Code: i.Code, ExpiresAt: i.ExpiresAt})
 }
 
-func (s server) ListTrash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
-	rows, err := s.staff.Trash(r.Context(), s.caller(r), tenantId, businessId)
+func (s server) ListTrash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, q ListTrashParams) {
+	section := ""
+	if q.Section != nil {
+		section = string(*q.Section)
+	}
+	if section != "" && section != "team" && section != "shop" {
+		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Isian tidak bisa dibaca.", nil)
+		return
+	}
+	rows, err := s.staff.Trash(r.Context(), s.caller(r), tenantId, businessId, section != "shop", section != "team")
 	out := TrashList{Items: make([]TrashItem, len(rows))}
 	for i, x := range rows {
-		out.Items[i] = TrashItem{Kind: TrashKind(x.Kind), Id: x.ID, Name: x.Name, DeletedAt: x.DeletedAt, DeletedBy: x.DeletedBy}
+		out.Items[i] = TrashItem{Kind: TrashKind(x.Kind), Id: x.ID, Name: x.Name, DeletedAt: x.DeletedAt, DeletedBy: x.DeletedBy, Outlet: x.Outlet}
 	}
 	respond(w, r, err, out)
 }
 
 func (s server) RestoreTrash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, trashKind TrashKind, trashId TrashId) {
-	restore := map[TrashKind]trashAction{"staff": s.staff.Restore, "role": s.staff.RestoreRole, "outlet": s.tenants.RestoreOutlet}[trashKind]
+	restore := map[TrashKind]trashAction{"staff": s.staff.Restore, "role": s.staff.RestoreRole, "outlet": s.tenants.RestoreOutlet,
+		"product": s.products.Restore, "customer": s.customers.Restore, "supplier": s.purchasing.RestoreSupplier, "recurring": s.cash.RestoreRecurring, "held": s.sales.RestoreHeld,
+		"order": s.orders.Restore, "class": s.orders.RestoreClass}[trashKind]
 	s.trash(w, r, restore, tenantId, businessId, trashId)
 }
 
 func (s server) PurgeTrash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, trashKind TrashKind, trashId TrashId) {
-	purge := map[TrashKind]trashAction{"staff": s.staff.Purge, "role": s.staff.PurgeRole, "outlet": s.tenants.PurgeOutlet}[trashKind]
+	purge := map[TrashKind]trashAction{"staff": s.staff.Purge, "role": s.staff.PurgeRole, "outlet": s.tenants.PurgeOutlet,
+		"product": s.products.Purge, "customer": s.customers.Purge, "supplier": s.purchasing.PurgeSupplier, "recurring": s.cash.PurgeRecurring, "held": s.sales.PurgeHeld,
+		"order": s.orders.Purge, "class": s.orders.PurgeClass}[trashKind]
 	s.trash(w, r, purge, tenantId, businessId, trashId)
 }
 

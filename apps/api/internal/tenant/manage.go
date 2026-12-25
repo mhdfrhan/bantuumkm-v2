@@ -8,11 +8,14 @@ import (
 	"github.com/google/uuid"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/idempotency"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/product"
+	"bantuumkm/api/internal/purchasing"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -65,7 +68,7 @@ func (s Service) EditBusiness(ctx context.Context, c workspace.Caller, tenant, b
 }
 
 // SetModule menyalakan atau mematikan satu fitur. Tetap boleh waktu masa paket habis, sama seperti di layar.
-// Fase 3 dan 5 menambah penahan: fitur yang masih punya pekerjaan terbuka tidak bisa dimatikan.
+// Fitur yang urusannya belum beres tidak bisa dimatikan. Fase 5 menambah pekerjaan per kategori ke penahan ini.
 func (s Service) SetModule(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, module string, on bool) error {
 	return s.change(ctx, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
 		if !b.Template.Offered(module) {
@@ -79,8 +82,27 @@ func (s Service) SetModule(ctx context.Context, c workspace.Caller, tenant, busi
 		if slices.Contains(b.Chosen, module) == on {
 			return nil
 		}
+		if !on && module == "pembelian" {
+			if busy, err := purchasing.Busy(ctx, w, b); err != nil {
+				return err
+			} else if busy {
+				return problem.Rule("STILL_USED", "Masih ada belanjaan yang belum datang atau belum lunas. Beresin dulu, ya.")
+			}
+		}
+		if !on && len(b.Template.Stages(module)) > 0 {
+			if n, err := w.CountOpenOrders(ctx, dbgen.CountOpenOrdersParams{TenantID: tenant, BusinessID: business, Module: &module}); err != nil {
+				return err
+			} else if n > 0 {
+				return problem.Rule("STILL_USED", "Masih ada yang jalan atau belum lunas di menu ini. Beresin dulu, baru dimatiin.")
+			}
+		}
 		if err := w.Queries.SetModule(ctx, dbgen.SetModuleParams{TenantID: tenant, BusinessID: business, ModuleKey: module, Enabled: on}); err != nil {
 			return err
+		}
+		if on && module == "absensi" {
+			if err := attendance.Start(ctx, w, business); err != nil {
+				return err
+			}
 		}
 		return w.Audit(ctx, workspace.Change{Action: "module.set", Object: business, Business: &business, Before: map[string]any{module: !on}, After: map[string]any{module: on}})
 	})
@@ -121,16 +143,31 @@ func kept(chosen []string, t catalog.Template) []string {
 	return out
 }
 
-// Fase 5 menambah penahan: pekerjaan yang belum beres, dan riwayat yang memakai urutan kerja lama. Fase 6 mengisi Stopped.
-func previewTemplate(w *workspace.Space, b workspace.Business, t catalog.Template, ok bool) TemplateChange {
+// Pindah pola ditahan selama masih ada kerjaan yang belum beres, atau riwayatnya masih memakai urutan kerja yang lama. Fase 6 mengisi Stopped.
+func previewTemplate(ctx context.Context, w *workspace.Space, b workspace.Business, t catalog.Template, ok bool) (TemplateChange, error) {
 	out := TemplateChange{Added: []string{}, Removed: []string{}, Stopped: []string{}}
 	if !ok || t.Key == b.TemplateID {
 		out.Blocked = "Pilih jenis usaha yang lain."
-		return out
+		return out, nil
 	}
 	now, next := pages(b.Active), pages(w.Plan.Active(t, kept(b.Chosen, t)))
 	out.Added, out.Removed = names(next, now), names(now, next)
-	return out
+	if t.Pattern == b.Template.Pattern {
+		return out, nil
+	}
+	n, err := w.CountOpenOrders(ctx, dbgen.CountOpenOrdersParams{TenantID: w.Tenant, BusinessID: b.ID})
+	if err != nil {
+		return out, err
+	}
+	if n > 0 {
+		out.Blocked = "Masih ada " + itoa(int32(n)) + " kerjaan yang belum beres atau belum lunas. Selesaiin atau batalin dulu, ya."
+		return out, nil
+	}
+	old, err := w.HasOrders(ctx, dbgen.HasOrdersParams{TenantID: w.Tenant, BusinessID: b.ID})
+	if old {
+		out.Blocked = "Riwayat pesananmu masih pakai cara kerja yang sekarang. Biar aman, pindahnya dibantu tim kami."
+	}
+	return out, err
 }
 
 func (s Service) PreviewTemplate(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, template string) (out TemplateChange, err error) {
@@ -140,7 +177,10 @@ func (s Service) PreviewTemplate(ctx context.Context, c workspace.Caller, tenant
 			return err
 		}
 		t, ok, err := released(ctx, w.Queries, template)
-		out = previewTemplate(w, b, t, ok)
+		if err != nil {
+			return err
+		}
+		out, err = previewTemplate(ctx, w, b, t, ok)
 		return err
 	})
 	return out, err
@@ -152,7 +192,11 @@ func (s Service) ChangeTemplate(ctx context.Context, c workspace.Caller, tenant,
 		if err != nil {
 			return err
 		}
-		if p := previewTemplate(w, b, t, ok); p.Blocked != "" {
+		p, err := previewTemplate(ctx, w, b, t, ok)
+		if err != nil {
+			return err
+		}
+		if p.Blocked != "" {
 			return problem.Rule("NOT_ALLOWED", p.Blocked)
 		}
 		if err := workspace.Changed(w.Queries.ChangeTemplate(ctx, dbgen.ChangeTemplateParams{TenantID: tenant, ID: business, TemplateID: t.Key, ExpectedVersion: version})); err != nil {
@@ -196,11 +240,11 @@ func outletRoom(ctx context.Context, w *workspace.Space) error {
 	return err
 }
 
-// AddOutlet belum menyalin barang dari cabang lain. Itu menyusul bersama barang di Fase 3.
-func (s Service) AddOutlet(ctx context.Context, c workspace.Caller, tenant, business, key uuid.UUID, name string) (id uuid.UUID, err error) {
+// AddOutlet bisa menyalin daftar barang dari cabang lain. Stoknya mulai dari nol.
+func (s Service) AddOutlet(ctx context.Context, c workspace.Caller, tenant, business, key uuid.UUID, name string, from *uuid.UUID) (id uuid.UUID, err error) {
 	err = s.change(ctx, c, tenant, business, false, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
 		cmd := idempotency.Command{Tenant: tenant, User: c.User, Business: business, Operation: "outlet.add", Key: key}
-		id, _, err = idempotency.Do(ctx, w.Queries, cmd, name, func() (uuid.UUID, error) {
+		id, _, err = idempotency.Do(ctx, w.Queries, cmd, []any{name, from}, func() (uuid.UUID, error) {
 			rows, err := w.ListOutlets(ctx, tenant)
 			if err != nil {
 				return uuid.Nil, err
@@ -212,6 +256,9 @@ func (s Service) AddOutlet(ctx context.Context, c workspace.Caller, tenant, busi
 			if err := outletRoom(ctx, w); err != nil {
 				return uuid.Nil, err
 			}
+			if from != nil && !slices.ContainsFunc(rows, func(r dbgen.ListOutletsRow) bool { return r.BusinessID == business && r.ID == *from }) {
+				return uuid.Nil, access.ErrNotFound
+			}
 			zone := timezones[0]
 			if i := slices.IndexFunc(rows, func(r dbgen.ListOutletsRow) bool { return r.BusinessID == business }); i >= 0 {
 				zone = rows[i].Timezone
@@ -220,7 +267,13 @@ func (s Service) AddOutlet(ctx context.Context, c workspace.Caller, tenant, busi
 			if err := w.InsertOutlet(ctx, dbgen.InsertOutletParams{TenantID: tenant, BusinessID: business, ID: id, Name: clean, Timezone: zone}); err != nil {
 				return id, err
 			}
-			return id, w.Audit(ctx, workspace.Change{Action: "outlet.add", Object: id, Business: &business, Outlet: &id, After: map[string]any{"name": clean}})
+			copied := int64(0)
+			if from != nil {
+				if copied, err = product.Copy(ctx, w, *from, id); err != nil {
+					return id, err
+				}
+			}
+			return id, w.Audit(ctx, workspace.Change{Action: "outlet.add", Object: id, Business: &business, Outlet: &id, After: map[string]any{"name": clean, "copied": copied}})
 		})
 		return err
 	})
@@ -236,6 +289,32 @@ func findOutlet(ctx context.Context, w *workspace.Space, business, id uuid.UUID)
 		return rows, o, access.ErrNotFound
 	}
 	return rows, rows[i], nil
+}
+
+// quiet menolak kalau cabangnya masih punya kasir terbuka, kiriman di jalan, atau stok yang nantinya tidak terurus.
+func quiet(ctx context.Context, w *workspace.Space, business, id uuid.UUID, remove bool) error {
+	open, err := w.CountOpenOrders(ctx, dbgen.CountOpenOrdersParams{TenantID: w.Tenant, BusinessID: business, OutletID: &id})
+	if err != nil {
+		return err
+	}
+	n, err := w.CountShopRecords(ctx, dbgen.CountShopRecordsParams{TenantID: w.Tenant, OutletID: id})
+	switch {
+	case err != nil:
+		return err
+	case n.OpenShifts > 0:
+		return problem.Rule("STILL_USED", "Kasirnya masih kebuka. Tutup kasirnya dulu, ya.")
+	case n.Moving > 0:
+		return problem.Rule("STILL_USED", "Masih ada kiriman stok yang belum sampai. Beresin dulu, ya.")
+	case remove && n.HasRecords:
+		return problem.Rule("HAS_HISTORY", "Cabang ini udah punya catatan, jadi nggak bisa dihapus. Istirahatin aja, ya.")
+	case open > 0:
+		return problem.Rule("STILL_USED", "Masih ada kerjaan yang belum beres atau belum lunas di cabang ini.")
+	case n.Arriving > 0:
+		return problem.Rule("STILL_USED", "Masih ada belanjaan yang belum datang ke cabang ini. Terima atau batalin dulu, ya.")
+	case n.Stocked > 0:
+		return problem.Rule("STILL_USED", "Masih ada stok di cabang ini. Pindahin atau habisin dulu, ya.")
+	}
+	return nil
 }
 
 func (s Service) RenameOutlet(ctx context.Context, c workspace.Caller, tenant, business, id uuid.UUID, name string, version int32) error {
@@ -350,7 +429,7 @@ func otherOpen(rows []dbgen.ListOutletsRow, business, id uuid.UUID) bool {
 }
 
 // RestOutlet boleh dipakai mengistirahatkan cabang walau masa paket habis, supaya pemilik bisa pindah ke paket yang lebih kecil.
-// Fase 3 dan 5 menambah penahan: kasir yang masih buka dan pekerjaan yang belum beres.
+// Ditahan selama kasirnya masih buka atau masih ada kerjaan yang belum beres.
 func (s Service) RestOutlet(ctx context.Context, c workspace.Caller, tenant, business, id uuid.UUID, rest bool, version int32) error {
 	return s.change(ctx, c, tenant, business, rest, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
 		rows, o, err := findOutlet(ctx, w, business, id)
@@ -370,6 +449,9 @@ func (s Service) RestOutlet(ctx context.Context, c workspace.Caller, tenant, bus
 			}
 			if n > 0 {
 				return problem.Rule("STILL_USED", "Masih ada karyawan di cabang ini. Pindahin atau nonaktifin dulu, ya.")
+			}
+			if err := quiet(ctx, w, business, id, false); err != nil {
+				return err
 			}
 		} else if err := outletRoom(ctx, w); err != nil {
 			return err
@@ -400,6 +482,9 @@ func (s Service) RemoveOutlet(ctx context.Context, c workspace.Caller, tenant, b
 		}
 		if n > 0 {
 			return problem.Rule("STILL_USED", "Masih ada karyawan di cabang ini. Pindahin dulu, ya.")
+		}
+		if err := quiet(ctx, w, business, id, true); err != nil {
+			return err
 		}
 		if err := workspace.Changed(w.ArchiveOutlet(ctx, dbgen.ArchiveOutletParams{TenantID: tenant, BusinessID: business, ID: id, DeletedBy: &c.User, ExpectedVersion: version})); err != nil {
 			return err

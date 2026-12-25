@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { LockIcon } from 'lucide-react';
 import { Lencana } from '@bantu/ui/components/daftar';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { Switch } from '@bantu/ui/components/switch';
 import { urut } from '@bantu/ui/lib/urut';
@@ -25,7 +25,7 @@ export default function Fitur() {
   async function atur(k: string, nyala: boolean) {
     aturUbah(k);
     const h = await layanan.aturFitur(bisnis.id, k, nyala);
-    if (h.ok) { await muatUlang(); kabari(`${cariModul(k)!.nama} ${nyala ? 'nyala' : 'dimatiin'}`); } else kabari(h.galat.pesan);
+    if (h.ok) { await muatUlang(); kabari(`${cariModul(k)!.nama} ${nyala ? 'nyala' : 'dimatiin'}`); } else ingatkan(h.galat.pesan);
     aturUbah(null);
   }
   return (

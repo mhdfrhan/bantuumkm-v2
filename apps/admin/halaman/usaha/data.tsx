@@ -1,7 +1,8 @@
 'use client';
 import { useMemo, useState, type ReactNode } from 'react';
 import { PlusIcon } from 'lucide-react';
-import { angkaSaja, Bilah, Cari, desimal, kapan } from '@bantu/ui/components/alat';
+import { angkaSaja, Bilah, Cari, desimal } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';

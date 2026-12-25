@@ -13,17 +13,17 @@ import (
 
 	"github.com/google/uuid"
 
-	"bantuumkm/api/internal/api"
+	"bantuumkm/api/internal/contract"
 )
 
-func (o owner) outlet(t *testing.T, id uuid.UUID) api.Outlet {
+func (o owner) outlet(t *testing.T, id uuid.UUID) contract.Outlet {
 	t.Helper()
 	for _, x := range o.overview(t).Businesses[0].Outlets {
 		if x.Id == id {
 			return x
 		}
 	}
-	return api.Outlet{}
+	return contract.Outlet{}
 }
 
 func (o owner) rest(t *testing.T, id uuid.UUID, on bool) *httptest.ResponseRecorder {
@@ -38,7 +38,7 @@ func TestOutlets(t *testing.T) {
 
 	c := o.client
 	c.key = uuid.NewString()
-	first, again := read[api.Created](t, c.do("POST", o.at("/outlets"), `{"name":" Pasar  Baru "}`)), read[api.Created](t, c.do("POST", o.at("/outlets"), `{"name":" Pasar  Baru "}`))
+	first, again := read[contract.Created](t, c.do("POST", o.at("/outlets"), `{"name":" Pasar  Baru "}`)), read[contract.Created](t, c.do("POST", o.at("/outlets"), `{"name":" Pasar  Baru "}`))
 	if first.Id != again.Id || o.outlet(t, first.Id).Name != "Pasar Baru" || o.outlet(t, first.Id).Timezone != "Asia/Makassar" {
 		t.Errorf("cabang baru: %+v", o.outlet(t, first.Id))
 	}
@@ -97,7 +97,7 @@ func TestOutlets(t *testing.T) {
 	if w := o.do("DELETE", o.at("/outlets/%s?expected_version=%d", first.Id, o.outlet(t, first.Id).Version), ""); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
 	}
-	spare := read[api.Created](t, o.post("/outlets", `{"name":"PASAR BARU"}`)).Id
+	spare := read[contract.Created](t, o.post("/outlets", `{"name":"PASAR BARU"}`)).Id
 	want(t, "pulihkan waktu namanya dipakai", o.do("POST", o.at("/trash/outlet/%s/restore", first.Id), ""), 422, "ALREADY_THERE")
 	o.do("PATCH", o.at("/outlets/%s", spare), `{"name":"Lain","expected_version":1}`)
 	if w := o.do("POST", o.at("/trash/outlet/%s/restore", first.Id), ""); w.Code != 204 || !o.outlet(t, first.Id).Resting {
@@ -172,7 +172,7 @@ func TestFeaturesAndTemplate(t *testing.T) {
 		t.Error("fitur yang hidup:", d.ActiveModules)
 	}
 
-	p := read[api.TemplateChange](t, o.do("POST", o.at("/template/preview"), `{"template_id":"laundry"}`))
+	p := read[contract.TemplateChange](t, o.do("POST", o.at("/template/preview"), `{"template_id":"laundry"}`))
 	if p.Blocked != nil || len(p.Added) == 0 || len(p.Removed) == 0 {
 		t.Errorf("pratinjau: %+v", p)
 	}
@@ -182,7 +182,7 @@ func TestFeaturesAndTemplate(t *testing.T) {
 	if w := o.do("PUT", o.at("/template"), `{"template_id":"laundry","expected_version":1}`); w.Code != 204 {
 		t.Fatal(w.Code, w.Body)
 	}
-	c := read[api.OutletContext](t, o.do("GET", o.at("/outlets/%s/context", o.outlets[0]), ""))
+	c := read[contract.OutletContext](t, o.do("GET", o.at("/outlets/%s/context", o.outlets[0]), ""))
 	if c.Industry.Id != "work" || strings.Join(c.Menu, ",") != "orders,process,ready,more" || slices.Contains(o.overview(t).Businesses[0].ChosenModules, "varian") {
 		t.Errorf("setelah ganti jenis: %+v", c)
 	}

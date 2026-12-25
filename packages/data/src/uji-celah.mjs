@@ -76,6 +76,16 @@ await L.majukan(c, v.id, 'Uji');
 cek(Number(busi) - Number(await stok('Busi')) === 1, 'suku cadang kepotong dua kali');
 await L.batalkanKerjaan(c, v.id, { alasan: 'nggak jadi', uang_kembali: null });
 cek(await stok('Busi') === busi, 'suku cadang yang dilepas nggak balik');
+// Klaim garansi: cuma dari servis yang udah diserahin, boleh gratis, dan nempel ke servis asalnya.
+cek((await kerja('servis', { asal_id: v.id })).galat?.isian.asal_id, 'garansi dari servis yang dibatalin diterima');
+const lama = (await kerja('servis', { total: '50000' })).data;
+await L.catatKerjaan(c, lama.id, { rincian: { persetujuan: 'Telepon' } });
+await L.bayarKerjaan(c, lama.id, '50000', 'qris');
+cek((await kerja('servis', { asal_id: lama.id })).galat?.isian.asal_id, 'garansi dari servis yang belum diserahin diterima');
+await L.majukan(c, lama.id, 'Serahkan');
+const klaim = (await kerja('servis', { asal_id: lama.id })).data;
+cek(klaim?.asal_id === lama.id && (await L.majukan(c, klaim.id, 'Serahkan')).ok, 'klaim garansi gratis nggak bisa jalan');
+cek((await kerja('pesanan', { asal_id: lama.id })).ok === false, 'klaim garansi di luar servis diterima');
 
 // Grosir.
 await buka(contoh.usaha.find((u) => /grocery_wh|drink|distributor|b2b/.test(u.subkategori)).kunci);
@@ -87,6 +97,33 @@ await L.kirimBarang(c, g.id, ['1']);
 cek(kode(await L.majukan(c, g.id, 'Terima')) === 'belum_dikirim', 'baru dikirim sebagian udah ditagih penuh');
 await L.kirimBarang(c, g.id, ['3']);
 cek((await L.majukan(c, g.id, 'Terima')).ok, 'sesudah semuanya dikirim');
+{
+// Diterima kurang: yang ditagih cuma yang sampai, selisihnya jadi rugi, dan kelebihan bayarnya balik.
+const kirimSemua = async (n, dibayar) => { const x = (await kerja('pesanan', { pelanggan: 'Toko Kurang', barang: [await pilih(dus.nama, n)], dibayar, cara_bayar: 'qris' })).data; await L.majukan(c, x.id, 'Alokasikan stok'); return (await L.kirimBarang(c, x.id, [n])).data; };
+const satuan = Number(dus.satuan[0].harga);
+const pecah = await kirimSemua('4', '0');
+cek((await L.terimaKiriman(c, pecah.id, { jumlah: ['3'], alasan: '' })).galat?.isian.alasan, 'kurang tanpa alasan diterima');
+cek((await L.terimaKiriman(c, pecah.id, { jumlah: ['5'], alasan: 'Lebih' })).galat?.isian.jumlah, 'diterima lebih dari yang dikirim');
+s0 = await susut();
+const pecah1 = (await L.terimaKiriman(c, pecah.id, { jumlah: ['3'], alasan: 'Pecah' })).data;
+cek(pecah1?.tahap === 'Terima' && Number(pecah1.total) === Number(pecah1.barang[0].harga) * 3 && pecah1.barang[0].jumlah === '3', 'tagihan nggak ikut yang diterima');
+cek((await susut()) - s0 === Number(dus.modal ?? 0), 'yang pecah di jalan nggak dicatat hilang');
+const kosong = await kirimSemua('2', '0');
+cek(Number((await L.terimaKiriman(c, kosong.id, { jumlah: ['0'], alasan: 'Hilang semua' })).data.total) === 0, 'nggak ada yang sampai tapi tetap ditagih');
+const lunas = await kirimSemua('2', String(satuan * 2));
+if (lunas && Number(lunas.dibayar) === Number(lunas.total)) {
+  cek((await L.terimaKiriman(c, lunas.id, { jumlah: ['1'], alasan: 'Pecah' })).galat?.isian.cara, 'kelebihan bayar nggak ditanya dibalikin pakai apa');
+  const lunas1 = (await L.terimaKiriman(c, lunas.id, { jumlah: ['1'], alasan: 'Pecah', cara: 'qris' })).data;
+  cek(lunas1.dibayar === lunas1.total && lunas1.status_bayar === 'lunas', 'kelebihan bayar nggak dibalikin');
+} else cek(false, 'pesanan lunas buat uji kelebihan bayar nggak kebentuk');
+// Pesanan yang dihapus nunggu di Sampah, lalu balik utuh.
+const salahCatat = (await kerja('pesanan', { pelanggan: 'Salah Catat', barang: [await pilih(dus.nama, '1')] })).data;
+await L.hapusKerjaan(c, salahCatat.id);
+cek((await L.sampah(b.id, ['kerjaan'])).data.some((x) => x.id === salahCatat.id && x.jenis === 'kerjaan'), 'pesanan yang dihapus nggak masuk Sampah');
+cek((await L.pulihkan(b.id, 'kerjaan', salahCatat.id)).ok && (await L.kerjaan(c, 'pesanan')).data.isi.some((x) => x.id === salahCatat.id && x.total === salahCatat.total), 'pesanan di Sampah nggak bisa dibalikin');
+await L.hapusKerjaan(c, salahCatat.id);
+cek((await L.hapusPermanen(b.id, 'kerjaan', salahCatat.id)).ok && !(await L.sampah(b.id, ['kerjaan'])).data.length, 'pesanan nggak bisa dihapus permanen');
+}
 const orang = (await L.tambahPelanggan(b.id, { nama: 'Kios Batas', nomor_wa: '', batas: '10000000' })).data;
 const h = (await kerja('pesanan', { pelanggan: orang.nama, barang: [await pilih(dus.nama, '1')] })).data;
 await L.majukan(c, h.id, 'Alokasikan stok');

@@ -7,6 +7,8 @@ import (
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/tenant"
+
+	. "bantuumkm/api/internal/contract"
 )
 
 // entered memasang cookie dan mengirim token CSRF sesi yang baru.

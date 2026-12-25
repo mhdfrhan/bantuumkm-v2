@@ -1,28 +1,30 @@
 'use client';
 import { UangBesar } from '@bantu/ui/components/uang';
 import { useState } from 'react';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Batang, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { hariIniTeks } from '@bantu/data/harga';
 import type { BiayaRutin, Pengeluaran } from '@bantu/data/tipe';
+import { sehari } from '@bantu/data/waktu';
 import { angkaSaja, Formulir, formatTanggal, kapan, PilihCara, TombolYakin, type CaraUang } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { LayarSampah } from '@/komponen/sampah';
 
 const KELOMPOK = ['Bahan', 'Perlengkapan', 'Transport', 'Listrik dan air', 'Sewa tempat', 'Gaji', 'Lainnya'];
 const NAMA_CARA = { tunai: 'tunai', qris: 'QRIS', transfer: 'transfer', nanti: 'belum dibayar' } as const;
-function Rutin({ isi, boleh, onTambah, onUbah, onBayar }: { isi: BiayaRutin[]; boleh: boolean; onTambah: () => void; onUbah: (r: BiayaRutin) => void; onBayar: (r: BiayaRutin) => void }) {
+function Rutin({ isi, boleh, onTambah, onUbah, onBayar, onSampah }: { onSampah: () => void; isi: BiayaRutin[]; boleh: boolean; onTambah: () => void; onUbah: (r: BiayaRutin) => void; onBayar: (r: BiayaRutin) => void }) {
   if (!isi.length && !boleh) return null;
   const kini = hariIniTeks();
   return (
     <section className="animate-naik rounded-[2rem] bg-krem p-6 sm:p-8 lg:col-span-2">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-extrabold tracking-[-0.03em]">Biaya rutin</h2>{boleh && <Button variant="putih" size="sm" onClick={onTambah}><PlusIcon />Tambah</Button>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-extrabold tracking-[-0.03em]">Biaya rutin</h2>{boleh && <span className="flex flex-wrap gap-2"><Button variant="putih" size="sm" onClick={onSampah}><Trash2Icon />Sampah</Button><Button variant="putih" size="sm" onClick={onTambah}><PlusIcon />Tambah</Button></span>}</div>
       {isi.length ? <ul className="mt-4 grid gap-2 md:grid-cols-2">{[...isi].sort((a, b) => a.berikutnya.localeCompare(b.berikutnya)).map((r) => (
         <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-3xl bg-white p-4"><span className="min-w-[9rem] flex-1"><b className="block leading-snug">{r.untuk}</b><span className="text-base text-sekunder">{rupiah(Number(r.jumlah))} tiap {r.tiap}</span><span className={r.berikutnya <= kini ? 'block text-base font-bold text-bahaya' : 'block text-base text-sekunder'}>{r.berikutnya < kini ? 'Lewat dari' : r.berikutnya === kini ? 'Hari ini,' : 'Berikutnya'} {formatTanggal(`${r.berikutnya}T00:00:00`)}</span></span>
           {boleh && <span className="flex gap-2"><Button size="sm" variant="secondary" aria-label={`Ubah ${r.untuk}`} onClick={() => onUbah(r)}>Ubah</Button><Button size="sm" aria-label={`Bayar ${r.untuk}`} onClick={() => onBayar(r)}>Bayar</Button></span>}</li>))}</ul>
@@ -42,7 +44,7 @@ function FormRutin({ awal, onBeres }: { awal: BiayaRutin | null; onBeres: (pesan
           <div className="grid grid-cols-2 gap-3"><IsianPilih label="Tiap" name="tiap" defaultValue={awal?.tiap ?? 'bulan'}><option value="bulan">Bulan</option><option value="minggu">Minggu</option></IsianPilih><Isian label="Bayar berikutnya" name="berikutnya" type="date" defaultValue={awal?.berikutnya ?? hariIniTeks()} salah={salah.berikutnya} /></div>
         </>}
       </Formulir>
-      {awal && <TombolYakin teks="Hapus biaya rutin" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusRutin(cabang, awal.id); if (h.ok) onBeres(`${awal.untuk} dihapus`); else kabari(h.galat.pesan); }} />}
+      {awal && <TombolYakin teks="Hapus biaya rutin" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusRutin(cabang, awal.id); if (h.ok) onBeres(`${awal.untuk} dipindah ke Sampah`); else ingatkan(h.galat.pesan); }} />}
     </>
   );
 }
@@ -54,15 +56,17 @@ export default function CatatanPengeluaran() {
   const [batal, aturBatal] = useState<Pengeluaran | null>(null);
   const [rutin, aturRutin] = useState<BiayaRutin | 'baru' | null>(null);
   const [bayar, aturBayar] = useState<BiayaRutin | null>(null);
+  const [sampah, bukaSampah] = useState(false);
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const ulang = () => { dari.ulang(); tetap.ulang(); };
   const tombol = boleh('pengeluaran') && <Button size="lg" onClick={() => aturTambah(true)}><PlusIcon />Catat uang keluar</Button>;
+  if (sampah) return <LayarSampah balik="Balik ke pengeluaran" onTutup={() => bukaSampah(false)} jenis={['rutin']} kosong="Biaya rutin yang kamu hapus nunggu di sini. Uang keluar yang udah dicatat nggak bisa dihapus, cuma bisa dibatalin." onBalik={ulang} />;
   return (
     <>
       <Ambil dari={dari}>{({ isi }) => {
-        const rutinnya = <Rutin isi={tetap.data?.isi ?? []} boleh={boleh('pengeluaran')} onTambah={() => aturRutin('baru')} onUbah={aturRutin} onBayar={(r) => { aturCara('tunai'); aturBayar(r); }} />;
+        const rutinnya = <Rutin isi={tetap.data?.isi ?? []} boleh={boleh('pengeluaran')} onTambah={() => aturRutin('baru')} onUbah={aturRutin} onSampah={() => bukaSampah(true)} onBayar={(r) => { aturCara('tunai'); aturBayar(r); }} />;
         if (!isi.length) return <div className="grid gap-4">{rutinnya}<Keadaan gambar="koin" judul="Belum ada uang keluar" tindakan={tombol}>Parkir, plastik, token listrik, catat aja semua.</Keadaan></div>;
-        const hariIni = isi.filter((p) => !p.dibatalkan && new Date(p.waktu).toDateString() === new Date().toDateString());
+        const hariIni = isi.filter((p) => !p.dibatalkan && sehari(p.waktu));
         const total = hariIni.reduce((a, p) => a + Number(p.jumlah), 0);
         const per = [...new Set(hariIni.map((p) => p.kelompok))].map((k) => ({ k, n: hariIni.reduce((a, p) => a + (p.kelompok === k ? Number(p.jumlah) : 0), 0) })).sort((a, b) => b.n - a.n);
         return (
@@ -80,12 +84,12 @@ export default function CatatanPengeluaran() {
         </Formulir>
       </Panel>
       <Panel buka={!!rutin} onBuka={() => aturRutin(null)} judul={rutin === 'baru' ? 'Biaya rutin baru' : 'Ubah biaya rutin'} ket="Kami ingatkan waktu tanggalnya dekat. Uangnya baru tercatat keluar setelah kamu bayar.">{rutin && <FormRutin awal={rutin === 'baru' ? null : rutin} onBeres={(pesan) => { aturRutin(null); tetap.ulang(); kabari(pesan); }} />}</Panel>
-      <Panel buka={!!bayar} onBuka={() => aturBayar(null)} judul={bayar?.untuk ?? ''} ket="Jumlahnya boleh diubah kalau bulan ini beda.">
+      <Panel buka={!!bayar} onBuka={() => aturBayar(null)} tengah judul={bayar?.untuk ?? ''} ket="Jumlahnya boleh diubah kalau bulan ini beda.">
         {bayar && <Formulir tombol="Udah dibayar" kirim={(d) => layanan.catatPengeluaran(cabang, { untuk: bayar.untuk, kelompok: bayar.kelompok, jumlah: angkaSaja(d('jumlah')), cara, rutin_id: bayar.id })} onBeres={() => { aturBayar(null); ulang(); kabari(`${bayar.untuk} udah dibayar`); }}>
           {(salah) => <><Isian label="Berapa?" name="jumlah" inputMode="numeric" defaultValue={bayar.jumlah} salah={salah.jumlah} /><PilihCara nilai={cara} onUbah={aturCara} /></>}
         </Formulir>}
       </Panel>
-      <Panel buka={!!batal} onBuka={() => aturBatal(null)} judul={batal?.untuk ?? ''} ket={batal ? `${rupiah(Number(batal.jumlah))}, ${batal.kelompok}, dicatat ${batal.oleh}` : undefined}>
+      <Panel buka={!!batal} onBuka={() => aturBatal(null)} tengah judul={batal?.untuk ?? ''} ket={batal ? `${rupiah(Number(batal.jumlah))}, ${batal.kelompok}, dicatat ${batal.oleh}` : undefined}>
         {batal && <Formulir tombol="Batalin catatan ini" kirim={(d) => layanan.batalkanPengeluaran(cabang, batal.id, d('alasan'))} onBeres={() => { aturBatal(null); dari.ulang(); kabari('Catatannya dibatalin'); }}>
           {(salah) => <Isian label="Salah catat? Tulis alasannya" name="alasan" maxLength={200} autoComplete="off" bantu="Catatannya nggak hilang, cuma nggak ikut dihitung." salah={salah.alasan} />}
         </Formulir>}

@@ -25,10 +25,10 @@ Satu fase selesai dan teruji dulu, baru lanjut. Mulai Fase 2, layar yang fiturny
 | Fase | Isi | Tugas | Selesai bila | Status |
 |---|---|---|---|---|
 | **1. Pondasi** | Kamar sepuluh kategori, katalog 57 jenis usaha, pencegah catatan dobel, mesin hitung uang | T01-A, T01-B, T01-F | Satu kategori sengaja dirusak, sembilan lainnya tetap jalan. Hitungan server sama dengan tampilan | Selesai |
-| **2. Akun dan usaha** | Daftar, masuk dengan "ingat saya", kode keamanan, lupa sandi, Sampah untuk karyawan, peran, dan cabang, peran, karyawan, undangan, cabang, fitur nyala atau mati, masa coba, jatah, dan kunci fitur per paket | T01-C, T01-D, T01-E, T02, T04 bagian akses | Tidak ada yang bisa menaikkan aksesnya sendiri. Akses dicabut langsung berhenti. Daftar dua kali tetap satu usaha | Berikutnya |
-| **3. Toko** | Barang, satuan, harga, stok, belanja, kasir, kas, retur, diskon dan persetujuan, pelanggan dan utang, pengeluaran, pindah stok | T03-A sampai T03-E | POS01 sampai POS05 lulus. Stok, kas, dan nota cocok sampai retur | Belum |
-| **4. Laporan dan absensi** | Beranda, laporan, bandingkan cabang, aktivitas, absensi, penerima nota yang dijual tanpa internet | T04 bagian laporan, T05 bagian server | Angka dua cabang cocok dengan notanya. Nota tanpa internet masuk sekali | Belum |
-| **5. Kategori lain** | Satu per satu: fnb, work, booking, repair, rental, wholesale, production, project, digital | T07-A sampai T07-I | Contoh di `usaha/*.md` tiap kategori lulus, dan uji kategori sebelumnya tetap lulus | Belum |
+| **2. Akun dan usaha** | Daftar, masuk dengan "ingat saya", kode keamanan, cek email, lupa sandi, karyawan, undangan, peran, cabang, Sampah untuk ketiganya, fitur nyala atau mati, masa coba, jatah, dan kunci fitur per paket | T01-C, T01-D, T01-E, T02, T04 bagian akses | Tidak ada yang bisa menaikkan aksesnya sendiri. Akses dicabut langsung berhenti. Daftar dua kali tetap satu usaha | Selesai |
+| **3. Toko** | Barang, satuan, harga, stok, belanja, kasir, kas, retur, diskon dan persetujuan, pelanggan dan utang, pengeluaran, pindah stok | T03-A sampai T03-E | POS01 sampai POS05 lulus. Stok, kas, dan nota cocok sampai retur | Selesai |
+| **4. Laporan dan absensi** | Beranda, laporan, bandingkan cabang, aktivitas, absensi dengan foto wajah dan PIN ([arahannya](ARAHAN_PEMILIK.md)), penerima nota yang dijual tanpa internet | T04 bagian laporan, T05 bagian server | Angka dua cabang cocok dengan notanya. Nota tanpa internet masuk sekali | Selesai |
+| **5. Kategori lain** | Satu per satu: fnb, work, booking, repair, rental, wholesale, production, project, digital | T07-A sampai T07-I | Contoh di `usaha/*.md` tiap kategori lulus, dan uji kategori sebelumnya tetap lulus | Berikutnya |
 | **6. Paket dan tagihan** | Paket, naik dan turun paket, fitur tambahan, kuota, paket Khusus, alat kasir, bantuan. Bayarnya memakai penyedia tiruan dulu | T06 | BILL01, V01 sampai V04, V12, V13. Tidak ada fitur aktif tanpa lunas | Belum |
 | **7. Admin** | Akun tim terpisah, semua menu admin, jejak perubahan, jeda kategori dari layar | ADM-01 | Tim cuma bisa yang diizinkan, semuanya tercatat | Belum |
 | **8. Aplikasi HP** | Simpan tanpa internet yang terenkripsi, ingat saya, masuk pakai sidik jari, PIN tiap orang yang tidak mengunci sendiri, Sampah, printer | T05, MOB-03 | OFF01, OFF02, UX01, UX02 di HP asli | Belum |
@@ -38,6 +38,10 @@ Satu fase selesai dan teruji dulu, baru lanjut. Mulai Fase 2, layar yang fiturny
 Fase 6 dan 7 menyiapkan alur dan tempat sambungannya sampai lengkap dengan penyedia tiruan. Memasang kunci asli dikerjakan di Fase 9, sesuai arahan pemilik.
 
 Fase 5 mendahului urutan v2 yang menaruh sebagian kategori setelah T11. Alasannya arahan pemilik: semua kategori disiapkan dulu, lalu diuji. Kuncinya fitur per paket sudah ada sejak Fase 2, jadi tidak perlu menunggu tagihan.
+
+Tambahan dari pemilik di Fase 5 (25 Des 2026):
+- [x] Panel samping dilebarkan dan dibuat lega. Isian pendek dan konfirmasi dipindah ke modal tengah dengan gerakan yang sama halus. Aturannya di [ARAHAN_PEMILIK](ARAHAN_PEMILIK.md).
+- [x] Baris isian yang kejepit, misalnya satuan lain, tahap bayar, dan wadah, turun baris kalau tempatnya sempit.
 
 ## Isi tiap kamar kategori (Fase 5)
 | Urutan | Kategori | Yang cuma ada di sini | Yang dipinjam dari inti |
@@ -72,23 +76,23 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 ### Dashboard dan aplikasi
 | Fase | Modul server | Fungsi |
 |---|---|---|
-| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `aktifkanMfa` |
-| 2 | tenant | `petaUsaha` `modul` `aturFitur` `ubahBisnis` `pratinjauJenis` `gantiJenis` `tambahCabang` `ubahCabang` `hapusCabang` `istirahatkanCabang` `aturCabang` |
+| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `siapkanMfa` `aktifkanMfa` `cekMfa` `mintaKodeEmail` `cekEmail` `pilihUsaha` |
+| 2 | tenant | `petaUsaha` `modul` `aturFitur` `ubahBisnis` `pratinjauJenis` `gantiJenis` `tambahCabang` `ubahCabang` `hapusCabang` `istirahatkanCabang` `aturCabang` `sampah` `pulihkan` `hapusPermanen` |
 | 2 | access | `daftarPeran` `simpanPeran` `hapusPeran` `karyawan` `tambahKaryawan` `ubahKaryawan` `hapusKaryawan` `gantiPeranKaryawan` `undang` `lihatUndangan` `terimaUndangan` `petugas` |
 | 3 | catalog | `barang` `tambahBarang` `ubahBarang` `hapusBarang` `pulihkanBarang` `imporBarang` `aturHarga` |
 | 3 | inventory | `ubahStok` `riwayatStok` `catatRusak` `hitungFisik` `aturBatch` `pindahan` `kirimStok` `terimaStok` `batalkanPindahan` |
 | 3 | purchasing | `belanja` `tambahBelanja` `terimaBelanja` `batalkanBelanja` `bayarBelanja` `uangBalikPemasok` `returBelanja` `pemasok` `simpanPemasok` `hapusPemasok` |
-| 3 | sales | `jual` `hitungKeranjang` `transaksi` `kembalikan` `ajukanRetur` `tahanan` `tahan` `hapusTahanan` `permintaan` `putuskan` `bagikanNota` `notaPublik` |
+| 3 | sales | `jual` `hitungKeranjang` `transaksi` `kembalikan` `ajukanRetur` `tahanan` `tahan` `hapusTahanan` `permintaan` `putuskan` `bagikanNota` `cabutNota` `notaPublik` |
 | 3 | cash | `shift` `riwayatShift` `bukaShift` `tutupShift` `catatLaci` `pengeluaran` `catatPengeluaran` `batalkanPengeluaran` `biayaRutin` `simpanRutin` `hapusRutin` |
 | 3 | customers | `pelanggan` `tambahPelanggan` `ubahPelanggan` `hapusPelanggan` `bayarUtang` `riwayatPelanggan` `aturWadah` `catatWadah` `riwayatWadah` |
 | 4 | reporting | `ringkasan` `laporan` `aktivitas` |
-| 4 | attendance | `absensi` `absenKerja` `ajukanIzin` `putuskanIzin` `betulinAbsen` `aturAbsensi` |
+| 4 | attendance | `absensi` `absenKerja` `aturPinAbsen` `hapusPinAbsen` `fotoAbsen` `ajukanIzin` `putuskanIzin` `betulinAbsen` `aturAbsensi` |
 | 5 | orders, dasar kerjaan yang dipakai kategori | `kerjaan` `tambahKerjaan` `ubahKerjaan` `ubahTahap` `majukan` `catatKerjaan` `bayarKerjaan` `batalkanKerjaan` `hapusKerjaan` `aturDiskon` |
 | 5A | fnb | `pesan` `tambahPesanan` `aturMeja` |
 | 5B | work | `ambilSebagian` |
 | 5C | booking | `simpanKelas` `hapusKelas` `absen` `aturJamRamai` `aturJeda` |
 | 5E | rental | `serahkanSewa` `terimaSewa` `siapSewa` |
-| 5F | wholesale | `kirimBarang` |
+| 5F | wholesale | `kirimBarang` `terimaKiriman` |
 | 6 | billing | `paketKu` `tawarPaket` `cobaPaket` `pembayaran` `mulaiBayar` `cekBayar` `batalBayar` `tambahanUsaha` `tawarTambahan` `aturPerpanjang` |
 | 6 | support | `bantuan` `kirimBantuan` `balasBantuan` `tutupBantuan` `jawabKhusus` `tawarKhusus` `kabarTim` |
 | 6 | hardware | `pesananAlat` `pesanAlat` `ubahPesananAlat` `klaimAlat` |
@@ -105,6 +109,15 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 | 7 | admin: tagihan | `terbitkan` `lunasi` `cekBayar` `batalkanTagihan` `pendapatan` `majukanKhusus` |
 | 7 | admin: fitur tambahan | `pantauTambahan` `pasangTambahan` `aturPunya` `koreksiKuota` `aturSaran` |
 | 7 | admin: alat kasir | `hargaiPesanan` `tolakPesanan` `bikinPesanan` `majukanPesanan` `klaimGaransi` `jawabKlaim` |
+
+## Titipan dari fase sebelumnya
+| Fase | Yang harus diingat |
+|---|---|
+| 5 | Jenis usaha tiap kategori dibuka dari status draf setelah kategorinya selesai, seperti retail di migrasi 00006. Beranda dan laporan ikut memuat uang dari kerjaan. Pemeriksaan pekerjaan terbuka yang sama untuk kerjaan tiap kategori, termasuk saat ganti jenis usaha |
+| 6 | Fitur tambahan berhenti sendiri saat masanya habis. Kunci fitur dan jatah dasarnya sudah ada di server |
+| 7 | Permintaan jenis usaha yang tidak ada di katalog perlu layar tinjauan di admin |
+| 8 | Aplikasi HP: panel isian ikut aturan panel dan modal yang baru, terutama di tablet. Tab Sampah, ingat saya, dan sidik jari. Kamera untuk absen foto muka, perlu izin pemilik memasang paket kamera. Kirim nota tanpa internet ke penerima yang sudah ada di server |
+| 9 | Tugas terjadwal, termasuk membuang foto absen yang lewat 30 hari di usaha yang sedang tidak dipakai. Pengirim email untuk surat yang sudah menunggu di database. Cerita usaha masih dibaca aturan di browser, belum AI |
 
 ## Yang perlu dikerjakan di akhir
 Tidak dicatat di sini. Akun dan kunci layanan masuk [EXTERNAL_SETUP](EXTERNAL_SETUP.md), pengecekan sebelum rilis masuk [SEBELUM_RILIS](SEBELUM_RILIS.md). Tiap fase wajib memperbarui keduanya.

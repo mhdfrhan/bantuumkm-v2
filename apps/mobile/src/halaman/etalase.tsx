@@ -5,6 +5,7 @@ import { ChevronRightIcon, ScanLineIcon } from 'lucide-react-native';
 import { layakJual } from '@bantu/data/batch';
 import { hargaBerlaku } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
+import { pakaiKode } from '@bantu/data/pindai';
 import type { Barang, Kerjaan, Tahanan } from '@bantu/data/tipe';
 import { desimal } from '@/lib/format';
 import { bukaTahanan, hitungKeranjang, jumlahSah, kirimNota, satuanBaris, tambahSatu, useDraf, type BarisKeranjang } from '@/lib/keranjang';
@@ -145,7 +146,7 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
     <View style={{ flex: 1, flexDirection: 'row', gap: 16, paddingHorizontal: tepi }}>
       <View style={{ flex: 3, minWidth: 0 }}>
         <Kotak baris gap={8} style={{ paddingBottom: 10 }}>
-          <Cari nilai={cari} onUbah={aturCari} teks={pesanan ? 'Cari menu' : 'Cari barang'} kanan={<TombolIkon Ikon={ScanLineIcon} label="Pindai kode barang" alas="mint" u={44} bulat onTekan={() => aturPanel('pindai')} />} />
+          <Cari nilai={cari} onUbah={aturCari} teks={pesanan ? 'Cari menu' : 'Cari barang'} kanan={pakaiKode(bisnis) && <TombolIkon Ikon={ScanLineIcon} label="Pindai kode barang" alas="mint" u={44} bulat onTekan={() => aturPanel('pindai')} />} />
           {!!tahanan.data?.isi.length && !pesanan?.ke && <Tekan label={`Keranjang yang disimpan, ada ${tahanan.data.isi.length}`} onTekan={() => aturPanel('tahanan')} style={{ minHeight: 52, borderRadius: 26, backgroundColor: W.putih, paddingLeft: 16, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}><B s={16}>Disimpan</B><Kotak tengah alas="hijau" r={13} style={{ minWidth: 26, height: 26, paddingHorizontal: 6 }}><B s={15} w="putih">{tahanan.data.isi.length}</B></Kotak></Tekan>}
         </Kotak>
         {kelompoknya.length > 2 && <View style={{ paddingBottom: 12 }}><Keping label="Kelompok" tepi={dua ? 0 : tepi} nyala="hijau" opsi={kelompoknya.map((k) => ({ nilai: k, teks: k }))} nilai={kelompok} onUbah={aturKelompok} /></View>}

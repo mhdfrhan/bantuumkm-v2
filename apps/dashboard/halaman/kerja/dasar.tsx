@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
 import { alurModul } from '@bantu/data/peta';
@@ -40,7 +40,7 @@ export function useKerja(modul: string) {
     aturSibuk(null);
     if (h.ok) { taruh(h.data); if (pesan) kabari(pesan); return true; }
     if (h.galat.kode === 'belum_lunas' && boleh('kas')) aturBuka({ id: k.id, mode: 'bayar', lalu: tujuan });
-    else kabari(Object.values(h.galat.isian)[0] ?? h.galat.pesan);
+    else ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan);
     return false;
   }
   return {

@@ -4,13 +4,13 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@bantu/ui/components/button';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { cn } from '@bantu/ui/lib/utils';
-import { contoh } from '@bantu/data/layanan-contoh';
 import { cariPola, cariSub } from '@bantu/data/peta';
 import { GalatUmum } from './galat-umum';
+import type { contoh as alatContoh } from './layanan';
 import { temaPola } from './tema';
 
 /** Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
-export function CobaCepat({ lebar = false, className }: { lebar?: boolean; className?: string }) {
+export function CobaCepat({ alat: contoh, lebar = false, className }: { alat: NonNullable<typeof alatContoh>; lebar?: boolean; className?: string }) {
   const router = useRouter();
   const [semua, aturSemua] = useState(false);
   const [galat, aturGalat] = useState<string | null>(null);

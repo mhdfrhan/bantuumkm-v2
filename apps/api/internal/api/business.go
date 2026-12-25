@@ -6,6 +6,8 @@ import (
 	"github.com/google/uuid"
 
 	"bantuumkm/api/internal/tenant"
+
+	. "bantuumkm/api/internal/contract"
 )
 
 func (s server) created(w http.ResponseWriter, r *http.Request, id uuid.UUID, err error) {
@@ -50,7 +52,7 @@ func (s server) AddOutlet(w http.ResponseWriter, r *http.Request, tenantId Tenan
 	if !decode(w, r, &in) {
 		return
 	}
-	id, err := s.tenants.AddOutlet(r.Context(), s.caller(r), tenantId, businessId, params.IdempotencyKey, in.Name)
+	id, err := s.tenants.AddOutlet(r.Context(), s.caller(r), tenantId, businessId, params.IdempotencyKey, in.Name, in.CopyFrom)
 	s.created(w, r, id, err)
 }
 

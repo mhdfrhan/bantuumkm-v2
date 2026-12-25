@@ -16,6 +16,7 @@ import { angkaBiasa, jumlahBenar, keRibu } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
 import { lagiDirawat, sisaDiLuar, sisaTerpakai, tulisSisa } from '@bantu/data/sebagian';
 import type { Barang, Kerjaan } from '@bantu/data/tipe';
+import { formatHari, awalHari, tanggalKe } from '@bantu/data/waktu';
 import { angkaSaja, dariKolom, desimal, Formulir, kapan, keKolom, PilihCara, type CaraUang } from '@/komponen/alat';
 import { JumlahBaris, teksJumlah } from '@/komponen/jumlah-baris';
 import { layanan } from '@/komponen/layanan';
@@ -26,8 +27,6 @@ import { JAM, JudulBagian, lama, PanelKerja, Sepi, sisaBayar, useKerja, useKini,
 
 const HARI = 24 * JAM;
 const DI_LUAR = ['Dipakai', 'Dikembalikan'];
-const hariDari = (w: number, n = 0) => { const d = new Date(w); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
-const namaHari = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
 /** Yang telat balik dianggap masih keluar sampai sekarang. */
 /** Yang diambil lebih awal dari janjinya sudah dihitung keluar sejak sekarang. */
 const sejak = (k: Kerjaan, kini: number) => ([...DI_LUAR, 'Periksa'].includes(k.tahap) ? Math.min(+new Date(k.mulai!), kini) : +new Date(k.mulai!));
@@ -46,11 +45,11 @@ function Kalender({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; kerja:
   const kini = useKini();
   const [geser, aturGeser] = useState(0);
   const [baru, aturBaru] = useState<{ barang: Barang | null; mulai: number } | null>(null);
-  const awal = hariDari(kini, geser - 1);
+  const awal = awalHari(kini, geser - 1);
   /* Di tablet dan HP cukup seminggu, supaya nama penyewanya kebaca. */
   const [HARIAN] = useState(() => (window.innerWidth < 1440 ? 7 : 14));
-  const akhir = hariDari(awal, HARIAN);
-  const hari = Array.from({ length: HARIAN }, (_, n) => hariDari(awal, n));
+  const akhir = awalHari(awal, HARIAN);
+  const hari = Array.from({ length: HARIAN }, (_, n) => awalHari(awal, n));
   const sewa = isi.filter((k) => !k.dibatalkan && k.mulai && k.tenggat).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
   /** Tiap sewa ditaruh di unit pertama yang kosong pada waktunya. */
   const jalur = (b: Barang) => {
@@ -75,12 +74,12 @@ function Kalender({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; kerja:
       </div>
       <div className="overflow-x-auto overscroll-x-contain rounded-[2rem] bg-white" tabIndex={0} role="region" aria-label="Kalender ketersediaan">
         <div className="min-w-[620px]">
-          <div className="flex border-b-2 border-abu"><span className="sticky left-0 z-20 w-36 shrink-0 bg-white px-5 py-4 font-bold sm:w-52">Unit</span>{hari.map((h) => <span key={h} className={cn('flex-1 py-3 text-center text-base leading-tight', h === hariDari(kini) && 'bg-mint font-extrabold')}>{namaHari.format(h)}<b className="block text-lg tabular-nums">{new Date(h).getDate()}</b></span>)}</div>
+          <div className="flex border-b-2 border-abu"><span className="sticky left-0 z-20 w-36 shrink-0 bg-white px-5 py-4 font-bold sm:w-52">Unit</span>{hari.map((h) => <span key={h} className={cn('flex-1 py-3 text-center text-base leading-tight', h === awalHari(kini) && 'bg-mint font-extrabold')}>{formatHari(h)}<b className="block text-lg tabular-nums">{tanggalKe(h)}</b></span>)}</div>
           {unit.map((b, u) => (
             <div key={b.id} className="flex animate-naik border-b-2 border-abu last:border-0" style={urut(u)}>
               <div className="sticky left-0 z-20 w-36 shrink-0 bg-white px-5 py-4 sm:w-52"><b className="block leading-tight">{b.nama}</b><span className={cn('text-base', kosong(b) ? 'text-sekunder' : 'font-bold text-bahaya')}>{kosong(b) ? `${kosong(b)} dari ${angkaBiasa(b.stok ?? '1')} ada` : 'Lagi keluar semua'}</span></div>
               <div className="min-w-0 flex-1 py-2">{jalur(b).map((r, i) => (
-                <div key={i} className="relative h-14"><div className="absolute inset-0 flex">{hari.map((h) => { const lewat = hariDari(h, 1) <= kini; return <button key={h} type="button" disabled={!kerja.bisaAtur || lewat} aria-label={`Sewain ${b.nama} unit ${i + 1} tanggal ${new Date(h).getDate()}`} onClick={() => aturBaru({ barang: b, mulai: Math.max(h + 9 * JAM, Math.ceil(kini / JAM) * JAM) })} className={cn('group flex-1 border-l-2 border-abu transition-colors enabled:hover:bg-mint', h === hariDari(kini) && 'bg-abu')}><PlusIcon className="mx-auto size-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden /></button>; })}</div>
+                <div key={i} className="relative h-14"><div className="absolute inset-0 flex">{hari.map((h) => { const lewat = awalHari(h, 1) <= kini; return <button key={h} type="button" disabled={!kerja.bisaAtur || lewat} aria-label={`Sewain ${b.nama} unit ${i + 1} tanggal ${tanggalKe(h)}`} onClick={() => aturBaru({ barang: b, mulai: Math.max(h + 9 * JAM, Math.ceil(kini / JAM) * JAM) })} className={cn('group flex-1 border-l-2 border-abu transition-colors enabled:hover:bg-mint', h === awalHari(kini) && 'bg-abu')}><PlusIcon className="mx-auto size-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden /></button>; })}</div>
                   {r.filter((x) => x.z > awal && x.a < akhir).map(({ k, a, z }) => { const kiri = Math.max((a - awal) / (akhir - awal), 0); const kanan = Math.min((z - awal) / (akhir - awal), 1); const telat = k.tahap === 'Dipakai' && +new Date(k.tenggat!) < kini; return <button key={k.id} type="button" title={`${k.pelanggan}, balik ${kapan(k.tenggat!)}`} onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className={cn('absolute top-1.5 bottom-1.5 z-10 origin-left animate-panjang truncate rounded-xl px-2.5 text-left text-base font-bold', telat ? 'bg-peach' : k.tahap === 'Dipakai' ? 'bg-hijau text-white' : k.tahap === 'Tutup' ? 'bg-garis' : k.tahap === 'Periksa' ? 'bg-krem' : 'bg-terang')} style={{ left: `${kiri * 100}%`, width: `${Math.max(kanan - kiri, 0.02) * 100}%` }}>{k.pelanggan}</button>; })}
                 </div>))}
               </div>
@@ -136,7 +135,7 @@ function Keluar({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
       <section><JudulBagian jumlah={siap.length}>Mau diambil</JudulBagian>
-        {siap.length ? <ul className="grid gap-3">{siap.map((k, n) => { const hariIni = +new Date(k.mulai!) < hariDari(kini, 1); return <li key={k.id} className="animate-naik rounded-[2rem] bg-white p-5 sm:flex sm:items-center sm:gap-5" style={urut(n)}><span className={cn('grid shrink-0 place-items-center rounded-3xl px-5 py-4 text-center font-bold max-sm:mb-4', hariIni ? 'bg-terang' : 'bg-abu')}>{kapan(k.mulai!)}</span><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="block min-w-0 flex-1 text-left"><b className="block text-lg">{k.pelanggan}</b><span className="text-sekunder">{k.barang.map((b) => `${angkaBiasa(b.jumlah)} ${b.nama}`).join(', ') || k.judul}</span>{sisaBayar(k) > 0 && <span className="block pt-1 font-bold">Sewanya kurang {rupiah(sisaBayar(k))}</span>}</button>{kerja.bisaGerak && <Button className="max-sm:mt-4 max-sm:w-full" variant={hariIni ? 'default' : 'secondary'} onClick={() => aturSerah(k)}>Serahin</Button>}</li>; })}</ul> : <Sepi>Belum ada yang mau diambil. Pesanan baru dicatat dari Kalender.</Sepi>}
+        {siap.length ? <ul className="grid gap-3">{siap.map((k, n) => { const hariIni = +new Date(k.mulai!) < awalHari(kini, 1); return <li key={k.id} className="animate-naik rounded-[2rem] bg-white p-5 sm:flex sm:items-center sm:gap-5" style={urut(n)}><span className={cn('grid shrink-0 place-items-center rounded-3xl px-5 py-4 text-center font-bold max-sm:mb-4', hariIni ? 'bg-terang' : 'bg-abu')}>{kapan(k.mulai!)}</span><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="block min-w-0 flex-1 text-left"><b className="block text-lg">{k.pelanggan}</b><span className="text-sekunder">{k.barang.map((b) => `${angkaBiasa(b.jumlah)} ${b.nama}`).join(', ') || k.judul}</span>{sisaBayar(k) > 0 && <span className="block pt-1 font-bold">Sewanya kurang {rupiah(sisaBayar(k))}</span>}</button>{kerja.bisaGerak && <Button className="max-sm:mt-4 max-sm:w-full" variant={hariIni ? 'default' : 'secondary'} onClick={() => aturSerah(k)}>Serahin</Button>}</li>; })}</ul> : <Sepi>Belum ada yang mau diambil. Pesanan baru dicatat dari Kalender.</Sepi>}
       </section>
       <section className="rounded-[2rem] bg-hijau p-6 text-white sm:p-8"><h2 className="text-xl font-extrabold tracking-[-0.03em]">Lagi di luar</h2>
         <p className="pt-1">Uang jaminan yang kamu pegang</p><span className="block pb-4"><UangBesar nilai={pegang} paling={2.25} /></span>

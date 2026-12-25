@@ -1,0 +1,216 @@
+package orders
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/contract"
+	"bantuumkm/api/internal/modules/industry"
+	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/product"
+	"bantuumkm/api/internal/sales"
+	"bantuumkm/api/internal/workspace"
+)
+
+const (
+	kitchen  = "dapur"
+	takeaway = "Bungkus"
+	table    = "meja"
+)
+
+// ticket adalah pesanan dapur baru. Dapurnya langsung dapat, jadi tahap mencatatnya sudah lewat.
+func (s Service) ticket(p *workspace.Place, b *sales.Bill, details *map[string]string) (*work, error) {
+	w, err := s.blank(p, kitchen)
+	if err != nil {
+		return nil, err
+	}
+	w.bill = b
+	w.o = dbgen.ListOrdersRow{ID: uuid.New(), Module: kitchen, Stage: w.path[1], Title: workspace.Cut(b.Summary(), 2000), CreatedAt: time.Now()}
+	if details != nil {
+		f := workspace.Form{}
+		w.details = w.readDetails(f, *details)
+		if err := f.Err(); err != nil {
+			return nil, err
+		}
+	}
+	name := takeaway
+	if at := w.details[table]; at != "" {
+		name = workspace.Cut(at, 80)
+	}
+	w.o.CustomerName, w.o.Customer = &name, name
+	return w, w.recount()
+}
+
+// closed berarti dapurnya sedang dijeda. Notanya tetap harus jadi, karena uangnya sudah diterima.
+func closed(err error) bool {
+	return errors.Is(err, industry.ErrPaused) || errors.Is(err, industry.ErrUpdating) || errors.Is(err, industry.ErrBusy)
+}
+
+// Sold mengirim isi nota kasir ke dapur. Uang dan stoknya sudah selesai di notanya, jadi di sini cuma dimasak.
+func (s Service) Sold(ctx context.Context, p *workspace.Place, sale uuid.UUID, b *sales.Bill, details *map[string]string) error {
+	if _, ok := s.Rooms.Flow(p.Outlet.GroupID, kitchen); !ok || !p.On(kitchen) {
+		return nil
+	}
+	w, err := s.ticket(p, b, details)
+	if err != nil {
+		return err
+	}
+	number, err := p.FindSaleNumber(ctx, dbgen.FindSaleNumberParams{TenantID: p.Tenant, ID: sale})
+	if err != nil {
+		return err
+	}
+	w.o.Number, w.o.SaleID, w.o.Paid = number, &sale, w.o.Total
+	if err := w.insert(ctx, ""); err != nil {
+		return err
+	}
+	if err := w.keep(ctx, nil); err != nil && !closed(err) {
+		return err
+	}
+	return w.save(ctx)
+}
+
+// Refunded menutup tiketnya kalau seluruh isi notanya dikembalikan, supaya dapur tidak memasak yang batal.
+func (s Service) Refunded(ctx context.Context, p *workspace.Place, sale uuid.UUID, reason string) error {
+	id, err := p.FindOrderOfSale(ctx, dbgen.FindOrderOfSaleParams{TenantID: p.Tenant, SaleID: sale})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	lines, err := p.LoadSaleLines(ctx, dbgen.LoadSaleLinesParams{TenantID: p.Tenant, Ids: []uuid.UUID{sale}})
+	if err != nil || slices.ContainsFunc(lines, func(l dbgen.LoadSaleLinesRow) bool { return l.Returned < l.Quantity }) {
+		return err
+	}
+	n, err := p.CloseTicket(ctx, dbgen.CloseTicketParams{TenantID: p.Tenant, ID: id, Actor: p.Me(), Reason: workspace.Cut(reason, 200)})
+	return workspace.Changed(n, err)
+}
+
+// Kitchen mencatat pesanan yang dibayar belakangan. Penerima pesanan boleh melakukannya tanpa memegang kasir.
+func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.At, key uuid.UUID, in contract.KitchenOrderRequest) (out contract.Order, err error) {
+	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Write(access.SalesCreate, access.OrdersCreate), func(ctx context.Context, p *workspace.Place) error {
+		if p.Outlet.GroupID != "fnb" || !p.On(kitchen) {
+			return problem.Forbidden
+		}
+		id, err := workspace.Once(ctx, p, "order.kitchen", key, in, func() (id uuid.UUID, err error) {
+			b, err := sales.Price(ctx, p, in.Cart, product.Terms{Today: p.Today()})
+			if err != nil {
+				return id, err
+			}
+			if err := b.Check(p); err != nil {
+				return id, err
+			}
+			w, err := s.ticket(p, b, in.Details)
+			if err != nil {
+				return id, err
+			}
+			if err := w.enough(ctx); err != nil {
+				return id, err
+			}
+			if err := w.insert(ctx, "P"); err != nil {
+				return id, err
+			}
+			if err := w.keep(ctx, nil); err != nil {
+				return id, err
+			}
+			return w.o.ID, w.save(ctx)
+		})
+		if err != nil {
+			return err
+		}
+		out, err = s.one(ctx, p, id, true)
+		return err
+	})
+	return out, err
+}
+
+// AddLines menambah pesanan di meja yang sama. Yang lama tidak dipotong stoknya lagi dan dapur cukup melihat yang baru.
+func (s Service) AddLines(ctx context.Context, c workspace.Caller, at workspace.At, id, key uuid.UUID, in contract.AddOrderLinesRequest) (contract.Order, error) {
+	return s.change(ctx, c, at, id, key, "lines", in.Version, in, workspace.Write(access.SalesCreate), func(ctx context.Context, w *work) error {
+		o := &w.o
+		if o.Module != kitchen {
+			return problem.Forbidden
+		}
+		if o.ClosedAt != nil {
+			return problem.Rule("ALREADY_DONE", "Pesanan ini udah ditutup.")
+		}
+		if o.SaleID != nil {
+			return problem.Rule("ALREADY_DONE", "Pesanan ini udah dibayar di kasir. Bikin pesanan baru aja buat tambahannya.")
+		}
+		first := len(w.lines())
+		if first+len(in.Lines) > 200 {
+			return problem.Field("lines", "Satu pesanan paling banyak 200 baris.")
+		}
+		terms, err := w.agreed(ctx)
+		if err != nil {
+			return err
+		}
+		more, err := sales.Price(ctx, w.p, contract.Cart{Lines: in.Lines}, terms)
+		if err != nil {
+			return err
+		}
+		if err := more.Check(w.p); err != nil {
+			return err
+		}
+		if err := w.know(ctx); err != nil {
+			return err
+		}
+		if err := w.bill.Join(more); err != nil {
+			return err
+		}
+		w.units = nil
+		if err := w.bill.Insert(ctx, w.p, o.ID, first); err != nil {
+			return err
+		}
+		if err := w.recount(); err != nil {
+			return err
+		}
+		o.Title = workspace.Cut(w.bill.Summary(), 2000)
+		if err := w.enough(ctx); err != nil {
+			return err
+		}
+		if err := w.act(ctx, industry.AddLines{First: first, Lines: len(in.Lines)}); err != nil {
+			return err
+		}
+		switch cooking := w.at(w.flow.Taken); {
+		case w.at(o.Stage) == cooking:
+			return w.take(ctx)
+		case w.at(o.Stage) > cooking:
+			o.Ticks = make([]string, min(first, 60))
+			for i := range o.Ticks {
+				o.Ticks[i] = strconv.Itoa(i)
+			}
+			w.reopen(w.path[1])
+			w.note(w.path[1])
+		}
+		return nil
+	})
+}
+
+// agreed memakai daftar harga yang sama dengan waktu pesanannya dibuat.
+func (w *work) agreed(ctx context.Context) (product.Terms, error) {
+	t := product.Terms{Today: w.p.Today()}
+	if w.o.PriceGroupID == nil {
+		return t, nil
+	}
+	groups, err := w.p.ListPriceGroups(ctx, w.p.Tenant)
+	for _, g := range groups {
+		if g.ID != *w.o.PriceGroupID {
+			continue
+		}
+		if g.IsChannel {
+			t.Channel = &g.ID
+		} else {
+			t.Group = &g.ID
+		}
+	}
+	return t, err
+}

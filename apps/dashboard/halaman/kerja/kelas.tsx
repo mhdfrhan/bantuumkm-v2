@@ -13,6 +13,7 @@ import { urut } from '@bantu/ui/lib/urut';
 import { hariIni } from '@bantu/data/batch';
 import { JATAH, jatahKelas, pesertaKelas, sesiBerikut } from '@bantu/data/kelas';
 import type { Kelas, Kerjaan } from '@bantu/data/tipe';
+import { sehari, hariMinggu } from '@bantu/data/waktu';
 import { angkaSaja, formatPanjang, Formulir, PilihCara, TombolYakin, type CaraUang } from '@/komponen/alat';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { namaHari, PilihHari } from '@/komponen/hari';
@@ -41,7 +42,7 @@ export function DaftarKelas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
           const murid = pesertaKelas(isi, k.id);
           const kosong = k.kapasitas - murid.length;
           const berikut = sesiBerikut(k);
-          const kini = berikut && new Date(berikut.mulai).toDateString() === new Date().toDateString();
+          const kini = berikut && sehari(berikut.mulai);
           return (
             <li key={k.id} className="flex animate-naik flex-col rounded-[2rem] bg-white p-6 sm:p-7" style={urut(n)}>
               <div className="flex items-start justify-between gap-3"><h2 className="text-2xl leading-tight font-extrabold tracking-[-0.035em]">{k.nama}</h2><Lencana nada={!kosong ? 'penting' : kosong <= 2 ? 'tunggu' : 'aman'}>{kosong ? `${kosong} kursi lagi` : 'Penuh'}</Lencana></div>
@@ -53,7 +54,7 @@ export function DaftarKelas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
             </li>);
         })}</ul></>}
       <Panel buka={buka?.mode === 'absen' && !!x} onBuka={() => aturBuka(null)} judul={x?.nama ?? ''} ket={x ? `${namaHari(x.hari)}, ${jam(x.mulai)}` : undefined}>{x && <Absen kelas={x} isi={isi} kerja={kerja} />}</Panel>
-      <Panel buka={buka?.mode === 'daftar' && !!x} onBuka={() => aturBuka(null)} judul="Murid baru" ket={x ? `Masuk ke ${x.nama}` : undefined}>{x && <Daftarkan kelas={x} onBeres={(k) => { aturBuka(null); kerja.taruh(k); void kerja.majukan(k, 'Konfirmasi', `${k.pelanggan} dapat kursi di ${x.nama}`); }} />}</Panel>
+      <Panel buka={buka?.mode === 'daftar' && !!x} onBuka={() => aturBuka(null)} tengah judul="Murid baru" ket={x ? `Masuk ke ${x.nama}` : undefined}>{x && <Daftarkan kelas={x} onBeres={(k) => { aturBuka(null); kerja.taruh(k); void kerja.majukan(k, 'Konfirmasi', `${k.pelanggan} dapat kursi di ${x.nama}`); }} />}</Panel>
       <Panel buka={buka?.mode === 'atur'} onBuka={() => aturBuka(null)} judul={x ? `Atur ${x.nama}` : 'Kelas baru'}>{buka?.mode === 'atur' && <AturKelas key={x?.id} awal={x} onBeres={(k) => { void selesai(`${k.nama} udah disimpan`); kerja.dari.ulang(); }} onHapus={() => void selesai('Kelasnya dihapus')} />}</Panel>
     </>
   );
@@ -64,7 +65,7 @@ function Absen({ kelas, isi, kerja }: { kelas: Kelas; isi: Kerjaan[]; kerja: Ker
   /* Yang pertemuan terakhirnya baru diabsen tetap kelihatan, supaya masih bisa dibatalkan. */
   const murid = isi.filter((k) => k.kelas_id === kelas.id && !k.dibatalkan && (k.tahap !== 'Selesai' || k.hadir?.includes(tanggal))).sort((a, b) => (a.pelanggan ?? '').localeCompare(b.pelanggan ?? ''));
   const datang = murid.filter((k) => k.hadir?.includes(tanggal)).length;
-  const cocok = kelas.hari.includes(new Date(`${tanggal}T12:00:00`).getDay());
+  const cocok = kelas.hari.includes(hariMinggu(tanggal));
   return (
     <div className="grid gap-4">
       <Isian label="Tanggal pertemuan" type="date" max={hariIni()} value={tanggal} onChange={(e) => aturTanggal(e.target.value || hariIni())} bantu={cocok ? undefined : `Kelas ini biasanya ${namaHari(kelas.hari)}.`} />

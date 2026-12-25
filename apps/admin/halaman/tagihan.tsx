@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PlusIcon } from 'lucide-react';
-import { angkaSaja, Bilah, Cari, formatPanjang, kapan } from '@bantu/ui/components/alat';
+import { angkaSaja, Bilah, Cari } from '@bantu/ui/components/alat';
+import { formatPanjang, kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar } from '@bantu/ui/components/daftar';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';

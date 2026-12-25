@@ -232,3 +232,69 @@ func Refund(total Rupiah, bought, returned, now Qty) (Rupiah, error) {
 	before, err := MulDiv(int64(total), int64(returned), int64(bought))
 	return Rupiah(after - before), err
 }
+
+// Ratio menghitung a x b x c / (d x e) sekali bulat, untuk takaran yang punya hasil dan susut.
+func Ratio(a, b, c, d, e int64) (int64, error) {
+	under := new(big.Int).Mul(big.NewInt(d), big.NewInt(e))
+	if a < 0 || b < 0 || c < 0 || under.Sign() <= 0 {
+		return 0, ErrFormat
+	}
+	over := new(big.Int).Mul(new(big.Int).Mul(big.NewInt(a), big.NewInt(b)), big.NewInt(c))
+	over.Lsh(over, 1).Add(over, under).Quo(over, under.Lsh(under, 1))
+	if !over.IsInt64() || over.Int64() > Max {
+		return 0, ErrTooLarge
+	}
+	return over.Int64(), nil
+}
+
+// Average meratakan modal: yang lama sekian dengan modal cost, ditambah n senilai value. value minus dipakai waktu barangnya dibalikin.
+func Average(cost Rupiah, old Qty, value Rupiah, n Qty) (Rupiah, error) {
+	if old+n <= 0 {
+		return cost, nil
+	}
+	x := new(big.Int).Mul(big.NewInt(int64(cost)), big.NewInt(int64(old)))
+	x.Add(x, new(big.Int).Mul(big.NewInt(int64(value)), big.NewInt(1000)))
+	if x.Sign() <= 0 {
+		return 0, nil
+	}
+	y := big.NewInt(int64(old + n))
+	x.Lsh(x, 1).Add(x, y).Quo(x, y.Lsh(y, 1))
+	if !x.IsInt64() || x.Int64() > Max {
+		return 0, ErrTooLarge
+	}
+	return Rupiah(x.Int64()), nil
+}
+
+// Part adalah nilai sebagian barang, dihitung menumpuk supaya datang sedikit-sedikit tetap pas dengan totalnya.
+func Part(total Rupiah, all, until Qty) (Rupiah, error) {
+	n, err := MulDiv(int64(total), int64(until), int64(all))
+	return Rupiah(n), err
+}
+
+// Text menulis rupiah seperti yang dibaca orang, contoh Rp12.500.
+func (r Rupiah) Text() string {
+	s, sign := r.String(), ""
+	if r < 0 {
+		s, sign = s[1:], "-"
+	}
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "." + s[i:]
+	}
+	return sign + "Rp" + s
+}
+
+// Text menulis jumlah dengan koma, contoh 2,5.
+func (q Qty) Text() string { return strings.Replace(q.String(), ".", ",", 1) }
+
+// CeilDiv menghitung a x b / c dan selalu dibulatkan ke atas.
+func CeilDiv(a, b, c int64) (int64, error) {
+	if a < 0 || b < 0 || c <= 0 {
+		return 0, ErrFormat
+	}
+	x, y := new(big.Int).Mul(big.NewInt(a), big.NewInt(b)), big.NewInt(c)
+	x.Add(x, y).Sub(x, big.NewInt(1)).Quo(x, y)
+	if !x.IsInt64() || x.Int64() > Max {
+		return 0, ErrTooLarge
+	}
+	return x.Int64(), nil
+}

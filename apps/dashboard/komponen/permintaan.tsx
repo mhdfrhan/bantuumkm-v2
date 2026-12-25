@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { Isian } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { rupiah } from '@bantu/ui/gerak';
 import { urut } from '@bantu/ui/lib/urut';
 import type { Permintaan } from '@bantu/data/tipe';
@@ -12,7 +12,7 @@ import { layanan } from './layanan';
 import { useAmbil, useRuang } from './ruang';
 
 type Satu = Permintaan & { cabang: string; tempat: string };
-const angka = (p: Permintaan) => (p.jenis === 'retur' ? `Uang kembali ${rupiah(Math.abs(Number(p.total)))}` : `${rupiah(Number(p.awal))} jadi ${rupiah(Number(p.total))}`);
+const angka = (p: Permintaan) => (p.jenis === 'retur' ? `Uang kembali ${rupiah(Math.abs(Number(p.total)))}` : p.jenis === 'putus' ? `Yang dibayar ${rupiah(Number(p.total))}` : `${rupiah(Number(p.awal))} jadi ${rupiah(Number(p.total))}`);
 /** Diskon dan pengembalian yang menunggu kata atasan. Hilang sendiri kalau tidak ada. */
 export function DaftarPermintaan() {
   const { bisnis, cabangId, peran } = useRuang();
@@ -38,19 +38,19 @@ function Kartu({ p, n, banyakCabang, onBeres }: { p: Satu; n: number; banyakCaba
     aturSibuk(true);
     const h = await layanan.putuskan(p.cabang, p.id, true, '');
     aturSibuk(false);
-    kabari(h.ok ? 'Disetujui' : h.galat.pesan);
+    (h.ok ? kabari : ingatkan)(h.ok ? (p.jenis === 'putus' ? 'Notanya udah masuk' : 'Disetujui') : h.galat.pesan);
     if (h.ok) onBeres();
   }
   return (
     <li className="grid animate-naik content-start gap-3 rounded-3xl bg-abu p-5" style={urut(n)}>
-      <p className="flex flex-wrap items-center justify-between gap-2"><Lencana nada="tunggu">{p.jenis === 'retur' ? 'Kembaliin uang' : 'Harga khusus'}</Lencana><span className="text-base text-sekunder">{p.oleh}{banyakCabang && `, ${p.tempat}`}, {kapan(p.waktu)}</span></p>
+      <p className="flex flex-wrap items-center justify-between gap-2"><Lencana nada="tunggu">{p.jenis === 'retur' ? 'Kembaliin uang' : p.jenis === 'putus' ? 'Nota tanpa internet' : 'Harga khusus'}</Lencana><span className="text-base text-sekunder">{p.oleh}{banyakCabang && `, ${p.tempat}`}, {kapan(p.waktu)}</span></p>
       <p><b className="block leading-snug">{p.judul}</b><span className="tabular-nums">{angka(p)}</span></p>
-      <p className="text-sekunder">Alasannya: {p.alasan}</p>
+      <p className="text-sekunder">{p.jenis === 'putus' ? p.alasan : `Alasannya: ${p.alasan}`}</p>
       {!p.boleh ? <p className="font-bold">Nunggu dicek</p> : tolak ? (
         <Formulir tombol="Tolak" kirim={(d) => layanan.putuskan(p.cabang, p.id, false, d('catatan'))} onBeres={() => { kabari('Ditolak'); onBeres(); }}>
           {(salah) => <Isian label="Kenapa ditolak?" name="catatan" maxLength={160} autoComplete="off" salah={salah.catatan} />}
         </Formulir>
-      ) : <div className="flex gap-2"><Button className="flex-1" disabled={sibuk} onClick={setuju}>Setujui</Button><Button variant="ghost" className="flex-1 bg-white" onClick={() => aturTolak(true)}>Tolak</Button></div>}
+      ) : <div className="flex gap-2"><Button className="flex-1" disabled={sibuk} onClick={setuju}>{p.jenis === 'putus' ? 'Masukin' : 'Setujui'}</Button><Button variant="ghost" className="flex-1 bg-white" onClick={() => aturTolak(true)}>Tolak</Button></div>}
     </li>
   );
 }

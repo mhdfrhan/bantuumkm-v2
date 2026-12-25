@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { Memuat } from '@bantu/ui/components/keadaan';
 import { siapkan } from '@bantu/ui/lib/ingatan';
 import { alurModul } from '@bantu/data/peta';
 import { TanpaIzin, useMenuKini, useRuang } from '@/komponen/ruang';
+import { LayarSampah, TombolSampah } from '@/komponen/sampah';
 import { Papan } from './papan';
 
 const loading = () => <Memuat />;
@@ -27,6 +28,14 @@ const KERJA: Record<string, ComponentType<{ bagian: string | null }>> = {
   sewa: muat(() => import('./kerja/sewa').then((m) => m.Sewa)), produksi: muat(() => import('./kerja/produksi').then((m) => m.Produksi)),
   proyek: muat(() => import('./kerja/proyek').then((m) => m.Proyek)), 'wholesale|pesanan': muat(() => import('./kerja/grosir').then((m) => m.Grosir)), 'digital|pesanan': muat(() => import('./kerja/digital').then((m) => m.Digital)),
 };
+/** Pesanan yang dihapus nunggu di Sampah. Tombolnya di bawah papan supaya nggak ganggu yang lagi kerja. */
+function DenganSampah({ modul, children }: { modul: string; children: ReactNode }) {
+  const { boleh, hak } = useRuang();
+  const [sampah, bukaSampah] = useState(false);
+  if (!boleh(modul) || hak(modul) === 'sendiri') return children;
+  if (sampah) return <LayarSampah balik="Balik ke papan" onTutup={() => bukaSampah(false)} jenis={modul === 'jadwal' ? ['kerjaan', 'kelas'] : ['kerjaan']} kosong="Pesanan yang dihapus nunggu di sini, jadi masih bisa dibalikin." />;
+  return <>{children}<div className="flex justify-end pt-8"><TombolSampah onBuka={() => bukaSampah(true)} /></div></>;
+}
 export function HalamanModul({ modul }: { modul: string }) {
   useEffect(siapkanLayar, []);
   const { hak, bisnis, cabang, urusan } = useRuang();
@@ -38,7 +47,7 @@ export function HalamanModul({ modul }: { modul: string }) {
     /* Pesanan artinya beda buat grosir dan konter. Yang belum punya layar sendiri memakai papan tahap. */
     const K = KERJA[`${bisnis.pola}|${modul}`] ?? KERJA[modul];
     const kunci = `${cabang}|${kini?.kunci}`;
-    return K ? <K key={kunci} bagian={kini?.bagian ?? null} /> : <Papan key={kunci} modul={modul} tahapSaja={kini?.tahap} />;
+    return <DenganSampah key={kunci} modul={modul}>{K ? <K bagian={kini?.bagian ?? null} /> : <Papan modul={modul} tahapSaja={kini?.tahap} />}</DenganSampah>;
   }
   const H = HALAMAN[modul];
   return H ? <H /> : <TanpaIzin />;

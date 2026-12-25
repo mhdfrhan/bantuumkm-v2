@@ -10,9 +10,53 @@ sql:
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         emit_empty_slices: true
-        overrides:
+        overrides: &types
           - { db_type: uuid, go_type: github.com/google/uuid.UUID }
           - { db_type: uuid, nullable: true, go_type: { import: github.com/google/uuid, type: UUID, pointer: true } }
 
           - { db_type: timestamptz, go_type: time.Time }
           - { db_type: timestamptz, nullable: true, go_type: { import: time, type: Time, pointer: true } }
+          - { db_type: rupiah, go_type: bantuumkm/api/internal/money.Rupiah }
+          - { db_type: rupiah, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Rupiah, pointer: true } }
+          - { db_type: qty, go_type: bantuumkm/api/internal/money.Qty }
+          - { db_type: qty, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Qty, pointer: true } }
+          - { column: '*.products.wholesale', go_type: bantuumkm/api/internal/money.Tiers }
+          - { db_type: date, go_type: bantuumkm/api/internal/money.Day }
+          - { db_type: date, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Day, pointer: true } }
+  # Tiap kamar kategori punya kodenya sendiri, supaya tidak ada yang bisa memanggil query kamar lain.
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/fnb/migrations]
+    queries: internal/modules/industry/fnb/queries
+    gen: { go: { package: store, out: internal/modules/industry/fnb/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/work/migrations]
+    queries: internal/modules/industry/work/queries
+    gen: { go: { package: store, out: internal/modules/industry/work/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/booking/migrations]
+    queries: internal/modules/industry/booking/queries
+    gen: { go: { package: store, out: internal/modules/industry/booking/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/repair/migrations]
+    queries: internal/modules/industry/repair/queries
+    gen: { go: { package: store, out: internal/modules/industry/repair/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/rental/migrations]
+    queries: internal/modules/industry/rental/queries
+    gen: { go: { package: store, out: internal/modules/industry/rental/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/wholesale/migrations]
+    queries: internal/modules/industry/wholesale/queries
+    gen: { go: { package: store, out: internal/modules/industry/wholesale/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/production/migrations]
+    queries: internal/modules/industry/production/queries
+    gen: { go: { package: store, out: internal/modules/industry/production/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/project/migrations]
+    queries: internal/modules/industry/project/queries
+    gen: { go: { package: store, out: internal/modules/industry/project/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }
+  - engine: postgresql
+    schema: [migrations, internal/modules/industry/digital/migrations]
+    queries: internal/modules/industry/digital/queries
+    gen: { go: { package: store, out: internal/modules/industry/digital/store, sql_package: pgx/v5, emit_pointers_for_null_types: true, emit_empty_slices: true, omit_unused_structs: true, overrides: *types } }

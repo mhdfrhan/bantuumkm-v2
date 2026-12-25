@@ -16,6 +16,8 @@ for (const { cerita, subkategori } of peta.contoh_cerita) {
 }
 const isi = jawabCerita({ sesi: null, pesan: 'Laundry kiloan, namanya Bersih Wangi, di Pekanbaru, ada 2 cabang dan 5 karyawan', isian: kosong }).isian;
 cek(isi.nama_usaha === 'Bersih Wangi' && isi.kota === 'Pekanbaru' && isi.jumlah_cabang === 2 && isi.jumlah_karyawan === 5, `Fakta: ${JSON.stringify(isi)}`);
+const balik = jawabCerita({ sesi: null, pesan: 'Kedai kopi, cabang satu, karyawan dua', isian: { ...kosong, jumlah_cabang: null } }).isian;
+cek(balik.jumlah_cabang === 1 && balik.jumlah_karyawan === 2, `angka sesudah bendanya: ${JSON.stringify(balik)}`);
 for (const [pesan, nama, kota, cabang] of [
   ['Aku punya kedai kopi namanya Kopi Senja di Pekanbaru, cabangnya 2', 'Kopi Senja', 'Pekanbaru', 2],
   ['Warung sembako namanya Toko Bu Sari cabangnya ada tiga', 'Toko Bu Sari', null, 3],

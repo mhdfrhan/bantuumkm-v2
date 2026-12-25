@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { rp } from '@bantu/data/tambahan';
@@ -31,7 +31,7 @@ export default function Paket() {
   const [beli, aturBeli] = useState<string | null>(null);
   const [lihat, aturLihat] = useState<Pembayaran | null>(null);
   const beres = async (pesan: string) => { aturBeli(null); aturLihat(null); await muatUlang(); dari.ulang(); kabari(pesan); };
-  const coba = async (nama: string) => { const h = await layanan.cobaPaket(bisnis.id, nama); if (h.ok) await beres(`Sekarang nyobain paket ${nama}`); else kabari(Object.values(h.galat.isian)[0] ?? h.galat.pesan); };
+  const coba = async (nama: string) => { const h = await layanan.cobaPaket(bisnis.id, nama); if (h.ok) await beres(`Sekarang nyobain paket ${nama}`); else ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan); };
   return (
     <Ambil dari={dari}>{(d) => {
       const nunggu = d.bayar.find((x) => x.status === 'menunggu');

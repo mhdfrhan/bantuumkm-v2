@@ -119,7 +119,7 @@ func (q *Queries) CountTrashedStaff(ctx context.Context, arg CountTrashedStaffPa
 }
 
 const findBusiness = `-- name: FindBusiness :one
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.version, t.group_id, t.status AS template_status
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.sales_mode, b.sales_pct, b.containers, b.version, t.group_id, t.status AS template_status
 FROM businesses b JOIN business_templates t ON t.id = b.template_id
 WHERE b.tenant_id = $1 AND b.id = $2 AND b.status = 'active'
 `
@@ -136,6 +136,9 @@ type FindBusinessRow struct {
 	ReceiptAddress string
 	ReceiptPhone   string
 	ReceiptFooter  string
+	SalesMode      string
+	SalesPct       int16
+	Containers     []byte
 	Version        int32
 	GroupID        string
 	TemplateStatus string
@@ -151,6 +154,9 @@ func (q *Queries) FindBusiness(ctx context.Context, arg FindBusinessParams) (Fin
 		&i.ReceiptAddress,
 		&i.ReceiptPhone,
 		&i.ReceiptFooter,
+		&i.SalesMode,
+		&i.SalesPct,
+		&i.Containers,
 		&i.Version,
 		&i.GroupID,
 		&i.TemplateStatus,
@@ -228,6 +234,22 @@ func (q *Queries) FindOutlet(ctx context.Context, arg FindOutletParams) (FindOut
 		&i.Version,
 	)
 	return i, err
+}
+
+const findOutletName = `-- name: FindOutletName :one
+SELECT name FROM outlets WHERE tenant_id = $1 AND id = $2
+`
+
+type FindOutletNameParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) FindOutletName(ctx context.Context, arg FindOutletNameParams) (string, error) {
+	row := q.db.QueryRow(ctx, findOutletName, arg.TenantID, arg.ID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
 }
 
 const findSubscription = `-- name: FindSubscription :one
@@ -386,7 +408,7 @@ func (q *Queries) InsertTrial(ctx context.Context, arg InsertTrialParams) error 
 }
 
 const listBusinesses = `-- name: ListBusinesses :many
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.version
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.sales_mode, b.sales_pct, b.containers, b.version
 FROM businesses b WHERE b.tenant_id = $1 AND b.status = 'active' ORDER BY b.name, b.id
 `
 
@@ -397,6 +419,9 @@ type ListBusinessesRow struct {
 	ReceiptAddress string
 	ReceiptPhone   string
 	ReceiptFooter  string
+	SalesMode      string
+	SalesPct       int16
+	Containers     []byte
 	Version        int32
 }
 
@@ -416,6 +441,9 @@ func (q *Queries) ListBusinesses(ctx context.Context, tenantID uuid.UUID) ([]Lis
 			&i.ReceiptAddress,
 			&i.ReceiptPhone,
 			&i.ReceiptFooter,
+			&i.SalesMode,
+			&i.SalesPct,
+			&i.Containers,
 			&i.Version,
 		); err != nil {
 			return nil, err

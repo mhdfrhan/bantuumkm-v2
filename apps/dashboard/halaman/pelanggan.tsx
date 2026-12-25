@@ -14,6 +14,7 @@ import { angkaSaja, Bilah, Cari, Formulir, kapan, TerimaBayaran, TombolYakin } f
 import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { LayarSampah, TombolSampah } from '@/komponen/sampah';
 import { FormWadah, tulisWadah, WadahPelanggan } from '@/komponen/wadah';
 
 const ALAS = ['bg-mint', 'bg-krem', 'bg-peach', 'bg-biru'];
@@ -24,14 +25,16 @@ export default function DaftarPelanggan() {
   const dari = useAmbil(`pelanggan|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const [cari, aturCari] = useState('');
   const [tambah, aturTambah] = useState(false);
+  const [sampah, bukaSampah] = useState(false);
   const [dibuka, buka] = useState<{ p: Pelanggan; mode: 'lihat' | 'ubah' | 'bayar' | 'wadah' } | null>(null);
   const [galat, aturGalat] = useState<string | null>(null);
   const beres = (pesan: string) => { aturTambah(false); buka(null); dari.ulang(); kabari(pesan); };
   const p = dibuka?.p;
   const berwadah = daftarWadah(bisnis).length > 0;
+  if (sampah) return <LayarSampah balik="Balik ke pelanggan" onTutup={() => bukaSampah(false)} jenis={['pelanggan']} kosong="Pelanggan yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." onBalik={dari.ulang} />;
   return (
     <>
-      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{boleh('pelanggan') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}</Bilah>
+      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" className="max-sm:basis-full" />{boleh('pelanggan') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}{boleh('pelanggan') && <TombolSampah onBuka={() => bukaSampah(true)} />}</Bilah>
       <Ambil dari={dari}>{({ isi }) => {
         if (!isi.length) return <Keadaan gambar="label" judul="Belum ada pelanggan" tindakan={boleh('pelanggan') && <Button onClick={() => aturTambah(true)}>Tambah pelanggan</Button>}>Simpan yang memang perlu dicatat aja, misalnya langganan tetap.</Keadaan>;
         const tampil = isi.filter((p) => p.nama.toLowerCase().includes(cari.trim().toLowerCase()));
@@ -51,7 +54,7 @@ export default function DaftarPelanggan() {
           <div className="grid gap-2">
             {Number(p.belum_bayar) > 0 && boleh('kas') && <Button size="lg" onClick={() => buka({ p, mode: 'bayar' })}>Terima bayaran {rupiah(Number(p.belum_bayar))}</Button>}
             {boleh('pelanggan') && <><Button variant="secondary" onClick={() => buka({ p, mode: 'ubah' })}>Ubah</Button>
-              <TombolYakin teks="Hapus" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusPelanggan(bisnis.id, p.id); if (h.ok) beres(`${p.nama} dihapus`); else aturGalat(h.galat.pesan); }} /></>}
+              <TombolYakin teks="Hapus" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusPelanggan(bisnis.id, p.id); if (h.ok) beres(`${p.nama} dipindah ke Sampah`); else aturGalat(h.galat.pesan); }} /></>}
           </div>
           <GalatUmum pesan={galat} />
           {(berwadah || !!p.wadah?.length) && <WadahPelanggan p={p} onCatat={boleh('pelanggan') ? () => buka({ p, mode: 'wadah' }) : undefined} />}

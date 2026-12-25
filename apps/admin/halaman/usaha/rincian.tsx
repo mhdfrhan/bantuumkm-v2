@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeftIcon } from 'lucide-react';
-import { formatPanjang, kapan } from '@bantu/ui/components/alat';
+import { formatPanjang, kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
@@ -58,7 +58,7 @@ function Langganan({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
   const ubah = boleh('usaha', 'ubah');
   const atur = boleh('usaha', 'atur');
   const beres = (teks: string) => { aturBuka(null); kabari(teks); onUbah(); };
-  const langsung = async (f: () => Promise<Hasil<unknown>>, teks: string) => { const h = await jalankan(f); if (h.ok) beres(teks); else kabari(h.galat.pesan); };
+  const langsung = async (f: () => Promise<Hasil<unknown>>, teks: string) => { const h = await jalankan(f); if (h.ok) beres(teks); else ingatkan(h.galat.pesan); };
   const fakta: [string, string][] = [
     ['Paket', `${u.nama_paket}, ${u.siklus} bulan`], ['Aktif sampai', formatPanjang(u.berakhir)], ['Harga paketnya', u.coba ? 'Masih masa coba' : rupiah(Number(u.harga))], ['Belum dibayar', rupiah(Number(u.belum_dibayar))],
     ['Cabang', `${u.cabang} dari ${u.jatah.cabang}`], ['Karyawan aktif', `${u.karyawan} dari ${u.jatah.karyawan}`], ['Terdaftar', formatPanjang(u.dibuat)], ['Fitur tambahan', u.tambahan.map((t) => tambahan.find((x) => x.id === t)?.nama ?? t).join(', ') || 'Belum ada'],
@@ -80,8 +80,8 @@ function Langganan({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
           {atur && <>{u.henti ? <Button onClick={() => langsung(() => layanan.lanjutkan(u.id), 'Usahanya aktif lagi')}>Aktifin lagi</Button> : <Button variant="ghost" onClick={() => aturBuka('henti')}>Hentikan sementara</Button>}<Button variant="ghost" className="text-bahaya" onClick={() => aturBuka('hapus')}>Hapus usaha</Button></>}
         </>}
       </section>}
-      <Panel buka={buka === 'hari'} onBuka={() => aturBuka(null)} judul="Tambah hari"><Formulir tombol="Tambah" kirim={(d) => layanan.perpanjang(u.id, Number(d('hari')), d('alasan'))} onBeres={(x) => beres(`Aktif sampai ${formatPanjang(x.berakhir)}`)}>{(s) => <><Isian label="Berapa hari?" name="hari" inputMode="numeric" defaultValue="7" salah={s.hari} /><Isian label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} /></>}</Formulir></Panel>
-      <Panel buka={buka === 'paket'} onBuka={() => aturBuka(null)} judul="Ganti paket" ket="Langsung pindah tanpa nunggu bayar. Tanggal habisnya tetap. Kalau harus bayar dulu, bikin tagihan aja.">
+      <Panel buka={buka === 'hari'} onBuka={() => aturBuka(null)} tengah judul="Tambah hari"><Formulir tombol="Tambah" kirim={(d) => layanan.perpanjang(u.id, Number(d('hari')), d('alasan'))} onBeres={(x) => beres(`Aktif sampai ${formatPanjang(x.berakhir)}`)}>{(s) => <><Isian label="Berapa hari?" name="hari" inputMode="numeric" defaultValue="7" salah={s.hari} /><Isian label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} /></>}</Formulir></Panel>
+      <Panel buka={buka === 'paket'} onBuka={() => aturBuka(null)} tengah judul="Ganti paket" ket="Langsung pindah tanpa nunggu bayar. Tanggal habisnya tetap. Kalau harus bayar dulu, bikin tagihan aja.">
         <Formulir tombol="Pindahin sekarang" kirim={(d) => layanan.pindahPaket(u.id, d('paket'), d('siklus') as Siklus, d('alasan'))} onBeres={() => beres('Paketnya udah diganti')}>{(s) => <>
           <IsianPilih key={paket.length} label="Paket" name="paket" defaultValue={u.paket} salah={s.paket}>{paket.map((p) => <option key={p.id} value={p.id}>{p.nama}, {p.cabang} cabang dan {p.karyawan} karyawan</option>)}</IsianPilih>
           <IsianPilih label="Dibayar tiap" name="siklus" defaultValue={u.siklus}>{SIKLUS.map((x) => <option key={x.nilai} value={x.nilai}>{x.teks}</option>)}</IsianPilih>
@@ -89,8 +89,8 @@ function Langganan({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
         </>}</Formulir>
       </Panel>
       <Panel buka={buka === 'jatah'} onBuka={() => aturBuka(null)} judul="Jatah dan catatan"><FormKoleksi koleksi="usaha" awal={asliUsaha(u)} kosong={{}} onBeres={() => { aturBuka(null); onUbah(); }} kolom={[{ n: 'batas', gambar: (x, atur1, s) => <div className="grid gap-4"><Saklar nama="Jatah khusus" ket={`Paketnya ${u.nama_paket}. Nyalain kalau usaha ini boleh lebih dari paketnya.`} nyala={!!x.batas} onUbah={(ya) => atur1({ batas: ya ? { cabang: u.jatah.cabang, karyawan: u.jatah.karyawan } : null })} />{x.batas && <div className="grid grid-cols-2 gap-3">{(['cabang', 'karyawan'] as const).map((k) => <Isian key={k} label={k === 'cabang' ? 'Cabang' : 'Karyawan'} inputMode="numeric" value={String(x.batas![k])} onChange={(e) => atur1({ batas: { ...x.batas!, [k]: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) } })} />)}</div>}<p role="alert" className="font-bold text-bahaya">{s.batas}</p></div> }, { n: 'catatan', label: 'Catatan tim', jenis: 'panjang', opsional: true, bantu: 'Cuma kelihatan di admin.' }]} /></Panel>
-      <Panel buka={buka === 'henti'} onBuka={() => aturBuka(null)} judul="Hentikan sementara" ket="Pemilik dan karyawannya nggak bisa masuk sampai diaktifin lagi. Datanya tetap aman."><Formulir tombol="Hentikan" ragam="destructive" kirim={(d) => layanan.hentikan(u.id, d('alasan'))} onBeres={() => beres('Usahanya dihentikan')}>{(s) => <IsianPanjang label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} />}</Formulir></Panel>
-      <Panel buka={buka === 'hapus'} onBuka={() => aturBuka(null)} judul="Hapus usaha" ket="Hilang dari daftar dan nggak bisa dibuka pemiliknya. Masih bisa kamu pulihin dari saringan Dihapus."><Formulir tombol="Hapus" ragam="destructive" kirim={(d) => layanan.hapusUsaha(u.id, d('alasan'))} onBeres={() => beres('Usahanya dihapus')}>{(s) => <IsianPanjang label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} />}</Formulir></Panel>
+      <Panel buka={buka === 'henti'} onBuka={() => aturBuka(null)} tengah judul="Hentikan sementara" ket="Pemilik dan karyawannya nggak bisa masuk sampai diaktifin lagi. Datanya tetap aman."><Formulir tombol="Hentikan" ragam="destructive" kirim={(d) => layanan.hentikan(u.id, d('alasan'))} onBeres={() => beres('Usahanya dihentikan')}>{(s) => <IsianPanjang label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} />}</Formulir></Panel>
+      <Panel buka={buka === 'hapus'} onBuka={() => aturBuka(null)} tengah judul="Hapus usaha" ket="Hilang dari daftar dan nggak bisa dibuka pemiliknya. Masih bisa kamu pulihin dari saringan Dihapus."><Formulir tombol="Hapus" ragam="destructive" kirim={(d) => layanan.hapusUsaha(u.id, d('alasan'))} onBeres={() => beres('Usahanya dihapus')}>{(s) => <IsianPanjang label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} />}</Formulir></Panel>
     </div>
   );
 }

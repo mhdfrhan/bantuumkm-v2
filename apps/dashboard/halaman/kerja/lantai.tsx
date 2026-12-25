@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ArrowLeftIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
@@ -83,7 +83,7 @@ function Denah({ jalan, kini, onKosong, onIsi }: { jalan: Kerjaan[]; kini: numbe
   const [atur, bukaAtur] = useState(false);
   const isi = Array.from({ length: Math.min(banyak, 60) }, (_, i) => ({ n: i + 1, k: jalan.filter((k) => nomorMeja(k) === i + 1) }));
   const terisi = isi.filter((x) => x.k.length).length;
-  const ganti = async (n: number) => { const h = await layanan.aturMeja(bisnis.id, n); if (h.ok) await muatUlang(); else kabari(h.galat.pesan); };
+  const ganti = async (n: number) => { const h = await layanan.aturMeja(bisnis.id, n); if (h.ok) await muatUlang(); else ingatkan(h.galat.pesan); };
   return (
     <section>
       <div className="flex items-start justify-between gap-3"><JudulBagian>{terisi ? `${terisi} dari ${banyak} meja keisi` : 'Semua meja masih kosong'}</JudulBagian>{boleh('kasir') && hak('kasir') !== 'sendiri' && (atur

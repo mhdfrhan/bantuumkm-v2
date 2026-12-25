@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { formatPanjang } from '@bantu/ui/components/alat';
+import { formatPanjang } from '@bantu/data/waktu';
 import { Lencana } from '@bantu/ui/components/daftar';
 import type { Pengumuman, PesanOtomatis, TanyaAdmin, Tulisan } from '@bantu/data/tipe-admin';
 import { Bagian, Judul, useBagian } from '@/komponen/alat';

@@ -45,10 +45,18 @@ export function idBaru(): string {
   b[6] = (b[6]! & 15) | 64; b[8] = (b[8]! & 63) | 128;
   return [...b].map((x, i) => `${[4, 6, 8, 10].includes(i) ? '-' : ''}${x.toString(16).padStart(2, '0')}`).join('');
 }
-/** Harga grosir berlaku untuk satuan dasar begitu jumlahnya cukup. */
-export const hargaSatuan = (b: Pick<Barang, 'grosir'>, s: Barang['satuan'][number], jumlah: Desimal): Rupiah =>
-  b.grosir && s.faktor === '1' && keRibu(jumlah) >= keRibu(b.grosir.min) ? b.grosir.harga : s.harga;
+/** Tingkat harga grosir diurutkan dari jumlah paling sedikit, sama seperti di server. */
+export const urutTingkat = (isi: Barang['grosir']): Barang['grosir'] => isi.map(({ min, harga }) => ({ min, harga })).sort((a, b) => Number(a.min) - Number(b.min));
+/** Tingkat harga yang lagi diisi. `min` disimpan seperti yang diketik, jadi koma tetap koma. */
+export type IsianTingkat = { min: string; harga: string };
+export const PALING_TINGKAT = 5;
+export const dariTingkat = (isi: Barang['grosir']): IsianTingkat[] => isi.map((g) => ({ min: g.min.replace('.', ','), harga: g.harga }));
+/** Baris yang kosong dua-duanya dianggap nggak jadi diisi. */
+export const kirimTingkat = (isi: IsianTingkat[]): Barang['grosir'] => isi.filter((g) => g.min.trim() || g.harga).map((g) => ({ min: g.min.replace(',', '.').replace(/\s/g, ''), harga: g.harga }));
+/** Contoh hitungannya di bawah isian, misalnya beli 3 jadi 9600. Yang belum lengkap dilewati. */
+export const contohTingkat = (isi: IsianTingkat[]) => urutTingkat(kirimTingkat(isi).filter((g) => lebihNol(g.min) && angkaBenar(g.harga) && Number(g.harga) > 0)).map((g) => ({ beli: angkaBiasa(g.min), jadi: kaliRupiah(g.harga, g.min) }));
 export const ringkasBaris = (b: Pick<BarisNota, 'nama' | 'jumlah' | 'satuan'>[]) => b.map((x) => `${x.nama} ${x.jumlah.replace('.', ',')} ${x.satuan}`).join(', ');
 export const angkaBenar = (n: string) => /^\d{1,12}$/.test(n);
 export const jumlahBenar = (n: string) => /^\d{1,9}(\.\d{1,3})?$/.test(n);
 export const lebihNol = (n: string) => jumlahBenar(n) && keRibu(n) > 0;
+export const statusBayar = (dibayar: number, total: number): 'belum' | 'sebagian' | 'lunas' => (dibayar === 0 ? 'belum' : dibayar < total ? 'sebagian' : 'lunas');

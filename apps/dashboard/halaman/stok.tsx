@@ -5,17 +5,19 @@ import { ArrowLeftRightIcon, ClipboardListIcon, PlusIcon, Trash2Icon } from 'luc
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Batang, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { batchUrut, hariIni, layakJual, lewatTanggal } from '@bantu/data/batch';
 import { angkaBiasa, dariRibu, jumlahBenar, keRibu } from '@bantu/data/hitung';
+import { cariKode, pakaiKode } from '@bantu/data/pindai';
 import type { Barang, Pindahan } from '@bantu/data/tipe';
 import { Bilah, Cari, desimal, Formulir, kapan, TombolYakin } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { PilihBanyak, type Pilih } from '@/komponen/pilih-banyak';
+import { usePindai } from '@/komponen/pindai';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { FotoBarang } from './katalog';
 
@@ -36,6 +38,7 @@ export default function Stok() {
   const b = buka?.b;
   const beres = (x: Barang) => { aturBuka(null); dari.ulang(); kabari(`Stok ${x.nama} jadi ${angkaBiasa(x.stok!)} ${x.satuan_dasar}`); };
   const punya = (dari.data?.isi ?? []).filter((x) => x.stok !== null && !x.arsip);
+  usePindai(pakaiKode(bisnis) && !buka && !fisik && !pindah, (kode) => { const x = cariKode(punya, kode); if (x) aturBuka({ b: x.barang, mode: 'lihat' }); else ingatkan('Kode ini belum ada di daftar stok'); });
   return (
     <>
       <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari barang" /><Pilihan nama="saring" label="Tampilkan" labelTersembunyi alas="putih" opsi={PILIH} nilai={saring} onUbah={aturSaring} className="grid-cols-[auto_auto]" kelasOpsi="px-5" />
@@ -133,7 +136,7 @@ function AntarCabang({ barang, onUbah }: { barang: Barang[]; onUbah: () => void 
     <Ambil dari={dari}>{({ isi: semua }) => semua.length ? <ul className="grid gap-2">{semua.map((p) => { const [nada, teks] = STATUS[p.status]; const masuk = p.ke === cabang; return (
       <li key={p.id} className="grid gap-2 rounded-3xl bg-abu p-5"><span className="flex items-start justify-between gap-3"><span><b className="block leading-snug">{masuk ? `Dari ${p.nama_dari}` : `Ke ${p.nama_ke}`}</b><span className="text-base text-sekunder">{p.nomor}, {kapan(p.waktu)}, {p.oleh}</span></span><Lencana nada={nada}>{teks}</Lencana></span>
         <ul>{p.baris.map((x, n) => <li key={n}>{x.nama} {angkaBiasa(x.jumlah)} {x.satuan}{x.diterima !== null && x.diterima !== x.jumlah && <b>, yang sampai {angkaBiasa(x.diterima)}</b>}</li>)}</ul>{p.catatan && <p className="text-base text-sekunder">{p.catatan}</p>}{p.selisih && <p className="text-base font-bold">Bedanya karena: {p.selisih}</p>}
-        {p.status === 'jalan' && boleh('stok') && (masuk ? <Button onClick={() => aturTerima(p)}>Udah sampai</Button> : <TombolYakin teks="Batalin kiriman" yakin="Yakin? Stoknya balik ke sini" onYakin={async () => { const h = await layanan.batalkanPindahan(cabang, p.id); if (h.ok) beres('Dibatalin, stoknya balik'); else kabari(h.galat.pesan); }} />)}</li>); })}</ul> : <p className="text-sekunder">Belum pernah ada kiriman.</p>}</Ambil>
+        {p.status === 'jalan' && boleh('stok') && (masuk ? <Button onClick={() => aturTerima(p)}>Udah sampai</Button> : <TombolYakin teks="Batalin kiriman" yakin="Yakin? Stoknya balik ke sini" onYakin={async () => { const h = await layanan.batalkanPindahan(cabang, p.id); if (h.ok) beres('Dibatalin, stoknya balik'); else ingatkan(h.galat.pesan); }} />)}</li>); })}</ul> : <p className="text-sekunder">Belum pernah ada kiriman.</p>}</Ambil>
   </>;
 }
 function Terima({ p, onBeres }: { p: Pindahan; onBeres: (pesan: string) => void }) {

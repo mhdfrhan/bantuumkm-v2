@@ -21,24 +21,38 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/attendance"
+	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/customer"
 	"bantuumkm/api/internal/identity"
+	"bantuumkm/api/internal/inventory"
 	"bantuumkm/api/internal/modules/industry"
+	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/orders"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/idempotency"
 	"bantuumkm/api/internal/platform/limit"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/product"
+	"bantuumkm/api/internal/purchasing"
+	"bantuumkm/api/internal/reporting"
+	"bantuumkm/api/internal/sales"
 	"bantuumkm/api/internal/staff"
 	"bantuumkm/api/internal/tenant"
 	"bantuumkm/api/internal/workspace"
+
+	. "bantuumkm/api/internal/contract"
 )
 
 const (
 	cookieName   = "__Host-bantu_session"
 	deviceCookie = "__Host-bantu_device"
 	maxBody      = 64 << 10
+	maxImport    = 1 << 20 // 500 barang sekali kirim
 	maxInFlight  = 256
 )
 
@@ -51,6 +65,7 @@ var public = map[string]bool{
 	"POST /v1/invitations/preview":   true,
 	"POST /v1/invitations/accept":    true,
 	"GET /v1/templates":              true,
+	"POST /v1/receipts":              true,
 }
 
 type ctxKey int
@@ -62,8 +77,13 @@ const (
 
 func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Handler {
 	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now}
+	till := sales.Service{DB: d, Box: cfg.Box}
+	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box}
+	till.Kitchen = board
 	s := server{
 		cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
+		products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
+		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
 		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), slots: make(chan struct{}, maxInFlight),
 	}
 	r := chi.NewRouter()
@@ -162,7 +182,7 @@ func badParameter(w http.ResponseWriter, r *http.Request, err error) {
 	if e := new(RequiredParamError); errors.As(err, &e) {
 		name = e.ParamName
 	}
-	if name == "Idempotency-Key" || name == "expected_version" {
+	if name == "Idempotency-Key" || name == "expected_version" || name == "cursor" || name == "search" || name == "product_id" || name == "outlet_id" || name == "period" || name == "month" {
 		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Permintaannya kurang lengkap. Muat ulang, lalu coba lagi.", nil)
 		return
 	}
@@ -298,11 +318,20 @@ func clientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
 }
 
 func decode(w http.ResponseWriter, r *http.Request, into any) bool {
+	return decodeUpTo(w, r, into, maxBody)
+}
+
+// decodeBig cuma untuk impor barang, yang isinya memang panjang.
+func decodeBig(w http.ResponseWriter, r *http.Request, into any) bool {
+	return decodeUpTo(w, r, into, maxImport)
+}
+
+func decodeUpTo(w http.ResponseWriter, r *http.Request, into any, limit int64) bool {
 	if t, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); t != "application/json" {
 		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Isian tidak bisa dibaca.", nil)
 		return false
 	}
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	if err != nil || d.Decode(into) != nil || d.Decode(&struct{}{}) != io.EOF || !complete(raw, reflect.TypeOf(into).Elem()) {
@@ -312,20 +341,38 @@ func decode(w http.ResponseWriter, r *http.Request, into any) bool {
 	return true
 }
 
+var reads = reflect.TypeFor[json.Unmarshaler]()
+
 // complete menolak isian wajib yang tidak dikirim. Tanpa ini, "active" yang ketinggalan akan dibaca sebagai false dan menonaktifkan orang.
 func complete(raw []byte, t reflect.Type) bool {
-	var sent map[string]json.RawMessage
-	if json.Unmarshal(raw, &sent) != nil || sent == nil {
+	if t.Kind() == reflect.Pointer {
+		if string(raw) == "null" {
+			return true
+		}
+		t = t.Elem()
+	}
+	if string(raw) == "null" {
 		return false
 	}
-	for i := range t.NumField() {
-		f := t.Field(i)
-		if f.Type.Kind() == reflect.Pointer {
-			continue
-		}
-		v, ok := sent[f.Tag.Get("json")]
-		if !ok || string(v) == "null" || (f.Type.Kind() == reflect.Struct && !complete(v, f.Type)) {
+	if reflect.PointerTo(t).Implements(reads) {
+		return true
+	}
+	switch t.Kind() {
+	case reflect.Slice:
+		var items []json.RawMessage
+		return json.Unmarshal(raw, &items) == nil && !slices.ContainsFunc(items, func(v json.RawMessage) bool { return !complete(v, t.Elem()) })
+	case reflect.Struct:
+		var sent map[string]json.RawMessage
+		if json.Unmarshal(raw, &sent) != nil || sent == nil {
 			return false
+		}
+		for i := range t.NumField() {
+			f := t.Field(i)
+			name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+			v, ok := sent[name]
+			if ok && !complete(v, f.Type) || !ok && f.Type.Kind() != reflect.Pointer {
+				return false
+			}
 		}
 	}
 	return true
@@ -343,7 +390,7 @@ func respond(w http.ResponseWriter, r *http.Request, err error, v any) {
 
 // respondAs adalah satu-satunya tempat kesalahan diterjemahkan jadi jawaban.
 func respondAs(w http.ResponseWriter, r *http.Request, status int, err error, v any) {
-	p := new(problem.Problem)
+	p, pg := new(problem.Problem), new(pgconn.PgError)
 	switch {
 	case err == nil && status == http.StatusNoContent:
 		w.WriteHeader(status)
@@ -368,6 +415,8 @@ func respondAs(w http.ResponseWriter, r *http.Request, status int, err error, v 
 	case errors.Is(err, industry.ErrPaused), errors.Is(err, industry.ErrUpdating), errors.Is(err, industry.ErrBusy), errors.Is(err, industry.ErrBroken):
 		slog.ErrorContext(r.Context(), "kategori tidak siap", "request_id", requestID(r), "error", err)
 		fail(w, r, http.StatusServiceUnavailable, "INDUSTRY_UNAVAILABLE", "Bagian ini lagi dibenerin. Riwayat dan catatan uangmu tetap aman. Coba lagi sebentar.", nil)
+	case errors.Is(err, money.ErrTooLarge), errors.As(err, &pg) && pg.Code == "22003":
+		fail(w, r, http.StatusUnprocessableEntity, "TOO_LARGE", "Angkanya kegedean. Coba dicek lagi, ya.", nil)
 	default:
 		unavailable(w, r, err)
 	}

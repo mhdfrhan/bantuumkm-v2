@@ -10,6 +10,11 @@ export const keWaktu = (tanggal: string, jam: string, zona: string) => new Date(
 export const hariKe = (tanggal: string) => new Date(`${tanggal}T00:00:00Z`).getUTCDay();
 const menit = (jam: string) => Number(jam.slice(0, 2)) * 60 + Number(jam.slice(3, 5));
 export const LUPA_PULANG_JAM = 16;
+/** Server punya aturan yang sama dan tetap yang menentukan. Di layar dipakai supaya orangnya langsung tahu. */
+export const pinGampang = (p: string) => /^(.)\1*$/.test(p) || '0123456789'.includes(p) || '9876543210'.includes(p) || /^(..)\1\1$|^(...)\2$/.test(p);
+export const KATA_PIN = 'Gampang ditebak. Pilih angka lain, ya.';
+/** Yang masih jalan didahulukan, supaya yang kerjanya lewat tengah malam tetap bisa absen pulang. */
+export const absenKini = (d: Pick<IsiAbsensi, 'isi' | 'aku' | 'hari_ini'>): Absen | null => { const punya = d.isi.filter((x) => x.karyawan_id === d.aku && x.status !== 'ditolak'); return punya.find((x) => x.jenis === 'hadir' && !x.pulang && !lupaPulang(x)) ?? punya.find((x) => x.tanggal === d.hari_ini) ?? null; };
 
 /** Menit telatnya. Yang nggak punya jam kerja tetap nggak pernah dihitung telat. */
 export function hitungTelat(jam: JamKerja | null | undefined, tanggal: string, masuk: string, zona: string, toleransi: number): number {
@@ -21,10 +26,11 @@ export const menitKerja = (a: Pick<Absen, 'masuk' | 'pulang'>) => (a.masuk && a.
 export const tulisLama = (m: number) => (m < 60 ? `${m} menit` : `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} menit` : ''}`);
 /** Masuk tapi nggak pernah absen pulang. */
 export const lupaPulang = (a: Absen, kini = Date.now()) => !!a.masuk && !a.pulang && kini - +new Date(a.masuk) > LUPA_PULANG_JAM * 3600000;
-export type KeadaanAbsen = 'kerja' | 'pulang' | 'izin' | 'sakit' | 'libur' | 'belum' | 'lupa' | 'kosong';
+export type KeadaanAbsen = 'cek' | 'kerja' | 'pulang' | 'izin' | 'sakit' | 'libur' | 'belum' | 'lupa' | 'kosong';
 export function keadaan(o: OrangAbsen, isi: Absen[], tanggal: string): { k: KeadaanAbsen; a: Absen | null } {
-  const a = isi.find((x) => x.karyawan_id === o.id && x.tanggal === tanggal && x.status === 'sah') ?? null;
+  const a = isi.find((x) => x.karyawan_id === o.id && x.tanggal === tanggal && (x.status === 'sah' || (x.status === 'menunggu' && x.jenis === 'hadir'))) ?? null;
   if (!a) return { k: o.jam && !o.jam.hari.includes(hariKe(tanggal)) ? 'libur' : tanggal < o.sejak ? 'kosong' : 'belum', a };
+  if (a.status === 'menunggu') return { k: 'cek', a };
   return { k: a.jenis !== 'hadir' ? a.jenis : a.pulang ? 'pulang' : lupaPulang(a) ? 'lupa' : 'kerja', a };
 }
 /** Rekap sebulan. Bolong cuma dihitung buat yang punya jadwal tetap, dan hari ini belum ikut dihitung. */

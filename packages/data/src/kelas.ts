@@ -1,15 +1,16 @@
 /** Kelas berkapasitas dan tarif jam ramai. Dipakai layanan dan layar, supaya hitungannya sama. */
 import { keRibu } from './hitung';
 import type { JamRamai, Kelas, Kerjaan } from './tipe';
+import { awalHari, hariMinggu, setempat } from './waktu';
 
 const MENIT = 60000;
 const keMenit = (jam: string) => Number(jam.slice(0, 2)) * 60 + Number(jam.slice(3));
 /** Pertemuan terdekat yang belum selesai, dihitung dari `dari`. */
 export function sesiBerikut(k: Pick<Kelas, 'hari' | 'mulai' | 'selesai'>, dari = Date.now()): { mulai: string; tenggat: string } | null {
   for (let n = 0; n < 8; n += 1) {
-    const d = new Date(dari); d.setDate(d.getDate() + n);
-    if (!k.hari.includes(d.getDay())) continue;
-    const pada = (jam: string) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, keMenit(jam));
+    const hari = awalHari(dari, n);
+    if (!k.hari.includes(hariMinggu(hari))) continue;
+    const pada = (jam: string) => new Date(hari + keMenit(jam) * MENIT);
     if (+pada(k.selesai) > dari) return { mulai: pada(k.mulai).toISOString(), tenggat: pada(k.selesai).toISOString() };
   }
   return null;
@@ -29,7 +30,7 @@ export function tambahanRamai(harga: number, aturan: JamRamai[] | undefined, mul
   const nilai = aturan.map((x) => ({ x, n: x.jenis === 'persen' ? Math.round((harga * keRibu(x.nilai)) / 100000) : Number(x.nilai) }));
   let semua = 0;
   for (let m = 0; m < lama; m += 1) {
-    const d = new Date(a + m * MENIT); const kini = d.getHours() * 60 + d.getMinutes(); const hari = d.getDay();
+    const d = setempat(a + m * MENIT); const kini = d.getUTCHours() * 60 + d.getUTCMinutes(); const hari = d.getUTCDay();
     /* Aturan yang bertumpuk dipakai yang paling besar, tidak dijumlah. */
     semua += Math.max(0, ...nilai.filter(({ x }) => x.hari.includes(hari) && kini >= keMenit(x.mulai) && kini < keMenit(x.selesai)).map(({ n }) => n));
   }

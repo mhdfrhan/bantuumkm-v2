@@ -12,17 +12,28 @@ import (
 //go:embed peta-usaha.json
 var raw []byte
 
+// khas.json dibuat dari packages/data/src/khas.ts dan dijaga sama oleh contracts/cek-peta-server.mjs.
+//
+//go:embed khas.json
+var rawOwn []byte
+
 type Module struct {
-	Key   string            `json:"kunci"`
-	Name  string            `json:"nama"`
-	Page  bool              `json:"halaman"`
-	Needs []string          `json:"butuh"`
-	Hak   map[string]string `json:"hak"`
+	Key    string            `json:"kunci"`
+	Name   string            `json:"nama"`
+	Page   bool              `json:"halaman"`
+	Needs  []string          `json:"butuh"`
+	Hak    map[string]string `json:"hak"`
+	Stages []string          `json:"alur"`
+	Asks   *struct {
+		Kind string   `json:"jenis"`
+		At   []string `json:"di"`
+	} `json:"isian"`
 }
 
 type Pattern struct {
 	Key     string   `json:"kunci"`
 	Board   string   `json:"papan"`
+	Stages  []string `json:"alur"`
 	Modules []string `json:"modul"`
 }
 
@@ -56,11 +67,15 @@ var (
 	patterns  = map[string]Pattern{}
 	templates = map[string]Template{}
 	order     = map[string]int{}
+	own       = map[string]map[string]string{}
 )
 
 func init() {
 	if err := json.Unmarshal(raw, &file); err != nil {
 		panic("peta usaha rusak: " + err.Error())
+	}
+	if err := json.Unmarshal(rawOwn, &own); err != nil {
+		panic("isian khas rusak: " + err.Error())
 	}
 	for _, m := range file.Modules {
 		modules[m.Key] = m
@@ -76,7 +91,10 @@ func init() {
 	}
 }
 
-func FindModule(key string) (Module, bool)     { m, ok := modules[key]; return m, ok }
+func FindModule(key string) (Module, bool) { m, ok := modules[key]; return m, ok }
+
+// ModuleName adalah nama yang dibaca orang.
+func ModuleName(key string) string             { return modules[key].Name }
 func FindPattern(key string) Pattern           { return patterns[key] }
 func FindTemplate(key string) (Template, bool) { t, ok := templates[key]; return t, ok }
 
@@ -168,4 +186,51 @@ func DefaultRoles() []Role {
 		out = append(out, Role{roleCodes[r.Key], r.Name, r.Text, g})
 	}
 	return out
+}
+
+// AskedAtTill menjawab apakah kasir memang ditanya soal ini, misalnya nomor seri atau alamat antar.
+func AskedAtTill(module string) bool {
+	m := modules[module]
+	return m.Asks != nil && slices.Contains(m.Asks.At, "kasir")
+}
+
+// Asked mengembalikan jenis isian satu fitur di kasir atau papan, misalnya "angka". Kosong berarti tidak ditanya di sana.
+func Asked(module, at string) string {
+	if m := modules[module]; m.Asks != nil && slices.Contains(m.Asks.At, at) {
+		return m.Asks.Kind
+	}
+	return ""
+}
+
+// Own mengembalikan jenis isian khas jenis usaha ini, misalnya "khas.km" berjenis "angka". Kosong berarti tidak pernah ditanya.
+func (t Template) Own(key string) string { return own[t.Key][key] }
+
+// Board adalah papan kerja utama jenis usaha ini, misalnya dapur.
+func (t Template) Board() string { return patterns[t.Pattern].Board }
+
+// Stages adalah urutan tahap satu papan di jenis usaha ini. Papan pinjaman, misalnya jadwal di toko hewan, memakai urutan pola pemiliknya.
+func (t Template) Stages(board string) []string {
+	if p := patterns[t.Pattern]; p.Board == board {
+		return p.Stages
+	}
+	if s := modules[board].Stages; len(s) > 0 {
+		return s
+	}
+	for _, p := range file.Patterns {
+		if p.Board == board {
+			return p.Stages
+		}
+	}
+	return nil
+}
+
+// Containers adalah wadah titipan bawaan sebelum pemiliknya mengatur sendiri. Isinya sama dengan packages/data/src/khas.ts.
+func (t Template) Containers() []string {
+	switch t.Key {
+	case "depot":
+		return []string{"Galon"}
+	case "drink":
+		return []string{"Krat", "Botol kaca"}
+	}
+	return nil
 }

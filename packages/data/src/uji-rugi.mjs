@@ -136,7 +136,7 @@ const [mi, j0] = [(await isi()).find((x) => x.nama === 'Mi goreng'), await jejak
 await L.ubahBarang(c, mi.id, ubahan(mi, { promo: { harga: '1', mulai: '2026-01-01', selesai: '2099-01-01' } }));
 await L.ubahBarang(c, mi.id, ubahan(mi, { promo: null }));
 cek(await jejak() - j0 === 2, 'ganti promo nggak kecatat');
-cek(JSON.stringify(hargaRugi(3000, { satuan: [{ nama: 'pcs', faktor: '1', harga: '3500' }, { nama: 'dus', faktor: '40', harga: '100000' }], grosir: '2900', promo: '3100' })) === '["harga dus","harga grosir"]', 'peringatan jual rugi');
+cek(JSON.stringify(hargaRugi(3000, { satuan: [{ nama: 'pcs', faktor: '1', harga: '3500' }, { nama: 'dus', faktor: '40', harga: '100000' }], grosir: ['2900'], promo: '3100' })) === '["harga dus","harga grosir"]', 'peringatan jual rugi');
 
 // Angka aneh ditolak di semua pintu uang dan stok.
 for (const x of ['-1', '1.5', '1e9', 'NaN', '', ' ', '9999999999999']) {

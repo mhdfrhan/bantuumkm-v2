@@ -21,6 +21,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	embeddedpostgres "github.com/fergusstrange/embedded-postgres"
 	"github.com/google/uuid"
@@ -28,6 +29,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"bantuumkm/api/internal/api"
+	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/modules/industry/all"
 	"bantuumkm/api/internal/platform/config"
@@ -137,7 +139,11 @@ func as(user string) string {
 	return u.String()
 }
 
-type client struct{ cookie, csrf, ip, key string }
+type client struct {
+	cookie, csrf, ip, key string
+	rush                  bool         // tidak mau antre, khusus menguji pembatasnya
+	on                    http.Handler // kosong berarti server biasa yang koneksinya cuma satu
+}
 
 // newIP memberi tiap orang alamat sendiri supaya batas per alamat tidak mencampur uji yang berbeda.
 func newIP() string {
@@ -148,7 +154,7 @@ func newIP() string {
 // enter mengambil cookie dan token dari jawaban masuk, daftar, atau kode keamanan.
 func (c client) enter(t *testing.T, w *httptest.ResponseRecorder) client {
 	t.Helper()
-	var out api.LoginResult
+	var out contract.LoginResult
 	json.Unmarshal(w.Body.Bytes(), &out)
 	jar := map[string]string{}
 	for _, x := range strings.Split(c.cookie, "; ") {
@@ -170,7 +176,18 @@ func (c client) enter(t *testing.T, w *httptest.ResponseRecorder) client {
 	return c
 }
 
+// do mengantre kalau kena batas kecepatan, seperti orang yang menunggu sebentar. Uji mengirim jauh lebih rapat dari orang asli.
 func (c client) do(method, path, body string) *httptest.ResponseRecorder {
+	for {
+		w := c.send(method, path, body)
+		if c.rush || w.Code != 429 || !strings.Contains(w.Body.String(), `"TOO_MANY_REQUESTS"`) {
+			return w
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
+func (c client) send(method, path, body string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
 	if c.ip == "" {
 		c.ip = "198.51.100.1"
@@ -186,7 +203,10 @@ func (c client) do(method, path, body string) *httptest.ResponseRecorder {
 		r.Header.Set("Cookie", c.cookie)
 	}
 	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, r)
+	if c.on == nil {
+		c.on = handler
+	}
+	c.on.ServeHTTP(w, r)
 	return w
 }
 
@@ -212,7 +232,7 @@ func outlet(tenant, business, id uuid.UUID) string {
 
 func TestMeShowsOwnTenantOnly(t *testing.T) {
 	for phone, want := range map[string]uuid.UUID{sample.PhoneOwnerA: sample.TenantA, sample.PhoneCashierA: sample.TenantA, sample.PhoneOwnerB: sample.TenantB} {
-		var me api.Me
+		var me contract.Me
 		w := login(t, phone).do("GET", "/v1/me", "")
 		json.Unmarshal(w.Body.Bytes(), &me)
 		if w.Code != 200 || len(me.Memberships) != 1 || me.Memberships[0].TenantId != want {
@@ -229,9 +249,9 @@ func TestCashierCannotLeaveOutlet(t *testing.T) {
 		t.Error("daftar cabang salah:", list)
 	}
 	ok := c.do("GET", outlet(sample.TenantA, sample.Toko, sample.A1)+"/context", "")
-	var ctx api.OutletContext
+	var ctx contract.OutletContext
 	json.Unmarshal(ok.Body.Bytes(), &ctx)
-	if ok.Code != 200 || ctx.TemplateId != "kelontong" || strings.Join(ctx.Menu, ",") != "sell,history,cash,more" || ctx.CanManageBilling || ctx.Industry != (api.Industry{Id: "retail", State: api.Ready}) {
+	if ok.Code != 200 || ctx.TemplateId != "kelontong" || strings.Join(ctx.Menu, ",") != "sell,history,cash,more" || ctx.CanManageBilling || ctx.Industry != (contract.Industry{Id: "retail", State: contract.Ready}) {
 		t.Error("konteks A1:", ok.Code, ok.Body)
 	}
 	missing := outlet(sample.TenantA, sample.Toko, uuid.New())
@@ -250,7 +270,7 @@ func TestCashierCannotLeaveOutlet(t *testing.T) {
 			},
 		} {
 			w, none := ask(path), ask(missing)
-			var got, want api.Error
+			var got, want contract.Error
 			json.Unmarshal(w.Body.Bytes(), &got)
 			json.Unmarshal(none.Body.Bytes(), &want)
 			otherBusiness := !strings.Contains(path, sample.TenantA.String()+"/businesses/"+sample.Toko.String())
@@ -447,7 +467,7 @@ func TestLoginLimits(t *testing.T) {
 		return client{ip: ip}.do("POST", "/v1/auth/login", fmt.Sprintf(`{"phone":%q,"password":%q}`, phone, pass))
 	}
 	known, unknown := try(sample.PhoneOwnerB, "salah-sandi", "198.51.100.20"), try("081299999999", "salah-sandi", "198.51.100.20")
-	var a, b api.Error
+	var a, b contract.Error
 	json.Unmarshal(known.Body.Bytes(), &a)
 	json.Unmarshal(unknown.Body.Bytes(), &b)
 	if known.Code != 401 || unknown.Code != 401 || a.Code != b.Code || a.Message != b.Message {

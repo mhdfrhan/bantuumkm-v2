@@ -4,14 +4,16 @@ import { PlusIcon, PrinterIcon, TruckIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Batang, Lencana } from '@bantu/ui/components/daftar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
+import { Isian } from '@bantu/ui/components/isian';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
 import type { Kerjaan, Pelanggan } from '@bantu/data/tipe';
-import { Cari, desimal, formatPanjang, formatTanggal, Formulir, kapan } from '@/komponen/alat';
+import { Cari, desimal, formatPanjang, formatTanggal, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
 import { cetak } from '@/komponen/cetak';
+import { JumlahBaris, teksJumlah } from '@/komponen/jumlah-baris';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JAM, JudulBagian, lama, PanelKerja, PanelTambah, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
@@ -36,6 +38,7 @@ const utang = (nama: string | null, isi: Kerjaan[], p?: Pelanggan) => (p?.sisa_p
 function Pesanan({ isi, orang, kerja }: { isi: Kerjaan[]; orang: Pelanggan[]; kerja: Kerja }) {
   const [tambah, aturTambah] = useState(false);
   const [kirim, aturKirim] = useState<Kerjaan | null>(null);
+  const [sampai, aturSampai] = useState<Kerjaan | null>(null);
   const [surat, aturSurat] = useState<{ k: Kerjaan; n: number } | null>(null);
   const [cari, aturCari] = useState('');
   const kata = cari.trim().toLowerCase();
@@ -63,13 +66,14 @@ function Pesanan({ isi, orang, kerja }: { isi: Kerjaan[]; orang: Pelanggan[]; ke
                 {['Pesan', 'Periksa batas kredit'].includes(x.tahap)
                   ? <div><p className="flex justify-between gap-3 pb-2"><span>Tagihan toko ini, termasuk yang baru</span><b className={cn('tabular-nums', lewat && 'text-bahaya')}>{rupiah(u)}</b></p><Batang bagian={batas ? Math.min(u / batas, 1) : 0} warna={lewat ? 'bg-bahaya' : undefined} /><p className={cn('pt-2 text-base', lewat ? 'font-bold text-bahaya' : 'text-sekunder')}>{!batas ? 'Batasnya belum diatur di menu Pelanggan' : lewat ? `Lewat ${rupiah(u - batas)} dari batasnya` : `Batasnya ${rupiah(batas)}`}</p><ul className="flex flex-wrap gap-2 pt-3">{x.barang.map((b, i) => <li key={i} className="rounded-lg bg-abu px-3 py-1 font-bold">{angkaBiasa(b.jumlah)} {b.satuan} {b.nama}</li>)}</ul></div>
                   : <ul className="grid gap-3">{x.barang.map((b, i) => <li key={i}><p className="flex justify-between gap-3 pb-1.5"><b>{b.nama}</b><span className="tabular-nums">{angkaBiasa(dariRibu(terkirim(x, i)))} dari {angkaBiasa(b.jumlah)} {b.satuan}</span></p><Batang bagian={terkirim(x, i) / Math.max(keRibu(b.jumlah), 1)} n={i} /></li>)}{(x.kiriman ?? []).length > 0 && <li className="flex flex-wrap gap-2">{x.kiriman!.map((_, i) => <Button key={i} size="sm" variant="ghost" className="bg-abu" onClick={() => aturSurat({ k: x, n: i })}>Surat jalan {i + 1}</Button>)}</li>}</ul>}
-                {kerja.bisaGerak && <div className="grid gap-2 lg:w-44">{['Pesan', 'Periksa batas kredit'].includes(x.tahap) ? <Button disabled={kerja.sibuk === x.id} variant={lewat ? 'secondary' : 'default'} onClick={() => kerja.majukan(x, 'Alokasikan stok', 'Barangnya udah disisihin')}>Siapin barang</Button> : <>{kurang(x) && <Button onClick={() => aturKirim(x)}><TruckIcon />{x.kiriman?.length ? 'Kirim sisanya' : 'Kirim'}</Button>}{x.tahap === 'Kirim' && !kurang(x) && <Button disabled={kerja.sibuk === x.id} onClick={() => kerja.majukan(x, 'Tagih', `${x.pelanggan} masuk Tagihan`)}>Udah diterima</Button>}</>}</div>}
+                {kerja.bisaGerak && <div className="grid gap-2 lg:w-44">{['Pesan', 'Periksa batas kredit'].includes(x.tahap) ? <Button disabled={kerja.sibuk === x.id} variant={lewat ? 'secondary' : 'default'} onClick={() => kerja.majukan(x, 'Alokasikan stok', 'Barangnya udah disisihin')}>Siapin barang</Button> : <>{kurang(x) && <Button onClick={() => aturKirim(x)}><TruckIcon />{x.kiriman?.length ? 'Kirim sisanya' : 'Kirim'}</Button>}{x.tahap === 'Kirim' && !kurang(x) && <><Button disabled={kerja.sibuk === x.id} onClick={() => kerja.majukan(x, 'Tagih', `${x.pelanggan} masuk Tagihan`)}>Udah diterima</Button>{x.barang.length > 0 && <Button variant="secondary" disabled={kerja.sibuk === x.id} onClick={() => aturSampai(x)}>Ada yang kurang</Button>}</>}</>}</div>}
               </li>
             );
           })}</ul></section>
       ))}
       <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Pesanan baru" ket="Harga grosirnya ikut jumlah yang dipesan." />
-      <Panel buka={!!dikirim} onBuka={() => aturKirim(null)} judul={`Kirim ke ${dikirim?.pelanggan ?? ''}`} ket="Isi yang beneran dimuat ke mobil.">{dikirim && <Muat k={dikirim} onBeres={(h) => { aturKirim(null); kerja.taruh(h); aturSurat({ k: h, n: h.kiriman!.length - 1 }); }} />}</Panel>
+      <Panel buka={!!dikirim} onBuka={() => aturKirim(null)} tengah judul={`Kirim ke ${dikirim?.pelanggan ?? ''}`} ket="Isi yang beneran dimuat ke mobil.">{dikirim && <Muat k={dikirim} onBeres={(h) => { aturKirim(null); kerja.taruh(h); aturSurat({ k: h, n: h.kiriman!.length - 1 }); }} />}</Panel>
+      <Panel buka={!!sampai} onBuka={() => aturSampai(null)} tengah judul={`Yang diterima ${sampai?.pelanggan ?? ''}`} ket="Tokonya cuma ditagih yang beneran sampai.">{sampai && <TerimaKurang k={sampai} onBeres={(h) => { aturSampai(null); kerja.taruh(h); void kerja.majukan(h, 'Tagih', `${h.pelanggan} masuk Tagihan`); }} />}</Panel>
       <Panel buka={!!surat} onBuka={() => aturSurat(null)} judul="Surat jalan">{surat && <SuratJalan k={surat.k} n={surat.n} />}</Panel>
     </>
   );
@@ -82,6 +86,23 @@ function Muat({ k, onBeres }: { k: Kerjaan; onBeres: (k: Kerjaan) => void }) {
   return (
     <Formulir tombol="Berangkat" onBeres={onBeres} kirim={() => layanan.kirimBarang(cabang, k.id, jumlah.map((j) => desimal(j) || '0'))}>
       {() => <><ul className="grid gap-2">{k.barang.map((b, i) => <li key={i} className="flex items-center gap-4 rounded-3xl bg-abu p-3 pl-5"><span className="min-w-0 flex-1"><b className="block leading-snug">{b.nama}</b><span className="text-base text-sekunder">{sisa[i] ? `Belum dikirim ${angkaBiasa(dariRibu(sisa[i]!))} ${b.satuan}` : 'Udah semua'}</span></span><input aria-label={`Jumlah ${b.nama} yang dimuat`} inputMode="decimal" disabled={!sisa[i] || !aktif('kirim_sebagian')} value={jumlah[i]} onFocus={(e) => e.target.select()} onChange={(e) => atur(jumlah.map((x, n) => (n === i ? e.target.value.slice(0, 10) : x)))} className="h-14 w-24 rounded-xl border-2 border-transparent bg-white text-center text-xl font-extrabold focus:border-hijau disabled:opacity-60" /></li>)}</ul>{!aktif('kirim_sebagian') && <p className="text-base text-sekunder">Mau kirim sebagian dulu? Nyalain di menu Fitur.</p>}</>}
+    </Formulir>
+  );
+}
+/** Yang sampai lebih sedikit dari yang dikirim. Tokonya cuma ditagih yang beneran diterima, selisihnya dicatat hilang. */
+function TerimaKurang({ k, onBeres }: { k: Kerjaan; onBeres: (k: Kerjaan) => void }) {
+  const { cabang } = useRuang();
+  const semua = k.barang.map((b) => keRibu(b.jumlah));
+  const [jumlah, atur] = useState(() => teksJumlah(semua));
+  const [cara, aturCara] = useState<CaraUang>('tunai');
+  const [lebih, aturLebih] = useState<string | null>(null);
+  return (
+    <Formulir tombol="Simpan" onBeres={onBeres} kirim={async (d) => {
+      const h = await layanan.terimaKiriman(cabang, k.id, { jumlah: jumlah.map((j) => desimal(j) || '0'), alasan: d('alasan'), ...(lebih && { cara }) });
+      if (!h.ok && h.galat.isian.cara) aturLebih(h.galat.isian.cara);
+      return h;
+    }}>
+      {(salah) => <><JumlahBaris judul="Yang beneran sampai" kata="Dikirim" barang={k.barang} sisa={semua} nilai={jumlah} onUbah={atur} salah={salah.jumlah} /><Isian label="Kenapa kurang?" name="alasan" maxLength={160} autoComplete="off" placeholder="Pecah di jalan" salah={salah.alasan} />{lebih && <PilihCara label={lebih} nilai={cara} onUbah={aturCara} />}</>}
     </Formulir>
   );
 }

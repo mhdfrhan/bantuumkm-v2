@@ -7,6 +7,7 @@ import { khas } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
 import { sisaDiambil, tulisSisa } from '@bantu/data/sebagian';
 import type { Kerjaan } from '@bantu/data/tipe';
+import { awalHari } from '@bantu/data/waktu';
 import { angkaSaja, desimal, formatTanggal, kapan, kapanKecil } from '@/lib/format';
 import { jumlahSah } from '@/lib/keranjang';
 import { layanan } from '@/lib/layanan';
@@ -57,7 +58,7 @@ function Loket({ semua, isi, kerja }: { semua: Kerjaan[]; isi: Kerjaan[]; kerja:
   const langkah = khas(bisnis.subkategori).langkah;
   const kata = cari.trim().toLowerCase();
   const belum = isi.filter((k) => k.tahap !== 'Siap diambil' && `${k.nomor} ${k.pelanggan} ${k.judul}`.toLowerCase().includes(kata)).sort(urutJanji);
-  const besok = new Date(kini).setHours(24, 0, 0, 0);
+  const besok = awalHari(kini, 1);
   const janji = (k: Kerjaan) => (k.tenggat ? +new Date(k.tenggat) : Infinity);
   const bagi: [string, Kerjaan[], Warna][] = [
     ['Telat', belum.filter((k) => janji(k) < kini), 'peach'],

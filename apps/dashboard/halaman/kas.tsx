@@ -53,7 +53,7 @@ function Laci({ s, onTutup }: { s: Shift; onTutup: () => void }) {
         <h2>Uang tunai yang harusnya ada</h2>
         <UangBesar nilai={seharusnya} />
         <dl className="mt-6 max-w-[72%] sm:max-w-[62%]">{baris.map(([l, tanda, n], i) => <div key={l} className="grid animate-samping py-2" style={urut(i + 2)}><dt>{l}</dt><dd className="text-xl font-extrabold tabular-nums">{Number(n) ? tanda : ''}{rupiah(Number(n))}</dd></div>)}</dl>
-        {!s.ditutup && boleh('kas') && <div className="relative mt-5 flex flex-wrap gap-2"><Button variant="putih" onClick={() => aturGerak('ambil')}>Ambil uang</Button><Button variant="putih" onClick={() => aturGerak('setor')}>Tambah uang</Button></div>}
+        {!s.ditutup && boleh('kas') && <div className="relative mt-5 flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:*:px-2 max-[22rem]:grid-cols-1"><Button variant="putih" onClick={() => aturGerak('ambil')}>Ambil uang</Button><Button variant="putih" onClick={() => aturGerak('setor')}>Tambah uang</Button></div>}
         <p className="mt-4 max-w-[62%] text-base">Dibuka {s.oleh}, {kapan(s.dibuka)}.</p>
       </section>
       <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(2)}>
@@ -77,7 +77,7 @@ function Laci({ s, onTutup }: { s: Shift; onTutup: () => void }) {
         ) : <p className="text-lg">Shift ini masih jalan.</p>}
       </section>
       {!!s.laci?.length && <section className="lg:col-span-2"><h2 className="px-4 pt-3 pb-2.5 text-lg font-extrabold">Uang yang diambil atau ditambah</h2><Daftar>{s.laci.map((g, n) => <Baris key={g.id} n={n} judul={g.alasan} ket={`${kapan(g.waktu)}, ${g.oleh}`} kanan={<><b>{g.jenis === 'ambil' ? '-' : '+'}{rupiah(Number(g.jumlah))}</b><Lencana nada={g.jenis === 'ambil' ? 'tunggu' : 'aman'}>{g.jenis === 'ambil' ? 'Diambil' : 'Ditambah'}</Lencana></>} />)}</Daftar></section>}
-      <Panel buka={!!gerak} onBuka={() => aturGerak(null)} judul={gerak === 'ambil' ? 'Ambil uang dari laci' : 'Tambah uang ke laci'} ket={gerak === 'ambil' ? 'Buat disetor ke bank atau dipegang pemilik. Belanja dan biaya dicatat di Pengeluaran.' : 'Misalnya nambah uang kecil buat kembalian. Ini bukan jualan.'}>
+      <Panel buka={!!gerak} onBuka={() => aturGerak(null)} tengah judul={gerak === 'ambil' ? 'Ambil uang dari laci' : 'Tambah uang ke laci'} ket={gerak === 'ambil' ? 'Buat disetor ke bank atau dipegang pemilik. Belanja dan biaya dicatat di Pengeluaran.' : 'Misalnya nambah uang kecil buat kembalian. Ini bukan jualan.'}>
         {gerak && <Formulir tombol="Simpan" kirim={(d) => layanan.catatLaci(cabang, { jenis: gerak, jumlah: angkaSaja(d('jumlah')), alasan: d('alasan') })} onBeres={() => { aturGerak(null); onTutup(); kabari('Udah dicatat'); }}>
           {(salah) => <><Isian label="Berapa?" name="jumlah" inputMode="numeric" autoComplete="off" placeholder="Rp0" salah={salah.jumlah} /><Isian label="Buat apa?" name="alasan" maxLength={160} autoComplete="off" placeholder={gerak === 'ambil' ? 'Misalnya: setor ke bank' : 'Misalnya: uang kembalian'} salah={salah.alasan} /></>}
         </Formulir>}

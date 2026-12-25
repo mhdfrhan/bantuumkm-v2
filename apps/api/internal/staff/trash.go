@@ -3,6 +3,8 @@ package staff
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -10,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/workspace"
@@ -18,12 +21,19 @@ import (
 // TrashItem adalah satu hal yang masih bisa dipulihkan.
 type TrashItem struct {
 	Kind, Name, DeletedBy string
-	ID                    uuid.UUID
-	DeletedAt             time.Time
+	// Outlet adalah nama cabang asal barang toko, supaya barang bernama sama di dua cabang tidak tertukar.
+	Outlet    *string
+	ID        uuid.UUID
+	DeletedAt time.Time
 }
 
-// Trash menampilkan karyawan ke siapa pun yang boleh mengaturnya. Peran dan cabang cuma terlihat oleh pemilik.
-func (s Service) Trash(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID) (out []TrashItem, err error) {
+// keep adalah izin untuk melihat dan memulihkan barang toko di Sampah. Orang yang sama yang boleh menghapusnya.
+var keep = map[string]string{"product": access.CatalogWrite, "customer": access.CustomersWrite, "supplier": access.PurchasesWrite, "recurring": access.ExpensesCreate, "held": access.SalesCreate,
+	"order": access.OrdersCreate, "class": access.OrdersCreate}
+
+// Trash menampilkan karyawan ke yang boleh mengaturnya, dan barang toko ke yang boleh mengubahnya. Peran dan cabang cuma terlihat oleh pemilik.
+// Kode keamanan cuma diminta untuk urusan karyawan, supaya kasir yang salah hapus keranjang tidak ikut ditanya.
+func (s Service) Trash(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, team, shop bool) (out []TrashItem, err error) {
 	out = []TrashItem{}
 	err = workspace.Open(ctx, s.DB, c, tenant, func(ctx context.Context, w *workspace.Space) error {
 		b, err := w.Business(ctx, business)
@@ -35,17 +45,28 @@ func (s Service) Trash(ctx context.Context, c workspace.Caller, tenant, business
 		if err != nil {
 			return err
 		}
-		allowed := whole.Grant.Owner
+		staff, can, names, anywhere := whole.Grant.Owner, map[uuid.UUID][]string{}, map[uuid.UUID]*string{}, []string{}
 		for _, o := range outlets {
-			if _, err := at(w, b, o.ID, access.StaffManage); o.BusinessID == business && err == nil {
-				allowed = true
+			if o.BusinessID != business {
+				continue
+			}
+			names[o.ID] = &o.Name
+			if _, err := at(w, b, o.ID, access.StaffManage); err == nil {
+				staff = true
+			}
+			if a, ok := w.At(b, o.ID); ok {
+				can[o.ID] = a.Grant.Permissions()
+				anywhere = append(anywhere, can[o.ID]...)
 			}
 		}
-		if !allowed {
+		sells := whole.Grant.Owner || slices.ContainsFunc(slices.Collect(maps.Values(keep)), func(code string) bool { return slices.Contains(anywhere, code) })
+		if !(team && staff) && !(shop && sells) {
 			return problem.Forbidden
 		}
-		if err := w.NeedMFA(); err != nil {
-			return err
+		if staff && team {
+			if err := w.NeedMFA(); err != nil {
+				return err
+			}
 		}
 		rows, err := w.ListTrash(ctx, tenant)
 		if err != nil {
@@ -55,8 +76,20 @@ func (s Service) Trash(ctx context.Context, c workspace.Caller, tenant, business
 			if r.BusinessID != nil && *r.BusinessID != business {
 				continue
 			}
-			if !whole.Grant.Owner {
-				if r.Kind != "staff" {
+			code, goods := keep[r.Kind]
+			if goods && !shop || !goods && !team {
+				continue
+			}
+			if goods && !whole.Grant.Owner {
+				codes := anywhere
+				if r.OutletID != nil {
+					codes = can[*r.OutletID]
+				}
+				if !slices.Contains(codes, code) {
+					continue
+				}
+			} else if !whole.Grant.Owner {
+				if r.Kind != "staff" || !staff {
 					continue
 				}
 				if _, _, err := s.trashed(ctx, w, b, r.ID); errors.Is(err, problem.Forbidden) || errors.Is(err, access.ErrNotFound) {
@@ -65,7 +98,11 @@ func (s Service) Trash(ctx context.Context, c workspace.Caller, tenant, business
 					return err
 				}
 			}
-			out = append(out, TrashItem{r.Kind, r.Name, r.DeletedBy, r.ID, *r.DeletedAt})
+			x := TrashItem{Kind: r.Kind, Name: r.Name, DeletedBy: r.DeletedBy, ID: r.ID, DeletedAt: *r.DeletedAt}
+			if goods && r.OutletID != nil {
+				x.Outlet = names[*r.OutletID]
+			}
+			out = append(out, x)
 		}
 		return nil
 	})
@@ -147,6 +184,10 @@ func (s Service) Purge(ctx context.Context, c workspace.Caller, tenant, business
 			return err
 		}
 		if err := workspace.Changed(w.PurgeStaff(ctx, dbgen.PurgeStaffParams{TenantID: tenant, ID: id})); err != nil {
+			return err
+		}
+		// Jam kerjanya tetap ada, tapi foto muka dan PIN-nya ikut hilang.
+		if err := attendance.Forget(ctx, w, id); err != nil {
 			return err
 		}
 		return w.Audit(ctx, workspace.Change{Action: "staff.purge", Object: id, Business: &business})

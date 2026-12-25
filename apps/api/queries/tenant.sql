@@ -14,12 +14,12 @@ INSERT INTO template_requests (tenant_id, business_id, suggested_name, story, gr
 SELECT id, group_id, name, status FROM business_templates WHERE status IN ('pilot', 'public') ORDER BY group_id, name;
 
 -- name: FindBusiness :one
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.version, t.group_id, t.status AS template_status
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.sales_mode, b.sales_pct, b.containers, b.version, t.group_id, t.status AS template_status
 FROM businesses b JOIN business_templates t ON t.id = b.template_id
 WHERE b.tenant_id = $1 AND b.id = $2 AND b.status = 'active';
 
 -- name: ListBusinesses :many
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.version
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.sales_mode, b.sales_pct, b.containers, b.version
 FROM businesses b WHERE b.tenant_id = $1 AND b.status = 'active' ORDER BY b.name, b.id;
 
 -- name: UpdateBusiness :execrows
@@ -114,3 +114,6 @@ INSERT INTO subscriptions (tenant_id, plan_version_id, kind, start_at, end_at) V
 
 -- name: CountOpenOutlets :one
 SELECT count(*) FROM outlets WHERE tenant_id = $1 AND status = 'active' AND kind = 'branch' AND resting_at IS NULL;
+
+-- name: FindOutletName :one
+SELECT name FROM outlets WHERE tenant_id = $1 AND id = $2;

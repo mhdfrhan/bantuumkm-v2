@@ -35,6 +35,15 @@ Tanda `–` berarti langkah itu tidak berlaku.
 - [ ] Produksi
 - [ ] Pemantauan
 
+### Kunci server (T01-C)
+- – Daftar akun
+- [ ] Pilih pengelola rahasia di server
+- [ ] Buat 32 byte acak dalam base64, sekali saja, lalu simpan salinannya terpisah dari cadangan database
+- [ ] Variabel lingkungan: `SECRET_KEY`
+- [x] Uji sukses: autentikator dan email terkunci bisa dibuka lagi (sementara, lokal)
+- [ ] Uji gagal: kunci salah membuat server menolak, bukan melewati
+- [ ] Produksi. Kalau kuncinya hilang, semua orang harus memasang ulang autentikatornya
+
 ## B. Payment
 
 ### Langganan BantuUMKM, Midtrans (D05)
@@ -76,6 +85,7 @@ Tanda `–` berarti langkah itu tidak berlaku.
 - – Sandbox
 - [ ] API
 - [ ] Variabel lingkungan: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`
+- [ ] Pasang pengirim yang mengosongkan `mail_outbox`. Kode cek email, kode lupa sandi, dan kabar perubahan akun sudah menunggu di sana sejak Fase 2
 - [ ] Webhook
 - [ ] Uji sukses: kode lupa sandi sampai
 - [ ] Uji gagal: alamat salah, penyedia mati

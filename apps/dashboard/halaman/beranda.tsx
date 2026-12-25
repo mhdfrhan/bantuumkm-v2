@@ -12,7 +12,8 @@ import { urut } from '@bantu/ui/lib/urut';
 import { PEMILIK } from '@bantu/data/peran';
 import { cariModul } from '@bantu/data/peta';
 import type { Periode, Ringkasan } from '@bantu/data/tipe';
-import { formatJam, formatPanjang, formatTanggal } from '@/komponen/alat';
+import { jamKe } from '@bantu/data/waktu';
+import { formatHari, formatHariPanjang, formatJam, formatPanjang, formatTanggal } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { DaftarPermintaan } from '@/komponen/permintaan';
 import { KartuAbsen } from '@/komponen/kartu-absen';
@@ -28,9 +29,9 @@ const AKSI: Record<string, [string, NamaGambar]> = {
   jadwal: ['Catat jadwal', 'gunting'], sewa: ['Catat sewa', 'kamera'], pesanan: ['Terima pesanan', 'truk'], produksi: ['Mulai produksi', 'roti'], proyek: ['Lihat proyek', 'laptop'],
   pelanggan: ['Cari pelanggan', 'label'], pengeluaran: ['Catat uang keluar', 'koin'], kas: ['Hitung uang laci', 'toko'],
 };
-const sapa = () => { const j = new Date().getHours(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
+const sapa = () => { const j = jamKe(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
 const labelTren = (w: string, p: Periode) => p === 'hari' ? { label: formatJam(w).slice(0, 2), panjang: `Mulai jam ${formatJam(w)}` }
-  : p === 'minggu' ? { label: new Intl.DateTimeFormat('id-ID', { weekday: 'short' }).format(new Date(w)), panjang: new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(w)) }
+  : p === 'minggu' ? { label: formatHari(w), panjang: formatHariPanjang(w) }
     : { label: formatTanggal(w), panjang: `Mulai ${formatTanggal(w)}` };
 
 export default function Beranda() {

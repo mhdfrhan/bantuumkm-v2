@@ -7,15 +7,26 @@ import (
 	"slices"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/attendance"
+	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/customer"
 	"bantuumkm/api/internal/identity"
+	"bantuumkm/api/internal/inventory"
 	"bantuumkm/api/internal/modules/industry"
+	"bantuumkm/api/internal/orders"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/limit"
+	"bantuumkm/api/internal/product"
+	"bantuumkm/api/internal/purchasing"
+	"bantuumkm/api/internal/reporting"
+	"bantuumkm/api/internal/sales"
 	"bantuumkm/api/internal/staff"
 	"bantuumkm/api/internal/tenant"
 	"bantuumkm/api/internal/workspace"
+
+	. "bantuumkm/api/internal/contract"
 )
 
 type server struct {
@@ -24,6 +35,15 @@ type server struct {
 	identity                  identity.Service
 	staff                     staff.Service
 	tenants                   tenant.Service
+	products                  product.Service
+	inventory                 inventory.Service
+	purchasing                purchasing.Service
+	cash                      cash.Service
+	sales                     sales.Service
+	orders                    orders.Service
+	customers                 customer.Service
+	reports                   reporting.Service
+	attendance                attendance.Service
 	industries                *industry.Set
 	perIP, perUser, perTenant *limit.Limiter
 	slots                     chan struct{}
@@ -50,7 +70,7 @@ func (s server) ListBusinesses(w http.ResponseWriter, r *http.Request, tenantId 
 		}{o.Usage.Outlets, o.Usage.Staff}
 	}
 	for _, b := range o.Businesses {
-		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ChosenModules: list(b.Chosen), Outlets: []Outlet{}, Version: b.Version}
+		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ChosenModules: list(b.Chosen), PriceGroups: b.Groups, Sales: b.Sales, Containers: b.Containers, Outlets: []Outlet{}, Version: b.Version}
 		for _, o := range b.Outlets {
 			x.Outlets = append(x.Outlets, outlet(o))
 		}

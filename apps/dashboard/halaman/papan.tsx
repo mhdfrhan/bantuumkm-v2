@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { ArrowLeftIcon, ClockIcon, EyeIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
-import { Isian, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { BARIS_ISIAN, Isian, IsianPilih } from '@bantu/ui/components/isian';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
@@ -64,7 +64,7 @@ export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[
     aturBaru(k.id); taruh(ke);
     const h = await layanan.ubahTahap(cabang, k.id, ke);
     if (h.ok) { dari.ubah((d) => ({ ...d, isi: d.isi.map((x) => (x.id === k.id ? h.data : x)) })); kabari(`${k.pelanggan ?? k.nomor} pindah ke ${ke}`); return; }
-    taruh(k.tahap); kabari(h.galat.pesan);
+    taruh(k.tahap); ingatkan(h.galat.pesan);
     /* Langsung dibukakan tempat membereskannya. */
     if (h.galat.kode === 'belum_lunas' && boleh('kas')) aturBuka({ id: k.id, mode: 'bayar' });
     if (h.galat.kode === 'belum_disetujui' && bolehTambah) aturBuka({ id: k.id, mode: 'ubah' });
@@ -207,7 +207,7 @@ export const StatusHarga = ({ k }: { k: Kerjaan }) => {
 };
 
 /** `mula` mengisi kolom dari tempat yang ditekan, misalnya jam kosong di kalender. */
-export function FormKerjaan({ modul, awal, mula, tombol, kirim, onBeres }: { modul: string; awal?: Kerjaan; mula?: { mulai?: string; tenggat?: string; petugas?: string | null; barang?: Pilih[]; rincian?: Record<string, string> }; tombol: string; kirim: (k: KirimKerjaan) => ReturnType<typeof layanan.tambahKerjaan>; onBeres: (k: Kerjaan) => void }) {
+export function FormKerjaan({ modul, awal, mula, tombol, kirim, onBeres }: { modul: string; awal?: Kerjaan; mula?: { mulai?: string; tenggat?: string; petugas?: string | null; barang?: Pilih[]; rincian?: Record<string, string>; pelanggan?: string | null; judul?: string; asal_id?: string }; tombol: string; kirim: (k: KirimKerjaan) => ReturnType<typeof layanan.tambahKerjaan>; onBeres: (k: Kerjaan) => void }) {
   const { cabang, bisnis, modul: aktif, aktif: nyala, boleh, hak } = useRuang();
   const kata = KATA[modul]!;
   const katalog = useAmbil(`pilih|${cabang}`, () => layanan.barang(cabang, ''));
@@ -218,7 +218,7 @@ export function FormKerjaan({ modul, awal, mula, tombol, kirim, onBeres }: { mod
   const nilaiBarang = awal ? awal.barang.reduce((a, b) => a + Number(b.total), 0) : 0;
   const [diskon, aturDiskon] = useState<Potongan | null>(() => (awal?.diskon ? { ...awal.diskon, nilai: awal.diskon.nilai.replace('.', ',') } : awal?.barang.length && Number(awal.total) < nilaiBarang ? { jenis: 'rupiah', nilai: String(nilaiBarang - Number(awal.total)) } : null));
   const [lain, aturLain] = useState(() => (awal?.barang.length ? angkaSaja(awal.biaya_lain ?? String(Math.max(Number(awal.total) - nilaiBarang, 0))).replace(/^0+/, '') : ''));
-  const [punya, aturPunya] = useState(awal?.pelanggan ?? '');
+  const [punya, aturPunya] = useState(awal?.pelanggan ?? mula?.pelanggan ?? '');
   const [termin, aturTermin] = useState(() => awal?.termin?.map((x) => ({ ...x })) ?? []);
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const [muka, aturMuka] = useState('');
@@ -254,20 +254,20 @@ export function FormKerjaan({ modul, awal, mula, tombol, kirim, onBeres }: { mod
         judul: d('judul'), pelanggan: d('pelanggan'), total: pakaiRincian ? (Number(lain) ? String(rincian.total + Number(lain)) : '') : angkaSaja(d('total')) || '0', ...(pakaiRincian && { diskon: rapikanPotongan(diskon), alasan: d('alasan') }), dibayar: angkaSaja(d('dibayar')) || '0', cara_bayar: cara, barang: kirimPilih(isi, barang), petugas: d('petugas') || null, mulai,
         tenggat: modul === 'jadwal' ? mulai && new Date(+new Date(mulai) + lamanya * 60000).toISOString() : dariKolom(d('tenggat')),
         rincian: { ...Object.fromEntries(kolom.map((m) => { const n = d(`rincian.${m.kunci}`); return [m.kunci, m.isian!.jenis === 'uang' ? angkaSaja(n) : m.isian!.jenis === 'angka' ? desimal(n) : n]; })), ...bacaKhas(kolomKhas, d) },
-        ...(pakaiTermin && { termin }),
+        ...(pakaiTermin && { termin }), ...(mula?.asal_id && { asal_id: mula.asal_id }),
       });
     }}>
       {(salah) => <>
         {modul !== 'produksi' && <><Isian label="Punya siapa?" name="pelanggan" maxLength={80} autoComplete="off" list="kenal" value={punya} onChange={(e) => aturPunya(e.target.value)} salah={salah.pelanggan} /><datalist id="kenal">{kenal.data?.isi.map((p) => <option key={p.id} value={p.nama} />)}</datalist>{kelompok && <p className="rounded-2xl bg-mint px-5 py-4">Pakai harga {bisnis.kelompok_harga?.find((x) => x.id === kelompok)?.nama}, kecuali ada harga yang lebih murah.</p>}</>}
-        {!kata.bebas && <Isian label={kata.judul} name="judul" maxLength={120} defaultValue={awal?.judul} salah={salah.judul} />}
+        {!kata.bebas && <Isian label={kata.judul} name="judul" maxLength={120} defaultValue={awal?.judul ?? mula?.judul} salah={salah.judul} />}
         {kunciBarang ? <p className="rounded-2xl bg-krem px-5 py-4">{awal?.stok_keluar ? 'Barangnya udah keluar dari stok' : modul === 'sewa' ? 'Barangnya lagi di luar' : 'Barangnya udah ada yang diserahin'}, jadi daftarnya nggak bisa diubah lagi.</p>
-          : hak('katalog') && <PilihBanyak label={kata.barang} barang={barang} nilai={isi} onUbah={pilihBarang} salah={salah.barang} baris={modul === 'produksi' ? undefined : hitung.baris} />}
+          : hak('katalog') && <PilihBanyak pindai label={kata.barang} barang={barang} nilai={isi} onUbah={pilihBarang} salah={salah.barang} baris={modul === 'produksi' ? undefined : hitung.baris} />}
         {(modul === 'jadwal' || modul === 'sewa') && !awal?.kelas_id && <Isian label={modul === 'sewa' ? 'Diambil kapan?' : 'Kapan?'} name="mulai" type="datetime-local" value={mulaiJadwal} onChange={(e) => aturMulaiJadwal(e.target.value)} salah={salah.mulai} />}
         {modul === 'jadwal' && !awal?.kelas_id && <IsianPilih label="Berapa lama?" name="durasi" value={lamanya} onChange={(e) => aturLamanya(Number(e.target.value))}>{[...new Set([...DURASI, lamanya])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{namaDurasi(m)}</option>)}</IsianPilih>}
         {kata.tenggat && bisnis.pola !== 'digital' && (modul !== 'pekerjaan' || nyala('tenggat')) && <Isian label={kata.tenggat} opsional={modul !== 'sewa'} name="tenggat" type="datetime-local" defaultValue={keKolom(awal?.tenggat ?? mula?.tenggat)} salah={salah.tenggat} />}
         {!!orang.data?.length && !awal?.kelas_id && (modul !== 'jadwal' || nyala('petugas')) && bisnis.pola !== 'digital' && <IsianPilih label="Siapa yang kerjain?" opsional name="petugas" defaultValue={awal?.petugas ?? mula?.petugas ?? ''} salah={salah.petugas}><option value="">Belum ditentuin</option>{orang.data.map((n) => <option key={n}>{n}</option>)}</IsianPilih>}
         {kolom.map((m) => <KolomFitur key={m.kunci} m={m} awal={awal?.rincian[m.kunci] ?? mula?.rincian?.[m.kunci]} salah={salah[`rincian.${m.kunci}`]} />)}
-        {kolomKhas.map((m) => <IsianKhas key={m.kunci} m={m} awal={awal?.rincian[m.kunci]} salah={salah[`rincian.${m.kunci}`]} />)}
+        {kolomKhas.map((m) => <IsianKhas key={m.kunci} m={m} awal={awal?.rincian[m.kunci] ?? mula?.rincian?.[m.kunci]} salah={salah[`rincian.${m.kunci}`]} />)}
         {kata.bebas && <Isian label={kata.judul} opsional name="judul" maxLength={120} defaultValue={judulAwal} salah={salah.judul} />}
         {modul !== 'produksi' && (pakaiRincian ? <RincianBiaya hitung={rincian} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} {...(modul === 'sewa' && { namaLain: SEWA_LEBIH, bantuLain: 'Harga barang di atas buat satu hari. Hari berikutnya ditulis di sini.' })} /> : <Isian label="Biayanya" name="total" inputMode="numeric" defaultValue={totalAwal} placeholder="Rp0" bantu="Belum tahu? Kosongin aja dulu." salah={salah.total} />)}
         {pakaiTermin && <AturTermin nilai={termin} onUbah={aturTermin} salah={salah.termin} />}
@@ -282,7 +282,7 @@ function AturTermin({ nilai, onUbah, salah }: { nilai: { nama: string; jumlah: s
   const kelas = 'h-12 min-w-0 rounded-xl border-2 border-transparent bg-white px-3 font-bold focus:border-hijau';
   return (
     <fieldset className="min-w-0"><legend className="pb-2 font-bold">Bayarnya dibagi berapa kali?</legend>
-      <ul className="grid gap-2">{nilai.map((x, i) => <li key={i} className="grid grid-cols-[1fr_8rem_3rem] gap-2 rounded-3xl bg-abu p-3"><input aria-label={`Nama tahap bayar ${i + 1}`} placeholder="Uang muka" maxLength={60} value={x.nama} onChange={(e) => ubah(i, { nama: e.target.value })} className={kelas} /><input aria-label={`Jumlah tahap bayar ${i + 1}`} placeholder="Rp0" inputMode="numeric" value={x.jumlah ? rupiah(Number(x.jumlah)) : ''} onChange={(e) => ubah(i, { jumlah: angkaSaja(e.target.value).slice(0, 11) })} className={kelas} /><Button type="button" variant="ghost" size="icon" className="size-12 bg-white" aria-label={`Hapus tahap bayar ${i + 1}`} onClick={() => onUbah(nilai.filter((_, n) => n !== i))}><Trash2Icon /></Button></li>)}</ul>
+      <ul className="grid gap-2">{nilai.map((x, i) => <li key={i} className={BARIS_ISIAN}><input aria-label={`Nama tahap bayar ${i + 1}`} placeholder="Uang muka" maxLength={60} value={x.nama} onChange={(e) => ubah(i, { nama: e.target.value })} className={kelas} /><input aria-label={`Jumlah tahap bayar ${i + 1}`} placeholder="Rp0" inputMode="numeric" value={x.jumlah ? rupiah(Number(x.jumlah)) : ''} onChange={(e) => ubah(i, { jumlah: angkaSaja(e.target.value).slice(0, 11) })} className={kelas} /><Button type="button" variant="ghost" size="icon" className="size-12 bg-white" aria-label={`Hapus tahap bayar ${i + 1}`} onClick={() => onUbah(nilai.filter((_, n) => n !== i))}><Trash2Icon /></Button></li>)}</ul>
       <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => onUbah([...nilai, { nama: nilai.length ? 'Pelunasan' : 'Uang muka', jumlah: '' }])}><PlusIcon />Tambah tahap bayar</Button>
       <p role="alert" className="font-bold text-bahaya not-empty:pt-2">{salah}</p>
     </fieldset>

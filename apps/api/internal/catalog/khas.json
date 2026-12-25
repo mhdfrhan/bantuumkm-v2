@@ -1,0 +1,95 @@
+{
+  "laundry": {
+    "khas.potong": "angka",
+    "khas.pesan": "teks"
+  },
+  "laundry_item": {
+    "khas.bahan": "teks",
+    "khas.cacat": "teks"
+  },
+  "shoes": {
+    "khas.bahan": "teks",
+    "khas.cacat": "teks"
+  },
+  "print": {
+    "khas.ukuran": "teks",
+    "khas.sisi": "teks",
+    "khas.finishing": "teks"
+  },
+  "tailor": {
+    "khas.ukuran": "teks",
+    "khas.ubah": "teks"
+  },
+  "wash": {
+    "khas.polisi": "teks",
+    "khas.kelas": "teks"
+  },
+  "studio": {
+    "khas.alat": "teks"
+  },
+  "groom": {
+    "khas.hewan": "teks",
+    "khas.ukuran": "teks"
+  },
+  "course": {
+    "khas.jatah": "angka"
+  },
+  "moto": {
+    "khas.polisi": "teks",
+    "khas.km": "angka"
+  },
+  "car": {
+    "khas.polisi": "teks",
+    "khas.km": "angka"
+  },
+  "phone": {
+    "khas.tipe": "teks",
+    "khas.titip": "teks"
+  },
+  "computer": {
+    "khas.tipe": "teks",
+    "khas.titip": "teks",
+    "khas.data": "teks"
+  },
+  "appliance": {
+    "khas.alamat": "teks"
+  },
+  "event": {
+    "khas.acara": "teks"
+  },
+  "costume": {
+    "khas.ukuran": "teks"
+  },
+  "grocery_wh": {
+    "khas.tempo": "teks"
+  },
+  "drink": {
+    "khas.tempo": "teks"
+  },
+  "b2b": {
+    "khas.tempo": "teks",
+    "khas.ganti": "teks"
+  },
+  "distributor": {
+    "khas.tempo": "teks",
+    "khas.sales": "teks",
+    "khas.area": "teks"
+  },
+  "garment": {
+    "khas.ukuran": "teks"
+  },
+  "design": {
+    "khas.konsep": "angka"
+  },
+  "photo": {
+    "khas.acara": "tanggal",
+    "khas.tempat": "teks"
+  },
+  "clean": {
+    "khas.alamat": "teks",
+    "khas.luas": "angka"
+  },
+  "consult": {
+    "khas.sesi": "teks"
+  }
+}

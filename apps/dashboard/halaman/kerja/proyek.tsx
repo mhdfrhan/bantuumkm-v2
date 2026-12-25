@@ -6,7 +6,7 @@ import { Button } from '@bantu/ui/components/button';
 import { Batang, Lencana } from '@bantu/ui/components/daftar';
 import { Isian } from '@bantu/ui/components/isian';
 import { Keadaan } from '@bantu/ui/components/keadaan';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
@@ -110,7 +110,7 @@ function Tugas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       <li key={k.id} className="animate-naik rounded-[2rem] bg-white p-6" style={urut(n)}>
         <p className="flex items-start justify-between gap-3 pb-3"><span><b className="block text-lg leading-tight">{k.judul}</b><span className="text-base text-sekunder">{k.pelanggan}</span></span><Tenggat k={k} kini={kini} /></p>
         <ul>{langkah.map((l) => { const s = !!k.centang?.includes(l); return <li key={l}><button type="button" role="checkbox" aria-checked={s} disabled={!kerja.bisaGerak || k.tahap === 'Tinjau'} onClick={() => tandai(k, l)} className="flex min-h-13 w-full items-center gap-3 rounded-2xl px-2 text-left font-bold transition-colors enabled:hover:bg-abu"><span className={cn('grid size-8 place-items-center rounded-xl transition-[background-color,scale] duration-200 ease-pegas', s ? 'scale-105 bg-hijau text-white' : 'bg-abu')}>{s && <CheckIcon className="size-5" aria-hidden />}</span><span className={cn(s && 'text-sekunder line-through')}>{l}</span></button></li>; })}</ul>
-        {kerja.bisaGerak && (k.tahap === 'Tinjau' ? <div className="flex flex-wrap gap-2 pt-3"><Button className="flex-1" onClick={() => kerja.majukan(k, 'Serahkan', 'Kliennya cocok, tinggal ditagih')}>Klien cocok</Button><Button variant="secondary" onClick={async () => { if (await kerja.catat(k, { revisi: (k.revisi ?? 0) + 1, centang: k.centang?.filter((x) => x !== langkah.at(-1)) })) { const h = await layanan.ubahTahap(kerja.cabang, k.id, 'Kerjakan'); if (h.ok) { kerja.taruh(h.data); kabari('Balik dikerjain, revisinya dicatat'); } else kabari(h.galat.pesan); } }}>Minta revisi</Button></div> : semua && <Button className="mt-3 w-full" onClick={() => kerja.majukan(k, 'Tinjau', 'Tinggal nunggu kata klien')}>Kasih ke klien</Button>)}
+        {kerja.bisaGerak && (k.tahap === 'Tinjau' ? <div className="flex flex-wrap gap-2 pt-3"><Button className="flex-1" onClick={() => kerja.majukan(k, 'Serahkan', 'Kliennya cocok, tinggal ditagih')}>Klien cocok</Button><Button variant="secondary" onClick={async () => { if (await kerja.catat(k, { revisi: (k.revisi ?? 0) + 1, centang: k.centang?.filter((x) => x !== langkah.at(-1)) })) { const h = await layanan.ubahTahap(kerja.cabang, k.id, 'Kerjakan'); if (h.ok) { kerja.taruh(h.data); kabari('Balik dikerjain, revisinya dicatat'); } else ingatkan(h.galat.pesan); } }}>Minta revisi</Button></div> : semua && <Button className="mt-3 w-full" onClick={() => kerja.majukan(k, 'Tinjau', 'Tinggal nunggu kata klien')}>Kasih ke klien</Button>)}
       </li>); })}</ul></section>)}</div>
   );
 }

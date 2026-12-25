@@ -4,7 +4,7 @@ import { PlusIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
@@ -16,22 +16,26 @@ import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { AjakanAbsensi } from '@/komponen/kartu-absen';
+import { DaftarSampah } from '@/komponen/sampah';
 import { DaftarPeran } from './peran';
 
 const ALAS = ['bg-mint', 'bg-krem', 'bg-peach', 'bg-biru'];
-const TAB = [{ nilai: 'orang', teks: 'Karyawan' }, { nilai: 'peran', teks: 'Peran dan akses' }, { nilai: 'jejak', teks: 'Aktivitas' }] as const;
+const TAB = [{ nilai: 'orang', teks: 'Karyawan' }, { nilai: 'peran', teks: 'Peran dan akses' }, { nilai: 'jejak', teks: 'Aktivitas' }, { nilai: 'sampah', teks: 'Sampah' }] as const;
 const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 /** Mulai dari Senin, seperti kalender di dinding. */
 const URUT_HARI = [1, 2, 3, 4, 5, 6, 0];
 const tulisJam = (j: JamKerja) => `${URUT_HARI.filter((h) => j.hari.includes(h)).map((h) => HARI[h]).join(', ')}, ${j.mulai.replace(':', '.')} sampai ${j.selesai.replace(':', '.')}`;
 
 export default function HalamanKaryawan() {
-  const { peran } = useRuang();
+  const { peran, hak } = useRuang();
+  const pemilik = peran === PEMILIK;
+  /* Yang bisa menghapus juga bisa balikin. Peran cuma urusan pemilik. */
+  const bagian = pemilik ? TAB : TAB.filter((t) => t.nilai === 'orang' || t.nilai === 'sampah');
   const [tab, aturTab] = useState<(typeof TAB)[number]['nilai']>('orang');
   return (
     <>
-      {peran === PEMILIK && <Pilihan nama="tab" label="Bagian" labelTersembunyi alas="putih" opsi={TAB} nilai={tab} onUbah={aturTab} className="mb-5 grid-cols-[repeat(3,auto)] sm:justify-start" kelasOpsi="px-2 max-sm:text-base sm:px-7" />}
-      {tab === 'orang' ? <>{peran === PEMILIK && <AjakanAbsensi />}<DaftarOrang /></> : tab === 'peran' ? <DaftarPeran /> : <Jejak />}
+      {(pemilik || hak('karyawan') === 'kelola') && <Pilihan nama="tab" label="Bagian" labelTersembunyi alas="putih" opsi={bagian} nilai={tab} onUbah={aturTab} className="mb-5 grid-cols-2 sm:grid-cols-[repeat(4,auto)] sm:justify-start" kelasOpsi="px-2 max-sm:text-base sm:px-7" />}
+      {tab === 'orang' ? <>{pemilik && <AjakanAbsensi />}<DaftarOrang /></> : tab === 'peran' ? <DaftarPeran /> : tab === 'sampah' ? <DaftarSampah jenis={['karyawan', 'peran']} kosong="Karyawan dan peran yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." /> : <Jejak />}
     </>
   );
 }
@@ -87,20 +91,21 @@ function KirimUndangan({ k, onUbah }: { k: Karyawan; onUbah: () => void }) {
   const [undangan, aturUndangan] = useState(k.undangan ?? null);
   const [sibuk, aturSibuk] = useState(false);
   const [lewat] = useState(() => !!k.undangan && Date.now() > +new Date(k.undangan.sampai));
-  const hidup = undangan && !(lewat && undangan === k.undangan) ? undangan : null;
-  const bikin = async () => { aturSibuk(true); const h = await layanan.undang(bisnis.id, k.id); aturSibuk(false); if (h.ok) { aturUndangan(h.data); onUbah(); } else kabari(h.galat.pesan); };
+  const masih = undangan && !(lewat && undangan === k.undangan) ? undangan : null;
+  const hidup = masih?.kode ? masih : null;
+  const bikin = async () => { aturSibuk(true); const h = await layanan.undang(bisnis.id, k.id); aturSibuk(false); if (h.ok) { aturUndangan(h.data); onUbah(); } else ingatkan(h.galat.pesan); };
   const tautan = hidup ? `${location.origin}/undangan#${hidup.kode}` : '';
   const pesan = `Halo ${k.nama}, kamu diajak gabung ke ${bisnis.nama}. Buka ${tautan} terus bikin kata sandimu.`;
   const nomor = (k.nomor_wa ?? '').replace(/\D/g, '').replace(/^0/, '62');
   return (
     <section className="grid gap-4 rounded-3xl bg-krem p-5">
-      <div><h3 className="text-lg font-extrabold">{hidup ? 'Undangannya siap' : lewat ? 'Undangannya udah lewat' : 'Ajak dia masuk'}</h3><p>{hidup ? `Berlaku sampai ${formatPanjang(hidup.sampai)} dan cuma bisa dipakai sekali.` : 'Dia bikin kata sandinya sendiri lewat undangan ini.'}</p></div>
+      <div><h3 className="text-lg font-extrabold">{hidup ? 'Undangannya siap' : masih ? 'Undangannya udah dibikin' : lewat ? 'Undangannya udah lewat' : 'Ajak dia masuk'}</h3><p>{hidup ? `Berlaku sampai ${formatPanjang(hidup.sampai)} dan cuma bisa dipakai sekali.` : masih ? `Masih berlaku sampai ${formatPanjang(masih.sampai)}. Kodenya cuma tampil sekali, jadi kalau hilang bikin yang baru aja. Yang lama otomatis mati.` : 'Dia bikin kata sandinya sendiri lewat undangan ini.'}</p></div>
       {hidup && <p className="rounded-2xl bg-white px-5 py-3 text-center text-2xl font-extrabold tracking-[0.12em] select-all">{hidup.kode}</p>}
       {hidup ? <div className="flex flex-wrap gap-2">
         <Button asChild><a href={`https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`} target="_blank" rel="noopener noreferrer">Kirim lewat WA</a></Button>
-        <Button variant="putih" onClick={() => void navigator.clipboard.writeText(tautan).then(() => kabari('Tautannya udah disalin'), () => kabari('Belum bisa disalin. Pakai kodenya aja, ya.'))}>Salin tautan</Button>
+        <Button variant="putih" onClick={() => void navigator.clipboard.writeText(tautan).then(() => kabari('Tautannya udah disalin'), () => ingatkan('Belum bisa disalin. Pakai kodenya aja, ya.'))}>Salin tautan</Button>
         <Button variant="ghost" disabled={sibuk} onClick={() => void bikin()}>Bikin baru</Button>
-      </div> : <Button disabled={sibuk} onClick={() => void bikin()}>{sibuk ? 'Sebentar' : 'Bikin undangan'}</Button>}
+      </div> : <Button disabled={sibuk} onClick={() => void bikin()}>{sibuk ? 'Sebentar' : masih ? 'Bikin baru' : 'Bikin undangan'}</Button>}
     </section>
   );
 }
@@ -127,7 +132,7 @@ function UbahOrang({ k, bisaDiberi, onBeres }: { k: Karyawan; bisaDiberi: PeranU
             <div className="grid grid-cols-2 gap-3"><Isian label="Mulai" name="jam" type="time" value={jam.mulai} onChange={(e) => aturJam({ ...jam, mulai: e.target.value })} /><Isian label="Selesai" type="time" value={jam.selesai} onChange={(e) => aturJam({ ...jam, selesai: e.target.value })} /></div><p role="alert" className="font-bold text-bahaya empty:hidden">{salah.jam}</p></div>}
         </>}
       </Formulir>
-      <TombolYakin teks="Hapus karyawan" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusKaryawan(bisnis.id, k.id); if (h.ok) onBeres(`${k.nama} dihapus`); else aturGalat(h.galat.pesan); }} />
+      <TombolYakin teks="Hapus karyawan" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusKaryawan(bisnis.id, k.id); if (h.ok) onBeres(`${k.nama} dipindah ke Sampah`); else aturGalat(h.galat.pesan); }} />
       <GalatUmum pesan={galat} />
     </>
   );

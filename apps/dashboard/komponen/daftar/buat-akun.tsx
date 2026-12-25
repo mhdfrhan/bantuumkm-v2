@@ -37,7 +37,7 @@ export function BuatAkun({ usaha, pengajuan, onSelesai }: { usaha: IsianUsaha; p
     tunjuk(s); aturUmum(null);
     if (Object.keys(s).length) return;
     aturSibuk(true);
-    const h = await layanan.daftar({ usaha, pengajuan, nama: isi.nama, nomor_wa: isi.nomor_wa, email: isi.email.trim() || null, kata_sandi: isi.kata_sandi, setuju_syarat: true });
+    const h = await layanan.daftar({ usaha, pengajuan, nama: isi.nama, nomor_wa: isi.nomor_wa, email: isi.email.trim() || null, kata_sandi: isi.kata_sandi, setuju_syarat: true, zona_waktu: Intl.DateTimeFormat().resolvedOptions().timeZone });
     if (h.ok) { onSelesai(h.data); return; }
     aturSibuk(false); tunjuk(h.galat.isian); aturUmum(h.galat.pesan);
   }

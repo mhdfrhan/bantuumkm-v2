@@ -73,3 +73,6 @@ export const khas = (sub: string): Khas & Required<Pick<Khas, 'isian' | 'langkah
 /** Wadah titipan yang dipakai usaha ini. Pemilik bisa menggantinya di Pengaturan. */
 export const daftarWadah = (b: Pick<Bisnis, 'subkategori' | 'wadah'>) => b.wadah ?? khas(b.subkategori).wadah.map((nama) => ({ nama, jaminan: '0' }));
 export const cariKhas = (sub: string, kunci: string) => KHAS[sub]?.isian?.find((x) => x.kunci === kunci);
+
+/** Yang tetap sama waktu barangnya masuk servis lagi. Kilometer dan titipannya ditanya ulang. */
+export const dataTetap = (rincian: Record<string, string>) => Object.fromEntries(['khas.polisi', 'khas.tipe', 'khas.alamat'].flatMap((m) => (rincian[m] ? [[m, rincian[m]]] : [])));

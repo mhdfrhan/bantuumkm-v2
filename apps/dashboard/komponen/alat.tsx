@@ -9,13 +9,16 @@ import type { Hasil } from '@bantu/data/tipe';
 import { angkaSaja } from '@bantu/ui/components/alat';
 import { GalatUmum } from './galat-umum';
 
-export { formatJam, formatTanggal, formatPanjang, kapan, Cari, Bilah, angkaSaja, desimal } from '@bantu/ui/components/alat';
+export { dariKolom, formatHari, formatHariPanjang, formatJam, formatPanjang, formatTanggal, kapan, keKolom } from '@bantu/data/waktu';
+export { Cari, Bilah, angkaSaja, desimal } from '@bantu/ui/components/alat';
 
 /** Formulir yang mengirim ke layanan, menampilkan galat tiap kolom, dan mengunci tombol selama mengirim. */
 export function Formulir<T>({ kirim, onBeres, tombol, children }: { kirim: (d: (nama: string) => string) => Promise<Hasil<T>>; onBeres: (data: T) => void; tombol: string; children: (salah: Record<string, string>) => ReactNode }) {
   const [salah, aturSalah] = useState<Record<string, string>>({});
   const [umum, aturUmum] = useState<string | null>(null);
   const [sibuk, aturSibuk] = useState(false);
+  /** Datanya udah diubah orang lain. Isian lama nggak boleh menimpa, misalnya menghidupkan lagi akses yang baru dicabut. */
+  const [basi, aturBasi] = useState(false);
   async function ajukan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -24,21 +27,23 @@ export function Formulir<T>({ kirim, onBeres, tombol, children }: { kirim: (d: (
     const h = await kirim((n) => String(d.get(n) ?? '').trim());
     aturSibuk(false);
     if (h.ok) { onBeres(h.data); return; }
+    if (h.galat.kode === 'berubah') { aturBasi(true); aturUmum('Datanya baru diubah orang lain, jadi yang ini belum disimpan. Tutup dulu, terus buka lagi biar dapat yang terbaru.'); return; }
     aturSalah(h.galat.isian);
     const awal = Object.keys(h.galat.isian)[0];
-    if (awal) form.querySelector<HTMLElement>(`[name="${awal}"]`)?.focus(); else aturUmum(h.galat.pesan);
+    if (!awal) { aturUmum(h.galat.pesan); return; }
+    form.querySelector<HTMLElement>(`[name="${awal}"]`)?.focus();
+    /* Isian yang ditolak bisa jadi nggak punya kolom di layar ini. Alasannya tetap harus kebaca. */
+    const alasan = h.galat.isian[awal]!;
+    setTimeout(() => { if (!form.textContent?.includes(alasan)) aturUmum(alasan); }, 60);
   }
-  return <form onSubmit={ajukan} noValidate className="grid gap-5">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" disabled={sibuk}>{sibuk ? 'Lagi disimpan' : tombol}</Button></form>;
+  return <form onSubmit={ajukan} noValidate className="grid gap-6">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" disabled={sibuk || basi}>{sibuk ? 'Lagi disimpan' : tombol}</Button></form>;
 }
-/** ISO ke isi kolom tanggal dan jam, memakai jam di perangkat ini. */
-export const keKolom = (w: string | null | undefined) => { if (!w) return ''; const d = new Date(w); return new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-export const dariKolom = (n: string) => (n && !Number.isNaN(+new Date(n)) ? new Date(n).toISOString() : null);
 
 /** Tindakan yang susah dibalikin selalu minta ditekan dua kali. */
 export function TombolYakin({ teks, yakin, onYakin }: { teks: string; yakin: string; onYakin: () => Promise<unknown> | void }) {
   const [tanya, aturTanya] = useState(false);
   const [sibuk, aturSibuk] = useState(false);
-  return <Button type="button" variant="secondary" disabled={sibuk} onBlur={() => aturTanya(false)} onClick={async () => { if (!tanya) { aturTanya(true); return; } aturSibuk(true); await onYakin(); aturSibuk(false); aturTanya(false); }}>{tanya ? yakin : teks}</Button>;
+  return <Button type="button" variant="secondary" className="shrink py-2.5 leading-snug whitespace-normal" disabled={sibuk} onBlur={() => aturTanya(false)} onClick={async () => { if (!tanya) { aturTanya(true); return; } aturSibuk(true); await onYakin(); aturSibuk(false); aturTanya(false); }}>{tanya ? yakin : teks}</Button>;
 }
 
 const CARA_UANG = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }, { nilai: 'transfer', teks: 'Transfer' }] as const;

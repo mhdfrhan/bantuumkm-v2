@@ -3,14 +3,13 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Isian, IsianSandi } from '@bantu/ui/components/isian';
 import { Tombol, TombolTautan } from '@bantu/ui/components/tombol';
-import { KODE_CONTOH } from '@bantu/data/layanan-contoh';
 import { RuangAkun } from '@/komponen/akun';
 import { GalatUmum } from '@/komponen/galat-umum';
-import { layanan } from '@/komponen/layanan';
+import { KODE_CONTOH, layanan } from '@/komponen/layanan';
 
 const TAHAP = {
   email: { judul: 'Lupa kata sandi?', ket: 'Santai. Tulis email yang kamu isi waktu daftar, nanti kami kirim kodenya.' },
-  kode: { judul: 'Cek email kamu', ket: 'Kalau emailnya terdaftar, kode 6 angka udah kami kirim.' },
+  kode: { judul: 'Cek email kamu', ket: 'Kalau emailnya terdaftar, kodenya udah kami kirim. Berlakunya sebentar, jadi langsung dipakai, ya.' },
   beres: { judul: 'Udah diganti!', ket: 'Sekarang masuk pakai kata sandi yang baru, ya.' },
 } as const;
 
@@ -36,8 +35,8 @@ export default function LupaSandi() {
           {tahap === 'email'
             ? <Isian label="Email" type="email" autoComplete="email" value={email} onChange={(e) => aturEmail(e.target.value)} salah={salah.email} placeholder="nama@email.com" />
             : <>
-                <p className="rounded-2xl bg-krem px-5 py-3.5">Masih percobaan, jadi emailnya belum beneran dikirim. Kode contohnya <b>{KODE_CONTOH}</b>.</p>
-                <Isian label="Kode 6 angka" name="kode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} salah={salah.kode} />
+                {KODE_CONTOH && <p className="rounded-2xl bg-krem px-5 py-3.5">Masih percobaan, jadi emailnya belum beneran dikirim. Kode contohnya <b>{KODE_CONTOH}</b>.</p>}
+                <Isian label="Kode dari email" name="kode" inputMode="numeric" autoComplete="one-time-code" maxLength={8} salah={salah.kode} />
                 <IsianSandi label="Kata sandi baru" name="sandi" autoComplete="new-password" bantu="Minimal 8 karakter." salah={salah.kata_sandi} />
               </>}
           <GalatUmum pesan={umum} />

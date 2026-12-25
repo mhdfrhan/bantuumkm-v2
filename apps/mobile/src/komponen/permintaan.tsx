@@ -12,7 +12,7 @@ import { useLayar } from '@/ui/warna';
 import { useAmbil, useRuang } from './ruang';
 
 type Satu = Permintaan & { cabang: string; tempat: string };
-const angka = (p: Permintaan) => (p.jenis === 'retur' ? `Uang kembali ${rupiah(Math.abs(Number(p.total)))}` : `${rupiah(Number(p.awal))} jadi ${rupiah(Number(p.total))}`);
+const angka = (p: Permintaan) => (p.jenis === 'retur' ? `Uang kembali ${rupiah(Math.abs(Number(p.total)))}` : p.jenis === 'putus' ? `Yang dibayar ${rupiah(Number(p.total))}` : `${rupiah(Number(p.awal))} jadi ${rupiah(Number(p.total))}`);
 /** Diskon dan pengembalian yang menunggu kata atasan. Hilang sendiri kalau tidak ada. */
 export function DaftarPermintaan() {
   const { bisnis, cabangId, peran } = useRuang();
@@ -39,7 +39,7 @@ function Satuan({ p, banyakCabang, onBeres }: { p: Satu; banyakCabang: boolean; 
   }
   return (
     <Kotak alas="abu" r={24} p={18} gap={12}>
-      <Kotak baris antara lipat gap={8}><Lencana nada="tunggu" teks={p.jenis === 'retur' ? 'Kembaliin uang' : 'Harga khusus'} /><T s={15} w="sekunder">{p.oleh}{banyakCabang && `, ${p.tempat}`}, {kapan(p.waktu)}</T></Kotak>
+      <Kotak baris antara lipat gap={8}><Lencana nada="tunggu" teks={p.jenis === 'retur' ? 'Kembaliin uang' : p.jenis === 'putus' ? 'Nota tanpa internet' : 'Harga khusus'} /><T s={15} w="sekunder">{p.oleh}{banyakCabang && `, ${p.tempat}`}, {kapan(p.waktu)}</T></Kotak>
       <View><B>{p.judul}</B><T angka>{angka(p)}</T></View>
       <T w="sekunder">Alasannya: {p.alasan}</T>
       {!p.boleh ? <B>Nunggu dicek</B> : tolak

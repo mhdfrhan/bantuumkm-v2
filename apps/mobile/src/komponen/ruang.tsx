@@ -1,10 +1,11 @@
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, Fragment, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { terkunci, type FiturPaket } from '@bantu/data/langganan';
 import { cariModul, cariPola, peta } from '@bantu/data/peta';
 import { PEMILIK } from '@bantu/data/peran';
 import type { Bisnis, Galat, Hak, Hasil, IzinKhusus, ModulEfektif, Pola, Sesi } from '@bantu/data/tipe';
+import { pakaiZona } from '@bantu/data/waktu';
 import { antrean, layanan } from '@/lib/layanan';
 import { Tombol } from '@/ui/dasar';
 import { Gagal, Keadaan, Memuat } from '@/ui/daftar';
@@ -16,6 +17,7 @@ import { PasangMfa } from './pasang-mfa';
 export type MenuItem = { kunci: string; modul: string; label: string; bagian: string | null; tahap?: string[] };
 const item = (modul: string, label: string, tahap?: string[]): MenuItem => { const bagian = tahap ? label.toLowerCase().replaceAll(' ', '-') : null; return { kunci: bagian ? `${modul}?bagian=${bagian}` : modul, modul, label, bagian, ...(tahap && { tahap }) }; };
 type Ruang = {
+  /** Zona waktu cabang yang lagi dibuka. */ zona: string;
   sesi: Sesi; bisnis: Bisnis; pola: Pola; peran: string; modul: ModulEfektif[];
   /** null berarti semua cabang. Halaman yang menulis data memakai `cabang`, yang selalu satu cabang. */
   cabangId: string | null; cabang: string; /** Karyawan terkunci di cabang tugasnya. */ satuCabang: boolean; aturCabang: (id: string | null) => void;
@@ -60,16 +62,18 @@ export function PenyediaRuang({ children }: { children: ReactNode }) {
     const pola = cariPola(bisnis.pola);
     const tugas = sesi.penugasan.find((p) => p.bisnis_id === bisnis.id)!;
     const cabangId = tugas.cabang_id ?? pilihan;
+    const zona = (bisnis.cabang.find((c) => c.id === cabangId) ?? bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).zona_waktu;
+    pakaiZona(zona);
     const hak = (k: string) => modul.find((m) => m.kunci === k)?.hak ?? null;
     const menu = [item('ringkasan', 'Beranda'), ...pola.menu_utama.filter((m) => hak(m.modul)).map((m) => item(m.modul, m.label, m.tahap))];
     const sisanya = [...modul.filter((m) => cariModul(m.kunci)!.halaman && !menu.some((x) => x.modul === m.kunci)).map((m) => item(m.kunci, cariModul(m.kunci)!.nama))
       .sort((a, b) => Number(peta.modul_inti.includes(a.modul)) - Number(peta.modul_inti.includes(b.modul))), PERANGKAT];
     const urusan = tugas.peran === PEMILIK ? URUSAN : [];
-    return { sesi, bisnis, pola, peran: tugas.peran, modul, cabangId, cabang: cabangId ?? (bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).id, satuCabang: tugas.cabang_id !== null || bisnis.cabang.length < 2, aturCabang, hak, boleh: (k) => { const h = hak(k); return h !== null && h !== 'lihat'; }, aktif: (k) => modul.some((m) => m.kunci === k), khusus: (k) => tugas.khusus.includes(k), batasDiskon: tugas.batas_diskon ?? 0, menu, sisanya, urusan, kunciPaket: (k) => terkunci(sesi.langganan.paket, k, bisnis.subkategori), muatUlang };
+    return { zona, sesi, bisnis, pola, peran: tugas.peran, modul, cabangId, cabang: cabangId ?? (bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).id, satuCabang: tugas.cabang_id !== null || bisnis.cabang.length < 2, aturCabang, hak, boleh: (k) => { const h = hak(k); return h !== null && h !== 'lihat'; }, aktif: (k) => modul.some((m) => m.kunci === k), khusus: (k) => tugas.khusus.includes(k), batasDiskon: tugas.batas_diskon ?? 0, menu, sisanya, urusan, kunciPaket: (k) => terkunci(sesi.langganan.paket, k, bisnis.subkategori), muatUlang };
   }, [isi, pilihan, muatUlang]);
   if (galat) return <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}><Gagal pesan={galat} onUlang={muatUlang} /></View>;
   if (!ruang) return <View accessibilityLabel="Lagi buka usahamu" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Denyut><Logo t={40} /></Denyut></View>;
-  return <Konteks value={ruang}>{children}</Konteks>;
+  return <Konteks value={ruang}><Fragment key={ruang.zona}>{children}</Fragment></Konteks>;
 }
 
 /**

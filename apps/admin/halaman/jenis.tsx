@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ChevronRightIcon } from 'lucide-react';
-import { kapan } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian } from '@bantu/ui/components/isian';

@@ -58,7 +58,7 @@ function AturPeran({ awal, semua, onBeres }: { awal: Terpakai; semua: Terpakai[]
   const pakai = (p: PeranUsaha) => { aturHak(p.hak); aturKhusus(p.khusus); aturBatas(String(p.batas_diskon ?? 0)); };
   async function hapus() {
     const h = await layanan.hapusPeran(bisnis.id, awal.id);
-    if (h.ok) onBeres(`Peran ${awal.nama} dihapus`); else { aturYakin(false); aturGalat(h.galat.pesan); }
+    if (h.ok) onBeres(`Peran ${awal.nama} dipindah ke Sampah`); else { aturYakin(false); aturGalat(h.galat.pesan); }
   }
   return (
     <>

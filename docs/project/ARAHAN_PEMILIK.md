@@ -128,9 +128,22 @@ Menggantikan tabel manfaat di [harga v2](../blueprint-v2/bisnis/02-harga.md). Ha
 - Telat bayar: 3 hari masih bisa dipakai, setelah itu catatan cuma bisa dilihat dan diunduh.
 
 ## Absensi (24 Des 2026)
+**Foto wajah dan PIN** (permintaan pemilik 24 Des 2026, jadi di web pada Fase 4):
+- **Foto muka tidak wajib.** Pemilik menyalakan atau mematikan absensi. Setelah nyala, baru ada pilihan: wajib foto muka, atau cukup PIN. Awalnya cukup PIN. Aturan foto di bawah hanya berlaku kalau pemilik memilih wajib foto.
+- **Pilihannya langsung kelihatan di awal halaman Absensi** (permintaan pemilik 25 Des 2026): selama belum dipilih, pemilik ditanya mau pakai foto muka atau tidak, dan tombolnya membuka tab Aturan. Sesudah dipilih, cukup satu baris yang menunjukkan aturan yang berlaku dengan tombol Ubah. Di aplikasi HP dibuat bersama kameranya di Fase 8.
+- Kalau wajib foto, absen memakai **foto wajah lalu PIN**. PIN baru bisa diisi setelah mukanya kelihatan jelas dan pas di tengah bingkai. Kalau belum, PIN-nya terkunci.
+- Aplikasi dan web **harus tetap ringan**. Pengenal wajahnya baru dimuat waktu halaman absen dibuka, tidak ikut terbawa di halaman lain, dan dicoba di HP yang pelan.
+- Tampilannya modern dengan animasi halus, dan langkahnya gampang diikuti orang UMKM.
+- Server yang menentukan jam, mencocokkan PIN, dan membatasi salah tebak. Pemeriksaan posisi wajah di layar cuma membantu, jadi tidak dianggap bukti siapa orangnya.
+- Foto wajah termasuk data pribadi, jadi karyawan diberi tahu dan setuju dulu.
+- **Pilihan sementara, menunggu persetujuan pemilik:** foto disimpan 30 hari. Yang bisa melihat cuma pemilik, atasan yang mengurus absensi, dan orangnya sendiri. Kalau kameranya bermasalah, karyawan menulis alasan. Absen masuknya menunggu dicek, absen pulangnya langsung tercatat dengan alasan yang kelihatan.
+
 - Masuk paket Tumbuh, awalnya mati. Tawaran menyalakannya ada di halaman Karyawan milik pemilik.
 - Karyawan absen masuk dan pulang dari akunnya, serta mengajukan izin atau sakit. Tidak ada yang menyetujui izin atau membetulkan jamnya sendiri.
 - Tampilan harian bisa pindah tanggal lewat panah, dan tanggalnya bisa ditekan untuk memilih dari kalender.
+
+## Jam dan tanggal (24 Des 2026)
+Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhir pemilik, menggantikan permintaan sebelumnya supaya semua memakai jam Jakarta. Batas hari di laporan dan absensi ikut jam cabangnya.
 
 ## Fitur tambahan dan modul khusus (24 Des 2026)
 - Aplikasi punya menu beli fitur tambahan. Halaman publik menampilkan semua fitur tambahan yang direncanakan.
@@ -150,3 +163,4 @@ Menggantikan tabel manfaat di [harga v2](../blueprint-v2/bisnis/02-harga.md). Ha
 - Angka uang harus tetap lega sampai miliaran.
 - Gambar HP di halaman depan memperagakan beberapa fitur dengan tampilan yang sama seperti aplikasi, pelan, dan ikut gerakan mouse. Kalau layar aplikasi berubah, `apps/web/komponen/peraga.tsx` ikut diubah.
 - Semua alur tampilan di web, aplikasi, dan admin diselesaikan dan disetujui dulu, baru server.
+- Panel dan modal (25 Des 2026): isian pendek, konfirmasi, dan pilihan singkat muncul sebagai **modal di tengah**. Isian panjang, rincian, dan daftar tetap masuk dari samping, tapi lebih lebar dan lega. Di HP dua-duanya naik dari bawah. Gerakannya sama halus. Judul dan tombol tutup selalu kelihatan waktu isinya digulir. Berlaku di web usaha dan admin lewat `Panel` di `packages/ui`, pakai `tengah` untuk modal.

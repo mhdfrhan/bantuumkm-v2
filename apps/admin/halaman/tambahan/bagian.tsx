@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { formatPanjang, kapan } from '@bantu/ui/components/alat';
+import { formatPanjang, kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';

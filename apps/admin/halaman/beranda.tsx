@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircleIcon, CircleIcon } from 'lucide-react';
-import { kapan } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Angka } from '@bantu/ui/gerak';

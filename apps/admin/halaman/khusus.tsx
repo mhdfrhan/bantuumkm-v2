@@ -3,11 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PlusIcon } from 'lucide-react';
-import { Bilah, kapan } from '@bantu/ui/components/alat';
+import { Bilah } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
@@ -59,7 +60,7 @@ function Isi({ x, kolom, onUbah }: { x: ModulKhusus; kolom: Kolom<ModulKhusus>[]
   const { boleh, jalankan } = useAdmin();
   const [sibuk, aturSibuk] = useState(false);
   const bisa = boleh('paket', 'ubah');
-  const maju = async (ke: Ke, kabar: string) => { aturSibuk(true); const h = await jalankan(() => layanan.majukanKhusus(x.id, ke)); aturSibuk(false); kabari(h.ok ? kabar : h.galat.pesan); if (h.ok) onUbah(); };
+  const maju = async (ke: Ke, kabar: string) => { aturSibuk(true); const h = await jalankan(() => layanan.majukanKhusus(x.id, ke)); aturSibuk(false); (h.ok ? kabari : ingatkan)(h.ok ? kabar : h.galat.pesan); if (h.ok) onUbah(); };
   const terbuka = x.status === 'baru' || x.status === 'ditolak';
   const formulir = <FormKoleksi key={JSON.stringify(x)} koleksi="khusus" awal={x} kosong={{}} kolom={terbuka ? kolom : kolom.filter((k) => k.n === 'catatan')} onBeres={onUbah} />;
   return <>

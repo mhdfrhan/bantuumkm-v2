@@ -9,11 +9,13 @@ type Umum = { label: string; salah?: string; bantu?: ReactNode; opsional?: boole
 
 function Bingkai({ id, label, salah, bantu, opsional, className, children }: Umum & { id: string; children: ReactNode }) {
   return (
-    <div className={className}>
+    <div className={cn(opsional && '@container', className)}>
       <label htmlFor={id} className="mb-2 block font-bold">
-        {label}{opsional && <span className="font-medium text-sekunder"> (boleh kosong)</span>}
+        {label}{opsional && <span className="font-medium text-sekunder @max-[15rem]:hidden"> (boleh kosong)</span>}
       </label>
       {children}
+      {/* Di kolom sempit pindah ke bawah, supaya labelnya tetap sebaris dan kolom di sebelahnya sejajar. */}
+      {opsional && <p className="pt-2 text-base text-sekunder @min-[15rem]:hidden">Boleh kosong</p>}
       {bantu && <p id={`${id}-bantu`} className="pt-2 text-base text-sekunder">{bantu}</p>}
       <p id={`${id}-salah`} role="alert" className="text-base font-bold text-bahaya not-empty:pt-2 not-empty:animate-goyang">{salah}</p>
     </div>
@@ -53,3 +55,6 @@ export function IsianSandi({ label, salah, bantu, opsional, className, ...sisa }
     </Bingkai>
   );
 }
+
+/** Satu baris berisi beberapa isian dan tombol hapus. Kalau tempatnya sempit, isiannya turun ke bawah dan tulisannya tetap utuh. */
+export const BARIS_ISIAN = 'flex flex-wrap justify-end gap-2 rounded-3xl bg-abu p-3 [&>input]:min-w-0 [&>input]:flex-[1_1_8rem] [&>input[inputmode=decimal]]:flex-[1_1_5rem] [&>input:first-of-type]:flex-[2_1_9rem]';

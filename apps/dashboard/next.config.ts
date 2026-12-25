@@ -1,16 +1,32 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
-export default {
-  turbopack: { root: path.join(import.meta.dirname, '../..') },
-  poweredByHeader: false,
-  headers: async () => [{
-    source: '/:path*',
-    headers: [
-      { key: 'X-Content-Type-Options', value: 'nosniff' },
-      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-    ],
-  }],
-} satisfies NextConfig;
+/**
+ * Datanya dari mana. Hasil build selalu memakai server, kecuali sengaja dibuat untuk percobaan dengan NEXT_PUBLIC_SUMBER=contoh.
+ * Di mode server, berkas data contoh diganti yang kosong, jadi alat uji cobanya tidak ada di hasil build.
+ */
+export default (phase: string): NextConfig => {
+  const sumber = process.env.NEXT_PUBLIC_SUMBER || (phase === PHASE_DEVELOPMENT_SERVER ? 'contoh' : 'server');
+  if (sumber !== 'server' && sumber !== 'contoh') throw new Error('NEXT_PUBLIC_SUMBER cuma boleh "server" atau "contoh".');
+  /* Halaman cuma boleh memuat dan mengirim ke alamat sendiri dan server kita. Penyedia bayar ditambah di Fase 6, nonce di T11. */
+  const aturanMuat = [
+    "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
+    `connect-src 'self' ${new URL(process.env.NEXT_PUBLIC_ALAMAT_API || 'http://localhost:8080').origin}`, "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
+  ].join('; ');
+  return {
+    env: { NEXT_PUBLIC_SUMBER: sumber },
+    turbopack: { root: path.join(import.meta.dirname, '../..'), resolveAlias: sumber === 'server' ? { '@bantu/data/layanan-contoh': '@bantu/data/tanpa-contoh' } : {} },
+    poweredByHeader: false,
+    headers: async () => [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+        ...(sumber === 'server' && phase !== PHASE_DEVELOPMENT_SERVER ? [{ key: 'Content-Security-Policy', value: aturanMuat }] : []),
+      ],
+    }],
+  };
+};

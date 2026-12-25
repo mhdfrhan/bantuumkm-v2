@@ -48,7 +48,7 @@ export function TambahanUsaha({ u, onUbah }: { u: BarisUsaha; onUbah: () => void
             {p && <AturHak key={p.id} p={p} t={cari(p.tambahan)} onBeres={beres} onTagih={() => router.push(`/tagihan?usaha=${u.id}&jenis=tambahan&fitur=${p.tambahan}&punya=${p.id}`)} />}
             {d && <IsiDompet key={d.tambahan} d={d} t={cari(d.tambahan)} onBeres={beres} />}
           </Panel>
-          <Panel buka={kasih} onBuka={aturKasih} judul="Kasih gratis" ket="Langsung bisa dipakai, tanpa tagihan.">{kasih && <Kasih u={u} onBeres={() => beres('Udah dikasih')} />}</Panel>
+          <Panel buka={kasih} onBuka={aturKasih} tengah judul="Kasih gratis" ket="Langsung bisa dipakai, tanpa tagihan.">{kasih && <Kasih u={u} onBeres={() => beres('Udah dikasih')} />}</Panel>
         </div>
       );
     }}</Ambil>

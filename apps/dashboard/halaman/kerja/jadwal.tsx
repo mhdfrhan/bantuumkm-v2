@@ -4,7 +4,7 @@ import { PlusIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
@@ -14,6 +14,7 @@ import { khas } from '@bantu/data/khas';
 import { hargaBerlaku } from '@bantu/data/harga';
 import { tambahanRamai } from '@bantu/data/kelas';
 import type { Kerjaan } from '@bantu/data/tipe';
+import { formatHari, awalHari, jamKe, tanggalKe } from '@bantu/data/waktu';
 import { formatJam, Formulir } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { dariNota, kirimPilih } from '@/komponen/pilih-banyak';
@@ -22,8 +23,6 @@ import { DaftarKelas } from './kelas';
 import { JAM, JudulBagian, lama, PanelKerja, PanelTambah, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
 
 const [BUKA, TUTUP, TINGGI] = [7, 22, 96];
-const hariDari = (w: number, n = 0) => { const d = new Date(w); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
-const namaHari = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
 const ALAS = ['bg-mint', 'bg-biru', 'bg-peach'];
 
 /** Janji yang jamnya beririsan dijejer, supaya tidak saling menutupi. */
@@ -71,25 +70,25 @@ function Kalender({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const { bisnis, aktif, cabang } = useRuang();
   const kini = useKini();
   const orang = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
-  const [hari, aturHari] = useState(() => hariDari(Date.now()));
+  const [hari, aturHari] = useState(() => awalHari(Date.now()));
   const [tambah, aturTambah] = useState<{ mulai: string; petugas?: string | null; ruangan?: string } | null>(null);
   const wadah = useRef<HTMLDivElement>(null);
   const perTempat = aktif('ruangan') && !aktif('petugas');
   const pakai = isi.filter((k) => !k.dibatalkan && k.mulai);
-  const hariIni = pakai.filter((k) => +new Date(k.mulai!) >= hari && +new Date(k.mulai!) < hariDari(hari, 1));
+  const hariIni = pakai.filter((k) => +new Date(k.mulai!) >= hari && +new Date(k.mulai!) < awalHari(hari, 1));
   const dimana = (k: Kerjaan) => (perTempat ? k.rincian.ruangan : k.petugas) ?? null;
   const nama = [...new Set([...(perTempat ? khas(bisnis.subkategori).tempat : (orang.data ?? []).filter((n) => pakai.some((k) => k.petugas === n) || aktif('petugas'))), ...hariIni.flatMap((k) => dimana(k) ?? [])])];
   const kolom: (string | null)[] = [...nama, ...(!nama.length || hariIni.some((k) => !dimana(k)) ? [null] : [])];
   /* Setengah jam yang kena tarif ramai diberi warna, supaya kelihatan sebelum dipesan. */
   const ramai = Array.from({ length: (TUTUP - BUKA) * 2 }, (_, s) => { const m = hari + (BUKA + s / 2) * JAM; return tambahanRamai(100000, bisnis.jam_ramai, new Date(m).toISOString(), new Date(m + JAM / 2).toISOString()) > 0; });
-  const sekarang = kini >= hari && kini < hariDari(hari, 1) ? (kini - hari) / JAM - BUKA : null;
+  const sekarang = kini >= hari && kini < awalHari(hari, 1) ? (kini - hari) / JAM - BUKA : null;
   /* Langsung ke jam sekarang, supaya tidak perlu menggulir dari pagi. */
-  useEffect(() => { wadah.current?.scrollTo({ top: Math.max((new Date().getHours() - BUKA - 1) * TINGGI, 0) }); }, []);
+  useEffect(() => { wadah.current?.scrollTo({ top: Math.max((jamKe() - BUKA - 1) * TINGGI, 0) }); }, []);
   const tekan = (k: string | null, jam: number) => { const mulai = new Date(hari + (BUKA + jam) * JAM); aturTambah({ mulai: mulai.toISOString(), ...(perTempat ? { ruangan: k ?? undefined } : { petugas: k }) }); };
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Tanggal" className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">{Array.from({ length: 10 }, (_, n) => hariDari(kini, n - 1)).map((h) => { const ada = pakai.filter((k) => +new Date(k.mulai!) >= h && +new Date(k.mulai!) < hariDari(h, 1)).length; return <button key={h} type="button" aria-pressed={h === hari} onClick={() => aturHari(h)} className="grid min-w-[68px] shrink-0 justify-items-center rounded-3xl bg-white px-3 py-2.5 transition-[background-color,color,scale] active:scale-94 aria-pressed:bg-hijau aria-pressed:text-white"><span className="text-base">{h === hariDari(kini) ? 'Hari ini' : namaHari.format(h)}</span><b className="text-2xl leading-none font-extrabold tabular-nums">{new Date(h).getDate()}</b><span className="pt-1 text-[0.8125rem]">{ada ? `${ada} orang` : 'kosong'}</span></button>; })}</div>
+        <div role="group" aria-label="Tanggal" className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">{Array.from({ length: 10 }, (_, n) => awalHari(kini, n - 1)).map((h) => { const ada = pakai.filter((k) => +new Date(k.mulai!) >= h && +new Date(k.mulai!) < awalHari(h, 1)).length; return <button key={h} type="button" aria-pressed={h === hari} onClick={() => aturHari(h)} className="grid min-w-[68px] shrink-0 justify-items-center rounded-3xl bg-white px-3 py-2.5 transition-[background-color,color,scale] active:scale-94 aria-pressed:bg-hijau aria-pressed:text-white"><span className="text-base">{h === awalHari(kini) ? 'Hari ini' : formatHari(h)}</span><b className="text-2xl leading-none font-extrabold tabular-nums">{tanggalKe(h)}</b><span className="pt-1 text-[0.8125rem]">{ada ? `${ada} orang` : 'kosong'}</span></button>; })}</div>
         {kerja.bisaAtur && <Button className="min-h-[52px]" onClick={() => aturTambah({ mulai: new Date(Math.max(hari + 9 * JAM, Math.ceil(kini / (JAM / 2)) * (JAM / 2))).toISOString() })}><PlusIcon />Catat jadwal</Button>}
       </div>
       {ramai.some(Boolean) && <p className="flex items-center gap-2 px-2 pb-3 text-base"><span className="size-4 rounded-md bg-krem" aria-hidden />Jam ramai, harganya nambah sendiri</p>}
@@ -126,20 +125,20 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const orang = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
   const [datang, aturDatang] = useState(false);
   const [panggil, aturPanggil] = useState<Kerjaan | null>(null);
-  const besok = hariDari(kini, 1);
+  const besok = awalHari(kini, 1);
   const jalan = kerja.aktif(isi);
   const dilayani = jalan.filter((k) => k.tahap === 'Hadir');
   const nunggu = jalan.filter((k) => k.tahap !== 'Hadir' && k.mulai && +new Date(k.mulai) < besok).sort((a, b) => Number(!!b.rincian.antrean) - Number(!!a.rincian.antrean) || a.mulai!.localeCompare(b.mulai!));
   const langsung = nunggu.filter((k) => k.rincian.antrean);
   const janji = nunggu.filter((k) => !k.rincian.antrean).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
-  const nomor = Math.max(0, ...isi.filter((k) => k.mulai && +new Date(k.mulai) >= hariDari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;
+  const nomor = Math.max(0, ...isi.filter((k) => k.mulai && +new Date(k.mulai) >= awalHari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;
   const bisaLangsung = aktif('antrean') || langsung.length > 0;
   const berikut = langsung[0] ?? janji[0];
   const kosong = (orang.data ?? []).filter((n) => !dilayani.some((k) => k.petugas === n));
   async function mulai(k: Kerjaan, petugas: string | null) {
     const durasi = Math.max(+new Date(k.tenggat ?? kini) - +new Date(k.mulai ?? kini), 15 * 60000);
     const h = await layanan.ubahKerjaan(cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: k.total, petugas, mulai: new Date().toISOString(), tenggat: new Date(Date.now() + durasi).toISOString(), rincian: k.rincian, barang: await barangLama(cabang, k), diskon: k.diskon ?? null });
-    if (!h.ok) { kabari(Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
+    if (!h.ok) { ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
     aturPanggil(null);
     await kerja.majukan(h.data, 'Hadir', `${k.pelanggan} dipanggil`);
   }
@@ -163,8 +162,8 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
           {janji.length ? <ol className="grid gap-2.5">{janji.map((k, n) => <Orang key={k.id} k={k} n={n} depan={formatJam(k.mulai!)} ket={k.petugas ? `Sama ${k.petugas}` : 'Belum ada petugas'} telat={+new Date(k.mulai!) < kini} kerja={kerja} />)}</ol> : <Sepi>Nggak ada janji lagi hari ini.</Sepi>}
         </section>
       </div>
-      <Panel buka={datang} onBuka={aturDatang} judul={`Nomor ${nomor}`} ket="Buat yang datang tanpa janji."><AmbilNomor nomor={nomor} onBeres={(k) => { aturDatang(false); kerja.taruh(k); void kerja.majukan(k, 'Konfirmasi', `Nomor ${nomor} buat ${k.pelanggan}`); }} /></Panel>
-      <Panel buka={!!panggil} onBuka={() => aturPanggil(null)} judul={`Panggil ${panggil?.pelanggan ?? ''}`} ket="Siapa yang ngelayanin?">
+      <Panel buka={datang} onBuka={aturDatang} tengah judul={`Nomor ${nomor}`} ket="Buat yang datang tanpa janji."><AmbilNomor nomor={nomor} onBeres={(k) => { aturDatang(false); kerja.taruh(k); void kerja.majukan(k, 'Konfirmasi', `Nomor ${nomor} buat ${k.pelanggan}`); }} /></Panel>
+      <Panel buka={!!panggil} onBuka={() => aturPanggil(null)} tengah judul={`Panggil ${panggil?.pelanggan ?? ''}`} ket="Siapa yang ngelayanin?">
         {panggil && <div className="grid gap-2">{(orang.data ?? []).map((n) => <Button key={n} size="lg" variant={kosong.includes(n) ? 'secondary' : 'ghost'} disabled={!kosong.includes(n)} onClick={() => mulai(panggil, n)}>{n}{kosong.includes(n) ? '' : ', lagi melayani'}</Button>)}<Button size="lg" variant="ghost" onClick={() => mulai(panggil, null)}>Siapa aja</Button></div>}
       </Panel>
     </>

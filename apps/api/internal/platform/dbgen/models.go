@@ -8,9 +8,64 @@ import (
 	"net/netip"
 	"time"
 
+	"bantuumkm/api/internal/money"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type AttendanceFix struct {
+	TenantID     uuid.UUID
+	RecordID     uuid.UUID
+	ID           uuid.UUID
+	MembershipID uuid.UUID
+	ActorID      uuid.UUID
+	Reason       string
+	OldIn        *time.Time
+	OldOut       *time.Time
+	CreatedAt    time.Time
+}
+
+type AttendanceMember struct {
+	TenantID      uuid.UUID
+	MembershipID  uuid.UUID
+	PinHash       []byte
+	PhotoAgreedAt *time.Time
+}
+
+type AttendancePhoto struct {
+	TenantID  uuid.UUID
+	RecordID  uuid.UUID
+	Moment    string
+	Sealed    []byte
+	ExpiresAt time.Time
+}
+
+type AttendanceRecord struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	ID           uuid.UUID
+	MembershipID uuid.UUID
+	Day          money.Day
+	Kind         string
+	ClockIn      *time.Time
+	ClockOut     *time.Time
+	LateMinutes  int16
+	Reason       string
+	NoPhotoIn    *string
+	NoPhotoOut   *string
+	Status       string
+	DecidedBy    *uuid.UUID
+	CreatedAt    time.Time
+}
+
+type AttendanceSetting struct {
+	TenantID      uuid.UUID
+	BusinessID    uuid.UUID
+	Tolerance     int16
+	PhotoRequired bool
+	Since         money.Day
+}
 
 type AuditEvent struct {
 	TenantID    uuid.UUID
@@ -35,6 +90,9 @@ type Business struct {
 	ReceiptPhone   string
 	ReceiptFooter  string
 	Version        int32
+	SalesMode      string
+	SalesPct       int16
+	Containers     []byte
 }
 
 type BusinessGroup struct {
@@ -52,12 +110,121 @@ type BusinessTemplate struct {
 	Status  string
 }
 
+type CashMovement struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ShiftID    uuid.UUID
+	ID         uuid.UUID
+	Kind       string
+	Amount     money.Rupiah
+	SourceID   uuid.UUID
+	Reason     string
+	ActorID    uuid.UUID
+	CreatedAt  time.Time
+}
+
+type CashShift struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	ID           uuid.UUID
+	OpenedBy     uuid.UUID
+	OpenedAt     time.Time
+	OpeningCash  money.Rupiah
+	ClosedBy     *uuid.UUID
+	ClosedAt     *time.Time
+	ExpectedCash *money.Rupiah
+	CountedCash  *money.Rupiah
+	Reason       *string
+}
+
+type ContainerMovement struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ID         uuid.UUID
+	CustomerID uuid.UUID
+	Name       string
+	Given      int32
+	Back       int32
+	Lost       int32
+	Deposit    money.Rupiah
+	ActorID    uuid.UUID
+	CreatedAt  time.Time
+}
+
+type Customer struct {
+	TenantID      uuid.UUID
+	BusinessID    uuid.UUID
+	ID            uuid.UUID
+	Name          string
+	SealedContact []byte
+	CreditLimit   *money.Rupiah
+	PriceGroupID  *uuid.UUID
+	Note          string
+	LastSeenAt    time.Time
+	Version       int32
+	CreatedAt     time.Time
+	DeletedAt     *time.Time
+	DeletedBy     *uuid.UUID
+	PurgedAt      *time.Time
+}
+
+type DebtSettlement struct {
+	TenantID  uuid.UUID
+	SaleID    uuid.UUID
+	SettledBy uuid.UUID
+	Amount    money.Rupiah
+}
+
 type EnabledModule struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID
 	ModuleKey  string
 	Enabled    bool
 	UpdatedAt  time.Time
+}
+
+type Expense struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	ID           uuid.UUID
+	Description  string
+	Category     string
+	Amount       money.Rupiah
+	Method       string
+	RecurringID  *uuid.UUID
+	ActorID      uuid.UUID
+	CreatedAt    time.Time
+	CancelledAt  *time.Time
+	CancelledBy  *uuid.UUID
+	CancelReason *string
+	OrderID      *uuid.UUID
+}
+
+type HeldCart struct {
+	TenantID       uuid.UUID
+	BusinessID     uuid.UUID
+	OutletID       uuid.UUID
+	ID             uuid.UUID
+	Name           string
+	Cart           []byte
+	Summary        string
+	Gross          money.Rupiah
+	Total          money.Rupiah
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	Approval       *string
+	ApprovalReason *string
+	ApprovalHash   []byte
+	DecidedBy      *uuid.UUID
+	DecisionNote   *string
+	SoldAs         *uuid.UUID
+	DeletedAt      *time.Time
+	DeletedBy      *uuid.UUID
+	PurgedAt       *time.Time
 }
 
 type IdempotencyKey struct {
@@ -128,6 +295,16 @@ type IdentityMailOutbox struct {
 	SentAt        *time.Time
 }
 
+type IdentityReceiptLink struct {
+	CodeHash   []byte
+	TenantID   uuid.UUID
+	SaleID     *uuid.UUID
+	Generation int32
+	CreatedAt  time.Time
+	RevokedAt  *time.Time
+	OrderID    *uuid.UUID
+}
+
 type IdentitySecurityEvent struct {
 	ID         int64
 	UserID     uuid.UUID
@@ -185,6 +362,124 @@ type Membership struct {
 	PurgedAt      *time.Time
 }
 
+type OfflinePermit struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ID         uuid.UUID
+	DeviceID   uuid.UUID
+	ShiftID    uuid.UUID
+	MemberID   uuid.UUID
+	KeyHash    []byte
+	IssuedAt   time.Time
+	ExpiresAt  time.Time
+}
+
+type OfflineSale struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	ID           uuid.UUID
+	PermitID     uuid.UUID
+	Sequence     int32
+	SoldAt       time.Time
+	ReceivedAt   time.Time
+	SentBy       uuid.UUID
+	Content      []byte
+	ContentHash  []byte
+	Summary      string
+	Total        money.Rupiah
+	Status       string
+	HeldCode     *string
+	HeldReason   *string
+	SaleID       *uuid.UUID
+	DecidedBy    *uuid.UUID
+	DecisionNote *string
+}
+
+type Order struct {
+	TenantID       uuid.UUID
+	BusinessID     uuid.UUID
+	OutletID       uuid.UUID
+	ID             uuid.UUID
+	Module         string
+	Number         string
+	Title          string
+	CustomerID     *uuid.UUID
+	CustomerName   *string
+	Stage          string
+	StartsAt       *time.Time
+	EndsAt         *time.Time
+	HoldUntil      *time.Time
+	AssigneeID     *uuid.UUID
+	InClass        bool
+	Details        []byte
+	SealedDetails  []byte
+	Ticks          []string
+	Total          money.Rupiah
+	Extra          money.Rupiah
+	Paid           money.Rupiah
+	DiscountKind   *string
+	DiscountValue  *string
+	PriceGroupID   *uuid.UUID
+	Approval       *string
+	ApprovalReason *string
+	ApprovalBy     *uuid.UUID
+	DecidedBy      *uuid.UUID
+	StockIn        bool
+	SaleID         *uuid.UUID
+	EarnedFrom     *time.Time
+	EarnedUntil    *time.Time
+	ClosedAt       *time.Time
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	Version        int32
+	CancelledAt    *time.Time
+	CancelledBy    *uuid.UUID
+	CancelReason   *string
+	DeletedAt      *time.Time
+	DeletedBy      *uuid.UUID
+	PurgedAt       *time.Time
+}
+
+type OrderLine struct {
+	TenantID       uuid.UUID
+	BusinessID     uuid.UUID
+	OutletID       uuid.UUID
+	OrderID        uuid.UUID
+	Position       int16
+	ProductID      uuid.UUID
+	Name           string
+	Quantity       money.Qty
+	Unit           string
+	Factor         money.Qty
+	Price          money.Rupiah
+	ListPrice      *money.Rupiah
+	PriceKind      string
+	DiscountKind   *string
+	DiscountValue  *string
+	NoteDiscount   money.Rupiah
+	Amount         *money.Rupiah
+	BilledQuantity *money.Qty
+	Total          money.Rupiah
+	Cost           *money.Rupiah
+	Labor          *money.Rupiah
+	RecipeVersion  *int32
+	Reason         *string
+	Note           *string
+	StockOut       bool
+}
+
+type OrderStage struct {
+	TenantID  uuid.UUID
+	OrderID   uuid.UUID
+	ID        int64
+	FromStage *string
+	Stage     string
+	ActorID   uuid.UUID
+	CreatedAt time.Time
+}
+
 type Outlet struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID
@@ -203,6 +498,13 @@ type Outlet struct {
 	PurgedAt   *time.Time
 }
 
+type OutletCounter struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	LastNumber int32
+}
+
 type OutletDevice struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID
@@ -212,6 +514,13 @@ type OutletDevice struct {
 	PrinterMm  *int16
 	CreatedAt  time.Time
 	RemovedAt  *time.Time
+}
+
+type Payment struct {
+	TenantID uuid.UUID
+	SaleID   uuid.UUID
+	Method   string
+	Amount   money.Rupiah
 }
 
 type PlanVersion struct {
@@ -224,6 +533,175 @@ type PlanVersion struct {
 	StaffLimit  int32
 	Features    []string
 	IsCurrent   bool
+}
+
+type PriceGroup struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	Name       string
+	IsChannel  bool
+	Position   int16
+	RemovedAt  *time.Time
+}
+
+type Product struct {
+	TenantID        uuid.UUID
+	BusinessID      uuid.UUID
+	OutletID        uuid.UUID
+	ID              uuid.UUID
+	Kind            string
+	Name            string
+	Category        *string
+	BaseUnit        string
+	Tracked         bool
+	LowStock        *money.Qty
+	MinQuantity     *money.Qty
+	PromoPrice      *money.Rupiah
+	PromoFrom       *money.Day
+	PromoUntil      *money.Day
+	ExpiresOn       *money.Day
+	Cost            money.Rupiah
+	RecipeYield     *money.Qty
+	RecipeWaste     *money.Qty
+	RecipeVersion   *int32
+	RecipeBenchmark *money.Rupiah
+	Version         int32
+	CreatedAt       time.Time
+	DeletedAt       *time.Time
+	DeletedBy       *uuid.UUID
+	PurgedAt        *time.Time
+	Wholesale       money.Tiers
+}
+
+type ProductCost struct {
+	TenantID  uuid.UUID
+	ProductID uuid.UUID
+	Position  int16
+	Kind      string
+	Name      string
+	Quantity  money.Qty
+	Unit      string
+	Cost      money.Rupiah
+}
+
+type ProductGroupPrice struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	ProductID    uuid.UUID
+	PriceGroupID uuid.UUID
+	Price        money.Rupiah
+}
+
+type ProductPart struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ProductID  uuid.UUID
+	Kind       string
+	Position   int16
+	PartID     uuid.UUID
+	Quantity   money.Qty
+}
+
+type ProductUnit struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ProductID  uuid.UUID
+	ID         uuid.UUID
+	Name       string
+	Factor     money.Qty
+	Price      money.Rupiah
+	Barcode    *string
+	Position   int16
+	Live       bool
+}
+
+type Purchase struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ID         uuid.UUID
+	SupplierID uuid.UUID
+	Status     string
+	DueOn      *money.Day
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type PurchaseLine struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	PurchaseID   uuid.UUID
+	Position     int16
+	ProductID    uuid.UUID
+	Name         string
+	Unit         string
+	Ordered      money.Qty
+	OrderedTotal money.Rupiah
+	Quantity     money.Qty
+	Total        money.Rupiah
+	Received     money.Qty
+	Returned     money.Qty
+}
+
+type PurchasePayment struct {
+	TenantID   uuid.UUID
+	PurchaseID uuid.UUID
+	ID         uuid.UUID
+	Amount     money.Rupiah
+	Method     string
+	ActorID    uuid.UUID
+	CreatedAt  time.Time
+}
+
+type PurchaseReturn struct {
+	TenantID   uuid.UUID
+	PurchaseID uuid.UUID
+	ID         uuid.UUID
+	Reason     string
+	Value      money.Rupiah
+	Summary    string
+	ActorID    uuid.UUID
+	CreatedAt  time.Time
+}
+
+type RecurringCost struct {
+	TenantID    uuid.UUID
+	BusinessID  uuid.UUID
+	OutletID    uuid.UUID
+	ID          uuid.UUID
+	Description string
+	Category    string
+	Amount      money.Rupiah
+	Every       string
+	NextOn      money.Day
+	Version     int32
+	CreatedAt   time.Time
+	DeletedAt   *time.Time
+	DeletedBy   *uuid.UUID
+	PurgedAt    *time.Time
+}
+
+type ReturnRequest struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	ID           uuid.UUID
+	SaleID       uuid.UUID
+	Request      []byte
+	Reason       string
+	Value        money.Rupiah
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	Status       string
+	DecidedBy    *uuid.UUID
+	DecidedAt    *time.Time
+	DecisionNote *string
 }
 
 type Role struct {
@@ -262,6 +740,157 @@ type RoleSpecial struct {
 	Special  string
 }
 
+type RoomTrash struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	Kind       string
+	ID         uuid.UUID
+	Name       string
+	DeletedAt  time.Time
+	DeletedBy  *uuid.UUID
+}
+
+type Sale struct {
+	TenantID        uuid.UUID
+	BusinessID      uuid.UUID
+	OutletID        uuid.UUID
+	ID              uuid.UUID
+	Number          string
+	Kind            string
+	Summary         string
+	Total           money.Rupiah
+	Debt            money.Rupiah
+	DiscountKind    *string
+	DiscountValue   *string
+	CustomerID      *uuid.UUID
+	PriceGroupID    *uuid.UUID
+	Details         []byte
+	Serials         []string
+	OriginID        *uuid.UUID
+	Note            *string
+	ShiftID         *uuid.UUID
+	ActorID         uuid.UUID
+	ApproverID      *uuid.UUID
+	SalespersonID   *uuid.UUID
+	SalesDifference *money.Rupiah
+	SalesShare      *money.Rupiah
+	CreatedAt       time.Time
+	OrderID         *uuid.UUID
+}
+
+type SaleLine struct {
+	TenantID       uuid.UUID
+	BusinessID     uuid.UUID
+	OutletID       uuid.UUID
+	SaleID         uuid.UUID
+	Position       int16
+	ProductID      uuid.UUID
+	Name           string
+	Quantity       money.Qty
+	Unit           string
+	Factor         money.Qty
+	Price          money.Rupiah
+	ListPrice      *money.Rupiah
+	PriceKind      string
+	DiscountKind   *string
+	DiscountValue  *string
+	NoteDiscount   money.Rupiah
+	Amount         *money.Rupiah
+	BilledQuantity *money.Qty
+	Total          money.Rupiah
+	Returned       money.Qty
+	Cost           *money.Rupiah
+	Labor          *money.Rupiah
+	RecipeVersion  *int32
+	Reason         *string
+	Note           *string
+}
+
+type StockBalance struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ProductID  uuid.UUID
+	Quantity   money.Qty
+}
+
+type StockBatch struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ProductID  uuid.UUID
+	ID         uuid.UUID
+	Code       string
+	ExpiresOn  *money.Day
+	Quantity   money.Qty
+}
+
+type StockLoss struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	EventID    uuid.UUID
+	Value      money.Rupiah
+	CreatedAt  time.Time
+}
+
+type StockMovement struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ID         uuid.UUID
+	ProductID  uuid.UUID
+	Kind       string
+	Quantity   money.Qty
+	Balance    money.Qty
+	Reason     string
+	Reference  *string
+	EventID    uuid.UUID
+	Line       int16
+	OriginID   *uuid.UUID
+	Value      *money.Rupiah
+	ActorID    uuid.UUID
+	CreatedAt  time.Time
+}
+
+type StockMovementBatch struct {
+	TenantID   uuid.UUID
+	MovementID uuid.UUID
+	BatchID    uuid.UUID
+	Code       string
+	ExpiresOn  *money.Day
+	Quantity   money.Qty
+}
+
+type StockTransfer struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	Number     string
+	FromOutlet uuid.UUID
+	ToOutlet   uuid.UUID
+	Status     string
+	Note       string
+	Difference *string
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	ClosedBy   *uuid.UUID
+	ClosedAt   *time.Time
+}
+
+type StockTransferLine struct {
+	TenantID   uuid.UUID
+	TransferID uuid.UUID
+	Position   int16
+	ProductID  uuid.UUID
+	Name       string
+	Unit       string
+	Quantity   money.Qty
+	Received   *money.Qty
+	Cost       money.Rupiah
+}
+
 type Subscription struct {
 	TenantID      uuid.UUID
 	ID            uuid.UUID
@@ -272,6 +901,20 @@ type Subscription struct {
 	OutletLimit   *int32
 	StaffLimit    *int32
 	CreatedAt     time.Time
+}
+
+type Supplier struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	Name       string
+	PhoneE164  *string
+	Note       string
+	Version    int32
+	CreatedAt  time.Time
+	DeletedAt  *time.Time
+	DeletedBy  *uuid.UUID
+	PurgedAt   *time.Time
 }
 
 type TemplateRequest struct {

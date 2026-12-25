@@ -4,9 +4,10 @@
  */
 import { dariRibu, idBaru, keRibu } from './hitung';
 import type { Barang, Batch } from './tipe';
+import { hariIniTeks } from './waktu';
 
 type Isi = Pick<Barang, 'id' | 'stok' | 'kedaluwarsa' | 'batch'>;
-export const hariIni = () => new Date().toLocaleDateString('sv');
+export const hariIni = () => hariIniTeks();
 /** Catatan lama yang cuma punya satu tanggal dibaca sebagai satu batch. */
 export const batchnya = (b: Isi): Batch[] => b.batch ?? (b.stok !== null && b.kedaluwarsa && keRibu(b.stok) > 0 ? [{ id: b.id, kode: '', kedaluwarsa: b.kedaluwarsa, jumlah: b.stok }] : []);
 const urut = (isi: Batch[]) => [...isi].sort((x, y) => (x.kedaluwarsa ?? '9').localeCompare(y.kedaluwarsa ?? '9'));

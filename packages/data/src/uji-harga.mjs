@@ -32,7 +32,7 @@ sama(H.untungBaris({ ...baris(16000, '0.25', { modal: '14000' }), total: '4000' 
 sama(H.jumlahSenilai('16000', '10000'), '0.625', 'beras sepuluh ribu');
 sama(H.hitungNota([baris(15000, H.jumlahSenilai('15000', '10000'), { senilai: '10000' })]).total, 10000, 'senilai uangnya pas');
 // Harga termurah yang berlaku, kecuali harga aplikasi.
-const kopi = { grosir: { min: '10', harga: '17000' }, promo: { harga: '16500', mulai: '2026-12-01', selesai: '2026-12-31' }, harga_kelompok: { member: '16000', antar: '22000' } };
+const kopi = { grosir: [{ min: '10', harga: '17000' }], promo: { harga: '16500', mulai: '2026-12-01', selesai: '2026-12-31' }, harga_kelompok: { member: '16000', antar: '22000' } };
 const s = { id: 's', nama: 'cup', faktor: '1', harga: '18000', kode: null };
 const harga = (n, cara) => { const h = H.hargaBerlaku(kopi, s, n, { bertingkat: true, hariIni: '2026-12-23', ...cara }); return `${h.jenis} ${h.harga}`; };
 sama([harga('1', { hariIni: '2027-01-01' }), harga('10', { hariIni: '2027-01-01' }), harga('10', {}), harga('1', { kelompok: 'member' }), harga('1', { kelompok: 'member', asal: 'antar' }), harga('10', { bertingkat: false, hariIni: '2026-11-30' })],
@@ -67,5 +67,10 @@ sama([H.hargaDariModal(14000, ps(15)), H.hargaDariModal(14000, rp(2000)), H.naik
 sama(H.persenPotongan(H.hitungNota([baris(16000, '1', { diskon: rp(1601) })]).baris), 10.01, 'batas 10 persen tidak bocor');
 const campur = { total: '50000', cara_bayar: 'tunai', bayar: [{ cara: 'tunai', jumlah: '30000' }, { cara: 'nanti', jumlah: '20000' }] };
 sama([H.uangLewat(campur, 'tunai'), H.uangDiterima(campur)], [30000, 30000], 'bayar campur');
+// Contoh pemilik: mi goreng satuan 3.500, beli 3 satunya 3.200, beli 5 satunya 3.000.
+const mi = { grosir: [{ min: '3', harga: '3200' }, { min: '5', harga: '3000' }], satuan: [{ id: 'a', nama: 'bungkus', faktor: '1', harga: '3500' }], promo: null, harga_kelompok: {} };
+const beli = (n) => { const x = H.hargaBerlaku(mi, mi.satuan[0], n, { bertingkat: true }); return H.hitungNota([baris(x.harga, n)]).total; };
+sama(['1', '2', '3', '4', '5', '6', '12'].map(beli), [3500, 7000, 9600, 12800, 15000, 18000, 36000], 'harga bertingkat mi goreng');
+sama(H.hargaBerlaku(mi, mi.satuan[0], '5', { bertingkat: false }).harga, '3500', 'fiturnya mati, harga biasa');
 console.log(`${jumlah - salah} dari ${jumlah} uji harga lolos`);
 process.exit(salah ? 1 : 0);

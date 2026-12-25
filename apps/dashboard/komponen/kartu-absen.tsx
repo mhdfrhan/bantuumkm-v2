@@ -1,13 +1,16 @@
 'use client';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { CalendarClockIcon, LockIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Isian } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
+import { Memuat } from '@bantu/ui/components/keadaan';
+import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { cn } from '@bantu/ui/lib/utils';
-import { jamDi, menitKerja, tanggalDi, tulisLama } from '@bantu/data/absensi';
+import { absenKini, jamDi, menitKerja, tanggalDi, tulisLama } from '@bantu/data/absensi';
 import type { FiturPaket } from '@bantu/data/langganan';
 import type { Absen } from '@bantu/data/tipe';
 import { Formulir } from './alat';
@@ -15,32 +18,36 @@ import { PanelNaikPaket } from './beli-paket';
 import { layanan } from './layanan';
 import { useAmbil, useRuang } from './ruang';
 
+/** Diambil waktu mau absen aja, jadi halaman lain tetap ringan. */
+const LayarAbsen = dynamic(() => import('./layar-absen'), { loading: () => <Memuat /> });
+
 /** Satu tombol besar: absen masuk, lalu absen pulang. Nggak muncul buat pemilik. */
 export function KartuAbsen({ onUbah, className }: { onUbah?: () => void; className?: string }) {
   const { bisnis } = useRuang();
   const bulan = tanggalDi(bisnis.cabang[0]!.zona_waktu).slice(0, 7);
   const dari = useAmbil(`absensi|${bulan}`, () => layanan.absensi(bisnis.id, bulan));
-  const [sibuk, aturSibuk] = useState(false);
+  const [buka, aturBuka] = useState<'masuk' | 'pulang' | null>(null);
+  /* Judul panelnya jangan berubah waktu lagi nutup. */
+  const [aksi, aturAksi] = useState<'masuk' | 'pulang'>('masuk');
   const d = dari.data;
   const aku = d?.orang.find((o) => o.id === d.aku);
   if (!d || !aku) return null;
   const zona = (bisnis.cabang.find((c) => c.nama === aku.cabang) ?? bisnis.cabang[0]!).zona_waktu;
-  const a = d.isi.find((x) => x.karyawan_id === aku.id && x.tanggal === d.hari_ini && x.status !== 'ditolak');
+  const a = absenKini(d);
   const jam = (w: string) => jamDi(zona, w).replace(':', '.');
-  async function absen(aksi: 'masuk' | 'pulang') {
-    aturSibuk(true);
-    const h = await layanan.absenKerja(bisnis.id, aksi);
-    aturSibuk(false);
-    dari.ulang(); onUbah?.();
-    kabari(!h.ok ? h.galat.pesan : aksi === 'masuk' ? `Masuk jam ${jam(h.data.masuk!)}` : 'Makasih buat hari ini');
+  const cek = a?.jenis === 'hadir' && a.status === 'menunggu' ? '. Tanpa foto, jadi nunggu dicek dulu' : '';
+  function beres(h: Absen) {
+    aturBuka(null); dari.ulang(); onUbah?.();
+    kabari(aksi === 'masuk' ? `Masuk jam ${jam(h.masuk!)}` : 'Makasih buat hari ini');
   }
   const [judul, ket, tombol] = !a ? ['Udah siap kerja?', aku.jam ? `Jadwalmu ${aku.jam.mulai.replace(':', '.')} sampai ${aku.jam.selesai.replace(':', '.')}` : 'Absen dulu, ya.', 'masuk' as const]
     : a.jenis !== 'hadir' ? [a.jenis === 'izin' ? 'Hari ini kamu izin' : 'Cepat sembuh, ya', a.status === 'menunggu' ? 'Masih nunggu disetujui.' : 'Udah disetujui.', null]
-      : a.pulang ? ['Kerjamu hari ini beres', `${jam(a.masuk!)} sampai ${jam(a.pulang)}, ${tulisLama(menitKerja(a))}`, null] : ['Lagi kerja', `Masuk jam ${jam(a.masuk!)}${a.telat ? `, telat ${tulisLama(a.telat)}` : ''}`, 'pulang' as const];
+      : a.pulang ? ['Kerjamu hari ini beres', `${jam(a.masuk!)} sampai ${jam(a.pulang)}, ${tulisLama(menitKerja(a))}${cek}`, null] : ['Lagi kerja', `Masuk jam ${jam(a.masuk!)}${a.telat ? `, telat ${tulisLama(a.telat)}` : ''}${cek}`, 'pulang' as const];
   return (
     <section className={cn('flex animate-naik flex-wrap items-center justify-between gap-5 rounded-[2rem] bg-krem p-7 sm:p-9', className)}>
       <div><h2 className="text-3xl font-extrabold tracking-[-0.045em]">{judul}</h2><p className="pt-1">{ket}</p></div>
-      {tombol && <Button size="lg" className="min-w-44 max-sm:w-full" disabled={sibuk} onClick={() => void absen(tombol)}>{tombol === 'masuk' ? 'Absen masuk' : 'Absen pulang'}</Button>}
+      {tombol && <Button size="lg" className="min-w-44 max-sm:w-full" onClick={() => { aturAksi(tombol); aturBuka(tombol); }}>{tombol === 'masuk' ? 'Absen masuk' : 'Absen pulang'}</Button>}
+      <Panel buka={!!buka} onBuka={() => aturBuka(null)} tengah judul={aksi === 'masuk' ? 'Absen masuk' : 'Absen pulang'}>{buka && <LayarAbsen aksi={buka} d={d} onBeres={beres} />}</Panel>
     </section>
   );
 }
@@ -67,7 +74,7 @@ export function AjakanAbsensi() {
     const h = await layanan.aturFitur(bisnis.id, 'absensi', true);
     if (h.ok) await muatUlang();
     aturSibuk(false);
-    kabari(h.ok ? 'Absensi udah nyala' : h.galat.pesan);
+    (h.ok ? kabari : ingatkan)(h.ok ? 'Absensi udah nyala' : h.galat.pesan);
   }
   return <>
     <section className="mb-5 flex animate-naik flex-wrap items-center gap-x-5 gap-y-4 rounded-[2rem] bg-white p-6">

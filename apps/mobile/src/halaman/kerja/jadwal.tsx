@@ -5,7 +5,8 @@ import { hargaBerlaku } from '@bantu/data/harga';
 import { tambahanRamai } from '@bantu/data/kelas';
 import { khas } from '@bantu/data/khas';
 import type { Kerjaan } from '@bantu/data/tipe';
-import { formatJam } from '@/lib/format';
+import { awalHari, tanggalKe } from '@bantu/data/waktu';
+import { formatHari, formatJam } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Judul, Kotak, T, Tautan, Tekan, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana } from '@/ui/daftar';
@@ -23,8 +24,6 @@ import { DaftarKelas } from './kelas';
 
 /** Tinggi satu jam. Setengah jam jadi 46, jadi janji terpendek tetap enak ditekan. */
 const TINGGI = 96;
-export const hariDari = (w: number, n = 0) => { const d = new Date(w); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
-export const namaHariIni = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
 /* Krem dipakai buat latar jam ramai, jadi kotak janji pakai warna lain. */
 const ALAS: Warna[] = ['mint', 'biru', 'peach'];
 const pada = (k: Kerjaan) => +new Date(k.mulai!);
@@ -81,16 +80,16 @@ function KalenderJanji({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const kini = useKini();
   const { isi: lebar, tepi } = useLayar();
   const orang = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
-  const [hari, aturHari] = useState(() => hariDari(Date.now()));
+  const [hari, aturHari] = useState(() => awalHari(Date.now()));
   const [siapa, aturSiapa] = useState('');
   const [dariPagi, aturPagi] = useState(false);
   const [tambah, aturTambah] = useState<{ mulai: string; petugas?: string | null; ruangan?: string } | null>(null);
   const perTempat = aktif('ruangan') && !aktif('petugas');
   const pakai = isi.filter((k) => !k.dibatalkan && k.mulai);
-  const besok = hariDari(hari, 1);
+  const besok = awalHari(hari, 1);
   const hariIni = pakai.filter((k) => pada(k) >= hari && pada(k) < besok);
   const jumlah = new Map<number, number>();
-  for (const k of pakai) { const h = hariDari(pada(k)); jumlah.set(h, (jumlah.get(h) ?? 0) + 1); }
+  for (const k of pakai) { const h = awalHari(pada(k)); jumlah.set(h, (jumlah.get(h) ?? 0) + 1); }
   const dimana = (k: Kerjaan) => (perTempat ? k.rincian.ruangan : k.petugas) || null;
   const nama = [...new Set([...(perTempat ? khas(bisnis.subkategori).tempat : (orang.data ?? []).filter((n) => aktif('petugas') || pakai.some((k) => k.petugas === n))), ...hariIni.flatMap((k) => dimana(k) ?? [])])];
   const kolom: (string | null)[] = [...nama, ...(!nama.length || hariIni.some((k) => !dimana(k)) ? [null] : [])];
@@ -155,8 +154,8 @@ function KalenderJanji({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   return (
     <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Tanggal" style={{ flexGrow: 0, marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
-        {Array.from({ length: 15 }, (_, n) => hariDari(kini, n - 1)).map((h) => { const ya = h === hari; const ada = jumlah.get(h); return (
-          <Tekan key={h} keadaan={{ selected: ya }} label={`${namaHariIni.format(h)} ${new Date(h).getDate()}, ${ada ? `${ada} janji` : 'kosong'}`} onTekan={() => { aturHari(h); aturPagi(false); }} style={{ minWidth: 66, borderRadius: 22, paddingHorizontal: 10, paddingVertical: 9, alignItems: 'center', backgroundColor: ya ? W.hijau : W.putih }}><T s={15} w={ya ? 'putih' : 'teks'}>{h === hariDari(kini) ? 'Hari ini' : namaHariIni.format(h)}</T><T x s={23} w={ya ? 'putih' : 'teks'}>{new Date(h).getDate()}</T><T s={14} w={ya ? 'putih' : 'sekunder'}>{ada ? `${ada} orang` : 'kosong'}</T></Tekan>
+        {Array.from({ length: 15 }, (_, n) => awalHari(kini, n - 1)).map((h) => { const ya = h === hari; const ada = jumlah.get(h); return (
+          <Tekan key={h} keadaan={{ selected: ya }} label={`${formatHari(h)} ${tanggalKe(h)}, ${ada ? `${ada} janji` : 'kosong'}`} onTekan={() => { aturHari(h); aturPagi(false); }} style={{ minWidth: 66, borderRadius: 22, paddingHorizontal: 10, paddingVertical: 9, alignItems: 'center', backgroundColor: ya ? W.hijau : W.putih }}><T s={15} w={ya ? 'putih' : 'teks'}>{h === awalHari(kini) ? 'Hari ini' : formatHari(h)}</T><T x s={23} w={ya ? 'putih' : 'teks'}>{tanggalKe(h)}</T><T s={14} w={ya ? 'putih' : 'sekunder'}>{ada ? `${ada} orang` : 'kosong'}</T></Tekan>
         ); })}
       </ScrollView>
       {luas ? <Kotak baris gap={18}><Kotak isi baris lipat gap={18}>{tautPagi}{artiRamai}</Kotak>{catatBaru}</Kotak> : catatBaru}
@@ -183,13 +182,13 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const orang = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
   const [datang, aturDatang] = useState(false);
   const [panggil, aturPanggil] = useState<Kerjaan | null>(null);
-  const besok = hariDari(kini, 1);
+  const besok = awalHari(kini, 1);
   const jalan = kerja.aktif(isi);
   const dilayani = jalan.filter((k) => k.tahap === 'Hadir');
   const nunggu = jalan.filter((k) => k.tahap !== 'Hadir' && k.mulai && pada(k) < besok).sort((a, b) => pada(a) - pada(b));
   const langsung = nunggu.filter((k) => k.rincian.antrean);
   const janji = nunggu.filter((k) => !k.rincian.antrean);
-  const nomor = Math.max(0, ...isi.filter((k) => k.mulai && pada(k) >= hariDari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;
+  const nomor = Math.max(0, ...isi.filter((k) => k.mulai && pada(k) >= awalHari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;
   const bisaLangsung = aktif('antrean') || langsung.length > 0;
   /* Yang janjinya udah masuk jamnya didahulukan, supaya nggak kalah sama yang baru datang. */
   const berikut = janji.find((k) => pada(k) <= kini) ?? langsung[0] ?? janji[0];
@@ -217,7 +216,7 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
           {langsung.length ? <Daftar>{langsung.map((k, n) => <Baris key={k.id} n={Math.min(n, 8)} depan={<KotakJam teks={k.rincian.antrean!} />} judul={k.pelanggan ?? k.nomor} ket={`${k.judul}, nunggu ${lama(kini - pada(k))}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar> : <Sepi>Belum ada yang antre.</Sepi>}
         </View>}
         <View style={{ flex: luas && bisaLangsung ? 1 : undefined, gap: 10 }}><JudulBagian jumlah={janji.length}>Udah janjian</JudulBagian>
-          {janji.length ? <Daftar>{janji.map((k, n) => <Baris key={k.id} n={Math.min(n, 8)} depan={<KotakJam teks={formatJam(k.mulai!)} alas={pada(k) < kini ? 'peach' : 'krem'} />} judul={k.pelanggan ?? k.nomor} ket={k.petugas ? `${k.judul}, sama ${k.petugas}` : k.judul} kanan={pada(k) < kini ? <Lencana nada="penting" teks={pada(k) < hariDari(kini) ? 'Kemarin' : 'Lewat'} /> : undefined} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar> : <Sepi>Nggak ada janji lagi hari ini.</Sepi>}
+          {janji.length ? <Daftar>{janji.map((k, n) => <Baris key={k.id} n={Math.min(n, 8)} depan={<KotakJam teks={formatJam(k.mulai!)} alas={pada(k) < kini ? 'peach' : 'krem'} />} judul={k.pelanggan ?? k.nomor} ket={k.petugas ? `${k.judul}, sama ${k.petugas}` : k.judul} kanan={pada(k) < kini ? <Lencana nada="penting" teks={pada(k) < awalHari(kini) ? 'Kemarin' : 'Lewat'} /> : undefined} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar> : <Sepi>Nggak ada janji lagi hari ini.</Sepi>}
         </View>
       </View>
       <Panel buka={datang} onBuka={aturDatang} judul={`Nomor ${nomor}`} ket="Buat yang datang tanpa janji."><AmbilNomor nomor={nomor} onBeres={(k) => { aturDatang(false); kerja.taruh(k); void kerja.majukan(k, 'Konfirmasi', `Nomor ${nomor} buat ${k.pelanggan}`); }} /></Panel>

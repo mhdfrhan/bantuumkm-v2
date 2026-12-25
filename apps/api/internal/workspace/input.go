@@ -55,3 +55,11 @@ func ClockText(t pgtype.Time) string {
 	two := func(n int64) string { return string([]byte{byte('0' + n/10), byte('0' + n%10)}) }
 	return two(min/60) + ":" + two(min%60)
 }
+
+// Cut memotong teks yang dibuat server supaya muat di kolomnya. Isian orang tidak dipotong, tapi ditolak lewat Text.
+func Cut(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}

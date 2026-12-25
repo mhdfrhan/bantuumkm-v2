@@ -39,8 +39,9 @@ function nilaiCocok(teks: string) {
     return { kunci: s.kunci, nilai };
   }).filter((x) => x.nilai > 0).sort((a, b) => b.nilai - a.nilai);
 }
+/** "Cabang satu, karyawan dua" berarti angkanya milik kata sebelumnya, bukan sesudahnya. */
 function hitungan(teks: string, benda: string) {
-  const m = new RegExp(` (\\d{1,3}|${Object.keys(BILANGAN).join('|')}) (orang )?(${benda}) `).exec(teks) ?? new RegExp(` (${benda})(?:nya)? (?:ada |cuma |udah )?(\\d{1,3}|${Object.keys(BILANGAN).join('|')})(?: orang)? `).exec(teks);
+  const m = new RegExp(`(?<!cabang|cabangnya|outlet|gerai|karyawan|karyawannya|pegawai) (\\d{1,3}|${Object.keys(BILANGAN).join('|')}) (orang )?(${benda}) `).exec(teks) ?? new RegExp(` (${benda})(?:nya)? (?:ada |cuma |udah )?(\\d{1,3}|${Object.keys(BILANGAN).join('|')})(?: orang)? `).exec(teks);
   if (!m) return null;
   const n = m.slice(1).map((x) => BILANGAN[x ?? ''] ?? Number(x)).find((x) => Number.isInteger(x) && x > 0);
   return n ?? null;

@@ -3,16 +3,15 @@ import { useState } from 'react';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { Gambar } from '@bantu/ui/components/gambar';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan } from '@bantu/ui/components/kabar';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { idBaru } from '@bantu/data/hitung';
-import { contoh } from '@bantu/data/layanan-contoh';
 import { CARA_BAYAR_LANGGANAN, masihBisaBayar, NAMA_STATUS, namaCara } from '@bantu/data/pembayaran';
 import type { Pembayaran, StatusBayar, UntukBayar } from '@bantu/data/tipe';
 import { formatJam, formatPanjang } from './alat';
 import { GalatUmum } from './galat-umum';
-import { layanan } from './layanan';
+import { contoh, layanan } from './layanan';
 import { useRuang } from './ruang';
 
 export const NADA_BAYAR: Record<StatusBayar, 'aman' | 'tunggu' | 'penting' | 'biasa'> = { menunggu: 'tunggu', dicek: 'tunggu', lunas: 'aman', gagal: 'penting', lewat: 'biasa', batal: 'biasa', dikembalikan: 'penting' };
@@ -59,10 +58,10 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     aturSibuk(false);
     if (!h.ok) { aturGalat(h.galat.pesan); return; }
     terima(h.data);
-    if (!diam && h.data.status === 'menunggu') kabari('Belum ada pembayaran yang masuk');
+    if (!diam && h.data.status === 'menunggu') ingatkan('Belum ada pembayaran yang masuk');
   }
   /* Khusus versi percobaan: pura-pura jadi penyedia bayar yang ngirim kabar. */
-  const simulasi = async (status: 'settlement' | 'deny') => { contoh.kabarBayar(bisnis.id, p.id, status, cara ?? 'qris'); await cek(true); };
+  const simulasi = async (status: 'settlement' | 'deny') => { contoh?.kabarBayar(bisnis.id, p.id, status, cara ?? 'qris'); await cek(true); };
   async function batal() {
     aturSibuk(true);
     const h = await layanan.batalBayar(bisnis.id, p.id);
@@ -88,7 +87,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     <fieldset className="grid gap-2"><legend className="pb-2.5 font-bold">Mau bayar pakai apa?</legend>
       {CARA_BAYAR_LANGGANAN.map((c) => <label key={c.kunci} className="flex min-h-16 cursor-pointer items-center gap-4 rounded-3xl bg-abu px-5 py-3 transition-colors has-checked:bg-mint has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-teks"><input type="radio" name="cara_langganan" checked={cara === c.kunci} onChange={() => aturCara(c.kunci)} className="size-5 shrink-0 accent-hijau" /><span><b className="block">{c.nama}</b><span className="text-base text-sekunder">{c.ket}</span></span></label>)}
     </fieldset>
-    {cara && <div className="grid animate-naik gap-3 rounded-3xl bg-krem p-5">
+    {contoh && cara && <div className="grid animate-naik gap-3 rounded-3xl bg-krem p-5">
       <p><b className="block">Masih simulasi</b>Nanti di sini kebuka jendela Midtrans buat {namaCara(cara)}. Sekarang nggak ada uang yang kepotong.</p>
       <div className="flex flex-wrap gap-2"><Button variant="terang" disabled={sibuk} onClick={() => void simulasi('settlement')}>Anggap udah dibayar</Button><Button variant="putih" disabled={sibuk} onClick={() => void simulasi('deny')}>Anggap gagal</Button></div>
     </div>}

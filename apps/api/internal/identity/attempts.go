@@ -26,6 +26,7 @@ var allowances = map[string]allowance{
 	"email_code":     {time.Hour, 5, 0, 20, 0},
 	"reset_password": {quarter, 0, 10, 0, 50},
 	"invitation":     {quarter, 0, 10, 0, 20},
+	"attendance_pin": {quarter, 0, 5, 0, 60},
 }
 
 // tooMany menyebut lama tunggunya supaya layar bisa memberi tahu.

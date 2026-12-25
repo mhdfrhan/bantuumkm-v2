@@ -22,6 +22,13 @@ func New(status int, code, message string) *Problem {
 // Rule dipakai saat permintaannya terbaca, tapi melanggar aturan usaha.
 func Rule(code, message string) *Problem { return New(http.StatusUnprocessableEntity, code, message) }
 
+// RuleField melanggar aturan usaha, dan ada isian yang bisa membereskannya.
+func RuleField(code, message, field, hint string) *Problem {
+	p := Rule(code, message)
+	p.Fields = map[string]string{field: hint}
+	return p
+}
+
 // Fields kosong berarti semua isian benar.
 func Input(fields map[string]string) error {
 	if len(fields) == 0 {

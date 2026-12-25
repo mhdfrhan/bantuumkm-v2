@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { Bilah, Cari, kapan } from '@bantu/ui/components/alat';
+import { Bilah, Cari } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { kabari } from '@bantu/ui/components/kabar';

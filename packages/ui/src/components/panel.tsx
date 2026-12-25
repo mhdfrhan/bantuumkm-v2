@@ -1,24 +1,35 @@
 'use client';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { memo, useSyncExternalStore, type ReactNode } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@bantu/ui/components/sheet';
+import { cn } from '@bantu/ui/lib/utils';
 
 const LEBAR = '(min-width: 768px)';
 const ikuti = (f: () => void) => { const m = matchMedia(LEBAR); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
 
-/** Panel isian: naik dari bawah di ponsel, masuk dari kanan di layar lebar. */
-export function Panel({ buka, onBuka, judul, ket, children }: { buka: boolean; onBuka: (buka: boolean) => void; judul: string; ket?: string; children: ReactNode }) {
+/** Di ponsel dua-duanya naik dari bawah. */
+const RUPA = {
+  bottom: 'max-h-[92dvh] rounded-t-[2rem]',
+  right: 'inset-y-3! right-3! h-auto! w-[min(38rem,calc(100%-1.5rem))]! max-w-none! rounded-[2rem]',
+  center: 'inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[min(32rem,calc(100%-3rem))] rounded-[2rem] data-open:zoom-in-95 data-open:slide-in-from-bottom-10 data-closed:zoom-out-95 data-closed:slide-out-to-bottom-10',
+};
+type Isi = { judul: string; ket?: string; tengah?: boolean; children: ReactNode };
+
+/** Isinya dibekukan selama menutup, supaya nggak kosong atau berubah bentuk di tengah gerakannya. */
+const Badan = memo(function Badan({ judul, ket, tengah, children }: Isi & { tutup: boolean }) {
   const lebar = useSyncExternalStore(ikuti, () => matchMedia(LEBAR).matches, () => false);
+  const rupa = !lebar ? 'bottom' : tengah ? 'center' : 'right';
   return (
-    <Sheet open={buka} onOpenChange={onBuka}>
-      <SheetContent
-        side={lebar ? 'right' : 'bottom'}
-        {...(ket ? {} : { 'aria-describedby': undefined })}
-        className="gap-0 overflow-y-auto overscroll-contain border-0! p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[1.0625rem] ease-lepas data-[side=bottom]:max-h-[92dvh] data-[side=bottom]:rounded-t-[2rem] data-[side=right]:inset-y-3 data-[side=right]:right-3 data-[side=right]:h-auto data-[side=right]:w-[460px] data-[side=right]:max-w-none data-[side=right]:rounded-[2rem] data-[side=right]:p-8"
-      >
-        <SheetTitle className="pr-12 text-2xl font-extrabold tracking-[-0.035em]">{judul}</SheetTitle>
-        {ket && <SheetDescription className="pt-1.5 text-base text-sekunder">{ket}</SheetDescription>}
-        <div className="grid gap-5 pt-6">{children}</div>
-      </SheetContent>
-    </Sheet>
+    <SheetContent side={rupa} {...(ket ? {} : { 'aria-describedby': undefined })} className={cn('gap-0 overflow-hidden border-0! text-[1.0625rem] ease-lepas motion-reduce:animate-none!', RUPA[rupa])}>
+      <div className="shrink-0 px-6 pt-6 pb-3 md:px-9 md:pt-9">
+        <SheetTitle className="pr-10 text-2xl leading-tight font-extrabold tracking-[-0.035em]">{judul}</SheetTitle>
+        {ket && <SheetDescription className="pt-2 text-base text-sekunder">{ket}</SheetDescription>}
+      </div>
+      <div className="grid min-h-0 content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-9 md:pb-9">{children}</div>
+    </SheetContent>
   );
+}, (_, kini) => kini.tutup);
+
+/** Isian panjang dan rincian masuk dari samping. Isian pendek dan konfirmasi memakai `tengah`. */
+export function Panel({ buka, onBuka, ...isi }: Isi & { buka: boolean; onBuka: (buka: boolean) => void }) {
+  return <Sheet open={buka} onOpenChange={onBuka}><Badan {...isi} tutup={!buka} /></Sheet>;
 }

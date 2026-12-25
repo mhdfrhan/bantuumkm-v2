@@ -46,7 +46,7 @@ export function Formulir<T>({ kirim, onBeres, tombol, children, ragam }: { kirim
     const awal = Object.keys(h.galat.isian).find((n) => form.querySelector(`[name="${n}"]`));
     if (awal) form.querySelector<HTMLElement>(`[name="${awal}"]`)!.focus(); else aturUmum(h.galat.pesan);
   }
-  return <form onSubmit={ajukan} noValidate className="grid gap-5">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" variant={ragam} disabled={sibuk}>{sibuk ? 'Lagi diproses' : tombol}</Button></form>;
+  return <form onSubmit={ajukan} noValidate className="grid gap-6">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" variant={ragam} disabled={sibuk}>{sibuk ? 'Lagi diproses' : tombol}</Button></form>;
 }
 
 /** Daftar yang bisa ditambah, diurutkan, dan dikurangi. Yang terkunci tetap di tempatnya. */

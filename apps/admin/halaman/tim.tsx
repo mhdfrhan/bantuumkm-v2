@@ -1,5 +1,5 @@
 'use client';
-import { kapan } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { IZIN_ADMIN, MENU_ADMIN, NAMA_HAK_ADMIN, pilihanHakAdmin, UTAMA } from '@bantu/data/admin-izin';
 import type { Anggota, HakAdmin, PeranTim } from '@bantu/data/tipe-admin';

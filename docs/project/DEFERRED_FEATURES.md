@@ -67,8 +67,8 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 ## D04 · Email (SMTP)
 - **Alasan ditunda:** Dipakai untuk lupa sandi, ditunda ke akhir
 - **Status:** MOCK_ONLY
-- **Sudah siap:** Layar lupa sandi
-- **Belum tersedia:** Adapter pengirim, domain pengirim
+- **Sudah siap:** Layar dan server lupa sandi, cek email, dan kabar perubahan akun. Suratnya menunggu terkunci di `mail_outbox`
+- **Belum tersedia:** Pengirimnya, domain pengirim
 - **Bergantung pada:** T01-D
 - **Penyedia:** Belum dipilih
 - **Variabel lingkungan:** `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`

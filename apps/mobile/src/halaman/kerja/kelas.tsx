@@ -4,6 +4,7 @@ import { CheckIcon, PlusIcon } from 'lucide-react-native';
 import { hariIni } from '@bantu/data/batch';
 import { JATAH, jatahKelas, pesertaKelas, sesiBerikut } from '@bantu/data/kelas';
 import type { Kelas, Kerjaan } from '@bantu/data/tipe';
+import { sehari, hariMinggu } from '@bantu/data/waktu';
 import { formatPanjang } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Galat, Judul, Kotak, Petak, T, Tekan, Tombol } from '@/ui/dasar';
@@ -40,7 +41,7 @@ export function DaftarKelas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
           const murid = pesertaKelas(isi, k.id).length;
           const kosong = k.kapasitas - murid;
           const berikut = sesiBerikut(k);
-          const kini = !!berikut && new Date(berikut.mulai).toDateString() === new Date().toDateString();
+          const kini = !!berikut && sehari(berikut.mulai);
           return (
             <Naik key={k.id} n={Math.min(n, 6)} style={{ flex: 1 }}><Kotak alas="putih" r={28} p={20} gap={14} style={{ flex: 1, justifyContent: 'space-between' }}>
               <View style={{ gap: 3 }}><Kotak baris antara gap={10} style={{ alignItems: 'flex-start' }}><Judul style={{ flex: 1 }}>{k.nama}</Judul><Lencana nada={kosong <= 0 ? 'penting' : kosong <= 2 ? 'tunggu' : 'aman'} teks={kosong > 0 ? `${kosong} kursi lagi` : 'Penuh'} /></Kotak><T>{namaHari(k.hari)}, {jam(k.mulai)} sampai {jam(k.selesai)}</T>{!!k.pengajar && <T s={16} w="sekunder">Sama {k.pengajar}</T>}</View>
@@ -62,7 +63,7 @@ function Absen({ kelas, isi, kerja }: { kelas: Kelas; isi: Kerjaan[]; kerja: Ker
   /* Yang pertemuan terakhirnya baru diabsen tetap kelihatan, supaya masih bisa dibatalkan. */
   const murid = isi.filter((k) => k.kelas_id === kelas.id && !k.dibatalkan && (k.tahap !== 'Selesai' || k.hadir?.includes(tanggal))).sort((a, b) => (a.pelanggan ?? '').localeCompare(b.pelanggan ?? ''));
   const datang = murid.filter((k) => k.hadir?.includes(tanggal)).length;
-  const cocok = kelas.hari.includes(new Date(`${tanggal}T12:00:00`).getDay());
+  const cocok = kelas.hari.includes(hariMinggu(tanggal));
   return (
     <View style={{ gap: 14 }}>
       <IsianTanggal label="Tanggal pertemuan" nilai={tanggal} onUbah={(t) => { if (t > hariIni()) { ingatkan('Absennya diisi pas harinya, ya.'); return; } aturTanggal(t || hariIni()); }} bantu={cocok ? undefined : `Kelas ini biasanya ${namaHari(kelas.hari)}.`} />

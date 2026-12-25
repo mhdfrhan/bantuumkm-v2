@@ -60,7 +60,7 @@ function Dapur({ isi, semua, kerja, segarkan }: { isi: Kerjaan[]; semua: Barang[
       </div>
       {selesai.length > 0 && <section className="pt-8"><JudulBagian>Udah jadi</JudulBagian><Daftar>{selesai.map((k, n) => { const rusak = Number(k.rincian.hasil_rusak ?? 0); const biaya = biayaSatuan(k, semua, rusak); return <Baris key={k.id} n={n} judul={k.judul} ket={[k.rincian.batch, k.jejak?.['Masukkan stok jadi'] && kapan(k.jejak['Masukkan stok jadi'])].filter(Boolean).join(', ')} kanan={<><b>{angkaBiasa(String(jumlahnya(k) - rusak))} bagus{rusak ? `, ${angkaBiasa(String(rusak))} rusak` : ''}</b>{biaya !== null && <span className="text-base text-sekunder">{rupiah(biaya)} per {k.barang[0]?.satuan}</span>}</>} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />; })}</Daftar></section>}
       <Panel buka={!!bikin} onBuka={() => aturBikin(null)} judul={`Bikin ${bikin?.nama ?? ''}`}>{bikin && <Bikin b={bikin} semua={semua} onBeres={(k) => { aturBikin(null); kerja.taruh(k); kabari('Masuk rencana'); }} />}</Panel>
-      <Panel buka={!!hasil} onBuka={() => aturHasil(null)} judul="Jadinya berapa?" ket={hasil?.judul}>{hasil && <Hasil k={hasil} semua={semua} kerja={kerja} onBeres={() => { aturHasil(null); segarkan(); }} />}</Panel>
+      <Panel buka={!!hasil} onBuka={() => aturHasil(null)} tengah judul="Jadinya berapa?" ket={hasil?.judul}>{hasil && <Hasil k={hasil} semua={semua} kerja={kerja} onBeres={() => { aturHasil(null); segarkan(); }} />}</Panel>
     </>
   );
 }

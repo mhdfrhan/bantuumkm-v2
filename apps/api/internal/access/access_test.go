@@ -17,7 +17,7 @@ func TestAtKeepsOutletsApart(t *testing.T) {
 		{BusinessID: &toko, OutletID: &a1, Grant: grant(map[string]Level{"kasir": Own, "kas": Own})},
 		{BusinessID: &toko, OutletID: &a2, Grant: grant(map[string]Level{"laporan": View})},
 	}}
-	if got, ok := actor.At(toko, a1); !ok || !slices.Equal(got.Grant.Permissions(), []string{"cash.operate", "cash.read", "sales.create"}) {
+	if got, ok := actor.At(toko, a1); !ok || !slices.Equal(got.Grant.Permissions(), []string{"carts.read", "cash.operate", "cash.read", "sales.create"}) {
 		t.Errorf("A1: %v %v", got.Grant.Permissions(), ok)
 	}
 	if got, ok := actor.At(toko, a2); !ok || !slices.Equal(got.Grant.Permissions(), []string{"reports.read"}) {

@@ -105,9 +105,9 @@ export function FormKoleksi<K extends Koleksi>({ koleksi, awal, kosong, kolom, j
     if (h.ok) { beres('Udah dihapus', h.data.catatan, onBeres); onBeres(); } else aturUmum(h.galat.pesan);
   }
   return (
-    <form onSubmit={kirim} noValidate className="grid gap-5">
+    <form onSubmit={kirim} noValidate className="grid gap-6">
       {!bolehUbah && <p className="rounded-2xl bg-krem px-5 py-4">Peranmu cuma bisa lihat bagian ini.</p>}
-      <fieldset disabled={!bolehUbah} className="grid gap-5">
+      <fieldset disabled={!bolehUbah} className="grid gap-6">
         {kolom.filter((k) => !k.bila || k.bila(x)).map((k) => <IsiKolom key={k.n} k={k} x={x} ubah={ubah} salah={salah} />)}
         {samping?.(x)}
         {jadwal && awal && bolehUbah && <div className="grid gap-3"><Saklar nama="Berlaku nanti" ket="Pilih kapan mulainya. Sebelum itu masih pakai yang lama." nyala={mulai !== null} onUbah={(ya) => aturMulai(ya ? '' : null)} />{mulai !== null && <Isian label="Mulai kapan?" type="datetime-local" value={mulai} onChange={(e) => aturMulai(e.target.value)} />}</div>}

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@bantu/ui
 import { Logo } from '@bantu/ui/components/gambar';
 import { Isian } from '@bantu/ui/components/isian';
 import { ingatan, sama } from '@bantu/ui/lib/ingatan';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Gagal, Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { cukup } from '@bantu/data/admin-izin';
 import type { Galat, Hasil } from '@bantu/data/tipe';
@@ -66,7 +66,7 @@ export function PenyediaAdmin({ children }: { children: ReactNode }) {
   const isi = useMemo<Admin | null>(() => sesi && {
     sesi, muatUlang, jalankan,
     boleh: (m, perlu = 'lihat') => cukup(sesi.peran.hak[m], perlu), khusus: (i) => sesi.peran.khusus.includes(i),
-    beres: (teks, catatan, ulang) => kabari(teks, catatan ? { teks: 'Urungkan', jalankan: async () => { const h = await jalankan(() => layanan.kembalikan(catatan)); kabari(h.ok ? 'Udah dibalikin' : h.galat.pesan); if (h.ok) ulang?.(); } } : undefined),
+    beres: (teks, catatan, ulang) => kabari(teks, catatan ? { teks: 'Urungkan', jalankan: async () => { const h = await jalankan(() => layanan.kembalikan(catatan)); (h.ok ? kabari : ingatkan)(h.ok ? 'Udah dibalikin' : h.galat.pesan); if (h.ok) ulang?.(); } } : undefined),
   }, [sesi, muatUlang, jalankan]);
 
   if (galat) return <main className="grid min-h-dvh place-items-center p-4"><Gagal pesan={galat} onUlang={muatUlang} /></main>;

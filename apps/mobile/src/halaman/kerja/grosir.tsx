@@ -10,12 +10,13 @@ import { layanan, perangkat } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, Petak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Keadaan, Lencana } from '@/ui/daftar';
 import { Batang, Naik, rupiah } from '@/ui/gerak';
-import { Cari, Formulir } from '@/ui/isian';
+import { Cari, Formulir, Isian } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Keping } from '@/ui/pilihan';
 import { KertasCetak } from '@/ui/struk';
 import { useLayar, W } from '@/ui/warna';
+import { PilihCara, type CaraUang } from '@/komponen/alat';
 import { Halaman } from '@/komponen/kerangka';
 import { JumlahBaris, teksJumlah } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -50,6 +51,7 @@ function Pesanan({ isi, orang, kerja, onBerubah }: { isi: Kerjaan[]; orang: Pela
   const { isi: lebar, tepi } = useLayar();
   const [tambah, aturTambah] = useState(false);
   const [kirim, aturKirim] = useState<Kerjaan | null>(null);
+  const [sampai, aturSampai] = useState<Kerjaan | null>(null);
   const [surat, aturSurat] = useState<{ k: Kerjaan; n: number } | null>(null);
   const [cari, aturCari] = useState('');
   const [tahap, aturTahap] = useState<string | null>(null);
@@ -84,13 +86,14 @@ function Pesanan({ isi, orang, kerja, onBerubah }: { isi: Kerjaan[]; orang: Pela
               )}
               {kerja.bisaGerak && (baru ? <Tombol mati={kerja.sibuk === x.id} gaya={lewat ? 'kedua' : 'utama'} teks="Siapin barang" onTekan={() => void kerja.majukan(x, 'Alokasikan stok', 'Barangnya udah disisihin')} />
                 : kurang(x) ? <Tombol Ikon={TruckIcon} mati={kerja.sibuk === x.id} teks={x.kiriman?.length ? 'Kirim sisanya' : 'Kirim'} onTekan={() => aturKirim(x)} />
-                  : x.tahap === 'Kirim' && <Tombol mati={kerja.sibuk === x.id} teks="Udah diterima toko" onTekan={() => void kerja.majukan(x, 'Tagih', `${x.pelanggan} masuk Tagihan`)} />)}
+                  : x.tahap === 'Kirim' && <View style={{ gap: 8 }}><Tombol mati={kerja.sibuk === x.id} teks="Udah diterima toko" onTekan={() => void kerja.majukan(x, 'Tagih', `${x.pelanggan} masuk Tagihan`)} />{x.barang.length > 0 && <Tombol gaya="kedua" mati={kerja.sibuk === x.id} teks="Ada yang kurang" onTekan={() => aturSampai(x)} />}</View>)}
             </Kotak></Naik>
           );
         })}</Petak>
       </>}
       <PanelTambah kerja={kerja} buka={tambah} onBuka={aturTambah} judul="Pesanan baru" ket="Harga grosirnya ikut jumlah yang dipesan." sesudah={(k) => { onBerubah(); kabari(`${k.nomor} udah kecatat`); }} />
       <Panel buka={!!dikirim} onBuka={() => aturKirim(null)} judul={`Kirim ke ${dikirim?.pelanggan ?? ''}`} ket="Isi yang beneran dimuat ke mobil.">{dikirim && <Muat k={dikirim} onBeres={(h) => { aturKirim(null); kerja.taruh(h); aturSurat({ k: h, n: h.kiriman!.length - 1 }); }} />}</Panel>
+      <Panel buka={!!sampai} onBuka={() => aturSampai(null)} judul={`Yang diterima ${sampai?.pelanggan ?? ''}`} ket="Tokonya cuma ditagih yang beneran sampai.">{sampai && <TerimaKurang k={sampai} onBeres={(h) => { aturSampai(null); kerja.taruh(h); void kerja.majukan(h, 'Tagih', `${h.pelanggan} masuk Tagihan`); }} />}</Panel>
       <Panel buka={!!surat} onBuka={() => aturSurat(null)} judul="Surat jalan">{surat && <SuratJalan k={surat.k} n={surat.n} />}</Panel>
     </>
   );
@@ -104,6 +107,23 @@ function Muat({ k, onBeres }: { k: Kerjaan; onBeres: (k: Kerjaan) => void }) {
     <Formulir tombol="Berangkat" onBeres={onBeres} kirim={() => layanan.kirimBarang(cabang, k.id, jumlah.map((j) => desimal(j) || '0'))}>
       {(salah) => bisa ? <JumlahBaris judul="Yang dimuat" kata="Belum dikirim" barang={k.barang} sisa={sisa} nilai={jumlah} onUbah={atur} salah={salah.jumlah} />
         : <><View style={{ gap: 8 }}>{k.barang.map((b, i) => <Kotak key={i} baris antara alas="abu" r={20} px={18} py={14} gap={12}><B style={{ flex: 1 }}>{b.nama}</B><T angka>{angkaBiasa(dariRibu(sisa[i]!))} {b.satuan}</T></Kotak>)}</View><T s={16} w="sekunder">Mau kirim sebagian dulu? Nyalain di menu Fitur.</T></>}
+    </Formulir>
+  );
+}
+/** Yang sampai lebih sedikit dari yang dikirim. Tokonya cuma ditagih yang beneran diterima, selisihnya dicatat hilang. */
+function TerimaKurang({ k, onBeres }: { k: Kerjaan; onBeres: (k: Kerjaan) => void }) {
+  const { cabang } = useRuang();
+  const semua = k.barang.map((b) => keRibu(b.jumlah));
+  const [jumlah, atur] = useState(() => teksJumlah(semua));
+  const [cara, aturCara] = useState<CaraUang>('tunai');
+  const [lebih, aturLebih] = useState<string | null>(null);
+  return (
+    <Formulir tombol="Simpan" onBeres={onBeres} kirim={async (d) => {
+      const h = await layanan.terimaKiriman(cabang, k.id, { jumlah: jumlah.map((j) => desimal(j) || '0'), alasan: d('alasan'), ...(lebih && { cara }) });
+      if (!h.ok && h.galat.isian.cara) aturLebih(h.galat.isian.cara);
+      return h;
+    }}>
+      {(salah) => <><JumlahBaris judul="Yang beneran sampai" kata="Dikirim" barang={k.barang} sisa={semua} nilai={jumlah} onUbah={atur} salah={salah.jumlah} /><Isian label="Kenapa kurang?" name="alasan" maks={160} salah={salah.alasan} />{lebih && <PilihCara label={lebih} nilai={cara} onUbah={aturCara} />}</>}
     </Formulir>
   );
 }

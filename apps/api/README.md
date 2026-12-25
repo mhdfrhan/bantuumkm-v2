@@ -1,14 +1,19 @@
 # Server BantuUMKM
 Go, Chi, PostgreSQL, pgx, sqlc, Goose. Kontraknya [openapi.yaml](../../contracts/openapi.yaml), acuannya [Blueprint v2](../../docs/blueprint-v2/docs/05-arsitektur.md).
 
-**Status:** T01-A, T01-B, dan T01-F lulus uji unit, HTTP, dan isolasi data di PostgreSQL 18.3 sementara. Belum tersambung ke tampilan, belum diuji beban, dan belum ditinjau pihak luar.
+**Status:** Fase 1 sampai 4 lulus uji unit, HTTP, dan integrasi di PostgreSQL 18.3 sementara. Dashboard sudah memakainya untuk akun, karyawan, peran, cabang, fitur, semua halaman toko, laporan, dan absensi. Belum diuji beban, dan belum ditinjau pihak luar.
 
 | Folder | Isi |
 |---|---|
 | `cmd/api`, `cmd/migrate`, `cmd/seed` | Server, migrasi, data rekaan lokal |
 | `cmd/industry` | Lihat, jeda, atau jalankan lagi satu kategori usaha |
+| `cmd/mail` | Lihat email yang menunggu dikirim, khusus lokal |
 | `internal/api` | HTTP, sesi, CSRF, Origin. `openapi.gen.go` hasil generate |
-| `internal/identity` | Sandi, sesi, batas percobaan |
+| `internal/identity` | Daftar, sandi, sesi, kode keamanan, email, batas percobaan |
+| `internal/workspace` | Pintu masuk satu ruang usaha: keanggotaan, hak, dan antrean perubahan |
+| `internal/staff`, `internal/tenant` | Karyawan, undangan, peran. Usaha, cabang, fitur |
+| `internal/product`, `stock`, `inventory`, `purchasing`, `sales`, `cash`, `customer` | Toko: barang, stok, belanja, kasir, kas, dan pelanggan, lihat [0007](../../docs/decisions/0007-inti-toko.md) |
+| `internal/reporting`, `internal/attendance` | Laporan, aktivitas, dan absensi, lihat [0008](../../docs/decisions/0008-laporan-absensi-tanpa-internet.md) |
 | `internal/access` | Izin per cabang |
 | `internal/modules/industry` | Penjaga kamar kategori. Satu folder tiap kategori, lihat [0005](../../docs/decisions/0005-kamar-kategori.md) |
 | `internal/money` | Hitungan uang tanpa float, sama dengan tampilan |
@@ -37,7 +42,7 @@ Kalau aturan hitung di tampilan memang diubah, tulis ulang contohnya lalu uji la
 node ../../packages/data/src/uji-hitungan-server.mjs --tulis && go test ./internal/money
 ~~~
 
-Setelah mengubah kontrak atau SQL, generate ulang dengan sqlc 1.31.1 (`sqlc generate`) dan oapi-codegen 2.9.0 (`oapi-codegen -config oapi.yaml ../../contracts/openapi.yaml`). Jangan mengedit hasilnya.
+Setelah mengubah kontrak atau SQL, generate ulang dengan sqlc 1.31.1 (`sqlc generate`) dan oapi-codegen 2.9.0 (dua kali, `-config oapi.yaml` lalu `-config oapi.contract.yaml`, keduanya untuk `../../contracts/openapi.yaml`). Tipe untuk dashboard dibuat dari kontrak yang sama dengan openapi-typescript ke `packages/data/src/server.gen.ts`. Jangan mengedit hasilnya.
 
 ## Sementara
 `go.mod` memaksa `puddle` 2.2.2 karena 2.2.3 belum terunduh di komputer ini. Hapus baris `replace` setelah unduhan diizinkan.

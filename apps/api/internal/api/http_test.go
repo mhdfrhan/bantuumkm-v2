@@ -15,6 +15,8 @@ import (
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/idempotency"
 	"bantuumkm/api/internal/platform/problem"
+
+	. "bantuumkm/api/internal/contract"
 )
 
 const origin = "http://localhost:3001"

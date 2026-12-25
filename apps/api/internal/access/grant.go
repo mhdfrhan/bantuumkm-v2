@@ -103,6 +103,30 @@ const (
 	OrdersCreate   = "orders.create"
 	OrdersProcess  = "orders.process"
 	OrdersHandover = "orders.handover"
+	OverviewRead   = "overview.read"
+	CartsRead      = "carts.read"
+	SalesCreate    = "sales.create"
+	SalesReadOwn   = "sales.read_own"
+	SalesReadAll   = "sales.read_all"
+	RefundsCreate  = "refunds.create"
+	CashRead       = "cash.read"
+	CashOperate    = "cash.operate"
+	ExpensesRead   = "expenses.read"
+	ExpensesCreate = "expenses.create"
+	CustomersRead  = "customers.read"
+	CustomersWrite = "customers.write"
+	CatalogRead    = "catalog.read"
+	CatalogWrite   = "catalog.write"
+	StockRead      = "inventory.read_available"
+	StockWrite     = "inventory.adjust"
+	PurchasesRead  = "purchases.read"
+	PurchasesWrite = "purchases.write"
+	ReportsRead    = "reports.read"
+
+	AttendanceRead   = "attendance.read"
+	AttendanceManage = "attendance.manage"
+	RevenueRead      = "revenue.read"
+	CostRead         = "cost.read"
 )
 
 var ownerOnly = []string{BusinessManage, BillingManage, OutletManage, ModuleManage, RoleManage}
@@ -117,33 +141,35 @@ var (
 	writes = []Level{Own, Edit, Manage}
 	shared = []Level{Edit, Manage}
 	rules  = []rule{
-		{"ringkasan", "overview.read", any_},
-		{"kasir", "sales.create", writes},
-		{"transaksi", "sales.read_own", []Level{Own}},
-		{"transaksi", "sales.read_all", []Level{View, Edit, Manage}},
+		{"ringkasan", OverviewRead, any_},
+		{"kasir", CartsRead, any_},
+		{"kasir", SalesCreate, writes},
+		{"transaksi", SalesReadOwn, []Level{Own}},
+		{"transaksi", SalesReadAll, []Level{View, Edit, Manage}},
 		{"transaksi", "receipt.reprint", writes},
-		{"kas", "cash.read", any_},
-		{"kas", "cash.operate", writes},
-		{"pengeluaran", "expenses.read", any_},
-		{"pengeluaran", "expenses.create", writes},
-		{"pelanggan", "customers.read", any_},
-		{"pelanggan", "customers.write", writes},
-		{"laporan", "reports.read", any_},
+		{"transaksi", RefundsCreate, shared},
+		{"kas", CashRead, any_},
+		{"kas", CashOperate, writes},
+		{"pengeluaran", ExpensesRead, any_},
+		{"pengeluaran", ExpensesCreate, writes},
+		{"pelanggan", CustomersRead, any_},
+		{"pelanggan", CustomersWrite, writes},
+		{"laporan", ReportsRead, any_},
 		{"karyawan", StaffRead, any_},
 		{"karyawan", StaffManage, shared},
-		{"absensi", "attendance.read", any_},
-		{"absensi", "attendance.manage", []Level{Manage}},
-		{"katalog", "catalog.read", any_},
-		{"katalog", "catalog.write", shared},
-		{"stok", "inventory.read_available", any_},
-		{"stok", "inventory.adjust", shared},
-		{"pembelian", "purchases.read", any_},
-		{"pembelian", "purchases.write", shared},
+		{"absensi", AttendanceRead, any_},
+		{"absensi", AttendanceManage, []Level{Manage}},
+		{"katalog", CatalogRead, any_},
+		{"katalog", CatalogWrite, shared},
+		{"stok", StockRead, any_},
+		{"stok", StockWrite, shared},
+		{"pembelian", PurchasesRead, any_},
+		{"pembelian", PurchasesWrite, shared},
 	}
 	// Papan kerja tiap kategori memakai kode yang sama, karena satu usaha cuma punya satu papan.
 	boards     = []string{"pesanan", "produksi", "dapur", "pekerjaan", "jadwal", "servis", "sewa", "proyek"}
 	boardRules = []rule{{"", OrdersRead, any_}, {"", OrdersCreate, shared}, {"", OrdersProcess, writes}, {"", OrdersHandover, shared}}
-	specialFor = map[string]string{Revenue: "revenue.read", Cost: "cost.read", Price: "price.override", Export: "reports.export"}
+	specialFor = map[string]string{Revenue: RevenueRead, Cost: CostRead, Price: "price.override", Export: "reports.export"}
 )
 
 // Permissions menerjemahkan isi peran jadi kode izin, urut dan tanpa kembar.

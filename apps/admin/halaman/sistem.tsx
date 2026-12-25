@@ -1,6 +1,6 @@
 'use client';
 import { useSearchParams } from 'next/navigation';
-import { kapan } from '@bantu/ui/components/alat';
+import { kapan } from '@bantu/data/waktu';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
 import type { Sambungan, Setelan } from '@bantu/data/tipe-admin';

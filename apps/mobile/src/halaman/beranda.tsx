@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 import { ChevronRightIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react-native';
 import { cariModul } from '@bantu/data/peta';
 import type { Periode, Ringkasan } from '@bantu/data/tipe';
-import { formatJam, formatTanggal } from '@/lib/format';
+import { jamKe } from '@bantu/data/waktu';
+import { formatHari, formatHariPanjang, formatJam, formatTanggal } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, Petak, T, Tekan } from '@/ui/dasar';
 import { Kartu } from '@/ui/daftar';
@@ -24,10 +25,10 @@ const PERIODE = [{ nilai: 'hari', teks: 'Hari ini' }, { nilai: 'minggu', teks: '
 const LALU: Record<Periode, string> = { hari: 'Kemarin seharian', minggu: '7 hari sebelumnya', bulan: '30 hari sebelumnya' };
 const JUDUL: Record<Periode, string> = { hari: 'Paling rame jam berapa?', minggu: 'Hari mana paling laku?', bulan: 'Sebulan ini gimana?' };
 const AKSI: Record<string, [string, NamaGambar]> = { kasir: ['Mulai jualan', 'koin'], katalog: ['Tambah jualan', 'label'], stok: ['Cek stok', 'dus'], pembelian: ['Cek belanjaan', 'truk'], pelanggan: ['Cari pelanggan', 'label'], pengeluaran: ['Catat uang keluar', 'koin'], kas: ['Hitung uang laci', 'toko'], dapur: ['Lihat dapur', 'kopi'], pekerjaan: ['Terima pesanan', 'baju'], servis: ['Terima servis', 'servis'], jadwal: ['Catat jadwal', 'gunting'], sewa: ['Catat sewa', 'kamera'], pesanan: ['Terima pesanan', 'truk'], produksi: ['Mulai produksi', 'roti'], proyek: ['Lihat proyek', 'laptop'] };
-const sapa = () => { const j = new Date().getHours(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
+const sapa = () => { const j = jamKe(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
 const hariPendek = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
 const hariPanjang = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
-const labelTren = (w: string, p: Periode) => (p === 'hari' ? { label: formatJam(w).slice(0, 2), panjang: `Mulai jam ${formatJam(w)}` } : p === 'minggu' ? { label: hariPendek.format(new Date(w)), panjang: hariPanjang.format(new Date(w)) } : { label: formatTanggal(w), panjang: `Mulai ${formatTanggal(w)}` });
+const labelTren = (w: string, p: Periode) => (p === 'hari' ? { label: formatJam(w).slice(0, 2), panjang: `Mulai jam ${formatJam(w)}` } : p === 'minggu' ? { label: formatHari(w), panjang: formatHariPanjang(w) } : { label: formatTanggal(w), panjang: `Mulai ${formatTanggal(w)}` });
 
 export default function Beranda() {
   const { bisnis, cabangId, peran } = useRuang();

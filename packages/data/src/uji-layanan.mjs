@@ -314,5 +314,55 @@ const pry = (termin) => L.tambahKerjaan(std, 'proyek', { judul: 'Web', pelanggan
 cek(kode(await pry([{ nama: 'DP', jumlah: '900000' }])) === 'isian_salah' && (await pry([{ nama: 'DP', jumlah: '900000' }, { nama: 'Sisa', jumlah: '2100000' }])).data?.termin.length === 2, 'jumlah termin');
 // Usaha lain tidak bisa disentuh lewat jalur baru.
 for (const [n, h] of Object.entries({ majukan: L.majukan(gr, mie.id, 'Terima'), catat: L.catatKerjaan(gr, mie.id, { revisi: 1 }), kirim: L.kirimBarang(gr, mie.id, ['1']), sewa: L.serahkanSewa(lensa, reno.id, { jaminan: '0', cara: 'tunai', kondisi: '', centang: [] }), balik: terima({}), meja: L.aturMeja(kp.id, 5), pesan: L.tambahPesanan(pojok, meja9.id, satu) })) cek(kode(await h) === 'tidak_diizinkan', `usaha lain: ${n}`);
+// Sampah: yang dihapus bisa dibalikin tanpa ikut menghidupkan aksesnya, dan cuma pemilik yang lihat semuanya.
+{
+  const u = (await masuk('kafe')).bisnis[0];
+  await L.aktifkanMfa('123456');
+  const isi = async () => (await L.sampah(u.id)).data ?? [];
+  const cab = (await L.tambahCabang(u.id, { nama: 'Cabang Uji', salin: null })).data;
+  const per = await L.simpanPeran(u.id, null, { nama: 'Peran Uji', keterangan: '', hak: { ringkasan: 'sendiri', kasir: 'buat' }, khusus: [], batas_diskon: 0 });
+  const peran = per.ok ? per.data.id : 'kasir';
+  const orang = (await L.tambahKaryawan(u.id, { nama: 'Uji Sampah', nomor_wa: '081299990001', jabatan: 'Kasir', peran, cabang_id: cab.id })).data;
+  cek(!!cab && !!orang, 'bahan uji sampah kebikin');
+  cek((await L.hapusKaryawan(u.id, orang.id)).ok && !(await L.karyawan(u.id)).data.isi.some((x) => x.id === orang.id) && (await isi()).some((x) => x.jenis === 'karyawan' && x.id === orang.id), 'karyawan pindah ke sampah');
+  cek((await L.hapusCabang(u.id, cab.id)).ok && (await isi()).some((x) => x.id === cab.id), 'cabang pindah ke sampah');
+  cek(kode(await L.pulihkan(u.id, 'karyawan', orang.id)) === 'pulihkan_dulu', 'karyawan balik ke cabang yang nggak ada');
+  cek(kode(await L.hapusPermanen(u.id, 'cabang', cab.id)) === 'masih_dipakai', 'cabang hilang permanen padahal orangnya masih di sampah');
+  cek((await L.pulihkan(u.id, 'cabang', cab.id)).ok && (await L.sesi()).data.bisnis[0].cabang.find((x) => x.id === cab.id)?.istirahat === true, 'cabang balik dalam keadaan istirahat');
+  cek((await L.pulihkan(u.id, 'karyawan', orang.id)).ok && (await L.karyawan(u.id)).data.isi.find((x) => x.id === orang.id)?.aktif === false, 'karyawan balik tapi belum aktif');
+  cek(kode(await L.pulihkan(u.id, 'karyawan', orang.id)) === 'tidak_ada', 'dipulihkan dua kali');
+  await L.hapusKaryawan(u.id, orang.id);
+  if (per.ok) {
+    cek((await L.hapusPeran(u.id, peran)).ok && kode(await L.pulihkan(u.id, 'karyawan', orang.id)) === 'pulihkan_dulu', 'karyawan balik tanpa peran');
+    cek(kode(await L.hapusPermanen(u.id, 'peran', peran)) === 'masih_dipakai', 'peran hilang permanen padahal masih dipakai di sampah');
+  }
+  /* Barang toko: kehapus, kelihatan di Sampah, balik utuh, dan nggak bisa dipulihin dua kali. */
+  {
+    const cb = u.cabang[0].id;
+    const toko = async (j) => ((await L.sampah(u.id, [j])).data ?? []).map((x) => x.id);
+    const brg = (await L.tambahBarang(cb, { jenis: 'barang', nama: 'Uji Buang', satuan_dasar: 'pcs', harga: '5000', stok: '7' })).data;
+    const org = (await L.tambahPelanggan(u.id, { nama: 'Uji Buang', nomor_wa: null })).data;
+    const pms = (await L.simpanPemasok(u.id, null, { nama: 'Uji Buang', nomor_wa: null, catatan: '' })).data;
+    const rtn = (await L.simpanRutin(cb, null, { untuk: 'Uji Buang', kelompok: 'Lainnya', jumlah: '1000', tiap: 'bulan', berikutnya: '2030-01-01' })).data;
+    const thn = (await L.tahan(cb, { nama: 'Uji Buang', isi: [{ barang_id: brg.id, satuan_id: brg.satuan[0].id, jumlah: '1' }], diskon: null, pelanggan_id: null, asal_harga: null, rincian: {} })).data;
+    const semua = { tahanan: [thn, () => L.hapusTahanan(cb, thn.id), () => L.tahanan(cb)], pelanggan: [org, () => L.hapusPelanggan(u.id, org.id), () => L.pelanggan(u.id)], pemasok: [pms, () => L.hapusPemasok(u.id, pms.id), () => L.pemasok(u.id)], rutin: [rtn, () => L.hapusRutin(cb, rtn.id), () => L.biayaRutin(cb)], barang: [brg, () => L.hapusBarang(cb, brg.id), () => L.barang(cb, 'uji buang')] };
+    for (const [j, [x, hapus, daftar]] of Object.entries(semua)) {
+      const ada = async () => (await daftar()).data.isi.filter((y) => y.id === x.id && !y.arsip).length;
+      cek((await hapus()).ok && await ada() === 0 && (await toko(j)).includes(x.id), `${j} nggak masuk sampah`);
+      cek((await L.pulihkan(u.id, j, x.id)).ok && await ada() === 1 && !(await toko(j)).includes(x.id) && kode(await L.pulihkan(u.id, j, x.id)) === 'tidak_ada', `${j} nggak balik utuh`);
+      await hapus();
+    }
+    contoh.gantiPeran('kasir');
+    cek((await toko('tahanan')).includes(thn.id) && kode(await L.sampah(u.id, ['pemasok'])) === 'tidak_diizinkan' && kode(await L.pulihkan(u.id, 'pemasok', pms.id)) === 'tidak_diizinkan', 'kasir buka sampah yang bukan urusannya');
+    cek(kode(await L.hapusPermanen(u.id, 'tahanan', thn.id)) === 'tidak_diizinkan', 'kasir hapus permanen');
+    contoh.gantiPeran('pemilik');
+    for (const [j, [x]] of Object.entries(semua)) cek((await L.hapusPermanen(u.id, j, x.id)).ok && !(await toko(j)).includes(x.id), `${j} nggak kehapus permanen`);
+  }
+  contoh.gantiPeran('manajer');
+  cek(kode(await L.sampah(u.id, ['karyawan'])) === 'tidak_diizinkan' && kode(await L.pulihkan(u.id, 'karyawan', orang.id)) === 'tidak_diizinkan' && kode(await L.hapusPermanen(u.id, 'karyawan', orang.id)) === 'tidak_diizinkan', 'sampah kebuka buat yang nggak boleh');
+  contoh.gantiPeran('pemilik');
+  cek(kode(await L.sampah(asing.id)) === 'tidak_diizinkan', 'sampah usaha lain');
+  cek((await L.hapusPermanen(u.id, 'karyawan', orang.id)).ok && !(await isi()).some((x) => x.id === orang.id) && kode(await L.pulihkan(u.id, 'karyawan', orang.id)) === 'tidak_ada', 'hapus permanen');
+}
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `Lolos: ${jumlah} pemeriksaan izin, jual, dan daftar`);
 process.exitCode = salah ? 1 : 0;

@@ -13,6 +13,8 @@ var migrations embed.FS
 var Module = industry.Module{
 	ID:         "fnb",
 	Migrations: migrations,
+	Flows:      map[string]industry.Flow{"dapur": {Taken: "Siapkan", Paid: "Tutup pesanan", Loose: true}},
+	Desk:       desk{},
 	Tabs: []industry.Tab{
 		{Key: "order", Needs: []string{"sales.create"}},
 		{Key: "kitchen", Needs: []string{"orders.read"}},

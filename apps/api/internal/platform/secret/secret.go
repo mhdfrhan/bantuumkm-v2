@@ -81,6 +81,15 @@ func Code(length int) string {
 	return string(b)
 }
 
+// Derive membuat kode yang selalu sama untuk nilai yang sama, jadi kodenya tidak perlu disimpan. Paling panjang 32 huruf.
+func (b *Box) Derive(purpose, value string, length int) string {
+	out := b.Fingerprint(purpose, value)[:length]
+	for i := range out {
+		out[i] = letters[int(out[i])%len(letters)]
+	}
+	return string(out)
+}
+
 // Digits membuang nilai yang membuat peluangnya tidak rata.
 func Digits(length int) string {
 	out := make([]byte, 0, length)

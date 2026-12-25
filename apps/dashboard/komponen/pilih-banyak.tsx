@@ -3,14 +3,17 @@ import { useState } from 'react';
 import { ChevronDownIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Isian } from '@bantu/ui/components/isian';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { nilaiAwal, persenPotongan } from '@bantu/data/harga';
-import { angkaBiasa } from '@bantu/data/hitung';
+import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
+import { cariKode, pakaiKode } from '@bantu/data/pindai';
 import type { Barang, BarisNota, Potongan } from '@bantu/data/tipe';
-import { angkaSaja } from './alat';
+import { angkaSaja, desimal } from './alat';
 import { AturBarang, hitungKeranjang, jumlahSah, kirimBaris, NOTA_POLOS, type BarisKeranjang } from './keranjang';
+import { usePindai } from './pindai';
 import { IsianPotongan } from './potongan';
 import { useRuang } from './ruang';
 
@@ -34,11 +37,25 @@ export function useHitungPilih(isi: Pilih[], barang: Barang[], diskon: Potongan 
 }
 const KOLOM = 'h-12 min-w-0 rounded-xl border-2 border-transparent bg-white px-3 font-bold focus:border-hijau';
 
-/** Memilih beberapa barang sekaligus. `mode` belanja memakai total harga, resep cuma takaran. `baris` menyalakan pengaturan harganya. */
-export function PilihBanyak({ label, bantu, barang, nilai, onUbah, mode = 'nota', salah, baris }: { label: string; bantu?: string; barang: Barang[]; nilai: Pilih[]; onUbah: (n: Pilih[]) => void; mode?: 'nota' | 'belanja' | 'resep'; salah?: string; baris?: (BarisNota | undefined)[] }) {
+/** Memilih beberapa barang sekaligus. `mode` belanja memakai total harga, resep cuma takaran. `baris` menyalakan pengaturan harganya, `pindai` menerima kode dari pemindai. */
+export function PilihBanyak({ label, bantu, barang, nilai, onUbah, mode = 'nota', salah, baris, pindai }: { pindai?: boolean; label: string; bantu?: string; barang: Barang[]; nilai: Pilih[]; onUbah: (n: Pilih[]) => void; mode?: 'nota' | 'belanja' | 'resep'; salah?: string; baris?: (BarisNota | undefined)[] }) {
   const [atur, aturAtur] = useState<number | null>(null);
   const ubah = (i: number, isi: Partial<Pilih>) => onUbah(nilai.map((x, n) => (n === i ? { ...x, ...isi } : x)));
   const tambah = () => onUbah([...nilai, { barang_id: '', satuan_id: '', jumlah: '1', total: '' }]);
+  const { bisnis } = useRuang();
+  usePindai(!!pindai && pakaiKode(bisnis) && atur === null, (kode) => {
+    const x = cariKode(barang, kode);
+    if (!x) { ingatkan('Kode ini belum ada di daftar barang'); return; }
+    /* Di luar nota jumlahnya pakai satuan dasar, jadi satu dus langsung dihitung isinya. */
+    const satuan = mode === 'nota' ? x.satuan : x.barang.satuan[0]!.id;
+    const isi = mode === 'nota' ? '1' : x.barang.satuan.find((s) => s.id === x.satuan)!.faktor;
+    const ada = nilai.findIndex((y) => y.barang_id === x.barang.id && y.satuan_id === satuan);
+    const baru: Pilih = { barang_id: x.barang.id, satuan_id: satuan, jumlah: isi.replace('.', ','), total: '' };
+    const kosong = nilai.findIndex((y) => !y.barang_id);
+    if (ada >= 0) ubah(ada, { jumlah: dariRibu((jumlahSah(nilai[ada]!.jumlah) ? keRibu(desimal(nilai[ada]!.jumlah)) : 0) + keRibu(isi)).replace('.', ',') });
+    else if (kosong >= 0) ubah(kosong, baru); else onUbah([...nilai, baru]);
+    kabari(`${x.barang.nama} ditambah`);
+  });
   const dibuka = atur === null || !nilai[atur] ? null : keBaris(nilai[atur], barang);
   return (
     <fieldset className="min-w-0">
@@ -72,7 +89,7 @@ export function PilihBanyak({ label, bantu, barang, nilai, onUbah, mode = 'nota'
       </ul>
       <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={tambah}><PlusIcon />{nilai.length ? 'Tambah lagi' : 'Pilih'}</Button>
       <p role="alert" className="font-bold text-bahaya not-empty:pt-2">{salah}</p>
-      <Panel buka={!!dibuka && !!baris?.[atur!]} onBuka={() => aturAtur(null)} judul={dibuka?.barang.nama ?? ''} ket="Diskon atau harga tawar buat barang ini.">{dibuka && baris?.[atur!] && <AturBarang b={dibuka} n={baris[atur!]!} onUbah={(x) => ubah(atur!, x)} onTutup={() => aturAtur(null)} tanpaSenilai />}</Panel>
+      <Panel buka={!!dibuka && !!baris?.[atur!]} onBuka={() => aturAtur(null)} tengah judul={dibuka?.barang.nama ?? ''} ket="Diskon atau harga tawar buat barang ini.">{dibuka && baris?.[atur!] && <AturBarang b={dibuka} n={baris[atur!]!} onUbah={(x) => ubah(atur!, x)} onTutup={() => aturAtur(null)} tanpaSenilai />}</Panel>
     </fieldset>
   );
 }

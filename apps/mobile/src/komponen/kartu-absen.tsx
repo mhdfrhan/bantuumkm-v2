@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { CalendarClockIcon, LockIcon } from 'lucide-react-native';
-import { jamDi, menitKerja, tanggalDi, tulisLama } from '@bantu/data/absensi';
+import { absenKini, jamDi, menitKerja, tanggalDi, tulisLama } from '@bantu/data/absensi';
 import type { FiturPaket } from '@bantu/data/langganan';
 import type { Absen } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
@@ -10,9 +10,11 @@ import { Judul, Kotak, T, Tombol } from '@/ui/dasar';
 import { Naik } from '@/ui/gerak';
 import { Formulir, Isian, IsianTanggal } from '@/ui/isian';
 import { getar, ingatkan, kabari } from '@/ui/kabar';
+import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
 import { PanelNaikPaket } from './beli-paket';
+import { LayarAbsen } from './layar-absen';
 import { useAmbil, useRuang } from './ruang';
 
 /** Satu tombol besar: absen masuk, lalu absen pulang. Nggak muncul buat pemilik. */
@@ -20,27 +22,27 @@ export function KartuAbsen({ onUbah }: { onUbah?: () => void }) {
   const { bisnis } = useRuang();
   const bulan = tanggalDi(bisnis.cabang[0]!.zona_waktu).slice(0, 7);
   const dari = useAmbil(`absensi|${bulan}`, () => layanan.absensi(bisnis.id, bulan));
-  const [sibuk, aturSibuk] = useState(false);
+  const [buka, aturBuka] = useState(false);
+  const [aksi, aturAksi] = useState<'masuk' | 'pulang'>('masuk');
   const d = dari.data;
   const aku = d?.orang.find((o) => o.id === d.aku);
   if (!d || !aku) return null;
   const zona = (bisnis.cabang.find((c) => c.nama === aku.cabang) ?? bisnis.cabang[0]!).zona_waktu;
-  const a = d.isi.find((x) => x.karyawan_id === aku.id && x.tanggal === d.hari_ini && x.status !== 'ditolak');
+  const a = absenKini(d);
   const jam = (w: string) => jamDi(zona, w).replace(':', '.');
-  async function absen(aksi: 'masuk' | 'pulang') {
-    aturSibuk(true);
-    const h = await layanan.absenKerja(bisnis.id, aksi);
-    aturSibuk(false);
-    dari.ulang(); onUbah?.();
-    if (h.ok) { getar('beres'); kabari(aksi === 'masuk' ? `Masuk jam ${jam(h.data.masuk!)}` : 'Makasih buat hari ini'); } else ingatkan(h.galat.pesan);
+  const cek = a?.jenis === 'hadir' && a.status === 'menunggu' ? '. Tanpa foto, jadi nunggu dicek dulu' : '';
+  function beres(h: Absen) {
+    aturBuka(false); dari.ulang(); onUbah?.(); getar('beres');
+    kabari(aksi === 'masuk' ? `Masuk jam ${jam(h.masuk!)}` : 'Makasih buat hari ini');
   }
   const [judul, ket, tombol] = !a ? ['Udah siap kerja?', aku.jam ? `Jadwalmu ${aku.jam.mulai.replace(':', '.')} sampai ${aku.jam.selesai.replace(':', '.')}` : 'Absen dulu, ya.', 'masuk' as const]
     : a.jenis !== 'hadir' ? [a.jenis === 'izin' ? 'Hari ini kamu izin' : 'Cepat sembuh, ya', a.status === 'menunggu' ? 'Masih nunggu disetujui.' : 'Udah disetujui.', null]
-      : a.pulang ? ['Kerjamu hari ini beres', `${jam(a.masuk!)} sampai ${jam(a.pulang)}, ${tulisLama(menitKerja(a))}`, null] : ['Lagi kerja', `Masuk jam ${jam(a.masuk!)}${a.telat ? `, telat ${tulisLama(a.telat)}` : ''}`, 'pulang' as const];
+      : a.pulang ? ['Kerjamu hari ini beres', `${jam(a.masuk!)} sampai ${jam(a.pulang)}, ${tulisLama(menitKerja(a))}${cek}`, null] : ['Lagi kerja', `Masuk jam ${jam(a.masuk!)}${a.telat ? `, telat ${tulisLama(a.telat)}` : ''}${cek}`, 'pulang' as const];
   return (
     <Naik style={{ backgroundColor: W.krem, borderRadius: 28, padding: 20, gap: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ flexShrink: 1 }}><Judul s={26}>{judul}</Judul><T>{ket}</T></View>
-      {tombol && <Tombol u="besar" mati={sibuk} teks={tombol === 'masuk' ? 'Absen masuk' : 'Absen pulang'} luar={{ flexGrow: 1, maxWidth: 260 }} onTekan={() => void absen(tombol)} />}
+      {tombol && <Tombol u="besar" teks={tombol === 'masuk' ? 'Absen masuk' : 'Absen pulang'} luar={{ flexGrow: 1, maxWidth: 260 }} onTekan={() => { aturAksi(tombol); aturBuka(true); }} />}
+      <Panel buka={buka} onBuka={aturBuka} judul={aksi === 'masuk' ? 'Absen masuk' : 'Absen pulang'}>{buka && <LayarAbsen aksi={aksi} d={d} onBeres={beres} />}</Panel>
     </Naik>
   );
 }

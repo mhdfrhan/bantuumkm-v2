@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { PlusIcon } from 'lucide-react-native';
 import { hariIniTeks } from '@bantu/data/harga';
 import type { BiayaRutin, Pengeluaran } from '@bantu/data/tipe';
+import { sehari } from '@bantu/data/waktu';
 import { angkaSaja, formatTanggal, kapan } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, Petak, T, Tombol } from '@/ui/dasar';
@@ -64,7 +65,7 @@ export default function CatatanPengeluaran() {
       <Ambil dari={dari}>{({ isi }) => {
         const rutinnya = <Rutin isi={tetap.data?.isi ?? []} boleh={boleh('pengeluaran')} onTambah={() => aturRutin('baru')} onUbah={aturRutin} onBayar={(r) => { aturCara('tunai'); aturBayar(r); }} />;
         if (!isi.length) return <><Keadaan gambar="koin" judul="Belum ada uang keluar" tindakan={tombol}>Parkir, plastik, token listrik, catat aja semua.</Keadaan>{rutinnya}</>;
-        const hariIni = isi.filter((p) => !p.dibatalkan && new Date(p.waktu).toDateString() === new Date().toDateString());
+        const hariIni = isi.filter((p) => !p.dibatalkan && sehari(p.waktu));
         const per = [...new Set(hariIni.map((p) => p.kelompok))].map((k) => ({ k, n: hariIni.reduce((a, p) => a + (p.kelompok === k ? Number(p.jumlah) : 0), 0) })).sort((a, b) => b.n - a.n);
         return <>
           <DuaKolom kiri={<Kartu alas="peach"><View><T>Uang keluar hari ini</T><Besar nilai={hariIni.reduce((a, p) => a + Number(p.jumlah), 0)} s={50} /></View>{tombol}</Kartu>}

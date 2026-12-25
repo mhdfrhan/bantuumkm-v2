@@ -11,6 +11,8 @@ import (
 
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/catalog"
+	"bantuumkm/api/internal/contract"
+	"bantuumkm/api/internal/customer"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -40,6 +42,9 @@ type Business struct {
 	Name, TemplateID                       string
 	ReceiptAddress, ReceiptPhone, ReceiptF string
 	Chosen                                 []string
+	Groups                                 []contract.PriceGroup
+	Sales                                  contract.SalesRule
+	Containers                             []contract.Container
 	Outlets                                []Outlet
 	Version                                int32
 }
@@ -81,6 +86,10 @@ func (s Service) Overview(ctx context.Context, c workspace.Caller, tenant uuid.U
 		if err != nil {
 			return err
 		}
+		groups, err := w.ListPriceGroups(ctx, tenant)
+		if err != nil {
+			return err
+		}
 		owner := false
 		for _, r := range rows {
 			if !w.Actor.Belongs(r.ID) {
@@ -90,7 +99,16 @@ func (s Service) Overview(ctx context.Context, c workspace.Caller, tenant uuid.U
 			if err != nil {
 				return err
 			}
-			o := Business{ID: b.ID, Name: b.Name, TemplateID: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptF: b.ReceiptFooter, Chosen: b.Chosen, Outlets: []Outlet{}, Version: b.Version}
+			o := Business{ID: b.ID, Name: b.Name, TemplateID: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptF: b.ReceiptFooter, Chosen: b.Chosen, Outlets: []Outlet{}, Version: b.Version,
+				Groups: []contract.PriceGroup{}, Sales: contract.SalesRule{Mode: contract.SalesRuleMode(b.SalesMode), Pct: int(b.SalesPct)}}
+			if o.Containers, err = customer.Containers(b.Containers, b.Template.Containers()); err != nil {
+				return err
+			}
+			for _, g := range groups {
+				if g.BusinessID == b.ID {
+					o.Groups = append(o.Groups, contract.PriceGroup{Id: g.ID, Name: g.Name, IsChannel: g.IsChannel})
+				}
+			}
 			whole, everywhere := w.Actor.In(b.ID)
 			if everywhere {
 				whole.Grant = whole.Grant.Within(b.Active)

@@ -6,18 +6,28 @@ export const Daftar = ({ children, className }: { children: ReactNode; className
   <ul className={cn('rounded-[2rem] bg-white p-2.5 sm:p-4', className)}>{children}</ul>
 );
 
+/* Di HP, keterangan dan lencana turun ke bawah judul dan memakai lebar penuh. Kalau tetap berdampingan dengan angkanya, tulisannya kejepit sampai lima baris. */
+const SEMPIT = {
+  baris: '@max-[27rem]:grid @max-[27rem]:grid-cols-[auto_minmax(0,1fr)_auto] @max-[27rem]:items-start @max-[27rem]:gap-0',
+  depan: '@max-[27rem]:row-span-4 @max-[27rem]:mr-3.5',
+  isi: '@max-[27rem]:contents',
+  judul: '@max-[27rem]:col-start-2 @max-[27rem]:row-start-1',
+  ket: '@max-[27rem]:col-start-2 @max-[27rem]:col-end-4 @max-[27rem]:row-start-2 @max-[27rem]:pt-0.5',
+  kanan: '@max-[27rem]:contents @max-[27rem]:text-left @max-[27rem]:*:first:col-start-3 @max-[27rem]:*:first:row-start-1 @max-[27rem]:*:first:ml-3.5 @max-[27rem]:*:first:justify-self-end @max-[27rem]:*:not-first:col-start-2 @max-[27rem]:*:not-first:col-end-4 @max-[27rem]:*:not-first:mt-2 @max-[27rem]:*:not-first:justify-self-start',
+};
 /** Satu baris daftar. Kalau `onTekan` diisi, seluruh barisnya jadi tombol. */
 export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void }) {
+  const turun = !!ket && !!kanan;
   const isi = (
     <>
-      {depan}
-      <span className="grid min-w-0 flex-1 gap-0.5"><b className="leading-snug">{judul}</b>{ket && <span className="text-base leading-snug text-sekunder">{ket}</span>}</span>
-      {kanan && <span className="grid shrink-0 justify-items-end gap-1 text-right tabular-nums">{kanan}</span>}
+      {depan && <span className={cn('contents', turun && SEMPIT.depan, turun && '@max-[27rem]:block')}>{depan}</span>}
+      <span className={cn('grid min-w-0 flex-1 gap-0.5', turun && SEMPIT.isi)}><b className={cn('leading-snug', turun && SEMPIT.judul)}>{judul}</b>{ket && <span className={cn('text-base leading-snug text-sekunder', turun && SEMPIT.ket)}>{ket}</span>}</span>
+      {kanan && <span className={cn('grid shrink-0 justify-items-end gap-1 text-right tabular-nums', turun && SEMPIT.kanan)}>{kanan}</span>}
     </>
   );
-  const kelas = 'flex w-full items-center gap-4 rounded-3xl p-3.5 text-left sm:px-4';
+  const kelas = cn('flex w-full items-center gap-4 rounded-3xl p-3.5 text-left sm:px-4', turun && SEMPIT.baris);
   return (
-    <li className="animate-samping not-first:mt-1" style={urut(n)}>
+    <li className="@container animate-samping not-first:mt-1" style={urut(n)}>
       {onTekan ? <button type="button" onClick={onTekan} className={cn(kelas, 'transition-[background-color,scale] duration-200 ease-pegas hover:bg-abu active:scale-[0.985]')}>{isi}</button> : <div className={kelas}>{isi}</div>}
       {bawah && <div className="px-3.5 pb-3.5 sm:px-4">{bawah}</div>}
     </li>

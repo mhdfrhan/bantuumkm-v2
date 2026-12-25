@@ -35,5 +35,6 @@ export const ALAMAT = {
   web: process.env.NEXT_PUBLIC_ALAMAT_WEB ?? 'http://localhost:3000',
   dashboard: process.env.NEXT_PUBLIC_ALAMAT_DASHBOARD ?? 'http://localhost:3001',
   admin: process.env.NEXT_PUBLIC_ALAMAT_ADMIN ?? 'http://localhost:3002',
+  api: process.env.NEXT_PUBLIC_ALAMAT_API ?? 'http://localhost:8080',
 };
 export const KELOMPOK_BANTUAN = ['Cara pakai', 'Data usaha', 'Tagihan', 'Perangkat', 'Akun', 'Modul khusus', 'Lainnya'];

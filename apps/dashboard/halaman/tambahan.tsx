@@ -4,7 +4,7 @@ import { MinusIcon, PlusIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Gambar } from '@bantu/ui/components/gambar';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
@@ -74,7 +74,7 @@ function Punyaku({ d, onPilih, onBeli, onUbah }: { d: TambahanUsaha; onPilih: ()
   const { bisnis } = useRuang();
   const [sibuk, aturSibuk] = useState(false);
   if (!d.punya.length) return <Keadaan gambar="label" judul="Belum punya fitur tambahan" tindakan={<Button onClick={onPilih}>Lihat pilihannya</Button>}>Nggak wajib kok. Semua menu dasar usahamu udah kebuka.</Keadaan>;
-  const atur = async (p: TambahanKu, nyala: boolean) => { aturSibuk(true); const h = await layanan.aturPerpanjang(bisnis.id, p.id, nyala); aturSibuk(false); if (h.ok) onUbah(h.data); else kabari(h.galat.pesan); };
+  const atur = async (p: TambahanKu, nyala: boolean) => { aturSibuk(true); const h = await layanan.aturPerpanjang(bisnis.id, p.id, nyala); aturSibuk(false); if (h.ok) onUbah(h.data); else ingatkan(h.galat.pesan); };
   const satu = (p: TambahanKu, n: number) => {
     const t = cari(p.kunci); const jalan = masihJalan(p); const per = t.per.replace(/^\d+ /, ''); const banyak = p.jumlah * t.isi;
     const cabang = p.cabang_id && bisnis.cabang.length > 1 ? bisnis.cabang.find((c) => c.id === p.cabang_id)?.nama : null;
