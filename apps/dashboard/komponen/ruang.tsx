@@ -30,12 +30,15 @@ type Ruang = {
 const Konteks = createContext<Ruang | null>(null);
 export const useRuang = () => use(Konteks)!;
 
+/* Dibuka dari lonceng, jadi nggak ada di daftar menu. */
+const NOTIFIKASI: MenuItem = { kunci: 'notifikasi', modul: 'notifikasi', label: 'Notifikasi', bagian: null };
 /** Menu yang sedang dibuka, dibaca dari alamatnya. */
 export function useMenuKini(): MenuItem | null {
   const { menu, sisanya, urusan } = useRuang();
   const modul = usePathname().split('/')[1] ?? '';
   const bagian = useSearchParams().get('bagian');
   const semua = [...menu, ...sisanya, ...urusan].filter((m) => m.modul === modul);
+  if (modul === 'notifikasi') return NOTIFIKASI;
   return semua.find((m) => m.bagian === bagian) ?? semua[0] ?? null;
 }
 

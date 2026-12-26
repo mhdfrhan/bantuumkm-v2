@@ -13,11 +13,12 @@ import { peta } from '@bantu/data/peta';
 import { Akunku } from './akunku';
 import { Ikon } from './ikon';
 import { contoh, layanan } from './layanan';
+import { AjakNotifikasi, Lonceng } from './notifikasi';
 import { keluarAkun, useMenuKini, useRuang, type MenuItem } from './ruang';
 import { KabarLangganan } from './kabar-langganan';
 
 const SEMUA_CABANG = new Set(['ringkasan', 'laporan', 'pelanggan', 'karyawan', 'cabang', 'fitur', 'pengaturan']);
-const TANPA_CABANG = new Set(['pelanggan', 'karyawan', 'cabang', 'fitur', 'pengaturan', 'absensi', 'paket', 'tambahan', 'alat', 'bantuan']);
+const TANPA_CABANG = new Set(['pelanggan', 'karyawan', 'cabang', 'fitur', 'pengaturan', 'absensi', 'paket', 'tambahan', 'alat', 'bantuan', 'notifikasi']);
 
 /** Alas hijau yang meluncur ke menu yang sedang dibuka. */
 function usePenanda(kini: string, jumlah: number) {
@@ -80,6 +81,7 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
         <header className="flex flex-wrap items-center gap-x-3 gap-y-3 py-4 lg:py-7">
           <h1 key={label} className="min-w-0 flex-1 basis-0 animate-samping text-[clamp(1.4rem,7.4vw,1.75rem)] sm:text-[clamp(1.75rem,3.4vw,2.5rem)] leading-tight font-extrabold tracking-[-0.045em]">{kini === 'ringkasan' ? bisnis.nama : label}</h1>
           {contoh && <LihatSebagai alat={contoh} />}
+          <Lonceng />
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Akun" className="grid size-12 place-items-center rounded-full bg-hijau text-lg font-extrabold text-white transition-[scale] ease-pegas active:scale-92">{sesi.pengguna.nama.slice(0, 1).toUpperCase()}</DropdownMenuTrigger>
             <MenuAkun onAkunku={() => bukaAkunku(true)} />
@@ -97,6 +99,7 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
         {depan.map((m) => <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative max-[350px]:text-xs grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold transition-colors duration-200', m.kunci === idKini && 'text-white')}><Ikon modul={m.modul} className="size-6" /><span className="max-w-full px-0.5 max-[350px]:px-0 text-center leading-[1.05]">{m.label}</span></Link>)}
         <button type="button" onClick={() => bukaLainnya(true)} className="max-[350px]:text-xs relative grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold"><MenuIcon className="size-6" aria-hidden />Lainnya</button>
       </nav>
+      <AjakNotifikasi />
       <Panel buka={akunku} onBuka={bukaAkunku} judul="Akunku"><div><Akunku /></div></Panel>
       <Panel buka={lainnya} onBuka={bukaLainnya} judul="Semua menu">
         <div className="grid grid-cols-2 gap-2.5">{[...menu.slice(4), ...sisanya, ...urusan].map((m, n) => <Link key={m.kunci} href={`/${m.kunci}`} onClick={() => bukaLainnya(false)} aria-current={m.kunci === idKini ? 'page' : undefined} style={urut(n)} className="grid min-h-24 animate-naik content-between gap-3 rounded-3xl bg-abu p-4 leading-tight font-bold transition-[scale] ease-pegas active:scale-96 aria-[current]:bg-mint"><Ikon modul={m.modul} className="size-6" />{m.label}</Link>)}</div>

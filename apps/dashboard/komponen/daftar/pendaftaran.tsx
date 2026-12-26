@@ -11,7 +11,7 @@ import { cariSub } from '@bantu/data/peta';
 import type { IsianUsaha, KirimDaftar, Sesi } from '@bantu/data/tipe';
 import { Button } from '@bantu/ui/components/button';
 import { CobaCepat } from '@/komponen/coba-cepat';
-import { contoh, DARI_SERVER, layanan } from '@/komponen/layanan';
+import { contoh, AI_ASLI, layanan } from '@/komponen/layanan';
 import { Cerita } from './cerita';
 import { PilihCara } from './pilih-cara';
 import { PilihUsaha } from './pilih-usaha';
@@ -93,7 +93,7 @@ function Mulai({ onPilih }: { onPilih: (l: 'cerita' | 'pilih') => void }) {
         {contoh && <Button asChild variant="secondary" className="mt-5 animate-naik" style={urut(2)}><a href="#contoh">Mau lihat-lihat dulu aja</a></Button>}
       </div>
       <div className="grid gap-4 md:grid-cols-[1.25fr_1fr]">
-        <PintuMasuk n={2} alas="bg-terang" judul="Cerita aja" ket={DARI_SERVER ? 'Tulis kayak lagi ngobrol. Formulirnya kami bantu isiin, terus kami tanya kalau ada yang kurang.' : 'Tulis kayak lagi ngobrol. AI kami bantu isiin formulirnya, terus nanya kalau ada yang kurang.'} tombol="Mulai cerita" onTekan={() => onPilih('cerita')}><Gambar nama="toko" segera className="w-[62%] max-w-72 transition-transform duration-500 ease-pegas group-hover:-rotate-3 group-hover:scale-105" /></PintuMasuk>
+        <PintuMasuk n={2} alas="bg-terang" judul="Cerita aja" ket={AI_ASLI ? 'Tulis kayak lagi ngobrol. Formulirnya kami bantu isiin, terus kami tanya kalau ada yang kurang.' : 'Tulis kayak lagi ngobrol. AI kami bantu isiin formulirnya, terus nanya kalau ada yang kurang.'} tombol="Mulai cerita" onTekan={() => onPilih('cerita')}><Gambar nama="toko" segera className="w-[62%] max-w-72 transition-transform duration-500 ease-pegas group-hover:-rotate-3 group-hover:scale-105" /></PintuMasuk>
         <PintuMasuk n={4} alas="bg-krem" judul="Pilih sendiri" ket="Cari jenis usahamu dari daftar, terus isi datanya." tombol="Lihat daftarnya" onTekan={() => onPilih('pilih')}><Gambar nama="label" segera className="w-[52%] max-w-56 transition-transform duration-500 ease-pegas group-hover:rotate-6 group-hover:scale-105" /></PintuMasuk>
       </div>
       {contoh && <CobaCepat alat={contoh} lebar className="animate-naik" />}

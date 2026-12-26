@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { Memuat } from '@bantu/ui/components/keadaan';
 import { siapkan } from '@bantu/ui/lib/ingatan';
 import { alurModul } from '@bantu/data/peta';
+import { contoh } from '@/komponen/layanan';
 import { TanpaIzin, useMenuKini, useRuang } from '@/komponen/ruang';
 import { LayarSampah, TombolSampah } from '@/komponen/sampah';
 import { Papan } from './papan';
@@ -20,6 +21,7 @@ const HALAMAN: Record<string, ComponentType> = {
   pelanggan: muat(() => import('./pelanggan')), laporan: muat(() => import('./laporan')), karyawan: muat(() => import('./karyawan')),
   cabang: muat(() => import('./cabang')), fitur: muat(() => import('./fitur')), pengaturan: muat(() => import('./pengaturan')), absensi: muat(() => import('./absensi')),
 };
+const Notifikasi = muat(() => import('./notifikasi'));
 const URUSAN: Record<string, ComponentType> = { paket: muat(() => import('./paket')), tambahan: muat(() => import('./tambahan')), alat: muat(() => import('./alat')), bantuan: muat(() => import('./bantuan')) };
 /** Satu layar untuk tiap cara kerja, mengikuti docs/blueprint-v2/usaha/. */
 const KERJA: Record<string, ComponentType<{ bagian: string | null }>> = {
@@ -40,6 +42,7 @@ export function HalamanModul({ modul }: { modul: string }) {
   useEffect(siapkanLayar, []);
   const { hak, bisnis, cabang, urusan } = useRuang();
   const kini = useMenuKini();
+  if (modul === 'notifikasi') return contoh ? <Notifikasi /> : <TanpaIzin />;
   const U = URUSAN[modul];
   if (U) return urusan.length ? <U /> : <TanpaIzin />;
   if (!hak(modul)) return <TanpaIzin />;

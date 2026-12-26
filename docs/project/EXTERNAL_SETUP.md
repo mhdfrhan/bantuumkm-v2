@@ -113,8 +113,11 @@ Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
 - [ ] Produksi
 - [ ] Pemantauan
 
-### Notifikasi HP (D15)
-- [ ] Daftar akun
+### Notifikasi HP dan web (D15)
+Rencananya di [notifikasi](../rancangan/notifikasi.md), dipasang di Fase 9.
+- [ ] Daftar akun: proyek Firebase, dengan aplikasi web dan Android di dalamnya
+- [ ] Kunci VAPID untuk web, dan berkas akun layanan untuk server saja
+- [ ] iPhone, kalau jadi: akun Apple Developer dan kunci APNs
 - [ ] Pilih layanan
 - [ ] Verifikasi akun
 - – Sandbox

@@ -189,6 +189,13 @@ Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhi
 - Saringan topik artikel harus rapi dalam satu baris. Di detail artikel ada tombol bagikan: salin tautan, WA, dan sosmed lain.
 - **Port tetap, juga waktu uji:** 3000 situs, 3001 dashboard, 3002 admin, 3003 aplikasi HP. Jangan memakai port lain untuk tampilan.
 
+## Notifikasi (26 Des 2026)
+- Notifikasi lewat Firebase di web, aplikasi HP, dan PWA. Yang tampil sesuai akun dan peran yang sedang masuk.
+- Setelah masuk ada ajakan di atas buat nyalain notifikasi.
+- Riwayatnya punya halaman sendiri dengan rincian lengkap: hari, tanggal, jam, dan isi kejadiannya, bukan cuma judul.
+- Halamannya dibuat duluan dengan data contoh. Server dan FCM menyusul di Fase 8 dan 9, lihat [notifikasi](../rancangan/notifikasi.md).
+- Port 3001 memakai usaha contoh dengan AI asli, cuma di laptop.
+
 ## Alur bisnis sebelum Fase 8 (25 Des 2026)
 - Sebelum Fase 8, semua alur bisnis dijabarkan sampai matang: fitur tambahan, beli alat, paket Khusus, uang balik, garansi, kalau rusak atau error, syarat, dan hubungannya ke admin.
 - Usaha pelanggan harus tetap kelihatan profesional. Pembayaran otomatis tidak boleh membuat pembeli melihat nama yang salah. Kalau tidak bisa, fiturnya boleh dihapus.

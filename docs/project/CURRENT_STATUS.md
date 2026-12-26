@@ -1,7 +1,7 @@
 # Status sekarang
 Diperbarui 26 Des 2026.
 
-**Fase:** P0 Fondasi. **Arah sekarang:** server, atas arahan pemilik 24 Des 2026, mengikuti [PETA_SERVER](PETA_SERVER.md). **Baru selesai:** laporan detail, Excel, tanya AI, dan tabel isi paket 26 Des 2026 (rinciannya di [SERAH_TERIMA](SERAH_TERIMA.md) bagian 9), sesudah pembayaran SumoPod dan Midtrans mode uji ([0015](../decisions/0015-dua-penyedia-bayar.md)), masuk tanpa autentikator ([0016](../decisions/0016-umkm-tanpa-autentikator.md)), sesudah Fase 7 ([0014](../decisions/0014-server-admin.md)). **Fase 8 ditahan** sampai [rencana bisnis](../rancangan/rencana-bisnis.md) diputuskan. **Sebelumnya:** Fase 5 dan alur usaha yang bisa dipilih (T07-M) di server, web, dan aplikasi HP, lihat [0011](../decisions/0011-alur-usaha.md). Aplikasi HP masih memakai data contoh. **Juga selesai:** Fase 6, paket, tagihan, dan fitur tambahan, dengan penyedia bayar tiruan, lihat [0012](../decisions/0012-paket-dan-tagihan.md), serta nota digital dan desain nota, lihat [0013](../decisions/0013-nota-digital.md). **Berikutnya:** Fase 7, admin, menunggu aba-aba pemilik.
+**Fase:** P0 Fondasi. **Arah sekarang:** server, atas arahan pemilik 24 Des 2026, mengikuti [PETA_SERVER](PETA_SERVER.md). **Baru selesai:** halaman notifikasi dengan data contoh, sebelumnya laporan detail, Excel, tanya AI, dan tabel isi paket 26 Des 2026 (rinciannya di [SERAH_TERIMA](SERAH_TERIMA.md) bagian 9), sesudah pembayaran SumoPod dan Midtrans mode uji ([0015](../decisions/0015-dua-penyedia-bayar.md)), masuk tanpa autentikator ([0016](../decisions/0016-umkm-tanpa-autentikator.md)), sesudah Fase 7 ([0014](../decisions/0014-server-admin.md)). **Fase 8 ditahan** sampai [rencana bisnis](../rancangan/rencana-bisnis.md) diputuskan. **Sebelumnya:** Fase 5 dan alur usaha yang bisa dipilih (T07-M) di server, web, dan aplikasi HP, lihat [0011](../decisions/0011-alur-usaha.md). Aplikasi HP masih memakai data contoh. **Juga selesai:** Fase 6, paket, tagihan, dan fitur tambahan, dengan penyedia bayar tiruan, lihat [0012](../decisions/0012-paket-dan-tagihan.md), serta nota digital dan desain nota, lihat [0013](../decisions/0013-nota-digital.md). **Berikutnya:** Fase 7, admin, menunggu aba-aba pemilik.
 
 ## Ringkas
 | Bagian | Keadaan |
@@ -73,6 +73,6 @@ Diperbarui 26 Des 2026.
 2. MOB-03: sambungan printer Bluetooth, menunggu izin pemilik.
 3. Kunci NVIDIA buat uji coba sudah ada di `.env`. T07-L perlu diuji dengan model asli: tepat atau tidaknya, dan berapa detik.
 4. Pemilik memutuskan sepuluh hal di rencana-bisnis.md dan mengisi modal di admin.
-5. Fase 8: aplikasi HP disambungkan ke server, sesudah itu.
+5. Fase 8: pusat notifikasi di server dan aplikasi HP disambungkan, sesudah itu.
 
 Sejak 25 Des 2026 orang UMKM masuk tanpa autentikator (0016), dan bayar lewat SumoPod atau Midtrans mode uji (0015).

@@ -37,7 +37,7 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 
 Uji terakhir 26 Des 2026: 148 uji integrasi server, uji unit Go, sembilan uji data, dan cek tipe empat aplikasi lulus. Simulasi 12 jenis pembayaran di dua penyedia, serta uji admin, toko, dan sepuluh jalur usaha lewat server terakhir lulus 25 Des 2026.
 
-**Git:** commit terakhir `0d83daa`. Semua pekerjaan 26 Des, sekitar 130 berkas, **belum di-commit** waktu catatan ini ditulis. Lihat `git status` dulu. Jangan membuang, menimpa, atau menganggapnya sampah.
+**Git:** pekerjaan 26 Des sampai `6479759` sudah di GitHub. Notifikasi dan AI asli di port 3001 masuk di commit sesudahnya. Lihat `git status` dulu. Jangan membuang atau menimpanya.
 
 Yang belum: aplikasi HP masih data contoh dan belum lancar di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar, Pengaturan, Karyawan, admin tab Untung dan Cara bayar, serta semua yang ada di bagian 9.
 
@@ -49,7 +49,7 @@ Yang belum: aplikasi HP masih data contoh dan belum lancar di HP asli. Isi otoma
 3. Biaya QRIS ke pelanggan. Aturan BI (PBI 23/6/2021 pasal 52) melarangnya, sarannya masuk ke harga.
 4. Kalau pelanggan bayar dobel, siapa yang menanggung biaya penyedia di pembayaran kedua.
 
-Sesudah itu: bangun hasil keputusannya, lalu Fase 8, 9, 10. Di Fase 8 jangan lupa sidik jari, Sampah, simpan tanpa internet yang terenkripsi, kamera absen, printer Bluetooth (dua yang terakhir butuh izin memasang paket), penjaga harga naik saat bayar, dan QR panjang.
+Sesudah itu: bangun hasil keputusannya, lalu Fase 8, 9, 10. Di Fase 8 jangan lupa notifikasi, sidik jari, Sampah, simpan tanpa internet yang terenkripsi, kamera absen, printer Bluetooth (dua yang terakhir butuh izin memasang paket), penjaga harga naik saat bayar, dan QR panjang.
 
 ## 5. Aturan dari pemilik
 Rinciannya di [ARAHAN_PEMILIK](ARAHAN_PEMILIK.md).
@@ -194,7 +194,6 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 - `POST /v1/onboarding/assist`, terbuka tanpa masuk, `internal/ai/story.go`. Dibatasi per alamat dan total sehari lewat setelan admin `ai_daftar_batas`, awalnya 1.000. Hitungan hariannya di memori, jadi mulai lagi kalau server dinyalakan ulang.
 - Fitur cuma dinyalakan kalau modelnya mengutip kata dari ceritanya. Nama, kota, dan jumlah juga harus ditulis orangnya. AI mati atau jatahnya habis: `layanan-server.ts` memakai pencarian kata kunci, jadi orang tetap bisa daftar.
 - Diuji dengan NVIDIA asli: 24 dari 24 cerita tepat, sekitar 1 detik.
-- Port 3001 memakai data contoh, jadi jawabannya tiruan. AI asli cuma jalan di mode server.
 
 ### Contoh tampilan fitur terkunci
 - `ContohFitur` muncul di panel naik paket dan panel fitur tambahan, di web dan aplikasi. Datanya angka karangan di `contoh-fitur.ts`.
@@ -202,8 +201,17 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 
 ### Vercel dan port 3001
 - Tampilan tayang di tiga proyek Vercel: `bantuumkm-web`, `bantuumkm-dashboard`, `bantuumkm-admin`, semuanya data contoh lewat `NEXT_PUBLIC_SUMBER`. Push ke GitHub TIDAK memperbaruinya. Kirim dari akar proyek dengan `vercel deploy --prod` untuk tiap proyek, terakhir 26 Des 2026. Vercel yang terpasang di laptop rusak karena berkasnya ada yang hilang, jadi perlu dipasang ulang.
-- Port 3001 juga data contoh, supaya pilihan usaha contohnya ada. Kalau dijalankan dengan `NEXT_PUBLIC_SUMBER=server`, AI-nya asli tapi pilihan usaha contoh hilang.
+- Port 3001 memakai usaha contoh dengan AI asli, cuma di laptop. Butuh dua proses:
+  1. Dari `apps/api`: `go run ./cmd/ai-lokal`, dengan `NVIDIA_API_KEY` dari `.env` di lingkungannya. Jalan di `127.0.0.1:8080`, cuma menerima `http://localhost:3001`, tanpa database.
+  2. Dashboard dengan `NEXT_PUBLIC_AI_LOKAL=1`. Sakelar ini cuma berlaku di mode pengembangan.
+- Izin, paket, dan jatahnya tetap dihitung data contoh. Kalau AI-nya mati, tanya AI balik ke jawaban contoh dan ditandai. Aturannya di `packages/data/src/ai-lokal.ts`.
+- `ai-lokal` memakai port yang sama dengan API, jadi jangan dinyalakan bersamaan. Vercel tetap memakai jawaban tiruan.
 - Repo GitHub-nya publik, jadi dokumen dan kode bisa dibaca siapa saja.
+
+### Notifikasi
+- Rencana lengkap, tabel per peran, dan pembagian fasenya di [notifikasi](../rancangan/notifikasi.md). N1 dan N2 di Fase 8, FCM asli (N3) di Fase 9.
+- Halaman `/notifikasi`, lonceng, dan ajakan setelah masuk sudah ada di dashboard dan aplikasi HP, **semuanya data contoh**. Belum ada yang dikirim. Di mode server ketiganya sengaja tidak tampil.
+- Siapa dapat apa ada di `packages/data/src/notifikasi.ts`, dihitung dari izin menu. Uji: `node src/uji-notifikasi.mjs` di `packages/data`.
 
 ### Isi paket
 - Bandingin cabang pindah dari Maju ke Tumbuh, keputusan pemilik 26 Des 2026, migrasi 00020. Laporan detail, tanya AI, peran sendiri, dan bantuan didahulukan tetap di Maju.

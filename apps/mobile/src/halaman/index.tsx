@@ -7,6 +7,7 @@ import { Keadaan } from '@/ui/daftar';
 import Absensi from './absensi';
 import Alat from './alat';
 import Bantuan from './bantuan';
+import Notifikasi from './notifikasi';
 import Beranda from './beranda';
 import Cabang from './cabang';
 import Fitur from './fitur';
@@ -43,6 +44,7 @@ const KERJA: Record<string, ComponentType<{ bagian: string | null }>> = { dapur:
 export function HalamanModul({ modul }: { modul: string }) {
   const { hak, bisnis, cabang, urusan } = useRuang();
   const kini = useMenuKini();
+  if (modul === 'notifikasi') return <Notifikasi key={bisnis.id} />;
   const U = URUSAN[modul];
   if (U) return urusan.length ? <U key={bisnis.id} /> : <Halaman><TanpaIzin /></Halaman>;
   if (modul !== 'perangkat' && !hak(modul)) return <Halaman><TanpaIzin /></Halaman>;

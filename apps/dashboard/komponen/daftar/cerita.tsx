@@ -8,7 +8,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { cariModul, cariSub, modulAktif, peta } from '@bantu/data/peta';
 import type { IsianUsaha } from '@bantu/data/tipe';
-import { DARI_SERVER, layanan } from '@/komponen/layanan';
+import { AI_ASLI, layanan } from '@/komponen/layanan';
 import { temaPola } from '@/komponen/tema';
 
 type Pesan = { dari: 'kami' | 'kamu'; teks: string };
@@ -58,7 +58,7 @@ export function Cerita({ isian: awal, onSelesai, onManual }: { isian: IsianUsaha
           {status === 'cukup' ? <Button size="lg" className="w-full animate-lompat" onClick={() => onSelesai(isian)}>Cek datanya</Button>
             : status === 'buntu' ? <Button size="lg" className="w-full animate-lompat" onClick={() => onManual(isian)}>Cari di daftar</Button>
               : <KetikPesan ref={kolom} label="Tulis ceritamu" contoh="Tulis di sini" nilai={teks} onUbah={aturTeks} onKirim={() => void kirim(teks)} sibuk={status === 'mikir'} maks={500} />}
-          <p className="px-3 pt-3 text-[0.9375rem] text-sekunder">Jangan tulis kata sandi, nomor rekening, atau data pelanggan di sini.{DARI_SERVER ? ' Ceritamu dibaca layanan AI di luar BantuUMKM.' : ' Selama percobaan, jawabannya masih tiruan.'}</p>
+          <p className="px-3 pt-3 text-[0.9375rem] text-sekunder">Jangan tulis kata sandi, nomor rekening, atau data pelanggan di sini.{AI_ASLI ? ' Ceritamu dibaca layanan AI di luar BantuUMKM.' : ' Selama percobaan, jawabannya masih tiruan.'}</p>
         </div>
       </section>
       <HasilCerita isian={isian} onManual={() => onManual(isian)} />

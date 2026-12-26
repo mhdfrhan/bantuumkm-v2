@@ -1,6 +1,12 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 26 Des 2026 — Halaman notifikasi dan AI asli di port 3001
+- **Status:** Tampilan dengan data contoh. Server dan FCM belum dibuat
+- **Pekerjaan yang selesai:** Halaman riwayat, lonceng, dan ajakan nyalain notifikasi di web dan aplikasi. Usaha contoh di port 3001 memakai AI asli lewat `cmd/ai-lokal`.
+- **Testing:** 26 pemeriksaan notifikasi per peran, tanya AI dan cerita daftar ke model asli, asal lain ditolak 403, cek tipe dashboard dan aplikasi.
+- **Kendala tersisa:** Tampilan belum dilihat. Rencana FCM di [notifikasi](../rancangan/notifikasi.md), ada tujuh hal yang perlu diputuskan pemilik.
+
 ## 26 Des 2026 — AI asli, tanya AI jadi tombol, dan contoh fitur terkunci
 - **Status:** TESTED di server dengan NVIDIA asli. Tampilannya dicek manual oleh pemilik.
 - **Pekerjaan yang selesai:** Tanya AI jadi tombol dan panel di web dan aplikasi, cerita daftar lewat AI asli, contoh tampilan fitur paket dan fitur tambahan sebelum dibeli.

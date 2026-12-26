@@ -52,6 +52,8 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] CSP dengan nonce, HSTS, dan cookie sesi khusus tiap alamat.
 
 ## Yang masih pura-pura
+- [ ] Notifikasi: riwayat, lonceng, dan ajakan masih data contoh. Tidak ada yang dikirim sampai N1 sampai N3 di [notifikasi](../rancangan/notifikasi.md) selesai, termasuk uji di HP asli.
+- [ ] `apps/api/cmd/ai-lokal` cuma buat laptop. Jangan ikut dipasang di server.
 - [ ] `layananContoh` diganti `layananServer` di dashboard. Akun, karyawan, peran, cabang, fitur, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server. Layar kerja semua kategori, paket, fitur tambahan, alat kasir, dan bantuan juga sudah, 25 Des 2026.
 - [ ] Jangan pernah merilis dashboard dengan `NEXT_PUBLIC_SUMBER=contoh`. Versi server terbukti tidak membawa data contoh dan tombol coba cepat, 24 Des 2026.
 - [ ] Semua jenis usaha berstatus uji coba sejak migrasi 00006 dan 00008, jadi server baru **langsung menerima pendaftaran**. Jangan membuka alamatnya ke umum sebelum daftar ini beres. Kategori lain masih `draft` sampai Fase 5. `cmd/seed` cuma untuk lokal.

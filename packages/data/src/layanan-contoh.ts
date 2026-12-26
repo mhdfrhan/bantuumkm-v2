@@ -5,6 +5,7 @@
  * Izin tetap diperiksa di tiap fungsi supaya keadaan "tanpa izin" ikut teruji, tapi penjaga aslinya adalah server.
  */
 import { alurBaru, alurCabang, alurKasir, alurSemuaCabang, alurSub, berpaket, bolehBelakangan, cariAlur, modulAlur, rapikanAlur, syaratAlur, tahapKerja, tertahan, tetangga } from './alur';
+import { notifikasiContoh } from './notifikasi-contoh';
 import { ambilBatch, batchnya, layakJual, lewatTanggal, ubahBatch } from './batch';
 import { jawabCerita } from './cerita';
 import { USAHA_CONTOH } from './contoh';
@@ -3161,6 +3162,7 @@ function aturOrang(bisnisId: string, id: string, cabangId?: string): { i: Izin; 
 /* Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
 export const KODE_CONTOH = '123456';
 export const contoh = {
+  notifikasi: notifikasiContoh,
   usaha: USAHA_CONTOH.map((u) => ({ kunci: u.kunci, nama: u.nama, subkategori: u.subkategori })),
   buka: bukaContoh,
   aturJeda(kali: number) { kaliTunggu = kali; },

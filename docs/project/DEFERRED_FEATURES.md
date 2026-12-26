@@ -219,13 +219,13 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Ingatkan saat:** Sebelum satu pun data pelanggan nyata
 - **Menghambat produksi:** Ya
 
-## D15 · Notifikasi HP
-- **Alasan ditunda:** Aplikasi Android belum ada
-- **Status:** DEFERRED
-- **Sudah siap:** ·
-- **Belum tersedia:** Token perangkat, izin, pencabutan
+## D15 · Notifikasi HP dan web
+- **Alasan ditunda:** Riwayatnya harus ada di server dulu, dan aplikasi HP baru punya akun asli di Fase 8
+- **Status:** DEFERRED. Rencananya di [notifikasi](../rancangan/notifikasi.md)
+- **Sudah siap:** Halaman riwayat, lonceng, dan ajakan dengan data contoh, serta aturan siapa dapat apa
+- **Belum tersedia:** Server, token perangkat, pengirim, service worker, PWA, pencabutan
 - **Bergantung pada:** T05
-- **Penyedia:** Firebase atau Expo Push
+- **Penyedia:** Firebase (FCM), pilihan pemilik 26 Des 2026
 - **Variabel lingkungan:** `PUSH_CREDENTIALS_FILE`
 - **Biaya:** Umumnya gratis. Belum dicek. Riset ke sumber resmi saat waktunya
 - **Risiko:** Data tampil di layar terkunci

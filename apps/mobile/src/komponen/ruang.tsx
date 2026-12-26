@@ -28,11 +28,14 @@ const Konteks = createContext<Ruang | null>(null);
 export const useRuang = () => use(Konteks)!;
 export const useModulKini = () => usePathname().split('/')[1] ?? '';
 /** Layar yang sedang dibuka. Bagian yang tidak dikenal dianggap layar utamanya. */
+/* Dibuka dari lonceng, jadi nggak ada di daftar menu. */
+const NOTIFIKASI: MenuItem = { kunci: 'notifikasi', modul: 'notifikasi', label: 'Notifikasi', bagian: null };
 export function useMenuKini(): MenuItem | undefined {
   const modul = useModulKini();
   const { bagian } = useGlobalSearchParams<{ bagian?: string }>();
   const { menu, sisanya, urusan } = useRuang();
   const semua = [...menu, ...sisanya, ...urusan].filter((m) => m.modul === modul);
+  if (modul === 'notifikasi') return NOTIFIKASI;
   return semua.find((m) => m.bagian === (bagian ?? null)) ?? semua.find((m) => !m.bagian) ?? semua[0];
 }
 

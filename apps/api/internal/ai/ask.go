@@ -111,6 +111,23 @@ func (s Service) Ask(ctx context.Context, c workspace.Caller, reports reporting.
 	default:
 		return contract.AskReportResult{}, askBusy
 	}
+	left := out.Left
+	if out, err = s.answer(ctx, facts, question, before); err != nil {
+		return contract.AskReportResult{}, err
+	}
+	out.Left = left
+	return out, nil
+}
+
+// AskAbout menjawab dari laporan yang diberikan, tanpa izin dan jatah. Hanya untuk cmd/ai-lokal, jangan dipasang di jalur server.
+func (s Service) AskAbout(ctx context.Context, r contract.ReportDetail, period, question string, before []string) (contract.AskReportResult, error) {
+	if n := utf8.RuneCountInString(question); n < 3 || n > maxQuestion || len(before) > 2 || spanText[period] == "" {
+		return contract.AskReportResult{}, errShape
+	}
+	return s.answer(ctx, describe(r, period), question, before)
+}
+
+func (s Service) answer(ctx context.Context, facts []string, question string, before []string) (out contract.AskReportResult, err error) {
 	question = redact(question)
 	numbered := make([]string, len(facts))
 	for i, f := range facts {
@@ -118,14 +135,12 @@ func (s Service) Ask(ctx context.Context, c workspace.Caller, reports reporting.
 	}
 	data := map[string]any{"laporan": numbered, "sebelumnya": before, "pertanyaan": question}
 	known := known(strings.Join(facts, "\n") + "\n" + question)
-	left := out.Left
 	if _, err = s.Client.ask(ctx, askRules, data, askSchema, func(answer []byte) (err error) {
 		out, err = readAnswer(answer, facts, known)
 		return err
 	}); err != nil {
 		return contract.AskReportResult{}, askDown
 	}
-	out.Left = left
 	return out, nil
 }
 

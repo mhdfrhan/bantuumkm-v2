@@ -13,10 +13,11 @@ import { LEBAR_REL, useLayar, W } from '@/ui/warna';
 import { ikonModul } from './ikon';
 import { KabarLangganan } from './kabar-langganan';
 import { useKunci } from './kunci-layar';
+import { AjakNotifikasi, Lonceng } from './notifikasi';
 import { useMenuKini, useModulKini, useRuang, type MenuItem } from './ruang';
 
 const SEMUA_CABANG = new Set(['ringkasan', 'laporan']);
-const TANPA_CABANG = new Set(['pelanggan', 'karyawan', 'cabang', 'fitur', 'tambahan', 'paket', 'alat', 'bantuan', 'absensi', 'pengaturan', 'perangkat']);
+const TANPA_CABANG = new Set(['pelanggan', 'karyawan', 'cabang', 'fitur', 'tambahan', 'paket', 'alat', 'bantuan', 'absensi', 'pengaturan', 'perangkat', 'notifikasi']);
 /** Tinggi menu bawah, dipakai halaman supaya isinya tidak ketutupan. */
 export const TINGGI_NAV = 74;
 
@@ -77,6 +78,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
             </Tekan>
           </Samping>
           <StatusKirim />
+          <Lonceng />
           {avatar}
         </Kotak>
         <KabarLangganan />
@@ -88,6 +90,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
         {urusan.length > 0 && <><T w="sekunder" style={{ paddingTop: 8 }}>Urusan sama BantuUMKM</T>{petakMenu(urusan)}</>}
       </Panel>
       <Panel buka={pilihCabang} onBuka={bukaCabang} judul="Lagi di cabang mana?"><DaftarPilih opsi={pilihan} nilai={bernama ?? ''} onPilih={(id) => { aturCabang(id || null); bukaCabang(false); }} /></Panel>
+      <AjakNotifikasi />
       <PanelAkun buka={akun} onBuka={bukaAkun} />
     </View>
   );
