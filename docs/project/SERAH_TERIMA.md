@@ -200,6 +200,11 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 - `ContohFitur` muncul di panel naik paket dan panel fitur tambahan, di web dan aplikasi. Datanya angka karangan di `contoh-fitur.ts`.
 - Tanpa contoh: bantuan didahulukan, kuota pesan, tambahan staf, bantuan atur, migrasi, asisten kirim, timbangan, desain nota, dan analisis lanjutan.
 
+### Vercel dan port 3001
+- Tampilan tayang di tiga proyek Vercel: `bantuumkm-web`, `bantuumkm-dashboard`, `bantuumkm-admin`, semuanya data contoh lewat `NEXT_PUBLIC_SUMBER`. Push ke GitHub TIDAK memperbaruinya. Kirim dari akar proyek dengan `vercel deploy --prod` untuk tiap proyek, terakhir 26 Des 2026. Vercel yang terpasang di laptop rusak karena berkasnya ada yang hilang, jadi perlu dipasang ulang.
+- Port 3001 juga data contoh, supaya pilihan usaha contohnya ada. Kalau dijalankan dengan `NEXT_PUBLIC_SUMBER=server`, AI-nya asli tapi pilihan usaha contoh hilang.
+- Repo GitHub-nya publik, jadi dokumen dan kode bisa dibaca siapa saja.
+
 ### Isi paket
 - Bandingin cabang pindah dari Maju ke Tumbuh, keputusan pemilik 26 Des 2026, migrasi 00020. Laporan detail, tanya AI, peran sendiri, dan bantuan didahulukan tetap di Maju.
 - Belum diputuskan: fitur tambahan `reports_plus` (Rp35.000) isinya sama dengan laporan Maju, jadi diusulkan tidak dijual. `ai_summary` mirip tanya AI, diusulkan ditahan juga.
