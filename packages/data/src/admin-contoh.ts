@@ -21,7 +21,7 @@ import type { Anggota, Antrean, ArtikelLengkap, BarisUsaha, Catatan, Dompet, Hak
 const KUNCI = 'bantuumkm-admin';
 const KUNCI_SESI = 'bantuumkm-admin-sesi';
 export { KODE_CONTOH };
-type Simpan = { versi: 3; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number; sampah?: (Omit<SampahAdmin, 'bisa_buang'> & { isi: unknown })[]; artikel?: ArtikelLengkap[]; gambar?: Record<string, string> };
+type Simpan = { versi: 3; /** Isi paket 26 Des 2026 udah dipasang. */ paket26?: true; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number; sampah?: (Omit<SampahAdmin, 'bisa_buang'> & { isi: unknown })[]; artikel?: ArtikelLengkap[]; gambar?: Record<string, string> };
 /** `langkah` kode berarti sandinya sudah benar tapi kodenya belum. */
 type Sesi = { anggota: string; langkah: 'kode' | 'masuk'; mulai: number; terakhir: number; kode: number };
 
@@ -88,6 +88,14 @@ function hargaKhususBaru(s: Simpan) {
   Object.assign(x, baru, { nilai: x.nilai === x.awal ? baru.nilai : x.nilai });
   for (const k of s.isi.khusus) if (k.nama === 'Cek kondisi alat pakai foto' && k.sewa === '180000' && k.status === 'dibuat') k.sewa = '275000';
 }
+/** Isi paket dan setelan yang berubah 26 Des 2026. Sekali aja, jadi yang diatur admin sesudahnya nggak ketimpa. */
+function isiPaketBaru(s: Simpan) {
+  if (s.paket26) return;
+  const awal = isiAwal(ruangContoh());
+  s.isi.fitur_paket = awal.fitur_paket.map((f) => { const x = s.isi.fitur_paket.find((y) => y.id === f.id); return x && !(f.id === 'banding_cabang' && x.paket === 'maju') ? x : x ? { ...x, paket: f.paket } : f; });
+  s.isi.sistem.push(...awal.sistem.filter((x) => !s.isi.sistem.some((y) => y.id === x.id)));
+  s.paket26 = true;
+}
 function bacaAdmin(): Simpan {
   siapkanUsaha();
   let s: Simpan | null = null;
@@ -99,6 +107,7 @@ function bacaAdmin(): Simpan {
     s = { versi: 3, isi: isiAwal(ruangContoh()), catatan: [], antrean: [], salah: { kali: 0, sampai: 0 }, nomor: 100 };
   }
   hargaKhususBaru(s);
+  isiPaketBaru(s);
   s.artikel ??= structuredClone(ARTIKEL_CONTOH);
   pasangKatalog(s.isi);
   return s;

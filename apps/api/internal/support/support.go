@@ -120,7 +120,10 @@ func number(ctx context.Context, q *dbgen.Queries, tenant uuid.UUID) (string, er
 	return fmt.Sprintf("T-%04d", n+1), err
 }
 
-type Input struct{ Category, Title, Body string }
+type Input struct {
+	Category, Title, Body string
+	Urgent                bool `json:",omitempty"`
+}
 
 func (s Service) Send(ctx context.Context, c workspace.Caller, tenant, business, key uuid.UUID, in Input) (out Ticket, err error) {
 	err = s.open(ctx, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, _ workspace.Business) error {
@@ -157,7 +160,7 @@ func (s Service) Send(ctx context.Context, c workspace.Caller, tenant, business,
 				return uuid.Nil, err
 			}
 			id := uuid.New()
-			if err := w.InsertTicket(ctx, dbgen.InsertTicketParams{TenantID: tenant, ID: id, BusinessID: business, Number: no, Title: title, Category: in.Category}); err != nil {
+			if err := w.InsertTicket(ctx, dbgen.InsertTicketParams{TenantID: tenant, ID: id, BusinessID: business, Number: no, Title: title, Category: in.Category, Important: in.Urgent}); err != nil {
 				return uuid.Nil, err
 			}
 			return id, write(ctx, w, id, body)

@@ -14,6 +14,7 @@ import { angkaBenar, dariRibu, emailBenar, idBaru, jumlahBenar, kaliRupiah, keRi
 import { batasDiskon, bolehMemberi, IZIN_KHUSUS, PEMILIK, peranAwal, pilihanHak, rapikanHak } from './peran';
 import { cariKhas, daftarWadah, ISIAN_ALUR, khas, PESANAN_APP, rapikanApp } from './khas';
 import { bacaTiruan, KOSONG_AI, MAKS_TULISAN } from './isi-ai';
+import { jawabTiruan, MAKS_TANYA } from './laporan-detail';
 import { AREA_MEJA, areaCabang, areaDari, nomorDari, nomorMeja, periksaArea, semuaMeja } from './meja';
 import { jamBeririsan, JATAH, jatahKelas, paketHangus, pesertaKelas, SAMPAI, sesiBerikut } from './kelas';
 import { alurModul, cariModul, cariPola, cariSub, modulAktif, peta } from './peta';
@@ -27,7 +28,7 @@ import { jatahPaket, kelebihan, KHUSUS, tawarkanKhusus, tawarkanPaket, terkunci 
 import { bacaKabar, bolehPindah, JAM_BERLAKU, kodeHidup, ongkosBayar, type KabarBayar } from './pembayaran';
 import { KELOMPOK_BANTUAN, PENGATURAN } from './pengaturan';
 import { bisaDitambah, cocokBuat, katalogTambahan, masihJalan, tawarkan } from './tambahan';
-import type { Absen, Bantuan, Pembayaran, UntukBayar, PaketKu, PesananAlat, PratinjauJenis, MintaTambahan, TambahanKu, Kelas, Barang, BarisNota, Batch, Belanja, BiayaRutin, Bisnis, Cabang, CaraBayar, Galat, Hasil, JenisSampah, Karyawan, Kerjaan, KirimBarang, KirimRetur, Layanan, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Periode, Pindahan, PilihBarang, Potongan, Permintaan, Shift, Tahanan, Transaksi } from './tipe';
+import type { LaporanDetail, PeriodePanjang, Absen, Bantuan, Pembayaran, UntukBayar, PaketKu, PesananAlat, PratinjauJenis, MintaTambahan, TambahanKu, Kelas, Barang, BarisNota, Batch, Belanja, BiayaRutin, Bisnis, Cabang, CaraBayar, Galat, Hasil, JenisSampah, Karyawan, Kerjaan, KirimBarang, KirimRetur, Layanan, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Periode, Pindahan, PilihBarang, Potongan, Permintaan, Shift, Tahanan, Transaksi } from './tipe';
 
 /** Pura-pura menunggu server, supaya keadaan memuat di web ikut teruji. Aplikasi HP mematikannya karena datanya memang ada di HP itu. */
 let kaliTunggu = 1;
@@ -484,6 +485,88 @@ function kerjaanTerjual(i: Izin, d: IsiCabang): { k: Kerjaan; waktu: string; tot
     return [{ k, waktu: k.jejak?.[tanda] ?? Object.values(k.jejak ?? {}).sort().at(-1) ?? k.dibuat ?? k.tenggat ?? '', total: Number(k.total) }];
   });
 }
+let jatahTanya = { kapan: '', sisa: 0 };
+const LAMA_PANJANG: Record<PeriodePanjang, number> = { ...LAMA, kuartal: 90 };
+const JAM_CONTOH = [2, 4, 6, 7, 6, 8, 7, 5, 5, 7, 9, 12, 10, 6, 3]; // mulai jam 7
+/** Aturan hitungnya sama dengan `laporan`, jadi jumlahnya selalu pas. Hari sebelum data contoh dibuat memakai angka karangan. */
+function detailContoh(i: Izin, cabangId: string | null, periode: PeriodePanjang): LaporanDetail {
+  const lama = LAMA_PANJANG[periode], lihatModal = i.peran.khusus.includes('modal'), hariIni = awalHari();
+  const kosong = () => ({ jual: 0, nota: 0, modal: 0, tanpa: 0, keluar: 0, upah: 0, gaji: 0, susut: 0 });
+  const hari = Array.from({ length: 2 * lama }, kosong);
+  const pas = (w: string) => { const n = Math.floor((hariIni + HARI - 1 - +new Date(w)) / HARI); return n < 0 ? 0 : n; };
+  const barang = new Map<string, { nama: string; satuan: string; kelompok: string; jumlah: number; total: number; modal: number; kurang: boolean }>();
+  const kumpul = () => new Map<string, { jumlah: number; banyak: number }>();
+  const [cara, biaya, orang] = [kumpul(), kumpul(), kumpul()], jam = new Map<string, { hari: number; jam: number; nota: number; jual: number }>();
+  const tambah = (m: ReturnType<typeof kumpul>, k: string, jumlah: number, banyak = 1) => { const x = m.get(k) ?? { jumlah: 0, banyak: 0 }; m.set(k, { jumlah: x.jumlah + jumlah, banyak: x.banyak + banyak }); };
+  const laku = (nama: string, satuan: string, kelompok: string, jumlah: number, total: number, modal: number | null) => { const k = `${nama}|${satuan}`, x = barang.get(k) ?? { nama, satuan, kelompok, jumlah: 0, total: 0, modal: 0, kurang: false }; barang.set(k, { ...x, kelompok: x.kelompok || kelompok, jumlah: x.jumlah + jumlah, total: x.total + total, modal: x.modal + (modal ?? 0), kurang: x.kurang || modal === null }); };
+  const ramai = (t: number, j: number, nota: number, jual: number) => { const h = new Date(t).getDay() || 7, k = `${h}|${j}`, x = jam.get(k) ?? { hari: h, jam: j, nota: 0, jual: 0 }; jam.set(k, { ...x, nota: x.nota + nota, jual: x.jual + jual }); };
+  const diam: LaporanDetail['diam'] = [];
+  for (const c of cabangId ? i.bisnis.cabang.filter((x) => x.id === cabangId) : i.bisnis.cabang) {
+    const d = i.r.cabang[c.id] ?? cabangKosong();
+    const nota = d.transaksi.filter((x) => x.jenis === 'jual' && !x.kerjaan_id && Number(x.total) > 0);
+    const rata = Math.max(nota.length ? jumlahkan(nota.map((x) => Number(x.total))) / nota.length : perHari(d, 1) / 10, 1);
+    let [sampai, dalamMasa] = [0, 0];
+    const bertahap = (n: number, f: (x: number) => number) => f(sampai + n) - f(sampai);
+    hari.forEach((h, n) => {
+      const k = hariIni - n * HARI < d.mulai ? perHari(d, n) : 0;
+      if (!k) return;
+      const banyak = bertahap(k, (x) => Math.round(x / rata)), ongkos = bertahap(k, (x) => Math.round(x * 0.05 / 1000) * 1000);
+      h.jual += k; h.nota += banyak; h.keluar += ongkos; h.modal += bertahap(k, (x) => Math.round(x * d.bagianModal));
+      sampai += k;
+      if (n >= lama) return;
+      dalamMasa += k; if (ongkos) tambah(biaya, 'Operasional', ongkos);
+      const semua = jumlahkan(JAM_CONTOH); let lewat = 0, terbagi = 0;
+      JAM_CONTOH.forEach((b, ke) => { lewat += b; const kini = Math.round((banyak * lewat) / semua); if (kini > terbagi) ramai(hariIni - n * HARI, 7 + ke, kini - terbagi, Math.round((k * (kini - terbagi)) / Math.max(banyak, 1))); terbagi = kini; });
+    });
+    if (dalamMasa) {
+      const dijual = d.barang.filter((b) => b.jenis !== 'bahan' && !b.arsip), dipakai = dijual.slice(0, Math.max(5, Math.min(20, dijual.length - 2))), sisa = Math.max(dipakai.length - 5, 1);
+      dipakai.forEach((b, n) => { const s = b.satuan[0]!, j = Math.round(dalamMasa * ([0.24, 0.17, 0.13, 0.09, 0.06][n] ?? (0.62 * (sisa - n + 5)) / (sisa * (sisa + 1))) / Number(s.harga)), total = j * Number(s.harga); if (j > 0) laku(b.nama, s.nama, b.kelompok ?? '', j * 1000, total, Math.round(total * Math.min(d.bagianModal * (0.86 + (n % 5) * 0.07), 1))); });
+      for (const [k, b] of [['tunai', 0.6], ['qris', 0.3], ['transfer', 0.1]] as const) tambah(cara, k, Math.round(dalamMasa * b), Math.max(1, Math.round((dalamMasa / rata) * b)));
+    }
+    const kelompok = (id: string | null) => d.barang.find((b) => b.id === id)?.kelompok ?? '';
+    const barisnya = (h: ReturnType<typeof kosong>, isi: BarisNota[], tanda: number, masuk: boolean) => isi.forEach((b) => {
+      const modal = b.modal ? tanda * kaliRupiah(b.modal, b.jumlah) : null;
+      if (modal === null) h.tanpa += tanda * Number(b.total); else { h.modal += modal; h.upah += tanda * kaliRupiah(b.upah ?? '0', b.jumlah); }
+      if (masuk) laku(b.nama, b.satuan, kelompok(b.barang_id), tanda * keRibu(b.jumlah), tanda * Number(b.total), modal);
+    });
+    for (const t of d.transaksi) {
+      const n = pas(t.waktu), h = hari[n], masuk = n < lama;
+      if (!h || t.jenis === 'titipan') continue;
+      if (masuk) for (const b of bagianBayar(t)) tambah(cara, b.cara, Number(b.jumlah));
+      if (t.kerjaan_id || t.jenis === 'pelunasan') continue;
+      const tanda = t.jenis === 'retur' ? -1 : 1, total = Number(t.total);
+      h.jual += total; if (tanda > 0) h.nota += 1;
+      if (!t.baris.length && t.contoh) h.modal += Math.round(total * d.bagianModal);
+      barisnya(h, t.baris, tanda, masuk);
+      if (masuk && tanda > 0) ramai(+new Date(t.waktu), new Date(t.waktu).getHours(), 1, total);
+      if (masuk && t.pelanggan) tambah(orang, t.pelanggan, total, tanda > 0 ? 1 : 0);
+    }
+    for (const { k, waktu, total } of kerjaanTerjual(i, d)) {
+      const n = pas(waktu), h = hari[n], masuk = n < lama;
+      if (!h) continue;
+      h.jual += total; if (masuk && k.pelanggan) tambah(orang, k.pelanggan, total, k.dibatalkan ? 0 : 1);
+      if (k.dibatalkan) continue;
+      h.nota += 1; if (masuk) ramai(+new Date(waktu), new Date(waktu).getHours(), 1, total);
+      if (k.barang.length) barisnya(h, k.modul === 'sewa' ? k.barang.map((b) => (d.barang.find((x) => x.id === b.barang_id)?.stok ? { ...b, modal: '0', upah: '0' } : b)) : k.barang, 1, masuk); else h.modal += Math.round(total * d.bagianModal);
+    }
+    for (const p of d.pengeluaran) { const n = pas(p.waktu), h = hari[n]; if (!h || p.dibatalkan) continue; h.keluar += Number(p.jumlah); if (p.kelompok === 'Gaji') h.gaji += Number(p.jumlah); if (n < lama) tambah(biaya, p.kelompok, Number(p.jumlah)); }
+    for (const x of d.susut ?? []) { const h = hari[pas(x.waktu)]; if (h) h.susut += Number(x.nilai); }
+    const terjual = new Set([...barang.values()].map((x) => x.nama));
+    for (const b of d.barang) if (b.jenis === 'barang' && !b.arsip && Number(b.stok) > 0 && !terjual.has(b.nama)) diam.push({ nama: b.nama, satuan: b.satuan_dasar, jumlah: b.stok!, nilai: lihatModal && Number(b.modal) > 0 ? String(kaliRupiah(b.modal!, b.stok!)) : null });
+  }
+  const total = (isi: ReturnType<typeof kosong>[]): LaporanDetail['total'] => {
+    const n = (k: keyof ReturnType<typeof kosong>) => jumlahkan(isi.map((h) => h[k]));
+    return { jual: String(n('jual')), nota: n('nota'), pengeluaran: String(n('keluar')), tanpa_modal: String(n('tanpa')), modal: lihatModal ? String(n('modal')) : null, sisa: lihatModal ? String(n('jual') - n('tanpa') - n('modal') - n('keluar') - Math.max(n('susut'), 0) + Math.min(Math.max(n('upah'), 0), n('gaji'))) : null };
+  };
+  const bagian = (m: ReturnType<typeof kumpul>) => [...m].map(([nama, x]) => ({ nama, jumlah: String(x.jumlah), banyak: x.banyak })).sort((a, b) => Number(b.jumlah) - Number(a.jumlah));
+  return {
+    total: total(hari.slice(0, lama)), sebelumnya: total(hari.slice(lama)),
+    hari: hari.slice(0, lama).map((h, n) => ({ tanggal: new Date(hariIni - n * HARI + HARI / 2).toLocaleDateString('sv-SE'), jual: String(h.jual), nota: h.nota, pengeluaran: String(h.keluar), modal: lihatModal ? String(h.modal) : null })).reverse(),
+    barang: [...barang.values()].filter((b) => b.jumlah || b.total).sort((a, b) => b.total - a.total).slice(0, 500).map((b) => ({ nama: b.nama, satuan: b.satuan, kelompok: b.kelompok, jumlah: dariRibu(Math.round(b.jumlah)), total: String(b.total), modal: lihatModal ? String(b.modal) : null, modal_kurang: b.kurang })), barang_lebih: barang.size > 500,
+    cara: bagian(cara), jam: [...jam.values()].map((x) => ({ ...x, jual: String(x.jual) })).sort((a, b) => a.hari - b.hari || a.jam - b.jam), pengeluaran: bagian(biaya), diam: diam.sort((a, b) => Number(b.nilai) - Number(a.nilai)).slice(0, 50),
+    pelanggan: izin('pelanggan', false, { bisnisId: i.bisnis.id, cabangId }) ? bagian(orang).slice(0, 20) : null,
+  };
+}
 const centangRapi = (isi: string[]) => [...new Set(isi.map((x) => rapi(x, 60)).filter(Boolean))].slice(0, 60);
 /** Jaminan masuk dan keluar laci, tapi tidak pernah dihitung sebagai penjualan. */
 const catatTitipan = (i: Izin, k: Kerjaan, ringkas: string, total: number, cara: CaraBayar) => transaksiBaru(i, { jenis: 'titipan', ringkas: `${ringkas} ${k.pelanggan}`, total: String(total), cara_bayar: cara, pelanggan: k.pelanggan, kerjaan_id: k.id }, 'J');
@@ -939,6 +1022,25 @@ export const layananContoh: Layanan = {
       sales: [...sales].map(([nama, x]) => ({ nama, selisih: String(x.selisih), cair: String(x.cair), nunggu: String(x.nunggu) })),
       terlaris: [...laku.values()].filter((x) => x.total > 0).sort((a, b) => b.total - a.total).slice(0, 5).map((x) => ({ nama: x.nama, satuan: x.satuan, jumlah: dariRibu(Math.round(x.jumlah)), total: String(Math.round(x.total)) })),
     });
+  },
+
+  async laporanDetail(bisnisId, cabangId, periode) {
+    await tunggu();
+    const i = izin('laporan', false, { bisnisId, cabangId });
+    return i ? perluPaket(i, 'laporan_detail') ?? ok(detailContoh(i, cabangId ?? i.tugas, periode)) : TANPA_IZIN();
+  },
+  async tanyaLaporan(bisnisId, cabangId, periode, tanya) {
+    await tunggu(900);
+    const i = izin('laporan', false, { bisnisId, cabangId });
+    if (!i) return TANPA_IZIN();
+    const kurang = perluPaket(i, 'tanya_ai');
+    if (kurang) return kurang;
+    if (tanya.trim().length < 3 || tanya.length > MAKS_TANYA) return isianSalah({ tanya: 'Tulis pertanyaannya dulu, paling banyak 300 huruf.' });
+    const kini = `${bisnisId}|${hariIniTeks()}`;
+    if (jatahTanya.kapan !== kini) jatahTanya = { kapan: kini, sisa: 20 };
+    if (jatahTanya.sisa < 1) return gagal('ai_habis', 'Jatah tanya hari ini udah habis. Besok bisa nanya lagi, ya.');
+    jatahTanya.sisa -= 1;
+    return ok({ ...jawabTiruan(detailContoh(i, cabangId ?? i.tugas, periode), tanya, periode), sisa: jatahTanya.sisa });
   },
 
   async kerjaan(cabangId, modul) {
@@ -2626,7 +2728,7 @@ export const layananContoh: Layanan = {
     if (!pembeli(i)) return TANPA_IZIN();
     const [judul, teks] = [rapi(isi.judul, 80), rapi(isi.isi, 2000)];
     const isian = { ...(!KELOMPOK_BANTUAN.includes(isi.kelompok) && { kelompok: 'Pilih soal apa.' }), ...(!judul && { judul: 'Tulis singkat aja soal apa.' }), ...(teks.length < 10 && { isi: 'Ceritain sedikit lagi, biar kami ngerti.' }) };
-    return adaSalah(isian) ? isianSalah(isian) : simpan(i.s, tiketBaru(i, isi.kelompok, judul, teks));
+    return adaSalah(isian) ? isianSalah(isian) : simpan(i.s, Object.assign(tiketBaru(i, isi.kelompok, judul, teks), { mendesak: !!isi.mendesak }));
   },
   async balasBantuan(bisnisId, id, isi) {
     await tunggu(250);

@@ -26,3 +26,9 @@ export const alatNggakCocok = (n: Record<string, number>) => ALAT.filter((a) => 
 export const JALAN_ALAT = [
   ['diminta', 'Pesanan masuk'], ['menunggu', 'Harga dan ongkir dikabarin'], ['dibayar', 'Dibayar'], ['disiapkan', 'Disiapin dan dipasangin'], ['dikirim', 'Dikirim'], ['diterima', 'Udah sampai'], ['selesai', 'Tes cetak berhasil, garansi jalan'],
 ] as const;
+
+/** Nama gambar 3D buat set dan alat satuannya. Yang belum punya gambar sendiri pakai dus. */
+const GAMBAR_SET = { ringkas: 'setringkas', toko: 'settoko', timbang: 'settimbang', kafe: 'setkafe', laundry: 'settimbang', bengkel: 'setbengkel', gudang: 'setgudang', layanan: 'setkafe' } as const;
+const GAMBAR_ALAT = { tablet: 'tablet', hp: 'hp', dudukan: 'dudukan', printer58: 'printer', printer80: 'printer', printer_label: 'printer', kertas58: 'kertas', kertas80: 'kertas', kertas_label: 'kertas', scanner: 'scanner', laci: 'laci', timbangan: 'timbangan', layar_pembeli: 'layar', layar_besar: 'layar', papan_qr: 'papanqr', daya: 'daya' } as const;
+export const gambarSet = (k: string) => (k in GAMBAR_SET ? GAMBAR_SET[k as keyof typeof GAMBAR_SET] : 'dus');
+export const gambarAlat = (k: string) => (k in GAMBAR_ALAT ? GAMBAR_ALAT[k as keyof typeof GAMBAR_ALAT] : 'dus');

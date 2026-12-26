@@ -114,7 +114,7 @@ function ringkas(h: HitungUntung) {
 const potongan = (h: HitungUntung) => ([['modal', Number(h.modal)], ['untung', Math.max(0, Number(h.untung))], ['kosong', Math.max(0, Number(h.tanpa_modal))]] as const).filter(([, v]) => v > 0);
 function Tumpuk({ h, puncak, n, nama }: { h: HitungUntung; puncak: number; n: number; nama: string }) {
   return (
-    <span role="img" aria-label={`${nama}: ${ringkas(h) || 'belum ada uang masuk'}`} title={ringkas(h) || undefined} className="flex h-4 w-full rounded-r-md bg-abu">
+    <span role="img" aria-label={`${nama}: ${ringkas(h) || 'belum ada uang masuk'}`} title={ringkas(h) || undefined} className="flex h-4 w-full overflow-hidden rounded-full bg-abu">
       <span className="flex h-full origin-left animate-panjang gap-0.5" style={{ ...urut(n), width: `${potongan(h).reduce((a, [, v]) => a + v, 0) / puncak * 100}%` }}>{potongan(h).map(([k, v]) => <span key={k} className={cn('h-full min-w-1 last:rounded-r-md', WARNA[k])} style={{ flex: `${v} 1 0` }} />)}</span>
     </span>
   );

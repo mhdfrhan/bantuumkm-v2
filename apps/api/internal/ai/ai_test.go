@@ -130,7 +130,7 @@ func TestFallback(t *testing.T) {
 	try := func(a, b, z func(http.ResponseWriter)) (bool, error, int) {
 		asked = nil
 		reply[models[0]], reply[models[1]], reply[models[2]] = a, b, z
-		backup, err := c.ask(context.Background(), "aturan", "tulisan", json.RawMessage(`{}`), func(b []byte) error {
+		backup, err := c.ask(context.Background(), "aturan", map[string]string{"tulisan": "tulisan"}, json.RawMessage(`{}`), func(b []byte) error {
 			if string(b) != "bagus" {
 				return errShape
 			}
@@ -173,7 +173,7 @@ func TestFallback(t *testing.T) {
 }
 
 func TestNoKeyMeansOff(t *testing.T) {
-	c := NewClient("https://contoh.id", "")
+	c := NewClient("https://integrate.api.nvidia.com/v1", "")
 	if c.ready() {
 		t.Error("tanpa kunci harusnya mati")
 	}
@@ -183,5 +183,8 @@ func TestNoKeyMeansOff(t *testing.T) {
 	}
 	if c.SetKey(""); c.ready() {
 		t.Error("kunci yang dilepas masih dipakai")
+	}
+	if other := NewClient("https://contoh.id/v1", "kunci"); other.nim || other.ready() {
+		t.Error("penyedia lain butuh nama model dari admin")
 	}
 }

@@ -12,6 +12,7 @@ import { fiturBaru, naikPaket, type FiturPaket } from '@bantu/data/langganan';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import type { MintaPaket, Pembayaran } from '@bantu/data/tipe';
 import { formatPanjang } from './alat';
+import { ContohFitur } from './contoh-fitur';
 import { BayarTagihan, MulaiBayar, RincianBayar } from './bayar-tagihan';
 import { GalatUmum } from './galat-umum';
 import { layanan } from './layanan';
@@ -63,6 +64,7 @@ export function PanelNaikPaket({ fitur, onTutup, onBeres }: { fitur: FiturPaket 
     <Panel tengah buka onBuka={tutup} judul={beli ? `Naik ke ${p.nama}` : fitur.nama} ket={beli ? undefined : fitur.guna}>
       {beli ? <BeliPaket paket={p.nama} onBeres={() => { void beres(); kabari(`Sekarang kamu di paket ${p.nama}`); }} /> : <>
         <div className="grid justify-items-center gap-2 rounded-[2rem] bg-krem px-6 py-7 text-center"><Gambar nama="label" segera className="h-24 w-auto animate-lompat" /><p>Fitur ini ada di</p><p className="text-3xl font-extrabold tracking-[-0.045em]">Paket {p.nama}</p><p>{rupiah(p.harga[1])} per bulan</p></div>
+        <ContohFitur kunci={fitur.kunci} />
         <div><p className="font-bold">Yang ikut kebuka</p><ul className="mt-3 grid gap-3">{[p.isi, ...lain.map((x) => x.nama)].map((t) => <li key={t} className="flex items-start gap-3"><span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-terang"><CheckIcon className="size-4" strokeWidth={3.5} aria-hidden /></span>{t}</li>)}</ul></div>
         <GalatUmum pesan={galat} />
         {langganan.status === 'coba'

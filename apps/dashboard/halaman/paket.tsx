@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, LockIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
@@ -10,7 +10,7 @@ import { rp } from '@bantu/data/tambahan';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import Link from 'next/link';
-import { fiturBaru, kataLangganan, KHUSUS, naikPaket } from '@bantu/data/langganan';
+import { fiturBaru, kataLangganan, KHUSUS, naikPaket, rincianPaket } from '@bantu/data/langganan';
 import { kataStatus, totalBayar } from '@bantu/data/pembayaran';
 import { paketDijual, PENGATURAN } from '@bantu/data/pengaturan';
 import type { PaketKu, Pembayaran } from '@bantu/data/tipe';
@@ -43,7 +43,7 @@ export default function Paket() {
           <h2 className="px-2 pt-5 text-2xl font-extrabold tracking-[-0.035em]">Pilih paketnya</h2>
           <ul className="grid gap-4 lg:grid-cols-3">{PENGATURAN.paket.filter((p) => p.nama === d.langganan.paket || paketDijual().includes(p)).map((p, n) => <KartuPaket key={p.kunci} p={p} n={n} d={d} onBeli={() => aturBeli(p.nama)} onCoba={() => void coba(p.nama)} />)}</ul>
           <Khusus d={d} onBayar={() => aturBeli(KHUSUS)} />
-          <section className="rounded-[2rem] bg-white p-7 sm:p-9"><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Ada di semua paket</h2><ul className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">{PENGATURAN.dasarPaket.map((t) => <Isi key={t} teks={t} />)}</ul></section>
+          <Banding kini={d.langganan.paket} />
           <h2 className="px-2 pt-5 text-2xl font-extrabold tracking-[-0.035em]">Riwayat bayar</h2>
           {d.bayar.length ? <Daftar>{d.bayar.map((b, n) => <Baris key={b.id} n={Math.min(n, 12)} judul={b.judul} ket={`${b.nomor}, ${formatPanjang(b.dibuat)}`} kanan={<><b>{rupiah(Number(b.total))}</b><Lencana nada={NADA_BAYAR[b.status]}>{kataStatus(b)}</Lencana></>} onTekan={() => aturLihat(b)} />)}</Daftar> : <p className="rounded-[2rem] bg-white p-7 text-sekunder">Belum ada. Tiap pembayaranmu nanti kecatat di sini.</p>}
           <Panel buka={!!beli} onBuka={() => { aturBeli(null); dari.ulang(); }} judul={beli === d.langganan.paket && d.langganan.status === 'aktif' ? `Perpanjang ${beli}` : `Paket ${beli ?? ''}`}>{beli === KHUSUS && d.langganan.khusus ? <BeliKhusus tiket={d.langganan.khusus.tiket} onBeres={() => void beres('Paket Khusus udah diperpanjang')} /> : beli && <BeliPaket key={beli} paket={beli} onBeres={() => void beres(`Paket ${beli} udah dibayar`)} />}</Panel>
@@ -72,6 +72,26 @@ function Khusus({ d, onBayar }: { d: PaketKu; onBayar: () => void }) {
     <section className="grid items-center gap-6 rounded-[2rem] bg-biru p-7 sm:p-9 lg:grid-cols-[1.4fr_auto]">
       <div><h2 className="flex flex-wrap items-center gap-3 text-2xl font-extrabold tracking-[-0.035em]">Khusus{k && <Lencana nada="tunggu">Paketmu</Lencana>}</h2><p className="pt-2">{k ? k.nama : 'Alur usahamu beda sendiri? Kami buatin modulnya, kamu sewa per bulan.'}</p></div>
       <div className="lg:max-w-[17rem] lg:text-right">{!k && <p>Mulai dari</p>}<p className="text-3xl font-extrabold tracking-[-0.045em]">{k ? rupiah(Number(k.sewa)) : rp(PENGATURAN.khusus.dari)}</p><p className="pt-1.5 pb-5">{k ? 'per bulan' : PENGATURAN.khusus.ket}</p>{k ? <Button onClick={onBayar}>Perpanjang</Button> : <Button asChild variant="putih"><Link href="/bantuan">Ceritain alurnya</Link></Button>}</div>
+    </section>
+  );
+}
+/** Apa yang kebuka dan yang masih terkunci di tiap paket, dalam satu tabel. */
+function Banding({ kini }: { kini: string }) {
+  const paket = PENGATURAN.paket;
+  const kolom = 'sticky top-0 z-1 w-14 bg-white pb-3 text-center text-base sm:w-28 sm:text-lg';
+  return (
+    <section className="rounded-[2rem] bg-white p-5 sm:p-9">
+      <h2 className="px-2 text-2xl font-extrabold tracking-[-0.035em]">Bandingin isinya</h2>
+      <p className="px-2 pt-1 pb-5 text-sekunder">Yang ada gemboknya kebuka begitu kamu naik paket.</p>
+      <table className="w-full border-separate border-spacing-0 text-left">
+        <thead><tr><th scope="col" className="sticky top-0 z-1 bg-white pb-3"><span className="sr-only">Fitur</span></th>{paket.map((p) => <th key={p.kunci} scope="col" className={cn(kolom, 'font-extrabold')}>{p.nama}{p.nama === kini && <span className="block text-[0.9375rem] font-medium text-sekunder">Paketmu</span>}</th>)}</tr></thead>
+        <tbody>{rincianPaket(useRuang().bisnis.subkategori).map((x) => (
+          <tr key={x.nama} className="[&>*]:border-t [&>*]:border-garis [&>*]:py-4">
+            <th scope="row" className="pr-3 pl-2 leading-snug font-bold">{x.nama}<span className="block text-base font-normal text-sekunder">{x.guna}</span></th>
+            {x.isi.map((n, i) => <td key={paket[i]!.kunci} className={cn('text-center', paket[i]!.nama === kini && 'bg-mint')}>{typeof n === 'string' ? <b className="text-lg tabular-nums">{n}</b> : n ? <span className="mx-auto grid size-7 place-items-center rounded-full bg-hijau text-white"><CheckIcon className="size-4" strokeWidth={3.5} aria-hidden /><span className="sr-only">Kebuka</span></span> : <span className="mx-auto grid size-7 place-items-center rounded-full bg-abu text-sekunder"><LockIcon className="size-3.5" strokeWidth={2.5} aria-hidden /><span className="sr-only">Terkunci</span></span>}</td>)}
+          </tr>
+        ))}</tbody>
+      </table>
     </section>
   );
 }

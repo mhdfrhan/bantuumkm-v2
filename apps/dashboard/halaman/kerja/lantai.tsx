@@ -111,7 +111,7 @@ function Denah({ tampilan, jalan, kini, onKosong, onIsi, bungkus, jumlahBungkus,
   const saringan = status.some((x) => x.t === saring) ? saring : '';
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 pb-3"><JudulBagian className="pb-0">{per.size ? `${per.size} dari ${semua.length} meja keisi` : 'Semua meja masih kosong'}</JudulBagian><span className="flex items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:pt-2">{boleh('kasir') && hak('kasir') !== 'sendiri' && <Button variant="putih" className="min-h-[52px]" onClick={() => bukaAtur(true)}>Atur meja</Button>}<PilihTampilan dari={tampilan} /></span></div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 pb-3"><JudulBagian className="pb-0">{per.size ? `${per.size} dari ${semua.length} meja keisi` : 'Semua meja masih kosong'}</JudulBagian><span className="flex items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:pt-2">{boleh('kasir') && hak('kasir') !== 'sendiri' && <Button variant="putih" className="min-h-[52px]" onClick={() => bukaAtur(true)}>Atur meja</Button>}</span></div>
       <div className="xl:hidden">{tombol}</div>
       <div role="group" aria-label="Pilih area" className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0', area.length < 2 && 'xl:hidden')}>
         <button type="button" className={PIL} aria-pressed={!lihatBungkus && !dipilih} onClick={() => aturPilih('')}>{area.length > 1 ? 'Semua' : 'Meja'} <span className="font-medium tabular-nums">{per.size}/{semua.length}</span></button>
@@ -142,6 +142,7 @@ function Denah({ tampilan, jalan, kini, onKosong, onIsi, bungkus, jumlahBungkus,
             })}</ul>
           </div>
         ); })}</div>
+        <div className="flex justify-end pt-5"><PilihTampilan dari={tampilan} /></div>
       </div>
       <Panel buka={atur} onBuka={bukaAtur} judul="Atur meja" ket="Isi semua areanya, terus simpan sekali."><AturMeja terpakai={[...per.keys()].filter((n) => semuaMeja(daftar).includes(n))} onBeres={async () => { await muatUlang(); bukaAtur(false); kabari('Mejanya udah diatur'); }} /></Panel>
     </section>

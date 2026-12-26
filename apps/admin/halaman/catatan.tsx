@@ -5,6 +5,7 @@ import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { kabari } from '@bantu/ui/components/kabar';
+import { Tabel } from '@bantu/ui/components/tabel';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { MENU_ADMIN } from '@bantu/data/admin-izin';
@@ -40,7 +41,7 @@ function Riwayat() {
         <>
           <Bilah><Cari nilai={teks} onUbah={aturTeks} teks="Siapa atau apa" /><TombolUnduh apa="catatan" baris={() => [['Waktu', 'Siapa', 'Menu', 'Apa', 'Alasan'], ...isi.map((c) => [c.waktu, c.oleh, c.menu, c.teks, c.alasan])]} /></Bilah>
           {ada.length > 1 && <Saring label="Menu" nilai={menu} onUbah={aturMenu} opsi={[{ nilai: 'semua', teks: 'Semua' }, ...ada.map((m) => ({ nilai: m.kunci, teks: m.nama }))]} />}
-          {isi.length ? <Daftar>{isi.slice(0, tampil).map((c, n) => <Baris key={c.id} n={Math.min(n, 12)} onTekan={() => aturBuka(c)} judul={c.teks} ket={`${c.oleh}, ${kapan(c.waktu)}${c.alasan ? `. ${c.alasan}` : ''}`} />)}</Daftar> : <Keadaan gambar="label" judul="Belum ada catatan">Begitu ada yang diubah, munculnya di sini.</Keadaan>}
+          {isi.length ? <Tabel label="Riwayat perubahan" isi={isi.slice(0, tampil)} onTekan={aturBuka} kolom={[{ judul: 'Apa yang diubah', isi: (c) => c.teks }, { judul: 'Siapa', isi: (c) => c.oleh, lebar: 'w-1/5' }, { judul: 'Kapan', isi: (c) => <span className="text-sekunder">{kapan(c.waktu)}</span>, lebar: 'w-44' }, { judul: 'Alasannya', isi: (c) => c.alasan, lebar: 'w-1/4' }]} /> : <Keadaan gambar="label" judul="Belum ada catatan">Begitu ada yang diubah, munculnya di sini.</Keadaan>}
           {isi.length > tampil && <Button variant="secondary" className="mt-4 w-full" onClick={() => aturTampil((x) => x + 50)}>Lihat lebih lama</Button>}
           <Panel buka={!!buka} onBuka={() => aturBuka(null)} judul="Rincian perubahan">{buka && <Rincian key={buka.id} c={buka} onBeres={() => { aturBuka(null); dari.ulang(); }} />}</Panel>
         </>

@@ -17,7 +17,8 @@ const SALAH_SUARA: Record<string, string> = {
   'service-not-allowed': 'Browser ini nggak ngizinin suara. Ketik aja, ya.',
   'audio-capture': 'Mikrofonnya nggak ketemu. Ketik aja, ya.',
   'no-speech': 'Belum kedengeran apa-apa. Coba ngomong lebih dekat.',
-  network: 'Suaranya gagal diubah jadi tulisan. Cek internetmu, atau ketik aja.',
+  network: 'Browser ini belum bisa ngubah suara jadi tulisan. Buka lewat Google Chrome, atau ketik aja.',
+  luring: 'Internetmu lagi putus, jadi suaranya belum bisa diubah. Ketik aja dulu, ya.',
 };
 
 /** Tulis atau ngomong bebas, terus dibaca jadi isian. Tidak ada yang tersimpan sebelum orangnya memeriksa dan menekan Simpan. */
@@ -29,17 +30,23 @@ export function IsiAI({ form, tombol = 'Baca tulisanku', teksAwal = '', onHasil 
   const [dengar, aturDengar] = useState(false);
   const [bisaSuara, aturBisaSuara] = useState(false);
   const alat = useRef<Pendengar | null>(null);
-  useEffect(() => { aturBisaSuara(!!pendengar()); return () => alat.current?.abort(); }, []);
-  function bicara() {
-    if (dengar) { alat.current?.stop(); return; }
+  useEffect(() => { aturBisaSuara(!!pendengar()); return () => { const a = alat.current; alat.current = null; a?.abort(); }; }, []);
+  /* Layanan suara browser kadang putus di percobaan pertama, jadi dicoba sekali lagi per kalimat sebelum nyerah. */
+  function bicara(ulang = false) {
+    if (dengar && !ulang) { alat.current?.stop(); return; }
     const Alat = pendengar();
     if (!Alat) return;
     const a = new Alat();
     const awal = teks.trim();
-    Object.assign(a, { lang: 'id-ID', continuous: true, interimResults: true });
-    a.onresult = (e) => aturTeks([awal, Array.from(e.results, (r) => r[0]!.transcript.trim()).join(' ')].filter(Boolean).join(' ').slice(0, MAKS_TULISAN));
-    a.onerror = (e) => { if (e.error !== 'aborted') aturGalat(SALAH_SUARA[e.error] ?? 'Suaranya belum kebaca. Coba lagi, atau ketik aja.'); };
-    a.onend = () => aturDengar(false);
+    let [masuk, lagi] = [false, false];
+    Object.assign(a, { lang: 'id-ID', continuous: !ulang, interimResults: true });
+    a.onresult = (e) => { masuk = true; aturTeks([awal, Array.from(e.results, (r) => r[0]!.transcript.trim()).join(' ')].filter(Boolean).join(' ').slice(0, MAKS_TULISAN)); };
+    a.onerror = (e) => {
+      if (e.error === 'aborted') return;
+      if (e.error === 'network' && navigator.onLine && !ulang && !masuk) { lagi = true; return; }
+      aturGalat(SALAH_SUARA[e.error === 'network' && !navigator.onLine ? 'luring' : e.error] ?? 'Suaranya belum kebaca. Coba lagi, atau ketik aja.');
+    };
+    a.onend = () => { if (lagi && alat.current === a) bicara(true); else aturDengar(false); };
     alat.current = a;
     aturGalat(null);
     try { a.start(); aturDengar(true); } catch { aturGalat('Mikrofonnya lagi dipakai. Coba lagi sebentar.'); }
@@ -58,7 +65,7 @@ export function IsiAI({ form, tombol = 'Baca tulisanku', teksAwal = '', onHasil 
       <GalatUmum pesan={galat} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="lg" className="flex-1" disabled={sibuk} onClick={baca}><SparklesIcon />{sibuk ? 'Lagi dibaca' : tombol}</Button>
-        {bisaSuara && <Button type="button" size="lg" variant={dengar ? 'default' : 'secondary'} disabled={sibuk} aria-pressed={dengar} onClick={bicara}>{dengar ? <SquareIcon /> : <MicIcon />}{dengar ? 'Selesai' : 'Ngomong'}</Button>}
+        {bisaSuara && <Button type="button" size="lg" variant={dengar ? 'default' : 'secondary'} disabled={sibuk} aria-pressed={dengar} onClick={() => bicara()}>{dengar ? <SquareIcon /> : <MicIcon />}{dengar ? 'Selesai' : 'Ngomong'}</Button>}
       </div>
     </div>
   );

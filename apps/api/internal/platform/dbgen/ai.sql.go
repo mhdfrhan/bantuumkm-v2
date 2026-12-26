@@ -11,8 +11,26 @@ import (
 	"github.com/google/uuid"
 )
 
+const askAI = `-- name: AskAI :one
+INSERT INTO ai_usage (tenant_id, day, asked) SELECT $1::uuid, (now() AT TIME ZONE 'UTC')::date, 1 WHERE $2::integer > 0
+ON CONFLICT (tenant_id, day) DO UPDATE SET asked = ai_usage.asked + 1 WHERE ai_usage.asked < $2::integer
+RETURNING asked
+`
+
+type AskAIParams struct {
+	TenantID   uuid.UUID
+	DailyLimit int32
+}
+
+func (q *Queries) AskAI(ctx context.Context, arg AskAIParams) (int32, error) {
+	row := q.db.QueryRow(ctx, askAI, arg.TenantID, arg.DailyLimit)
+	var asked int32
+	err := row.Scan(&asked)
+	return asked, err
+}
+
 const useAI = `-- name: UseAI :one
-INSERT INTO ai_usage (tenant_id, day, used) VALUES ($1, (now() AT TIME ZONE 'UTC')::date, 1)
+INSERT INTO ai_usage (tenant_id, day, used) SELECT $1::uuid, (now() AT TIME ZONE 'UTC')::date, 1 WHERE $2::integer > 0
 ON CONFLICT (tenant_id, day) DO UPDATE SET used = ai_usage.used + 1 WHERE ai_usage.used < $2::integer
 RETURNING used
 `

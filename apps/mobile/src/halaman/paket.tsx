@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { fiturBaru, kataLangganan, KHUSUS, naikPaket } from '@bantu/data/langganan';
+import { CheckIcon, LockIcon } from 'lucide-react-native';
+import { fiturBaru, kataLangganan, KHUSUS, naikPaket, rincianPaket } from '@bantu/data/langganan';
 import { NAMA_STATUS } from '@bantu/data/pembayaran';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import type { PaketKu, Pembayaran } from '@bantu/data/tipe';
@@ -12,7 +13,7 @@ import { Baris, Daftar, Kartu, Lencana } from '@/ui/daftar';
 import { Batang, rupiah } from '@/ui/gerak';
 import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
-import { useLayar } from '@/ui/warna';
+import { useLayar, W } from '@/ui/warna';
 import { BayarTagihan, NADA_BAYAR } from '@/komponen/bayar-tagihan';
 import { BeliPaket, Isi } from '@/komponen/beli-paket';
 import { Halaman } from '@/komponen/kerangka';
@@ -42,7 +43,7 @@ export default function Paket() {
           {kepala('Pilih paketnya')}
           <Petak kolom={lebar >= 860 ? 3 : 1} gap={14}>{PENGATURAN.paket.map((p, n) => <KartuPaket key={p.kunci} p={p} n={n} d={d} onBeli={() => aturBeli(p.nama)} onCoba={() => void coba(p.nama)} />)}</Petak>
           <Khusus d={d} onBayar={() => aturBeli(KHUSUS)} />
-          <Kartu judul="Ada di semua paket"><Petak kolom={lebar >= 640 ? 2 : 1} gap={12}>{PENGATURAN.dasarPaket.map((t) => <Isi key={t} teks={t} />)}</Petak></Kartu>
+          <Banding kini={d.langganan.paket} />
           {kepala('Riwayat bayar')}
           {d.bayar.length ? <Daftar>{d.bayar.map((b, n) => <Baris key={b.id} n={Math.min(n, 12)} judul={b.judul} ket={`${b.nomor}, ${formatPanjang(b.dibuat)}`} kanan={<><B angka>{rupiah(Number(b.total))}</B><Lencana nada={NADA_BAYAR[b.status]} teks={NAMA_STATUS[b.status]} /></>} onTekan={() => aturLihat(b)} />)}</Daftar> : <Kartu><T w="sekunder">Belum ada. Tiap pembayaranmu nanti kecatat di sini.</T></Kartu>}
           <Panel buka={!!beli} onBuka={() => { aturBeli(null); dari.ulang(); }} judul={beli === d.langganan.paket && d.langganan.status === 'aktif' ? `Perpanjang ${beli}` : `Paket ${beli ?? ''}`}>{beli === KHUSUS && d.langganan.khusus ? <BeliKhusus tiket={d.langganan.khusus.tiket} onBeres={() => void beres('Paket Khusus udah diperpanjang')} /> : beli && <BeliPaket key={beli} paket={beli} onBeres={() => void beres(`Paket ${beli} udah dibayar`)} />}</Panel>
@@ -74,6 +75,24 @@ function Khusus({ d, onBayar }: { d: PaketKu; onBayar: () => void }) {
       <T>{k ? k.nama : 'Alur usahamu beda sendiri? Kami buatin modulnya, kamu sewa per bulan.'}</T>
       <View>{!k && <T>Mulai dari</T>}<T x s={32} angka>{rupiah(k ? Number(k.sewa) : PENGATURAN.khusus.dari)}</T><T>{k ? 'per bulan' : PENGATURAN.khusus.ket}</T></View>
       {k ? <Tombol teks="Perpanjang" luar={{ alignSelf: 'flex-start' }} onTekan={onBayar} /> : <Tombol gaya="putih" teks="Ceritain alurnya" luar={{ alignSelf: 'flex-start' }} onTekan={() => router.navigate('/bantuan')} />}
+    </Kartu>
+  );
+}
+/** Apa yang kebuka dan yang masih terkunci di tiap paket, dalam satu tabel. */
+function Banding({ kini }: { kini: string }) {
+  const { bisnis } = useRuang();
+  const { isi: lebar } = useLayar();
+  const u = lebar >= 640 ? 96 : 58;
+  return (
+    <Kartu judul="Bandingin isinya">
+      <T w="sekunder">Yang ada gemboknya kebuka begitu kamu naik paket.</T>
+      <View>
+        <Kotak baris style={{ paddingBottom: 10 }}><View style={{ flex: 1 }} />{PENGATURAN.paket.map((p) => <View key={p.kunci} style={{ width: u, alignItems: 'center' }}><T x s={lebar >= 640 ? 18 : 15}>{p.nama}</T></View>)}</Kotak>
+        {rincianPaket(bisnis.subkategori).map((x) => <Kotak key={x.nama} baris style={{ borderTopWidth: 1, borderColor: W.garis }}>
+          <View style={{ flex: 1, paddingVertical: 14, paddingRight: 10 }}><B>{x.nama}</B><T s={16} w="sekunder">{x.guna}</T></View>
+          {x.isi.map((n, i) => { const p = PENGATURAN.paket[i]!; return <View key={p.kunci} accessible accessibilityLabel={`${p.nama}: ${typeof n === 'string' ? n : n ? 'kebuka' : 'terkunci'}`} style={{ width: u, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: p.nama === kini ? W.mint : undefined }}>{typeof n === 'string' ? <T x s={18} angka>{n}</T> : <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: n ? W.hijau : W.abu }}>{n ? <CheckIcon size={16} strokeWidth={3.5} color={W.putih} /> : <LockIcon size={14} strokeWidth={2.5} color={W.sekunder} />}</View>}</View>; })}
+        </Kotak>)}
+      </View>
     </Kartu>
   );
 }

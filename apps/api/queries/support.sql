@@ -1,8 +1,8 @@
 -- name: ListTickets :many
-SELECT id, number, title, category, status, created_at FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 ORDER BY updated_at DESC, id LIMIT 200;
+SELECT id, number, title, category, status, created_at, important FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 ORDER BY updated_at DESC, id LIMIT 200;
 
 -- name: FindTicket :one
-SELECT id, number, title, category, status, created_at FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 AND id = $3;
+SELECT id, number, title, category, status, created_at, important FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 AND id = $3;
 
 -- name: ListTicketMessages :many
 SELECT ticket_id, id, created_at, sender, author_name, body FROM support_messages WHERE tenant_id = $1 AND ticket_id = ANY(sqlc.arg(tickets)::uuid[]) ORDER BY created_at, id;
@@ -20,7 +20,7 @@ SELECT count(*) FROM support_tickets WHERE tenant_id = $1 AND status <> 'done' A
 SELECT count(*) FROM support_messages WHERE tenant_id = $1 AND sender = 'customer' AND created_at > now() - interval '1 day';
 
 -- name: InsertTicket :exec
-INSERT INTO support_tickets (tenant_id, id, business_id, number, title, category, invoice_id) VALUES ($1, $2, $3, $4, $5, $6, $7);
+INSERT INTO support_tickets (tenant_id, id, business_id, number, title, category, invoice_id, important) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: InsertTicketMessage :exec
 INSERT INTO support_messages (tenant_id, ticket_id, sender, author_id, author_name, body) VALUES ($1, $2, $3, $4, $5, $6);

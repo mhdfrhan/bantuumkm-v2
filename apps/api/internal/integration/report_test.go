@@ -18,7 +18,58 @@ func (s shop) branch(i int) shop { s.out = s.outlets[i]; return s }
 
 func (s shop) report(c client, query string) contract.Report {
 	s.t.Helper()
-	return read[contract.Report](s.t, s.as(c, "GET", "~/report?"+query, nil))
+	r := read[contract.Report](s.t, s.as(c, "GET", "~/report?"+query, nil))
+	s.sameInDetail(c, query, r)
+	return r
+}
+
+// sameInDetail memastikan laporan detail tidak pernah beda dengan laporan biasa. Dipanggil di tiap uji yang membuka laporan.
+func (s shop) sameInDetail(c client, query string, r contract.Report) {
+	s.t.Helper()
+	w := s.as(c, "GET", "~/report/detail?"+query, nil)
+	if w.Code == 403 {
+		want(s.t, "detail di paket kecil", w, 403, "PLAN_REQUIRED")
+		return
+	}
+	d := read[contract.ReportDetail](s.t, w)
+	near := func(what string, a, b money.Rupiah) {
+		s.t.Helper()
+		// Sewa yang masih jalan bertambah tiap detik, jadi dua permintaan boleh beda sedikit.
+		if diff := a - b; diff < -200 || diff > 200 || (diff != 0 && a%100 == 0 && b%100 == 0) {
+			s.t.Errorf("detail %s %s: %s, di laporan %s", query, what, a, b)
+		}
+	}
+	near("hasil jualan", d.Total.Sales, r.Sales)
+	near("pengeluaran", d.Total.Spent, r.Spent)
+	near("tanpa modal", d.Total.WithoutCost, r.WithoutCost)
+	is(s.t, "modal sama-sama boleh dilihat", d.Total.Cost != nil, r.Cost != nil)
+	var sales, spent, cost, products money.Rupiah
+	for _, x := range d.Days {
+		sales, spent = sales+x.Sales, spent+x.Spent
+		if x.Cost != nil {
+			cost += *x.Cost
+		}
+	}
+	near("jumlah harinya", sales, d.Total.Sales)
+	near("keluar tiap hari", spent, d.Total.Spent)
+	for _, x := range d.Products {
+		products += x.Total
+		is(s.t, "modal barang", x.Cost != nil, r.Cost != nil)
+	}
+	if len(r.Top) > 0 && (len(d.Products) == 0 || d.Products[0].Name != r.Top[0].Name) {
+		s.t.Error("detail barang paling laku beda", d.Products)
+	}
+	if r.Cost != nil {
+		near("modal", *d.Total.Cost, *r.Cost)
+		near("modal tiap hari", cost, *r.Cost)
+		var left money.Rupiah
+		for _, o := range r.Outlets {
+			left += *o.Left
+		}
+		if len(r.Outlets) == 1 {
+			near("sisa", *d.Total.Left, left)
+		}
+	}
 }
 
 func (s shop) zone(name string) {
@@ -40,6 +91,21 @@ func rp(r *money.Rupiah) money.Rupiah {
 }
 
 // Selesainya Fase 4: angka dua cabang cocok dengan notanya.
+// Bandingin cabang mulai dari Tumbuh. Jumlah cabang waktu daftar menentukan paket masa cobanya.
+func TestCompareOutletsByPlan(t *testing.T) {
+	for _, c := range []struct {
+		plan    string
+		outlets int
+		open    bool
+	}{{"mulai", 1, false}, {"tumbuh", 3, true}, {"maju", 5, true}} {
+		s := newShop(t, "kelontong", c.outlets)
+		is(t, "paket coba", scalar[string](t, `SELECT v.plan FROM subscriptions b JOIN plan_versions v ON v.id = b.plan_version_id WHERE b.tenant_id = $1`, s.tenant), c.plan)
+		for _, o := range s.report(s.client, "period=day").Outlets {
+			is(t, "bandingin cabang di "+c.plan, o.Notes != nil, c.open)
+		}
+	}
+}
+
 func TestReportMatchesTheNotes(t *testing.T) {
 	s := newShop(t, "kelontong", 5)
 	a, b := s.branch(0), s.branch(1)

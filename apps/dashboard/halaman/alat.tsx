@@ -13,7 +13,7 @@ import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
-import { ALAT, alatNggakCocok, cariAlat, cariSet, JALAN_ALAT, pecahAlat, SET_ALAT, type SetAlat } from '@bantu/data/alat';
+import { ALAT, alatNggakCocok, cariAlat, cariSet, gambarAlat, gambarSet, JALAN_ALAT, pecahAlat, SET_ALAT, type SetAlat } from '@bantu/data/alat';
 import { idBaru } from '@bantu/data/hitung';
 import type { Pembayaran, PesananAlat } from '@bantu/data/tipe';
 import { Formulir, formatPanjang, TombolYakin } from '@/komponen/alat';
@@ -63,7 +63,7 @@ function PilihAlat({ pilih, onUbah }: { pilih: Pilih; onUbah: (jenis: keyof Pili
     <section><h2 className="px-2 pt-3 text-2xl font-extrabold tracking-[-0.035em]">Set yang cocok buat usahamu</h2><p className="px-2 pt-1 pb-4 text-sekunder">Isinya udah pasti cocok satu sama lain. Udah punya alat? Beli yang kurang aja.</p>
       <ul className="grid gap-4 md:grid-cols-2">{set.map((s, n) => (
         <li key={s.kunci} style={urut(n)} className={cn('flex animate-naik flex-col rounded-[2rem] p-7', pilih.set[s.kunci] ? 'bg-mint' : ['bg-krem', 'bg-biru', 'bg-peach'][n % 3])}>
-          <div className="flex items-start justify-between gap-4"><div><h3 className="text-2xl font-extrabold tracking-[-0.035em]">{s.nama}</h3><p className="pt-1">{s.untuk}</p></div><Gambar nama="dus" kecil className="size-20 shrink-0 object-contain" /></div>
+          <div className="flex items-center justify-between gap-4 max-sm:flex-col-reverse max-sm:items-start"><div><h3 className="text-2xl font-extrabold tracking-[-0.035em]">{s.nama}</h3><p className="pt-1">{s.untuk}</p></div><Gambar nama={gambarSet(s.kunci)} className="size-40 shrink-0 object-contain max-sm:self-center xl:size-48" /></div>
           <ul className="grid gap-2 py-6">{isiSet(s).map((t) => <li key={t} className="flex items-start gap-3"><CheckIcon className="mt-1 size-5 shrink-0" strokeWidth={3} aria-hidden />{t}</li>)}</ul>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3"><p className="text-base">Harga dikabarin tim</p><Hitung nama={s.nama} n={pilih.set[s.kunci] ?? 0} onUbah={(x) => onUbah('set', s.kunci, x)} /></div>
         </li>
@@ -71,7 +71,7 @@ function PilihAlat({ pilih, onUbah }: { pilih: Pilih; onUbah: (jenis: keyof Pili
       {!semua && cocok.length > 0 && cocok.length < SET_ALAT.length && <Button variant="secondary" className="mt-4" onClick={() => aturSemua(true)}>Lihat semua set</Button>}
     </section>
     <section><h2 className="px-2 pt-5 pb-4 text-2xl font-extrabold tracking-[-0.035em]">Satuan</h2>
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{ALAT.map((a, n) => <li key={a.kunci} style={urut(Math.min(n, 9))} className={cn('flex animate-naik flex-col gap-1 rounded-[1.75rem] p-6 transition-colors', pilih.barang[a.kunci] ? 'bg-mint' : 'bg-white')}><b className="text-lg leading-snug">{a.nama}</b><p className="text-base text-sekunder">{a.guna}</p><div className="mt-auto flex items-center justify-between gap-3 pt-5 [&_button]:bg-abu"><span className="text-base">{a.garansi_bulan ? `Garansi ${a.garansi_bulan} bulan` : 'Tanpa garansi'}</span><Hitung nama={a.nama} n={pilih.barang[a.kunci] ?? 0} onUbah={(x) => onUbah('barang', a.kunci, x)} /></div></li>)}</ul>
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{ALAT.map((a, n) => <li key={a.kunci} style={urut(Math.min(n, 9))} className={cn('flex animate-naik flex-col gap-1 rounded-[1.75rem] p-6 transition-colors', pilih.barang[a.kunci] ? 'bg-mint' : 'bg-white')}><div className="flex items-start gap-4"><Gambar nama={gambarAlat(a.kunci)} kecil className="size-20 shrink-0 object-contain" /><div className="min-w-0"><b className="block text-lg leading-snug">{a.nama}</b><p className="pt-1 text-base text-sekunder">{a.guna}</p></div></div><div className="mt-auto flex items-center justify-between gap-3 pt-5 [&_button]:bg-abu"><span className="text-base">{a.garansi_bulan ? `Garansi ${a.garansi_bulan} bulan` : 'Tanpa garansi'}</span><Hitung nama={a.nama} n={pilih.barang[a.kunci] ?? 0} onUbah={(x) => onUbah('barang', a.kunci, x)} /></div></li>)}</ul>
     </section>
   </>;
 }

@@ -7,3 +7,4 @@ dist
 .env.*
 !.env.example
 referensi/*.mp4
+AKUN-UJI.txt

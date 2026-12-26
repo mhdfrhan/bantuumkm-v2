@@ -4,6 +4,7 @@ import { PlusIcon, XIcon } from 'lucide-react';
 import { angkaSaja, Bilah, Cari } from '@bantu/ui/components/alat';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar } from '@bantu/ui/components/daftar';
+import { Tabel, type KolomTabel } from '@bantu/ui/components/tabel';
 import { Isian, IsianPanjang, IsianPilih } from '@bantu/ui/components/isian';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
@@ -122,8 +123,8 @@ export function FormKoleksi<K extends Koleksi>({ koleksi, awal, kosong, kolom, j
 }
 
 type TampilBaris = { judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; depan?: ReactNode };
-export function KelolaKoleksi<K extends Koleksi>({ koleksi, tambah, judulBaru, kosong, kolom, baris, cari, kelompok, jadwal, samping, keadaan, lebar, awalCari = '', onUbah }: {
-  koleksi: K; tambah?: string; judulBaru?: string; kosong: Partial<IsiKoleksi[K]>; kolom: (baru: boolean) => Kolom<IsiKoleksi[K]>[]; baris: (x: IsiKoleksi[K]) => TampilBaris; cari: (x: IsiKoleksi[K]) => string; kelompok?: (x: IsiKoleksi[K]) => string;
+export function KelolaKoleksi<K extends Koleksi>({ koleksi, tambah, judulBaru, kosong, kolom, baris, tabel, cari, kelompok, jadwal, samping, keadaan, lebar, awalCari = '', onUbah }: {
+  koleksi: K; tambah?: string; judulBaru?: string; kosong: Partial<IsiKoleksi[K]>; kolom: (baru: boolean) => Kolom<IsiKoleksi[K]>[]; baris?: (x: IsiKoleksi[K]) => TampilBaris; /** Diisi kalau tulisannya panjang dan lebih enak dibaca sebagai tabel. */ tabel?: KolomTabel<IsiKoleksi[K]>[]; cari: (x: IsiKoleksi[K]) => string; kelompok?: (x: IsiKoleksi[K]) => string;
   jadwal?: boolean; samping?: (x: IsiKoleksi[K]) => ReactNode; keadaan?: string; lebar?: ReactNode; awalCari?: string; onUbah?: () => void;
 }) {
   type T = IsiKoleksi[K];
@@ -144,7 +145,8 @@ export function KelolaKoleksi<K extends Koleksi>({ koleksi, tambah, judulBaru, k
         <>
           {(semua.length > 5 || tambah) && <Bilah>{semua.length > 5 ? <Cari nilai={teks} onUbah={aturTeks} teks="Cari" /> : <span className="flex-1" />}{lebar}{tambah && boleh(MENU_KOLEKSI[koleksi], 'ubah') && <Button onClick={() => buka(null)}><PlusIcon />{tambah}</Button>}</Bilah>}
           {!cocok.length ? <Keadaan gambar="label" judul={t ? 'Nggak ketemu' : 'Masih kosong'}>{t ? `Nggak ada yang cocok sama “${teks}”.` : keadaan}</Keadaan>
-            : <div className="grid gap-5">{[...grup].map(([g, isi]) => <section key={g} aria-label={g || undefined}>{g && <h2 className="px-3 pb-2 text-lg font-extrabold tracking-[-0.02em]">{g}</h2>}<Daftar>{isi.map((x, n) => <Baris key={(x as { id: string }).id} n={Math.min(n, 12)} {...baris(x)} onTekan={() => buka(x)} />)}</Daftar></section>)}</div>}
+            : tabel ? <Tabel label={tambah ?? 'Daftar'} kolom={tabel as KolomTabel<T & { id: string }>[]} isi={[...grup] as [string, (T & { id: string })[]][]} onTekan={buka} />
+            : <div className="grid gap-5">{[...grup].map(([g, isi]) => <section key={g} aria-label={g || undefined}>{g && <h2 className="px-3 pb-2 text-lg font-extrabold tracking-[-0.02em]">{g}</h2>}<Daftar>{isi.map((x, n) => <Baris key={(x as { id: string }).id} n={Math.min(n, 12)} {...baris!(x)} onTekan={() => buka(x)} />)}</Daftar></section>)}</div>}
           <Panel buka={tampil} onBuka={aturTampil} judul={dibuka ? judulItem(dibuka) : judulBaru ?? tambah ?? 'Ubah'}><FormKoleksi key={(dibuka as { id: string } | null)?.id ?? 'baru'} koleksi={koleksi} awal={dibuka} kosong={kosong} kolom={kolom(!dibuka)} jadwal={jadwal} samping={samping} onBeres={selesai} /></Panel>
         </>
       );

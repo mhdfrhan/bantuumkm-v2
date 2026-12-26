@@ -20,6 +20,7 @@ var rawOwn []byte
 type Module struct {
 	Key    string            `json:"kunci"`
 	Name   string            `json:"nama"`
+	Text   string            `json:"guna"`
 	Page   bool              `json:"halaman"`
 	Needs  []string          `json:"butuh"`
 	Hak    map[string]string `json:"hak"`
@@ -43,6 +44,7 @@ type Template struct {
 	Pattern  string   `json:"pola"`
 	Included []string `json:"modul_tambahan"`
 	Optional []string `json:"modul_opsional"`
+	Words    []string `json:"kata_kunci"`
 	// Abilities dipakai mencocokkan fitur tambahan dengan jenis usahanya.
 	Abilities []string `json:"kemampuan"`
 }
@@ -102,6 +104,17 @@ func (t Template) Able(ability string) bool { return slices.Contains(t.Abilities
 
 // IsAbility membedakan kemampuan jenis usaha dari kode fitur tambahan lain.
 func IsAbility(key string) bool { return abilities[key] }
+
+// Templates berisi semua jenis usaha, urut seperti di peta.
+func Templates() (out []Template) {
+	for _, c := range file.Categories {
+		out = append(out, c.Templates...)
+	}
+	return out
+}
+
+// Modules berisi semua fitur, urut seperti di peta.
+func Modules() []Module { return file.Modules }
 
 func FindModule(key string) (Module, bool) { m, ok := modules[key]; return m, ok }
 

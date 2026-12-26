@@ -38,6 +38,8 @@ const setelan = (): Setelan[] => [
   S('bayar_lewat', 'Langganan', 'Pembayaran lewat', 'Berlaku buat kode bayar yang baru dibuka. Yang udah terbuka tetap diselesaikan di penyedia asalnya.', 'pilih', 'sumopod', { opsi: [{ nilai: 'sumopod', teks: 'SumoPod' }, { nilai: 'midtrans', teks: 'Midtrans' }], sensitif: true }),
   S('ai_nyala', 'AI', 'Isi otomatis pakai AI', 'Kalau mati, orang tetap bisa isi sendiri.', 'saklar', 'ya'),
   S('ai_model', 'AI', 'Nama model', 'Dipakai duluan. Kosong berarti pakai pilihan bawaan.', 'teks', '', { maks: 80, sensitif: true }),
+  S('ai_tanya_batas', 'AI', 'Batas tanya laporan sehari', 'Tiap usaha di paket Maju. Terpisah dari isi otomatis.', 'angka', '20', { min: 0, maks: 200, akhiran: 'kali' }),
+  S('ai_daftar_batas', 'AI', 'Batas cerita daftar sehari', 'Semua pendaftar dijumlah. Kalau habis, jenis usahanya dicari dari kata kunci.', 'angka', '1000', { min: 0, maks: 20000, akhiran: 'kali' }),
   S('ai_batas', 'AI', 'Batas pakai sehari', 'Tiap usaha, supaya tagihannya nggak kebobolan.', 'angka', '100', { min: 0, maks: 1000, akhiran: 'kali' }),
   S('rawat', 'Perawatan', 'Mode perawatan', 'Semua dashboard pelanggan ditutup sementara dengan kabar di bawah ini.', 'saklar', 'tidak', { sensitif: true }),
   S('rawat_kabar', 'Perawatan', 'Kabar saat perawatan', 'Tulis perkiraan selesainya juga.', 'teks', 'Kami lagi beres-beres sebentar. Datamu aman.', { maks: 160 }),

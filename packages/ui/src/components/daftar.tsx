@@ -42,5 +42,5 @@ export const Lencana = ({ nada = 'biasa', children }: { nada?: keyof typeof NADA
 
 /** Batang mendatar: panjangnya sebanding dengan nilai, mulai dari 0. */
 export const Batang = ({ bagian, n = 0, warna = 'bg-hijau' }: { bagian: number; n?: number; warna?: string }) => (
-  <span className="block h-3 overflow-hidden rounded-r-md bg-abu"><span className={cn('block h-full origin-left animate-panjang rounded-r-md transition-[width] duration-700 ease-lepas', warna)} style={{ ...urut(n), width: `${Math.max(bagian * 100, bagian > 0 ? 1.5 : 0)}%` }} /></span>
+  <span className="block h-3 overflow-hidden rounded-full bg-abu"><span className={cn('block h-full origin-left animate-panjang rounded-full transition-[width] duration-700 ease-lepas', warna)} style={{ ...urut(n), width: `${Math.max(bagian * 100, bagian > 0 ? 1.5 : 0)}%` }} /></span>
 );

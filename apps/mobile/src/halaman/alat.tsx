@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { CheckIcon, MinusIcon, PlusIcon } from 'lucide-react-native';
-import { ALAT, alatNggakCocok, cariAlat, cariSet, JALAN_ALAT, pecahAlat, SET_ALAT } from '@bantu/data/alat';
+import { ALAT, alatNggakCocok, cariAlat, cariSet, gambarAlat, gambarSet, JALAN_ALAT, pecahAlat, SET_ALAT } from '@bantu/data/alat';
 import { idBaru } from '@bantu/data/hitung';
 import type { Pembayaran, PesananAlat } from '@bantu/data/tipe';
 import { formatPanjang } from '@/lib/format';
@@ -57,13 +57,13 @@ function PilihAlat({ pilih, onUbah }: { pilih: Pilih; onUbah: (jenis: keyof Pili
   const set = semua || !cocok.length ? SET_ALAT : cocok;
   return <>
     <View style={{ paddingHorizontal: 12 }}><Judul>Set yang cocok buat usahamu</Judul><T w="sekunder">Isinya udah pasti cocok satu sama lain. Udah punya alat? Beli yang kurang aja.</T></View>
-    <Petak kolom={lebar >= 720 ? 2 : 1} gap={14}>{set.map((s, n) => <Kartu key={s.kunci} n={n} style={{ flex: 1 }} alas={pilih.set[s.kunci] ? 'mint' : ALAS[n % 3]} judul={s.nama} kanan={<Gambar nama="dus" u={58} />}>
+    <Petak kolom={lebar >= 720 ? 2 : 1} gap={14}>{set.map((s, n) => <Kartu key={s.kunci} n={n} style={{ flex: 1 }} alas={pilih.set[s.kunci] ? 'mint' : ALAS[n % 3]} judul={s.nama} kanan={<Gambar nama={gambarSet(s.kunci)} u={104} />}>
       <T>{s.untuk}</T><View style={{ gap: 7 }}>{Object.entries(s.isi).map(([k, x]) => <Kotak key={k} baris gap={10}><CheckIcon size={19} color={W.teks} strokeWidth={3} /><T style={{ flex: 1 }}>{x > 1 ? `${x} ` : ''}{cariAlat(k)?.nama ?? k}</T></Kotak>)}</View>
       <Kotak baris antara lipat gap={10} style={{ marginTop: 'auto' }}><T s={16}>Harga dikabarin tim</T><Hitung alas="putih" nama={s.nama} n={pilih.set[s.kunci] ?? 0} onUbah={(x) => onUbah('set', s.kunci, x)} /></Kotak>
     </Kartu>)}</Petak>
     {!semua && cocok.length > 0 && cocok.length < SET_ALAT.length && <Tombol gaya="kedua" teks="Lihat semua set" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturSemua(true)} />}
     <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>Satuan</Judul>
-    <Petak kolom={lebar >= 980 ? 3 : lebar >= 620 ? 2 : 1} gap={10}>{ALAT.map((a) => { const n = pilih.barang[a.kunci] ?? 0; return <Kotak key={a.kunci} alas={n ? 'mint' : 'putih'} r={26} p={18} gap={3} style={{ flex: 1 }}><B s={18}>{a.nama}</B><T s={16} w="sekunder">{a.guna}</T><Kotak baris antara gap={10} style={{ paddingTop: 12, marginTop: 'auto' }}><T s={16}>{a.garansi_bulan ? `Garansi ${a.garansi_bulan} bulan` : 'Tanpa garansi'}</T><Hitung alas={n ? 'putih' : 'abu'} nama={a.nama} n={n} onUbah={(x) => onUbah('barang', a.kunci, x)} /></Kotak></Kotak>; })}</Petak>
+    <Petak kolom={lebar >= 980 ? 3 : lebar >= 620 ? 2 : 1} gap={10}>{ALAT.map((a) => { const n = pilih.barang[a.kunci] ?? 0; return <Kotak key={a.kunci} alas={n ? 'mint' : 'putih'} r={26} p={18} gap={3} style={{ flex: 1 }}><Kotak baris gap={14}><Gambar nama={gambarAlat(a.kunci)} u={72} /><View style={{ flex: 1, gap: 3 }}><B s={18}>{a.nama}</B><T s={16} w="sekunder">{a.guna}</T></View></Kotak><Kotak baris antara gap={10} style={{ paddingTop: 12, marginTop: 'auto' }}><T s={16}>{a.garansi_bulan ? `Garansi ${a.garansi_bulan} bulan` : 'Tanpa garansi'}</T><Hitung alas={n ? 'putih' : 'abu'} nama={a.nama} n={n} onUbah={(x) => onUbah('barang', a.kunci, x)} /></Kotak></Kotak>; })}</Petak>
   </>;
 }
 function FormPesan({ pilih, onBeres }: { pilih: Pilih; onBeres: (p: PesananAlat) => void }) {

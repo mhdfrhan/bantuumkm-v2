@@ -2,15 +2,15 @@
  * Beranda, laporan, aktivitas, dan absensi dari server. Isinya cuma penerjemah.
  * Angka, jam absen, dan siapa boleh melihat apa selalu diputuskan server.
  */
-import type { Alat } from './layanan-server-toko';
+import { CARA, type Alat } from './layanan-server-toko';
 import { cariPola, cariSub } from './peta';
 import type { components } from './server.gen';
-import type { Absen, Aktivitas, Halaman, Hasil, Laporan, Layanan, Periode, Ringkasan } from './tipe';
+import type { Absen, Aktivitas, Halaman, Hasil, Laporan, LaporanDetail, Layanan, Periode, PeriodePanjang, Ringkasan } from './tipe';
 
 type S = components['schemas'];
 type Pinjam = Pick<Alat, 'minta' | 'di'> & { usahanya(bisnis: string): S['Business'] | undefined };
 
-const PERIODE: Record<Periode, string> = { hari: 'day', minggu: 'week', bulan: 'month' };
+const PERIODE = { hari: 'day', minggu: 'week', bulan: 'month', kuartal: 'quarter' } as const satisfies Record<PeriodePanjang, string>;
 const STATUS = { ok: 'sah', pending: 'menunggu', rejected: 'ditolak' } as const;
 const JENIS = { present: 'hadir', leave: 'izin', sick: 'sakit' } as const;
 const AKTIVITAS_TAMPIL = 100;
@@ -18,7 +18,7 @@ const ok = <T,>(data: T): Hasil<T> => ({ ok: true, data });
 const ubah = <A, B>(h: Hasil<A>, f: (a: A) => B): Hasil<B> => (h.ok ? ok(f(h.data)) : h);
 const kosong = (h: Hasil<unknown>): Hasil<null> => (h.ok ? ok(null) : h);
 const koma = (n: string) => n.replace('.', ',');
-const tanya = (periode: Periode, cabang: string | null) => `?period=${PERIODE[periode]}${cabang ? `&outlet_id=${encodeURIComponent(cabang)}` : ''}`;
+const tanya = (periode: Periode | PeriodePanjang, cabang: string | null) => `?period=${PERIODE[periode]}${cabang ? `&outlet_id=${encodeURIComponent(cabang)}` : ''}`;
 const lebih = (n: string | undefined) => n !== undefined && Number(n) > 0;
 
 function keRingkasan(r: S['Overview'], pola?: string): Ringkasan {
@@ -48,6 +48,14 @@ const keLaporan = (l: S['Report']): Laporan => ({
   karyawan: l.people.map((k) => ({ nama: k.name, nota: k.notes, jual: k.sales, diskon: k.discount })), sales: l.salespeople.map((k) => ({ nama: k.name, selisih: k.difference, cair: k.paid, nunggu: k.waiting })),
   terlaris: l.top.map((t) => ({ nama: t.name, jumlah: t.quantity, satuan: t.unit, total: t.total })),
 });
+const keJumlah = (j: S['ReportSums']): LaporanDetail['total'] => ({ jual: j.sales, nota: j.notes, pengeluaran: j.spent, tanpa_modal: j.without_cost, modal: j.cost ?? null, sisa: j.left ?? null });
+const keBagian = (x: S['ReportShare']) => ({ nama: x.name, jumlah: x.amount, banyak: x.count });
+const keDetail = (l: S['ReportDetail']): LaporanDetail => ({
+  total: keJumlah(l.total), sebelumnya: keJumlah(l.previous), hari: l.days.map((h) => ({ tanggal: h.day, jual: h.sales, nota: h.notes, pengeluaran: h.spent, modal: h.cost ?? null })),
+  barang: l.products.map((b) => ({ nama: b.name, satuan: b.unit, kelompok: b.category, jumlah: b.quantity, total: b.total, modal: b.cost ?? null, modal_kurang: b.missing })), barang_lebih: l.products_more,
+  cara: l.methods.map((x) => ({ ...keBagian(x), nama: CARA[x.name as keyof typeof CARA] ?? x.name })), jam: l.hours.map((x) => ({ hari: x.weekday, jam: x.hour, nota: x.notes, jual: x.sales })), pengeluaran: l.expenses.map(keBagian),
+  diam: l.idle.map((x) => ({ nama: x.name, satuan: x.unit, jumlah: x.quantity, nilai: x.value ?? null })), pelanggan: l.customers?.map(keBagian) ?? null,
+});
 const keAbsen = (r: S['AttendanceRecord']): Absen => ({
   id: r.id, karyawan_id: r.staff_id, cabang_id: r.outlet_id, tanggal: r.day, jenis: JENIS[r.kind], masuk: r.in ?? null, pulang: r.out ?? null, telat: r.late_minutes, alasan: r.reason, status: STATUS[r.status],
   foto: { masuk: r.photo_in, pulang: r.photo_out }, tanpa_foto: { masuk: r.no_photo_in ?? null, pulang: r.no_photo_out ?? null },
@@ -59,6 +67,8 @@ export function buatLaporan({ minta, di, usahanya }: Pinjam): Partial<Layanan> {
   return {
     ringkasan: async (bisnis, cabang, periode) => ubah(await minta<S['Overview']>('GET', di(bisnis, `/overview${tanya(periode, cabang)}`)), (r) => keRingkasan(r, cariSub(usahanya(bisnis)?.template_id ?? null)?.pola)),
     laporan: async (bisnis, cabang, periode) => ubah(await minta<S['Report']>('GET', di(bisnis, `/report${tanya(periode, cabang)}`)), keLaporan),
+    laporanDetail: async (bisnis, cabang, periode) => ubah(await minta<S['ReportDetail']>('GET', di(bisnis, `/report/detail${tanya(periode, cabang)}`)), keDetail),
+    tanyaLaporan: async (bisnis, cabang, periode, pertanyaan, sebelumnya) => ubah(await minta<S['AskReportResult']>('POST', di(bisnis, '/report/ask'), { isi: { question: pertanyaan, before: sebelumnya.slice(-2), period: PERIODE[periode], ...(cabang && { outlet_id: cabang }) } satisfies S['AskReportRequest'] }), (j) => ({ luar: j.off_topic, jawab: j.answer, saran: j.tips, fakta: j.facts, sisa: j.left })),
     async aktivitas(bisnis): Promise<Hasil<Halaman<Aktivitas>>> {
       const isi: Aktivitas[] = [];
       const banyak = (usahanya(bisnis)?.outlets.length ?? 1) > 1;

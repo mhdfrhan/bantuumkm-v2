@@ -10,6 +10,7 @@ import { Judul, Kotak, Petak, T, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Kartu, Keadaan, Lencana } from '@/ui/daftar';
 import { Formulir, Isian, IsianPilih } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
+import { Centang } from '@/ui/pilihan';
 import { Panel } from '@/ui/panel';
 import { useLayar } from '@/ui/warna';
 import { Catatan } from '@/komponen/alat';
@@ -24,6 +25,7 @@ export default function HalamanBantuan() {
   const { isi: lebar } = useLayar();
   const dari = useAmbil('bantuan', () => layanan.bantuan(bisnis.id));
   const [tulis, aturTulis] = useState<string | null>(null);
+  const [mendesak, aturMendesak] = useState(false);
   const [lihat, aturLihat] = useState<string | null>(null);
   const dibuka = dari.data?.find((x) => x.id === lihat);
   const khusus = tulis === 'Modul khusus';
@@ -35,13 +37,14 @@ export default function HalamanBantuan() {
       </Petak>
       <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>Obrolanmu</Judul>
       <Ambil dari={dari}>{(isi) => (isi.length
-        ? <Daftar>{isi.map((t, n) => <Baris key={t.id} n={n} judul={t.judul} ket={`${t.kelompok}, ${kapan(t.pesan.at(-1)!.waktu)}`} kanan={<Lencana nada={STATUS[t.status][1]} teks={STATUS[t.status][0]} />} onTekan={() => aturLihat(t.id)} />)}</Daftar>
+        ? <Daftar>{isi.map((t, n) => <Baris key={t.id} n={n} judul={t.judul} ket={`${t.kelompok}, ${kapan(t.pesan.at(-1)!.waktu)}`} kanan={<><Lencana nada={STATUS[t.status][1]} teks={STATUS[t.status][0]} />{t.mendesak && t.status !== 'selesai' && <Lencana nada="penting" teks="Mendesak" />}</>} onTekan={() => aturLihat(t.id)} />)}</Daftar>
         : <Keadaan gambar="kopi" judul="Belum ada obrolan">Kalau ada yang bikin bingung, tanya aja. Nggak ada pertanyaan yang terlalu gampang.</Keadaan>)}</Ambil>
       <Panel buka={!!tulis} onBuka={() => aturTulis(null)} judul={khusus ? 'Ceritain alurnya' : 'Mau tanya apa?'} ket={khusus ? 'Dari pelanggan datang sampai uangnya masuk.' : 'Jangan tulis kata sandi atau kode rahasia, ya.'}>
-        {!!tulis && <Formulir<Bantuan> key={tulis} tombol="Kirim" kirim={(d) => layanan.kirimBantuan(bisnis.id, { kelompok: khusus ? 'Modul khusus' : d('kelompok'), judul: d('judul'), isi: d('isi') })} onBeres={(t) => { aturTulis(null); dari.ulang(); aturLihat(t.id); kabari('Udah dikirim'); }}>{(salah) => <>
+        {!!tulis && <Formulir<Bantuan> key={tulis} tombol="Kirim" kirim={(d) => layanan.kirimBantuan(bisnis.id, { kelompok: khusus ? 'Modul khusus' : d('kelompok'), judul: d('judul'), isi: d('isi'), mendesak: !khusus && mendesak })} onBeres={(t) => { aturTulis(null); aturMendesak(false); dari.ulang(); aturLihat(t.id); kabari('Udah dikirim'); }}>{(salah) => <>
           {!khusus && <IsianPilih label="Soal apa?" name="kelompok" salah={salah.kelompok} opsi={KELOMPOK_BANTUAN.filter((k) => k !== 'Modul khusus').map((k) => ({ nilai: k as string, teks: k as string }))} />}
           <Isian label={khusus ? 'Nama alurnya' : 'Singkatnya'} name="judul" maks={80} contoh={khusus ? 'Misalnya: sewa meja per jam' : 'Misalnya: struknya kepotong'} salah={salah.judul} />
           <Isian panjang label="Ceritanya" name="isi" maks={2000} salah={salah.isi} />
+          {!khusus && <Centang alas="peach" nyala={mendesak} onUbah={aturMendesak} judul="Mendesak, jualanku lagi keganggu" ket="Misalnya kasirnya nggak bisa dibuka. Kami dahuluin yang begini." />}
         </>}</Formulir>}
       </Panel>
       <Panel buka={!!dibuka} onBuka={() => aturLihat(null)} judul={dibuka?.judul ?? ''} ket={dibuka ? `${dibuka.nomor}, ${STATUS[dibuka.status][0].toLowerCase()}` : undefined}>{dibuka && <Obrolan t={dibuka} onUbah={dari.ulang} />}</Panel>

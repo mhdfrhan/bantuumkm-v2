@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/onboarding/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Baca cerita orang yang mau daftar jadi usulan isian. Ceritanya tidak disimpan */
+        post: operations["assistOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/templates": {
         parameters: {
             query?: never;
@@ -2062,6 +2079,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/report/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        /** Laporan detail, cuma di paket Maju ke atas */
+        get: operations["getReportDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/report/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tanya AI soal laporan sendiri, cuma di paket Maju ke atas. Tidak menyimpan pertanyaannya dan tidak bisa mengubah apa pun */
+        post: operations["askReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenantId}/businesses/{businessId}/activity": {
         parameters: {
             query?: never;
@@ -3559,6 +3616,7 @@ export interface components {
             category: string;
             /** @enum {string} */
             status: "new" | "working" | "waiting" | "done";
+            urgent: boolean;
             /** Format: date-time */
             created_at: string;
             messages: components["schemas"]["TicketMessage"][];
@@ -3568,6 +3626,8 @@ export interface components {
             items: components["schemas"]["Ticket"][];
         };
         SendTicketRequest: {
+            /** @description Jualannya lagi terhenti */
+            urgent?: boolean;
             category: string;
             title: string;
             body: string;
@@ -4988,6 +5048,102 @@ export interface components {
             salespeople: components["schemas"]["ReportSalesperson"][];
             top: components["schemas"]["ReportTopItem"][];
         };
+        ReportSums: {
+            sales: components["schemas"]["Rupiah"];
+            notes: number;
+            spent: components["schemas"]["Rupiah"];
+            without_cost: components["schemas"]["Rupiah"];
+            cost?: components["schemas"]["Rupiah"];
+            left?: components["schemas"]["Rupiah"];
+        };
+        ReportDetail: {
+            total: components["schemas"]["ReportSums"];
+            previous: components["schemas"]["ReportSums"];
+            days: components["schemas"]["ReportDay"][];
+            products: components["schemas"]["ReportProduct"][];
+            /** @description Barangnya lebih dari 500 */
+            products_more: boolean;
+            methods: components["schemas"]["ReportShare"][];
+            hours: components["schemas"]["ReportHour"][];
+            expenses: components["schemas"]["ReportShare"][];
+            idle: components["schemas"]["ReportIdleItem"][];
+            /** @description Cuma kalau perannya boleh melihat pelanggan */
+            customers?: components["schemas"]["ReportShare"][];
+        };
+        ReportDay: {
+            day: components["schemas"]["Day"];
+            sales: components["schemas"]["Rupiah"];
+            notes: number;
+            spent: components["schemas"]["Rupiah"];
+            without_cost: components["schemas"]["Rupiah"];
+            cost?: components["schemas"]["Rupiah"];
+        };
+        ReportProduct: {
+            name: string;
+            unit: string;
+            category: string;
+            quantity: components["schemas"]["Quantity"];
+            total: components["schemas"]["Rupiah"];
+            cost?: components["schemas"]["Rupiah"];
+            /** @description Ada penjualannya yang modalnya kosong */
+            missing: boolean;
+        };
+        ReportShare: {
+            name: string;
+            amount: components["schemas"]["Rupiah"];
+            count: number;
+        };
+        ReportHour: {
+            /** @description 1 itu Senin */
+            weekday: number;
+            hour: number;
+            notes: number;
+            sales: components["schemas"]["Rupiah"];
+        };
+        ReportIdleItem: {
+            name: string;
+            unit: string;
+            quantity: components["schemas"]["Quantity"];
+            value?: components["schemas"]["Rupiah"];
+        };
+        StoryRequest: {
+            turns: components["schemas"]["StoryTurn"][];
+        };
+        StoryTurn: {
+            /** @description Pertanyaan yang dijawab. Kosong untuk cerita pertama */
+            question?: string;
+            answer: string;
+        };
+        StoryResult: {
+            /** @enum {string} */
+            status: "ask" | "enough" | "none";
+            question?: string;
+            options: string[];
+            template_id?: string;
+            modules: string[];
+            name?: string;
+            city?: string;
+            outlets?: number;
+            staff?: number;
+        };
+        AskReportRequest: {
+            question: string;
+            /** @description Pertanyaan sebelumnya supaya nyambung. Jawabannya tidak ikut dikirim */
+            before?: string[];
+            /** @enum {string} */
+            period: "day" | "week" | "month" | "quarter";
+            /** Format: uuid */
+            outlet_id?: string;
+        };
+        AskReportResult: {
+            off_topic: boolean;
+            answer: string;
+            tips: string[];
+            /** @description Angka laporan yang dipakai menjawab */
+            facts: string[];
+            /** @description Sisa pertanyaan hari ini */
+            left: number;
+        };
         Activity: {
             /** Format: uuid */
             id: string;
@@ -5276,6 +5432,8 @@ export interface components {
         OutletFilter: string;
         /** @description Hari ini atau 7 atau 30 hari terakhir di jam setempat cabangnya */
         Period: "day" | "week" | "month";
+        /** @description Hari ini atau 7 */
+        LongPeriod: "day" | "week" | "month" | "quarter";
         /** @description Contoh 2026-12 */
         Month: string;
     };
@@ -5623,6 +5781,43 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    assistOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "turns": [
+                 *         {
+                 *           "answer": "Buka kedai kopi, ada 6 meja sama barista 2 orang"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["StoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Usulan isian, atau satu pertanyaan lagi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooMany"];
             503: components["responses"]["Unavailable"];
         };
@@ -9543,6 +9738,73 @@ export interface operations {
                     "application/json": components["schemas"]["Report"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getReportDetail: {
+        parameters: {
+            query: {
+                /** @description Kosong berarti semua cabang yang boleh dilihat */
+                outlet_id?: components["parameters"]["OutletFilter"];
+                /** @description Hari ini atau 7 */
+                period: components["parameters"]["LongPeriod"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Modal dan untung cuma ikut kalau perannya boleh melihat di semua cabang yang dihitung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    askReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Jawaban yang angkanya sudah dicocokkan dengan laporannya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskReportResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

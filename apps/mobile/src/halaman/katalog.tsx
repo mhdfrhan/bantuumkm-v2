@@ -8,9 +8,10 @@ import { pakaiKode } from '@bantu/data/pindai';
 import type { Barang, KirimBarang } from '@bantu/data/tipe';
 import { angkaSaja, desimal } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
+import { Susun } from '@/ui/susun';
 import { B, Galat, Judul, Kotak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
 import { Baris, Daftar, Kartu, Keadaan, Lencana, Rinci } from '@/ui/daftar';
-import { PilihTampilan, useTampilan } from '@/ui/tampilan';
+import { KepalaDaftar, useTampilan } from '@/ui/tampilan';
 import { rupiah } from '@/ui/gerak';
 import { Cari, Formulir, GalatUmum, Isian, IsianTanggal, Ketikan } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
@@ -51,16 +52,16 @@ export default function Katalog() {
   const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: kini - Number(b.hpp.patokan) }] : []; }) : [];
   return (
     <Halaman>
-      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} /><PilihTampilan dari={tampilan} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
+      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
       {turun.length > 0 && <Kartu alas="peach" judul="Untungnya turun"><T>Modalnya naik sejak harganya terakhir kamu simpan.</T><Kotak baris lipat gap={8}>{turun.map(({ b, naik }) => <Tekan key={b.id} onTekan={() => buka(b)} style={{ minHeight: 48, borderRadius: 16, backgroundColor: W.putih, paddingHorizontal: 16, paddingVertical: 9 }}><B>{b.nama}</B><T s={16} w="sekunder">Modal naik {rupiah(naik)}</T></Tekan>)}</Kotak></Kartu>}
       <Ambil dari={dari}>{({ isi }) => {
         const cocok = isi.filter((b) => b.nama.toLowerCase().includes(cari.trim().toLowerCase()));
         const tampil = cocok.filter((b) => !b.arsip);
         const arsip = cocok.filter((b) => b.arsip);
-        const bagian = [...new Set(tampil.map((b) => b.kelompok ?? LAINNYA))].map((k) => <View key={k} style={{ gap: 9 }}><Judul s={18} style={{ paddingHorizontal: 12, paddingTop: 4 }}>{k}</Judul><Daftar>{tampil.filter((b) => (b.kelompok ?? LAINNYA) === k).map(satu)}</Daftar></View>);
+        const bagian = [...new Set(tampil.map((b) => b.kelompok ?? LAINNYA))].map((k) => ({ kunci: k, berat: tampil.filter((b) => (b.kelompok ?? LAINNYA) === k).length, kartu: <View key={k} style={{ gap: 9 }}><Judul s={18} style={{ paddingHorizontal: 12, paddingTop: 4 }}>{k}</Judul><Daftar>{tampil.filter((b) => (b.kelompok ?? LAINNYA) === k).map(satu)}</Daftar></View> }));
         return <>
           {!isi.some((b) => !b.arsip) ? <Keadaan gambar="label" judul="Belum ada isinya" tindakan={boleh('katalog') ? <Tombol teks="Tambah yang pertama" onTekan={() => aturTambah(true)} /> : undefined}>Mulai dari yang paling sering dibeli orang. Barangnya udah banyak? Masukin sekaligus dari berkas lewat web.</Keadaan>
-            : tampil.length ? lebar >= 820 ? <View style={{ flexDirection: 'row', gap: 14 }}>{[0, 1].map((x) => <View key={x} style={{ flex: 1, minWidth: 0, gap: 14 }}>{bagian.filter((_, n) => n % 2 === x)}</View>)}</View> : bagian
+            : tampil.length ? <><KepalaDaftar dari={tampilan}>{`${tampil.length} barang`}</KepalaDaftar><Susun dua={lebar >= 820} isi={bagian} /></>
               : !arsip.length && <T s={18} rata="center" style={{ paddingVertical: 36 }}>Nggak ketemu. Coba kata lain.</T>}
           {arsip.length > 0 && <><Tombol gaya="polos" teks={`${arsipnya ? 'Tutup' : 'Lihat'} yang udah nggak dijual (${arsip.length})`} onTekan={() => aturArsip(!arsipnya)} />{arsipnya && <Daftar>{arsip.map(satu)}</Daftar>}</>}
         </>;

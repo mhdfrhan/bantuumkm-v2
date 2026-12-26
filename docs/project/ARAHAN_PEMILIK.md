@@ -117,9 +117,11 @@ Menggantikan tabel manfaat di [harga v2](../blueprint-v2/bisnis/02-harga.md). Ha
 | Paket | Per bulan | Jatah | Tambahan fiturnya |
 |---|---|---|---|
 | Mulai | Rp69.000 | 1 cabang, 3 karyawan | Kasir, nota, stok, belanja, pengeluaran, laporan untung, unduh data, dan fitur khas jenis usahanya |
-| Tumbuh | Rp159.000 | 3 cabang, 15 karyawan | Absensi karyawan, hitung bahan menu, nomor produksi, kirim sebagian, bayar bertahap |
-| Maju | Rp299.000 | 8 cabang, 40 karyawan | Bikin peran sendiri, bandingin cabang, bantuan didahulukan |
+| Tumbuh | Rp159.000 | 3 cabang, 15 karyawan | Absensi karyawan, hitung bahan menu, nomor produksi, kirim sebagian, bayar bertahap, bandingin cabang (pindah dari Maju 26 Des 2026) |
+| Maju | Rp299.000 | 8 cabang, 40 karyawan | Laporan detail dan Excel rapi, tanya AI soal usaha, bikin peran sendiri, bantuan didahulukan |
 | Khusus | mulai Rp250.000 | Ikut tawaran | Modul yang dibuat mengikuti alur usaha itu |
+
+**Laporan dan unduhan, keputusan 26 Des 2026.** Laporan biasa dan unduh CSV tetap kebuka di semua paket, juga waktu masa paketnya habis. Laporan detail, Excel di semua halaman, dan tanya AI cuma di Maju ke atas (kunci `laporan_detail` dan `tanya_ai`). AI-nya cuma membahas usaha penanya, memakai NVIDIA NIM dulu, dan bisa diganti penyedia lain.
 
 - Beda paket bukan cuma jumlah cabang dan karyawan. Yang dasar selalu ada di Mulai, yang lebih rumit butuh naik paket.
 - Fitur yang belum terbuka tetap kelihatan, diberi tanda paketnya. Kalau diklik muncul ajakan naik paket. Karyawan tidak pernah melihat harga atau tawaran.

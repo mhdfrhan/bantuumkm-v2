@@ -119,7 +119,7 @@ function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKo
   const kolom = rapat ? Math.max(5, Math.floor(lebar / 56)) : Math.max(4, Math.floor(lebar / 78));
   return (
     <View style={{ gap: 14 }}>
-      <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexBasis: 170 }}><JudulBagian>{per.size ? `${per.size} meja keisi` : 'Semua meja kosong'}</JudulBagian></View><Kotak baris antara gap={8} style={{ flexGrow: lebar < 420 ? 1 : 0 }}>{boleh('kasir') && hak('kasir') !== 'sendiri' && <Tombol u="kecil" gaya="putih" teks="Atur meja" onTekan={() => bukaAtur(true)} />}<PilihTampilan dari={tampilan} /></Kotak></Kotak>
+      <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexBasis: 170 }}><JudulBagian>{per.size ? `${per.size} meja keisi` : 'Semua meja kosong'}</JudulBagian></View><Kotak baris antara gap={8} style={{ flexGrow: lebar < 420 ? 1 : 0 }}>{boleh('kasir') && hak('kasir') !== 'sendiri' && <Tombol u="kecil" gaya="putih" teks="Atur meja" onTekan={() => bukaAtur(true)} />}</Kotak></Kotak>
       {(area.length > 1 || bungkus) && <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Pilih area" style={{ marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
         <Tombol u="kecil" gaya={!lihatBungkus && !dipilih ? 'utama' : 'putih'} teks={`${area.length > 1 ? 'Semua' : 'Meja'} ${per.size}/${semuaMeja(area).length}`} onTekan={() => aturPilih('')} />
         {bungkus && <Tombol u="kecil" gaya={lihatBungkus ? 'utama' : 'putih'} teks={`Bungkus ${jumlahBungkus}`} onTekan={() => aturPilih(BUNGKUS)} />}
@@ -140,6 +140,7 @@ function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKo
         ); })}
       </Petak>
       </View>)}
+      <View style={{ alignItems: 'flex-end' }}><PilihTampilan dari={tampilan} /></View>
       </>}
       <Panel buka={atur} onBuka={bukaAtur} judul="Atur meja" ket="Isi semua areanya, terus simpan sekali."><AturMeja terpakai={[...per.keys()].filter((n) => semuaMeja(daftar).includes(n))} onBeres={async () => { await muatUlang(); bukaAtur(false); kabari('Mejanya udah diatur'); }} /></Panel>
     </View>

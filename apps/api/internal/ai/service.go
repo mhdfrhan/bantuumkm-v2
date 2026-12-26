@@ -1,4 +1,4 @@
-// Package ai membaca tulisan bebas jadi isian form. Tidak punya alat, tidak membaca data usaha, dan tidak menyimpan apa pun.
+// Package ai membaca tulisan bebas jadi isian form, dan menjawab pertanyaan soal laporan. Modelnya tidak punya alat, dan isinya tidak disimpan.
 // Jawaban modelnya tidak dipercaya: bentuk, nama, dan angkanya dicocokkan lagi dengan tulisan aslinya.
 package ai
 
@@ -32,10 +32,15 @@ type Service struct {
 	perUser *limit.Limiter
 	total   *limit.Limiter
 	slots   chan struct{}
+	// Buat cerita waktu daftar, sebelum orangnya punya akun.
+	perIP   *limit.Limiter
+	seats   chan struct{}
+	signups *daily
 }
 
 func New(d *db.DB, c *Client) Service {
-	return Service{DB: d, Client: c, perUser: limit.New(0.1, 5), total: limit.New(3000.0/86400, 300), slots: make(chan struct{}, maxTogether)}
+	return Service{DB: d, Client: c, perUser: limit.New(0.1, 5), total: limit.New(3000.0/86400, 300), slots: make(chan struct{}, maxTogether),
+		perIP: limit.New(storyRefill, storyAtOnce), seats: make(chan struct{}, storySeats), signups: &daily{}}
 }
 
 var (
@@ -86,7 +91,7 @@ func (s Service) Fill(ctx context.Context, c workspace.Caller, at workspace.At, 
 	}
 	text = redact(text)
 	src := source{words: words(text), numbers: numbers(text)}
-	backup, err := s.Client.ask(ctx, rules+f.rules, text, f.schema, func(answer []byte) (err error) {
+	backup, err := s.Client.ask(ctx, rules+f.rules, map[string]string{"tulisan": text}, f.schema, func(answer []byte) (err error) {
 		out, err = f.read(answer, src)
 		return err
 	})

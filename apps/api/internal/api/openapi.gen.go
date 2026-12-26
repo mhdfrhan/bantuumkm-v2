@@ -59,6 +59,9 @@ type ServerInterface interface {
 	// ConfirmEmail Pasang email setelah kodenya cocok
 	// (POST /v1/me/email/confirm)
 	ConfirmEmail(w http.ResponseWriter, r *http.Request)
+	// AssistOnboarding Baca cerita orang yang mau daftar jadi usulan isian. Ceritanya tidak disimpan
+	// (POST /v1/onboarding/assist)
+	AssistOnboarding(w http.ResponseWriter, r *http.Request)
 	// OpenReceipt Nota untuk pembeli lewat kode di tautannya
 	// (POST /v1/receipts)
 	OpenReceipt(w http.ResponseWriter, r *http.Request)
@@ -443,6 +446,12 @@ type ServerInterface interface {
 	// GetReport Laporan satu atau semua cabang
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/report)
 	GetReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params GetReportParams)
+	// AskReport Tanya AI soal laporan sendiri, cuma di paket Maju ke atas. Tidak menyimpan pertanyaannya dan tidak bisa mengubah apa pun
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/report/ask)
+	AskReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
+	// GetReportDetail Laporan detail, cuma di paket Maju ke atas
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/report/detail)
+	GetReportDetail(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params GetReportDetailParams)
 	// ListRoles Daftar peran
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/roles)
 	ListRoles(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
@@ -607,6 +616,12 @@ func (_ Unimplemented) RequestEmail(w http.ResponseWriter, r *http.Request) {
 // ConfirmEmail Pasang email setelah kodenya cocok
 // (POST /v1/me/email/confirm)
 func (_ Unimplemented) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AssistOnboarding Baca cerita orang yang mau daftar jadi usulan isian. Ceritanya tidak disimpan
+// (POST /v1/onboarding/assist)
+func (_ Unimplemented) AssistOnboarding(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1378,6 +1393,18 @@ func (_ Unimplemented) GetReport(w http.ResponseWriter, r *http.Request, tenantI
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// AskReport Tanya AI soal laporan sendiri, cuma di paket Maju ke atas. Tidak menyimpan pertanyaannya dan tidak bisa mengubah apa pun
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/report/ask)
+func (_ Unimplemented) AskReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetReportDetail Laporan detail, cuma di paket Maju ke atas
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/report/detail)
+func (_ Unimplemented) GetReportDetail(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params GetReportDetailParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListRoles Daftar peran
 // (GET /v1/tenants/{tenantId}/businesses/{businessId}/roles)
 func (_ Unimplemented) ListRoles(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
@@ -1786,6 +1813,20 @@ func (siw *ServerInterfaceWrapper) ConfirmEmail(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConfirmEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AssistOnboarding operation middleware
+func (siw *ServerInterfaceWrapper) AssistOnboarding(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AssistOnboarding(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9280,6 +9321,105 @@ func (siw *ServerInterfaceWrapper) GetReport(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// AskReport operation middleware
+func (siw *ServerInterfaceWrapper) AskReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskReport(w, r, tenantId, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReportDetail operation middleware
+func (siw *ServerInterfaceWrapper) GetReportDetail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetReportDetailParams
+
+	// ------------- Optional query parameter "outlet_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outlet_id", r.URL.Query(), &params.OutletId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outlet_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outlet_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "period" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "period", r.URL.Query(), &params.Period, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "period"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "period", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReportDetail(w, r, tenantId, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRoles operation middleware
 func (siw *ServerInterfaceWrapper) ListRoles(w http.ResponseWriter, r *http.Request) {
 
@@ -10629,6 +10769,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/article-images/{imageId}", wrapper.GetArticleImage)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/onboarding/assist", wrapper.AssistOnboarding)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/templates", wrapper.ListTemplates)
 	})
 	r.Group(func(r chi.Router) {
@@ -10963,6 +11106,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/report", wrapper.GetReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/report/detail", wrapper.GetReportDetail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/report/ask", wrapper.AskReport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/activity", wrapper.ListActivity)

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { CameraIcon, DownloadIcon, KeyRoundIcon } from 'lucide-react';
+import { CameraIcon, KeyRoundIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian } from '@bantu/ui/components/isian';
@@ -11,6 +11,7 @@ import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { cn } from '@bantu/ui/lib/utils';
 import { jamDi, keadaan, lupaPulang, menitKerja, namaBulan, rekap, tanggalDi, tulisLama, tulisTanggal, type KeadaanAbsen } from '@bantu/data/absensi';
+import { excelAbsensi } from '@bantu/data/laporan-detail';
 import { PEMILIK } from '@bantu/data/peran';
 import type { Absen, IsiAbsensi, OrangAbsen } from '@bantu/data/tipe';
 import { Formulir, TombolYakin } from '@/komponen/alat';
@@ -19,7 +20,8 @@ import { FormIzin, KartuAbsen } from '@/komponen/kartu-absen';
 import { GeserWaktu } from '@/komponen/geser-waktu';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
-import { unduhTabel } from '@/komponen/unduh';
+import { TombolUnduh } from '@/komponen/tombol-unduh';
+import { unduhExcel, unduhTabel } from '@/komponen/unduh';
 
 const BikinPin = dynamic(() => import('@/komponen/layar-absen').then((x) => x.BikinPin));
 const ALAS = ['bg-mint', 'bg-krem', 'bg-peach', 'bg-biru'];
@@ -119,14 +121,14 @@ function Izin({ d, kelola, onUbah }: { d: IsiAbsensi; kelola: boolean; onUbah: (
   return <Daftar>{isi.map((a, n) => <Baris key={a.id} n={n} judul={d.orang.find((o) => o.id === a.karyawan_id)?.nama ?? ''} ket={a.jenis === 'hadir' ? `Absen tanpa foto ${tulisTanggal(a.tanggal)}. ${a.tanpa_foto?.masuk ?? a.tanpa_foto?.pulang ?? ''}` : `${a.jenis === 'izin' ? 'Izin' : 'Sakit'} ${tulisTanggal(a.tanggal)}. ${a.alasan}`} kanan={<Lencana nada={TANDA_IZIN[a.status][1]}>{TANDA_IZIN[a.status][0]}</Lencana>} bawah={kelola && a.status === 'menunggu' && a.karyawan_id !== d.aku && <div className="flex gap-2"><Button size="sm" disabled={sibuk} onClick={() => void putus(a.id, true)}>Setujui</Button><Button size="sm" variant="secondary" disabled={sibuk} onClick={() => void putus(a.id, false)}>Tolak</Button></div>} />)}</Daftar>;
 }
 function Rekap({ d, bulan }: { d: IsiAbsensi; bulan: string }) {
-  const { khusus } = useRuang();
+  const { bisnis, khusus } = useRuang();
   const isi = rekap(d, bulan);
   return <>
     <ul className="grid gap-3 md:grid-cols-2">{isi.map(({ orang: o, ...r }) => <li key={o.id} className="rounded-[2rem] bg-white p-6"><div className="flex flex-wrap items-baseline justify-between gap-x-4"><b className="text-xl font-extrabold tracking-[-0.03em]">{o.nama}</b><span className="text-sekunder">{o.jabatan}</span></div>
       <p className="pt-4 text-3xl font-extrabold tracking-[-0.045em]">{tulisLama(r.menit)}</p><p className="text-base text-sekunder">Total jam kerja</p>
       <dl className="mt-5 grid grid-cols-4 gap-2 text-center">{([['Masuk', r.hadir], ['Telat', r.telat], ['Izin', r.izin], ['Bolong', r.bolong]] as const).map(([t, n]) => <div key={t} className="flex flex-col-reverse rounded-2xl bg-abu py-3"><dt className="text-base">{t}</dt><dd className="text-xl font-extrabold">{n}</dd></div>)}</dl>
       {r.perlu > 0 && <p className="mt-4 rounded-2xl bg-krem px-4 py-3 text-base">{r.perlu} hari belum ada jam pulangnya, jadi belum kehitung.</p>}</li>)}</ul>
-    {khusus('unduh') && <Button variant="secondary" className="justify-self-start" onClick={() => { unduhTabel([['Nama', 'Jabatan', 'Cabang', 'Masuk', 'Telat', 'Izin atau sakit', 'Bolong', 'Menit kerja'], ...isi.map((r) => [r.orang.nama, r.orang.jabatan, r.orang.cabang, String(r.hadir), String(r.telat), String(r.izin), String(r.bolong), String(r.menit)])], `absensi-${bulan}.csv`); kabari('Rekapnya diunduh'); }}><DownloadIcon />Unduh rekap</Button>}
+    {khusus('unduh') && <div className="justify-self-start"><TombolUnduh teks="Unduh rekap" onCsv={() => { unduhTabel([['Nama', 'Jabatan', 'Cabang', 'Masuk', 'Telat', 'Izin atau sakit', 'Bolong', 'Menit kerja'], ...isi.map((r) => [r.orang.nama, r.orang.jabatan, r.orang.cabang, String(r.hadir), String(r.telat), String(r.izin), String(r.bolong), String(r.menit)])], `absensi-${bulan}.csv`); kabari('Rekapnya diunduh'); }} onExcel={() => { unduhExcel(excelAbsensi(bisnis.nama, namaBulan(bulan), isi.map((r) => ({ nama: r.orang.nama, jabatan: r.orang.jabatan, cabang: r.orang.cabang, hadir: r.hadir, telat: r.telat, izin: r.izin, bolong: r.bolong, menit: r.menit }))), `absensi-${bulan}.xlsx`); kabari('Excel-nya diunduh'); }} /></div>}
   </>;
 }
 const CARA_ABSEN = [{ nilai: 'pin', teks: 'Cukup PIN' }, { nilai: 'foto', teks: 'PIN dan foto muka' }] as const;

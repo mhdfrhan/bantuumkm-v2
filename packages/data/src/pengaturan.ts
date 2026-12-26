@@ -12,8 +12,8 @@ export const PENGATURAN = {
     { kunci: 'maju', nama: 'Maju', isi: '8 cabang, sampai 40 karyawan', cabang: 8, karyawan: 40, harga: { 1: 299000, 6: 1599000, 12: 2799000 } },
   ],
   /**
-   * Fitur yang perlu naik paket. Fitur bawaan jenis usaha nggak pernah dikunci, begitu juga kasir, stok, nota, laporan, dan unduh data.
-   * Keputusan pemilik 24 Des 2026. Yang `modul` ada di menu Fitur, sisanya kemampuan di dalam menu.
+   * Fitur yang perlu naik paket. Fitur bawaan jenis usaha nggak pernah dikunci, begitu juga kasir, stok, nota, laporan biasa, dan unduh CSV.
+   * Keputusan pemilik 24 Des 2026, laporan detail dan tanya AI 26 Des 2026. Yang `modul` ada di menu Fitur, sisanya kemampuan di dalam menu.
    */
   fiturPaket: [
     { kunci: 'absensi', paket: 'Tumbuh', modul: true, nama: 'Absensi karyawan', guna: 'Jam masuk, pulang, izin, dan rekap sebulan.' },
@@ -21,12 +21,20 @@ export const PENGATURAN = {
     { kunci: 'batch', paket: 'Tumbuh', modul: true, nama: 'Nomor produksi', guna: 'Lacak barang jadi dari satu kali produksi.' },
     { kunci: 'kirim_sebagian', paket: 'Tumbuh', modul: true, nama: 'Kirim sebagian', guna: 'Catat yang udah dikirim dan sisanya.' },
     { kunci: 'termin', paket: 'Tumbuh', modul: true, nama: 'Bayar bertahap', guna: 'Atur pembayaran proyek beberapa kali.' },
+    { kunci: 'banding_cabang', paket: 'Tumbuh', modul: false, nama: 'Bandingin cabang', guna: 'Lihat cabang mana yang paling ramai dan untung.' },
+    { kunci: 'laporan_detail', paket: 'Maju', modul: false, nama: 'Laporan detail dan Excel', guna: 'Untung tiap barang, jam ramai, sampai barang yang nggak laku. Unduhannya udah rapi.' },
+    { kunci: 'tanya_ai', paket: 'Maju', modul: false, nama: 'Tanya AI soal usahamu', guna: 'Nanya apa yang laris dan enaknya ngapain, dijawab dari angka usahamu.' },
     { kunci: 'peran_sendiri', paket: 'Maju', modul: false, nama: 'Bikin peran sendiri', guna: 'Akses karyawan diatur sampai rinci.' },
-    { kunci: 'banding_cabang', paket: 'Maju', modul: false, nama: 'Bandingin cabang', guna: 'Lihat cabang mana yang paling ramai dan untung.' },
     { kunci: 'dukungan', paket: 'Maju', modul: false, nama: 'Bantuan didahulukan', guna: 'Pertanyaanmu dijawab lebih dulu.' },
   ],
   /** Ada di semua paket. */
-  dasarPaket: ['Kasir, nota, dan cetak struk', 'Stok, belanja, dan pengeluaran', 'Laporan untung dan unduh data', 'Fitur khas jenis usahamu'],
+  dasarPaket: [
+    { nama: 'Kasir dan nota', guna: 'Terima bayaran, cetak struk, kirim nota ke WA.' },
+    { nama: 'Stok dan belanja', guna: 'Stok kepotong sendiri tiap ada yang beli.' },
+    { nama: 'Uang, utang, dan pengeluaran', guna: 'Laci kas, bon pelanggan, dan biaya usaha.' },
+    { nama: 'Laporan biasa', guna: 'Untung, barang laku, dan unduh CSV.' },
+    { nama: 'Fitur khas jenis usahamu', guna: 'Menunya udah cocok dari awal daftar.' },
+  ],
   /** Keputusan pemilik 24 Des 2026: paket sendiri buat modul khusus, terpisah dari tiga paket di atas. Disewa per bulan, harga mulainya Rp250.000 dan bisa lebih, tergantung fiturnya. */
   khusus: { kunci: 'khusus', nama: 'Khusus', isi: 'Modul yang dibuat mengikuti alur usahamu', dari: 250000, ket: 'per bulan, bisa lebih sesuai fitur yang kamu butuhin' },
 } as const;

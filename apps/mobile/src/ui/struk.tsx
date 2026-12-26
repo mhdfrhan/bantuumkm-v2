@@ -66,7 +66,7 @@ function Tiang({ bagian, n, nyala }: { bagian: number; n: number; nyala: boolean
   return <Animated.View style={[{ width: '100%', maxWidth: 56, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: nyala ? W.hijau : W.pudar }, useAnimatedStyle(() => ({ height: `${v.value * 100}%` }))]} />;
 }
 /** Grafik batang satu rangkaian. Yang tertinggi diberi angka, sisanya muncul saat disentuh. */
-export function Tren({ judul, titik, t = 180 }: { judul: string; titik: TitikTren[]; t?: number }) {
+export function Tren({ judul, titik, t = 180, tulis = rupiah }: { judul: string; titik: TitikTren[]; t?: number; /** Buat angka selain uang. */ tulis?: (n: number) => string }) {
   const atas = Math.max(...titik.map((x) => x.nilai), 1);
   const puncak = titik.findIndex((x) => x.nilai === atas);
   const [dipilih, pilih] = useState<number | null>(null);
@@ -76,10 +76,10 @@ export function Tren({ judul, titik, t = 180 }: { judul: string; titik: TitikTre
   const loncat = l ? Math.ceil(46 / (l / titik.length)) : 1;
   return (
     <View style={{ gap: 18 }}>
-      <Kotak baris antara lipat style={{ columnGap: 20, rowGap: 2 }}><Judul s={20}>{judul}</Judul><T s={16} w="sekunder" angka>{titik[kini] ? <>{titik[kini].panjang} <B w="teks">{rupiah(titik[kini].nilai)}</B></> : 'Belum ada jualan'}</T></Kotak>
+      <Kotak baris antara lipat style={{ columnGap: 20, rowGap: 2 }}><Judul s={20}>{judul}</Judul><T s={16} w="sekunder" angka>{titik[kini] ? <>{titik[kini].panjang} <B w="teks">{tulis(titik[kini].nilai)}</B></> : 'Belum ada jualan'}</T></Kotak>
       <View>
         <View onLayout={(e) => ukur(e.nativeEvent.layout.width)} style={{ height: t, flexDirection: 'row', gap: 2, borderBottomWidth: 2, borderColor: W.garis }}>
-          {titik.map((x, i) => <Tekan key={x.panjang} skala={1} label={`${x.panjang}, ${rupiah(x.nilai)}`} onTekan={() => pilih(i === dipilih ? null : i)} luar={{ flex: 1 }} style={{ height: '100%', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: '6%' }}><Tiang bagian={x.nilai / atas} n={i} nyala={i === kini} /></Tekan>)}
+          {titik.map((x, i) => <Tekan key={x.panjang} skala={1} label={`${x.panjang}, ${tulis(x.nilai)}`} onTekan={() => pilih(i === dipilih ? null : i)} luar={{ flex: 1 }} style={{ height: '100%', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: '6%' }}><Tiang bagian={x.nilai / atas} n={i} nyala={i === kini} /></Tekan>)}
         </View>
         <View style={{ flexDirection: 'row', gap: 2, paddingTop: 8 }} aria-hidden>{titik.map((x, i) => <View key={x.panjang} style={{ flex: 1, alignItems: 'center' }}>{i % loncat === 0 && <T s={15} b={i === kini} w={i === kini ? 'teks' : 'sekunder'} numberOfLines={1} style={{ minWidth: 46, textAlign: 'center' }}>{x.label}</T>}</View>)}</View>
       </View>

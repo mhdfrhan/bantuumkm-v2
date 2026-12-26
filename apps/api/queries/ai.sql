@@ -1,5 +1,10 @@
 -- name: UseAI :one
 -- Dihitung sebelum AI dipanggil, jadi kiriman bersamaan tidak bisa melewati jatahnya. Kosong berarti jatah hari ini habis.
-INSERT INTO ai_usage (tenant_id, day, used) VALUES (@tenant_id, (now() AT TIME ZONE 'UTC')::date, 1)
+INSERT INTO ai_usage (tenant_id, day, used) SELECT @tenant_id::uuid, (now() AT TIME ZONE 'UTC')::date, 1 WHERE @daily_limit::integer > 0
 ON CONFLICT (tenant_id, day) DO UPDATE SET used = ai_usage.used + 1 WHERE ai_usage.used < @daily_limit::integer
 RETURNING used;
+
+-- name: AskAI :one
+INSERT INTO ai_usage (tenant_id, day, asked) SELECT @tenant_id::uuid, (now() AT TIME ZONE 'UTC')::date, 1 WHERE @daily_limit::integer > 0
+ON CONFLICT (tenant_id, day) DO UPDATE SET asked = ai_usage.asked + 1 WHERE ai_usage.asked < @daily_limit::integer
+RETURNING asked;

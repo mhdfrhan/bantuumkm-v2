@@ -54,7 +54,7 @@ export function Batang({ bagian, n = 0, warna = 'hijau', alas = 'abu', t = 12 }:
   const tuju = Math.min(Math.max(bagian * 100, bagian > 0 ? 1.5 : 0), 100);
   useEffect(() => { v.value = diam ? tuju : withDelay(Math.min(n, 6) * 26, withTiming(tuju, { duration: 480, easing: LEPAS })); }, [tuju, n, diam, v]);
   const gaya = useAnimatedStyle(() => ({ width: `${v.value}%` }));
-  return <Animated.View style={{ height: t, borderRadius: 6, backgroundColor: W[alas], overflow: 'hidden' }}><Animated.View style={[{ height: '100%', borderRadius: 6, backgroundColor: W[warna] }, gaya]} /></Animated.View>;
+  return <Animated.View style={{ height: t, borderRadius: t / 2, backgroundColor: W[alas], overflow: 'hidden' }}><Animated.View style={[{ height: '100%', borderRadius: t / 2, backgroundColor: W[warna] }, gaya]} /></Animated.View>;
 }
 
 /** Angka yang berjalan ke nilai baru. `dariNol` cuma untuk satu angka utama di layar, supaya HP-nya nggak sibuk menghitung. */

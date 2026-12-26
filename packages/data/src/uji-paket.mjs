@@ -41,6 +41,7 @@ cek(e.ok && e.tawaran.total === String(159000 - 46000) && e.langganan.paket === 
 cek(!T({ paket: 'Tumbuh', lama: 1, sekarang: true }, { ...l, nilai: { harga: '649000', mulai: hari(-10) } }).ok, 'potongan nggak boleh lebih besar dari harga');
 cek(T({ paket: 'Mulai', lama: 1, sekarang: true }, { ...l, paket: 'Maju' }).langganan.berikut, 'turun tetap nunggu');
 cek(terkunci('Mulai', 'absensi', 'kelontong') && !terkunci('Tumbuh', 'absensi', 'kelontong') && terkunci('Tumbuh', 'peran_sendiri', null), 'kunci fitur');
+cek(terkunci('Mulai', 'banding_cabang', null)?.paket === 'Tumbuh' && !terkunci('Tumbuh', 'banding_cabang', null) && !terkunci('Maju', 'banding_cabang', null), 'bandingin cabang mulai Tumbuh');
 for (const x of semuaSub) for (const m of [...x.modul_tambahan, ...cariPola(x.pola).modul]) cek(!terkunci('Mulai', m, x.kunci), `${x.kunci} kehilangan ${m}`);
 cek(!T({ paket: 'Gratisan', lama: 1 }, { paket: 'Maju', status: 'aktif', berakhir: hari(9) }).ok, 'paket karangan');
 cek(!T({ paket: 'Mulai', lama: 3 }, { paket: 'Mulai', status: 'aktif', berakhir: hari(9) }).ok, 'lama karangan');

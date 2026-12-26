@@ -13,10 +13,10 @@ const RUPA = {
   lebar: 'inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[min(66rem,calc(100%-3rem))] rounded-[2rem] data-open:zoom-in-95 data-open:slide-in-from-bottom-10 data-closed:zoom-out-95 data-closed:slide-out-to-bottom-10',
   center: 'inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[min(32rem,calc(100%-3rem))] rounded-[2rem] data-open:zoom-in-95 data-open:slide-in-from-bottom-10 data-closed:zoom-out-95 data-closed:slide-out-to-bottom-10',
 };
-type Isi = { judul: string; ket?: string; tengah?: boolean; /** Di tengah dan lebar, buat isian yang hasilnya dilihat di sebelahnya. */ luas?: boolean; children: ReactNode };
+type Isi = { judul: string; ket?: string; tengah?: boolean; /** Di tengah dan lebar, buat isian yang hasilnya dilihat di sebelahnya. */ luas?: boolean; /** Selalu kelihatan di bawah, nggak ikut kegulir. */ kaki?: ReactNode; children: ReactNode };
 
 /** Isinya dibekukan selama menutup, supaya nggak kosong atau berubah bentuk di tengah gerakannya. */
-const Badan = memo(function Badan({ judul, ket, tengah, luas, children }: Isi & { tutup: boolean }) {
+const Badan = memo(function Badan({ judul, ket, tengah, luas, kaki, children }: Isi & { tutup: boolean }) {
   const lebar = useSyncExternalStore(ikuti, () => matchMedia(LEBAR).matches, () => false);
   const rupa = !lebar ? 'bottom' : tengah || luas ? 'center' : 'right';
   return (
@@ -25,7 +25,8 @@ const Badan = memo(function Badan({ judul, ket, tengah, luas, children }: Isi & 
         <SheetTitle className="pr-10 text-2xl leading-tight font-extrabold tracking-[-0.035em]">{judul}</SheetTitle>
         {ket && <SheetDescription className="pt-2 text-base text-sekunder">{ket}</SheetDescription>}
       </div>
-      <div className="grid min-h-0 content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-9 md:pb-9">{children}</div>
+      <div className={cn('grid min-h-0 content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-9 md:pb-9', kaki && 'flex-auto pb-4 md:pb-5')}>{children}</div>
+      {kaki && <div className="shrink-0 px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-7 md:pb-7">{kaki}</div>}
     </SheetContent>
   );
 }, (_, kini) => kini.tutup);

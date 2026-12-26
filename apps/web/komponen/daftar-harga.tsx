@@ -18,7 +18,7 @@ function IsiPaket() {
     <div className="isi-paket">
       <h3 data-masuk="naik">Isinya apa aja?</h3>
       <ul>
-        <li data-masuk="naik"><h4>Semua paket</h4><ul>{PENGATURAN.dasarPaket.map((t) => <li key={t}><CheckIcon aria-hidden strokeWidth={3} />{t}</li>)}</ul></li>
+        <li data-masuk="naik"><h4>Semua paket</h4><ul>{PENGATURAN.dasarPaket.map((t) => <li key={t.nama}><CheckIcon aria-hidden strokeWidth={3} /><span><b>{t.nama}</b>{t.guna}</span></li>)}</ul></li>
         {paketDijual().map((p, n) => tambah(p.nama).length > 0 && <li key={p.kunci} data-masuk="naik"><h4>{p.nama}, ditambah</h4><ul>{tambah(p.nama).map((f) => <li key={f.kunci}><CheckIcon aria-hidden strokeWidth={3} /><span><b>{f.nama}</b>{f.guna}</span></li>)}</ul>{n === 1 && <p>Yang muncul cuma yang cocok sama jenis usahamu.</p>}</li>)}
       </ul>
     </div>

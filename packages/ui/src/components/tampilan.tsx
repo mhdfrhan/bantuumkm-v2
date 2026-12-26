@@ -1,5 +1,5 @@
 'use client';
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { AlignJustifyIcon, LayoutListIcon } from 'lucide-react';
 import { cn } from '@bantu/ui/lib/utils';
 
@@ -29,7 +29,7 @@ export function useTampilan(halaman: string) {
 }
 
 const OPSI = [['detail', 'Detail', LayoutListIcon], ['ringkas', 'Ringkas', AlignJustifyIcon]] as const;
-/** Dua tombol pengganti tampilan. Di HP cuma gambarnya, supaya muat sebaris dengan tombol lain. */
+/** Dua tombol pengganti tampilan. Tempatnya di `KepalaDaftar`, jangan digabung dengan pencarian dan saringan. */
 export const PilihTampilan = ({ dari, className }: { dari: ReturnType<typeof useTampilan>; className?: string }) => (
   <div role="group" aria-label="Tampilan" className={cn('flex shrink-0 gap-1 rounded-full bg-white p-1 max-sm:grow-0!', className)}>
     {OPSI.map(([nilai, teks, I]) => (
@@ -38,4 +38,8 @@ export const PilihTampilan = ({ dari, className }: { dari: ReturnType<typeof use
       </button>
     ))}
   </div>
+);
+/** Baris di atas daftar: jumlah isinya di kiri, pilihan tampilan di kanan. */
+export const KepalaDaftar = ({ dari, children }: { dari: ReturnType<typeof useTampilan>; children: ReactNode }) => (
+  <div className="flex items-end justify-between gap-4 pt-1 pb-3 pl-3"><div className="min-w-0 pb-2">{children}</div><PilihTampilan dari={dari} /></div>
 );

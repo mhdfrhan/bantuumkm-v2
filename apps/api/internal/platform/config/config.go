@@ -104,12 +104,16 @@ func Load() (Config, error) {
 	if c.ListenAddr == "" {
 		c.ListenAddr = "127.0.0.1:8080"
 	}
+	// AI_API_KEY dan AI_BASE_URL dipakai kalau pindah ke penyedia lain. Dua-duanya diganti bersamaan, supaya kunci lama tidak terkirim ke alamat baru.
 	c.AIKey, c.AIURL = strings.TrimSpace(os.Getenv("NVIDIA_API_KEY")), os.Getenv("NVIDIA_BASE_URL")
+	if v := os.Getenv("AI_BASE_URL"); v != "" {
+		c.AIKey, c.AIURL = strings.TrimSpace(os.Getenv("AI_API_KEY")), v
+	}
 	if c.AIURL == "" {
 		c.AIURL = "https://integrate.api.nvidia.com/v1"
 	}
 	if u, err := url.Parse(c.AIURL); err != nil || u.Host == "" || u.User != nil || (u.Scheme != "https" && !(u.Scheme == "http" && u.Hostname() == "127.0.0.1")) {
-		return c, errors.New("NVIDIA_BASE_URL harus https")
+		return c, errors.New("NVIDIA_BASE_URL atau AI_BASE_URL harus https")
 	}
 	if c.AllowedOrigins, err = origins("ALLOWED_ORIGINS"); err != nil {
 		return c, err

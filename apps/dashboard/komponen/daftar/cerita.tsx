@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpIcon, CheckIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CheckIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Gambar } from '@bantu/ui/components/gambar';
+import { Gelembung, KetikPesan, Mikir } from '@bantu/ui/components/obrolan';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { cariModul, cariSub, modulAktif, peta } from '@bantu/data/peta';
@@ -38,14 +39,13 @@ export function Cerita({ isian: awal, onSelesai, onManual }: { isian: IsianUsaha
     else if (j.status === 'cukup') { balas('Sip, udah kebayang! Cek dulu datanya, ya. Masih bisa kamu ubah.'); aturStatus('cukup'); }
     else { balas('Usahamu belum ketemu di daftar kami. Coba cari sendiri, atau ajukan biar kami tambahin.'); aturStatus('buntu'); }
   }
-  const kirimForm = (e: FormEvent) => { e.preventDefault(); void kirim(teks); };
   return (
     <div className="grid flex-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
       <section className="flex min-h-[520px] flex-col overflow-hidden rounded-[2rem] bg-abu lg:h-[calc(100dvh-150px)]" aria-label="Obrolan">
         <h1 className="sr-only">Cerita soal usahamu</h1>
         <div ref={gulung} className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-5 sm:p-7" aria-live="polite">
-          {obrolan.map((p, i) => <p key={i} className={cn('max-w-[34ch] animate-lompat rounded-3xl px-5 py-3.5 sm:max-w-[42ch]', p.dari === 'kamu' ? 'origin-bottom-right self-end rounded-br-lg bg-hijau text-white' : 'origin-bottom-left self-start rounded-bl-lg bg-white')}>{p.teks}</p>)}
-          {status === 'mikir' && <p className="flex animate-lompat gap-1.5 self-start rounded-3xl rounded-bl-lg bg-white px-5 py-5"><span className="sr-only">Lagi dibaca</span>{[0, 1, 2].map((n) => <span key={n} className="size-2.5 animate-denyut rounded-full bg-hijau" style={{ animationDelay: `${n * 180}ms` }} />)}</p>}
+          {obrolan.map((p, i) => <Gelembung key={i} dari={p.dari} alas="bg-white" className="max-w-[34ch] sm:max-w-[42ch]">{p.teks}</Gelembung>)}
+          {status === 'mikir' && <Mikir alas="bg-white" tahap={['Lagi baca ceritamu', 'Lagi nyocokin jenis usahanya', 'Agak lama, masih ditunggu']} />}
           {obrolan.length === 1 && (
             <div className="mt-auto grid justify-items-start gap-2 pt-8">
               <p className="animate-naik text-base text-sekunder" style={urut(3)}>Bingung mulai dari mana? Coba salah satu:</p>
@@ -57,14 +57,8 @@ export function Cerita({ isian: awal, onSelesai, onManual }: { isian: IsianUsaha
         <div className="bg-abu p-3 sm:p-5 sm:pt-2">
           {status === 'cukup' ? <Button size="lg" className="w-full animate-lompat" onClick={() => onSelesai(isian)}>Cek datanya</Button>
             : status === 'buntu' ? <Button size="lg" className="w-full animate-lompat" onClick={() => onManual(isian)}>Cari di daftar</Button>
-              : (
-                <form onSubmit={kirimForm} className="flex items-end gap-2 rounded-[28px] bg-white p-2 pl-5 has-focus-visible:outline-3 has-focus-visible:outline-teks">
-                  <label htmlFor="cerita" className="sr-only">Tulis ceritamu</label>
-                  <textarea ref={kolom} id="cerita" rows={1} maxLength={500} value={teks} onChange={(e) => aturTeks(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void kirim(teks); } }} placeholder="Tulis di sini" className="field-sizing-content max-h-36 min-h-12 flex-1 resize-none bg-transparent py-3 outline-none placeholder:text-sekunder" />
-                  <Button type="submit" size="icon" className="size-12" disabled={!teks.trim() || status === 'mikir'} aria-label="Kirim"><ArrowUpIcon className="size-6" /></Button>
-                </form>
-              )}
-          <p className="px-3 pt-3 text-[0.9375rem] text-sekunder">Jangan tulis kata sandi, nomor rekening, atau data pelanggan di sini.{!DARI_SERVER && ' Selama percobaan, jawabannya masih tiruan.'}</p>
+              : <KetikPesan ref={kolom} label="Tulis ceritamu" contoh="Tulis di sini" nilai={teks} onUbah={aturTeks} onKirim={() => void kirim(teks)} sibuk={status === 'mikir'} maks={500} />}
+          <p className="px-3 pt-3 text-[0.9375rem] text-sekunder">Jangan tulis kata sandi, nomor rekening, atau data pelanggan di sini.{DARI_SERVER ? ' Ceritamu dibaca layanan AI di luar BantuUMKM.' : ' Selama percobaan, jawabannya masih tiruan.'}</p>
         </div>
       </section>
       <HasilCerita isian={isian} onManual={() => onManual(isian)} />

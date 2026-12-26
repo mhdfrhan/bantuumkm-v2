@@ -1,15 +1,17 @@
 import { angkaBiasa } from '@bantu/data/hitung';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { Share2Icon } from 'lucide-react-native';
+import { Platform, View } from 'react-native';
+import { DownloadIcon, Share2Icon } from 'lucide-react-native';
 import { untungLaporan as untung } from '@bantu/data/harga';
 import type { FiturPaket } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
-import type { Laporan, Periode } from '@bantu/data/tipe';
+import { excelLaporan, PERIODE_PANJANG } from '@bantu/data/laporan-detail';
+import type { Laporan, Periode, PeriodePanjang } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Kartu, Keadaan, Lencana } from '@/ui/daftar';
 import { Angka, Batang, rupiah } from '@/ui/gerak';
+import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { useLayar, W, type Warna } from '@/ui/warna';
@@ -18,15 +20,17 @@ import { PanelNaikPaket } from '@/komponen/beli-paket';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { bagikan } from '@/komponen/struk-nota';
+import { unduhExcel } from '@/lib/unduh';
+import { Detail, DetailTerkunci } from './laporan-detail';
 
-const PERIODE = [{ nilai: 'hari', teks: 'Hari ini' }, { nilai: 'minggu', teks: '7 hari' }, { nilai: 'bulan', teks: '30 hari' }] as const;
+const BENTUK = [{ nilai: 'biasa', teks: 'Biasa' }, { nilai: 'detail', teks: 'Detail' }] as const;
 const judulSisa = (l: Laporan) => (l.modal_kurang ? 'Sisa sementara' : untung(l) >= 0 ? 'Sisa buat kamu' : 'Masih kurang');
 function tulis(l: Laporan, nama: string, tempat: string, periode: Periode) {
   const uang = (a: string, n: string | number) => `${a}: ${rupiah(Number(n))}`;
-  return [`Laporan ${nama}`, `${tempat}, ${PERIODE.find((p) => p.nilai === periode)!.teks.toLowerCase()}`, '', uang('Hasil jualan', l.jual), ...(l.modal === null ? [] : [...(Number(l.tanpa_modal) ? [uang('Modalnya belum diisi', l.tanpa_modal)] : []), uang('Modal barang', l.modal), ...(Number(l.susut) ? [uang('Barang rusak atau hilang', l.susut!)] : [])]), uang('Pengeluaran', l.pengeluaran), ...(l.modal === null ? [] : [uang(judulSisa(l), Math.abs(untung(l)))]), '', uang('Uang masuk', l.uang_masuk), uang('Uang keluar', l.uang_keluar), uang('Diskon', l.diskon), ...(l.terlaris.length ? ['', 'Paling laku', ...l.terlaris.map((t) => `${t.nama}, ${angkaBiasa(t.jumlah)} ${t.satuan}: ${rupiah(Number(t.total))}`)] : [])].join('\n');
+  return [`Laporan ${nama}`, `${tempat}, ${PERIODE_PANJANG.find((p) => p.nilai === periode)!.teks.toLowerCase()}`, '', uang('Hasil jualan', l.jual), ...(l.modal === null ? [] : [...(Number(l.tanpa_modal) ? [uang('Modalnya belum diisi', l.tanpa_modal)] : []), uang('Modal barang', l.modal), ...(Number(l.susut) ? [uang('Barang rusak atau hilang', l.susut!)] : [])]), uang('Pengeluaran', l.pengeluaran), ...(l.modal === null ? [] : [uang(judulSisa(l), Math.abs(untung(l)))]), '', uang('Uang masuk', l.uang_masuk), uang('Uang keluar', l.uang_keluar), uang('Diskon', l.diskon), ...(l.terlaris.length ? ['', 'Paling laku', ...l.terlaris.map((t) => `${t.nama}, ${angkaBiasa(t.jumlah)} ${t.satuan}: ${rupiah(Number(t.total))}`)] : [])].join('\n');
 }
 type Isi = { nama: string; nilai: string; ket: string };
-function Daftarnya({ judul, isi, alas, n }: { judul: string; isi: Isi[]; alas?: 'krem'; n?: number }) {
+export function Daftarnya({ judul, isi, alas, n }: { judul: string; isi: Isi[]; alas?: 'krem'; n?: number }) {
   const atas = Math.max(...isi.map((x) => Number(x.nilai)), 1);
   return <Kartu judul={judul} alas={alas} n={n}><View style={{ gap: 18 }}>{isi.map((x, i) => <View key={x.nama} style={{ gap: 8 }}><Kotak baris antara gap={14}><Kotak isi><B>{x.nama}</B><T s={16} w="sekunder">{x.ket}</T></Kotak><B angka>{rupiah(Number(x.nilai))}</B></Kotak><Batang alas={alas ? 'putih' : 'abu'} bagian={Math.max(Number(x.nilai), 0) / atas} n={i} /></View>)}</View></Kartu>;
 }
@@ -46,19 +50,32 @@ function BandingCabang({ l, onUlang }: { l: Laporan; onUlang: () => void }) {
   })}</View></Kartu>;
 }
 export default function LaporanUsaha() {
-  const { bisnis, cabangId, khusus, sesi, muatUlang } = useRuang();
+  const { bisnis, cabangId, khusus, peran, kunciPaket } = useRuang();
   const { isi: lebar } = useLayar();
-  const [periode, aturPeriode] = useState<Periode>('minggu');
+  const [bentuk, aturBentuk] = useState<'biasa' | 'detail'>('biasa');
+  const [dipilih, aturPeriode] = useState<PeriodePanjang>('minggu');
+  const kunci = kunciPaket('laporan_detail');
+  const detail = bentuk === 'detail';
+  /* 90 hari cuma ada di laporan detail. */
+  const periode: Periode = dipilih === 'kuartal' ? 'bulan' : dipilih;
+  const tempat = bisnis.cabang.find((c) => c.id === cabangId)?.nama ?? 'Semua cabang';
+  const excel = async () => {
+    const h = await layanan.laporanDetail(bisnis.id, cabangId, dipilih);
+    if (!h.ok) return ingatkan(h.galat.pesan);
+    unduhExcel(excelLaporan(h.data, { usaha: bisnis.nama, tempat, periode: dipilih }), `laporan-${dipilih}.xlsx`); kabari('Excel-nya diunduh');
+  };
   const dari = useAmbil(`laporan|${bisnis.id}|${cabangId}|${periode}`, () => layanan.laporan(bisnis.id, cabangId, periode));
   const luas = lebar >= 820;
-  const kirim = (l: Laporan) => void bagikan('Laporan usaha', tulis(l, bisnis.nama, bisnis.cabang.find((c) => c.id === cabangId)?.nama ?? 'Semua cabang', periode));
+  const kirim = (l: Laporan) => void bagikan('Laporan usaha', tulis(l, bisnis.nama, tempat, periode));
   return (
     <Halaman>
       <View style={{ flexDirection: lebar >= 560 ? 'row' : 'column', gap: 10, justifyContent: 'space-between' }}>
-        <Pilihan tanpaLabel label="Periode" alas="putih" opsi={PERIODE} nilai={periode} onUbah={aturPeriode} style={lebar >= 560 && { width: 340 }} />
-        {khusus('unduh') && dari.data && <Tombol gaya="putih" Ikon={Share2Icon} teks="Bagikan" onTekan={() => kirim(dari.data!)} />}
+        {(!kunci || peran === PEMILIK) && <Pilihan tanpaLabel label="Bentuk laporan" alas="putih" opsi={BENTUK} nilai={bentuk} onUbah={aturBentuk} style={lebar >= 560 && { width: 200 }} />}
+        {(!detail || !kunci) && <Pilihan tanpaLabel label="Periode" alas="putih" opsi={detail ? PERIODE_PANJANG : PERIODE_PANJANG.slice(0, 3)} nilai={detail ? dipilih : periode} onUbah={aturPeriode} style={lebar >= 560 && { width: detail ? 420 : 340 }} />}
+        {khusus('unduh') && detail && !kunci && Platform.OS === 'web' && <Tombol gaya="putih" Ikon={DownloadIcon} teks="Excel" onTekan={() => void excel()} />}
+        {khusus('unduh') && !detail && dari.data && <Tombol gaya="putih" Ikon={Share2Icon} teks="Bagikan" onTekan={() => kirim(dari.data!)} />}
       </View>
-      <Ambil dari={dari}>{(l) => {
+      {detail ? kunci ? <DetailTerkunci kunci={kunci} /> : <Detail periode={dipilih} /> : <Ambil dari={dari}>{(l) => {
         const [jual, keluar, belum, ganda, sisa] = [Number(l.jual), Number(l.pengeluaran), Number(l.tanpa_modal), Number(l.upah_ganda ?? 0), untung(l)];
         if (!jual && !keluar) return <Keadaan gambar="laptop" judul="Belum ada yang bisa dihitung">Laporannya muncul begitu ada jualan pertama.</Keadaan>;
         const adaModal = l.modal !== null;
@@ -81,7 +98,7 @@ export default function LaporanUsaha() {
         </>;
         const sales = l.sales.length > 0 && <Daftarnya judul="Tambahan harga dari sales" isi={l.sales.map((s) => ({ nama: s.nama, nilai: s.selisih, ket: `Haknya ${rupiah(Number(s.cair))}${Number(s.nunggu) ? `, ${rupiah(Number(s.nunggu))} nunggu dibayar pembeli` : ''}` }))} />;
         return luas ? <DuaKolom key={periode} kiri={<>{utama}{orang}</>} kanan={<>{uang}{laris}{sales}</>} /> : <View key={periode} style={{ gap: 14 }}>{utama}{uang}{laris}{orang}{sales}</View>;
-      }}</Ambil>
+      }}</Ambil>}
     </Halaman>
   );
 }

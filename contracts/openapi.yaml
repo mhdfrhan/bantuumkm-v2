@@ -213,6 +213,27 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/onboarding/assist:
+    post:
+      operationId: assistOnboarding
+      summary: Baca cerita orang yang mau daftar jadi usulan isian. Ceritanya tidak disimpan
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoryRequest' }
+            example: { turns: [{ answer: "Buka kedai kopi, ada 6 meja sama barista 2 orang" }] }
+      responses:
+        '200':
+          description: Usulan isian, atau satu pertanyaan lagi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoryResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/templates:
     get:
       operationId: listTemplates
@@ -2759,6 +2780,52 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/report/detail:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    get:
+      operationId: getReportDetail
+      summary: Laporan detail, cuma di paket Maju ke atas
+      parameters:
+        - { $ref: '#/components/parameters/OutletFilter' }
+        - { $ref: '#/components/parameters/LongPeriod' }
+      responses:
+        '200':
+          description: Modal dan untung cuma ikut kalau perannya boleh melihat di semua cabang yang dihitung
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/report/ask:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    post:
+      operationId: askReport
+      summary: Tanya AI soal laporan sendiri, cuma di paket Maju ke atas. Tidak menyimpan pertanyaannya dan tidak bisa mengubah apa pun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AskReportRequest' }
+      responses:
+        '200':
+          description: Jawaban yang angkanya sudah dicocokkan dengan laporannya
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AskReportResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/tenants/{tenantId}/businesses/{businessId}/activity:
     parameters:
       - { $ref: '#/components/parameters/TenantId' }
@@ -3935,6 +4002,7 @@ components:
     PhotoMoment: { name: photoMoment, in: path, required: true, schema: { type: string, enum: [in, out] } }
     OutletFilter: { name: outlet_id, in: query, required: false, description: Kosong berarti semua cabang yang boleh dilihat, schema: { type: string, format: uuid } }
     Period: { name: period, in: query, required: true, description: Hari ini atau 7 atau 30 hari terakhir di jam setempat cabangnya, schema: { type: string, enum: [day, week, month] } }
+    LongPeriod: { name: period, in: query, required: true, description: Hari ini atau 7, 30, atau 90 hari terakhir di jam setempat cabangnya, schema: { type: string, enum: [day, week, month, quarter] } }
     Month: { name: month, in: query, required: true, description: Contoh 2026-12, schema: { type: string, maxLength: 7 } }
   schemas:
     LoginRequest:
@@ -4655,13 +4723,14 @@ components:
         status: { type: string, enum: [offered, building, ready, running, rejected] }
     Ticket:
       type: object
-      required: [id, number, title, category, status, created_at, messages]
+      required: [id, number, title, category, status, urgent, created_at, messages]
       properties:
         id: { type: string, format: uuid }
         number: { type: string }
         title: { type: string }
         category: { type: string }
         status: { type: string, enum: [new, working, waiting, done] }
+        urgent: { type: boolean }
         created_at: { type: string, format: date-time }
         messages: { type: array, items: { $ref: '#/components/schemas/TicketMessage' } }
         offer: { $ref: '#/components/schemas/CustomOffer' }
@@ -4675,6 +4744,7 @@ components:
       additionalProperties: false
       required: [category, title, body]
       properties:
+        urgent: { type: boolean, description: Jualannya lagi terhenti, jadi didahulukan tim }
         category: { type: string, maxLength: 40 }
         title: { type: string, maxLength: 80 }
         body: { type: string, maxLength: 2000 }
@@ -6281,6 +6351,118 @@ components:
         people: { type: array, items: { $ref: '#/components/schemas/ReportPerson' } }
         salespeople: { type: array, items: { $ref: '#/components/schemas/ReportSalesperson' } }
         top: { type: array, items: { $ref: '#/components/schemas/ReportTopItem' } }
+    ReportSums:
+      type: object
+      required: [sales, notes, spent, without_cost]
+      properties:
+        sales: { $ref: '#/components/schemas/Rupiah' }
+        notes: { type: integer }
+        spent: { $ref: '#/components/schemas/Rupiah' }
+        without_cost: { $ref: '#/components/schemas/Rupiah' }
+        cost: { $ref: '#/components/schemas/Rupiah' }
+        left: { $ref: '#/components/schemas/Rupiah' }
+    ReportDetail:
+      type: object
+      required: [total, previous, days, products, products_more, methods, hours, expenses, idle]
+      properties:
+        total: { $ref: '#/components/schemas/ReportSums' }
+        previous: { $ref: '#/components/schemas/ReportSums' }
+        days: { type: array, items: { $ref: '#/components/schemas/ReportDay' } }
+        products: { type: array, items: { $ref: '#/components/schemas/ReportProduct' } }
+        products_more: { type: boolean, description: Barangnya lebih dari 500 }
+        methods: { type: array, items: { $ref: '#/components/schemas/ReportShare' } }
+        hours: { type: array, items: { $ref: '#/components/schemas/ReportHour' } }
+        expenses: { type: array, items: { $ref: '#/components/schemas/ReportShare' } }
+        idle: { type: array, items: { $ref: '#/components/schemas/ReportIdleItem' } }
+        customers: { type: array, description: Cuma kalau perannya boleh melihat pelanggan, items: { $ref: '#/components/schemas/ReportShare' } }
+    ReportDay:
+      type: object
+      required: [day, sales, notes, spent, without_cost]
+      properties:
+        day: { $ref: '#/components/schemas/Day' }
+        sales: { $ref: '#/components/schemas/Rupiah' }
+        notes: { type: integer }
+        spent: { $ref: '#/components/schemas/Rupiah' }
+        without_cost: { $ref: '#/components/schemas/Rupiah' }
+        cost: { $ref: '#/components/schemas/Rupiah' }
+    ReportProduct:
+      type: object
+      required: [name, unit, category, quantity, total, missing]
+      properties:
+        name: { type: string }
+        unit: { type: string }
+        category: { type: string }
+        quantity: { $ref: '#/components/schemas/Quantity' }
+        total: { $ref: '#/components/schemas/Rupiah' }
+        cost: { $ref: '#/components/schemas/Rupiah' }
+        missing: { type: boolean, description: Ada penjualannya yang modalnya kosong }
+    ReportShare:
+      type: object
+      required: [name, amount, count]
+      properties:
+        name: { type: string }
+        amount: { $ref: '#/components/schemas/Rupiah' }
+        count: { type: integer }
+    ReportHour:
+      type: object
+      required: [weekday, hour, notes, sales]
+      properties:
+        weekday: { type: integer, description: 1 itu Senin }
+        hour: { type: integer }
+        notes: { type: integer }
+        sales: { $ref: '#/components/schemas/Rupiah' }
+    ReportIdleItem:
+      type: object
+      required: [name, unit, quantity]
+      properties:
+        name: { type: string }
+        unit: { type: string }
+        quantity: { $ref: '#/components/schemas/Quantity' }
+        value: { $ref: '#/components/schemas/Rupiah' }
+    StoryRequest:
+      type: object
+      additionalProperties: false
+      required: [turns]
+      properties:
+        turns: { type: array, minItems: 1, maxItems: 4, items: { $ref: '#/components/schemas/StoryTurn' } }
+    StoryTurn:
+      type: object
+      additionalProperties: false
+      required: [answer]
+      properties:
+        question: { type: string, maxLength: 220, description: Pertanyaan yang dijawab. Kosong untuk cerita pertama }
+        answer: { type: string, maxLength: 500 }
+    StoryResult:
+      type: object
+      required: [status, options, modules]
+      properties:
+        status: { type: string, enum: [ask, enough, none] }
+        question: { type: string }
+        options: { type: array, items: { type: string } }
+        template_id: { type: string }
+        modules: { type: array, items: { type: string } }
+        name: { type: string }
+        city: { type: string }
+        outlets: { type: integer }
+        staff: { type: integer }
+    AskReportRequest:
+      type: object
+      additionalProperties: false
+      required: [question, period]
+      properties:
+        question: { type: string, maxLength: 300 }
+        before: { type: array, maxItems: 2, description: Pertanyaan sebelumnya supaya nyambung. Jawabannya tidak ikut dikirim, items: { type: string, maxLength: 300 } }
+        period: { type: string, enum: [day, week, month, quarter] }
+        outlet_id: { type: string, format: uuid }
+    AskReportResult:
+      type: object
+      required: [off_topic, answer, tips, facts, left]
+      properties:
+        off_topic: { type: boolean }
+        answer: { type: string }
+        tips: { type: array, items: { type: string } }
+        facts: { type: array, description: Angka laporan yang dipakai menjawab, items: { type: string } }
+        left: { type: integer, description: Sisa pertanyaan hari ini }
     Activity:
       type: object
       required: [id, at, actor, text, outlet]

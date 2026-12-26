@@ -403,6 +403,8 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"PUT", "/containers", `{"containers":[],"expected_version":1}`},
 		{"GET", "/overview?period=day&outlet_id={outlet}", ""},
 		{"GET", "/report?period=day&outlet_id={outlet}", ""},
+		{"GET", "/report/detail?period=day&outlet_id={outlet}", ""},
+		{"POST", "/report/ask", `{"question":"apa yang laku","period":"day","outlet_id":"{outlet}"}`},
 		{"GET", "/activity", ""},
 		{"GET", "/attendance?month=2026-12", ""},
 		{"PUT", "/attendance/settings", `{"tolerance":10,"photo_required":true}`},

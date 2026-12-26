@@ -116,6 +116,16 @@ export function kataLangganan(l: Langganan, kini = Date.now()): { judul: string;
   return { judul: 'Lagi berhenti', ket: 'Catatanmu aman dan masih bisa dilihat atau diunduh. Perpanjang buat nyatet lagi.', nada: 'penting' };
 }
 /** Fitur khas satu paket yang memang kepakai di jenis usaha ini. */
+/** Isi tiap paket dalam satu tabel. `isi` urut dari paket paling kecil: angka jatahnya, atau kebuka nggaknya. */
+export function rincianPaket(subkategori: string | null): { nama: string; guna: string; isi: (boolean | string)[] }[] {
+  const nama = PENGATURAN.paket.map((p) => p.nama), fitur = nama.flatMap((n) => fiturBaru(n, subkategori));
+  return [
+    { nama: 'Cabang', guna: 'Tempat jualan yang bisa dicatat.', isi: PENGATURAN.paket.map((p) => String(p.cabang)) },
+    { nama: 'Karyawan', guna: 'Di luar kamu sebagai pemilik.', isi: PENGATURAN.paket.map((p) => String(p.karyawan)) },
+    ...PENGATURAN.dasarPaket.map((x) => ({ ...x, isi: nama.map(() => true) })),
+    ...fitur.map((f) => ({ nama: f.nama, guna: f.guna, isi: nama.map((n) => !terkunci(n, f.kunci, subkategori)) })),
+  ];
+}
 export function fiturBaru(paket: string, subkategori: string | null): FiturPaket[] {
   const sub = cariSub(subkategori);
   return PENGATURAN.fiturPaket.filter((x) => x.paket === paket && (!x.modul || !sub || sub.modul_opsional.includes(x.kunci) || (peta.modul_pilihan as string[]).includes(x.kunci)));

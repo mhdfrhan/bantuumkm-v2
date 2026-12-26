@@ -4,8 +4,10 @@ import { angkaBiasa } from '@bantu/data/hitung';
 import { cariSub } from '@bantu/data/peta';
 import { bisaDitambah, cariTambahan, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, PALING_BANYAK, satuanHarga, type TambahanJual } from '@bantu/data/tambahan';
 import type { Pembayaran, TambahanKu, TambahanUsaha } from '@bantu/data/tipe';
+import { ContohFitur } from '@/komponen/contoh-fitur';
 import { formatPanjang } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
+import { Susun } from '@/ui/susun';
 import { B, Judul, Kotak, Petak, T, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Kartu, Keadaan, Lencana, Memuat, Rinci } from '@/ui/daftar';
 import { Gambar } from '@/ui/gambar';
@@ -66,7 +68,7 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
       <Petak kolom={lebar >= 900 ? saran.length : lebar >= 600 ? 2 : 1}>{saran.map((t, n) => <Kartu key={t.kunci} n={n} alas={ALAS[n]} judul={t.nama} kanan={<Gambar nama={kelompokTambahan(t.kunci).gambar} u={52} />}><T>{t.guna}</T><Kotak baris antara lipat gap={12} style={{ marginTop: 'auto' }}><View><T x s={26} angka>{rupiah(t.harga)}</T><T s={16}>{satuanHarga(t)}</T></View><Tombol gaya="putih" teks="Lihat" label={`Lihat ${t.nama}`} onTekan={() => onLihat(t)} /></Kotak></Kartu>)}</Petak></View>}
     <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>Semua fitur tambahan</Judul>
     <Keping label="Kelompok" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, ...isi.map((k) => ({ nilai: k.kunci as string, teks: k.nama }))]} nilai={kelompok} onUbah={aturKelompok} />
-    {dua ? <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>{[0, 1].map((x) => <View key={x} style={{ flex: 1, minWidth: 0, gap: 14 }}>{tampil.filter((_, n) => n % 2 === x).map(kartu)}</View>)}</View> : tampil.map(kartu)}
+    <Susun dua={dua} isi={tampil.map((k) => ({ kunci: k.kunci, berat: k.isi.length, kartu: kartu(k) }))} />
     <T s={16} w="sekunder" style={{ paddingHorizontal: 12 }}>Kasir, stok, untung, nota, dan ekspor data nggak pernah dijual terpisah. Harganya masih rencana.</T>
   </>;
 }
@@ -119,6 +121,7 @@ function Lihat({ t, kurang }: { t: TambahanJual; kurang?: string }) {
   return <>
     <View><T x s={34} angka>{rupiah(t.harga)}</T><T>{satuanHarga(t)}</T></View>
     {kurang && <Catatan alas="peach">Fitur ini perlu <B>{cari(kurang).nama}</B> yang masih aktif.</Catatan>}
+    <ContohFitur kunci={t.kunci} />
     <View style={{ gap: 16 }}>{isi.map(([l, n]) => <View key={l}><T s={16} w="sekunder">{l}</T><B>{n}</B></View>)}</View>
   </>;
 }

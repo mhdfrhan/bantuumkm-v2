@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	neturl "net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -37,9 +38,10 @@ var (
 	errShape = errors.New("jawaban AI tidak sesuai bentuknya")
 )
 
-// Client memanggil model lewat NVIDIA NIM. Model yang gagal diistirahatkan sebentar, jadi orang berikutnya langsung ke cadangannya.
+// Client memanggil model lewat NVIDIA NIM, atau penyedia lain yang bentuknya sama seperti OpenAI kalau alamatnya diganti. Model yang gagal diistirahatkan sebentar, jadi orang berikutnya langsung ke cadangannya.
 type Client struct {
 	url, key string
+	nim      bool
 	fromTeam atomic.Pointer[string] // kunci yang dipasang dari admin
 	http     *http.Client
 	mu       sync.Mutex
@@ -49,7 +51,12 @@ type Client struct {
 
 // NewClient boleh tanpa kunci. Selama belum ada kuncinya, dari server atau dari admin, isi otomatis dimatikan.
 func NewClient(url, key string) *Client {
+	host := ""
+	if u, err := neturl.Parse(url); err == nil {
+		host = u.Hostname()
+	}
 	return &Client{
+		nim: host == "127.0.0.1" || host == "nvidia.com" || strings.HasSuffix(host, ".nvidia.com"),
 		url: strings.TrimRight(url, "/") + "/chat/completions", key: key, resting: map[string]time.Time{}, now: time.Now,
 		// Dialihkan ke alamat lain berarti kuncinya ikut terkirim ke sana, jadi ditolak.
 		http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
@@ -75,11 +82,14 @@ func (c *Client) secret() string {
 	return c.key
 }
 
-func (c *Client) ready() bool { return c.secret() != "" }
+func (c *Client) ready() bool { return c.secret() != "" && len(c.order()) > 0 }
 
-// order menaruh model pilihan admin paling depan. Cadangannya tetap jalan kalau model itu gagal.
-func order() []string {
+// order menaruh model pilihan admin paling depan. Cadangannya tetap jalan kalau model itu gagal. Penyedia lain tidak punya cadangan bawaan, jadi nama modelnya wajib diisi di admin.
+func (c *Client) order() []string {
 	first := strings.TrimSpace(settings.Now().Text("ai_model"))
+	if !c.nim {
+		return slices.DeleteFunc([]string{first}, func(m string) bool { return m == "" })
+	}
 	if first == "" {
 		return models
 	}
@@ -92,15 +102,15 @@ type message struct {
 }
 
 // ask mencoba tiap model sampai ada jawaban yang diterima read. Jawabannya menyebut apakah memakai cadangan.
-func (c *Client) ask(ctx context.Context, system, text string, schema json.RawMessage, read func([]byte) error) (backup bool, err error) {
+func (c *Client) ask(ctx context.Context, system string, data any, schema json.RawMessage, read func([]byte) error) (backup bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, overall)
 	defer cancel()
-	for i, model := range order() {
+	for i, model := range c.order() {
 		if c.isResting(model) {
 			continue
 		}
 		start := c.now()
-		answer, status, err := c.call(ctx, model, system, text, schema)
+		answer, status, err := c.call(ctx, model, system, data, schema)
 		if err == nil {
 			err = read(answer)
 		}
@@ -123,20 +133,24 @@ func (c *Client) ask(ctx context.Context, system, text string, schema json.RawMe
 	return false, errDown
 }
 
-func (c *Client) call(ctx context.Context, model, system, text string, schema json.RawMessage) ([]byte, int, error) {
+func (c *Client) call(ctx context.Context, model, system string, input any, schema json.RawMessage) ([]byte, int, error) {
 	ctx, cancel := context.WithTimeout(ctx, perModel)
 	defer cancel()
 	// Tulisan orang dibungkus sebagai data JSON, terpisah dari perintahnya.
-	data, err := json.Marshal(map[string]string{"tulisan": text})
+	data, err := json.Marshal(input)
 	if err != nil {
 		return nil, 0, err
 	}
-	body, err := json.Marshal(map[string]any{
-		"model": model, "messages": []message{{"system", system}, {"user", string(data)}},
-		"temperature": 0, "max_tokens": maxTokens, "stream": false,
-		"chat_template_kwargs": map[string]bool{"enable_thinking": false},
-		"response_format":      map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "isian", "strict": true, "schema": schema}},
-	})
+	request := map[string]any{
+		"model": model, "messages": []message{{"system", system}, {"user", string(data)}}, "stream": false,
+		"response_format": map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "isian", "strict": true, "schema": schema}},
+	}
+	if c.nim {
+		request["temperature"], request["max_tokens"], request["chat_template_kwargs"] = 0, maxTokens, map[string]bool{"enable_thinking": false}
+	} else {
+		request["max_completion_tokens"] = maxTokens
+	}
+	body, err := json.Marshal(request)
 	if err != nil {
 		return nil, 0, err
 	}

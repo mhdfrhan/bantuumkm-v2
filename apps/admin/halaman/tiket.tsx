@@ -45,14 +45,14 @@ export function HalamanTiket() {
           <>
             <Bilah><Cari nilai={teks} onUbah={aturTeks} teks="Judul, nomor, atau usaha" />{boleh('tiket', 'ubah') && <Button onClick={() => aturBaru(true)}><PlusIcon />Catat keluhan</Button>}</Bilah>
             <Saring label="Status tiket" nilai={status} onUbah={aturStatus} opsi={[{ nilai: 'aktif', teks: 'Belum selesai' }, { nilai: 'punyaku', teks: 'Punyaku' }, ...(Object.keys(STATUS) as Tiket['status'][]).map((s) => ({ nilai: s, teks: STATUS[s][0] }))]} />
-            {isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={x.judul} ket={`${nama(x.usaha_id)}, ${kapan(x.pesan.at(-1)?.waktu ?? x.dibuat)}`} kanan={<><Lencana nada={STATUS[x.status][1]}>{STATUS[x.status][0]}</Lencana>{x.status !== 'selesai' && (x.tingkat === 'penting' || duluan(x)) && <span className="text-base font-bold">{x.tingkat === 'penting' ? 'Penting' : 'Didahulukan'}</span>}</>} />)}</Daftar> : <Keadaan gambar="kopi" judul="Nggak ada tiket">Belum ada yang perlu dibalas di sini.</Keadaan>}
+            {isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={x.judul} ket={`${nama(x.usaha_id)}, ${kapan(x.pesan.at(-1)?.waktu ?? x.dibuat)}`} kanan={<><Lencana nada={STATUS[x.status][1]}>{STATUS[x.status][0]}</Lencana>{x.status !== 'selesai' && (x.tingkat === 'penting' ? <Lencana nada="penting">Mendesak</Lencana> : duluan(x) && <Lencana nada="biasa">Didahulukan</Lencana>)}</>} />)}</Daftar> : <Keadaan gambar="kopi" judul="Nggak ada tiket">Belum ada yang perlu dibalas di sini.</Keadaan>}
             <Panel buka={!!dibuka} onBuka={() => aturBuka(null)} judul={dibuka?.judul ?? 'Tiket'} ket={dibuka ? `${dibuka.nomor}, ${dibuka.kelompok}` : undefined}>{dibuka && <IsiTiket key={dibuka.id} t={dibuka} nama={nama(dibuka.usaha_id)} onUbah={dari.ulang} />}</Panel>
           </>
         );
       }}</Ambil>
       <Panel buka={baru} onBuka={aturBaru} judul="Catat keluhan" ket="Buat yang lapor lewat WA atau telepon.">{baru && <FormKoleksi koleksi="tiket" awal={null} kosong={{ judul: '', kelompok: 'Data usaha', tingkat: 'biasa', status: 'baru', usaha_id: null, petugas: sesi.anggota.id, pesan: [] }} onBeres={() => { aturBaru(false); dari.ulang(); }} kolom={[
         { n: 'judul', label: 'Masalahnya apa?', jenis: 'teks' }, { n: 'usaha_id', gambar: (x, ubah) => <IsianPilih label="Usahanya" value={x.usaha_id ?? ''} onChange={(e) => ubah({ usaha_id: e.target.value || null })}><option value="">Belum tahu</option>{usaha.map((u) => <option key={u.id} value={u.id}>{u.profil.nama}</option>)}</IsianPilih> },
-        { n: 'kelompok', label: 'Soal apa?', jenis: 'pilih', opsi: KELOMPOK }, { n: 'tingkat', label: 'Seberapa penting?', jenis: 'pilih', opsi: [{ nilai: 'biasa', teks: 'Biasa' }, { nilai: 'penting', teks: 'Penting' }] },
+        { n: 'kelompok', label: 'Soal apa?', jenis: 'pilih', opsi: KELOMPOK }, { n: 'tingkat', label: 'Seberapa penting?', jenis: 'pilih', opsi: [{ nilai: 'biasa', teks: 'Biasa' }, { nilai: 'penting', teks: 'Mendesak' }] },
       ]} />}</Panel>
     </>
   );

@@ -77,6 +77,30 @@ func (e ApprovalKind) Valid() bool {
 	}
 }
 
+// Defines values for AskReportRequestPeriod.
+const (
+	AskReportRequestPeriodDay     AskReportRequestPeriod = "day"
+	AskReportRequestPeriodMonth   AskReportRequestPeriod = "month"
+	AskReportRequestPeriodQuarter AskReportRequestPeriod = "quarter"
+	AskReportRequestPeriodWeek    AskReportRequestPeriod = "week"
+)
+
+// Valid indicates whether the value is a known member of the AskReportRequestPeriod enum.
+func (e AskReportRequestPeriod) Valid() bool {
+	switch e {
+	case AskReportRequestPeriodDay:
+		return true
+	case AskReportRequestPeriodMonth:
+		return true
+	case AskReportRequestPeriodQuarter:
+		return true
+	case AskReportRequestPeriodWeek:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssistRequestForm.
 const (
 	AssistRequestFormProducts AssistRequestForm = "products"
@@ -1178,6 +1202,27 @@ func (e SellRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for StoryResultStatus.
+const (
+	Ask    StoryResultStatus = "ask"
+	Enough StoryResultStatus = "enough"
+	None   StoryResultStatus = "none"
+)
+
+// Valid indicates whether the value is a known member of the StoryResultStatus enum.
+func (e StoryResultStatus) Valid() bool {
+	switch e {
+	case Ask:
+		return true
+	case Enough:
+		return true
+	case None:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TicketStatus.
 const (
 	TicketStatusDone    TicketStatus = "done"
@@ -1331,6 +1376,30 @@ func (e UpdateBusinessRequestReceiptDesign) Valid() bool {
 	}
 }
 
+// Defines values for LongPeriod.
+const (
+	LongPeriodDay     LongPeriod = "day"
+	LongPeriodMonth   LongPeriod = "month"
+	LongPeriodQuarter LongPeriod = "quarter"
+	LongPeriodWeek    LongPeriod = "week"
+)
+
+// Valid indicates whether the value is a known member of the LongPeriod enum.
+func (e LongPeriod) Valid() bool {
+	switch e {
+	case LongPeriodDay:
+		return true
+	case LongPeriodMonth:
+		return true
+	case LongPeriodQuarter:
+		return true
+	case LongPeriodWeek:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrderState.
 const (
 	OrderStateDone OrderState = "done"
@@ -1460,6 +1529,30 @@ func (e GetReportParamsPeriod) Valid() bool {
 	case GetReportParamsPeriodMonth:
 		return true
 	case GetReportParamsPeriodWeek:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetReportDetailParamsPeriod.
+const (
+	GetReportDetailParamsPeriodDay     GetReportDetailParamsPeriod = "day"
+	GetReportDetailParamsPeriodMonth   GetReportDetailParamsPeriod = "month"
+	GetReportDetailParamsPeriodQuarter GetReportDetailParamsPeriod = "quarter"
+	GetReportDetailParamsPeriodWeek    GetReportDetailParamsPeriod = "week"
+)
+
+// Valid indicates whether the value is a known member of the GetReportDetailParamsPeriod enum.
+func (e GetReportDetailParamsPeriod) Valid() bool {
+	switch e {
+	case GetReportDetailParamsPeriodDay:
+		return true
+	case GetReportDetailParamsPeriodMonth:
+		return true
+	case GetReportDetailParamsPeriodQuarter:
+		return true
+	case GetReportDetailParamsPeriodWeek:
 		return true
 	default:
 		return false
@@ -1658,6 +1751,31 @@ type ArticleCard struct {
 type ArticleList struct {
 	Articles []ArticleCard `json:"articles"`
 	More     bool          `json:"more"`
+}
+
+// AskReportRequest defines model for AskReportRequest.
+type AskReportRequest struct {
+	// Before Pertanyaan sebelumnya supaya nyambung. Jawabannya tidak ikut dikirim
+	Before   *[]string              `json:"before,omitempty"`
+	OutletId *openapi_types.UUID    `json:"outlet_id,omitempty"`
+	Period   AskReportRequestPeriod `json:"period"`
+	Question string                 `json:"question"`
+}
+
+// AskReportRequestPeriod defines model for AskReportRequest.Period.
+type AskReportRequestPeriod string
+
+// AskReportResult defines model for AskReportResult.
+type AskReportResult struct {
+	Answer string `json:"answer"`
+
+	// Facts Angka laporan yang dipakai menjawab
+	Facts []string `json:"facts"`
+
+	// Left Sisa pertanyaan hari ini
+	Left     int      `json:"left"`
+	OffTopic bool     `json:"off_topic"`
+	Tips     []string `json:"tips"`
 }
 
 // AssigneeList defines model for AssigneeList.
@@ -3709,6 +3827,66 @@ type Report struct {
 	WithoutCost Rupiah `json:"without_cost"`
 }
 
+// ReportDay defines model for ReportDay.
+type ReportDay struct {
+	// Cost Rupiah bulat
+	Cost *Rupiah `json:"cost,omitempty"`
+
+	// Day Tanggal di cabangnya
+	Day   Day `json:"day"`
+	Notes int `json:"notes"`
+
+	// Sales Rupiah bulat
+	Sales Rupiah `json:"sales"`
+
+	// Spent Rupiah bulat
+	Spent Rupiah `json:"spent"`
+
+	// WithoutCost Rupiah bulat
+	WithoutCost Rupiah `json:"without_cost"`
+}
+
+// ReportDetail defines model for ReportDetail.
+type ReportDetail struct {
+	// Customers Cuma kalau perannya boleh melihat pelanggan
+	Customers *[]ReportShare   `json:"customers,omitempty"`
+	Days      []ReportDay      `json:"days"`
+	Expenses  []ReportShare    `json:"expenses"`
+	Hours     []ReportHour     `json:"hours"`
+	Idle      []ReportIdleItem `json:"idle"`
+	Methods   []ReportShare    `json:"methods"`
+	Previous  ReportSums       `json:"previous"`
+	Products  []ReportProduct  `json:"products"`
+
+	// ProductsMore Barangnya lebih dari 500
+	ProductsMore bool       `json:"products_more"`
+	Total        ReportSums `json:"total"`
+}
+
+// ReportHour defines model for ReportHour.
+type ReportHour struct {
+	Hour  int `json:"hour"`
+	Notes int `json:"notes"`
+
+	// Sales Rupiah bulat
+	Sales Rupiah `json:"sales"`
+
+	// Weekday 1 itu Senin
+	Weekday int `json:"weekday"`
+}
+
+// ReportIdleItem defines model for ReportIdleItem.
+type ReportIdleItem struct {
+	Name string `json:"name"`
+
+	// Quantity Paling banyak tiga angka di belakang koma
+	Quantity Quantity `json:"quantity"`
+	Unit     string   `json:"unit"`
+
+	// Value Rupiah bulat
+	Value *Rupiah `json:"value,omitempty"`
+}
+
 // ReportOutlet notes cuma ada kalau paketnya punya bandingkan cabang. left cuma ada kalau perannya juga boleh melihat modal
 type ReportOutlet struct {
 	Id openapi_types.UUID `json:"id"`
@@ -3737,6 +3915,25 @@ type ReportPerson struct {
 	Sales Rupiah `json:"sales"`
 }
 
+// ReportProduct defines model for ReportProduct.
+type ReportProduct struct {
+	Category string `json:"category"`
+
+	// Cost Rupiah bulat
+	Cost *Rupiah `json:"cost,omitempty"`
+
+	// Missing Ada penjualannya yang modalnya kosong
+	Missing bool   `json:"missing"`
+	Name    string `json:"name"`
+
+	// Quantity Paling banyak tiga angka di belakang koma
+	Quantity Quantity `json:"quantity"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+	Unit  string `json:"unit"`
+}
+
 // ReportSalesperson defines model for ReportSalesperson.
 type ReportSalesperson struct {
 	// Difference Rupiah bulat
@@ -3749,6 +3946,33 @@ type ReportSalesperson struct {
 
 	// Waiting Rupiah bulat
 	Waiting Rupiah `json:"waiting"`
+}
+
+// ReportShare defines model for ReportShare.
+type ReportShare struct {
+	// Amount Rupiah bulat
+	Amount Rupiah `json:"amount"`
+	Count  int    `json:"count"`
+	Name   string `json:"name"`
+}
+
+// ReportSums defines model for ReportSums.
+type ReportSums struct {
+	// Cost Rupiah bulat
+	Cost *Rupiah `json:"cost,omitempty"`
+
+	// Left Rupiah bulat
+	Left  *Rupiah `json:"left,omitempty"`
+	Notes int     `json:"notes"`
+
+	// Sales Rupiah bulat
+	Sales Rupiah `json:"sales"`
+
+	// Spent Rupiah bulat
+	Spent Rupiah `json:"spent"`
+
+	// WithoutCost Rupiah bulat
+	WithoutCost Rupiah `json:"without_cost"`
 }
 
 // ReportTopItem defines model for ReportTopItem.
@@ -3978,6 +4202,9 @@ type SendTicketRequest struct {
 	Body     string `json:"body"`
 	Category string `json:"category"`
 	Title    string `json:"title"`
+
+	// Urgent Jualannya lagi terhenti
+	Urgent *bool `json:"urgent,omitempty"`
 }
 
 // SetBatchesRequest defines model for SetBatchesRequest.
@@ -4106,6 +4333,35 @@ type StartPaymentRequest struct {
 	Request       BillingRequest `json:"request"`
 }
 
+// StoryRequest defines model for StoryRequest.
+type StoryRequest struct {
+	Turns []StoryTurn `json:"turns"`
+}
+
+// StoryResult defines model for StoryResult.
+type StoryResult struct {
+	City       *string           `json:"city,omitempty"`
+	Modules    []string          `json:"modules"`
+	Name       *string           `json:"name,omitempty"`
+	Options    []string          `json:"options"`
+	Outlets    *int              `json:"outlets,omitempty"`
+	Question   *string           `json:"question,omitempty"`
+	Staff      *int              `json:"staff,omitempty"`
+	Status     StoryResultStatus `json:"status"`
+	TemplateId *string           `json:"template_id,omitempty"`
+}
+
+// StoryResultStatus defines model for StoryResult.Status.
+type StoryResultStatus string
+
+// StoryTurn defines model for StoryTurn.
+type StoryTurn struct {
+	Answer string `json:"answer"`
+
+	// Question Pertanyaan yang dijawab. Kosong untuk cerita pertama
+	Question *string `json:"question,omitempty"`
+}
+
 // Supplier defines model for Supplier.
 type Supplier struct {
 	Id   openapi_types.UUID `json:"id"`
@@ -4180,6 +4436,7 @@ type Ticket struct {
 	Offer     *CustomOffer       `json:"offer,omitempty"`
 	Status    TicketStatus       `json:"status"`
 	Title     string             `json:"title"`
+	Urgent    bool               `json:"urgent"`
 }
 
 // TicketStatus defines model for Ticket.Status.
@@ -4406,6 +4663,9 @@ type HeldId = openapi_types.UUID
 
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = openapi_types.UUID
+
+// LongPeriod defines model for LongPeriod.
+type LongPeriod string
 
 // ModuleKey defines model for ModuleKey.
 type ModuleKey = string
@@ -4939,6 +5199,18 @@ type GetReportParams struct {
 // GetReportParamsPeriod defines parameters for GetReport.
 type GetReportParamsPeriod string
 
+// GetReportDetailParams defines parameters for GetReportDetail.
+type GetReportDetailParams struct {
+	// OutletId Kosong berarti semua cabang yang boleh dilihat
+	OutletId *OutletFilter `form:"outlet_id,omitempty" json:"outlet_id,omitempty"`
+
+	// Period Hari ini atau 7
+	Period GetReportDetailParamsPeriod `form:"period" json:"period"`
+}
+
+// GetReportDetailParamsPeriod defines parameters for GetReportDetail.
+type GetReportDetailParamsPeriod string
+
 // AddRoleParams defines parameters for AddRole.
 type AddRoleParams struct {
 	// IdempotencyKey Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
@@ -5004,6 +5276,9 @@ type RequestEmailJSONRequestBody = EmailRequest
 
 // ConfirmEmailJSONRequestBody defines body for ConfirmEmail for application/json ContentType.
 type ConfirmEmailJSONRequestBody = EmailConfirm
+
+// AssistOnboardingJSONRequestBody defines body for AssistOnboarding for application/json ContentType.
+type AssistOnboardingJSONRequestBody = StoryRequest
 
 // OpenReceiptJSONRequestBody defines body for OpenReceipt for application/json ContentType.
 type OpenReceiptJSONRequestBody = OpenReceiptRequest
@@ -5247,6 +5522,9 @@ type ReceiveStockJSONRequestBody = ReceiveStockRequest
 
 // SetPricingJSONRequestBody defines body for SetPricing for application/json ContentType.
 type SetPricingJSONRequestBody = PricingRequest
+
+// AskReportJSONRequestBody defines body for AskReport for application/json ContentType.
+type AskReportJSONRequestBody = AskReportRequest
 
 // AddRoleJSONRequestBody defines body for AddRole for application/json ContentType.
 type AddRoleJSONRequestBody = RoleInput

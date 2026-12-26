@@ -66,6 +66,7 @@ var public = map[string]bool{
 	"POST /v1/auth/register":         true,
 	"POST /v1/auth/recovery":         true,
 	"POST /v1/auth/recovery/confirm": true,
+	"POST /v1/onboarding/assist":     true,
 	"POST /v1/invitations/preview":   true,
 	"POST /v1/invitations/accept":    true,
 	"GET /v1/templates":              true,

@@ -52,6 +52,8 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | Artikel tidak bisa membawa kode, tautan jahat, atau gambar dari luar. Draf tidak terbaca umum | ADA | `TestArticles`, 25 Des 2026 |
 | Token aplikasi berotasi, pemakaian ulang ketahuan, PIN tiap orang | BELUM | Fase 8, T05 |
 | AI tidak bisa dipakai di luar form, tidak menyimpan, dan dibatasi pemakaiannya | ADA, model asli BELUM diuji | `TestAssist` dan uji `internal/ai`: perintah tersembunyi, nama karangan, izin, jatah harian, nomor HP dibuang, semua model mati. Lima pengaman dirusak, semuanya ketahuan |
+| Tanya AI laporan: cuma paket Maju, izin laporan, datanya dari server, angka karangan dibuang, jatah harian terpisah | ADA, dicoba dengan NVIDIA asli | `TestAskReport`, `TestReadAnswer`, `TestEveryRouteIsClosed`, `TestLiveAsk`, 26 Des 2026 |
+| Cerita daftar yang terbuka: dibatasi per alamat dan total sehari, asal lain ditolak, nomor HP dibuang, hasilnya cuma yang ada di peta | ADA, dicoba dengan NVIDIA asli. Hitungan harian masih di memori satu server | `TestReadStory`, `TestStoryGuards`, `TestLiveStories`, 26 Des 2026 |
 | Layanan luar: tujuan terdaftar, jaringan dalam diblokir, batas waktu | BELUM | Fase 9 |
 | Cadangan terenkripsi dan bisa dipulihkan ke database kosong | ADA di disk server | Diuji 25 Des 2026. Salinan di luar server lewat R2 di Fase 9 |
 | Retensi dan penghapusan data pribadi, salinan audit tahan ubah | SEBAGIAN | Pembuangan terjadwal ADA. Sisanya Fase 9 dan 10 |

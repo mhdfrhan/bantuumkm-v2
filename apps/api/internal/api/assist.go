@@ -24,7 +24,7 @@ var assists = []struct{ method, path, text string }{
 	{"GET", "outlets/*/products", ""}, {"GET", "outlets/*/stock-movements", ""}, {"GET", "outlets/*/transfers", ""}, {"GET", "outlets/*/purchases", ""}, {"GET", "outlets/*/sales", ""},
 	{"GET", "outlets/*/shift", ""}, {"GET", "outlets/*/shifts", ""}, {"GET", "outlets/*/expenses", ""}, {"GET", "outlets/*/recurring-costs", ""}, {"GET", "outlets/*/orders", ""}, {"GET", "outlets/*/orders/*", ""}, {"GET", "outlets/*/board", ""},
 	{"GET", "customers", ""}, {"GET", "customers/*/history", ""}, {"GET", "customers/*/containers", ""}, {"GET", "suppliers", ""},
-	{"GET", "overview", ""}, {"GET", "report", ""}, {"GET", "activity", ""}, {"GET", "attendance", ""}, {"GET", "logo", ""},
+	{"GET", "overview", ""}, {"GET", "report", ""}, {"GET", "report/detail", ""}, {"GET", "activity", ""}, {"GET", "attendance", ""}, {"GET", "logo", ""},
 
 	{"PATCH", "", "ngubah data usaha dan notanya"}, {"PUT", "modules/*", "ngatur fitur"}, {"PUT", "flows", "ngatur alur kerja"}, {"POST", "template/preview", ""}, {"PUT", "template", "ganti jenis usaha"}, {"PUT", "logo", "ganti logo"}, {"DELETE", "logo", "hapus logo"},
 	{"POST", "outlets", "nambah cabang"}, {"PATCH", "outlets/*", "ngubah cabang"}, {"DELETE", "outlets/*", "hapus cabang"}, {"PUT", "outlets/*/settings", "ngatur cabang"}, {"PUT", "outlets/*/rest", "ngatur istirahat cabang"},

@@ -8,6 +8,8 @@ import { Gambar } from '@bantu/ui/components/gambar';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
+import { Susun } from '@bantu/ui/components/susun';
+import { ContohFitur } from '@/komponen/contoh-fitur';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { Switch } from '@bantu/ui/components/switch';
 import { rupiah } from '@bantu/ui/gerak';
@@ -65,10 +67,10 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
       ))}</ul></section>}
     <section><h2 className="px-2 pt-5 pb-4 text-2xl font-extrabold tracking-[-0.035em]">Semua fitur tambahan</h2>
       <div role="group" aria-label="Kelompok" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">{[{ kunci: 'semua', nama: 'Semua' }, ...isi].map((k) => <button key={k.kunci} type="button" aria-pressed={kelompok === k.kunci} onClick={() => aturKelompok(k.kunci)} className="min-h-11 shrink-0 rounded-full bg-white px-5 font-bold transition-colors aria-pressed:bg-hijau aria-pressed:text-white">{k.nama}</button>)}</div>
-      <div className="grid items-start gap-4 xl:grid-cols-2">{isi.filter((k) => kelompok === 'semua' || k.kunci === kelompok).map((k) => (
-        <div key={k.kunci} className="rounded-[2rem] bg-white pt-4"><h3 className="flex items-center gap-4 px-6 text-xl font-extrabold tracking-[-0.03em]"><Gambar nama={k.gambar} kecil className="size-12 object-contain" />{k.nama}</h3>
-          <Daftar>{k.isi.map((t, n) => <Baris key={t.kunci} n={n} judul={t.nama} ket={<><b className="text-teks">{rupiah(t.harga)}</b> {satuanHarga(t)}</>} kanan={punya.some((p) => p.kunci === t.kunci) ? <Lencana nada="aman">Punyamu</Lencana> : !bisaDibeli(dijual, t.kunci) && <Lencana nada="biasa">Segera</Lencana>} onTekan={() => onLihat(t)} />)}</Daftar></div>
-      ))}</div>
+      <Susun key={kelompok}>{isi.filter((k) => kelompok === 'semua' || k.kunci === kelompok).map((k) => (
+        <div key={k.kunci} className="rounded-[2rem] bg-white pt-4"><h3 className="mx-4 flex items-center gap-4 rounded-3xl bg-abu px-5 py-3 text-xl font-extrabold tracking-[-0.03em]"><Gambar nama={k.gambar} kecil className="size-12 object-contain" /><span className="min-w-0 flex-1">{k.nama}</span><span className="text-base font-medium tracking-normal text-sekunder">{k.isi.length} fitur</span></h3>
+          <Daftar className="*:not-first:border-t *:not-first:border-garis *:not-first:pt-1">{k.isi.map((t, n) => <Baris key={t.kunci} n={n} judul={t.nama} ket={t.guna} kanan={<><b className="text-lg whitespace-nowrap">{rupiah(t.harga)}</b><span className="text-base text-sekunder">{satuanHarga(t)}</span>{punya.some((p) => p.kunci === t.kunci) ? <Lencana nada="aman">Punyamu</Lencana> : !bisaDibeli(dijual, t.kunci) && <Lencana nada="biasa">Segera</Lencana>}</>} onTekan={() => onLihat(t)} />)}</Daftar></div>
+      ))}</Susun>
       <p className="px-2 pt-5 text-sekunder">Kasir, stok, untung, nota, dan unduh data nggak pernah dijual terpisah.</p></section>
   </>;
 }
@@ -105,6 +107,7 @@ function PanelFitur({ buka, punya, dijual, onBuka, onBeres }: { dijual?: string[
       {t && buka.langkah === 'lihat' && <>
         <p><b className="block text-4xl font-extrabold tracking-[-0.05em]">{rupiah(t.harga)}</b>{satuanHarga(t)}</p>
         {kurang && <p className="rounded-2xl bg-peach px-5 py-4">Fitur ini perlu <b>{cari(kurang).nama}</b> yang masih aktif.</p>}
+        <ContohFitur kunci={t.kunci} />
         <dl className="grid gap-5">{[['Yang kamu dapat', t.hasil], ['Kalau berhenti', t.berhenti], ...(t.biaya_lain ? [['Di luar harga ini', t.biaya_lain]] : [])].map(([l, n]) => <div key={l}><dt className="text-base text-sekunder">{l}</dt><dd className="font-bold">{n}</dd></div>)}</dl>
         {!bisaDibeli(dijual, t.kunci) && !milik.length ? <p className="rounded-2xl bg-abu px-5 py-4"><b className="block">Belum bisa dibeli</b>Fitur ini lagi kami siapin. Nanti dikabarin kalau udah ada.</p> : kurang ? <Button size="lg" variant="secondary" onClick={() => onBuka({ t: cari(kurang), langkah: 'lihat' })}>Lihat {cari(kurang).nama}</Button> : penuh ? <p className="font-bold">Udah punyamu. Aturnya di Punyaku.</p> : <Button size="lg" onClick={() => onBuka({ t, langkah: 'beli' })}>Lanjut beli</Button>}
       </>}

@@ -1,6 +1,28 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 26 Des 2026 — AI asli, tanya AI jadi tombol, dan contoh fitur terkunci
+- **Status:** TESTED di server dengan NVIDIA asli. Tampilannya dicek manual oleh pemilik.
+- **Pekerjaan yang selesai:** Tanya AI jadi tombol dan panel di web dan aplikasi, cerita daftar lewat AI asli, contoh tampilan fitur paket dan fitur tambahan sebelum dibeli.
+- **Perubahan database/API:** Jalur terbuka baru `POST /v1/onboarding/assist`, setelan admin `ai_daftar_batas`. Migrasi 00020 untuk isi paket.
+- **Testing:** 148 uji integrasi, 24 cerita dan 11 pertanyaan ke model asli, daftar sampai tanya AI dari ujung ke ujung, AI mati, asal salah, dan cek tipe.
+- **Kendala tersisa:** Kunci NVIDIA wajib diganti sebelum rilis. Bandingin cabang sudah pindah ke Tumbuh lewat migrasi 00020. Nasib `reports_plus` dan `ai_summary` belum diputuskan.
+
+## 26 Des 2026 — Laporan detail, Excel, dan tanya AI di paket Maju
+- **Status:** TESTED di server dengan model AI tiruan. Model asli belum pernah dicoba, tampilannya dicek manual oleh pemilik.
+- **Pekerjaan yang selesai:** Laporan biasa atau detail di web dan aplikasi, Excel rapi untuk laporan dan absensi (tabel berfilter, warna, grafik, jumlah ikut filter), tanya AI soal usaha, tabel isi tiga paket yang kebuka dan terkunci, batang melengkung di dua ujung.
+- **Perubahan database/API:** Migrasi 00019. Jalur baru `GET /report/detail` dan `POST /report/ask`. Setelan admin baru `ai_tanya_batas`, awalnya 20 per usaha per hari. Lingkungan baru `AI_BASE_URL` dan `AI_API_KEY`.
+- **Keamanan:** Paket dan izin diputuskan server. Pertanyaan dikirim sebagai data, data usahanya disusun server tanpa nama pelanggan dan karyawan, kalimat yang angkanya tidak ada di laporan dibuang, dan tim BantuUMKM tidak bisa memakai AI atas nama usaha.
+- **Testing:** 148 uji integrasi, uji unit Go, `uji-laporan-detail.mjs` 310 pemeriksaan, delapan uji data lain, dan cek tipe empat aplikasi lolos. Excel dibuka dengan Microsoft Excel. Tiap uji yang membuka laporan juga mencocokkan laporan detailnya.
+- **Kendala tersisa:** Unduh Excel di aplikasi HP menunggu Fase 8 karena butuh perangkat tambahan. Kualitas jawaban AI menunggu `NVIDIA_API_KEY`.
+
+## 26 Des 2026 — UI — Perbaikan tampilan dari catatan pemilik
+- **Status:** Kode selesai, tampilannya dicek manual oleh pemilik.
+- **Pekerjaan yang selesai:** Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi grafik beranda, daftar fitur tambahan, 17 gambar 3D alat kasir, tabel di Tulisan dan Catatan admin, tanda Mendesak di tiket bantuan, input suara dicoba ulang sekali dan pesannya lebih jelas.
+- **Perubahan database/API:** Tanpa migrasi. `SendTicketRequest.urgent` (opsional) dan `Ticket.urgent`, disimpan di `support_tickets.important`.
+- **Testing:** Cek tipe web, dashboard, admin, aplikasi, dan build Go. Uji integrasi dan browser belum dijalankan.
+- **Kendala tersisa:** Input suara bergantung layanan suara browser, belum dibuktikan jalan di perangkat pemilik.
+
 ## 25 Des 2026 — Bayar, untung, dan masuk tanpa autentikator
 - **Status:** TESTED di mode uji. Webhook dari luar menunggu alamat server
 - **Pekerjaan yang selesai:** SumoPod dan Midtrans dipilih dari admin, halaman bayar sendiri, uang balik, modal dan untung tiap jualan, biaya per penyedia, celah 1 sampai 4, autentikator UMKM dihapus.

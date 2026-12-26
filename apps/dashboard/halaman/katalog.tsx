@@ -8,8 +8,9 @@ import { BARIS_ISIAN, Isian } from '@bantu/ui/components/isian';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
+import { Susun } from '@bantu/ui/components/susun';
 import { Pilihan } from '@bantu/ui/components/pilihan';
-import { PilihTampilan, useTampilan } from '@bantu/ui/components/tampilan';
+import { KepalaDaftar, useTampilan } from '@bantu/ui/components/tampilan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { batchnya } from '@bantu/data/batch';
@@ -78,7 +79,7 @@ export default function Katalog() {
   if (sampah) return <LayarSampah balik="Balik ke daftar" onTutup={() => bukaSampah(false)} jenis={['barang']} kosong="Barang yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." onBalik={dari.ulang} />;
   return (
     <>
-      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" /><PilihTampilan dari={tampilan} />{boleh('katalog') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}{boleh('katalog') && <Button variant="putih" className="min-h-[52px]" onClick={() => aturImpor(true)}><UploadIcon />Dari berkas</Button>}{boleh('katalog') && <TombolSampah onBuka={() => bukaSampah(true)} />}</Bilah>
+      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{boleh('katalog') && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}{boleh('katalog') && <Button variant="putih" className="min-h-[52px]" onClick={() => aturImpor(true)}><UploadIcon />Dari berkas</Button>}{boleh('katalog') && <TombolSampah onBuka={() => bukaSampah(true)} />}</Bilah>
       {berkode && boleh('katalog') && <p className="-mt-1 mb-4 flex items-center gap-2 px-1 text-base text-sekunder"><ScanBarcodeIcon className="size-5 shrink-0" aria-hidden />Punya pemindai? Langsung pindai aja, nggak usah tekan apa-apa dulu.</p>}
       {turun.length > 0 && <section className="mb-4 rounded-[2rem] bg-peach p-5 sm:p-6"><h2 className="text-xl font-extrabold tracking-[-0.03em]">Untungnya turun</h2><p className="pt-1 pb-3">Modalnya naik sejak harganya terakhir kamu simpan.</p><ul className="flex flex-wrap gap-2">{turun.map(({ b, naik }) => <li key={b.id}><button type="button" onClick={() => buka(b)} className="min-h-12 rounded-2xl bg-white px-4 py-2 text-left font-bold transition-[scale] active:scale-96">{b.nama}<span className="block text-base font-medium text-sekunder">Modal naik {rupiah(naik)}</span></button></li>)}</ul></section>}
       <Ambil dari={dari}>{({ isi }) => {
@@ -87,7 +88,7 @@ export default function Katalog() {
         const kelompok = [...new Set(tampil.map((b) => b.kelompok ?? 'Tanpa kelompok'))];
         return <>
           {!isi.some((b) => !b.arsip) ? <Keadaan gambar="label" judul="Belum ada isinya" tindakan={boleh('katalog') && <Button onClick={() => aturTambah(true)}>Tambah yang pertama</Button>}>Mulai dari yang paling sering dibeli orang.</Keadaan>
-            : tampil.length ? <div className="grid items-start gap-4 xl:grid-cols-2">{kelompok.map((k) => <section key={k}><h2 className="px-4 pt-2 pb-2.5 text-lg font-extrabold">{k}</h2><Daftar>{tampil.filter((b) => (b.kelompok ?? 'Tanpa kelompok') === k).map(baris)}</Daftar></section>)}</div>
+            : tampil.length ? <><KepalaDaftar dari={tampilan}>{tampil.length} barang</KepalaDaftar><Susun>{kelompok.map((k) => <section key={k}><h2 className="px-4 pt-2 pb-2.5 text-lg font-extrabold">{k}</h2><Daftar>{tampil.filter((b) => (b.kelompok ?? 'Tanpa kelompok') === k).map(baris)}</Daftar></section>)}</Susun></>
               : <p className="py-10 text-center text-lg">Nggak ketemu. Coba kata lain.</p>}
         </>;
       }}</Ambil>

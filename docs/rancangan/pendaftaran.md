@@ -114,7 +114,7 @@ Bentuknya ada di [data-tampilan.ts](../../contracts/data-tampilan.ts). Halaman h
 |---|---|
 | `layananContoh` membaca data contoh, memberi jeda, dan bisa meniru gagal | `layananServer` memanggil Go API lewat klien hasil OpenAPI |
 | Peta dibaca dari peta-usaha.json | `GET /v1/business-catalog` |
-| AI tiruan mencocokkan kata kunci | `POST /v1/onboarding/assist` |
+| AI tiruan mencocokkan kata kunci | `POST /v1/onboarding/assist`, sudah jalan di mode server |
 | Usaha baru dan semua catatannya disimpan di localStorage, tanpa kata sandi | `POST /v1/onboarding/register` |
 | Modul dihitung dari peta | `GET B/modules` sesuai [07](../blueprint-v2/docs/07-api.md) |
 

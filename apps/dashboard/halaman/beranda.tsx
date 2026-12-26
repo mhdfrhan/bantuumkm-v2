@@ -97,8 +97,8 @@ function IsiBeranda({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode;
       <DaftarPermintaan />
       {aktif('absensi') && hak('absensi') && peran !== PEMILIK && <KartuAbsen className="xl:col-span-3" />}
       {kosong && <LangkahAwal />}
-      {adaTren && <section className="flex animate-naik flex-col rounded-[2rem] bg-white p-6 sm:p-8 xl:col-span-2" style={urut(3)}><Tren key={periode} judul={JUDUL[periode]} titik={r.tren.map((t) => ({ ...labelTren(t.tanggal, periode), nilai: Number(t.nilai) }))} /></section>}
-      <div className={cn('grid content-start gap-4', !adaTren && 'xl:col-span-3 xl:grid-cols-2')}>
+      {adaTren && <section className="flex animate-naik flex-col rounded-[2rem] bg-white p-6 sm:p-8 xl:col-span-3" style={urut(3)}><Tren key={periode} judul={JUDUL[periode]} titik={r.tren.map((t) => ({ ...labelTren(t.tanggal, periode), nilai: Number(t.nilai) }))} /></section>}
+      <div className={cn('grid items-start gap-4 xl:col-span-3', lain.length > 0 && 'lg:grid-cols-2')}>
         {lain.length > 0 && (
           <ul className="animate-naik rounded-[2rem] bg-white p-3" style={urut(4)}>
             {lain.map((a) => <li key={a.kunci}><Link href={`/${a.tautan}`} className="flex min-h-[68px] items-center gap-3 rounded-3xl px-4 py-2 transition-colors hover:bg-abu"><span className="flex flex-1 flex-wrap items-center justify-between gap-x-4"><span className="leading-snug">{a.label}</span><b className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums"><Angka nilai={Number(a.nilai)} format={a.satuan === 'rupiah' ? rupiah : String} /></b></span><ChevronRightIcon className="size-5 shrink-0 text-sekunder" aria-hidden /></Link></li>)}

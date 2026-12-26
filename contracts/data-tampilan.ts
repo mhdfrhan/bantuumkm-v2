@@ -224,6 +224,18 @@ export interface IsiAbsensi { hari_ini: string; toleransi: number; wajib_foto: b
 export interface KirimAbsen { aksi: 'masuk' | 'pulang'; pin: string; foto?: string; setuju_foto?: boolean; tanpa_foto?: string }
 export interface JamKerja { hari: number[]; mulai: string; selesai: string }
 export interface Shift { laci?: GerakLaci[]; id: Id; dibuka: Waktu; oleh: string; modal_awal: Rupiah; tunai_masuk: Rupiah; tunai_keluar: Rupiah; seharusnya: Rupiah; ditutup: { waktu: Waktu; dihitung: Rupiah; alasan: string | null } | null }
+export type PeriodePanjang = Periode | 'kuartal';
+export interface JumlahLaporan { jual: Rupiah; nota: number; pengeluaran: Rupiah; tanpa_modal: Rupiah; /** Kosong kalau perannya nggak boleh lihat modal. */ modal: Rupiah | null; sisa: Rupiah | null }
+export interface BagianLaporan { nama: string; jumlah: Rupiah; banyak: number }
+/** Cuma dikirim ke usaha yang paketnya punya Laporan detail. */
+export interface LaporanDetail {
+  total: JumlahLaporan; sebelumnya: JumlahLaporan;
+  hari: { tanggal: string; jual: Rupiah; nota: number; pengeluaran: Rupiah; modal: Rupiah | null }[];
+  barang: { nama: string; satuan: string; kelompok: string; jumlah: Desimal; total: Rupiah; modal: Rupiah | null; /** Ada penjualannya yang modalnya kosong. */ modal_kurang: boolean }[]; barang_lebih: boolean;
+  /** `nama` berisi kunci CaraBayar. */ cara: BagianLaporan[]; /** Hari 1 itu Senin. */ jam: { hari: number; jam: number; nota: number; jual: Rupiah }[]; pengeluaran: BagianLaporan[];
+  /** Stoknya masih ada tapi nggak laku sama sekali. */ diam: { nama: string; satuan: string; jumlah: Desimal; nilai: Rupiah | null }[]; /** Kosong kalau perannya nggak boleh lihat pelanggan. */ pelanggan: BagianLaporan[] | null;
+}
+export interface JawabanAI { /** Pertanyaannya bukan soal usaha. */ luar: boolean; jawab: string; saran: string[]; /** Angka laporan yang dipakai menjawab. */ fakta: string[]; /** Sisa pertanyaan hari ini. */ sisa: number; /** Dari mode contoh, bukan AI sungguhan. */ contoh?: boolean }
 export interface Laporan {
   jual: Rupiah; modal: Rupiah | null; modal_kurang: number; /** Penjualan yang modalnya belum diisi, jadi tidak ikut dihitung untungnya. */ tanpa_modal: Rupiah; pengeluaran: Rupiah;
   /** Upah yang sudah masuk modal dan juga dicatat sebagai gaji. Dikurangi sekali saja. */ upah_ganda: Rupiah | null; diskon: Rupiah;
@@ -296,7 +308,7 @@ export interface PaketKu { langganan: Langganan; dipakai: { cabang: number; kary
 export type StatusKhusus = 'ditawarkan' | 'dibuat' | 'siap' | 'jalan' | 'ditolak';
 export interface TawaranKhusus { nama: string; isi: string[]; sewa: Rupiah; cabang: number; karyawan: number; status: StatusKhusus }
 /** Percakapan dengan tim BantuUMKM. Bentuknya sama dengan tiket di admin, tanpa catatan antar tim. */
-export interface Bantuan { /** Cuma ada di obrolan modul khusus. */ tawaran?: TawaranKhusus | null; id: Id; nomor: string; judul: string; kelompok: string; status: 'baru' | 'proses' | 'tunggu' | 'selesai'; dibuat: Waktu; pesan: { id: Id; waktu: Waktu; dari: 'pelanggan' | 'tim'; oleh: string; isi: string }[] }
+export interface Bantuan { /** Cuma ada di obrolan modul khusus. */ tawaran?: TawaranKhusus | null; /** Jualannya lagi terhenti, jadi didahulukan tim. */ mendesak?: boolean; id: Id; nomor: string; judul: string; kelompok: string; status: 'baru' | 'proses' | 'tunggu' | 'selesai'; dibuat: Waktu; pesan: { id: Id; waktu: Waktu; dari: 'pelanggan' | 'tim'; oleh: string; isi: string }[] }
 export type StatusAlat = 'diminta' | 'menunggu' | 'dibayar' | 'disiapkan' | 'dikirim' | 'diterima' | 'selesai' | 'batal';
 export interface MintaAlat { set: Record<string, number>; barang: Record<string, number>; alamat: string; catatan: string; /** Pasangannya udah punya sendiri. */ yakin?: boolean }
 /** Pesanan alat kasir ke BantuUMKM. `total` kosong sampai tim memberi harga. */
@@ -333,6 +345,9 @@ export interface Layanan {
   modul(bisnisId: Id, cabangId: Id | null): Promise<Hasil<ModulEfektif[]>>;
   ringkasan(bisnisId: Id, cabangId: Id | null, periode: Periode): Promise<Hasil<Ringkasan>>;
   laporan(bisnisId: Id, cabangId: Id | null, periode: Periode): Promise<Hasil<Laporan>>;
+  laporanDetail(bisnisId: Id, cabangId: Id | null, periode: PeriodePanjang): Promise<Hasil<LaporanDetail>>;
+  /** Dijawab dari laporan yang boleh dilihat penanya. Nggak bisa mengubah apa pun. `sebelumnya` paling banyak dua pertanyaan. */
+  tanyaLaporan(bisnisId: Id, cabangId: Id | null, periode: PeriodePanjang, tanya: string, sebelumnya: string[]): Promise<Hasil<JawabanAI>>;
   kerjaan(cabangId: Id, modul: string, lanjut?: string): Promise<Hasil<Halaman<Kerjaan>>>;
   tambahKerjaan(cabangId: Id, modul: string, isi: KirimKerjaan): Promise<Hasil<Kerjaan>>;
   ubahKerjaan(cabangId: Id, kerjaanId: Id, isi: Omit<KirimKerjaan, 'dibayar' | 'cara_bayar'>): Promise<Hasil<Kerjaan>>;
@@ -483,7 +498,7 @@ export interface Layanan {
   /** Cuma selama masa coba, dan nggak bayar. */
   cobaPaket(bisnisId: Id, paket: string): Promise<Hasil<PaketKu>>;
   bantuan(bisnisId: Id): Promise<Hasil<Bantuan[]>>;
-  kirimBantuan(bisnisId: Id, isi: { kelompok: string; judul: string; isi: string }): Promise<Hasil<Bantuan>>;
+  kirimBantuan(bisnisId: Id, isi: { kelompok: string; judul: string; isi: string; mendesak?: boolean }): Promise<Hasil<Bantuan>>;
   balasBantuan(bisnisId: Id, id: Id, isi: string): Promise<Hasil<Bantuan>>;
   tutupBantuan(bisnisId: Id, id: Id): Promise<Hasil<Bantuan>>;
   /** Belum ada uang yang diminta di sini. Bayarnya setelah modulnya siap. */

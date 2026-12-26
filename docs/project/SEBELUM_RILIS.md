@@ -45,7 +45,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Ganti kunci NVIDIA. Kunci lama pernah dikirim lewat chat. Simpan kunci baru di rahasia server.
 - [ ] Cek ketentuan produksi, biaya, batas pemakaian, dan lokasi data NVIDIA NIM.
 - [ ] MFA pemilik aktif saat pertama kali membuka ekspor dan paket. Karyawan dan peran sudah, 24 Des 2026. Lihat [03](../project/ARAHAN_PEMILIK.md).
-- [ ] Batas percobaan cerita AI. Daftar, masuk, lupa sandi, kode, dan undangan sudah, 24 Des 2026.
+- [x] Batas percobaan cerita AI, 26 Des 2026. Daftar, masuk, lupa sandi, kode, dan undangan sudah, 24 Des 2026.
 - [ ] Isi persyaratan yang disetujui saat daftar masih sementara. Naikkan versinya di server kalau teks akhirnya jadi.
 - [ ] Jalur sengketa nomor WA yang dipakai orang lain.
 - [ ] Kebijakan privasi dan syarat ditinjau pihak yang kompeten.
@@ -58,7 +58,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Isi otomatis (T07-L): `NVIDIA_API_KEY` baru dipasang di server, lalu diuji dengan tulisan asli orang warung. Catat ketepatan dan lamanya. Kunci lama yang pernah dikirim lewat chat dicabut.
 - [ ] Batas AI disetujui pemilik: 100 kali sehari per usaha, sekitar 3.000 kali sehari untuk semuanya. Cek biaya dan ketentuan NVIDIA.
 - [ ] Kebijakan privasi menyebut tulisan isi otomatis dikirim ke NVIDIA, dan suara dikenali layanan milik browser.
-- [ ] AI tiruan diganti sambungan server ke NVIDIA, lalu diuji dengan `contoh_cerita`.
+- [x] AI tiruan diganti sambungan server ke NVIDIA, lalu diuji dengan `contoh_cerita`. 26 Des 2026.
 - [ ] Formulir kontak benar-benar terkirim.
 - [ ] Tombol coba cepat di halaman daftar dan masuk dihapus atau dipindah ke mode demo yang terpisah dari akun asli.
 - [ ] Data di localStorage (`bantuumkm-contoh`) berhenti dipakai. Nama, nomor, dan uang pelanggan asli tidak boleh disimpan di sana. Kalimat “cuma tersimpan di browser” di situs dan dashboard ikut diganti.
@@ -92,6 +92,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [x] Admin versi server tidak membawa tombol coba per peran, kode `123456`, dan data contoh. Jangan merilisnya dengan `NEXT_PUBLIC_SUMBER=contoh`. 25 Des 2026.
 - [x] Admin versi server tidak memakai data contoh di localStorage (`bantuumkm-admin`). 25 Des 2026.
 - [ ] Jenis usaha, menu, paket, harga, tulisan, pengumuman, dan pengaturan dari admin dibaca aplikasi HP lewat server, di Fase 8. Situs dan dashboard sudah, 25 Des 2026.
+- [ ] Unduh Excel di aplikasi HP, di Fase 8. Butuh perangkat simpan berkas (misalnya expo-file-system dan expo-sharing) yang dipasang atas izin pemilik.
 - [ ] Balasan tiket, undangan tim, tagihan, dan pesan otomatis benar-benar terkirim. Sekarang balasan tiket terbaca di dashboard, dan tautan undangan disalin sendiri.
 - [x] Penghentian usaha, masa aktif, jatah cabang, dan pencabutan sesi dari admin ditegakkan server. 25 Des 2026.
 - [x] Pengaturan sistem (perawatan, batas sandi, umur kode, versi aplikasi) dijalankan server. 25 Des 2026.

@@ -62,6 +62,7 @@ type AiUsage struct {
 	TenantID uuid.UUID
 	Day      money.Day
 	Used     int32
+	Asked    int32
 }
 
 type Announcement struct {

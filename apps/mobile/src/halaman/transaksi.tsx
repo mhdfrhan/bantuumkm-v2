@@ -9,7 +9,7 @@ import { desimal, formatJam, kapan } from '@/lib/format';
 import { antrean, keTransaksi, layanan } from '@/lib/layanan';
 import { B, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Daftar, Keadaan, Lencana } from '@/ui/daftar';
-import { PilihTampilan, useTampilan } from '@/ui/tampilan';
+import { KepalaDaftar, useTampilan } from '@/ui/tampilan';
 import { Angka, rupiah, Samping } from '@/ui/gerak';
 import { Cari, Formulir, Isian, PilihKecil } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
@@ -62,7 +62,7 @@ export default function RiwayatTransaksi() {
   const nunggu = antre.filter((x) => x.bisnis === bisnis.id && x.cabang === cabang && x.peran === peran).map((x) => ({ t: keTransaksi(x), periksa: x.status === 'periksa' })).filter((x) => cocok(x.t));
   return (
     <Halaman>
-      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nota" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} /><PilihTampilan dari={tampilan} />{jalan && hak('kas') && <PilihKecil label="Tampilkan" style={{ flexBasis: 128, flexGrow: 1 }} opsi={WAKTU} nilai={waktu} onUbah={aturWaktu} />}</Kotak>
+      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nota" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{jalan && hak('kas') && <PilihKecil label="Tampilkan" style={{ flexBasis: 128, flexGrow: 1 }} opsi={WAKTU} nilai={waktu} onUbah={aturWaktu} />}</Kotak>
       <Keping label="Cara bayar" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, ...(['tunai', 'qris', 'transfer', ...(aktif('bayar_nanti') ? ['nanti' as const] : [])] as const).map((k) => ({ nilai: k as string, teks: CARA[k][0] }))]} nilai={cara} onUbah={aturCara} />
       {nunggu.length > 0 && <View style={{ gap: 10 }}><Judul s={20} style={{ paddingHorizontal: 12, paddingTop: 4 }}>Belum terkirim</Judul><Daftar>{nunggu.map(({ t, periksa }, n) => <BarisNota key={t.id} t={t} n={n} depan={<Simbol I={CloudOffIcon} alas="krem" label="Belum terkirim" />} ket={kapan(t.waktu)} tanda={<Lencana nada={periksa ? 'penting' : 'tunggu'} teks={periksa ? 'Perlu dicek' : 'Nunggu internet'} />} onTekan={() => aturDetail(t)} />)}</Daftar></View>}
       <Ambil dari={dari}>{({ isi }) => {
@@ -71,7 +71,7 @@ export default function RiwayatTransaksi() {
         const uang = (daftar: Transaksi[]) => daftar.reduce((a, t) => a + (t.jenis === 'titipan' ? 0 : cara === 'semua' ? uangDiterima(t) : cara === 'nanti' ? 0 : uangLewat(t, cara as CaraBayar)), 0);
         const perHari = [...new Set(tampil.map((t) => hariNota(t.waktu)))].map((hari): [string, Transaksi[]] => [hari, tampil.filter((t) => hariNota(t.waktu) === hari)]);
         return <>
-          <Kotak baris antara lipat style={{ paddingHorizontal: 12, paddingTop: 2, columnGap: 16 }}><T>{tampil.length} nota, {cara === 'nanti' ? 'uangnya belum masuk' : 'uang yang masuk'}</T><T x s={28} angka><Angka nilai={uang(tampil)} /></T></Kotak>
+          <KepalaDaftar dari={tampilan}><T>{tampil.length} nota, {cara === 'nanti' ? 'uangnya belum masuk' : 'uang yang masuk'}</T><T x s={28} angka><Angka nilai={uang(tampil)} /></T></KepalaDaftar>
           {tampil.length ? perHari.map(([hari, nota]) => <View key={`${cara}${waktu}${hari}`} style={{ gap: 10 }}>
             <Kotak baris antara gap={12} style={{ paddingHorizontal: 12, paddingTop: 6 }}><Judul s={20}>{hari}</Judul>{perHari.length > 1 && cara !== 'nanti' && <T w="sekunder" angka>{rupiah(uang(nota))}</T>}</Kotak>
             <Daftar>{nota.map((t, n) => { const [nama, I, alas] = CARA[t.cara_bayar]; return <BarisNota ringkas={tampilan.ringkas} key={t.id} t={t} n={n} depan={<Simbol I={I} alas={alas} label={nama} />} ket={`${t.nomor}, ${formatJam(t.waktu)}, ${t.bayar ? namaBayar(t) : t.oleh}`} tanda={t.jenis !== 'jual' ? <Lencana nada={t.jenis === 'retur' ? 'penting' : 'aman'} teks={JENIS[t.jenis]} /> : t.status === 'dikembalikan' && <Lencana nada="penting" teks="Dikembaliin" />} onTekan={() => aturDetail(t)} />; })}</Daftar>

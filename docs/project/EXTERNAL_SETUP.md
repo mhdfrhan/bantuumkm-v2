@@ -136,6 +136,7 @@ Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
 - [ ] Sandbox
 - [ ] API
 - [ ] Variabel lingkungan: `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`
+- [ ] Kalau pindah penyedia (misalnya OpenAI): isi `AI_BASE_URL` dan `AI_API_KEY`, lalu nama modelnya di admin bagian Sistem. Harus dicoba dulu, karena belum pernah diuji dengan penyedia selain NVIDIA
 - – Webhook
 - [ ] Uji isi otomatis dengan model asli: barang, belanja, meja
 - [ ] Uji sukses: 16 contoh cerita tepat

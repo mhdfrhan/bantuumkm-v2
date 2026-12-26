@@ -46,7 +46,7 @@ func (q *Queries) CountTickets(ctx context.Context, tenantID uuid.UUID) (int64, 
 }
 
 const findTicket = `-- name: FindTicket :one
-SELECT id, number, title, category, status, created_at FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 AND id = $3
+SELECT id, number, title, category, status, created_at, important FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 AND id = $3
 `
 
 type FindTicketParams struct {
@@ -62,6 +62,7 @@ type FindTicketRow struct {
 	Category  string
 	Status    string
 	CreatedAt time.Time
+	Important bool
 }
 
 func (q *Queries) FindTicket(ctx context.Context, arg FindTicketParams) (FindTicketRow, error) {
@@ -74,12 +75,13 @@ func (q *Queries) FindTicket(ctx context.Context, arg FindTicketParams) (FindTic
 		&i.Category,
 		&i.Status,
 		&i.CreatedAt,
+		&i.Important,
 	)
 	return i, err
 }
 
 const insertTicket = `-- name: InsertTicket :exec
-INSERT INTO support_tickets (tenant_id, id, business_id, number, title, category, invoice_id) VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO support_tickets (tenant_id, id, business_id, number, title, category, invoice_id, important) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type InsertTicketParams struct {
@@ -90,6 +92,7 @@ type InsertTicketParams struct {
 	Title      string
 	Category   string
 	InvoiceID  *uuid.UUID
+	Important  bool
 }
 
 func (q *Queries) InsertTicket(ctx context.Context, arg InsertTicketParams) error {
@@ -101,6 +104,7 @@ func (q *Queries) InsertTicket(ctx context.Context, arg InsertTicketParams) erro
 		arg.Title,
 		arg.Category,
 		arg.InvoiceID,
+		arg.Important,
 	)
 	return err
 }
@@ -253,7 +257,7 @@ func (q *Queries) ListTicketMessages(ctx context.Context, arg ListTicketMessages
 }
 
 const listTickets = `-- name: ListTickets :many
-SELECT id, number, title, category, status, created_at FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 ORDER BY updated_at DESC, id LIMIT 200
+SELECT id, number, title, category, status, created_at, important FROM support_tickets WHERE tenant_id = $1 AND business_id = $2 ORDER BY updated_at DESC, id LIMIT 200
 `
 
 type ListTicketsParams struct {
@@ -268,6 +272,7 @@ type ListTicketsRow struct {
 	Category  string
 	Status    string
 	CreatedAt time.Time
+	Important bool
 }
 
 func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]ListTicketsRow, error) {
@@ -286,6 +291,7 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 			&i.Category,
 			&i.Status,
 			&i.CreatedAt,
+			&i.Important,
 		); err != nil {
 			return nil, err
 		}

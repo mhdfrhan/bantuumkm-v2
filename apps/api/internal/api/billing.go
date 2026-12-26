@@ -232,7 +232,7 @@ func (s server) SetAddonReminder(w http.ResponseWriter, r *http.Request, tenantI
 }
 
 func ticket(t support.Ticket) Ticket {
-	out := Ticket{Id: t.ID, Number: t.Number, Title: t.Title, Category: t.Category, Status: TicketStatus(t.Status), CreatedAt: t.CreatedAt, Messages: []TicketMessage{}}
+	out := Ticket{Id: t.ID, Number: t.Number, Title: t.Title, Category: t.Category, Status: TicketStatus(t.Status), Urgent: t.Important, CreatedAt: t.CreatedAt, Messages: []TicketMessage{}}
 	for _, m := range t.Messages {
 		sender := m.Sender
 		if sender == "system" {
@@ -260,7 +260,7 @@ func (s server) SendTicket(w http.ResponseWriter, r *http.Request, tenantId Tena
 	if !decode(w, r, &in) {
 		return
 	}
-	t, err := s.support.Send(r.Context(), s.caller(r), tenantId, businessId, params.IdempotencyKey, support.Input{Category: in.Category, Title: in.Title, Body: in.Body})
+	t, err := s.support.Send(r.Context(), s.caller(r), tenantId, businessId, params.IdempotencyKey, support.Input{Category: in.Category, Title: in.Title, Body: in.Body, Urgent: in.Urgent != nil && *in.Urgent})
 	respondAs(w, r, http.StatusCreated, err, ticket(t))
 }
 

@@ -9,8 +9,10 @@
   {"id":"batch","nama":"Nomor produksi","guna":"Lacak barang jadi dari satu kali produksi.","paket":"tumbuh"},
   {"id":"kirim_sebagian","nama":"Kirim sebagian","guna":"Catat yang udah dikirim dan sisanya.","paket":"tumbuh"},
   {"id":"termin","nama":"Bayar bertahap","guna":"Atur pembayaran proyek beberapa kali.","paket":"tumbuh"},
+  {"id":"banding_cabang","nama":"Bandingin cabang","guna":"Lihat cabang mana yang paling ramai dan untung.","paket":"tumbuh"},
+  {"id":"laporan_detail","nama":"Laporan detail dan Excel","guna":"Untung tiap barang, jam ramai, sampai barang yang nggak laku. Unduhannya udah rapi.","paket":"maju"},
+  {"id":"tanya_ai","nama":"Tanya AI soal usahamu","guna":"Nanya apa yang laris dan enaknya ngapain, dijawab dari angka usahamu.","paket":"maju"},
   {"id":"peran_sendiri","nama":"Bikin peran sendiri","guna":"Akses karyawan diatur sampai rinci.","paket":"maju"},
-  {"id":"banding_cabang","nama":"Bandingin cabang","guna":"Lihat cabang mana yang paling ramai dan untung.","paket":"maju"},
   {"id":"dukungan","nama":"Bantuan didahulukan","guna":"Pertanyaanmu dijawab lebih dulu.","paket":"maju"}
 ],
 "kategori": [
@@ -270,6 +272,8 @@
   {"id":"bayar_lewat","kelompok":"Langganan","nama":"Pembayaran lewat","keterangan":"Berlaku buat kode bayar yang baru dibuka. Yang udah terbuka tetap diselesaikan di penyedia asalnya.","jenis":"pilih","awal":"sumopod","nilai":"sumopod","opsi":[{"nilai":"sumopod","teks":"SumoPod"},{"nilai":"midtrans","teks":"Midtrans"}],"sensitif":true},
   {"id":"ai_nyala","kelompok":"AI","nama":"Isi otomatis pakai AI","keterangan":"Kalau mati, orang tetap bisa isi sendiri.","jenis":"saklar","awal":"ya","nilai":"ya"},
   {"id":"ai_model","kelompok":"AI","nama":"Nama model","keterangan":"Dipakai duluan. Kosong berarti pakai pilihan bawaan.","jenis":"teks","awal":"","nilai":"","maks":80,"sensitif":true},
+  {"id":"ai_tanya_batas","kelompok":"AI","nama":"Batas tanya laporan sehari","keterangan":"Tiap usaha di paket Maju. Terpisah dari isi otomatis.","jenis":"angka","awal":"20","nilai":"20","min":0,"maks":200,"akhiran":"kali"},
+  {"id":"ai_daftar_batas","kelompok":"AI","nama":"Batas cerita daftar sehari","keterangan":"Semua pendaftar dijumlah. Kalau habis, jenis usahanya dicari dari kata kunci.","jenis":"angka","awal":"1000","nilai":"1000","min":0,"maks":20000,"akhiran":"kali"},
   {"id":"ai_batas","kelompok":"AI","nama":"Batas pakai sehari","keterangan":"Tiap usaha, supaya tagihannya nggak kebobolan.","jenis":"angka","awal":"100","nilai":"100","min":0,"maks":1000,"akhiran":"kali"},
   {"id":"rawat","kelompok":"Perawatan","nama":"Mode perawatan","keterangan":"Semua dashboard pelanggan ditutup sementara dengan kabar di bawah ini.","jenis":"saklar","awal":"tidak","nilai":"tidak","sensitif":true},
   {"id":"rawat_kabar","kelompok":"Perawatan","nama":"Kabar saat perawatan","keterangan":"Tulis perkiraan selesainya juga.","jenis":"teks","awal":"Kami lagi beres-beres sebentar. Datamu aman.","nilai":"Kami lagi beres-beres sebentar. Datamu aman.","maks":160},

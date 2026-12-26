@@ -14,7 +14,7 @@ import { buatBayar, dariHias, GAYA, KE_GAYA, keHias } from './layanan-server-bay
 import { khas } from './khas';
 import { cariModul, cariSub, peta } from './peta';
 import type { components } from './server.gen';
-import type { Bisnis, Cabang, Hak, Hasil, IsiPeran, IzinKhusus, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, Sesi } from './tipe';
+import type { Bisnis, Cabang, GiliranCerita, Hak, Hasil, IsianUsaha, IsiPeran, IzinKhusus, JawabanAi, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, Sesi } from './tipe';
 
 type S = components['schemas'];
 /** Yang dipasang layar supaya server bisa meminta sesuatu ke orangnya. */
@@ -142,6 +142,27 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
   const bisnisDari = (cabang: string) => isiRuang?.businesses.find((b) => b.outlets.some((o) => o.id === cabang));
   const usahanya = (bisnis: string) => isiRuang?.businesses.find((b) => b.id === bisnis);
 
+  /* Obrolan daftar cuma diingat di sini. AI mati, lama, atau jatahnya habis: jenis usahanya dicari dari kata kunci, jadi orang tetap bisa daftar. */
+  const cerita = new Map<string, { giliran: S['StoryTurn'][]; tanya?: string; kataKunci?: boolean }>();
+  async function bacaCerita({ sesi, pesan, isian }: GiliranCerita): Promise<JawabanAi> {
+    const id = sesi ?? idBaru();
+    const c = cerita.get(id) ?? { giliran: [] };
+    cerita.set(id, c);
+    if (c.kataKunci) return jawabCerita({ sesi: id, pesan, isian });
+    c.giliran.push({ answer: pesan, ...(c.tanya && { question: c.tanya }) });
+    const h = await kirim<S['StoryResult']>('POST', '/v1/onboarding/assist', { isi: { turns: c.giliran } satisfies S['StoryRequest'] });
+    const sub = h.ok ? cariSub(h.data.template_id ?? null) : undefined;
+    if (!h.ok || (h.data.status === 'enough' && !sub)) { c.kataKunci = true; return jawabCerita({ sesi: id, pesan: c.giliran.map((x) => x.answer).join('. '), isian }); }
+    const j = h.data;
+    const baru: IsianUsaha = {
+      nama_usaha: j.name ?? isian.nama_usaha, kota: j.city ?? isian.kota, jumlah_cabang: j.outlets ?? isian.jumlah_cabang, jumlah_karyawan: j.staff ?? isian.jumlah_karyawan,
+      subkategori: sub?.kunci ?? isian.subkategori, modul_tambahan: sub ? j.modules.filter((m) => sub.modul_opsional.includes(m)) : isian.modul_tambahan,
+    };
+    if (j.status === 'ask' && j.question) { c.tanya = j.question; return { status: 'tanya', sesi: id, pertanyaan: { teks: j.question, pilihan: j.options }, isian: baru, kandidat: [] }; }
+    cerita.delete(id);
+    return j.status === 'enough' ? { status: 'cukup', sesi: id, isian: { ...baru, jumlah_cabang: baru.jumlah_cabang ?? 1 }, kandidat: [] } : { status: 'tidak_cocok', sesi: id, isian: baru, kandidat: [] };
+  }
+
   async function bukaRuang(): Promise<Hasil<S['Workspace']>> {
     const h = await minta<S['Workspace']>('GET', `/v1/tenants/${ruang}/businesses`);
     if (!h.ok) return h;
@@ -250,7 +271,7 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
     /* Pencocokan kata di perangkat ini, tanpa AI dan tanpa kirim ke mana pun. AI aslinya di Fase 9. */
     async ceritakan(g) {
       const pesan = g.pesan.trim();
-      return !pesan || pesan.length > 500 ? gagal('isian_salah', 'Ceritanya 1 sampai 500 huruf, ya.') : ok(jawabCerita({ ...g, pesan }));
+      return !pesan || pesan.length > 500 ? gagal('isian_salah', 'Ceritanya 1 sampai 500 huruf, ya.') : ok(await bacaCerita({ ...g, pesan }));
     },
     async daftar(k) {
       const { usaha: u, pengajuan: p } = k;

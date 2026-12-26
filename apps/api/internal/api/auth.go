@@ -69,6 +69,16 @@ func (s server) Logout(w http.ResponseWriter, r *http.Request) {
 	s.done(w, r, err)
 }
 
+// AssistOnboarding terbuka tanpa sesi, jadi batasnya per alamat internet dan per hari.
+func (s server) AssistOnboarding(w http.ResponseWriter, r *http.Request) {
+	var in StoryRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.ai.Story(r.Context(), ClientIP(r, s.cfg.TrustedProxies).String(), in)
+	respond(w, r, err, out)
+}
+
 func (s server) RequestRecovery(w http.ResponseWriter, r *http.Request) {
 	var in RecoveryRequest
 	if !decode(w, r, &in) {

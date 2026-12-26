@@ -18,6 +18,20 @@ func (s server) GetReport(w http.ResponseWriter, r *http.Request, tenantId Tenan
 	respond(w, r, err, out)
 }
 
+func (s server) GetReportDetail(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params GetReportDetailParams) {
+	out, err := s.reports.Detail(r.Context(), s.caller(r), reporting.Ask{Tenant: tenantId, Business: businessId, Outlet: params.OutletId, Period: string(params.Period)})
+	respond(w, r, err, out)
+}
+
+func (s server) AskReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	var in AskReportRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.ai.Ask(r.Context(), s.caller(r), s.reports, reporting.Ask{Tenant: tenantId, Business: businessId, Outlet: in.OutletId, Period: string(in.Period)}, in)
+	respond(w, r, err, out)
+}
+
 func (s server) ListActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params ListActivityParams) {
 	out, err := s.reports.Activity(r.Context(), s.caller(r), tenantId, businessId, params.Cursor)
 	respond(w, r, err, out)

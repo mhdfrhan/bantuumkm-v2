@@ -8,6 +8,7 @@ import { BARIS_ISIAN, Isian } from '@bantu/ui/components/isian';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Memuat } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
+import { Susun } from '@bantu/ui/components/susun';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { urut } from '@bantu/ui/lib/urut';
@@ -95,7 +96,7 @@ export default function Pengaturan() {
   const status = kataLangganan(langganan);
   const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Ucapan di nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa], ['Email', pengguna.email ?? 'Belum diisi']];
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <Susun mulai="lg">
       <section id="paket" className="animate-naik rounded-[2rem] bg-krem p-7 sm:p-9">
         <h2>Paket {langganan.paket}</h2><p className="text-[clamp(2.25rem,5vw,3.5rem)] leading-tight font-extrabold tracking-[-0.05em]">{status.judul}</p><p className="pt-1">{status.ket}</p>
         {pemilik && <Button asChild variant="putih" className="mt-5"><Link href="/paket">Paket dan tagihan</Link></Button>}
@@ -117,7 +118,7 @@ export default function Pengaturan() {
       {pemilik && jadwal && !khas(bisnis.subkategori).kelas && <AturRamai />}
       {pemilik && (khas(bisnis.subkategori).wadah.length > 0 || !!bisnis.wadah?.length) && <AturWadah />}
       {/* Alat uji coba, nggak ada kalau datanya dari server. */}
-      {contoh && <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9 lg:col-span-2" style={urut(4)}>
+      {contoh && <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(4)}>
         <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Data di browser ini</h2><p className="max-w-[64ch] pt-2 text-sekunder">Selama masa uji coba, semua yang kamu catat cuma tersimpan di browser ini. Orang lain nggak bisa lihat, dan datanya hilang kalau kamu hapus data browser.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           {dariContoh && <TombolYakin teks="Balikin data contoh" yakin="Yakin? Perubahanmu di sini hilang" onYakin={() => { if (contoh?.ulangi()) location.assign('/ringkasan'); else ingatkan('Belum bisa dibalikin. Coba lagi, ya.'); }} />}
@@ -133,7 +134,7 @@ export default function Pengaturan() {
       </Panel>
       <Panel buka={nota} onBuka={aturNota} judul="Atur nota" ket="Kepakai di nota cetak dan nota digital." luas>{nota && <AturNota onBeres={async () => { aturNota(false); await muatUlang(); }} />}</Panel>
       <Panel buka={jenis} onBuka={aturJenis} judul="Ganti jenis usaha" ket="Catatan lamamu nggak ada yang hilang.">{jenis && <GantiJenis onBeres={async (nama) => { aturJenis(false); await muatUlang(); kabari(`Menunya udah ngikutin ${nama}`); }} />}</Panel>
-    </div>
+    </Susun>
   );
 }
 

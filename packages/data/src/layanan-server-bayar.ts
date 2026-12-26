@@ -72,7 +72,7 @@ function keTambahan(b: S['Billing']): TambahanUsaha {
 }
 const keTawaranPaket = (q: S['BillingQuote']): TawaranPaket => ({ baris: keBaris(q.lines), total: q.total, mulai: q.start_at, sampai: q.until ?? q.start_at, langsung: q.direct, berlaku: q.valid_until, biaya: q.fee, bisa_bayar: q.payable });
 const keBantuan = (t: S['Ticket']): Bantuan => ({
-  id: t.id, nomor: t.number, judul: t.title, kelompok: t.category, status: TIKET[t.status], dibuat: t.created_at,
+  id: t.id, nomor: t.number, judul: t.title, kelompok: t.category, status: TIKET[t.status], mendesak: t.urgent, dibuat: t.created_at,
   pesan: t.messages.map((m) => ({ id: m.id, waktu: m.created_at, dari: m.sender === 'team' ? 'tim' : 'pelanggan', oleh: m.name, isi: m.body })),
   tawaran: t.offer ? { nama: t.offer.name, isi: t.offer.items, sewa: t.offer.rent, cabang: t.offer.outlet_limit, karyawan: t.offer.staff_limit, status: KHUSUS[t.offer.status] } : null,
 });
@@ -107,7 +107,7 @@ export function buatBayar({ minta, di }: Pinjam) {
     batalBayar: async (bisnis, id) => ubah(await minta<S['BillingPayment']>('POST', uang(bisnis, `/payments/${e(id)}/cancel`)), kePembayaran),
 
     bantuan: async (bisnis) => ubah(await minta<S['TicketList']>('GET', tiket(bisnis)), (h) => h.items.map(keBantuan)),
-    kirimBantuan: async (bisnis, { kelompok, judul, isi }) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis), { isi: { category: kelompok, title: judul, body: isi } satisfies S['SendTicketRequest'], sekali: true, isian: { category: 'kelompok', title: 'judul', body: 'isi' } }), keBantuan),
+    kirimBantuan: async (bisnis, { kelompok, judul, isi, mendesak }) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis), { isi: { category: kelompok, title: judul, body: isi, urgent: !!mendesak } satisfies S['SendTicketRequest'], sekali: true, isian: { category: 'kelompok', title: 'judul', body: 'isi' } }), keBantuan),
     balasBantuan: async (bisnis, id, isi) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis, `/${e(id)}/messages`), { isi: { body: isi } satisfies S['ReplyTicketRequest'], sekali: true, isian: { body: 'isi' } }), keBantuan),
     tutupBantuan: async (bisnis, id) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis, `/${e(id)}/close`)), keBantuan),
     jawabKhusus: async (bisnis, id, setuju) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis, `/${e(id)}/offer-answer`), { isi: { agree: setuju } satisfies S['OfferAnswerRequest'] }), keBantuan),

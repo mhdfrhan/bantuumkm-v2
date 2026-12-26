@@ -4,6 +4,7 @@ import { CheckIcon } from 'lucide-react-native';
 import { fiturBaru, naikPaket, type FiturPaket } from '@bantu/data/langganan';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import type { MintaPaket, Pembayaran } from '@bantu/data/tipe';
+import { ContohFitur } from '@/komponen/contoh-fitur';
 import { formatPanjang } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Kotak, T, Tombol } from '@/ui/dasar';
@@ -71,6 +72,7 @@ export function PanelNaikPaket({ fitur, onTutup, onBeres }: { fitur: FiturPaket 
       kaki={beli || !p ? undefined : <View style={{ gap: 6 }}><Tombol u="besar" mati={sibuk} teks={langganan.status === 'coba' ? (sibuk ? 'Sebentar' : `Coba ${p.nama} gratis`) : `Naik ke ${p.nama}`} onTekan={() => (langganan.status === 'coba' ? void coba() : aturBeli(true))} /><Tombol gaya="polos" teks="Nanti aja" onTekan={tutup} /></View>}>
       {!!p && (beli ? <BeliPaket paket={p.nama} onBeres={() => { void beres(); kabari(`Sekarang kamu di paket ${p.nama}`); }} /> : <>
         <Kotak alas="krem" r={28} px={20} py={24} gap={3} style={{ alignItems: 'center' }}><Lompat><Gambar nama="label" u={92} /></Lompat><T>Fitur ini ada di</T><T x s={28}>Paket {p.nama}</T><T>{rupiah(p.harga[1])} per bulan</T></Kotak>
+        {!!fitur && <ContohFitur kunci={fitur.kunci} />}
         <View style={{ gap: 11 }}><B>Yang ikut kebuka</B>{[p.isi, ...lain.map((x) => x.nama)].map((t) => <Isi key={t} teks={t} />)}</View>
         {langganan.status === 'coba' && <T s={16} w="sekunder">Selama masa coba kamu nggak bayar apa-apa.</T>}
         <GalatUmum pesan={galat} />

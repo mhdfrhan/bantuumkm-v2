@@ -1,7 +1,7 @@
 # Status sekarang
-Diperbarui 25 Des 2026.
+Diperbarui 26 Des 2026.
 
-**Fase:** P0 Fondasi. **Arah sekarang:** server, atas arahan pemilik 24 Des 2026, mengikuti [PETA_SERVER](PETA_SERVER.md). **Baru selesai:** Fase 7, admin tersambung penuh, lihat [0014](../decisions/0014-server-admin.md). **Sebelumnya:** Fase 5 dan alur usaha yang bisa dipilih (T07-M) di server, web, dan aplikasi HP, lihat [0011](../decisions/0011-alur-usaha.md). Aplikasi HP masih memakai data contoh. **Juga selesai:** Fase 6, paket, tagihan, dan fitur tambahan, dengan penyedia bayar tiruan, lihat [0012](../decisions/0012-paket-dan-tagihan.md), serta nota digital dan desain nota, lihat [0013](../decisions/0013-nota-digital.md). **Berikutnya:** Fase 7, admin, menunggu aba-aba pemilik.
+**Fase:** P0 Fondasi. **Arah sekarang:** server, atas arahan pemilik 24 Des 2026, mengikuti [PETA_SERVER](PETA_SERVER.md). **Baru selesai:** laporan detail, Excel, tanya AI, dan tabel isi paket 26 Des 2026 (rinciannya di [SERAH_TERIMA](SERAH_TERIMA.md) bagian 9), sesudah pembayaran SumoPod dan Midtrans mode uji ([0015](../decisions/0015-dua-penyedia-bayar.md)), masuk tanpa autentikator ([0016](../decisions/0016-umkm-tanpa-autentikator.md)), sesudah Fase 7 ([0014](../decisions/0014-server-admin.md)). **Fase 8 ditahan** sampai [rencana bisnis](../rancangan/rencana-bisnis.md) diputuskan. **Sebelumnya:** Fase 5 dan alur usaha yang bisa dipilih (T07-M) di server, web, dan aplikasi HP, lihat [0011](../decisions/0011-alur-usaha.md). Aplikasi HP masih memakai data contoh. **Juga selesai:** Fase 6, paket, tagihan, dan fitur tambahan, dengan penyedia bayar tiruan, lihat [0012](../decisions/0012-paket-dan-tagihan.md), serta nota digital dan desain nota, lihat [0013](../decisions/0013-nota-digital.md). **Berikutnya:** Fase 7, admin, menunggu aba-aba pemilik.
 
 ## Ringkas
 | Bagian | Keadaan |
@@ -9,19 +9,19 @@ Diperbarui 25 Des 2026.
 | Acuan | Blueprint v2. v1 sudah dihapus |
 | Situs publik | 13 halaman ditambah artikel. Harga, tulisan, tanya jawab, dan jenis usaha dibaca dari server, jadi ikut berubah dari admin |
 | Dashboard | 10 kategori dan 57 jenis usaha v2. 10 usaha contoh bisa dicoba dari halaman daftar dan masuk. Akun, karyawan, peran, cabang, fitur, pengaturan, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server, begitu juga layar kerja semua kategori, paket, tagihan, fitur tambahan, alat kasir, dan bantuan. Versi contohnya tetap bisa dicoba dari localStorage |
-| Server | Laporan, absensi, nota tanpa internet, barang, stok, belanja, kasir, kas, retur, pelanggan, dan pengeluaran teruji. Akun, kode keamanan, pemulihan, karyawan, undangan, peran, cabang, fitur, jatah paket, Sampah, dan audit teruji di PostgreSQL sementara. Email belum terkirim sungguhan. Sepuluh kategori terpisah dan bisa dijeda satu per satu, tapi aturan khasnya belum diisi. Belum dipasang di mana pun |
-| Database | Lima belas migrasi inti dan migrasi sepuluh kategori teruji dari database kosong. Belum ada database tetap |
+| Server | Laporan, absensi, nota tanpa internet, barang, stok, belanja, kasir, kas, retur, pelanggan, dan pengeluaran teruji. Akun, pemulihan, karyawan, undangan, peran, cabang, fitur, jatah paket, Sampah, dan audit teruji di PostgreSQL sementara. Email belum terkirim sungguhan. Sepuluh kategori terpisah dan bisa dijeda satu per satu, tapi aturan khasnya belum diisi. Belum dipasang di mana pun |
+| Database | Dua puluh migrasi inti dan migrasi sepuluh kategori teruji dari database kosong. Belum ada database tetap |
 | Admin | Semua menu lewat server sendiri. Tim bisa membetulkan data usaha, tagihan, dan pengaturan tanpa membuka database. Ada pantauan server, cadangan terkunci, perawatan terjadwal, dan artikel. Cadangan belum tersimpan di luar server |
 | Aplikasi (`apps/mobile`) | Sepuluh jenis usaha jadi dengan data contoh, tiap jenis punya layar kerja dan beranda sendiri. Jual tanpa internet, pindai, printer, dan ganti petugas masih simulasi. Absen memakai PIN, kameranya di Fase 8 |
-| Pembayaran langganan | Tagihan, kabar bayar, dan pemasangan hak jalan di server dengan penyedia tiruan. Midtrans belum disambungkan, jadi belum bisa menerima uang |
-| AI | Isi otomatis di tambah barang, belanja, dan atur meja lewat server. Baru diuji dengan model tiruan, model asli menunggu kunci. Cerita waktu daftar masih tiruan di browser |
+| Pembayaran langganan | SumoPod dan Midtrans jalan di mode uji, dipilih dari admin. Belum menerima uang sungguhan: webhook dan kunci asli dipasang di Fase 9 |
+| AI | Isi otomatis di tambah barang, belanja, dan atur meja lewat server. Baru diuji dengan model tiruan, model asli menunggu kunci. Tanya AI dan cerita waktu daftar lewat server, sudah dicoba dengan NVIDIA asli 26 Des 2026 |
 | Siap dipakai pelanggan | **Belum** |
 
 ## Hasil pemeriksaan terakhir
 | Cek | Hasil |
 |---|---|
 | Go: gofmt, vet, uji unit dan HTTP | Lulus |
-| Go: uji integrasi | Lulus, 140 uji di PostgreSQL 18.3, 25 Des 2026. Pengaman yang sengaja dirusak: 44 di Fase 5, 14 di Fase 6, dan 10 di Fase 7, semuanya ketahuan |
+| Go: uji integrasi | Lulus, 148 uji di PostgreSQL 18.3, 26 Des 2026. Pengaman yang sengaja dirusak: 44 di Fase 5, 14 di Fase 6, dan 10 di Fase 7, semuanya ketahuan |
 | Semua fungsi admin lewat server dari penerjemah layar, bentuk jawabannya dicocokkan dengan data contoh | Lulus 25 Des 2026, 149 cek, `packages/data/src/uji-server-admin.mjs` |
 | Admin dan artikel lewat server di browser: undangan tim, masuk, semua menu utama, editor, dan bagikan artikel | Dilihat sekali di 375 dan 1280, tanpa geser mendatar di halaman yang dicek |
 | Sembilan kategori lewat server dari penerjemah layar | Lulus 25 Des 2026, `packages/data/src/uji-server-kerja.mjs` |
@@ -71,7 +71,7 @@ Diperbarui 25 Des 2026.
 ## Berikutnya
 1. Pemilik mencoba semua alur tampilan, termasuk paket, absensi, dan modul khusus, lalu aplikasi di HP asli.
 2. MOB-03: sambungan printer Bluetooth, menunggu izin pemilik.
-3. Pemilik mengisi `NVIDIA_API_KEY` di `.env` server, lalu T07-L diuji dengan model asli: tepat atau tidaknya, dan berapa detik.
+3. Kunci NVIDIA buat uji coba sudah ada di `.env`. T07-L perlu diuji dengan model asli: tepat atau tidaknya, dan berapa detik.
 4. Pemilik memutuskan sepuluh hal di rencana-bisnis.md dan mengisi modal di admin.
 5. Fase 8: aplikasi HP disambungkan ke server, sesudah itu.
 

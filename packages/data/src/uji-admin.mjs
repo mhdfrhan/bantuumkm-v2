@@ -326,5 +326,11 @@ for (const [nilai, jadi] of [['120000', '250000'], ['300000', '300000']]) { cons
 /* Data lama dilengkapi, bukan dibuang */
 await masuk('raka'); const simpan = JSON.parse(localStorage.getItem('bantuumkm-admin')); simpan.versi = 1; simpan.isi.usaha[0].tambahan = ['loyalty']; for (const n of ['punya', 'kuota', 'set', 'pesanan']) delete simpan.isi[n]; simpan.isi.tambahan = simpan.isi.tambahan.map(({ id, nama, guna, tagihan, harga, per }) => ({ id, nama, guna, tagihan, harga, per, butuh: 'online', dijual: false })); simpan.isi.peran.forEach((p) => { delete p.hak.perangkat; }); simpan.isi.tagihan = simpan.isi.tagihan.filter((t) => t.dapat.jenis !== 'perangkat');
 localStorage.setItem('bantuumkm-admin', JSON.stringify(simpan)); await masuk('raka'); const naik = harus(await A.pantauTambahan(), 'ok', 'data lama terbaca'); cek(naik.punya.length === 1 && naik.punya[0].tambahan === 'loyalty', 'fitur lama ikut pindah'); harus(await A.semua('set'), 'ok', 'set ada'); harus(await A.semua('pesanan'), 'ok', 'menu baru terbuka');
+{ // Isi paket lama di browser ikut diperbarui sekali, lalu pilihan admin yang menang.
+  const K = 'bantuumkm-admin', ambil = () => JSON.parse(localStorage.getItem(K)); cobaAdmin.ulangi(); await masuk('raka');
+  const v = ambil(); delete v.paket26; v.isi.fitur_paket = v.isi.fitur_paket.filter((f) => !['laporan_detail', 'tanya_ai'].includes(f.id)); v.isi.fitur_paket.find((f) => f.id === 'banding_cabang').paket = 'maju'; localStorage.setItem(K, JSON.stringify(v));
+  const f = harus(await A.semua('fitur_paket'), 'ok', 'isi paket lama'); cek(f.find((x) => x.id === 'banding_cabang').paket === 'tumbuh' && f.some((x) => x.id === 'tanya_ai') && f.some((x) => x.id === 'laporan_detail'), 'isi paket diperbarui');
+  const w = ambil(); w.paket26 = true; w.isi.fitur_paket.find((x) => x.id === 'banding_cabang').paket = 'maju'; localStorage.setItem(K, JSON.stringify(w)); cek((await A.semua('fitur_paket')).data.find((x) => x.id === 'banding_cabang').paket === 'maju', 'pilihan admin tidak ditimpa');
+}
 cobaAdmin.ulangi(); await masuk('raka'); cek(!(await A.semua('pola')).data.find((p) => p.id === 'work').alur.includes('Foto hasil'), 'ulangi balik ke awal');
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `Lolos: ${jumlah} pemeriksaan admin`); process.exit(salah ? 1 : 0);
