@@ -17,10 +17,17 @@ export const PENGATURAN = {
    */
   fiturPaket: [
     { kunci: 'absensi', paket: 'Tumbuh', modul: true, nama: 'Absensi karyawan', guna: 'Jam masuk, pulang, izin, dan rekap sebulan.' },
+    { kunci: 'komisi', paket: 'Tumbuh', modul: true, nama: 'Komisi karyawan', guna: 'Kehitung sendiri dari kerjaan dan jualannya, tinggal dibayar.' },
     { kunci: 'resep', paket: 'Tumbuh', modul: true, nama: 'Hitung bahan menu', guna: 'Bahan berkurang sendiri tiap menu terjual.' },
     { kunci: 'batch', paket: 'Tumbuh', modul: true, nama: 'Nomor produksi', guna: 'Lacak barang jadi dari satu kali produksi.' },
     { kunci: 'kirim_sebagian', paket: 'Tumbuh', modul: true, nama: 'Kirim sebagian', guna: 'Catat yang udah dikirim dan sisanya.' },
     { kunci: 'termin', paket: 'Tumbuh', modul: true, nama: 'Bayar bertahap', guna: 'Atur pembayaran proyek beberapa kali.' },
+    { kunci: 'pesan_meja', paket: 'Tumbuh', modul: false, pola: ['fnb'], nama: 'Pesan dari meja', guna: 'Pembeli scan QR di mejanya, kamu tinggal setujui.' },
+    { kunci: 'booking', paket: 'Tumbuh', modul: false, pola: ['booking'], nama: 'Booking online', guna: 'Pelanggan pilih jam kosong sendiri dari tautanmu.' },
+    { kunci: 'gaji', paket: 'Tumbuh', modul: false, nama: 'Slip gaji', guna: 'Kehitung dari absen dan komisi, karyawan lihat slipnya sendiri.' },
+    { kunci: 'stok_lanjutan', paket: 'Maju', modul: false, stok: true, nama: 'Rencana beli', guna: 'Saran beli dari penjualanmu, lengkap sama persetujuannya.' },
+    { kunci: 'dokumen', paket: 'Tumbuh', modul: false, papan: true, nama: 'Dokumen usaha', guna: 'Penawaran, surat kerja, dan serah terima pakai nama usahamu.' },
+    { kunci: 'layar_dapur', paket: 'Tumbuh', modul: false, pola: ['fnb'], nama: 'Layar dapur', guna: 'Pesanan tampil di tablet dapur, tanpa perlu akun.' },
     { kunci: 'banding_cabang', paket: 'Tumbuh', modul: false, nama: 'Bandingin cabang', guna: 'Lihat cabang mana yang paling ramai dan untung.' },
     { kunci: 'laporan_detail', paket: 'Maju', modul: false, nama: 'Laporan detail dan Excel', guna: 'Untung tiap barang, jam ramai, sampai barang yang nggak laku. Unduhannya udah rapi.' },
     { kunci: 'tanya_ai', paket: 'Maju', modul: false, nama: 'Tanya AI soal usahamu', guna: 'Nanya apa yang laris dan enaknya ngapain, dijawab dari angka usahamu.' },

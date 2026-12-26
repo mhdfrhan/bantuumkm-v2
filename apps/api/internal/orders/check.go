@@ -44,6 +44,8 @@ type input struct {
 	Reason                    *string
 	Terms                     *[]contract.TermInput
 	Total                     *string
+	// Stranger berarti namanya diketik orang luar, jadi tidak disambungkan ke pelanggan yang namanya kebetulan sama.
+	Stranger bool
 }
 
 // appNumber adalah nomor pesanan di aplikasi pesan antar atau marketplace.
@@ -329,7 +331,9 @@ func (w *work) customer(ctx context.Context, f workspace.Form, in input) error {
 	if o.CustomerID, o.CustomerName, o.Customer = nil, nil, name; name == "" {
 		return nil
 	}
-	o.CustomerName = &name
+	if o.CustomerName = &name; in.Stranger {
+		return nil
+	}
 	ids, err := p.FindCustomersByName(ctx, dbgen.FindCustomersByNameParams{TenantID: p.Tenant, BusinessID: p.Business.ID, Name: name})
 	if err == nil && len(ids) == 1 {
 		o.CustomerID = &ids[0]

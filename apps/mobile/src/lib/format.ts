@@ -21,3 +21,5 @@ export const kapanKecil = (w: string) => kapan(w).replace(/^(Hari|Kemarin|Besok)
 export const angkaSaja = (t: string) => t.replace(/[^\d]/g, '');
 /** "2,5" jadi "2.5". */
 export const desimal = (t: string) => t.replace(',', '.').replace(/\s/g, '');
+/** 2026-12-24 jadi 24/12/2026. */
+export const balikTanggal = (t: string) => t.split('-').reverse().join('/');

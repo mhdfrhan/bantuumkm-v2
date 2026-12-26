@@ -11,7 +11,7 @@ import { TombolYakin } from './alat';
 import { layanan } from './layanan';
 import { useAmbil, useRuang } from './ruang';
 
-type Untuk = { jenis: 'transaksi'; nota: Transaksi } | { jenis: 'kerjaan'; nota: { id: string; nomor: string; pelanggan: string | null } };
+type Untuk = { jenis: 'dokumen'; nota: { id: string; kerjaan_id: string; nama: string; nomor: string; pelanggan: string | null } } | { jenis: 'transaksi'; nota: Transaksi } | { jenis: 'kerjaan'; nota: { id: string; nomor: string; pelanggan: string | null } };
 type Props = Untuk & { teks: string; /** Buat tautan yang terlanjur nyasar ke orang lain. */ bisaMatiin?: boolean };
 
 /** Nota atau status pesanan digital buat pelanggan. Isiannya kebuka di bawah tombolnya, selebar tempatnya. */
@@ -31,19 +31,19 @@ function IsiKirim({ jenis, nota, bisaMatiin, onMati }: Omit<Props, 'teks'> & { o
   const [putaran, putar] = useState(0);
   useEffect(() => {
     let hidup = true;
-    layanan.bagikanNota(cabang, jenis, nota.id).then((h) => (h.ok ? { kode: h.data.kode } : { galat: h.galat.pesan }), () => ({ galat: 'Koneksinya lagi bermasalah. Coba lagi, ya.' })).then((h) => { if (hidup) aturSiap(h); });
+    (jenis === 'dokumen' ? layanan.bagikanDokumen(cabang, (nota as { kerjaan_id: string }).kerjaan_id, nota.id) : layanan.bagikanNota(cabang, jenis, nota.id)).then((h) => (h.ok ? { kode: h.data.kode } : { galat: h.galat.pesan }), () => ({ galat: 'Koneksinya lagi bermasalah. Coba lagi, ya.' })).then((h) => { if (hidup) aturSiap(h); });
     return () => { hidup = false; };
-  }, [cabang, jenis, nota.id, putaran]);
+  }, [cabang, jenis, nota, putaran]);
   const [ketik, aturKetik] = useState<string | null>(null);
   const [salah, aturSalah] = useState<string>();
   const lihatOrang = hak('pelanggan') !== null;
   const kenal = useAmbil(`kenal|${bisnis.id}`, async () => (lihatOrang ? layanan.pelanggan(bisnis.id) : { ok: true as const, data: { isi: [], berikutnya: null } }));
   const nomor = ketik ?? nomorOrang(kenal.data?.isi ?? [], { id: 'pelanggan_id' in nota ? nota.pelanggan_id : null, nama: nota.pelanggan });
   const rapi = rapikanWa(nomor);
-  const url = siap?.kode && `${location.origin}/nota#${siap.kode}`;
-  const pesan = url && pesanNota(bisnis.nama, jenis === 'transaksi' ? { jenis, nota: nota as Transaksi } : { jenis, nomor: nota.nomor }, url);
+  const url = siap?.kode && `${location.origin}/${jenis === 'dokumen' ? 'dokumen' : 'nota'}#${siap.kode}`;
+  const pesan = url && pesanNota(bisnis.nama, jenis === 'transaksi' ? { jenis, nota: nota as Transaksi } : jenis === 'dokumen' ? { jenis, nomor: nota.nomor, nama: (nota as { nama: string }).nama } : { jenis, nomor: nota.nomor }, url);
   const salin = () => void navigator.clipboard.writeText(url!).then(() => kabari('Tautannya udah disalin'), () => ingatkan('Belum bisa disalin dari browser ini.'));
-  const lain = () => void navigator.share({ title: `Nota ${bisnis.nama}`, text: pesan! }).catch((g: Error) => { if (g.name !== 'AbortError') ingatkan('Belum bisa dibagikan dari browser ini.'); });
+  const lain = () => void navigator.share({ title: `${jenis === 'dokumen' ? (nota as { nama: string }).nama : 'Nota'} ${bisnis.nama}`, text: pesan! }).catch((g: Error) => { if (g.name !== 'AbortError') ingatkan('Belum bisa dibagikan dari browser ini.'); });
   return (
     <section className="col-span-full grid w-full animate-naik gap-4 rounded-3xl bg-biru p-5" aria-label="Kirim ke pelanggan">
       <Isian label="Nomor WA pelanggan" type="tel" inputMode="tel" autoComplete="off" maxLength={20} placeholder="0812 3456 7890" value={nomor} salah={salah} onChange={(e) => { aturKetik(e.target.value); aturSalah(undefined); }} bantu="Boleh kosong, nanti pilih kontaknya di WA." />
@@ -53,7 +53,7 @@ function IsiKirim({ jenis, nota, bisaMatiin, onMati }: Omit<Props, 'teks'> & { o
       {pesan && <div className="flex flex-wrap gap-2">
         <Button type="button" variant="putih" onClick={salin}><CopyIcon />Salin tautan</Button>
         {'share' in navigator && <Button type="button" variant="putih" onClick={lain}><Share2Icon />Kirim ke lain</Button>}
-        {bisaMatiin && <TombolYakin teks="Matiin tautan" yakin="Yakin? Yang udah kekirim nggak bisa dibuka lagi" onYakin={async () => { const h = await layanan.cabutNota(cabang, jenis, nota.id); if (h.ok) { kabari('Tautan lamanya udah mati'); onMati(); } else ingatkan(h.galat.pesan); }} />}
+        {bisaMatiin && <TombolYakin teks="Matiin tautan" yakin="Yakin? Yang udah kekirim nggak bisa dibuka lagi" onYakin={async () => { const h = await (jenis === 'dokumen' ? layanan.cabutDokumen(cabang, (nota as { kerjaan_id: string }).kerjaan_id, nota.id) : layanan.cabutNota(cabang, jenis, nota.id)); if (h.ok) { kabari('Tautan lamanya udah mati'); onMati(); } else ingatkan(h.galat.pesan); }} />}
       </div>}
     </section>
   );

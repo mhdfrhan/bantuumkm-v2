@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { EyeIcon, PlusIcon, Trash2Icon } from 'lucide-react-native';
+import { FileTextIcon, EyeIcon, PlusIcon, Trash2Icon } from 'lucide-react-native';
 import { berpaket, cariAlur, jelasPaket, kolomAlur, tertahan } from '@bantu/data/alur';
 import { hitungNota, nilaiAwal, persenPotongan, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa, keRibu, ringkasBaris } from '@bantu/data/hitung';
@@ -10,7 +10,7 @@ import { cariModul } from '@bantu/data/peta';
 import { biasanyaTerpakai, isiTerkunci, tulisSisa } from '@bantu/data/sebagian';
 import { AREA_MEJA } from '@bantu/data/meja';
 import type { Kerjaan, KirimKerjaan, Modul, Potongan } from '@bantu/data/tipe';
-import { angkaSaja, desimal, kapan } from '@/lib/format';
+import { balikTanggal, angkaSaja, desimal, kapan } from '@/lib/format';
 import { rapikanPotongan } from '@/lib/keranjang';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Galat, Kotak, T, Tombol, TombolIkon } from '@/ui/dasar';
@@ -25,7 +25,9 @@ import { Catatan, IsianSaran, IsianUang, PilihCara, TerimaBayaran, TombolYakin, 
 import { dariNota, kirimPilih, PilihBanyak, RincianBiaya, useHitungPilih, type Pilih } from './pilih-banyak';
 import { CaraIni, useCara } from './pilih-alur';
 import { useAmbil, useRuang } from './ruang';
+import { DokumenKerjaan } from './dokumen';
 import { KirimNota } from './kirim-nota';
+import { TombolFitur } from './tombol-fitur';
 import { bagikan } from './struk-nota';
 
 export const BAYAR = { belum: ['penting', 'Belum bayar'], sebagian: ['tunggu', 'Baru sebagian'], lunas: ['aman', 'Lunas'] } as const;
@@ -48,9 +50,8 @@ const NANTI = new Set(['persetujuan', 'garansi', 'cek_kondisi', 'hasil_rusak', '
 const TANPA_ANTAR = new Set(['jadwal', 'servis', 'proyek', 'produksi']);
 
 /** `lalu` adalah tahap yang langsung dituju begitu bayarannya lunas. */
-export type Buka = { id: string; mode: 'lihat' | 'bayar' | 'ubah' | 'batal'; lalu?: string; /** Uang muka aja udah cukup buat lanjut. */ muka?: boolean };
+export type Buka = { id: string; mode: 'lihat' | 'bayar' | 'ubah' | 'batal' | 'dokumen'; lalu?: string; /** Uang muka aja udah cukup buat lanjut. */ muka?: boolean };
 export const samarkan = (n: string) => `${'•'.repeat(Math.max(n.length - 4, 0))}${n.slice(-4)}`;
-const balikTanggal = (t: string) => t.split('-').reverse().join('/');
 
 /** Bahan yang udah kemasak nggak bisa balik ke rak, jadi ditanya dulu sebelum stoknya dibalikin. */
 export function BahanBatal({ k, nilai, onUbah }: { k: Kerjaan; nilai: boolean; onUbah: (n: boolean) => void }) {
@@ -89,6 +90,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
   const sisa = Number(k.total) - dibayar;
   if (mode === 'bayar') return <TerimaBayaran sisa={sisa} muka={muka} kirim={(j, c) => layanan.bayarKerjaan(cabang, k.id, j, c)} onBeres={(h) => onBeres(h.status_bayar === 'lunas' ? 'Lunas!' : 'Bayarannya kecatat', h)} />;
   if (mode === 'ubah') return <FormKerjaan modul={k.modul} awal={k} tombol="Simpan" kirim={(i) => layanan.ubahKerjaan(cabang, k.id, i)} onBeres={(h) => onBeres(`${k.nomor} udah diubah`, h)} />;
+  if (mode === 'dokumen') return <DokumenKerjaan k={k} onBalik={() => onMode('lihat')} />;
   const kembali = dibayar - Number(biaya || 0);
   if (mode === 'batal') return (
     <Formulir tombol="Batalin" kirim={(d) => layanan.batalkanKerjaan(cabang, k.id, { alasan: d('alasan'), uang_kembali: kembali !== 0 && boleh('kas') ? cara : null, terpakai, ...(biaya && { biaya }) })} onBeres={() => onBeres(`${k.nomor} dibatalin`)}>
@@ -125,6 +127,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
       {!k.dibatalkan && <View style={{ gap: 10 }}>
         {sisa > 0 && boleh('kas') && k.izin_harga?.status !== 'menunggu' && <Tombol u="besar" teks="Terima bayaran" onTekan={() => onMode('bayar')} />}
         {k.modul !== 'produksi' && k.modul !== 'dapur' && <KirimNota jenis="kerjaan" nota={k} teks="Kirim status ke pelanggan" onKirim={bagikan} />}
+        {k.modul !== 'produksi' && k.modul !== 'dapur' && <TombolFitur kunci="dokumen" gaya="kedua" teks="Bikin dokumen" Ikon={FileTextIcon} onBuka={() => onMode('dokumen')} />}
         {bisaAtur && <Kotak baris gap={10}>{k.modul !== 'dapur' && <Tombol penuh gaya="kedua" teks="Ubah" onTekan={() => onMode('ubah')} />}{!selesai && <Tombol penuh gaya="kedua" teks="Batalin" onTekan={() => onMode('batal')} />}</Kotak>}
         {bisaAtur && !dibayar && !k.stok_keluar && k.modul !== 'dapur' && <TombolYakin gaya="abu" teks="Hapus, salah catat" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusKerjaan(cabang, k.id); if (h.ok) onBeres(`${k.nomor} dihapus`); else aturGalat(h.galat.pesan); }} />}
       </View>}

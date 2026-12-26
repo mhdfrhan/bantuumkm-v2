@@ -102,6 +102,24 @@ type Ticket struct {
 	Assignee *uuid.UUID `json:"petugas"`
 	Created  time.Time  `json:"dibuat"`
 	Messages []Message  `json:"pesan"`
+	Setups   []Setup    `json:"sesi"`
+}
+
+// Setup adalah satu sesi Bantuan atur usaha. Cuma diubah lewat aturSesi.
+type Setup struct {
+	ID       uuid.UUID   `json:"id"`
+	Number   int32       `json:"urut"`
+	Status   string      `json:"status"`
+	Options  []time.Time `json:"pilihan"`
+	StartsAt *time.Time  `json:"mulai"`
+	Team     string      `json:"tim"`
+	Ticks    []string    `json:"beres"`
+	Note     string      `json:"catatan"`
+	Moves    int32       `json:"ganti"`
+	Paid     bool        `json:"dibayar"`
+	Refund   bool        `json:"minta_balik"`
+	Finished *time.Time  `json:"beres_pada"`
+	Version  int32       `json:"versi"`
 }
 
 type Request struct {
@@ -407,8 +425,11 @@ type Provider struct {
 	Method string    `json:"cara"`
 	Ref    string    `json:"nomor"`
 	At     time.Time `json:"waktu"`
-	// Fee dibayar pelanggan ke penyedianya, di luar total tagihan.
+	// Fee dibayar pelanggan ke penyedianya, di luar total tagihan. Cuma ada di tagihan lama.
 	Fee money.Rupiah `json:"biaya"`
+	// Cost dipotong penyedianya dari uang yang masuk, jadi beban BantuUMKM. Estimate berarti angkanya dari tarif.
+	Cost     money.Rupiah `json:"ditanggung"`
+	Estimate bool         `json:"perkiraan"`
 	// Check berarti keadaannya bisa ditanyakan langsung ke penyedianya.
 	Check bool `json:"bisa_dicek"`
 }

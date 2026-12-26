@@ -40,23 +40,26 @@ export function BagianUntung() {
 }
 
 function Isi({ u, onUbah }: { u: Untung; onUbah: () => void }) {
+  const bersih = Number(u.bersih);
   const [saring, aturSaring] = useState<'semua' | 'kosong' | 'rugi' | 'laku'>('semua');
   const [buka, aturBuka] = useState<BarangUntung | null>(null);
   const { total } = u;
   const belum = u.barang.filter(kosong).length;
   const barang = u.barang.filter((b) => (saring === 'kosong' ? kosong(b) : saring === 'rugi' ? rugi(b) : saring === 'laku' ? b.terjual > 0 : true));
   const puncak = Math.max(1, ...u.sumber.map((s) => Math.max(Number(s.omset), Number(s.modal))));
+  /* Semua yang kejual belum ada modalnya, jadi angka minus di sini cuma biaya QRIS, bukan rugi. */
+  const buta = total.persen === null && Number(total.tanpa_modal) > 0;
   return (
     <div className="grid gap-5">
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <section aria-label="Untung" className={cn('grid content-between gap-6 rounded-[2rem] p-6 sm:p-8', Number(total.untung) < 0 ? 'bg-peach' : 'bg-hijau text-white')}>
-          <div><p>{Number(total.untung) < 0 ? 'Rugi' : 'Untung'}</p><UangBesar nilai={Number(total.untung)} className="pt-1" /></div>
-          <p className="max-w-[46ch]">{total.persen === null ? 'Belum bisa dihitung. Isi dulu modal barang yang kejual.' : <><b className="text-xl">{persen(total.persen)}</b> dari omset yang modalnya udah diisi.</>}</p>
+        <section aria-label="Untung bersih" className={cn('grid content-between gap-6 rounded-[2rem] p-6 sm:p-8', buta ? 'bg-krem' : bersih < 0 ? 'bg-peach' : 'bg-hijau text-white')}>
+          <div><p>{!buta && bersih < 0 ? 'Rugi bersih' : 'Untung bersih'}</p>{buta ? <p className="pt-1 text-3xl font-extrabold tracking-[-0.04em]">Belum bisa dihitung</p> : <UangBesar nilai={bersih} className="pt-1" />}</div>
+          <p className="max-w-[46ch]">{buta ? 'Isi dulu modal barang yang kejual.' : total.persen === null ? 'Belum ada yang kejual.' : <>Sebelum biaya QRIS, untungnya <b className="tabular-nums">{uang(total.untung)}</b> atau {persen(total.persen)} dari omset yang modalnya udah diisi.</>}</p>
         </section>
         <dl className="grid content-start gap-3 sm:grid-cols-2">
           <Fakta nama="Omset" nilai={total.omset} ket="Uang masuk, udah dikurangi yang dibalikin." />
           <Fakta nama="Modal" nilai={total.modal} ket="Yang kamu keluarin buat jualan ini." />
-          <Fakta nama="Biaya penyedia bayar" nilai={u.biaya.total} ket="Pelanggan yang bayar, jadi nggak motong omset." />
+          <Fakta nama="Biaya QRIS yang kita tanggung" nilai={u.biaya.ditanggung} ket={Number(u.biaya.perkiraan) > 0 ? `${uang(u.biaya.perkiraan)} di antaranya perkiraan, karena Midtrans nggak ngasih tahu potongannya.` : 'Dipotong penyedia bayar dari uang yang masuk.'} />
           <Fakta nama="Ongkir alat" nilai={u.ongkir} ket="Titipan buat kurir, nggak dihitung untung." />
         </dl>
       </div>
@@ -76,6 +79,7 @@ function Isi({ u, onUbah }: { u: Untung; onUbah: () => void }) {
       {!!u.biaya.per?.length && <PerPenyedia per={u.biaya.per} />}
 
       {u.bulan.length > 1 && <PerBulan bulan={u.bulan} />}
+      <section aria-label="Laporan keuangan" className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-white p-6 sm:px-8"><p className="max-w-[60ch]"><b className="block">Laporan tiap bulan</b>Omset, modal, biaya QRIS, sampai untung bersihnya.</p><TombolUnduh apa="untung-bulanan" baris={() => tabelBulan(u.bulan)} /></section>
 
       <section id="barangnya" aria-labelledby="judul-barang" className="scroll-mt-24">
         <div className="flex flex-wrap items-end justify-between gap-4 px-1 pb-4"><div><h2 id="judul-barang" className="text-xl font-extrabold tracking-[-0.03em]">Untung tiap jualan</h2><p className="pt-1 text-sekunder">Tekan salah satu buat isi modalnya.</p></div>
@@ -94,7 +98,7 @@ function Isi({ u, onUbah }: { u: Untung; onUbah: () => void }) {
 const PerPenyedia = ({ per }: { per: NonNullable<Untung['biaya']['per']> }) => (
   <section aria-labelledby="lewat-mana" className="rounded-[2rem] bg-white p-6 sm:p-8">
     <h2 id="lewat-mana" className="text-xl font-extrabold tracking-[-0.03em]">Lewat penyedia bayar</h2>
-    <p className="max-w-[64ch] pt-1 text-sekunder">Uang yang dibayar pelanggan, dikurangi biayanya, sama dengan yang masuk ke BantuUMKM.</p>
+    <p className="max-w-[64ch] pt-1 text-sekunder">Uang yang dibayar pelanggan, dikurangi biayanya, sama dengan yang masuk ke BantuUMKM. Yang kebayar dobel ikut dihitung.</p>
     <ul className="grid gap-4 pt-5">{per.map((x) => (
       <li key={x.nama} className="grid gap-x-6 gap-y-4 rounded-3xl bg-abu p-5 sm:grid-cols-2 xl:grid-cols-4 xl:items-center">
         <p><b className="block text-lg">{x.nama}</b><span className="text-base text-sekunder">{x.transaksi.toLocaleString('id-ID')} pembayaran</span></p>
@@ -119,6 +123,7 @@ function Tumpuk({ h, puncak, n, nama }: { h: HitungUntung; puncak: number; n: nu
     </span>
   );
 }
+const tabelBulan = (bulan: Untung['bulan']) => [['Bulan', 'Omset', 'Modal belum diisi', 'Modal', 'Untung sebelum biaya QRIS', 'Biaya QRIS yang kita tanggung', 'Untung bersih'], ...bulan.map((b) => [b.bulan, b.omset, b.tanpa_modal, b.modal, b.untung, b.biaya, b.bersih])];
 function PerBulan({ bulan }: { bulan: Untung['bulan'] }) {
   const [pilih, aturPilih] = useState(bulan.length - 1);
   const kini = bulan[pilih] ?? bulan.at(-1)!;
@@ -126,7 +131,7 @@ function PerBulan({ bulan }: { bulan: Untung['bulan'] }) {
   return (
     <figure className="rounded-[2rem] bg-white p-6 sm:p-8">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2"><span className="text-xl font-extrabold tracking-[-0.03em]">Tiap bulan</span><Legenda /></figcaption>
-      <p aria-live="polite" className="pt-3 text-base text-sekunder tabular-nums"><b className="text-teks">{namaBulan(kini.bulan)}, omset {uang(kini.omset)}</b>. {ringkas(kini) || 'Belum ada uang masuk'}.</p>
+      <p aria-live="polite" className="pt-3 text-base text-sekunder tabular-nums"><b className="text-teks">{namaBulan(kini.bulan)}, omset {uang(kini.omset)}</b>. {ringkas(kini) || 'Belum ada uang masuk'}.{Number(kini.biaya) > 0 && <> Biaya QRIS {uang(kini.biaya)}{(kini.persen !== null || Number(kini.tanpa_modal) === 0) && <>, {Number(kini.bersih) < 0 ? 'rugi' : 'untung'} bersih <b className="text-teks">{rupiah(Math.abs(Number(kini.bersih)))}</b></>}.</>}</p>
       <ul className="mt-5 flex h-56 items-stretch gap-1 border-b-2 border-garis">{bulan.map((b, i) => (
         <li key={b.bulan} className="min-w-0 flex-1">
           <button type="button" aria-pressed={i === pilih} aria-label={`${namaBulan(b.bulan)}, omset ${uang(b.omset)}. ${ringkas(b)}`} onPointerEnter={() => aturPilih(i)} onFocus={() => aturPilih(i)} onClick={() => aturPilih(i)} className="flex h-full w-full items-end justify-center rounded-t-xl transition-colors duration-200 aria-pressed:bg-abu">

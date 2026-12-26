@@ -19,14 +19,14 @@ import (
 var sumoSecret = "whsec_" + base64.StdEncoding.EncodeToString([]byte("rahasia-uji-kabar-bayar-24"))
 
 // Angkanya diambil dari jawaban mode uji SumoPod 25 Des 2026.
-func TestSumoPodFee(t *testing.T) {
-	for total, want := range map[money.Rupiah]money.Rupiah{1_000: 307, 69_000: 783, 159_000: 1_413, 9_930_000: 69_810} {
-		if fee, err := (SumoPod{}).Fee(total); err != nil || fee != want {
+func TestSumoPodCost(t *testing.T) {
+	for total, want := range map[money.Rupiah]money.Rupiah{1_000: 307, 69_000: 783, 159_000: 1_413, 9_930_000: 69_810, 10_000_000: 70_300} {
+		if fee, err := (SumoPod{}).Cost(total); err != nil || fee != want {
 			t.Error(total, fee, err)
 		}
 	}
-	for _, total := range []money.Rupiah{-1, 0, 999, 9_930_000 + 500, 10_000_000, 1 << 62} {
-		if fee, err := (SumoPod{}).Fee(total); err == nil {
+	for _, total := range []money.Rupiah{-1, 0, 999, 10_000_001, 1 << 62} {
+		if fee, err := (SumoPod{}).Cost(total); err == nil {
 			t.Error("seharusnya ditolak:", total, fee)
 		}
 	}
@@ -54,29 +54,34 @@ func TestSumoPodOpen(t *testing.T) {
 	open := func(total money.Rupiah) (Page, error) {
 		return g.Open(context.Background(), Bill{Ref: "BU-1", Total: total, Until: time.Now().Add(30 * 24 * time.Hour)})
 	}
-	body = answer("69783", "783", "69000")
+	body = answer("69000", "783", "68217")
 	p, err := open(69000)
-	if err != nil || p.Fee != 783 || p.URL != "https://pay.sumopod.com/pay/x" {
+	if err != nil || p.URL != "https://pay.sumopod.com/pay/x" {
 		t.Fatal(p, err)
 	}
-	// Yang dikirim harga aslinya. SumoPod yang menambahkan biayanya, jadi tidak pernah dobel.
 	if asked["amount"] != 69000.0 || asked["expires_in_hours"] != 24.0 {
 		t.Error(asked)
 	}
-	// Tarif yang berubah tetap dipakai angkanya, asal yang diterima BantuUMKM utuh.
-	body = answer("69900", "900", "69000")
-	if p, err = open(69000); err != nil || p.Fee != 900 {
-		t.Error(p, err)
+	// Tarif yang berubah jadi beban kita, dan pelanggan tetap membayar harga yang sama.
+	body = answer("69000", "900", "68100")
+	if _, err = open(69000); err != nil {
+		t.Error(err)
 	}
+	body = answer("69783", "783", "69000")
+	if _, err = open(69000); err == nil || !strings.Contains(err.Error(), "Charge fee to customer") {
+		t.Error("biaya ditagih ke pelanggan:", err)
+	}
+	good := answer("69000", "783", "68217")
 	for name, b := range map[string]string{
-		"biaya dipotong dari kita": answer("69000", "783", "68217"),
-		"tagihannya lain":          strings.Replace(answer("69783", "783", "69000"), "BU-1", "BU-2", 1),
-		"halaman orang lain":       strings.Replace(answer("69783", "783", "69000"), "pay.sumopod.com", "pay.sumopod.com.jahat.example", 1),
-		"tanpa https":              strings.Replace(answer("69783", "783", "69000"), "https://pay", "http://pay", 1),
-		"mata uang lain":           strings.Replace(answer("69783", "783", "69000"), "IDR", "USD", 1),
-		"bukan rupiah bulat":       answer("69783.5", "783.5", "69000"),
-		"biaya minus":              answer("68000", "-1000", "69000"),
-		"bukan json":               "<html>",
+		"hitungannya beda":   answer("69000", "783", "69000"),
+		"ditagih kurang":     answer("68000", "783", "67217"),
+		"tagihannya lain":    strings.Replace(good, "BU-1", "BU-2", 1),
+		"halaman orang lain": strings.Replace(good, "pay.sumopod.com", "pay.sumopod.com.jahat.example", 1),
+		"tanpa https":        strings.Replace(good, "https://pay", "http://pay", 1),
+		"mata uang lain":     strings.Replace(good, "IDR", "USD", 1),
+		"bukan rupiah bulat": answer("69000.5", "783.5", "68217"),
+		"biaya minus":        answer("69000", "-1000", "70000"),
+		"bukan json":         "<html>",
 	} {
 		body = b
 		if p, err = open(69000); err == nil {
@@ -90,7 +95,7 @@ func TestSumoPodOpen(t *testing.T) {
 		}
 	}
 	asked = nil
-	if _, err = open(10_000_000); err == nil || asked != nil {
+	if _, err = open(10_000_001); err == nil || asked != nil {
 		t.Error("lewat batas tetap dikirim:", err)
 	}
 }
@@ -138,9 +143,9 @@ func TestSumoPodVerify(t *testing.T) {
 	notice := func(kind, status string, amount, fee, net int64) string {
 		return fmt.Sprintf(`{"event_type":"payment.%s","data":{"payment_id":"p1","order_id":"BU-1","amount":%d,"fee":%d,"net_amount":%d,"status":%q,"payment_method":"QRIS","paid_at":"2026-12-25T10:00:00Z"}}`, kind, amount, fee, net, status)
 	}
-	good := notice("completed", "completed", 69783, 783, 69000)
+	good := notice("completed", "completed", 69000, 783, 68217)
 	e, err := send(sumoSecret, good, nil)
-	if err != nil || e.Status != "paid" || e.Amount != 69000 || e.Ref != "BU-1" || !e.Rupiah {
+	if err != nil || e.Status != "paid" || e.Amount != 69000 || e.Cut == nil || *e.Cut != 783 || e.Ref != "BU-1" || !e.Rupiah {
 		t.Fatal(e, err)
 	}
 	again, _ := send(sumoSecret, good, func(h http.Header) {
@@ -166,8 +171,8 @@ func TestSumoPodVerify(t *testing.T) {
 	if _, err = (SumoPod{Secrets: []string{""}}).Verify(http.Header{"Svix-Id": {"a"}, "Svix-Timestamp": {"1"}, "Svix-Signature": {"v1,"}}, []byte(good)); !errors.Is(err, ErrBadSignature) {
 		t.Error("kunci kosong:", err)
 	}
-	// Biaya yang dipotong dari kita atau hitungan yang ngawur tidak pernah cocok dengan tagihannya.
-	for _, x := range [][3]int64{{69000, 783, 68217}, {69783, 0, 69000}, {69783, 783, 70000}, {68000, -1000, 69000}, {-9223372036854775808, 1, 9223372036854775807}} {
+	// Hitungan yang ngawur tidak pernah cocok dengan tagihannya.
+	for _, x := range [][3]int64{{69000, 783, 69000}, {69000, 0, 68217}, {69000, 69000, 0}, {69000, 70000, -1000}, {69783, 783, 70000}, {68000, -1000, 69000}, {-9223372036854775808, 1, 9223372036854775807}} {
 		if e, _ = send(sumoSecret, notice("completed", "completed", x[0], x[1], x[2]), nil); e.Amount == 69000 {
 			t.Error("nominalnya dianggap cocok:", x)
 		}

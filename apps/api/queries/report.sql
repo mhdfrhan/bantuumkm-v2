@@ -80,7 +80,7 @@ SELECT m.id, m.display_name AS name, count(*) FILTER (WHERE s.kind = 'sale') AS 
 FROM outlets o JOIN sales s ON s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind IN ('sale', 'return')
 LEFT JOIN sales f ON f.tenant_id = s.tenant_id AND f.id = s.origin_id
 JOIN memberships m ON m.tenant_id = s.tenant_id AND m.id = coalesce(f.actor_id, s.actor_id)
-LEFT JOIN LATERAL (SELECT sum(greatest(CASE WHEN x.amount IS NOT NULL AND x.list_price IS NULL THEN x.amount ELSE round(coalesce(x.list_price, x.price) * coalesce(x.billed_quantity, x.quantity)) END - x.total, 0)) AS discount
+LEFT JOIN LATERAL (SELECT sum(greatest(CASE WHEN x.amount IS NOT NULL AND x.list_price IS NULL THEN x.amount ELSE round(coalesce(x.list_price, x.price) * coalesce(x.billed_quantity, x.quantity)) END - x.total - x.points, 0)) AS discount
   FROM sale_lines x WHERE x.tenant_id = s.tenant_id AND x.sale_id = s.id) d ON true
 WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[]) GROUP BY m.id, m.display_name
 UNION ALL

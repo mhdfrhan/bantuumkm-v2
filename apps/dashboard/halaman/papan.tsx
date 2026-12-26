@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowLeftIcon, CheckIcon, ClockIcon, EyeIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { FileTextIcon, ArrowLeftIcon, CheckIcon, ClockIcon, EyeIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { BARIS_ISIAN, Isian, IsianPilih } from '@bantu/ui/components/isian';
@@ -21,7 +21,9 @@ import { alurModul, cariModul } from '@bantu/data/peta';
 import { AREA_MEJA } from '@bantu/data/meja';
 import type { KirimKerjaan, Kerjaan, Modul, Potongan } from '@bantu/data/tipe';
 import { angkaSaja, Bilah, Cari, dariKolom, desimal, Formulir, kapan, keKolom, PilihCara, TerimaBayaran, TombolYakin, type CaraUang } from '@/komponen/alat';
+import { DokumenKerjaan } from '@/komponen/dokumen';
 import { KirimNota } from '@/komponen/kirim-nota';
+import { TombolFitur } from '@/komponen/tombol-fitur';
 import { layanan } from '@/komponen/layanan';
 import { dariNota, kirimPilih, PilihBanyak, RincianBiaya, useHitungPilih, type Pilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -48,7 +50,7 @@ const NANTI = new Set(['persetujuan', 'garansi', 'cek_kondisi', 'hasil_rusak', '
 const TANPA_ANTAR = new Set(['jadwal', 'servis', 'proyek', 'produksi']);
 
 /** `lalu` adalah tahap yang langsung dituju begitu bayarannya lunas. */
-export type Buka = { id: string; mode: 'lihat' | 'bayar' | 'ubah' | 'batal'; lalu?: string; /** Uang muka aja udah cukup buat lanjut. */ muka?: boolean };
+export type Buka = { id: string; mode: 'lihat' | 'bayar' | 'ubah' | 'batal' | 'dokumen'; lalu?: string; /** Uang muka aja udah cukup buat lanjut. */ muka?: boolean };
 /** Papan tahap untuk dapur, laundry, bengkel, sewa, proyek, dan pola lain. Tahapnya dari peta usaha. */
 export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[] }) {
   const { cabang, bisnis, hak, boleh } = useRuang();
@@ -171,6 +173,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
   const dibayar = Number(k.dibayar);
   if (mode === 'bayar') return <TerimaBayaran sisa={sisa} muka={muka} kirim={(j, c) => layanan.bayarKerjaan(cabang, k.id, j, c)} onBeres={(h) => onBeres(h.status_bayar === 'lunas' ? 'Lunas!' : 'Bayarannya kecatat', h)} />;
   if (mode === 'ubah') return <FormKerjaan modul={k.modul} awal={k} tombol="Simpan" kirim={(i) => layanan.ubahKerjaan(cabang, k.id, i)} onBeres={(h) => onBeres(`${k.nomor} udah diubah`, h)} />;
+  if (mode === 'dokumen') return <DokumenKerjaan k={k} onBalik={() => onMode('lihat')} />;
   const kembali = dibayar - Number(biaya || 0);
   if (mode === 'batal') return (
     <Formulir tombol="Batalin" kirim={(d) => layanan.batalkanKerjaan(cabang, k.id, { alasan: d('alasan'), uang_kembali: kembali !== 0 && boleh('kas') ? cara : null, terpakai, ...(biaya && { biaya }) })} onBeres={() => onBeres(`${k.nomor} dibatalin`)}>
@@ -203,6 +206,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
       {!k.dibatalkan && <div className="grid gap-2">
         {sisa > 0 && boleh('kas') && k.izin_harga?.status !== 'menunggu' && <Button size="lg" onClick={() => onMode('bayar')}>Terima bayaran</Button>}
         {k.modul !== 'produksi' && k.modul !== 'dapur' && <KirimNota jenis="kerjaan" nota={k} teks="Kirim status ke pelanggan" />}
+        {k.modul !== 'produksi' && k.modul !== 'dapur' && <TombolFitur kunci="dokumen" lebar teks="Bikin dokumen" ikon={<FileTextIcon />} onBuka={() => onMode('dokumen')} />}
         {bisaAtur && k.modul !== 'dapur' && <Button variant="secondary" onClick={() => onMode('ubah')}>Ubah</Button>}
         {bisaAtur && !selesai && <Button variant="secondary" onClick={() => onMode('batal')}>Batalin</Button>}
         {bisaAtur && !dibayar && !k.stok_keluar && k.modul !== 'dapur' && <TombolYakin teks="Hapus, salah catat" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusKerjaan(cabang, k.id); if (h.ok) onBeres(`${k.nomor} dihapus`); else aturGalat(h.galat.pesan); }} />}

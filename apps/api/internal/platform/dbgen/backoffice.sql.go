@@ -1826,6 +1826,45 @@ func (q *Queries) PauseGroup(ctx context.Context, arg PauseGroupParams) error {
 	return err
 }
 
+const payCosts = `-- name: PayCosts :many
+SELECT provider, amount, cost, cost_exact, received_at FROM billing_events WHERE cost > 0 AND received_at >= $1 ORDER BY id
+`
+
+type PayCostsRow struct {
+	Provider   string
+	Amount     money.Rupiah
+	Cost       money.Rupiah
+	CostExact  bool
+	ReceivedAt time.Time
+}
+
+// Potongan penyedia bayar yang ditanggung BantuUMKM, satu baris tiap uang masuk. Yang kebayar dobel dan yang nominalnya beda ikut, karena potongannya tetap keluar.
+func (q *Queries) PayCosts(ctx context.Context, since time.Time) ([]PayCostsRow, error) {
+	rows, err := q.db.Query(ctx, payCosts, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PayCostsRow{}
+	for rows.Next() {
+		var i PayCostsRow
+		if err := rows.Scan(
+			&i.Provider,
+			&i.Amount,
+			&i.Cost,
+			&i.CostExact,
+			&i.ReceivedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const payWays = `-- name: PayWays :many
 SELECT p.provider::text AS provider, coalesce((SELECT max(e.received_at) FROM billing_events e WHERE e.provider = p.provider), 'epoch')::timestamptz AS news,
   (SELECT count(*) FROM billing_invoices i JOIN billing_order_refs r ON r.order_ref = i.pay_ref AND r.invoice_id = i.id WHERE r.provider = p.provider AND i.status = 'pending' AND i.pay_until > now()) AS waiting
@@ -2650,7 +2689,8 @@ func (q *Queries) TeamGroups(ctx context.Context) ([]TeamGroupsRow, error) {
 
 const teamInvoices = `-- name: TeamInvoices :many
 SELECT i.tenant_id, i.id, i.business_id, i.number, i.order_ref, i.lane, i.kind, i.request, i.lines, i.total, i.basis_id, i.status, i.method, i.created_by, i.created_at, i.expires_at, i.paid_at, i.applied_at, i.held_reason, i.pay_url, i.disputed_at, i.team_name, i.promo, i.note, i.due_on, i.closed_at, i.pay_ref, i.pay_fee, i.pay_until, i.pay_code, coalesce(p.by_name, '')::text AS paid_by, coalesce(p.note, '')::text AS paid_note, coalesce(p.provider, (SELECT r.provider FROM billing_order_refs r WHERE r.order_ref = i.pay_ref AND r.invoice_id = i.id), '')::text AS paid_via,
-  coalesce((SELECT sum(e.amount) FROM billing_events e WHERE e.invoice_id = i.id AND e.outcome = 'extra'), 0)::rupiah AS extra
+  coalesce((SELECT sum(e.amount) FROM billing_events e WHERE e.invoice_id = i.id AND e.outcome = 'extra'), 0)::rupiah AS extra,
+  coalesce((SELECT sum(e.cost) FROM billing_events e WHERE e.invoice_id = i.id), 0)::rupiah AS cost, NOT EXISTS (SELECT 1 FROM billing_events e WHERE e.invoice_id = i.id AND e.cost > 0 AND NOT e.cost_exact) AS cost_exact
 FROM billing_invoices i
 LEFT JOIN LATERAL (SELECT coalesce(e.team_name, '') AS by_name, e.note, e.provider FROM billing_events e WHERE e.invoice_id = i.id AND e.status = 'paid' AND e.outcome = 'accepted' ORDER BY e.id LIMIT 1) p ON true
 WHERE i.kind <> 'gift' AND ($1::uuid IS NULL OR i.id = $1::uuid) ORDER BY i.created_at DESC, i.id LIMIT 5000
@@ -2662,6 +2702,8 @@ type TeamInvoicesRow struct {
 	PaidNote       string
 	PaidVia        string
 	Extra          money.Rupiah
+	Cost           money.Rupiah
+	CostExact      bool
 }
 
 func (q *Queries) TeamInvoices(ctx context.Context, id *uuid.UUID) ([]TeamInvoicesRow, error) {
@@ -2708,6 +2750,8 @@ func (q *Queries) TeamInvoices(ctx context.Context, id *uuid.UUID) ([]TeamInvoic
 			&i.PaidNote,
 			&i.PaidVia,
 			&i.Extra,
+			&i.Cost,
+			&i.CostExact,
 		); err != nil {
 			return nil, err
 		}
@@ -3119,7 +3163,8 @@ func (q *Queries) TeamTenants(ctx context.Context, tenantID *uuid.UUID) ([]TeamT
 
 const teamTickets = `-- name: TeamTickets :many
 SELECT t.tenant_id, t.id, t.business_id, t.number, t.title, t.category, t.status, t.invoice_id, t.created_at, t.updated_at, t.important, t.assignee, (SELECT coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'waktu', m.created_at, 'dari', CASE m.sender WHEN 'customer' THEN 'pelanggan' ELSE 'tim' END, 'oleh', m.author_name, 'isi', m.body, 'dalam', m.internal) ORDER BY m.created_at, m.id), '[]')
-  FROM support_messages m WHERE m.tenant_id = t.tenant_id AND m.ticket_id = t.id)::jsonb AS messages
+  FROM support_messages m WHERE m.tenant_id = t.tenant_id AND m.ticket_id = t.id)::jsonb AS messages,
+  (SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.number), '[]') FROM setup_sessions s WHERE s.tenant_id = t.tenant_id AND s.ticket_id = t.id)::jsonb AS setups
 FROM support_tickets t WHERE $1::uuid IS NULL OR t.id = $1::uuid ORDER BY (t.status = 'done'), t.updated_at DESC, t.id LIMIT 2000
 `
 
@@ -3137,6 +3182,7 @@ type TeamTicketsRow struct {
 	Important  bool
 	Assignee   *uuid.UUID
 	Messages   []byte
+	Setups     []byte
 }
 
 func (q *Queries) TeamTickets(ctx context.Context, id *uuid.UUID) ([]TeamTicketsRow, error) {
@@ -3162,6 +3208,7 @@ func (q *Queries) TeamTickets(ctx context.Context, id *uuid.UUID) ([]TeamTickets
 			&i.Important,
 			&i.Assignee,
 			&i.Messages,
+			&i.Setups,
 		); err != nil {
 			return nil, err
 		}

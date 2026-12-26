@@ -34,6 +34,7 @@ type Ticket struct {
 	dbgen.ListTicketsRow
 	Messages []dbgen.ListTicketMessagesRow
 	Offer    *dbgen.CustomOffer
+	Setups   []dbgen.SetupSession
 }
 
 func (s Service) open(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, change bool, fn func(context.Context, *workspace.Space, workspace.Business) error) error {
@@ -64,7 +65,16 @@ func fill(ctx context.Context, w *workspace.Space, rows []dbgen.ListTicketsRow) 
 	if err != nil {
 		return nil, err
 	}
+	setups, err := w.ListSetups(ctx, dbgen.ListSetupsParams{TenantID: w.Tenant, Tickets: ids})
+	if err != nil {
+		return nil, err
+	}
 	for i := range out {
+		for _, x := range setups {
+			if x.TicketID == out[i].ID {
+				out[i].Setups = append(out[i].Setups, x)
+			}
+		}
 		for _, m := range messages {
 			if m.TicketID == out[i].ID {
 				out[i].Messages = append(out[i].Messages, m)
@@ -211,6 +221,11 @@ func (s Service) Close(ctx context.Context, c workspace.Caller, tenant, business
 		if _, err := one(ctx, w, business, ticket); err != nil {
 			return err
 		}
+		if n, err := w.CountOpenSetups(ctx, dbgen.CountOpenSetupsParams{TenantID: tenant, TicketID: ticket}); err != nil {
+			return err
+		} else if n > 0 {
+			return problem.Rule("NOT_ALLOWED", "Sesinya belum selesai, jadi obrolannya tetap dibuka.")
+		}
 		if err := workspace.Changed(w.TouchTicket(ctx, dbgen.TouchTicketParams{TenantID: tenant, ID: ticket, Status: "done"})); err != nil {
 			return err
 		}
@@ -257,16 +272,16 @@ func (s Service) Answer(ctx context.Context, c workspace.Caller, tenant, busines
 }
 
 // System membuka tiket dari sistem, misalnya pembayaran yang harus diperiksa tim. Dipanggil di transaksi yang sama dengan kejadiannya.
-func System(ctx context.Context, q *dbgen.Queries, tenant, business uuid.UUID, invoice *uuid.UUID, category, title, body string) error {
+func System(ctx context.Context, q *dbgen.Queries, tenant, business uuid.UUID, invoice *uuid.UUID, category, title, body string) (uuid.UUID, error) {
 	no, err := number(ctx, q, tenant)
 	if err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	id := uuid.New()
 	if err = q.InsertTicket(ctx, dbgen.InsertTicketParams{TenantID: tenant, ID: id, BusinessID: business, Number: no, Title: title, Category: category, InvoiceID: invoice}); err != nil {
-		return err
+		return uuid.Nil, err
 	}
-	return q.InsertTicketMessage(ctx, dbgen.InsertTicketMessageParams{TenantID: tenant, TicketID: id, Sender: "system", AuthorName: "BantuUMKM", Body: body})
+	return id, q.InsertTicketMessage(ctx, dbgen.InsertTicketMessageParams{TenantID: tenant, TicketID: id, Sender: "system", AuthorName: "BantuUMKM", Body: body})
 }
 
 type Notice struct {
@@ -291,6 +306,20 @@ func (s Service) Notices(ctx context.Context, c workspace.Caller, tenant, busine
 			return err
 		}
 		out = append(out, soon...)
+		setups, err := w.WaitingSetups(ctx, dbgen.WaitingSetupsParams{TenantID: tenant, BusinessID: business})
+		if err != nil {
+			return err
+		}
+		for _, x := range setups {
+			title, body := "Pilih jadwal bantuanmu", "Tim kami siap bantu ngatur usahamu. Pilih waktunya di menu Bantuan."
+			switch x.Status {
+			case "checking":
+				title, body = "Bantuannya udah beres?", "Cek dulu hasilnya, terus jawab di menu Bantuan."
+			case "set":
+				title, body = "Sesi bantuanmu sebentar lagi", When(*x.StartsAt)+". Siapin HP atau laptopmu, ya."
+			}
+			out = append(out, Notice{"setup-" + x.ID.String(), title, body, x.Status == "set"})
+		}
 		rows, err := w.ListAnnouncements(ctx, b.GroupID)
 		for _, r := range rows {
 			out = append(out, Notice{r.ID.String(), r.Title, r.Body, r.Important})

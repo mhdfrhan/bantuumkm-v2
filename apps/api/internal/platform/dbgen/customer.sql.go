@@ -188,7 +188,10 @@ func (q *Queries) ListContainerMovements(ctx context.Context, arg ListContainerM
 
 const listCustomers = `-- name: ListCustomers :many
 SELECT c.id, c.name, c.sealed_contact, c.credit_limit, c.price_group_id, c.note, c.last_seen_at, c.version, c.created_at,
-  (SELECT coalesce(sum(s.debt), 0) FROM sales s WHERE s.tenant_id = c.tenant_id AND s.customer_id = c.id AND s.debt > 0)::rupiah AS debt
+  (SELECT coalesce(sum(s.debt), 0) FROM sales s WHERE s.tenant_id = c.tenant_id AND s.customer_id = c.id AND s.debt > 0)::rupiah AS debt,
+  -- Yang sudah hangus dibaca nol, walau catatan hangusnya baru ditulis waktu orangnya belanja lagi.
+  coalesce((SELECT CASE WHEN a.expires_at <= now() THEN least(a.balance, 0) ELSE a.balance END FROM point_accounts a WHERE a.tenant_id = c.tenant_id AND a.customer_id = c.id), 0)::bigint AS points,
+  (SELECT a.expires_at FROM point_accounts a WHERE a.tenant_id = c.tenant_id AND a.customer_id = c.id AND a.balance > 0 AND a.expires_at > now()) AS points_until
 FROM customers c WHERE c.tenant_id = $1 AND c.business_id = $2 AND c.deleted_at IS NULL AND ($3::uuid IS NULL OR c.id = $3::uuid)
   AND (c.created_at, c.id) < ($4::timestamptz, $5::uuid)
 ORDER BY c.created_at DESC, c.id DESC LIMIT $6
@@ -214,6 +217,8 @@ type ListCustomersRow struct {
 	Version       int32
 	CreatedAt     time.Time
 	Debt          money.Rupiah
+	Points        int64
+	PointsUntil   *time.Time
 }
 
 func (q *Queries) ListCustomers(ctx context.Context, arg ListCustomersParams) ([]ListCustomersRow, error) {
@@ -243,6 +248,8 @@ func (q *Queries) ListCustomers(ctx context.Context, arg ListCustomersParams) ([
 			&i.Version,
 			&i.CreatedAt,
 			&i.Debt,
+			&i.Points,
+			&i.PointsUntil,
 		); err != nil {
 			return nil, err
 		}

@@ -11,10 +11,12 @@ import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
 import { KELOMPOK_BANTUAN } from '@bantu/data/pengaturan';
 import { ALAMAT, PENGATURAN } from '@bantu/data/pengaturan';
+import { sesiKini } from '@bantu/data/atur-usaha';
 import { rp } from '@bantu/data/tambahan';
 import type { Bantuan } from '@bantu/data/tipe';
 import { Formulir, kapan } from '@/komponen/alat';
 import { TawaranModul } from '@/komponen/khusus';
+import { SesiAturUsaha } from '@/komponen/sesi-atur';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 
@@ -52,10 +54,11 @@ export default function HalamanBantuan() {
 function Obrolan({ t, onUbah }: { t: Bantuan; onUbah: () => void }) {
   const { bisnis } = useRuang();
   return <>
-    <ol className="grid gap-3">{t.pesan.map((p) => <li key={p.id} className={cn('max-w-[88%] rounded-3xl px-5 py-4', p.dari === 'tim' ? 'justify-self-start bg-abu' : 'justify-self-end bg-mint')}><p className="break-words whitespace-pre-wrap">{p.isi}</p><p className="pt-1 text-[0.9375rem] text-sekunder">{p.dari === 'tim' ? `${p.oleh}, tim BantuUMKM` : 'Kamu'}, {kapan(p.waktu)}</p></li>)}</ol>
+    <ol className="grid gap-3">{t.pesan.map((p) => <li key={p.id} className={cn('max-w-[88%] rounded-3xl px-5 py-4', p.dari === 'tim' ? 'justify-self-start bg-abu' : 'justify-self-end bg-mint')}><p className="break-words whitespace-pre-wrap">{p.isi}</p><p className="pt-1 text-[0.9375rem] text-sekunder">{p.dari === 'tim' ? (p.oleh === 'BantuUMKM' ? 'Tim BantuUMKM' : `${p.oleh}, tim BantuUMKM`) : 'Kamu'}, {kapan(p.waktu)}</p></li>)}</ol>
     {t.kelompok === 'Modul khusus' && <TawaranModul t={t} onUbah={onUbah} />}
-    {t.kelompok !== 'Modul khusus' && t.pesan.every((p) => p.dari === 'pelanggan') && <p className="rounded-2xl bg-krem px-5 py-4">Masih versi percobaan, jadi belum ada yang balas.</p>}
+    <SesiAturUsaha t={t} onUbah={onUbah} />
+    {!t.sesi && t.kelompok !== 'Modul khusus' && t.pesan.every((p) => p.dari === 'pelanggan') && <p className="rounded-2xl bg-krem px-5 py-4">Masih versi percobaan, jadi belum ada yang balas.</p>}
     <Formulir<Bantuan> key={t.pesan.length} tombol="Kirim balasan" kirim={(d) => layanan.balasBantuan(bisnis.id, t.id, d('isi'))} onBeres={onUbah}>{(salah) => <IsianPanjang label={t.status === 'selesai' ? 'Masih ada masalah?' : 'Balas'} name="isi" rows={3} maxLength={2000} salah={salah.isi} />}</Formulir>
-    {t.status !== 'selesai' && <Button variant="secondary" onClick={async () => { const h = await layanan.tutupBantuan(bisnis.id, t.id); if (h.ok) { onUbah(); kabari('Ditandai selesai'); } }}>Udah beres</Button>}
+    {t.status !== 'selesai' && !sesiKini(t.sesi) && <Button variant="secondary" onClick={async () => { const h = await layanan.tutupBantuan(bisnis.id, t.id); if (h.ok) { onUbah(); kabari('Ditandai selesai'); } }}>Udah beres</Button>}
   </>;
 }

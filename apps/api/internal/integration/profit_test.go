@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"bantuumkm/api/internal/billing"
 )
 
 type sumRow struct {
@@ -28,17 +30,25 @@ type goodRow struct {
 }
 type profitRow struct {
 	Total  sumRow
+	Bersih string
 	Sumber []struct {
 		Jenis   string
 		Terjual int
 		sumRow
 		Omset, Tanpa_modal, Modal, Untung string
 	}
-	Bulan  []sumRow
+	Bulan []struct {
+		sumRow
+		Omset, Modal, Untung, Biaya, Bersih string
+	}
 	Ongkir string
 	Biaya  struct {
-		Total     string
-		Transaksi int
+		Total, Ditanggung, Perkiraan string
+		Transaksi                    int
+		Per                          []struct {
+			Nama, Masuk, Total string
+			Transaksi          int
+		}
 	}
 	Barang []goodRow
 }
@@ -168,3 +178,91 @@ func digitsOf(t *testing.T, x string) int64 {
 }
 
 func minus(t *testing.T, a, b string) int64 { t.Helper(); return digitsOf(t, a) - digitsOf(t, b) }
+
+// Biaya QRIS dicatat dari uang yang benar-benar masuk, lalu mengurangi untung sampai jadi untung bersih.
+func TestQrisCostIsOurs(t *testing.T) {
+	b := newBoth(t)
+	o := newOffice(t)
+	o.svc.Pay = b.pay
+	a := o.main()
+	a.fresh()
+	got[any](a, "aturModal", cost("paket", "mulai", "9000"))
+	look := func() profitRow { t.Helper(); return got[profitRow](a, "untung", 1) }
+	per := func(p profitRow) (string, string) {
+		for _, x := range p.Biaya.Per {
+			if x.Nama == "SumoPod" {
+				return x.Masuk, x.Total
+			}
+		}
+		return "0", "0"
+	}
+	gap := func(name string, now, was profitRow, profit, fee, guess, net int64) {
+		t.Helper()
+		is(t, name, []int64{minus(t, now.Total.Untung, was.Total.Untung), minus(t, now.Biaya.Ditanggung, was.Biaya.Ditanggung), minus(t, now.Biaya.Perkiraan, was.Biaya.Perkiraan), minus(t, now.Bersih, was.Bersih)}, []int64{profit, fee, guess, net})
+		last, prev := now.Bulan[len(now.Bulan)-1], was.Bulan[len(was.Bulan)-1]
+		is(t, name+", bulannya sama", []int64{minus(t, last.Biaya, prev.Biaya), minus(t, last.Bersih, prev.Bersih)}, []int64{fee, net})
+	}
+	shop := func() shop { s := newShop(t, "kelontong", 1); s.on = b.on; return s }
+
+	was := look()
+	s := shop()
+	p := s.bill(wantPlan("mulai", 1))
+	first := b.sumo.last
+	gap("belum dibayar", look(), was, 0, 0, 0, 0)
+	is(t, "lunas", tell(b.on, sumoSecret, "completed", first, "c1", 69000), 204)
+	is(t, "kiriman ulang", tell(b.on, sumoSecret, "completed", first, "c1", 69000), 204)
+	is(t, "kabar lain buat nomor yang sama", tell(b.on, sumoSecret, "completed", first, "c1-lagi", 69000), 204)
+	now := look()
+	gap("SumoPod, angka asli", now, was, 60000, 783, 0, 60000-783)
+	got1, fee1 := per(was)
+	got2, fee2 := per(now)
+	is(t, "yang masuk ditambah biayanya sama dengan yang dibayar", []int64{minus(t, got2, got1), minus(t, fee2, fee1)}, []int64{68217, 783})
+
+	// Uang balik mengurangi untung, tapi biaya yang sudah dipotong tidak ikut kembali.
+	got[any](a, "batalkanTagihan", p.Id, "Salah beli", false, "10000")
+	gap("sesudah uang balik", look(), was, 50000, 783, 0, 50000-783)
+
+	// Kode lama: biayanya dibayar pelanggan, jadi tidak pernah masuk biaya kita.
+	was = look()
+	s = shop()
+	p = s.bill(wantPlan("mulai", 1))
+	force(t, `UPDATE billing_order_refs SET cost = NULL, fee = 783 WHERE order_ref = $1`, b.sumo.last)
+	force(t, `UPDATE billing_invoices SET pay_fee = 783 WHERE id = $1`, p.Id)
+	is(t, "kode lama lunas", tellRaw(b.on, sumoSecret, "completed", b.sumo.last, "c2", 69783, 783, 69000), 204)
+	is(t, "tagihannya", string(s.payment(p.Id).Status)+" "+s.payment(p.Id).Fee.String(), "paid 783")
+	now = look()
+	gap("kode lama", now, was, 60000, 0, 0, 60000)
+	is(t, "tetap kelihatan di penyedianya", minus(t, now.Biaya.Total, was.Biaya.Total), 783)
+
+	// Midtrans tidak menyebut potongannya, jadi ditandai perkiraan. Yang kebayar dobel di nomor lain kena potongan juga.
+	useMidtrans(t, b)
+	was = look()
+	s = shop()
+	p = s.bill(wantPlan("mulai", 1))
+	one := b.mid.last
+	force(t, `UPDATE billing_invoices SET pay_until = now() + interval '1 minute' WHERE id = $1`, p.Id)
+	s.do("POST", "~/billing/payments/"+p.Id.String()+"/page", nil)
+	two := b.mid.last
+	is(t, "kodenya diganti", one != two, true)
+	pay := func(ref string) int {
+		return midNews(b.on, billing.Notice{OrderID: ref, StatusCode: "200", GrossAmount: "69000.00", Status: "settlement", Method: "qris", Currency: "IDR", Fraud: "accept"}, midSecret)
+	}
+	is(t, "bayar", pay(two), 204)
+	is(t, "bayar dobel", pay(one), 204)
+	gap("dua kali potong", look(), was, 60000, 966, 966, 60000-966)
+
+	// Yang tidak berhak tidak melihat apa-apa, dan database menolak biaya yang diganti belakangan.
+	for _, role := range []string{"operasional", "dukungan", "konten", "penulis"} {
+		a.invite(role).no("tidak_diizinkan", "untung", 1)
+	}
+	is(t, "keuangan boleh lihat", got[profitRow](a.invite("keuangan"), "untung", 1).Bersih, look().Bersih)
+	refused := func(name, sql string, args ...any) {
+		t.Helper()
+		if _, err := admin.Exec(t.Context(), sql, args...); err == nil {
+			t.Error("diterima:", name)
+		}
+	}
+	refused("biaya nomor diganti", `UPDATE billing_order_refs SET cost = 0 WHERE order_ref = $1`, two)
+	refused("biaya dicatat dua kali", `INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, cost) VALUES ('midtrans', sha256('dobel'), $1, $2, 'settlement', 'paid', 69000, 'extra', 1)`, two, p.Id)
+	refused("biaya di uang manual", `INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, cost) VALUES ('manual', sha256('manual'), 'x', $1, 'manual', 'paid', 69000, 'extra', 1)`, p.Id)
+}

@@ -8,13 +8,14 @@ package dbgen
 import (
 	"context"
 
+	"bantuumkm/api/internal/money"
 	"github.com/google/uuid"
 )
 
 const askAI = `-- name: AskAI :one
 INSERT INTO ai_usage (tenant_id, day, asked) SELECT $1::uuid, (now() AT TIME ZONE 'UTC')::date, 1 WHERE $2::integer > 0
 ON CONFLICT (tenant_id, day) DO UPDATE SET asked = ai_usage.asked + 1 WHERE ai_usage.asked < $2::integer
-RETURNING asked
+RETURNING asked, day
 `
 
 type AskAIParams struct {
@@ -22,17 +23,51 @@ type AskAIParams struct {
 	DailyLimit int32
 }
 
-func (q *Queries) AskAI(ctx context.Context, arg AskAIParams) (int32, error) {
+type AskAIRow struct {
+	Asked int32
+	Day   money.Day
+}
+
+func (q *Queries) AskAI(ctx context.Context, arg AskAIParams) (AskAIRow, error) {
 	row := q.db.QueryRow(ctx, askAI, arg.TenantID, arg.DailyLimit)
-	var asked int32
-	err := row.Scan(&asked)
-	return asked, err
+	var i AskAIRow
+	err := row.Scan(&i.Asked, &i.Day)
+	return i, err
+}
+
+const returnAsk = `-- name: ReturnAsk :exec
+UPDATE ai_usage SET asked = asked - 1 WHERE tenant_id = $1 AND day = $2 AND asked > 0
+`
+
+type ReturnAskParams struct {
+	TenantID uuid.UUID
+	Day      money.Day
+}
+
+func (q *Queries) ReturnAsk(ctx context.Context, arg ReturnAskParams) error {
+	_, err := q.db.Exec(ctx, returnAsk, arg.TenantID, arg.Day)
+	return err
+}
+
+const returnUse = `-- name: ReturnUse :exec
+UPDATE ai_usage SET used = used - 1 WHERE tenant_id = $1 AND day = $2 AND used > 0
+`
+
+type ReturnUseParams struct {
+	TenantID uuid.UUID
+	Day      money.Day
+}
+
+// AI-nya gagal, jadi jatahnya dikembalikan ke hari waktu dipakai.
+func (q *Queries) ReturnUse(ctx context.Context, arg ReturnUseParams) error {
+	_, err := q.db.Exec(ctx, returnUse, arg.TenantID, arg.Day)
+	return err
 }
 
 const useAI = `-- name: UseAI :one
 INSERT INTO ai_usage (tenant_id, day, used) SELECT $1::uuid, (now() AT TIME ZONE 'UTC')::date, 1 WHERE $2::integer > 0
 ON CONFLICT (tenant_id, day) DO UPDATE SET used = ai_usage.used + 1 WHERE ai_usage.used < $2::integer
-RETURNING used
+RETURNING used, day
 `
 
 type UseAIParams struct {
@@ -40,10 +75,15 @@ type UseAIParams struct {
 	DailyLimit int32
 }
 
+type UseAIRow struct {
+	Used int32
+	Day  money.Day
+}
+
 // Dihitung sebelum AI dipanggil, jadi kiriman bersamaan tidak bisa melewati jatahnya. Kosong berarti jatah hari ini habis.
-func (q *Queries) UseAI(ctx context.Context, arg UseAIParams) (int32, error) {
+func (q *Queries) UseAI(ctx context.Context, arg UseAIParams) (UseAIRow, error) {
 	row := q.db.QueryRow(ctx, useAI, arg.TenantID, arg.DailyLimit)
-	var used int32
-	err := row.Scan(&used)
-	return used, err
+	var i UseAIRow
+	err := row.Scan(&i.Used, &i.Day)
+	return i, err
 }

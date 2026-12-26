@@ -1,3 +1,4 @@
+import { Slipku } from './gaji';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -154,6 +155,7 @@ function PanelAkun({ buka, onBuka }: { buka: boolean; onBuka: (b: boolean) => vo
         {hak('pengaturan') && pilih(SettingsIcon, 'Pengaturan usaha', '', () => router.replace('/pengaturan' as never))}
         {urusan.length > 0 && <>{pilih(CreditCardIcon, 'Paket dan tagihan', '', () => router.replace('/paket' as never))}{pilih(CircleHelpIcon, 'Bantuan', '', () => router.replace('/bantuan' as never))}</>}
         {pilih(LogOutIcon, "Keluar", "Balik ke halaman masuk", () => void keluar())}
+        {buka && <Slipku />}
       </View>
     </Panel>
   );

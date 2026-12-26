@@ -13,6 +13,21 @@ import (
 	"github.com/google/uuid"
 )
 
+const bumpProducts = `-- name: BumpProducts :exec
+UPDATE products SET version = version + 1 WHERE tenant_id = $1 AND outlet_id = $2 AND id = ANY($3::uuid[])
+`
+
+type BumpProductsParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+	Ids      []uuid.UUID
+}
+
+func (q *Queries) BumpProducts(ctx context.Context, arg BumpProductsParams) error {
+	_, err := q.db.Exec(ctx, bumpProducts, arg.TenantID, arg.OutletID, arg.Ids)
+	return err
+}
+
 const clearCosts = `-- name: ClearCosts :exec
 DELETE FROM product_costs WHERE tenant_id = $1 AND product_id = $2
 `
@@ -886,6 +901,44 @@ func (q *Queries) LockShared(ctx context.Context, tenantID uuid.UUID) error {
 	return err
 }
 
+const lockUnits = `-- name: LockUnits :many
+SELECT u.id, u.product_id, u.barcode FROM product_units u JOIN products p ON p.tenant_id = u.tenant_id AND p.id = u.product_id
+WHERE u.tenant_id = $1 AND u.outlet_id = $2 AND u.live AND p.deleted_at IS NULL AND u.id = ANY($3::uuid[]) ORDER BY p.id, u.position FOR UPDATE OF p, u
+`
+
+type LockUnitsParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+	Ids      []uuid.UUID
+}
+
+type LockUnitsRow struct {
+	ID        uuid.UUID
+	ProductID uuid.UUID
+	Barcode   *string
+}
+
+// Barangnya ikut dikunci, jadi yang sedang diubah orang lain tidak kehilangan kodenya.
+func (q *Queries) LockUnits(ctx context.Context, arg LockUnitsParams) ([]LockUnitsRow, error) {
+	rows, err := q.db.Query(ctx, lockUnits, arg.TenantID, arg.OutletID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockUnitsRow{}
+	for rows.Next() {
+		var i LockUnitsRow
+		if err := rows.Scan(&i.ID, &i.ProductID, &i.Barcode); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const purgeProduct = `-- name: PurgeProduct :execrows
 UPDATE products SET name = 'Dihapus', category = NULL, purged_at = now(), version = version + 1 WHERE tenant_id = $1 AND id = $2 AND deleted_at IS NOT NULL AND purged_at IS NULL
 `
@@ -1014,6 +1067,30 @@ func (q *Queries) SetSalesRule(ctx context.Context, arg SetSalesRuleParams) (int
 		arg.SalesMode,
 		arg.SalesPct,
 		arg.ExpectedVersion,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setUnitCode = `-- name: SetUnitCode :execrows
+UPDATE product_units SET barcode = $4::text WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND barcode IS NULL
+`
+
+type SetUnitCodeParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+	ID       uuid.UUID
+	Barcode  string
+}
+
+func (q *Queries) SetUnitCode(ctx context.Context, arg SetUnitCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUnitCode,
+		arg.TenantID,
+		arg.OutletID,
+		arg.ID,
+		arg.Barcode,
 	)
 	if err != nil {
 		return 0, err

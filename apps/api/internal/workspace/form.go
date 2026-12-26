@@ -2,6 +2,8 @@ package workspace
 
 import (
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/problem"
@@ -36,6 +38,25 @@ func (f Form) Maybe(key string, s *string, limit int) *string {
 		return &t
 	}
 	return nil
+}
+
+// Lines sama dengan Maybe, tapi ganti barisnya dipertahankan. Dipakai syarat dan catatan yang panjang.
+func (f Form) Lines(key string, s *string, limit int) *string {
+	if s == nil {
+		return nil
+	}
+	rows := strings.Split(*s, "\n")
+	for i := range rows {
+		rows[i] = Tidy(rows[i])
+	}
+	t := strings.TrimSpace(strings.Join(rows, "\n"))
+	if utf8.RuneCountInString(t) > limit {
+		f.Wrong(key, "Paling panjang "+strconv.Itoa(limit)+" huruf.")
+	}
+	if t == "" {
+		return nil
+	}
+	return &t
 }
 
 // Money menerima nol. Price tidak.

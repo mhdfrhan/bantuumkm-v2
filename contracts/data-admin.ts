@@ -2,7 +2,7 @@
  * Bentuk data aplikasi admin. Terpisah dari data pedagang: akun, sesi, dan izinnya tidak dipakai bersama.
  * Semua yang bisa diatur tim disimpan sebagai koleksi, supaya bisa diubah, dicatat, dan dibalikin tanpa coding.
  */
-import type { Hasil, Id, Layanan, StatusKhusus, Modul, Pola, Rupiah, Subkategori, Waktu } from './data-tampilan';
+import type { Hasil, Id, Layanan, SesiAtur, StatusKhusus, Modul, Pola, Rupiah, Subkategori, Waktu } from './data-tampilan';
 
 export type MenuAdmin = 'usaha' | 'tiket' | 'jenis' | 'paket' | 'tagihan' | 'perangkat' | 'tulisan' | 'artikel' | 'sistem' | 'tim' | 'catatan' | 'kesehatan';
 /** ubah: menambah dan mengubah. atur: juga menghapus dan memakai pengaturan yang berdampak besar. */
@@ -27,7 +27,8 @@ export type StatusUsaha = 'coba' | 'aktif' | 'tenggang' | 'baca_saja' | 'berhent
 export interface BarisUsaha extends UsahaAdmin { profil: ProfilUsaha; status: StatusUsaha; cabang: number; karyawan: number; jatah: { cabang: number; karyawan: number }; nama_jenis: string; nama_paket: string; belum_dibayar: Rupiah; /** Paketnya dapat bantuan lebih dulu. */ didahulukan: boolean; /** Id fitur tambahan yang sekarang bisa dipakai. */ tambahan: string[]; daftar_cabang: { id: Id; nama: string }[] }
 
 export interface PesanTiket { id: Id; waktu: Waktu; dari: 'pelanggan' | 'tim'; oleh: string; isi: string; /** Catatan antar tim, tidak terlihat pelanggan. */ dalam?: boolean }
-export interface Tiket { id: Id; nomor: string; usaha_id: Id | null; judul: string; kelompok: string; tingkat: 'biasa' | 'penting'; status: 'baru' | 'proses' | 'tunggu' | 'selesai'; petugas: Id | null; dibuat: Waktu; pesan: PesanTiket[] }
+export interface Tiket { id: Id; nomor: string; usaha_id: Id | null; judul: string; kelompok: string; tingkat: 'biasa' | 'penting'; status: 'baru' | 'proses' | 'tunggu' | 'selesai'; petugas: Id | null; dibuat: Waktu; pesan: PesanTiket[]; /** Cuma diubah lewat aturSesi. */ sesi?: SesiAtur[] }
+export interface AturSesi { apa: 'ambil' | 'tawar' | 'mulai' | 'centang' | 'beres' | 'ulang' | 'tutup'; waktu?: Waktu[]; beres?: string[]; catatan?: string; karena?: 'pelanggan' | 'tim' | 'lain'; versi: number }
 export interface Pengajuan { id: Id; waktu: Waktu; nama_usaha: string; cerita: string; sementara: string; status: 'baru' | 'dibuat' | 'ditolak'; jawaban: string }
 
 export interface KategoriAdmin { id: string; nama: string; keterangan: string; tampil: boolean }
@@ -88,8 +89,8 @@ export interface PesananPerangkat {
 }
 export interface KirimPesanan { usaha_id: Id; barang: Record<string, number>; set: Record<string, number>; alamat: string; ongkir: Rupiah; jatuh_tempo: string; /** Pasangannya nggak ikut dibeli karena pelanggan udah punya. */ yakin?: boolean }
 export interface Promo { id: string; nama: string; jenis: 'persen' | 'rupiah'; nilai: string; paket: string[]; mulai: string; selesai: string; jatah: number | null; nyala: boolean }
-/** Kabar dari penyedia bayar. ditinjau: ditahan karena dicurigai, jadi perlu dilihat orang. `biaya`: ongkos QRIS yang dibayar pelanggan di luar tagihannya, jadi nggak masuk omset. */
-export interface BayarOnline { /** Penyedianya. */ nama: string; status: 'menunggu' | 'ditinjau' | 'berhasil' | 'gagal'; cara: string; nomor: string; waktu: Waktu; biaya: Rupiah; /** Penyedianya bisa ditanya langsung dari admin. */ bisa_dicek?: boolean }
+/** Kabar dari penyedia bayar. ditinjau: ditahan karena dicurigai, jadi perlu dilihat orang. `biaya`: ongkos QRIS yang dibayar pelanggan di luar tagihannya, cuma ada di tagihan lama. `ditanggung`: ongkos yang dipotong dari uang kita. */
+export interface BayarOnline { /** Penyedianya. */ nama: string; status: 'menunggu' | 'ditinjau' | 'berhasil' | 'gagal'; cara: string; nomor: string; waktu: Waktu; biaya: Rupiah; ditanggung?: Rupiah; /** Angkanya dari tarif, bukan dari penyedianya. */ perkiraan?: boolean; /** Penyedianya bisa ditanya langsung dari admin. */ bisa_dicek?: boolean }
 /** Satu pilihan penyedia bayar. Kuncinya dipasang di server dan nggak pernah dikirim ke layar. */
 export interface CaraBayar { id: string; nama: string; terpasang: boolean; uji: boolean; dipakai: boolean; /** Yang kabarnya hilang ditanyain sendiri sama server. */ cek_sendiri: boolean; webhook: string; kabar_terakhir: Waktu | null; menunggu: number }
 /** proses: udah diputusin, uangnya belum dikirim. dikirim: udah ada nomor buktinya. */
@@ -157,9 +158,9 @@ export interface BarangUntung {
   harga: HargaUntung[]; terjual: number; hasil: HitungUntung;
 }
 export interface Untung {
-  lama: number; total: HitungUntung; sumber: ({ jenis: SumberUang; terjual: number } & HitungUntung)[]; bulan: ({ bulan: string } & HitungUntung)[];
+  lama: number; total: HitungUntung; /** Untung sesudah dikurangi biaya QRIS yang kita tanggung. */ bersih: Rupiah; sumber: ({ jenis: SumberUang; terjual: number } & HitungUntung)[]; bulan: ({ bulan: string; /** Yang kita tanggung. */ biaya: Rupiah; bersih: Rupiah } & HitungUntung)[];
   /** Titipan buat kurir, jadi nggak masuk omset. */
-  ongkir: Rupiah; /** Ongkos QRIS yang dibayar pelanggan ke penyedia bayar. Nggak masuk omset. */ biaya: { total: Rupiah; transaksi: number; /** `masuk` ditambah `total` adalah yang dibayar pelanggan. */ per: { nama: string; masuk: Rupiah; total: Rupiah; transaksi: number }[] | null }; barang: BarangUntung[];
+  ongkir: Rupiah; /** Potongan penyedia bayar. `ditanggung` bagian yang kita bayar, sisanya dibayar pelanggan di tagihan lama. `perkiraan` bagian `ditanggung` yang dihitung dari tarif. */ biaya: { total: Rupiah; ditanggung: Rupiah; perkiraan: Rupiah; transaksi: number; /** `masuk` ditambah `total` adalah yang dibayar pelanggan. */ per: { nama: string; masuk: Rupiah; total: Rupiah; transaksi: number }[] | null }; barang: BarangUntung[];
 }
 export interface KirimModal { jenis: string; id: string; modal: Rupiah; catatan: string; /** Modal lama salah ketik, jadi penjualan yang udah lewat ikut dibetulin. */ dari_awal: boolean }
 
@@ -247,6 +248,8 @@ export interface LayananAdmin {
   /** Jenis usaha yang ditawari fitur ini. Tiap jenis paling banyak tiga tawaran. */
   aturSaran(tambahan: string, jenis: string[]): Promise<Hasil<null>>;
   /** Kasih ongkir buat pesanan pelanggan. Tagihannya langsung jadi. */
+  /** Langkah tim di sesi Bantuan atur usaha. */
+  aturSesi(sesiId: Id, isi: AturSesi): Promise<Hasil<Tiket>>;
   hargaiPesanan(pesananId: Id, isi: { ongkir: Rupiah; jatuh_tempo: string; yakin?: boolean }): Promise<Hasil<PesananPerangkat>>;
   tolakPesanan(pesananId: Id, alasan: string): Promise<Hasil<PesananPerangkat>>;
   bikinPesanan(isi: KirimPesanan): Promise<Hasil<PesananPerangkat>>;

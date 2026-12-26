@@ -125,6 +125,9 @@ const (
 
 	AttendanceRead   = "attendance.read"
 	AttendanceManage = "attendance.manage"
+	CommissionsRead  = "commissions.read"
+	CommissionsOwn   = "commissions.read_own"
+	CommissionsWrite = "commissions.manage"
 	RevenueRead      = "revenue.read"
 	CostRead         = "cost.read"
 )
@@ -159,6 +162,9 @@ var (
 		{"karyawan", StaffManage, shared},
 		{"absensi", AttendanceRead, any_},
 		{"absensi", AttendanceManage, []Level{Manage}},
+		{"komisi", CommissionsOwn, any_},
+		{"komisi", CommissionsRead, []Level{View, Edit, Manage}},
+		{"komisi", CommissionsWrite, shared},
 		{"katalog", CatalogRead, any_},
 		{"katalog", CatalogWrite, shared},
 		{"stok", StockRead, any_},

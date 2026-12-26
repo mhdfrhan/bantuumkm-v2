@@ -18,6 +18,7 @@ import (
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/settings"
+	"bantuumkm/api/internal/support"
 )
 
 /* Tagihan */
@@ -104,7 +105,7 @@ func (d *Desk) invoices(id *uuid.UUID) ([]Invoice, error) {
 		byHand := i.Method != nil && *i.Method == "manual"
 		if !byHand && (i.PayUrl != nil || i.Method != nil || status == "review") {
 			x.gate = r.PaidVia
-			p := Provider{Name: gatewayNames[r.PaidVia], Status: gatewayStatus[status], Ref: i.OrderRef, At: i.CreatedAt}
+			p := Provider{Cost: r.Cost, Estimate: r.Cost > 0 && !r.CostExact, Name: gatewayNames[r.PaidVia], Status: gatewayStatus[status], Ref: i.OrderRef, At: i.CreatedAt}
 			if i.PayRef != nil {
 				p.Ref = *i.PayRef
 			}
@@ -792,6 +793,12 @@ func (d *Desk) give(id uuid.UUID, in gift) (any, error) {
 		if err = errors.Join(d.newTicket(id, ticket, "Jasa", a.Name+" buat "+b.Name),
 			d.InsertTeamMessage(d.ctx, dbgen.InsertTeamMessageParams{TenantID: id, TicketID: ticket, AuthorName: d.me.Name, Body: fmt.Sprintf("%s Jumlah %d. Gratis.", a.Use, max(in.Count, 1)*a.Pack), Internal: true})); err != nil {
 			return nil, err
+		}
+		if in.Addon == support.SetupSKU {
+			if err = errors.Join(d.InsertSetups(d.ctx, dbgen.InsertSetupsParams{TenantID: id, BusinessID: b.BusinessID, TicketID: ticket, Count: int32(max(in.Count, 1))}),
+				d.InsertTeamMessage(d.ctx, dbgen.InsertTeamMessageParams{TenantID: id, TicketID: ticket, AuthorName: d.me.Name, Body: "Ini gratis dari kami. Pilih tiga waktu yang cocok di sini, nanti kami ambil salah satunya."})); err != nil {
+				return nil, err
+			}
 		}
 	}
 	many := ""

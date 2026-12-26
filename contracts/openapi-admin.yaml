@@ -467,6 +467,16 @@ paths:
       x-hak: ubah
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/aturSesi:
+    post:
+      operationId: aturSesi
+      summary: 'Langkah tim di sesi Bantuan atur usaha.'
+      x-isian: 'sesiId: Id, isi: AturSesi'
+      x-jawaban: 'Tiket'
+      x-menu: 'tiket'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/hargaiPesanan:
     post:
       operationId: hargaiPesanan

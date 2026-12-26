@@ -17,6 +17,7 @@ import { tambahanRamai } from '@bantu/data/kelas';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { formatHari, awalHari, jamKe, tanggalKe } from '@bantu/data/waktu';
 import { formatJam, Formulir } from '@/komponen/alat';
+import { PermintaanBooking } from '@/komponen/booking';
 import { layanan } from '@/komponen/layanan';
 import { dariNota, kirimPilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -54,7 +55,7 @@ export function Jadwal({ bagian }: { bagian: string | null }) {
   const lihat = opsi.some((x) => x.nilai === pilih) ? pilih! : opsi[0]!.nilai;
   /* Peserta kelas punya layar sendiri, jadi tidak memenuhi kalender dan antrean. */
   const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.kelas_id);
-  return <>{opsi.length > 1 && bagian !== 'antrean' && <Pilihan nama="lihat" label="Tampilkan" labelTersembunyi alas="putih" opsi={opsi} nilai={lihat} onUbah={aturLihat} className={cn('mb-5 w-fit', opsi.length > 2 ? 'grid-cols-3' : 'grid-cols-2')} kelasOpsi="px-6" />}
+  return <><PermintaanBooking onMasuk={kerja.dari.ulang} />{opsi.length > 1 && bagian !== 'antrean' && <Pilihan nama="lihat" label="Tampilkan" labelTersembunyi alas="putih" opsi={opsi} nilai={lihat} onUbah={aturLihat} className={cn('mb-5 w-fit', opsi.length > 2 ? 'grid-cols-3' : 'grid-cols-2')} kelasOpsi="px-6" />}
     <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : lihat === 'paket' ? <DaftarPaket isi={isi} kerja={kerja} /> : <Kalender isi={lepas(isi)} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} /></>;
 }
 

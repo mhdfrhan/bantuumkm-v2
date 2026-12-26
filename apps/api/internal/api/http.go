@@ -28,6 +28,7 @@ import (
 	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/customer"
 	"bantuumkm/api/internal/hardware"
 	"bantuumkm/api/internal/identity"
@@ -35,6 +36,7 @@ import (
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/orders"
+	"bantuumkm/api/internal/payroll"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/idempotency"
@@ -73,6 +75,18 @@ var public = map[string]bool{
 	"GET /v1/config":                 true,
 	"GET /v1/articles":               true,
 	"POST /v1/receipts":              true,
+	"POST /v1/documents":             true,
+	"POST /v1/documents/accept":      true,
+	"POST /v1/kitchen-screen/code":   true,
+	"POST /v1/table-menu":            true,
+	"POST /v1/table-orders":          true,
+	"POST /v1/table-orders/status":   true,
+	"POST /v1/booking-page":          true,
+	"POST /v1/booking-slots":         true,
+	"POST /v1/bookings":              true,
+	"POST /v1/bookings/status":       true,
+	"GET /v1/kitchen-screen":         true,
+	"PUT /v1/kitchen-screen/ticket":  true,
 }
 
 type ctxKey int
@@ -85,12 +99,12 @@ const (
 func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now}
 	till := sales.Service{DB: d, Box: cfg.Box}
-	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box}
+	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box, Guard: accounts}
 	till.Kitchen = board
 	return server{
 		ai: ai.New(d, ai.NewClient(cfg.AIURL, cfg.AIKey)), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
 		products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
-		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
+		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, commissions: commission.Service{DB: d}, payroll: payroll.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
 		billing: billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note}, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},
 		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), slots: make(chan struct{}, maxInFlight),
 	}

@@ -1,13 +1,14 @@
-import type { HiasNota, NotaPublik, Pelanggan, Rupiah, Transaksi } from './tipe';
+import type { JenisDokumen, HiasNota, NotaPublik, Pelanggan, Rupiah, Transaksi } from './tipe';
 
 const rupiah = (n: number) => `Rp${String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
 
 /** Membuka WA dengan pesan yang tinggal dikirim. Tanpa nomor, orangnya memilih kontaknya sendiri di WA. Nomornya dari `rapikanWa`. */
 export const tautanWa = (nomor: string | null, pesan: string): string => `https://wa.me/${nomor?.replace(/\D/g, '') ?? ''}?text=${encodeURIComponent(pesan)}`;
 
-type Isi = { jenis: 'transaksi'; nota: Pick<Transaksi, 'jenis' | 'nomor' | 'total'> } | { jenis: 'kerjaan'; nomor: string };
+type Isi = { jenis: 'transaksi'; nota: Pick<Transaksi, 'jenis' | 'nomor' | 'total'> } | { jenis: 'kerjaan'; nomor: string } | { jenis: 'dokumen'; nama: string; nomor: string };
 /** Pesan yang sama di web dan aplikasi. Nama pembelinya nggak ikut, karena nomornya bisa aja salah ketik. */
 export function pesanNota(usaha: string, isi: Isi, tautan: string): string {
+  if (isi.jenis === 'dokumen') return `Halo, ini ${isi.nama.toLowerCase()} dari ${usaha}, nomor ${isi.nomor}.\n\nBuka di sini:\n${tautan}`;
   if (isi.jenis === 'kerjaan') return `Halo, ini status pesananmu di ${usaha}, nomor ${isi.nomor}.\n\nLihat sudah sampai mana di sini:\n${tautan}`;
   const { jenis, nomor, total } = isi.nota;
   const [apa, jumlah] = jenis === 'retur' ? ['nota pengembalian', 'uang kembali'] : jenis === 'pelunasan' ? ['bukti pelunasan', 'dibayar'] : ['nota', 'total'];
@@ -21,9 +22,10 @@ export function nomorOrang(semua: Pick<Pelanggan, 'id' | 'nama' | 'nomor_wa'>[],
 }
 
 /** Baris bawah nota, dari sebelum diskon sampai totalnya. Kalau dijumlah harus pas. */
-export function jumlahNota(n: Pick<NotaPublik, 'baris' | 'potongan' | 'lain' | 'total'>): [label: string, nilai: number][] {
-  const [potongan, lain, total] = [n.potongan, n.lain, n.total].map((x: Rupiah | undefined) => Number(x ?? 0)) as [number, number, number];
-  return [...(potongan || lain ? [['Harga barang', n.baris.reduce((a, b) => a + Number(b.nilai), 0)]] as [string, number][] : []), ...(potongan ? [['Diskon', -potongan]] as [string, number][] : []), ...(lain ? [['Biaya lain', lain]] as [string, number][] : []), [total < 0 ? 'Uang kembali' : 'Total', Math.abs(total)]];
+export function jumlahNota(n: Pick<NotaPublik, 'baris' | 'potongan' | 'lain' | 'poin' | 'total'>): [label: string, nilai: number][] {
+  const [potongan, lain, poin, total] = [n.potongan, n.lain, n.poin, n.total].map((x: Rupiah | undefined) => Number(x ?? 0)) as [number, number, number, number];
+  const kembali = total < 0;
+  return [...(potongan || lain || (poin && !kembali) ? [['Harga barang', n.baris.reduce((a, b) => a + Number(b.nilai), 0)]] as [string, number][] : []), ...(potongan ? [['Diskon', -potongan]] as [string, number][] : []), ...(lain ? [['Biaya lain', lain]] as [string, number][] : []), ...(poin ? [[kembali ? 'Poin yang balik' : 'Bayar pakai poin', kembali ? poin : -poin]] as [string, number][] : []), [total < 0 ? 'Uang kembali' : 'Total', Math.abs(total)]];
 }
 
 export const HIAS_POLOS: HiasNota = { tagline: '', instagram: '', tiktok: '', facebook: '', web: '', bentuk: 'halus' };
@@ -48,3 +50,10 @@ export function rapikanHias(h: HiasNota): { hias: HiasNota; salah: Record<string
     ...(!['halus', 'gerigi'].includes(hias.bentuk) && { bentuk: 'Bentuknya nggak ada.' }),
   } };
 }
+
+/** Nama jenis dokumen usaha, urut sesuai yang biasanya dibikin duluan. */
+export const DOKUMEN: Record<JenisDokumen, { nama: string; guna: string }> = {
+  penawaran: { nama: 'Penawaran', guna: 'Barang, harga, dan berlaku sampai kapan. Pembeli bisa pencet setuju.' },
+  surat_kerja: { nama: 'Surat kerja', guna: 'Bukti kalian sepakat ngerjain apa dan berapa biayanya.' },
+  serah_terima: { nama: 'Serah terima', guna: 'Bukti barangnya udah diterima. Tanpa harga.' },
+};

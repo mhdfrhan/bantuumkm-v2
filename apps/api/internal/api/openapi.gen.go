@@ -41,15 +41,42 @@ type ServerInterface interface {
 	// Register Buat akun, usaha, cabang, dan masa coba 14 hari. Diulang dengan sandi yang sama cuma masuk ke usaha yang sudah ada
 	// (POST /v1/auth/register)
 	Register(w http.ResponseWriter, r *http.Request)
+	// OpenBookingPage Layanan dan hari yang dibuka buat booking. Kodenya dari tautan.
+	// (POST /v1/booking-page)
+	OpenBookingPage(w http.ResponseWriter, r *http.Request)
+	// ListBookingSlots Jam di satu hari. Cuma kosong atau penuh, tanpa nama siapa pun.
+	// (POST /v1/booking-slots)
+	ListBookingSlots(w http.ResponseWriter, r *http.Request)
+	// SendBooking Minta satu jam. Jamnya ditahan 2 jam sampai dijawab staf.
+	// (POST /v1/bookings)
+	SendBooking(w http.ResponseWriter, r *http.Request)
+	// GetBooking Keadaan satu permintaan. Nomornya cuma diketahui yang mengirim.
+	// (POST /v1/bookings/status)
+	GetBooking(w http.ResponseWriter, r *http.Request)
 	// GetConfig Isi yang diatur tim dari admin, buat situs, dashboard, dan aplikasi
 	// (GET /v1/config)
 	GetConfig(w http.ResponseWriter, r *http.Request)
+	// OpenDocument Buka dokumen dari tautan yang dikirim penjual
+	// (POST /v1/documents)
+	OpenDocument(w http.ResponseWriter, r *http.Request)
+	// AcceptDocument Pembeli menyetujui penawaran versi terbaru
+	// (POST /v1/documents/accept)
+	AcceptDocument(w http.ResponseWriter, r *http.Request)
 	// AcceptInvitation Terima undangan. Yang nomornya sudah punya akun memakai sandi akun itu
 	// (POST /v1/invitations/accept)
 	AcceptInvitation(w http.ResponseWriter, r *http.Request)
 	// PreviewInvitation Lihat isi undangan sebelum diterima
 	// (POST /v1/invitations/preview)
 	PreviewInvitation(w http.ResponseWriter, r *http.Request)
+	// GetKitchenScreen Isi layar dapur di tablet yang sudah dipasang
+	// (GET /v1/kitchen-screen)
+	GetKitchenScreen(w http.ResponseWriter, r *http.Request)
+	// AskScreenCode Tablet minta kode pasang yang ditampilkan di layarnya
+	// (POST /v1/kitchen-screen/code)
+	AskScreenCode(w http.ResponseWriter, r *http.Request)
+	// UpdateScreenTicket Pindah tahap atau centang isi satu pesanan dari layar dapur
+	// (PUT /v1/kitchen-screen/ticket)
+	UpdateScreenTicket(w http.ResponseWriter, r *http.Request)
 	// GetMe Akun yang masuk dan daftar ruang usahanya sendiri
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
@@ -65,6 +92,15 @@ type ServerInterface interface {
 	// OpenReceipt Nota untuk pembeli lewat kode di tautannya
 	// (POST /v1/receipts)
 	OpenReceipt(w http.ResponseWriter, r *http.Request)
+	// OpenTableMenu Menu buat pembeli di satu meja. Kodenya dari QR.
+	// (POST /v1/table-menu)
+	OpenTableMenu(w http.ResponseWriter, r *http.Request)
+	// SendTableOrder Kirim pesanan. Belum masuk dapur sebelum disetujui staf.
+	// (POST /v1/table-orders)
+	SendTableOrder(w http.ResponseWriter, r *http.Request)
+	// GetTableOrder Keadaan satu pesanan. Nomornya cuma diketahui yang mengirim.
+	// (POST /v1/table-orders/status)
+	GetTableOrder(w http.ResponseWriter, r *http.Request)
 	// ListTemplates Jenis usaha yang sudah bisa dipakai pendaftar
 	// (GET /v1/templates)
 	ListTemplates(w http.ResponseWriter, r *http.Request)
@@ -128,6 +164,12 @@ type ServerInterface interface {
 	// SetTrialPlan Ganti paket yang dicoba. Hari cobanya tidak bertambah
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/billing/trial-plan)
 	SetTrialPlan(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
+	// ListCommissionRules Aturan komisi yang berlaku sekarang
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/commission-rules)
+	ListCommissionRules(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
+	// SetCommissionRules Ganti daftar aturan komisi
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/commission-rules)
+	SetCommissionRules(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
 	// SetContainers Atur wadah titipan
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/containers)
 	SetContainers(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
@@ -149,6 +191,15 @@ type ServerInterface interface {
 	// GetCustomerHistory Riwayat satu pelanggan
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/history)
 	GetCustomerHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, customerId CustomerId)
+	// ListPoints Riwayat poin satu pelanggan
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/points)
+	ListPoints(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, customerId CustomerId)
+	// GetDocumentSettings Syarat dan nama penanda tangan bawaan
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/document-settings)
+	GetDocumentSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
+	// SetDocumentSettings Ganti syarat dan nama penanda tangan
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/document-settings)
+	SetDocumentSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
 	// SetFlows Pilih alur usaha untuk semua cabang atau satu cabang
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/flows)
 	SetFlows(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
@@ -212,6 +263,24 @@ type ServerInterface interface {
 	// SetTables Atur area dan nomor meja satu cabang
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/board/tables)
 	SetTables(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// ListBookings Permintaan booking, tautan, dan aturannya
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings)
+	ListBookings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// CloseBookingDay Tutup atau buka lagi satu hari, dan daftar yang perlu dikabari
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/closures)
+	CloseBookingDay(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// RenewBookingLink Bikin tautan baru. Yang lama langsung mati.
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/link)
+	RenewBookingLink(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// SetBookingSettings Atur jam, layanan, dan buka tutupnya booking
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/settings)
+	SetBookingSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// ApproveBooking Setujui, lalu jadi jadwal biasa
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/{requestId}/approve)
+	ApproveBooking(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
+	// RejectBooking Tolak dengan alasannya
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/{requestId}/reject)
+	RejectBooking(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
 	// MoveCash Tambah atau ambil uang laci
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/cash-moves)
 	MoveCash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params MoveCashParams)
@@ -224,6 +293,24 @@ type ServerInterface interface {
 	// UpdateClass Ubah kelas
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/classes/{classId})
 	UpdateClass(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, classId ClassId, params UpdateClassParams)
+	// GetCommissionJob Siapa saja yang dapat komisi dari satu kerjaan
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commission-jobs/{orderId})
+	GetCommissionJob(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId)
+	// SplitCommission Bagi komisi satu kerjaan
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commission-jobs/{orderId})
+	SplitCommission(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId)
+	// ListCommissions Komisi yang belum dibayar di satu cabang
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions)
+	ListCommissions(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// ListCommissionEntries Rincian komisi satu orang
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId})
+	ListCommissionEntries(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId)
+	// CheckCommission Tandai komisinya sudah diperiksa
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId}/check)
+	CheckCommission(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId)
+	// PayCommission Bayar semua komisinya
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId}/payments)
+	PayCommission(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId, params PayCommissionParams)
 	// MoveContainers Catat wadah yang dibawa atau balik
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/container-moves)
 	MoveContainers(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params MoveContainersParams)
@@ -254,6 +341,15 @@ type ServerInterface interface {
 	// AddKitchenOrder Kirim pesanan ke dapur sebelum dibayar
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-orders)
 	AddKitchenOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params AddKitchenOrderParams)
+	// ListKitchenScreens Layar dapur yang terpasang
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens)
+	ListKitchenScreens(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// AddKitchenScreen Pasang layar yang kodenya tampil di tablet
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens)
+	AddKitchenScreen(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// DeleteKitchenScreen Cabut layar. Langsung berhenti
+	// (DELETE /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens/{screenId})
+	DeleteKitchenScreen(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, screenId ScreenId)
 	// CreateOfflinePermit Minta izin jualan tanpa internet untuk satu perangkat
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/offline-permits)
 	CreateOfflinePermit(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
@@ -284,6 +380,18 @@ type ServerInterface interface {
 	// DiscountOrder Atur diskon satu kerjaan
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/discount)
 	DiscountOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, params DiscountOrderParams)
+	// ListDocuments Dokumen satu pesanan, semua versinya
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents)
+	ListDocuments(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId)
+	// AddDocument Bikin dokumen atau versi barunya dari isi pesanan sekarang
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents)
+	AddDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId)
+	// RevokeDocument Matikan tautan dokumen
+	// (DELETE /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents/{documentId}/link)
+	RevokeDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, documentId DocumentId)
+	// ShareDocument Kode tautan dokumen
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents/{documentId}/link)
+	ShareDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, documentId DocumentId)
 	// HandOverRental Serahkan barang sewa
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/handover)
 	HandOverRental(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, params HandOverRentalParams)
@@ -323,6 +431,18 @@ type ServerInterface interface {
 	// ShipOrder Kirim barang grosir
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/shipments)
 	ShipOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, params ShipOrderParams)
+	// GetPayroll Gaji semua orang di cabang ini, satu bulan. Cuma pemilik.
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll)
+	GetPayroll(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params GetPayrollParams)
+	// SetSalary Gaji pokok atau upah hariannya
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll/{staffId})
+	SetSalary(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId)
+	// PayPayslip Bayar, lalu slipnya terkunci
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll/{staffId}/payslips)
+	PayPayslip(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId, params PayPayslipParams)
+	// MakeCodes Bikin kode buat barang yang belum punya
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/product-codes)
+	MakeCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
 	// ListProducts Barang di satu cabang, yang baru di atas
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products)
 	ListProducts(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params ListProductsParams)
@@ -347,6 +467,21 @@ type ServerInterface interface {
 	// SetStock Betulkan jumlah stok
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/{productId}/stock)
 	SetStock(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, productId ProductId)
+	// GetPurchasePlan Saran beli dan pengajuannya
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-plan)
+	GetPurchasePlan(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// SetReorderRule Batas menipis, satuan beli, dan lama kirim satu barang
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-plan/products/{productId})
+	SetReorderRule(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, productId ProductId)
+	// AskPurchase Ajukan daftar beli
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests)
+	AskPurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params AskPurchaseParams)
+	// ApprovePurchase Setujui, dan jadikan belanjaan biasa
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests/{requestId}/approve)
+	ApprovePurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
+	// RejectPurchase Tolak, atau batalkan pengajuan sendiri
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests/{requestId}/reject)
+	RejectPurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
 	// ListPurchases Belanja di satu cabang
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchases)
 	ListPurchases(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params ListPurchasesParams)
@@ -425,6 +560,24 @@ type ServerInterface interface {
 	// ListMovements Riwayat stok
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/stock-movements)
 	ListMovements(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params ListMovementsParams)
+	// ListTableCodes Kode QR tiap meja
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-codes)
+	ListTableCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// RenewTableCodes Bikin kode baru. Kode lamanya langsung mati.
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-codes)
+	RenewTableCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// ListTableOrders Permintaan dari meja
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders)
+	ListTableOrders(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// OpenTableOrders Terima atau tutup dulu pesanan dari meja
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/open)
+	OpenTableOrders(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId)
+	// ApproveTableOrder Setujui, lalu masuk dapur atau keranjang kasir
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/{requestId}/approve)
+	ApproveTableOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
+	// RejectTableOrder Tolak dengan alasannya
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/{requestId}/reject)
+	RejectTableOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
 	// ListTransfers Kiriman stok dari atau ke cabang ini
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/transfers)
 	ListTransfers(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params ListTransfersParams)
@@ -440,6 +593,15 @@ type ServerInterface interface {
 	// GetOverview Angka di Beranda
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/overview)
 	GetOverview(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params GetOverviewParams)
+	// ListMyPayslips Slip gaji yang masuk sendiri. Nggak pernah punya orang lain.
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/payslips)
+	ListMyPayslips(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
+	// GetPointsHeld Poin yang masih dipegang pelanggan
+	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/points)
+	GetPointsHeld(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
+	// SetPoints Atur poin pelanggan
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/points)
+	SetPoints(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
 	// SetPricing Atur kelompok harga dan hak sales
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/pricing)
 	SetPricing(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
@@ -512,6 +674,9 @@ type ServerInterface interface {
 	// AnswerOffer Jawab tawaran Paket Khusus. Belum ada uang yang diminta
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/offer-answer)
 	AnswerOffer(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, ticketId TicketId)
+	// ChangeSetup Langkah pelanggan di sesi Bantuan atur usaha. Yang dijalankan tim cuma bisa dari admin.
+	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/setup)
+	ChangeSetup(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, ticketId TicketId)
 	// ChangeTemplate Ganti jenis usaha
 	// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/template)
 	ChangeTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
@@ -583,9 +748,45 @@ func (_ Unimplemented) Register(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// OpenBookingPage Layanan dan hari yang dibuka buat booking. Kodenya dari tautan.
+// (POST /v1/booking-page)
+func (_ Unimplemented) OpenBookingPage(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListBookingSlots Jam di satu hari. Cuma kosong atau penuh, tanpa nama siapa pun.
+// (POST /v1/booking-slots)
+func (_ Unimplemented) ListBookingSlots(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendBooking Minta satu jam. Jamnya ditahan 2 jam sampai dijawab staf.
+// (POST /v1/bookings)
+func (_ Unimplemented) SendBooking(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetBooking Keadaan satu permintaan. Nomornya cuma diketahui yang mengirim.
+// (POST /v1/bookings/status)
+func (_ Unimplemented) GetBooking(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetConfig Isi yang diatur tim dari admin, buat situs, dashboard, dan aplikasi
 // (GET /v1/config)
 func (_ Unimplemented) GetConfig(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// OpenDocument Buka dokumen dari tautan yang dikirim penjual
+// (POST /v1/documents)
+func (_ Unimplemented) OpenDocument(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AcceptDocument Pembeli menyetujui penawaran versi terbaru
+// (POST /v1/documents/accept)
+func (_ Unimplemented) AcceptDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -598,6 +799,24 @@ func (_ Unimplemented) AcceptInvitation(w http.ResponseWriter, r *http.Request) 
 // PreviewInvitation Lihat isi undangan sebelum diterima
 // (POST /v1/invitations/preview)
 func (_ Unimplemented) PreviewInvitation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetKitchenScreen Isi layar dapur di tablet yang sudah dipasang
+// (GET /v1/kitchen-screen)
+func (_ Unimplemented) GetKitchenScreen(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AskScreenCode Tablet minta kode pasang yang ditampilkan di layarnya
+// (POST /v1/kitchen-screen/code)
+func (_ Unimplemented) AskScreenCode(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateScreenTicket Pindah tahap atau centang isi satu pesanan dari layar dapur
+// (PUT /v1/kitchen-screen/ticket)
+func (_ Unimplemented) UpdateScreenTicket(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -628,6 +847,24 @@ func (_ Unimplemented) AssistOnboarding(w http.ResponseWriter, r *http.Request) 
 // OpenReceipt Nota untuk pembeli lewat kode di tautannya
 // (POST /v1/receipts)
 func (_ Unimplemented) OpenReceipt(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// OpenTableMenu Menu buat pembeli di satu meja. Kodenya dari QR.
+// (POST /v1/table-menu)
+func (_ Unimplemented) OpenTableMenu(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendTableOrder Kirim pesanan. Belum masuk dapur sebelum disetujui staf.
+// (POST /v1/table-orders)
+func (_ Unimplemented) SendTableOrder(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetTableOrder Keadaan satu pesanan. Nomornya cuma diketahui yang mengirim.
+// (POST /v1/table-orders/status)
+func (_ Unimplemented) GetTableOrder(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -757,6 +994,18 @@ func (_ Unimplemented) SetTrialPlan(w http.ResponseWriter, r *http.Request, tena
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListCommissionRules Aturan komisi yang berlaku sekarang
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/commission-rules)
+func (_ Unimplemented) ListCommissionRules(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetCommissionRules Ganti daftar aturan komisi
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/commission-rules)
+func (_ Unimplemented) SetCommissionRules(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // SetContainers Atur wadah titipan
 // (PUT /v1/tenants/{tenantId}/businesses/{businessId}/containers)
 func (_ Unimplemented) SetContainers(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
@@ -796,6 +1045,24 @@ func (_ Unimplemented) ListContainerMoves(w http.ResponseWriter, r *http.Request
 // GetCustomerHistory Riwayat satu pelanggan
 // (GET /v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/history)
 func (_ Unimplemented) GetCustomerHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, customerId CustomerId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPoints Riwayat poin satu pelanggan
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/points)
+func (_ Unimplemented) ListPoints(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, customerId CustomerId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDocumentSettings Syarat dan nama penanda tangan bawaan
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/document-settings)
+func (_ Unimplemented) GetDocumentSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetDocumentSettings Ganti syarat dan nama penanda tangan
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/document-settings)
+func (_ Unimplemented) SetDocumentSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -925,6 +1192,42 @@ func (_ Unimplemented) SetTables(w http.ResponseWriter, r *http.Request, tenantI
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListBookings Permintaan booking, tautan, dan aturannya
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings)
+func (_ Unimplemented) ListBookings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CloseBookingDay Tutup atau buka lagi satu hari, dan daftar yang perlu dikabari
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/closures)
+func (_ Unimplemented) CloseBookingDay(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewBookingLink Bikin tautan baru. Yang lama langsung mati.
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/link)
+func (_ Unimplemented) RenewBookingLink(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetBookingSettings Atur jam, layanan, dan buka tutupnya booking
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/settings)
+func (_ Unimplemented) SetBookingSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveBooking Setujui, lalu jadi jadwal biasa
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/{requestId}/approve)
+func (_ Unimplemented) ApproveBooking(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RejectBooking Tolak dengan alasannya
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/{requestId}/reject)
+func (_ Unimplemented) RejectBooking(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // MoveCash Tambah atau ambil uang laci
 // (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/cash-moves)
 func (_ Unimplemented) MoveCash(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params MoveCashParams) {
@@ -946,6 +1249,42 @@ func (_ Unimplemented) DeleteClass(w http.ResponseWriter, r *http.Request, tenan
 // UpdateClass Ubah kelas
 // (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/classes/{classId})
 func (_ Unimplemented) UpdateClass(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, classId ClassId, params UpdateClassParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCommissionJob Siapa saja yang dapat komisi dari satu kerjaan
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commission-jobs/{orderId})
+func (_ Unimplemented) GetCommissionJob(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SplitCommission Bagi komisi satu kerjaan
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commission-jobs/{orderId})
+func (_ Unimplemented) SplitCommission(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCommissions Komisi yang belum dibayar di satu cabang
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions)
+func (_ Unimplemented) ListCommissions(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCommissionEntries Rincian komisi satu orang
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId})
+func (_ Unimplemented) ListCommissionEntries(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckCommission Tandai komisinya sudah diperiksa
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId}/check)
+func (_ Unimplemented) CheckCommission(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PayCommission Bayar semua komisinya
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId}/payments)
+func (_ Unimplemented) PayCommission(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId, params PayCommissionParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1009,6 +1348,24 @@ func (_ Unimplemented) AddKitchenOrder(w http.ResponseWriter, r *http.Request, t
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListKitchenScreens Layar dapur yang terpasang
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens)
+func (_ Unimplemented) ListKitchenScreens(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddKitchenScreen Pasang layar yang kodenya tampil di tablet
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens)
+func (_ Unimplemented) AddKitchenScreen(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteKitchenScreen Cabut layar. Langsung berhenti
+// (DELETE /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens/{screenId})
+func (_ Unimplemented) DeleteKitchenScreen(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, screenId ScreenId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CreateOfflinePermit Minta izin jualan tanpa internet untuk satu perangkat
 // (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/offline-permits)
 func (_ Unimplemented) CreateOfflinePermit(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
@@ -1066,6 +1423,30 @@ func (_ Unimplemented) CancelOrder(w http.ResponseWriter, r *http.Request, tenan
 // DiscountOrder Atur diskon satu kerjaan
 // (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/discount)
 func (_ Unimplemented) DiscountOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, params DiscountOrderParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDocuments Dokumen satu pesanan, semua versinya
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents)
+func (_ Unimplemented) ListDocuments(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddDocument Bikin dokumen atau versi barunya dari isi pesanan sekarang
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents)
+func (_ Unimplemented) AddDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeDocument Matikan tautan dokumen
+// (DELETE /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents/{documentId}/link)
+func (_ Unimplemented) RevokeDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, documentId DocumentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ShareDocument Kode tautan dokumen
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents/{documentId}/link)
+func (_ Unimplemented) ShareDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, documentId DocumentId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1147,6 +1528,30 @@ func (_ Unimplemented) ShipOrder(w http.ResponseWriter, r *http.Request, tenantI
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetPayroll Gaji semua orang di cabang ini, satu bulan. Cuma pemilik.
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll)
+func (_ Unimplemented) GetPayroll(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params GetPayrollParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetSalary Gaji pokok atau upah hariannya
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll/{staffId})
+func (_ Unimplemented) SetSalary(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PayPayslip Bayar, lalu slipnya terkunci
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll/{staffId}/payslips)
+func (_ Unimplemented) PayPayslip(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, staffId StaffId, params PayPayslipParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MakeCodes Bikin kode buat barang yang belum punya
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/product-codes)
+func (_ Unimplemented) MakeCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListProducts Barang di satu cabang, yang baru di atas
 // (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products)
 func (_ Unimplemented) ListProducts(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params ListProductsParams) {
@@ -1192,6 +1597,36 @@ func (_ Unimplemented) AddDamage(w http.ResponseWriter, r *http.Request, tenantI
 // SetStock Betulkan jumlah stok
 // (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/{productId}/stock)
 func (_ Unimplemented) SetStock(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, productId ProductId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPurchasePlan Saran beli dan pengajuannya
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-plan)
+func (_ Unimplemented) GetPurchasePlan(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetReorderRule Batas menipis, satuan beli, dan lama kirim satu barang
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-plan/products/{productId})
+func (_ Unimplemented) SetReorderRule(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, productId ProductId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AskPurchase Ajukan daftar beli
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests)
+func (_ Unimplemented) AskPurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params AskPurchaseParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApprovePurchase Setujui, dan jadikan belanjaan biasa
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests/{requestId}/approve)
+func (_ Unimplemented) ApprovePurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RejectPurchase Tolak, atau batalkan pengajuan sendiri
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests/{requestId}/reject)
+func (_ Unimplemented) RejectPurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1351,6 +1786,42 @@ func (_ Unimplemented) ListMovements(w http.ResponseWriter, r *http.Request, ten
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListTableCodes Kode QR tiap meja
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-codes)
+func (_ Unimplemented) ListTableCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewTableCodes Bikin kode baru. Kode lamanya langsung mati.
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-codes)
+func (_ Unimplemented) RenewTableCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListTableOrders Permintaan dari meja
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders)
+func (_ Unimplemented) ListTableOrders(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// OpenTableOrders Terima atau tutup dulu pesanan dari meja
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/open)
+func (_ Unimplemented) OpenTableOrders(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveTableOrder Setujui, lalu masuk dapur atau keranjang kasir
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/{requestId}/approve)
+func (_ Unimplemented) ApproveTableOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RejectTableOrder Tolak dengan alasannya
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/{requestId}/reject)
+func (_ Unimplemented) RejectTableOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListTransfers Kiriman stok dari atau ke cabang ini
 // (GET /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/transfers)
 func (_ Unimplemented) ListTransfers(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params ListTransfersParams) {
@@ -1378,6 +1849,24 @@ func (_ Unimplemented) ReceiveStock(w http.ResponseWriter, r *http.Request, tena
 // GetOverview Angka di Beranda
 // (GET /v1/tenants/{tenantId}/businesses/{businessId}/overview)
 func (_ Unimplemented) GetOverview(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params GetOverviewParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMyPayslips Slip gaji yang masuk sendiri. Nggak pernah punya orang lain.
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/payslips)
+func (_ Unimplemented) ListMyPayslips(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPointsHeld Poin yang masih dipegang pelanggan
+// (GET /v1/tenants/{tenantId}/businesses/{businessId}/points)
+func (_ Unimplemented) GetPointsHeld(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetPoints Atur poin pelanggan
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/points)
+func (_ Unimplemented) SetPoints(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1522,6 +2011,12 @@ func (_ Unimplemented) ReplyTicket(w http.ResponseWriter, r *http.Request, tenan
 // AnswerOffer Jawab tawaran Paket Khusus. Belum ada uang yang diminta
 // (POST /v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/offer-answer)
 func (_ Unimplemented) AnswerOffer(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, ticketId TicketId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ChangeSetup Langkah pelanggan di sesi Bantuan atur usaha. Yang dijalankan tim cuma bisa dari admin.
+// (PUT /v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/setup)
+func (_ Unimplemented) ChangeSetup(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, ticketId TicketId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1738,11 +2233,95 @@ func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// OpenBookingPage operation middleware
+func (siw *ServerInterfaceWrapper) OpenBookingPage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenBookingPage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBookingSlots operation middleware
+func (siw *ServerInterfaceWrapper) ListBookingSlots(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBookingSlots(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendBooking operation middleware
+func (siw *ServerInterfaceWrapper) SendBooking(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendBooking(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBooking operation middleware
+func (siw *ServerInterfaceWrapper) GetBooking(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBooking(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetConfig operation middleware
 func (siw *ServerInterfaceWrapper) GetConfig(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenDocument operation middleware
+func (siw *ServerInterfaceWrapper) OpenDocument(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenDocument(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AcceptDocument operation middleware
+func (siw *ServerInterfaceWrapper) AcceptDocument(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcceptDocument(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1771,6 +2350,48 @@ func (siw *ServerInterfaceWrapper) PreviewInvitation(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewInvitation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKitchenScreen operation middleware
+func (siw *ServerInterfaceWrapper) GetKitchenScreen(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKitchenScreen(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskScreenCode operation middleware
+func (siw *ServerInterfaceWrapper) AskScreenCode(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskScreenCode(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateScreenTicket operation middleware
+func (siw *ServerInterfaceWrapper) UpdateScreenTicket(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateScreenTicket(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1841,6 +2462,48 @@ func (siw *ServerInterfaceWrapper) OpenReceipt(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.OpenReceipt(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenTableMenu operation middleware
+func (siw *ServerInterfaceWrapper) OpenTableMenu(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenTableMenu(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendTableOrder operation middleware
+func (siw *ServerInterfaceWrapper) SendTableOrder(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendTableOrder(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTableOrder operation middleware
+func (siw *ServerInterfaceWrapper) GetTableOrder(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTableOrder(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2762,6 +3425,76 @@ func (siw *ServerInterfaceWrapper) SetTrialPlan(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListCommissionRules operation middleware
+func (siw *ServerInterfaceWrapper) ListCommissionRules(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCommissionRules(w, r, tenantId, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetCommissionRules operation middleware
+func (siw *ServerInterfaceWrapper) SetCommissionRules(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetCommissionRules(w, r, tenantId, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetContainers operation middleware
 func (siw *ServerInterfaceWrapper) SetContainers(w http.ResponseWriter, r *http.Request) {
 
@@ -3078,6 +3811,120 @@ func (siw *ServerInterfaceWrapper) GetCustomerHistory(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetCustomerHistory(w, r, tenantId, businessId, customerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPoints operation middleware
+func (siw *ServerInterfaceWrapper) ListPoints(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "customerId" -------------
+	var customerId CustomerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "customerId", chi.URLParam(r, "customerId"), &customerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "customerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPoints(w, r, tenantId, businessId, customerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentSettings(w, r, tenantId, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetDocumentSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetDocumentSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDocumentSettings(w, r, tenantId, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4048,6 +4895,288 @@ func (siw *ServerInterfaceWrapper) SetTables(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// ListBookings operation middleware
+func (siw *ServerInterfaceWrapper) ListBookings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBookings(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CloseBookingDay operation middleware
+func (siw *ServerInterfaceWrapper) CloseBookingDay(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloseBookingDay(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewBookingLink operation middleware
+func (siw *ServerInterfaceWrapper) RenewBookingLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewBookingLink(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetBookingSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetBookingSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetBookingSettings(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveBooking operation middleware
+func (siw *ServerInterfaceWrapper) ApproveBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveBooking(w, r, tenantId, businessId, outletId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RejectBooking operation middleware
+func (siw *ServerInterfaceWrapper) RejectBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RejectBooking(w, r, tenantId, businessId, outletId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MoveCash operation middleware
 func (siw *ServerInterfaceWrapper) MoveCash(w http.ResponseWriter, r *http.Request) {
 
@@ -4321,6 +5450,343 @@ func (siw *ServerInterfaceWrapper) UpdateClass(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateClass(w, r, tenantId, businessId, outletId, classId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCommissionJob operation middleware
+func (siw *ServerInterfaceWrapper) GetCommissionJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "orderId" -------------
+	var orderId OrderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orderId", chi.URLParam(r, "orderId"), &orderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "orderId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCommissionJob(w, r, tenantId, businessId, outletId, orderId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SplitCommission operation middleware
+func (siw *ServerInterfaceWrapper) SplitCommission(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "orderId" -------------
+	var orderId OrderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orderId", chi.URLParam(r, "orderId"), &orderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "orderId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SplitCommission(w, r, tenantId, businessId, outletId, orderId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCommissions operation middleware
+func (siw *ServerInterfaceWrapper) ListCommissions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCommissions(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCommissionEntries operation middleware
+func (siw *ServerInterfaceWrapper) ListCommissionEntries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId StaffId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCommissionEntries(w, r, tenantId, businessId, outletId, staffId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckCommission operation middleware
+func (siw *ServerInterfaceWrapper) CheckCommission(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId StaffId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckCommission(w, r, tenantId, businessId, outletId, staffId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PayCommission operation middleware
+func (siw *ServerInterfaceWrapper) PayCommission(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId StaffId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PayCommissionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PayCommission(w, r, tenantId, businessId, outletId, staffId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4972,6 +6438,147 @@ func (siw *ServerInterfaceWrapper) AddKitchenOrder(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AddKitchenOrder(w, r, tenantId, businessId, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKitchenScreens operation middleware
+func (siw *ServerInterfaceWrapper) ListKitchenScreens(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKitchenScreens(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddKitchenScreen operation middleware
+func (siw *ServerInterfaceWrapper) AddKitchenScreen(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddKitchenScreen(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteKitchenScreen operation middleware
+func (siw *ServerInterfaceWrapper) DeleteKitchenScreen(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "screenId" -------------
+	var screenId ScreenId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "screenId", chi.URLParam(r, "screenId"), &screenId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "screenId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteKitchenScreen(w, r, tenantId, businessId, outletId, screenId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5664,6 +7271,236 @@ func (siw *ServerInterfaceWrapper) DiscountOrder(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DiscountOrder(w, r, tenantId, businessId, outletId, orderId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocuments operation middleware
+func (siw *ServerInterfaceWrapper) ListDocuments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "orderId" -------------
+	var orderId OrderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orderId", chi.URLParam(r, "orderId"), &orderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "orderId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocuments(w, r, tenantId, businessId, outletId, orderId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddDocument operation middleware
+func (siw *ServerInterfaceWrapper) AddDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "orderId" -------------
+	var orderId OrderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orderId", chi.URLParam(r, "orderId"), &orderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "orderId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddDocument(w, r, tenantId, businessId, outletId, orderId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeDocument operation middleware
+func (siw *ServerInterfaceWrapper) RevokeDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "orderId" -------------
+	var orderId OrderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orderId", chi.URLParam(r, "orderId"), &orderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "orderId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeDocument(w, r, tenantId, businessId, outletId, orderId, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ShareDocument operation middleware
+func (siw *ServerInterfaceWrapper) ShareDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "orderId" -------------
+	var orderId OrderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orderId", chi.URLParam(r, "orderId"), &orderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "orderId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ShareDocument(w, r, tenantId, businessId, outletId, orderId, documentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6670,6 +8507,244 @@ func (siw *ServerInterfaceWrapper) ShipOrder(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// GetPayroll operation middleware
+func (siw *ServerInterfaceWrapper) GetPayroll(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPayrollParams
+
+	// ------------- Required query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPayroll(w, r, tenantId, businessId, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSalary operation middleware
+func (siw *ServerInterfaceWrapper) SetSalary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId StaffId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSalary(w, r, tenantId, businessId, outletId, staffId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PayPayslip operation middleware
+func (siw *ServerInterfaceWrapper) PayPayslip(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staffId" -------------
+	var staffId StaffId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staffId", chi.URLParam(r, "staffId"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staffId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PayPayslipParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PayPayslip(w, r, tenantId, businessId, outletId, staffId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MakeCodes operation middleware
+func (siw *ServerInterfaceWrapper) MakeCodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MakeCodes(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProducts operation middleware
 func (siw *ServerInterfaceWrapper) ListProducts(w http.ResponseWriter, r *http.Request) {
 
@@ -7171,6 +9246,281 @@ func (siw *ServerInterfaceWrapper) SetStock(w http.ResponseWriter, r *http.Reque
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetStock(w, r, tenantId, businessId, outletId, productId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPurchasePlan operation middleware
+func (siw *ServerInterfaceWrapper) GetPurchasePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPurchasePlan(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetReorderRule operation middleware
+func (siw *ServerInterfaceWrapper) SetReorderRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "productId" -------------
+	var productId ProductId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", chi.URLParam(r, "productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "productId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetReorderRule(w, r, tenantId, businessId, outletId, productId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskPurchase operation middleware
+func (siw *ServerInterfaceWrapper) AskPurchase(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AskPurchaseParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskPurchase(w, r, tenantId, businessId, outletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApprovePurchase operation middleware
+func (siw *ServerInterfaceWrapper) ApprovePurchase(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApprovePurchase(w, r, tenantId, businessId, outletId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RejectPurchase operation middleware
+func (siw *ServerInterfaceWrapper) RejectPurchase(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RejectPurchase(w, r, tenantId, businessId, outletId, requestId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8864,6 +11214,288 @@ func (siw *ServerInterfaceWrapper) ListMovements(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListTableCodes operation middleware
+func (siw *ServerInterfaceWrapper) ListTableCodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTableCodes(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewTableCodes operation middleware
+func (siw *ServerInterfaceWrapper) RenewTableCodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewTableCodes(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTableOrders operation middleware
+func (siw *ServerInterfaceWrapper) ListTableOrders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTableOrders(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenTableOrders operation middleware
+func (siw *ServerInterfaceWrapper) OpenTableOrders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenTableOrders(w, r, tenantId, businessId, outletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveTableOrder operation middleware
+func (siw *ServerInterfaceWrapper) ApproveTableOrder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveTableOrder(w, r, tenantId, businessId, outletId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RejectTableOrder operation middleware
+func (siw *ServerInterfaceWrapper) RejectTableOrder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RejectTableOrder(w, r, tenantId, businessId, outletId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTransfers operation middleware
 func (siw *ServerInterfaceWrapper) ListTransfers(w http.ResponseWriter, r *http.Request) {
 
@@ -9213,6 +11845,111 @@ func (siw *ServerInterfaceWrapper) GetOverview(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetOverview(w, r, tenantId, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyPayslips operation middleware
+func (siw *ServerInterfaceWrapper) ListMyPayslips(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyPayslips(w, r, tenantId, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPointsHeld operation middleware
+func (siw *ServerInterfaceWrapper) GetPointsHeld(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPointsHeld(w, r, tenantId, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPoints operation middleware
+func (siw *ServerInterfaceWrapper) SetPoints(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPoints(w, r, tenantId, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10368,6 +13105,50 @@ func (siw *ServerInterfaceWrapper) AnswerOffer(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ChangeSetup operation middleware
+func (siw *ServerInterfaceWrapper) ChangeSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "ticketId" -------------
+	var ticketId TicketId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ticketId", chi.URLParam(r, "ticketId"), &ticketId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ticketId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeSetup(w, r, tenantId, businessId, ticketId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ChangeTemplate operation middleware
 func (siw *ServerInterfaceWrapper) ChangeTemplate(w http.ResponseWriter, r *http.Request) {
 
@@ -10784,6 +13565,42 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/me/email/confirm", wrapper.ConfirmEmail)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/kitchen-screen/code", wrapper.AskScreenCode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/kitchen-screen", wrapper.GetKitchenScreen)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/kitchen-screen/ticket", wrapper.UpdateScreenTicket)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/documents", wrapper.OpenDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/documents/accept", wrapper.AcceptDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/table-menu", wrapper.OpenTableMenu)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/table-orders", wrapper.SendTableOrder)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/table-orders/status", wrapper.GetTableOrder)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/booking-page", wrapper.OpenBookingPage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/booking-slots", wrapper.ListBookingSlots)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/bookings", wrapper.SendBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/bookings/status", wrapper.GetBooking)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/receipts", wrapper.OpenReceipt)
 	})
 	r.Group(func(r chi.Router) {
@@ -10895,6 +13712,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/close", wrapper.CloseTicket)
 	})
 	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/setup", wrapper.ChangeSetup)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/offer-answer", wrapper.AnswerOffer)
 	})
 	r.Group(func(r chi.Router) {
@@ -10947,6 +13767,99 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/products/{productId}/batches", wrapper.SetBatches)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/product-codes", wrapper.MakeCodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens", wrapper.ListKitchenScreens)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens", wrapper.AddKitchenScreen)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/kitchen-screens/{screenId}", wrapper.DeleteKitchenScreen)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents", wrapper.ListDocuments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents", wrapper.AddDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents/{documentId}/link", wrapper.RevokeDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/documents/{documentId}/link", wrapper.ShareDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/document-settings", wrapper.GetDocumentSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/document-settings", wrapper.SetDocumentSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-plan", wrapper.GetPurchasePlan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-plan/products/{productId}", wrapper.SetReorderRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests", wrapper.AskPurchase)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests/{requestId}/approve", wrapper.ApprovePurchase)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/purchase-requests/{requestId}/reject", wrapper.RejectPurchase)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll", wrapper.GetPayroll)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll/{staffId}", wrapper.SetSalary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/payroll/{staffId}/payslips", wrapper.PayPayslip)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/payslips", wrapper.ListMyPayslips)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders", wrapper.ListTableOrders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/open", wrapper.OpenTableOrders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/{requestId}/approve", wrapper.ApproveTableOrder)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-orders/{requestId}/reject", wrapper.RejectTableOrder)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-codes", wrapper.ListTableCodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/table-codes", wrapper.RenewTableCodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings", wrapper.ListBookings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/settings", wrapper.SetBookingSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/link", wrapper.RenewBookingLink)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/closures", wrapper.CloseBookingDay)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/{requestId}/approve", wrapper.ApproveBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/bookings/{requestId}/reject", wrapper.RejectBooking)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/stock-counts", wrapper.CountStock)
@@ -11084,6 +13997,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/containers", wrapper.ListContainerMoves)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/customers/{customerId}/points", wrapper.ListPoints)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/suppliers", wrapper.ListSuppliers)
 	})
 	r.Group(func(r chi.Router) {
@@ -11100,6 +14016,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/containers", wrapper.SetContainers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/points", wrapper.GetPointsHeld)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/points", wrapper.SetPoints)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/commission-rules", wrapper.ListCommissionRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/commission-rules", wrapper.SetCommissionRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions", wrapper.ListCommissions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId}", wrapper.ListCommissionEntries)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId}/check", wrapper.CheckCommission)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commissions/{staffId}/payments", wrapper.PayCommission)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commission-jobs/{orderId}", wrapper.GetCommissionJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/commission-jobs/{orderId}", wrapper.SplitCommission)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/overview", wrapper.GetOverview)

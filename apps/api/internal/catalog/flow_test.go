@@ -8,7 +8,7 @@ import (
 
 // Tiap alur yang ditawarkan harus benar-benar bisa jalan: tahapnya ada, isian wajibnya bisa diisi, dan fiturnya tidak menumpang fitur berbayar.
 func TestFlowsCanRun(t *testing.T) {
-	paid := []string{"absensi", "resep", "batch", "kirim_sebagian", "termin", "peran_sendiri", "banding_cabang", "dukungan"}
+	paid := []string{"absensi", "komisi", "resep", "batch", "kirim_sebagian", "termin", "peran_sendiri", "banding_cabang", "layar_dapur", "dokumen", "stok_lanjutan", "gaji", "pesan_meja", "booking", "dukungan"}
 	if len(flows) != 44 || len(fits) != len(templates) {
 		t.Error("jumlah alur berubah:", len(flows), len(fits))
 	}

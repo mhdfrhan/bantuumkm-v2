@@ -1,7 +1,9 @@
 # Backlog
 Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implementasi/04-aturan-agent.md), dipecah supaya sekali kerja selesai. Status: NOT_STARTED, UI_ONLY, MOCK_IMPLEMENTED, BACKEND_ONLY, PARTIAL, IMPLEMENTED, TESTED, DEFERRED, BLOCKED.
 
-**Berikutnya:** pemilik minta alur bisnisnya dibahas dulu, 25 Des 2026. [Rencana bisnis](../rancangan/rencana-bisnis.md) menunggu persetujuannya. Sesudah itu Fase 8 (aplikasi HP, T05 dan MOB-03) di [PETA_SERVER](PETA_SERVER.md). Fase 7 (admin, ADM-01) selesai 25 Des 2026.
+**Berikutnya, 26 Des 2026:** fitur yang bisa dibuat tanpa pihak luar. Poin pelanggan TESTED. Lalu Komisi, Cetak label, Layar dapur, Dokumen, Stok lanjutan, Slip gaji, Tambahan cabang.
+
+**Sebelumnya:** pemilik minta alur bisnisnya dibahas dulu, 25 Des 2026. [Rencana bisnis](../rancangan/rencana-bisnis.md) menunggu persetujuannya. Sesudah itu Fase 8 (aplikasi HP, T05 dan MOB-03) di [PETA_SERVER](PETA_SERVER.md). Fase 7 (admin, ADM-01) selesai 25 Des 2026.
 
 ## Ringkasan
 | ID | Tugas | Fase | Prioritas | Status | Menunggu |
@@ -381,6 +383,14 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 - **Diterima bila:** Tim tidak bisa membuka data jualan tanpa akses bantuan.
 - **Risiko:** Akun admin dibajak
 - **Uji:** SEC06
+
+### T06-P · Fitur sendiri sebelum Fase 8
+- **Deskripsi:** Sebelas fitur di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md), ditambah Tambahan 1 cabang.
+- **Prioritas:** Tinggi · **Status:** TESTED, kecuali Tambahan 1 cabang yang menunggu harga · **Bergantung pada:** T06, T07
+- **Lingkup:** internal/commission, payroll, orders, purchasing, support, billing
+- **Diterima bila:** Uji server dan tampilannya lolos, dan hitungan web, aplikasi, admin, serta server sama.
+- **Risiko:** Halaman tanpa akun dibanjiri, komisi atau gaji terbayar dua kali
+- **Uji:** Uji integrasi tiap fitur dan `uji-*.mjs`
 
 ## P4
 

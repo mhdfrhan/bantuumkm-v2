@@ -1,0 +1,45 @@
+// Uji rencana beli. Angka rumusnya sama dengan plan_test.go di server. Jalankan: node src/uji-rencana-beli.mjs
+import './uji-muat.mjs';
+const gudang = new Map();
+globalThis.setTimeout = (f) => { queueMicrotask(f); return 0; };
+globalThis.localStorage = { getItem: (k) => gudang.get(k) ?? null, setItem: (k, v) => gudang.set(k, v), removeItem: (k) => gudang.delete(k) };
+const { saranBeli } = await import('./rencana-beli.ts');
+const { layananContoh: L, contoh } = await import('./layanan-contoh.ts');
+const { baca, tulis } = await import('./simpanan.ts');
+let [salah, jumlah] = [0, 0];
+const cek = (dapat, harap, teks) => { jumlah += 1; const [a, b] = [JSON.stringify(dapat), JSON.stringify(harap)]; if (a !== b) { salah += 1; console.log(`GAGAL ${teks}: ${a} seharusnya ${b}`); } };
+const kode = (h) => (h.ok ? 'ok' : h.galat.kode);
+const isi = (h) => { if (!h.ok) throw new Error(JSON.stringify(h.galat)); return h.data; };
+const ubah = (f) => { const s = baca(); f(s.ruang[s.aktif]); tulis(s); };
+const q = (x) => ({ terpakai: 0, batas: 0, stok: 0, datang: 0, faktor: 1, hari: 30, kirim: 2, ...x });
+for (const [nama, x, harap] of [['biasa', { terpakai: 90, batas: 5, stok: 4 }, 28], ['dus', { terpakai: 90, batas: 5, stok: 4, faktor: 12 }, 36], ['dipesan', { terpakai: 90, batas: 5, stok: 4, datang: 3 }, 25], ['cukup', { terpakai: 90, batas: 5, stok: 4, datang: 28 }, 0], ['pas batas', { terpakai: 90, batas: 5, stok: 11 }, 21], ['di atas batas', { terpakai: 90, batas: 5, stok: 12 }, 0], ['6 hari', { terpakai: 90, hari: 6 }, 0], ['7 hari', { terpakai: 7, hari: 7, kirim: 0 }, 7], ['nggak laku', { batas: 5 }, 0], ['balik', { terpakai: -3, batas: 5 }, 0], ['minus', { terpakai: 30, stok: -2, kirim: 0 }, 9]]) {
+  const y = q(x); cek(saranBeli({ ...y, terpakai: y.terpakai * 1000, batas: y.batas * 1000, stok: y.stok * 1000, datang: y.datang * 1000, faktor: y.faktor * 1000 }), harap * 1000, nama);
+}
+cek(saranBeli(q({ terpakai: 4500, faktor: 500, kirim: 1 })), 1500, 'pecahan kilo');
+const h = isi(await L.daftar({ usaha: { nama_usaha: 'Uji toko', subkategori: 'kelontong', modul_tambahan: [], kota: null, jumlah_cabang: 2, jumlah_karyawan: 2 }, pengajuan: null, nama: 'Uji', nomor_wa: '081234600779', kata_sandi: 'kebun raya 77' }));
+const b = h.bisnis[0]; const c = b.cabang[0].id; isi(await L.bukaShift(c, '0'));
+ubah((r) => { r.sesi.langganan.paket = 'Tumbuh'; }); cek(kode(await L.rencanaBeli(c)), 'perlu_paket', 'paket Tumbuh'); ubah((r) => { r.sesi.langganan.paket = 'Maju'; });
+const c2 = b.cabang[1]?.id ?? isi(await L.tambahCabang(b.id, { nama: 'Pasar', jenis: 'cabang', zona_waktu: 'Asia/Jakarta', salin_dari: null })).id;
+const teh = isi(await L.tambahBarang(c, { jenis: 'barang', nama: 'Teh kotak', satuan_dasar: 'pcs', harga: '5000', stok: '100', modal: '3000', satuan_lain: [{ nama: 'dus', faktor: '24', harga: '110000' }] }));
+isi(await L.tambahBarang(c2, { jenis: 'barang', nama: 'teh KOTAK', satuan_dasar: 'pcs', harga: '5000', stok: '200' }));
+isi(await L.jual(c, { isi: [{ barang_id: teh.id, satuan_id: teh.satuan[0].id, jumlah: '90' }], cara_bayar: 'tunai', total_disetujui: '450000', diterima: '450000' }));
+cek(isi(await L.rencanaBeli(c)).saran.length, 0, 'baru laku hari ini');
+ubah((r) => { r.cabang[c].transaksi.forEach((t) => { t.waktu = new Date(Date.now() - 10 * 86400000 - 60000).toISOString(); }); });
+let s = isi(await L.rencanaBeli(c)).saran;
+cek([s.length, s[0]?.jumlah, s[0]?.sehari, s[0]?.cukup, s[0]?.perkiraan, s[0]?.pindah?.jumlah], [1, '71', '9', 1, '213000', '71'], 'saran bawaan');
+cek(kode(await L.aturBeli(c, teh.id, { batas: '0', satuan_id: 'x', lama_kirim: 61 })), 'isian_salah', 'aturan ngawur');
+isi(await L.aturBeli(c, teh.id, { batas: '12', satuan_id: teh.satuan[1].id, lama_kirim: 3 }));
+s = isi(await L.rencanaBeli(c)).saran; cek([s[0].jumlah, s[0].satuan_beli, s[0].jumlah_beli], ['96', 'dus', '4'], 'sesudah diatur');
+contoh.gantiPeran('manajer');
+const p = isi(await L.ajukanBeli(c, { catatan: 'Hampir habis', baris: [{ barang_id: teh.id, jumlah: '96' }] }));
+const beli = { dari: 'Toko Grosir', baris: [{ barang_id: teh.id, jumlah: '96', total: '288000' }] };
+cek(kode(await L.setujuiBeli(c, p.id, beli)), 'dilarang', 'menyetujui sendiri');
+contoh.gantiPeran('pemilik');
+cek(kode(await L.setujuiBeli(c, p.id, { ...beli, baris: [...beli.baris, ...beli.baris] })), 'isian_salah', 'barang dobel');
+isi(await L.setujuiBeli(c, p.id, beli)); cek(kode(await L.setujuiBeli(c, p.id, beli)), 'sudah_lewat', 'disetujui dua kali');
+const r = isi(await L.rencanaBeli(c)); cek([r.saran.length, r.pengajuan[0].status, isi(await L.belanja(c)).isi.length], [0, 'disetujui', 1], 'jadi belanjaan');
+const dua = isi(await L.ajukanBeli(c, { catatan: '', baris: [{ barang_id: teh.id, jumlah: '1' }] }));
+cek([kode(await L.tolakBeli(c, dua.id, ' ')), kode(await L.tolakBeli(c, dua.id, 'Nggak jadi')), kode(await L.tolakBeli(c, dua.id, 'Lagi'))], ['isian_salah', 'ok', 'sudah_lewat'], 'ditolak');
+contoh.gantiPeran('kasir'); cek(kode(await L.ajukanBeli(c, { catatan: '', baris: [{ barang_id: teh.id, jumlah: '1' }] })), 'tidak_diizinkan', 'kasir mengajukan');
+console.log(salah ? `${salah} dari ${jumlah} GAGAL` : `${jumlah} cek rencana beli lolos`);
+process.exit(salah ? 1 : 0);

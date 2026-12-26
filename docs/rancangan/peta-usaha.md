@@ -3,7 +3,7 @@
 
 Dibuat otomatis dari [peta-usaha.json](../../contracts/peta-usaha.json) oleh [peta-usaha.mjs](../../contracts/peta-usaha.mjs). Ubah JSON-nya, lalu jalankan ulang. Kategori, jenis usaha, alur, menu, dan fitur tambahan dicocokkan otomatis dengan [data v2](../blueprint-v2/data/README.md). Status: 2026-12-23, belum diuji ke pemilik usaha.
 
-Isi: **10 kategori, 57 subkategori, 10 pola kerja, 23 menu, 29 fitur di dalam menu, 24 fitur tambahan, 7 peran.**
+Isi: **10 kategori, 57 subkategori, 10 pola kerja, 24 menu, 30 fitur di dalam menu, 24 fitur tambahan, 7 peran.**
 
 ## Cara kerjanya
 1. Pemilik memilih **jenis usaha**, misalnya Laundry kiloan.
@@ -38,6 +38,7 @@ Nama jabatan mengikuti jenis usaha, tetapi haknya selalu memakai salah satu pera
 | Laporan | Atur | Lihat | · | · | · | Lihat | · |
 | Karyawan dan akses | Atur | · | · | · | · | · | · |
 | Absensi | Atur | Atur | Punya sendiri | Punya sendiri | Punya sendiri | Lihat | Punya sendiri |
+| Komisi | Atur | Catat | Punya sendiri | Punya sendiri | Punya sendiri | Lihat | Punya sendiri |
 | Cabang dan perangkat | Atur | Lihat | · | · | · | · | · |
 | Fitur | Atur | · | · | · | · | · | · |
 | Pengaturan | Atur | · | · | · | · | · | · |
@@ -168,6 +169,7 @@ Pembatalan, tidak datang, dan pengembalian uang selalu tersedia sebagai jalur ke
 | **Laporan**. Tahu hasil usaha per periode. _Ekspor hanya pemilik dan keuangan yang diberi izin, dengan verifikasi ulang._ | Penjualan; Uang masuk dan keluar; Laba kotor; Per cabang; Per karyawan; Ekspor | Pilih laporan; Detail laporan | · | P1 |
 | **Karyawan dan akses**. Atur siapa boleh ngapain. | Undang karyawan; Pilih peran dan cabang; Cabut akses; Riwayat aktivitas | Daftar; Undang; Detail akses | · | P1 |
 | **Absensi**. Catat jam masuk, pulang, dan izin karyawan. _Pilihan pemilik, 24 Des 2026. Bawaannya mati dan butuh paket Tumbuh._ | Absen masuk dan pulang; Hitung telat dari jam kerja; Ajukan izin dan sakit; Rekap jam kerja sebulan | Hari ini; Izin; Rekap | · | P2 |
+| **Komisi**. Hitung komisi karyawan dari kerjaan dan jualannya. _Pilihan pemilik, 26 Des 2026. Bawaannya mati dan butuh paket Tumbuh._ | Atur komisi persen atau rupiah; Kehitung sendiri waktu lunas; Turun sendiri kalau ada retur; Bagi buat beberapa orang; Bayar dan tercatat di pengeluaran | Daftar; Rincian; Aturan | · | P2 |
 | **Cabang dan perangkat**. Atur tempat usaha dan perangkatnya. | Tambah cabang; Jam dan zona waktu; Perangkat kasir; Printer | Daftar cabang; Detail cabang; Perangkat | · | P1 |
 | **Fitur**. Nyalain fitur gratis dan lihat fitur tambahan. _Cuma pemilik yang boleh menyalakan atau membeli._ | Fitur gratis sesuai usaha; Fitur tambahan berbayar; Harga dan cara berhenti | Daftar fitur | · | P2 |
 | **Pengaturan**. Atur usaha, nota, dan paket. | Profil usaha; Tampilan nota; Modul aktif; Paket dan masa coba; Keamanan akun | Profil usaha; Modul; Paket; Keamanan | · | P1 |
@@ -185,6 +187,7 @@ Pembatalan, tidak datang, dan pengembalian uang selalu tersedia sebagai jalur ke
 | **Nomor seri dan garansi**. Catat nomor seri barang yang terjual. | · | · | · | P4 |
 | **Tanggal kedaluwarsa**. Barang yang lewat tanggal nggak bisa dijual. | · | · | Stok barang | P4 |
 | **Pelanggan bayar nanti**. Catat yang ambil dulu, bayar belakangan. | · | · | Pelanggan | P3 |
+| **Poin pelanggan**. Belanja dapat poin, terus dipakai buat potong belanja berikutnya. _Pilihan pemilik, 26 Des 2026. Bawaannya mati dan ada di semua paket. Baru dihitung dari nota kasir._ | · | · | Pelanggan; Kasir | P2 |
 | **Alamat antar**. Catat alamat buat yang minta diantar. | · | · | · | P4 |
 
 ### Stok
@@ -257,19 +260,19 @@ Jual barang, dari sembako sampai baju.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Kelontong & sembako** | Aktifkan dus, pak, satuan dan berat untuk barang berbeda dalam satu nota | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Minimarket** | Pindai barcode kemasan, tahan keranjang, panggil kembali saat pembeli siap | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Buah dan sayur** | Pilih grade, tara wadah, catat penyusutan per lot | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo | Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Kain dan tekstil** | Tentukan roll, warna dan panjang yang dipotong | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan; Ukuran dan warna | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Bahan bangunan** | Konversi per SKU, jual batang, keramik satu dus dan ongkir terpisah | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Pakaian dan sepatu** | Pilih model, ukuran lalu warna. Tukar barang membuat retur dan nota pengganti | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Ukuran dan warna | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Kosmetik** | Lacak warna, batch dan masa kedaluwarsa. Pilih batch layak yang paling dekat habis masa pakai | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Ukuran dan warna; Tanggal kedaluwarsa | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Alamat antar | Stok di tempat |
-| **Elektronik & aksesori HP** | Pindai nomor seri atau IMEI dan rekam garansi pada unit | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Nomor seri dan garansi | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Frozen food** | Pilih lot, berat kemasan dan tanggal habis. Catat rusak saat penyimpanan | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo; Tanggal kedaluwarsa | Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Alamat antar | Stok di tempat |
-| **Parfum isi ulang** | Tentukan volume cairan dan tipe botol, pisahkan harga botol | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
-| **Pet shop** | Jual pakan curah dan produk, buka jadwal grooming bila dipilih | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo | Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Jadwal dan booking | Stok di tempat |
-| **Toko pertanian** | Catat varietas benih, batch dan isi sak per produk | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan; Tanggal kedaluwarsa | Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Alamat antar | Stok di tempat |
-| **Toko online barang fisik** | Cocokkan ID kanal, stok, kemas, resi dan retur | Kasir; Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Ukuran dan warna | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar | Stok di tempat |
+| **Kelontong & sembako** | Aktifkan dus, pak, satuan dan berat untuk barang berbeda dalam satu nota | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Minimarket** | Pindai barcode kemasan, tahan keranjang, panggil kembali saat pembeli siap | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Buah dan sayur** | Pilih grade, tara wadah, catat penyusutan per lot | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo | Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Kain dan tekstil** | Tentukan roll, warna dan panjang yang dipotong | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan; Ukuran dan warna | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Bahan bangunan** | Konversi per SKU, jual batang, keramik satu dus dan ongkir terpisah | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Pakaian dan sepatu** | Pilih model, ukuran lalu warna. Tukar barang membuat retur dan nota pengganti | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Ukuran dan warna | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Kosmetik** | Lacak warna, batch dan masa kedaluwarsa. Pilih batch layak yang paling dekat habis masa pakai | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Ukuran dan warna; Tanggal kedaluwarsa | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Elektronik & aksesori HP** | Pindai nomor seri atau IMEI dan rekam garansi pada unit | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Nomor seri dan garansi | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Frozen food** | Pilih lot, berat kemasan dan tanggal habis. Catat rusak saat penyimpanan | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo; Tanggal kedaluwarsa | Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Parfum isi ulang** | Tentukan volume cairan dan tipe botol, pisahkan harga botol | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Banyak satuan | Timbang per kilo; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Pet shop** | Jual pakan curah dan produk, buka jadwal grooming bila dipilih | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo | Banyak satuan; Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Jadwal dan booking; Poin pelanggan | Stok di tempat |
+| **Toko pertanian** | Catat varietas benih, batch dan isi sak per produk | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan; Tanggal kedaluwarsa | Harga grosir; Pelanggan bayar nanti; Ukuran dan warna; Nomor seri dan garansi; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Toko online barang fisik** | Cocokkan ID kanal, stok, kemas, resi dan retur | Kasir; Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Ukuran dan warna | Timbang per kilo; Banyak satuan; Harga grosir; Pelanggan bayar nanti; Nomor seri dan garansi; Tanggal kedaluwarsa; Alamat antar; Poin pelanggan | Stok di tempat |
 
 - Perhatian, Toko pertanian: Pupuk bersubsidi dan pestisida punya aturan penjualan sendiri.
 
@@ -278,48 +281,48 @@ Kafe, warung makan, katering, dan depot air.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Kafe & kedai kopi** | Pilih ukuran, gula, es dan topping. Buat tiket minuman terpisah | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Nomor meja; Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna | Stok di tempat |
-| **Restoran & rumah makan** | Buka meja, tambah beberapa putaran, pindah meja dan pecah pembayaran | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur; Nomor meja | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna | Stok di tempat |
-| **Gerobak & jajanan** | Tampilkan favorit, jumlah cepat dan antrean tanpa denah meja | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna | Stok di tempat |
-| **Toko roti** | Pilih hasil produksi per batch dan jam tarik produk dari etalase | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna | Stok di tempat |
-| **Katering** | Tentukan tanggal acara, jumlah porsi, alamat, tenggat perubahan dan DP | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur; Alamat antar | Hitung bahan menu; Pelanggan bayar nanti; Ukuran dan warna | Stok di tempat |
-| **Dapur pesanan online** | Masuk dari beberapa kanal, cek ID sumber, siapkan, panggil kurir | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna | Stok di tempat |
-| **Depot air minum** | Catat galon kosong diterima, galon keluar dan jaminan wadah | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna | Stok di tempat |
+| **Kafe & kedai kopi** | Pilih ukuran, gula, es dan topping. Buat tiket minuman terpisah | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Nomor meja; Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Restoran & rumah makan** | Buka meja, tambah beberapa putaran, pindah meja dan pecah pembayaran | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur; Nomor meja | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Gerobak & jajanan** | Tampilkan favorit, jumlah cepat dan antrean tanpa denah meja | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Toko roti** | Pilih hasil produksi per batch dan jam tarik produk dari etalase | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Katering** | Tentukan tanggal acara, jumlah porsi, alamat, tenggat perubahan dan DP | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur; Alamat antar | Hitung bahan menu; Pelanggan bayar nanti; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Dapur pesanan online** | Masuk dari beberapa kanal, cek ID sumber, siapkan, panggil kurir | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Depot air minum** | Catat galon kosong diterima, galon keluar dan jaminan wadah | Kasir; Barang dan layanan; Stok barang; Belanja dan supplier; Dapur | Hitung bahan menu; Alamat antar; Pelanggan bayar nanti; Ukuran dan warna; Poin pelanggan | Stok di tempat |
 
 ### 3. Jasa pengerjaan
 Terima barang, kerjain, terus serahin.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Laundry kiloan** | Timbang bersih, tampilkan minimum, urutkan cuci, kering, setrika, kemas | Barang dan layanan; Pekerjaan; Timbang per kilo; Tanggal selesai | Uang muka; Alamat antar; Kasir | Tanpa stok |
-| **Laundry satuan** | Identifikasi setiap kain, label tiket, catat perlakuan khusus | Barang dan layanan; Pekerjaan; Tanggal selesai | Timbang per kilo; Uang muka; Alamat antar; Kasir | Tanpa stok |
-| **Cuci sepatu dan tas** | Catat material, kerusakan awal dan foto atas izin | Barang dan layanan; Pekerjaan | Timbang per kilo; Uang muka; Tanggal selesai; Alamat antar; Kasir | Tanpa stok |
-| **Percetakan dan fotokopi** | Pilih ukuran, sisi, tinta, bahan, finishing dan persetujuan desain | Barang dan layanan; Pekerjaan | Timbang per kilo; Uang muka; Tanggal selesai; Alamat antar; Kasir | Tanpa stok |
-| **Penjahit dan permak** | Catat ukuran yang perlu, jenis perubahan, jadwal pas dan koreksi | Barang dan layanan; Pekerjaan; Uang muka; Tanggal selesai | Timbang per kilo; Alamat antar; Kasir | Tanpa stok |
-| **Cuci kendaraan** | Pilih kelas kendaraan, paket, jalur cuci dan antrean | Barang dan layanan; Pekerjaan | Timbang per kilo; Uang muka; Tanggal selesai; Alamat antar; Kasir | Tanpa stok |
+| **Laundry kiloan** | Timbang bersih, tampilkan minimum, urutkan cuci, kering, setrika, kemas | Barang dan layanan; Pekerjaan; Timbang per kilo; Tanggal selesai | Uang muka; Alamat antar; Kasir; Poin pelanggan | Tanpa stok |
+| **Laundry satuan** | Identifikasi setiap kain, label tiket, catat perlakuan khusus | Barang dan layanan; Pekerjaan; Tanggal selesai | Timbang per kilo; Uang muka; Alamat antar; Kasir; Poin pelanggan | Tanpa stok |
+| **Cuci sepatu dan tas** | Catat material, kerusakan awal dan foto atas izin | Barang dan layanan; Pekerjaan | Timbang per kilo; Uang muka; Tanggal selesai; Alamat antar; Kasir; Poin pelanggan | Tanpa stok |
+| **Percetakan dan fotokopi** | Pilih ukuran, sisi, tinta, bahan, finishing dan persetujuan desain | Barang dan layanan; Pekerjaan | Timbang per kilo; Uang muka; Tanggal selesai; Alamat antar; Kasir; Poin pelanggan | Tanpa stok |
+| **Penjahit dan permak** | Catat ukuran yang perlu, jenis perubahan, jadwal pas dan koreksi | Barang dan layanan; Pekerjaan; Uang muka; Tanggal selesai | Timbang per kilo; Alamat antar; Kasir; Poin pelanggan | Tanpa stok |
+| **Cuci kendaraan** | Pilih kelas kendaraan, paket, jalur cuci dan antrean | Barang dan layanan; Pekerjaan | Timbang per kilo; Uang muka; Tanggal selesai; Alamat antar; Kasir; Poin pelanggan | Tanpa stok |
 
 ### 4. Jasa reservasi
 Pelanggan datang sesuai jadwal atau antre.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Barbershop** | Pilih barber, antre langsung atau pesan jam. Gabungkan potong dan cuci | Barang dan layanan; Jadwal dan booking; Pilih pegawai | Pesan ruangan; Antrean langsung; Kasir | Tanpa stok |
-| **Salon & spa** | Gabungkan terapis, ruang, durasi dan bahan | Barang dan layanan; Jadwal dan booking | Pilih pegawai; Pesan ruangan; Antrean langsung; Kasir | Tanpa stok |
-| **Studio foto atau musik** | Pilih ruangan, jam, alat tambahan dan jeda persiapan | Barang dan layanan; Jadwal dan booking; Pesan ruangan | Pilih pegawai; Antrean langsung; Kasir | Tanpa stok |
-| **Lapangan olahraga** | Tetapkan lapangan dan tarif menurut jam ramai | Barang dan layanan; Jadwal dan booking; Pesan ruangan | Pilih pegawai; Antrean langsung; Kasir | Tanpa stok |
-| **Grooming hewan** | Pilih ukuran hewan, groomer, catatan dan jadwal ambil | Barang dan layanan; Jadwal dan booking | Pilih pegawai; Pesan ruangan; Antrean langsung; Kasir | Tanpa stok |
-| **Kursus dan kelas** | Atur kapasitas kelas, paket pertemuan dan kehadiran | Barang dan layanan; Jadwal dan booking | Pilih pegawai; Pesan ruangan; Antrean langsung; Kasir | Tanpa stok |
+| **Barbershop** | Pilih barber, antre langsung atau pesan jam. Gabungkan potong dan cuci | Barang dan layanan; Jadwal dan booking; Pilih pegawai | Pesan ruangan; Antrean langsung; Kasir; Poin pelanggan | Tanpa stok |
+| **Salon & spa** | Gabungkan terapis, ruang, durasi dan bahan | Barang dan layanan; Jadwal dan booking | Pilih pegawai; Pesan ruangan; Antrean langsung; Kasir; Poin pelanggan | Tanpa stok |
+| **Studio foto atau musik** | Pilih ruangan, jam, alat tambahan dan jeda persiapan | Barang dan layanan; Jadwal dan booking; Pesan ruangan | Pilih pegawai; Antrean langsung; Kasir; Poin pelanggan | Tanpa stok |
+| **Lapangan olahraga** | Tetapkan lapangan dan tarif menurut jam ramai | Barang dan layanan; Jadwal dan booking; Pesan ruangan | Pilih pegawai; Antrean langsung; Kasir; Poin pelanggan | Tanpa stok |
+| **Grooming hewan** | Pilih ukuran hewan, groomer, catatan dan jadwal ambil | Barang dan layanan; Jadwal dan booking | Pilih pegawai; Pesan ruangan; Antrean langsung; Kasir; Poin pelanggan | Tanpa stok |
+| **Kursus dan kelas** | Atur kapasitas kelas, paket pertemuan dan kehadiran | Barang dan layanan; Jadwal dan booking | Pilih pegawai; Pesan ruangan; Antrean langsung; Kasir; Poin pelanggan | Tanpa stok |
 
 ### 5. Bengkel & perbaikan
 Benerin kendaraan, HP, dan elektronik.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Bengkel motor** | Catat kendaraan, kilometer dan bagian yang diganti | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi | Stok di tempat |
-| **Bengkel mobil** | Buat daftar pemeriksaan per bagian, jam teknisi dan persetujuan tambahan | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi | Stok di tempat |
-| **Servis HP** | Kode perangkat, kondisi layar, aksesori masuk. Jangan simpan PIN pelanggan | Barang dan layanan; Stok barang; Belanja dan supplier; Servis; Garansi | Kasir; Persetujuan biaya; Nomor seri dan garansi | Stok di tempat |
-| **Servis laptop dan komputer** | Catat adaptor, izin tindakan pada data, hasil pengujian | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi | Stok di tempat |
-| **Servis elektronik rumah** | Jadwal kunjungan, hasil pemeriksaan dan biaya transport | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi | Stok di tempat |
+| **Bengkel motor** | Catat kendaraan, kilometer dan bagian yang diganti | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi; Poin pelanggan | Stok di tempat |
+| **Bengkel mobil** | Buat daftar pemeriksaan per bagian, jam teknisi dan persetujuan tambahan | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi; Poin pelanggan | Stok di tempat |
+| **Servis HP** | Kode perangkat, kondisi layar, aksesori masuk. Jangan simpan PIN pelanggan | Barang dan layanan; Stok barang; Belanja dan supplier; Servis; Garansi | Kasir; Persetujuan biaya; Nomor seri dan garansi; Poin pelanggan | Stok di tempat |
+| **Servis laptop dan komputer** | Catat adaptor, izin tindakan pada data, hasil pengujian | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi; Poin pelanggan | Stok di tempat |
+| **Servis elektronik rumah** | Jadwal kunjungan, hasil pemeriksaan dan biaya transport | Barang dan layanan; Stok barang; Belanja dan supplier; Servis | Kasir; Persetujuan biaya; Garansi; Nomor seri dan garansi; Poin pelanggan | Stok di tempat |
 
 - Perhatian, Servis HP: PIN atau pola kunci HP pelanggan jangan dicatat di sini, ya.
 
@@ -339,31 +342,31 @@ Jual banyak ke toko atau resto.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Grosir sembako** | Tentukan ambang per produk, harga berjenjang dan konversi | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar | Stok di tempat |
-| **Agen minuman** | Pisahkan peti dan botol yang harus kembali, catat jaminan | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar | Stok di tempat |
-| **Pemasok restoran** | Jadwal rutin, berat aktual, menu pengganti berdasarkan konfirmasi | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar | Stok di tempat |
-| **Distributor umum** | Daftar muat, sales, area pengiriman dan tagihan per toko | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar | Stok di tempat |
+| **Grosir sembako** | Tentukan ambang per produk, harga berjenjang dan konversi | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Agen minuman** | Pisahkan peti dan botol yang harus kembali, catat jaminan | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Pemasok restoran** | Jadwal rutin, berat aktual, menu pengganti berdasarkan konfirmasi | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Timbang per kilo; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar; Poin pelanggan | Stok di tempat |
+| **Distributor umum** | Daftar muat, sales, area pengiriman dan tagihan per toko | Barang dan layanan; Pesanan dan uang muka; Stok barang; Belanja dan supplier; Banyak satuan | Harga grosir; Pelanggan bayar nanti; Kirim sebagian; Kasir; Alamat antar; Poin pelanggan | Stok di tempat |
 
 ### 8. Produksi sederhana
 Bikin sendiri dari bahan sampai jadi.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Produksi roti** | Resep tepung, telur, batch panggang dan lot barang jadi | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi; Hitung bahan menu | Nomor produksi; Barang rusak; Kasir; Ukuran dan warna | Stok di tempat |
-| **Konveksi** | Catat kain, ukuran pesanan, hasil per ukuran dan sisa potong | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi | Hitung bahan menu; Nomor produksi; Barang rusak; Kasir; Ukuran dan warna | Stok di tempat |
-| **Kerajinan** | Catat komponen, jam kerja dan barang pesanan khusus | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi | Hitung bahan menu; Nomor produksi; Barang rusak; Kasir; Ukuran dan warna | Stok di tempat |
-| **Minuman kemasan** | Produksi cairan, isi botol, catat tutup dan kemasan | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi | Hitung bahan menu; Nomor produksi; Barang rusak; Kasir; Ukuran dan warna | Stok di tempat |
+| **Produksi roti** | Resep tepung, telur, batch panggang dan lot barang jadi | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi; Hitung bahan menu | Nomor produksi; Barang rusak; Kasir; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Konveksi** | Catat kain, ukuran pesanan, hasil per ukuran dan sisa potong | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi | Hitung bahan menu; Nomor produksi; Barang rusak; Kasir; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Kerajinan** | Catat komponen, jam kerja dan barang pesanan khusus | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi | Hitung bahan menu; Nomor produksi; Barang rusak; Kasir; Ukuran dan warna; Poin pelanggan | Stok di tempat |
+| **Minuman kemasan** | Produksi cairan, isi botol, catat tutup dan kemasan | Barang dan layanan; Stok barang; Belanja dan supplier; Produksi | Hitung bahan menu; Nomor produksi; Barang rusak; Kasir; Ukuran dan warna; Poin pelanggan | Stok di tempat |
 
 ### 9. Jasa profesional & lapangan
 Kerjaan per proyek, sesi, atau kunjungan.
 
 | Jenis usaha | Khasnya | Langsung aktif | Bisa dinyalakan | Stok |
 |---|---|---|---|---|
-| **Desain grafis** | Brief, jumlah konsep, revisi dan persetujuan berkas | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir | Tanpa stok |
-| **Pembuatan website** | Tahap desain, implementasi, penerimaan dan masa pemeliharaan | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir | Tanpa stok |
-| **Fotografi acara** | Tanggal acara, kru, hasil foto, seleksi dan serah | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir | Tanpa stok |
-| **Jasa kebersihan** | Lokasi, luas, tim, waktu kunjungan dan bukti selesai | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir | Tanpa stok |
-| **Konsultasi** | Catat jenis sesi, durasi dan hasil minimum | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir | Tanpa stok |
+| **Desain grafis** | Brief, jumlah konsep, revisi dan persetujuan berkas | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir; Poin pelanggan | Tanpa stok |
+| **Pembuatan website** | Tahap desain, implementasi, penerimaan dan masa pemeliharaan | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir; Poin pelanggan | Tanpa stok |
+| **Fotografi acara** | Tanggal acara, kru, hasil foto, seleksi dan serah | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir; Poin pelanggan | Tanpa stok |
+| **Jasa kebersihan** | Lokasi, luas, tim, waktu kunjungan dan bukti selesai | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir; Poin pelanggan | Tanpa stok |
+| **Konsultasi** | Catat jenis sesi, durasi dan hasil minimum | Barang dan layanan; Proyek | Penawaran; Bayar bertahap; Batas revisi; Kasir; Poin pelanggan | Tanpa stok |
 
 - Perhatian, Pembuatan website: Jangan simpan kata sandi klien di catatan proyek.
 - Perhatian, Konsultasi: Catatan pribadi klien jangan ditulis di pesanan.

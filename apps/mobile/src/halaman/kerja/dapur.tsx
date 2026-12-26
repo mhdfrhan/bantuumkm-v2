@@ -12,6 +12,7 @@ import { Lompat, Naik } from '@/ui/gerak';
 import { Gerigi } from '@/ui/struk';
 import { useLayar, W, type Warna } from '@/ui/warna';
 import { Halaman } from '@/komponen/kerangka';
+import { AturLayar } from '@/komponen/layar-dapur';
 import { Ambil } from '@/komponen/ruang';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, Sepi, useKerja, useKini, type Kerja } from './dasar';
 
@@ -34,7 +35,7 @@ export function Dapur() {
   const luas = lebar >= 900;
   const kolom = Math.max(1, Math.floor((luas ? lebar - 294 : lebar) / 290));
   return (
-    <Halaman><Ambil dari={kerja.dari}>{({ isi }) => {
+    <Halaman><AturLayar /><Ambil dari={kerja.dari}>{({ isi }) => {
       const aktif = kerja.aktif(isi);
       const masak = aktif.filter((k) => ['Catat pesanan', 'Konfirmasi', 'Siapkan'].includes(k.tahap)).sort((a, b) => umur(b, kini) - umur(a, kini));
       const siap = aktif.filter((k) => k.tahap === 'Siap disajikan');

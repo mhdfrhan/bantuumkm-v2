@@ -18,6 +18,63 @@ var (
 	ErrBatchAlreadyClosed = errors.New("batch already closed")
 )
 
+const insertBookingServices = `-- name: InsertBookingServices :batchexec
+INSERT INTO booking_services (tenant_id, outlet_id, position, product_id, unit_id, minutes) VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertBookingServicesBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertBookingServicesParams struct {
+	TenantID  uuid.UUID
+	OutletID  uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	UnitID    uuid.UUID
+	Minutes   int16
+}
+
+func (q *Queries) InsertBookingServices(ctx context.Context, arg []InsertBookingServicesParams) *InsertBookingServicesBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.TenantID,
+			a.OutletID,
+			a.Position,
+			a.ProductID,
+			a.UnitID,
+			a.Minutes,
+		}
+		batch.Queue(insertBookingServices, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertBookingServicesBatchResults{br, len(arg), false}
+}
+
+func (b *InsertBookingServicesBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertBookingServicesBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const insertCosts = `-- name: InsertCosts :batchexec
 INSERT INTO product_costs (tenant_id, product_id, position, kind, name, quantity, unit, cost) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
@@ -467,10 +524,73 @@ func (b *InsertPurchaseLinesBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const insertPurchaseRequestLines = `-- name: InsertPurchaseRequestLines :batchexec
+INSERT INTO purchase_request_lines (tenant_id, business_id, outlet_id, request_id, position, product_id, name, unit, quantity) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+`
+
+type InsertPurchaseRequestLinesBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertPurchaseRequestLinesParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	RequestID  uuid.UUID
+	Position   int16
+	ProductID  uuid.UUID
+	Name       string
+	Unit       string
+	Quantity   money.Qty
+}
+
+func (q *Queries) InsertPurchaseRequestLines(ctx context.Context, arg []InsertPurchaseRequestLinesParams) *InsertPurchaseRequestLinesBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.TenantID,
+			a.BusinessID,
+			a.OutletID,
+			a.RequestID,
+			a.Position,
+			a.ProductID,
+			a.Name,
+			a.Unit,
+			a.Quantity,
+		}
+		batch.Queue(insertPurchaseRequestLines, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertPurchaseRequestLinesBatchResults{br, len(arg), false}
+}
+
+func (b *InsertPurchaseRequestLinesBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertPurchaseRequestLinesBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const insertSaleLines = `-- name: InsertSaleLines :batchexec
 INSERT INTO sale_lines (tenant_id, business_id, outlet_id, sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity,
-  total, cost, labor, recipe_version, reason, note)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+  total, cost, labor, recipe_version, reason, note, points)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 `
 
 type InsertSaleLinesBatchResults struct {
@@ -504,6 +624,7 @@ type InsertSaleLinesParams struct {
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string
+	Points         money.Rupiah
 }
 
 func (q *Queries) InsertSaleLines(ctx context.Context, arg []InsertSaleLinesParams) *InsertSaleLinesBatchResults {
@@ -534,6 +655,7 @@ func (q *Queries) InsertSaleLines(ctx context.Context, arg []InsertSaleLinesPara
 			a.RecipeVersion,
 			a.Reason,
 			a.Note,
+			a.Points,
 		}
 		batch.Queue(insertSaleLines, vals...)
 	}
@@ -558,6 +680,71 @@ func (b *InsertSaleLinesBatchResults) Exec(f func(int, error)) {
 }
 
 func (b *InsertSaleLinesBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const insertTableRequestLines = `-- name: InsertTableRequestLines :batchexec
+INSERT INTO table_request_lines (tenant_id, request_id, position, product_id, unit_id, name, unit, quantity, total, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+`
+
+type InsertTableRequestLinesBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertTableRequestLinesParams struct {
+	TenantID  uuid.UUID
+	RequestID uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	UnitID    uuid.UUID
+	Name      string
+	Unit      string
+	Quantity  int16
+	Total     money.Rupiah
+	Note      string
+}
+
+func (q *Queries) InsertTableRequestLines(ctx context.Context, arg []InsertTableRequestLinesParams) *InsertTableRequestLinesBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.TenantID,
+			a.RequestID,
+			a.Position,
+			a.ProductID,
+			a.UnitID,
+			a.Name,
+			a.Unit,
+			a.Quantity,
+			a.Total,
+			a.Note,
+		}
+		batch.Queue(insertTableRequestLines, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertTableRequestLinesBatchResults{br, len(arg), false}
+}
+
+func (b *InsertTableRequestLinesBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertTableRequestLinesBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }

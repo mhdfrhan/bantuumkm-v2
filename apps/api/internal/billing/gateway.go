@@ -34,9 +34,12 @@ type Event struct {
 	Status string
 	Raw    string
 	Method string
+	// Amount adalah yang dibayar pelanggan. Sesudah net, biaya yang dulu ditambahkan ke pelanggan sudah dibuang.
 	Amount money.Rupiah
-	// Gross berarti Amount masih termasuk biaya yang ditambahkan ke pelanggan.
-	Gross  bool
+	// Cut adalah potongan penyedianya. Kosong berarti kabarnya tidak menyebutnya.
+	Cut *money.Rupiah
+	// Exact berarti Cut dari penyedianya sendiri, bukan dari tarif.
+	Exact  bool
 	Rupiah bool
 	// Gone berarti halaman bayarnya sudah tidak bisa dipakai.
 	Gone bool
@@ -50,17 +53,15 @@ type Event struct {
 type Page struct {
 	URL string
 	// Code adalah isi QRIS-nya, digambar di halaman BantuUMKM sendiri. Kosong berarti cuma bisa dibayar di URL.
-	Code string
-	// Fee ditambahkan di atas tagihan dan dibayar pelanggan.
-	Fee   money.Rupiah
+	Code  string
 	Until time.Time
 }
 
 // Gateway adalah satu penyedia bayar. SumoPod dan Midtrans dipilih pemilik 25 Des 2026.
 type Gateway interface {
 	Name() string
-	// Fee adalah biaya yang ditambahkan ke pelanggan, ditunjukkan sebelum tagihannya dibuat. Kesalahannya berarti total segitu tidak bisa dibayar di sini.
-	Fee(total money.Rupiah) (money.Rupiah, error)
+	// Cost adalah potongan penyedianya menurut tarif, ditanggung BantuUMKM. Pelanggan tetap membayar persis total. Kesalahannya berarti total segitu tidak bisa dibayar di sini.
+	Cost(total money.Rupiah) (money.Rupiah, error)
 	Open(context.Context, Bill) (Page, error)
 	// Trial berarti mode uji, tidak ada uang sungguhan.
 	Trial() bool
@@ -126,7 +127,7 @@ type Fake struct{ Key string }
 func (Fake) Name() string                             { return "fake" }
 func (Fake) Trial() bool                              { return true }
 func (Fake) Watched() bool                            { return false }
-func (Fake) Fee(money.Rupiah) (money.Rupiah, error)   { return 0, nil }
+func (Fake) Cost(money.Rupiah) (money.Rupiah, error)  { return 0, nil }
 func (Fake) Open(context.Context, Bill) (Page, error) { return Page{}, nil }
 func (Fake) Cancel(context.Context, string) error     { return nil }
 

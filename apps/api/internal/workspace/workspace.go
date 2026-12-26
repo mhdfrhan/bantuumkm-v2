@@ -98,6 +98,8 @@ type Business struct {
 	Template catalog.Template
 	// Chosen adalah fitur yang dinyalakan pemilik, Active yang benar-benar hidup setelah kunci paket.
 	Chosen, Active []string
+	// Settling adalah fitur yang sebenarnya sudah mati, tapi masih dibuka karena ada hak orang yang belum dibayar. Tidak ada catatan baru yang lahir di sana.
+	Settling []string
 }
 
 // FlowModules adalah fitur yang dibutuhkan alur yang dipakai sekarang, ditambah alur lama yang kerjaannya belum beres.
@@ -120,6 +122,9 @@ func BusinessFor(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID) (b
 	}
 	return b, nil
 }
+
+// Commission adalah nama fitur komisi di menu Fitur.
+const Commission = "komisi"
 
 // StandardReceipt selalu bisa dipakai. Gaya nota lainnya butuh lisensi BrandReceipt.
 const (
@@ -167,6 +172,15 @@ func (s *Space) Business(ctx context.Context, id uuid.UUID) (b Business, err err
 	// Fitur yang ditutup tim dari admin ikut mati di sini, jadi menu, izin, dan semua jalurnya menurut.
 	set := settings.Now()
 	b.Active = slices.DeleteFunc(b.Active, func(m string) bool { return !set.Allows(m, s.Tenant.String()) })
+	if !slices.Contains(b.Active, Commission) {
+		left, err := s.HasCommissionLeft(ctx, dbgen.HasCommissionLeftParams{TenantID: s.Tenant, BusinessID: id})
+		if err != nil {
+			return b, err
+		}
+		if left {
+			b.Active, b.Settling = append(b.Active, Commission), []string{Commission}
+		}
+	}
 	return b, err
 }
 

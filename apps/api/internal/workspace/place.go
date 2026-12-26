@@ -36,6 +36,11 @@ func (p *Place) Can(code string) bool { return slices.Contains(p.codes, code) }
 // On menjawab apakah satu fitur benar-benar hidup di usaha ini.
 func (p *Place) On(module string) bool { return slices.Contains(p.Business.Active, module) }
 
+// Runs sama dengan On, tapi tidak untuk fitur yang tinggal diselesaikan.
+func (p *Place) Runs(module string) bool {
+	return p.On(module) && !slices.Contains(p.Business.Settling, module)
+}
+
 // Flows adalah alur yang dipakai cabang ini, yang pertama jadi alur utama. Kosong berarti usahanya belum pernah memilih.
 func (p *Place) Flows() (out []catalog.Flow) {
 	keys := p.Outlet.Flows
@@ -165,6 +170,11 @@ func (p *Place) check(n Need) error {
 	if !n.Write {
 		return nil
 	}
+	return p.Writable()
+}
+
+// Writable memeriksa masa paket dan keadaan cabangnya. Dipakai juga waktu yang mencatat bukan orang yang masuk akun.
+func (p *Place) Writable() error {
 	if err := p.NotEnded(); err != nil {
 		return err
 	}

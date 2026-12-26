@@ -157,7 +157,7 @@ Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhi
 - Belum diputuskan: siapa pemilik modulnya dan lama sewa paling pendek.
 
 ## Pembayaran langganan (24 Des 2026)
-- Memakai **Midtrans** untuk pelanggan membayar BantuUMKM. Alur tampilannya sudah jadi, sambungannya belum dipasang.
+- Pelanggan membayar BantuUMKM lewat **SumoPod atau Midtrans**, dipilih dari admin. Keduanya jalan di mode uji.
 - Paket atau fitur baru aktif setelah pemberitahuan resmi dari Midtrans diterima dan dicocokkan server, bukan dari layar “berhasil”.
 - Penyedia untuk pembeli membayar pedagang belum dipilih.
 
@@ -202,3 +202,20 @@ Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhi
 - Tiap akun punya tempat menyimpan uang balik yang bisa dicairkan.
 - Alat dibeli dan disetel tim BantuUMKM, dipastikan jalan, dan ada panduannya. Statusnya diperbarui admin dan kelihatan di dashboard pelanggan.
 - Penjabarannya di [rencana bisnis](../rancangan/rencana-bisnis.md). **Masih usulan**, belum disetujui.
+
+## Harga, paket, dan penyedia bayar (26 Des 2026)
+- Jangan terlalu kapitalis, sesuaikan dengan kantong UMKM. Fitur yang cocok masuk paket. Yang dijual terpisah cuma yang modalnya mahal atau tidak cocok buat semua. Jangan memaksa langganan semua fitur.
+- Harga harus bersaing dengan aplikasi lain. Untungnya jelas, tidak kebanyakan dan tidak kekecilan. Perubahan harga diusulkan dulu ke pemilik.
+- Pembayaran otomatis disiapkan buat **dua penyedia: DOKU dan Midtrans**.
+- Fitur yang butuh pihak luar dimatikan sampai sambungannya selesai. Sambil menunggu, kerjakan fitur yang bisa dibuat sendiri.
+- Menggantikan aturan "halaman publik menampilkan semua fitur tambahan": yang masuk paket tidak ditampilkan di daftar beli.
+
+## Fitur tambahan sebelum Fase 8 (26 Des 2026)
+- **Planning dulu, baru kode.** Fitur atau tampilan di luar [rencananya](../rancangan/rencana-fitur-sebelum-fase-8.md) tidak dibuat. Kalau perlu, rencananya diubah dulu dan pemilik dikabari.
+- Poin harus bebas diatur pemilik usaha: belanja berapa dapat berapa poin.
+- Absensi tetap di paket Tumbuh.
+- Biaya QRIS langganan ditanggung BantuUMKM dan tercatat rapi di admin: berapa biayanya dan berapa untung bersihnya. Yang melihat Admin Utama dan Keuangan.
+- Di lokal cukup memakai SumoPod dan Midtrans mode uji.
+- Uji selalu di server dan tampilan. Tampilan yang diuji cuma yang ditambah, diperbaiki, atau dihapus.
+- Layanan luar disambungkan paling akhir, tapi cara menyambung dan tempatnya didaftarkan dari sekarang.
+- Alur beli, pasang, gagal, dan bayar harus sesuai rencana, termasuk kalau ada yang error.

@@ -5,6 +5,7 @@ import { TanpaIzin, useMenuKini, useRuang } from '@/komponen/ruang';
 import { Keadaan } from '@/ui/daftar';
 
 import Absensi from './absensi';
+import Komisi from './komisi';
 import Alat from './alat';
 import Bantuan from './bantuan';
 import Notifikasi from './notifikasi';
@@ -36,7 +37,7 @@ import { Proyek } from './kerja/proyek';
 import { Servis } from './kerja/servis';
 import { Sewa } from './kerja/sewa';
 
-const HALAMAN: Record<string, ComponentType> = { ringkasan: Beranda, kasir: Kasir, transaksi: Transaksi, kas: Kas, stok: Stok, pembelian: Pembelian, katalog: Katalog, pelanggan: Pelanggan, pengeluaran: Pengeluaran, laporan: Laporan, karyawan: Karyawan, cabang: Cabang, fitur: Fitur, pengaturan: Pengaturan, perangkat: Perangkat, absensi: Absensi };
+const HALAMAN: Record<string, ComponentType> = { ringkasan: Beranda, kasir: Kasir, transaksi: Transaksi, kas: Kas, stok: Stok, pembelian: Pembelian, katalog: Katalog, pelanggan: Pelanggan, pengeluaran: Pengeluaran, laporan: Laporan, karyawan: Karyawan, cabang: Cabang, fitur: Fitur, pengaturan: Pengaturan, perangkat: Perangkat, komisi: Komisi, absensi: Absensi };
 /* Cuma buat pemilik, dan nggak ikut izin menu. */
 const URUSAN: Record<string, ComponentType> = { paket: Paket, tambahan: Tambahan, alat: Alat, bantuan: Bantuan };
 /* Tiap pola kerja punya layarnya sendiri. Modul `pesanan` dipakai dua pola dengan cara kerja yang beda. */

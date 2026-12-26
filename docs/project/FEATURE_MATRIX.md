@@ -19,7 +19,7 @@ Diperbarui 25 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Inti | core.returns | Retur | Kasir, manajer | TESTED | T03-D | Tidak bisa melebihi nota, barang rusak dicatat sebagai modal hilang |
 | Inti | core.cash | Kas dan tutup kas | Kasir, manajer | TESTED | T03-C | Laci tidak bisa minus, selisih wajib beralasan |
 | Inti | core.expense | Pengeluaran | Manajer, keuangan | TESTED | T04 | Dengan biaya rutin |
-| Inti | core.customer | Pelanggan | Kasir, manajer | TESTED | T04 | Kontak terkunci di database, ada batas utang |
+| Inti | core.customer | Pelanggan | Kasir, manajer | TESTED | T04 | Kontak terkunci di database, ada batas utang. Poin pelanggan di semua paket, baru dari nota kasir |
 | Inti | core.staff | Karyawan | Pemilik | TESTED | T04 | Tambah, undang dengan kode sekali tampil, cabut, dan Sampah |
 | Inti | core.report | Laporan | Pemilik, keuangan | TESTED | T04 | Beranda, laporan, dan banding cabang. Angkanya dicocokkan dengan notanya |
 | Inti | core.offline | Kasir tanpa internet | Kasir | BACKEND_ONLY | T05 | Server menerima sekali saja, tunai, paling lama 8 jam. Aplikasi masih simulasi sampai Fase 8 |
@@ -54,9 +54,20 @@ Diperbarui 25 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Admin | admin.app | Aplikasi admin | Tim | TESTED | ADM-01 | Semua menu lewat server. [Rancangan](../rancangan/admin.md) |
 | Admin | admin.server | Pantauan server, cadangan, perawatan terjadwal | Tim | TESTED | ADM-01 | Cadangan masih di disk server sampai R2 disambungkan |
 | Admin | admin.articles | Artikel situs dan peran Penulis | Penulis, konten | TESTED | ADM-01 | Editor sendiri, simpan otomatis, tayang setelah dicek |
+| Kasir | shop.points | Poin pelanggan yang bebas diatur | Pemilik, kasir | TESTED | T06-P | Yang dibayar belakangan belum dihitung |
+| Karyawan | staff.commission | Komisi | Pemilik, manajer | TESTED | T06-P | Paket Tumbuh |
+| Karyawan | staff.payslip | Slip gaji | Pemilik, karyawan | TESTED | T06-P | Paket Tumbuh. Tanpa pajak dan BPJS |
+| Stok | stock.labels | Cetak label di stiker A4 | Stok | TESTED | T06-P | Printer label menunggu alat |
+| Stok | stock.plan | Rencana beli | Stok, pemilik | TESTED | T06-P | Paket Maju |
+| Kasir | fnb.screen | Layar dapur | Dapur | TESTED | T06-P | Paket Tumbuh |
+| Kasir | fnb.table_order | Pesan dari meja | Pembeli, staf | TESTED | T06-P | Paket Tumbuh |
+| Jadwal | booking.online | Booking online | Pelanggan, staf | TESTED | T06-P | Paket Tumbuh. Pengingat menunggu WA |
+| Dokumen | docs.business | Penawaran, surat kerja, serah terima | Pemilik | TESTED | T06-P | Paket Tumbuh |
+| Jasa | team.setup | Sesi Bantuan atur usaha | Pemilik, tim | TESTED | T06-P | Dijual per sesi |
+| Admin | admin.qris_cost | Biaya QRIS dan untung bersih | Admin Utama, Keuangan | TESTED | T06-P | Potongan Midtrans perkiraan |
 | Publik | web.public | Situs publik | Pengunjung | UI_ONLY | P5 | Formulir kontak belum terkirim |
 
-Ringkasan: MOCK_IMPLEMENTED 10, TESTED 26, PARTIAL 4, UI_ONLY 3, BACKEND_ONLY 1, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.
+Ringkasan: MOCK_IMPLEMENTED 10, TESTED 37, PARTIAL 4, UI_ONLY 3, BACKEND_ONLY 1, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.
 
 ## Identitas fitur di server
 Setiap fitur nanti terdaftar dengan kode, lapisan, status rilis, izin yang dibutuhkan, kelompok usaha, SKU bila berbayar, dan lokasi di layar. Sumbernya [templates.json](../blueprint-v2/data/templates.json), [addons.json](../blueprint-v2/data/addons.json), dan [rules.json](../blueprint-v2/data/rules.json). Pendaftaran fitur dibuat bersama T02 dan T06.

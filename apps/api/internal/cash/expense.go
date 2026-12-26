@@ -69,23 +69,7 @@ func (s Service) AddExpense(ctx context.Context, c workspace.Caller, at workspac
 					return id, err
 				}
 			}
-			id = uuid.New()
-			if err := p.InsertExpense(ctx, dbgen.InsertExpenseParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, ID: id, Description: what, Category: group, Amount: n, Method: method, RecurringID: in.RecurringId, OrderID: in.OrderId, ActorID: p.Me()}); err != nil {
-				return id, err
-			}
-			if method == "cash" {
-				// Waktu kasirnya tutup, uangnya bukan dari laci, jadi laci tidak ikut berkurang.
-				d, err := Find(ctx, p)
-				if err != nil {
-					return id, err
-				}
-				if d != nil {
-					if err := d.Move(ctx, p, "expense", -n, id, ""); err != nil {
-						return id, err
-					}
-				}
-			}
-			return id, p.Log(ctx, "expense.add", id, nil, map[string]any{"description": what, "amount": n, "method": method})
+			return Spend(ctx, p, dbgen.InsertExpenseParams{Description: what, Category: group, Amount: n, Method: method, RecurringID: in.RecurringId, OrderID: in.OrderId})
 		})
 		if err != nil {
 			return err
@@ -94,6 +78,58 @@ func (s Service) AddExpense(ctx context.Context, c workspace.Caller, at workspac
 		return err
 	})
 	return out, err
+}
+
+// Spend mencatat satu pengeluaran dan mengurangi lacinya. Izinnya diperiksa yang memanggil.
+func Spend(ctx context.Context, p *workspace.Place, x dbgen.InsertExpenseParams) (uuid.UUID, error) {
+	x.TenantID, x.BusinessID, x.OutletID, x.ID, x.ActorID = p.Tenant, p.Business.ID, p.Outlet.ID, uuid.New(), p.Me()
+	if err := p.InsertExpense(ctx, x); err != nil {
+		return x.ID, err
+	}
+	if x.Method == "cash" {
+		// Waktu kasirnya tutup, uangnya bukan dari laci, jadi laci tidak ikut berkurang.
+		d, err := Find(ctx, p)
+		if err != nil {
+			return x.ID, err
+		}
+		if d != nil {
+			if err := d.Move(ctx, p, "expense", -x.Amount, x.ID, ""); err != nil {
+				return x.ID, err
+			}
+		}
+	}
+	return x.ID, p.Log(ctx, "expense.add", x.ID, nil, map[string]any{"description": x.Description, "amount": x.Amount, "method": x.Method})
+}
+
+// unslip membatalkan slip gajinya, jadi bulan itu bisa dibayar lagi. Komisinya dibalikin unpay.
+func unslip(ctx context.Context, p *workspace.Place, expense uuid.UUID) error {
+	n, err := p.VoidPayslip(ctx, dbgen.VoidPayslipParams{TenantID: p.Tenant, ExpenseID: expense})
+	if err != nil || n == 0 {
+		return err
+	}
+	if !p.IsOwner() {
+		return problem.Rule("OWNER_ONLY", "Ini bayaran gaji, jadi cuma pemilik yang bisa batalin.")
+	}
+	return p.Log(ctx, "payslip.void", expense, nil, nil)
+}
+
+// unpay mengembalikan komisi yang pembayarannya dibatalkan jadi belum dibayar. Pengeluaran biasa tidak kena apa-apa.
+func unpay(ctx context.Context, p *workspace.Place, expense uuid.UUID) error {
+	x, err := p.FindCommissionPayment(ctx, dbgen.FindCommissionPaymentParams{TenantID: p.Tenant, ExpenseID: expense})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !p.IsOwner() {
+		return problem.Rule("OWNER_ONLY", "Ini bayaran komisi, jadi cuma pemilik yang bisa batalin.")
+	}
+	n := int64(x.Amount)
+	if err := p.AddCommission(ctx, dbgen.AddCommissionParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, MemberID: x.MemberID, Amount: n}); err != nil {
+		return err
+	}
+	return p.InsertCommissionEntry(ctx, dbgen.InsertCommissionEntryParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, MemberID: x.MemberID, PaymentID: &x.ID, Kind: "void", Amount: n})
 }
 
 // CancelExpense tidak menghapus catatannya. Uangnya balik ke laci cuma kalau kasir yang mengeluarkannya masih buka.
@@ -116,6 +152,12 @@ func (s Service) CancelExpense(ctx context.Context, c workspace.Caller, at works
 			}
 			if n == 0 {
 				return id, problem.Rule("ALREADY_DONE", "Udah dibatalin sebelumnya.")
+			}
+			if err := unslip(ctx, p, id); err != nil {
+				return id, err
+			}
+			if err := unpay(ctx, p, id); err != nil {
+				return id, err
 			}
 			if err := putBack(ctx, p, id); err != nil {
 				return id, err

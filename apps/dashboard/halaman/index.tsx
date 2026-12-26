@@ -19,7 +19,7 @@ const HALAMAN: Record<string, ComponentType> = {
   katalog: muat(() => import('./katalog')), stok: muat(() => import('./stok')), pembelian: muat(() => import('./pembelian')),
   transaksi: muat(() => import('./transaksi')), kas: muat(() => import('./kas')), pengeluaran: muat(() => import('./pengeluaran')),
   pelanggan: muat(() => import('./pelanggan')), laporan: muat(() => import('./laporan')), karyawan: muat(() => import('./karyawan')),
-  cabang: muat(() => import('./cabang')), fitur: muat(() => import('./fitur')), pengaturan: muat(() => import('./pengaturan')), absensi: muat(() => import('./absensi')),
+  cabang: muat(() => import('./cabang')), fitur: muat(() => import('./fitur')), pengaturan: muat(() => import('./pengaturan')), absensi: muat(() => import('./absensi')), komisi: muat(() => import('./komisi')),
 };
 const Notifikasi = muat(() => import('./notifikasi'));
 const URUSAN: Record<string, ComponentType> = { paket: muat(() => import('./paket')), tambahan: muat(() => import('./tambahan')), alat: muat(() => import('./alat')), bantuan: muat(() => import('./bantuan')) };

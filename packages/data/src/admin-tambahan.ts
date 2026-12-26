@@ -25,7 +25,7 @@ const ATURAN: Record<string, Baris> = {
   qr_order: ['cabang', 1, 'Pesanan, Permintaan meja', [P, M, K], 'Pesanan dari meja masuk dulu buat disetujui.', 'Kode QR mati. Pesanan yang udah masuk tetap jalan.'],
   kds: ['cabang', 1, 'Dapur, Layar', [P, M, O, L], 'Layar dapur per bagian dan urutan pesanannya.', 'Balik ke daftar dapur biasa.'],
   booking_online: ['usaha', 1, 'Jadwal, Permintaan', [P, M, O, L], 'Halaman booking dan daftar permintaannya.', 'Pelanggan nggak bisa booking sendiri. Jadwal di dalam tetap jalan.'],
-  commission: ['usaha', 1, 'Karyawan, Komisi', [P, M, U], 'Rekap komisi tiap orang, ikut menyesuaikan retur.', 'Aturannya dibekukan. Komisi yang udah didapat tetap ada.'],
+  commission: ['usaha', 1, 'Komisi', [P, M, U], 'Rekap komisi tiap orang, ikut menyesuaikan retur.', 'Aturannya dibekukan. Komisi yang udah didapat tetap ada.'],
   advanced_stock: ['usaha', 1, 'Stok, Rencana beli', [P, M, S], 'Saran belanja, batas per pemasok, dan usulan pindah stok.', 'Stok, batch, dan dokumen lama tetap ada.'],
   multichannel: ['usaha', 1, 'Barang, Tempat jualan', [P], 'Stok dan pesanan marketplace jadi satu.', 'Pesanan baru nggak diambil lagi. Yang ketunda tetap kelihatan.'],
   service_plan: ['usaha', 1, 'Layanan, Paket kunjungan', [P, M, K], 'Sisa kunjungan dan masa berlaku tiap pelanggan.', 'Nggak bisa jual paket baru. Sisa kunjungan lama tetap dilayani.'],

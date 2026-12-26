@@ -38,6 +38,24 @@ func (s server) SetContainers(w http.ResponseWriter, r *http.Request, tenantId T
 	s.done(w, r, s.customers.SetContainers(r.Context(), s.caller(r), tenantId, businessId, in))
 }
 
+func (s server) SetPoints(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	var in PointRulesRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.customers.SetPoints(r.Context(), s.caller(r), tenantId, businessId, in))
+}
+
+func (s server) GetPointsHeld(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	out, err := s.customers.PointsHeld(r.Context(), s.caller(r), tenantId, businessId)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) ListPoints(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, customerId CustomerId) {
+	out, err := s.customers.Points(r.Context(), s.caller(r), tenantId, businessId, customerId)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
 func (s server) ListCustomers(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params ListCustomersParams) {
 	out, err := s.customers.List(r.Context(), s.caller(r), tenantId, businessId, params.Cursor)
 	respondAs(w, r, http.StatusOK, err, out)
@@ -189,6 +207,15 @@ func (s server) UpdateProduct(w http.ResponseWriter, r *http.Request, tenantId T
 		return
 	}
 	out, err := s.products.Edit(r.Context(), s.caller(r), at(tenantId, businessId, outletId), productId, in)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) MakeCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	var in MakeCodesRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.products.MakeCodes(r.Context(), s.caller(r), at(tenantId, businessId, outletId), in)
 	respondAs(w, r, http.StatusOK, err, out)
 }
 
@@ -457,4 +484,45 @@ func (s server) UpdateSupplier(w http.ResponseWriter, r *http.Request, tenantId 
 	}
 	out, err := s.purchasing.EditSupplier(r.Context(), s.caller(r), tenantId, businessId, supplierId, in)
 	respondAs(w, r, http.StatusOK, err, out)
+}
+
+/* Rencana beli */
+
+func (s server) GetPurchasePlan(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	out, err := s.purchasing.Plan(r.Context(), s.caller(r), at(tenantId, businessId, outletId))
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) SetReorderRule(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, productId ProductId) {
+	var in ReorderRuleRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.purchasing.SetReorderRule(r.Context(), s.caller(r), at(tenantId, businessId, outletId), productId, in))
+}
+
+func (s server) AskPurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params AskPurchaseParams) {
+	var in AskPurchaseRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.purchasing.Ask(r.Context(), s.caller(r), at(tenantId, businessId, outletId), params.IdempotencyKey, in)
+	respondAs(w, r, http.StatusCreated, err, out)
+}
+
+func (s server) ApprovePurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	var in AddPurchaseRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.purchasing.Approve(r.Context(), s.caller(r), at(tenantId, businessId, outletId), requestId, in)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) RejectPurchase(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	var in RejectPurchaseRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.purchasing.Reject(r.Context(), s.caller(r), at(tenantId, businessId, outletId), requestId, in))
 }

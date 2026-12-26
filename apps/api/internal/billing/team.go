@@ -224,7 +224,7 @@ func (t Team) Heard(ctx context.Context, tenant, invoice uuid.UUID, provider str
 	if at.InvoiceID != invoice || at.Provider != provider {
 		return errors.New("nomor bayarnya bukan milik tagihan ini")
 	}
-	r, err := t.receipt(ctx, tenant, invoice, e.net(at.Fee))
+	r, err := t.receipt(ctx, tenant, invoice, e.net(at))
 	if err != nil {
 		return err
 	}

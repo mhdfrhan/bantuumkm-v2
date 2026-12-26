@@ -108,6 +108,24 @@ func (s Service) Refunded(ctx context.Context, p *workspace.Place, sale uuid.UUI
 	return workspace.Changed(n, err)
 }
 
+// later membuat tiket yang dibayar belakangan.
+func (s Service) later(ctx context.Context, p *workspace.Place, b *sales.Bill, details *map[string]string, way *catalog.Flow) (id uuid.UUID, err error) {
+	w, err := s.ticket(ctx, p, b, details, way)
+	if err != nil {
+		return id, err
+	}
+	if err := w.enough(ctx); err != nil {
+		return id, err
+	}
+	if err := w.insert(ctx, "P"); err != nil {
+		return id, err
+	}
+	if err := w.keep(ctx, nil); err != nil {
+		return id, err
+	}
+	return w.o.ID, w.save(ctx)
+}
+
 // Kitchen mencatat pesanan yang dibayar belakangan. Penerima pesanan boleh melakukannya tanpa memegang kasir.
 func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.At, key uuid.UUID, in contract.KitchenOrderRequest) (out contract.Order, err error) {
 	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Write(access.SalesCreate, access.OrdersCreate), func(ctx context.Context, p *workspace.Place) error {
@@ -126,20 +144,7 @@ func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.A
 			if err := b.Check(p); err != nil {
 				return id, err
 			}
-			w, err := s.ticket(ctx, p, b, in.Details, way)
-			if err != nil {
-				return id, err
-			}
-			if err := w.enough(ctx); err != nil {
-				return id, err
-			}
-			if err := w.insert(ctx, "P"); err != nil {
-				return id, err
-			}
-			if err := w.keep(ctx, nil); err != nil {
-				return id, err
-			}
-			return w.o.ID, w.save(ctx)
+			return s.later(ctx, p, b, in.Details, way)
 		})
 		if err != nil {
 			return err
@@ -153,64 +158,68 @@ func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.A
 // AddLines menambah pesanan di meja yang sama. Yang lama tidak dipotong stoknya lagi dan dapur cukup melihat yang baru.
 func (s Service) AddLines(ctx context.Context, c workspace.Caller, at workspace.At, id, key uuid.UUID, in contract.AddOrderLinesRequest) (contract.Order, error) {
 	return s.change(ctx, c, at, id, key, "lines", in.Version, in, workspace.Write(access.SalesCreate), func(ctx context.Context, w *work) error {
-		o := &w.o
-		if o.Module != kitchen {
-			return problem.Forbidden
-		}
-		if o.ClosedAt != nil {
-			return problem.Rule("ALREADY_DONE", "Pesanan ini udah ditutup.")
-		}
-		if o.SaleID != nil {
-			return problem.Rule("ALREADY_DONE", "Pesanan ini udah dibayar di kasir. Bikin pesanan baru aja buat tambahannya.")
-		}
-		first := len(w.lines())
-		if first+len(in.Lines) > 200 {
-			return problem.Field("lines", "Satu pesanan paling banyak 200 baris.")
-		}
-		terms, err := w.agreed(ctx)
-		if err != nil {
-			return err
-		}
-		more, err := sales.Price(ctx, w.p, contract.Cart{Lines: in.Lines}, terms)
-		if err != nil {
-			return err
-		}
-		if err := more.Check(w.p); err != nil {
-			return err
-		}
-		if err := w.know(ctx); err != nil {
-			return err
-		}
-		if err := w.bill.Join(more); err != nil {
-			return err
-		}
-		w.units = nil
-		if err := w.bill.Insert(ctx, w.p, o.ID, first); err != nil {
-			return err
-		}
-		if err := w.recount(); err != nil {
-			return err
-		}
-		o.Title = workspace.Cut(w.bill.Summary(), 2000)
-		if err := w.enough(ctx); err != nil {
-			return err
-		}
-		if err := w.act(ctx, industry.AddLines{First: first, Lines: len(in.Lines)}); err != nil {
-			return err
-		}
-		switch cooking := w.at(w.flow.Taken); {
-		case w.at(o.Stage) == cooking:
-			return w.take(ctx)
-		case w.at(o.Stage) > cooking:
-			o.Ticks = make([]string, min(first, 60))
-			for i := range o.Ticks {
-				o.Ticks[i] = strconv.Itoa(i)
-			}
-			w.reopen(w.path[1])
-			w.note(w.path[1])
-		}
-		return nil
+		return w.more(ctx, in.Lines)
 	})
+}
+
+func (w *work) more(ctx context.Context, lines []contract.CartLine) error {
+	o := &w.o
+	if o.Module != kitchen {
+		return problem.Forbidden
+	}
+	if o.ClosedAt != nil {
+		return problem.Rule("ALREADY_DONE", "Pesanan ini udah ditutup.")
+	}
+	if o.SaleID != nil {
+		return problem.Rule("ALREADY_DONE", "Pesanan ini udah dibayar di kasir. Bikin pesanan baru aja buat tambahannya.")
+	}
+	first := len(w.lines())
+	if first+len(lines) > 200 {
+		return problem.Field("lines", "Satu pesanan paling banyak 200 baris.")
+	}
+	terms, err := w.agreed(ctx)
+	if err != nil {
+		return err
+	}
+	more, err := sales.Price(ctx, w.p, contract.Cart{Lines: lines}, terms)
+	if err != nil {
+		return err
+	}
+	if err := more.Check(w.p); err != nil {
+		return err
+	}
+	if err := w.know(ctx); err != nil {
+		return err
+	}
+	if err := w.bill.Join(more); err != nil {
+		return err
+	}
+	w.units = nil
+	if err := w.bill.Insert(ctx, w.p, o.ID, first); err != nil {
+		return err
+	}
+	if err := w.recount(); err != nil {
+		return err
+	}
+	o.Title = workspace.Cut(w.bill.Summary(), 2000)
+	if err := w.enough(ctx); err != nil {
+		return err
+	}
+	if err := w.act(ctx, industry.AddLines{First: first, Lines: len(lines)}); err != nil {
+		return err
+	}
+	switch cooking := w.at(w.flow.Taken); {
+	case w.at(o.Stage) == cooking:
+		return w.take(ctx)
+	case w.at(o.Stage) > cooking:
+		o.Ticks = make([]string, min(first, 60))
+		for i := range o.Ticks {
+			o.Ticks[i] = strconv.Itoa(i)
+		}
+		w.reopen(w.path[1])
+		w.note(w.path[1])
+	}
+	return nil
 }
 
 // agreed memakai daftar harga yang sama dengan waktu pesanannya dibuat.
@@ -231,4 +240,27 @@ func (w *work) agreed(ctx context.Context) (product.Terms, error) {
 		}
 	}
 	return t, err
+}
+
+// toKitchen menambah ke pesanan meja yang belum dibayar, atau membuat yang baru.
+func (s Service) toKitchen(ctx context.Context, p *workspace.Place, number int, b *sales.Bill, cart contract.Cart, details *map[string]string, way *catalog.Flow) (*uuid.UUID, error) {
+	rows, err := p.ListTableTickets(ctx, dbgen.ListTableTicketsParams{TenantID: p.Tenant, OutletID: p.Outlet.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if tableOf(r.TableName) != number {
+			continue
+		}
+		w, err := s.load(ctx, p, r.ID)
+		if err != nil {
+			return nil, err
+		}
+		if err := w.more(ctx, cart.Lines); err != nil {
+			return nil, err
+		}
+		return &r.ID, w.save(ctx)
+	}
+	id, err := s.later(ctx, p, b, details, way)
+	return &id, err
 }

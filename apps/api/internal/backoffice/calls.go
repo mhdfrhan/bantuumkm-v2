@@ -258,6 +258,14 @@ func init() {
 			return func(d *Desk) (any, error) { return d.suggest(sku, kinds) }
 		}},
 
+		/* Sesi Bantuan atur usaha */
+		"aturSesi": {menu: "tiket", need: "ubah", write: true, run: func(a *args) desk {
+			var in setupStep
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.setup(id, in) }
+		}},
+
 		/* Perangkat */
 		"hargaiPesanan": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
 			var in orderInput

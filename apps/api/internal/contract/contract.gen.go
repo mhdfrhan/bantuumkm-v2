@@ -11,6 +11,27 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AddDocumentRequestKind.
+const (
+	AddDocumentRequestKindHandover AddDocumentRequestKind = "handover"
+	AddDocumentRequestKindQuote    AddDocumentRequestKind = "quote"
+	AddDocumentRequestKindWork     AddDocumentRequestKind = "work"
+)
+
+// Valid indicates whether the value is a known member of the AddDocumentRequestKind enum.
+func (e AddDocumentRequestKind) Valid() bool {
+	switch e {
+	case AddDocumentRequestKindHandover:
+		return true
+	case AddDocumentRequestKindQuote:
+		return true
+	case AddDocumentRequestKindWork:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddExpenseRequestMethod.
 const (
 	AddExpenseRequestMethodCash     AddExpenseRequestMethod = "cash"
@@ -215,6 +236,54 @@ func (e BillingRefundStatus) Valid() bool {
 	}
 }
 
+// Defines values for BookingStateStatus.
+const (
+	BookingStateStatusApproved  BookingStateStatus = "approved"
+	BookingStateStatusCancelled BookingStateStatus = "cancelled"
+	BookingStateStatusExpired   BookingStateStatus = "expired"
+	BookingStateStatusPending   BookingStateStatus = "pending"
+	BookingStateStatusRejected  BookingStateStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the BookingStateStatus enum.
+func (e BookingStateStatus) Valid() bool {
+	switch e {
+	case BookingStateStatusApproved:
+		return true
+	case BookingStateStatusCancelled:
+		return true
+	case BookingStateStatusExpired:
+		return true
+	case BookingStateStatusPending:
+		return true
+	case BookingStateStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BookingViewStatus.
+const (
+	BookingViewStatusApproved BookingViewStatus = "approved"
+	BookingViewStatusPending  BookingViewStatus = "pending"
+	BookingViewStatusRejected BookingViewStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the BookingViewStatus enum.
+func (e BookingViewStatus) Valid() bool {
+	switch e {
+	case BookingViewStatusApproved:
+		return true
+	case BookingViewStatusPending:
+		return true
+	case BookingViewStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BusinessReceiptDesign.
 const (
 	BusinessReceiptDesignBold     BusinessReceiptDesign = "bold"
@@ -236,6 +305,27 @@ func (e BusinessReceiptDesign) Valid() bool {
 	case BusinessReceiptDesignStandard:
 		return true
 	case BusinessReceiptDesignTint:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BusinessDocumentKind.
+const (
+	BusinessDocumentKindHandover BusinessDocumentKind = "handover"
+	BusinessDocumentKindQuote    BusinessDocumentKind = "quote"
+	BusinessDocumentKindWork     BusinessDocumentKind = "work"
+)
+
+// Valid indicates whether the value is a known member of the BusinessDocumentKind enum.
+func (e BusinessDocumentKind) Valid() bool {
+	switch e {
+	case BusinessDocumentKindHandover:
+		return true
+	case BusinessDocumentKindQuote:
+		return true
+	case BusinessDocumentKindWork:
 		return true
 	default:
 		return false
@@ -302,6 +392,39 @@ func (e CashMoveKind) Valid() bool {
 	}
 }
 
+// Defines values for ChangeSetupRequestAction.
+const (
+	ChangeSetupRequestActionAgain   ChangeSetupRequestAction = "again"
+	ChangeSetupRequestActionDone    ChangeSetupRequestAction = "done"
+	ChangeSetupRequestActionMove    ChangeSetupRequestAction = "move"
+	ChangeSetupRequestActionPick    ChangeSetupRequestAction = "pick"
+	ChangeSetupRequestActionPropose ChangeSetupRequestAction = "propose"
+	ChangeSetupRequestActionRefund  ChangeSetupRequestAction = "refund"
+	ChangeSetupRequestActionUndone  ChangeSetupRequestAction = "undone"
+)
+
+// Valid indicates whether the value is a known member of the ChangeSetupRequestAction enum.
+func (e ChangeSetupRequestAction) Valid() bool {
+	switch e {
+	case ChangeSetupRequestActionAgain:
+		return true
+	case ChangeSetupRequestActionDone:
+		return true
+	case ChangeSetupRequestActionMove:
+		return true
+	case ChangeSetupRequestActionPick:
+		return true
+	case ChangeSetupRequestActionPropose:
+		return true
+	case ChangeSetupRequestActionRefund:
+		return true
+	case ChangeSetupRequestActionUndone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ClockRequestAction.
 const (
 	ClockRequestActionIn  ClockRequestAction = "in"
@@ -314,6 +437,108 @@ func (e ClockRequestAction) Valid() bool {
 	case ClockRequestActionIn:
 		return true
 	case ClockRequestActionOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommissionEntryKind.
+const (
+	CommissionEntryKindEarn CommissionEntryKind = "earn"
+	CommissionEntryKindPay  CommissionEntryKind = "pay"
+	CommissionEntryKindTake CommissionEntryKind = "take"
+	CommissionEntryKindVoid CommissionEntryKind = "void"
+)
+
+// Valid indicates whether the value is a known member of the CommissionEntryKind enum.
+func (e CommissionEntryKind) Valid() bool {
+	switch e {
+	case CommissionEntryKindEarn:
+		return true
+	case CommissionEntryKindPay:
+		return true
+	case CommissionEntryKindTake:
+		return true
+	case CommissionEntryKindVoid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommissionEntryMethod.
+const (
+	CommissionEntryMethodCash     CommissionEntryMethod = "cash"
+	CommissionEntryMethodQris     CommissionEntryMethod = "qris"
+	CommissionEntryMethodTransfer CommissionEntryMethod = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the CommissionEntryMethod enum.
+func (e CommissionEntryMethod) Valid() bool {
+	switch e {
+	case CommissionEntryMethodCash:
+		return true
+	case CommissionEntryMethodQris:
+		return true
+	case CommissionEntryMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommissionPayRequestMethod.
+const (
+	CommissionPayRequestMethodCash     CommissionPayRequestMethod = "cash"
+	CommissionPayRequestMethodQris     CommissionPayRequestMethod = "qris"
+	CommissionPayRequestMethodTransfer CommissionPayRequestMethod = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the CommissionPayRequestMethod enum.
+func (e CommissionPayRequestMethod) Valid() bool {
+	switch e {
+	case CommissionPayRequestMethodCash:
+		return true
+	case CommissionPayRequestMethodQris:
+		return true
+	case CommissionPayRequestMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommissionRuleSource.
+const (
+	CommissionRuleSourceSale CommissionRuleSource = "sale"
+	CommissionRuleSourceWork CommissionRuleSource = "work"
+)
+
+// Valid indicates whether the value is a known member of the CommissionRuleSource enum.
+func (e CommissionRuleSource) Valid() bool {
+	switch e {
+	case CommissionRuleSourceSale:
+		return true
+	case CommissionRuleSourceWork:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommissionRuleInputSource.
+const (
+	CommissionRuleInputSourceSale CommissionRuleInputSource = "sale"
+	CommissionRuleInputSourceWork CommissionRuleInputSource = "work"
+)
+
+// Valid indicates whether the value is a known member of the CommissionRuleInputSource enum.
+func (e CommissionRuleInputSource) Valid() bool {
+	switch e {
+	case CommissionRuleInputSourceSale:
+		return true
+	case CommissionRuleInputSourceWork:
 		return true
 	default:
 		return false
@@ -725,6 +950,27 @@ func (e PayOrderRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for PayPayslipRequestMethod.
+const (
+	PayPayslipRequestMethodCash     PayPayslipRequestMethod = "cash"
+	PayPayslipRequestMethodQris     PayPayslipRequestMethod = "qris"
+	PayPayslipRequestMethodTransfer PayPayslipRequestMethod = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the PayPayslipRequestMethod enum.
+func (e PayPayslipRequestMethod) Valid() bool {
+	switch e {
+	case PayPayslipRequestMethodCash:
+		return true
+	case PayPayslipRequestMethodQris:
+		return true
+	case PayPayslipRequestMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PayRequestMethod.
 const (
 	PayRequestMethodCash     PayRequestMethod = "cash"
@@ -794,6 +1040,63 @@ func (e PaymentInputMethod) Valid() bool {
 	}
 }
 
+// Defines values for PayrollPersonKind.
+const (
+	PayrollPersonKindDaily   PayrollPersonKind = "daily"
+	PayrollPersonKindMonthly PayrollPersonKind = "monthly"
+)
+
+// Valid indicates whether the value is a known member of the PayrollPersonKind enum.
+func (e PayrollPersonKind) Valid() bool {
+	switch e {
+	case PayrollPersonKindDaily:
+		return true
+	case PayrollPersonKindMonthly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayslipKind.
+const (
+	PayslipKindDaily   PayslipKind = "daily"
+	PayslipKindMonthly PayslipKind = "monthly"
+)
+
+// Valid indicates whether the value is a known member of the PayslipKind enum.
+func (e PayslipKind) Valid() bool {
+	switch e {
+	case PayslipKindDaily:
+		return true
+	case PayslipKindMonthly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayslipMethod.
+const (
+	PayslipMethodCash     PayslipMethod = "cash"
+	PayslipMethodQris     PayslipMethod = "qris"
+	PayslipMethodTransfer PayslipMethod = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the PayslipMethod enum.
+func (e PayslipMethod) Valid() bool {
+	switch e {
+	case PayslipMethodCash:
+		return true
+	case PayslipMethodQris:
+		return true
+	case PayslipMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PeakHourKind.
 const (
 	PeakHourKindAmount  PeakHourKind = "amount"
@@ -830,6 +1133,33 @@ func (e PlanStatus) Valid() bool {
 	case ReadOnly:
 		return true
 	case Trial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PointEntryKind.
+const (
+	PointEntryKindBack   PointEntryKind = "back"
+	PointEntryKindEarn   PointEntryKind = "earn"
+	PointEntryKindExpire PointEntryKind = "expire"
+	PointEntryKindTake   PointEntryKind = "take"
+	PointEntryKindUse    PointEntryKind = "use"
+)
+
+// Valid indicates whether the value is a known member of the PointEntryKind enum.
+func (e PointEntryKind) Valid() bool {
+	switch e {
+	case PointEntryKindBack:
+		return true
+	case PointEntryKindEarn:
+		return true
+	case PointEntryKindExpire:
+		return true
+	case PointEntryKindTake:
+		return true
+	case PointEntryKindUse:
 		return true
 	default:
 		return false
@@ -878,6 +1208,27 @@ func (e ProductInputKind) Valid() bool {
 	case ProductInputKindIngredient:
 		return true
 	case ProductInputKindService:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicDocumentKind.
+const (
+	PublicDocumentKindHandover PublicDocumentKind = "handover"
+	PublicDocumentKindQuote    PublicDocumentKind = "quote"
+	PublicDocumentKindWork     PublicDocumentKind = "work"
+)
+
+// Valid indicates whether the value is a known member of the PublicDocumentKind enum.
+func (e PublicDocumentKind) Valid() bool {
+	switch e {
+	case PublicDocumentKindHandover:
+		return true
+	case PublicDocumentKindQuote:
+		return true
+	case PublicDocumentKindWork:
 		return true
 	default:
 		return false
@@ -950,6 +1301,27 @@ func (e PurchasePaymentMethod) Valid() bool {
 	case PurchasePaymentMethodQris:
 		return true
 	case PurchasePaymentMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PurchaseRequestStatus.
+const (
+	PurchaseRequestStatusApproved PurchaseRequestStatus = "approved"
+	PurchaseRequestStatusPending  PurchaseRequestStatus = "pending"
+	PurchaseRequestStatusRejected PurchaseRequestStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the PurchaseRequestStatus enum.
+func (e PurchaseRequestStatus) Valid() bool {
+	switch e {
+	case PurchaseRequestStatusApproved:
+		return true
+	case PurchaseRequestStatusPending:
+		return true
+	case PurchaseRequestStatusRejected:
 		return true
 	default:
 		return false
@@ -1067,6 +1439,24 @@ func (e ReturnRequestMethod) Valid() bool {
 	case ReturnRequestMethodQris:
 		return true
 	case ReturnRequestMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SalaryRequestKind.
+const (
+	SalaryRequestKindDaily   SalaryRequestKind = "daily"
+	SalaryRequestKindMonthly SalaryRequestKind = "monthly"
+)
+
+// Valid indicates whether the value is a known member of the SalaryRequestKind enum.
+func (e SalaryRequestKind) Valid() bool {
+	switch e {
+	case SalaryRequestKindDaily:
+		return true
+	case SalaryRequestKindMonthly:
 		return true
 	default:
 		return false
@@ -1202,6 +1592,42 @@ func (e SellRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for SetupSessionStatus.
+const (
+	SetupSessionStatusCancelled SetupSessionStatus = "cancelled"
+	SetupSessionStatusChecking  SetupSessionStatus = "checking"
+	SetupSessionStatusChoosing  SetupSessionStatus = "choosing"
+	SetupSessionStatusDone      SetupSessionStatus = "done"
+	SetupSessionStatusOffered   SetupSessionStatus = "offered"
+	SetupSessionStatusProposed  SetupSessionStatus = "proposed"
+	SetupSessionStatusRunning   SetupSessionStatus = "running"
+	SetupSessionStatusSet       SetupSessionStatus = "set"
+)
+
+// Valid indicates whether the value is a known member of the SetupSessionStatus enum.
+func (e SetupSessionStatus) Valid() bool {
+	switch e {
+	case SetupSessionStatusCancelled:
+		return true
+	case SetupSessionStatusChecking:
+		return true
+	case SetupSessionStatusChoosing:
+		return true
+	case SetupSessionStatusDone:
+		return true
+	case SetupSessionStatusOffered:
+		return true
+	case SetupSessionStatusProposed:
+		return true
+	case SetupSessionStatusRunning:
+		return true
+	case SetupSessionStatusSet:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StoryResultStatus.
 const (
 	Ask    StoryResultStatus = "ask"
@@ -1217,6 +1643,51 @@ func (e StoryResultStatus) Valid() bool {
 	case Enough:
 		return true
 	case None:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TableOrderRequestViewStatus.
+const (
+	TableOrderRequestViewStatusApproved TableOrderRequestViewStatus = "approved"
+	TableOrderRequestViewStatusPending  TableOrderRequestViewStatus = "pending"
+	TableOrderRequestViewStatusRejected TableOrderRequestViewStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the TableOrderRequestViewStatus enum.
+func (e TableOrderRequestViewStatus) Valid() bool {
+	switch e {
+	case TableOrderRequestViewStatusApproved:
+		return true
+	case TableOrderRequestViewStatusPending:
+		return true
+	case TableOrderRequestViewStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TableOrderStateStatus.
+const (
+	TableOrderStateStatusApproved TableOrderStateStatus = "approved"
+	TableOrderStateStatusExpired  TableOrderStateStatus = "expired"
+	TableOrderStateStatusPending  TableOrderStateStatus = "pending"
+	TableOrderStateStatusRejected TableOrderStateStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the TableOrderStateStatus enum.
+func (e TableOrderStateStatus) Valid() bool {
+	switch e {
+	case TableOrderStateStatusApproved:
+		return true
+	case TableOrderStateStatusExpired:
+		return true
+	case TableOrderStateStatusPending:
+		return true
+	case TableOrderStateStatusRejected:
 		return true
 	default:
 		return false
@@ -1599,6 +2070,19 @@ type ActivityPage struct {
 	Next  *string    `json:"next,omitempty"`
 }
 
+// AddDocumentRequest defines model for AddDocumentRequest.
+type AddDocumentRequest struct {
+	// ExpectedRevision Versi terakhir yang dilihat layar. 0 kalau belum ada.
+	ExpectedRevision int32                  `json:"expected_revision"`
+	Kind             AddDocumentRequestKind `json:"kind"`
+	Note             *string                `json:"note,omitempty"`
+	Terms            *string                `json:"terms,omitempty"`
+	ValidUntil       *string                `json:"valid_until,omitempty"`
+}
+
+// AddDocumentRequestKind defines model for AddDocumentRequest.Kind.
+type AddDocumentRequestKind string
+
 // AddExpenseRequest defines model for AddExpenseRequest.
 type AddExpenseRequest struct {
 	Amount      string                  `json:"amount"`
@@ -1613,6 +2097,12 @@ type AddExpenseRequest struct {
 
 // AddExpenseRequestMethod defines model for AddExpenseRequest.Method.
 type AddExpenseRequestMethod string
+
+// AddKitchenScreenRequest defines model for AddKitchenScreenRequest.
+type AddKitchenScreenRequest struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
 
 // AddOrderLinesRequest defines model for AddOrderLinesRequest.
 type AddOrderLinesRequest struct {
@@ -1721,6 +2211,18 @@ type ApprovalList struct {
 	Items []Approval `json:"items"`
 }
 
+// ApproveBookingRequest defines model for ApproveBookingRequest.
+type ApproveBookingRequest struct {
+	AssigneeId *openapi_types.UUID `json:"assignee_id,omitempty"`
+	Place      *string             `json:"place,omitempty"`
+	Total      string              `json:"total"`
+}
+
+// ApproveTableOrderRequest defines model for ApproveTableOrderRequest.
+type ApproveTableOrderRequest struct {
+	Total string `json:"total"`
+}
+
 // ArrivalInput defines model for ArrivalInput.
 type ArrivalInput struct {
 	Code      string  `json:"code"`
@@ -1751,6 +2253,18 @@ type ArticleCard struct {
 type ArticleList struct {
 	Articles []ArticleCard `json:"articles"`
 	More     bool          `json:"more"`
+}
+
+// AskPurchaseLine defines model for AskPurchaseLine.
+type AskPurchaseLine struct {
+	ProductId openapi_types.UUID `json:"product_id"`
+	Quantity  string             `json:"quantity"`
+}
+
+// AskPurchaseRequest defines model for AskPurchaseRequest.
+type AskPurchaseRequest struct {
+	Lines []AskPurchaseLine `json:"lines"`
+	Note  string            `json:"note"`
 }
 
 // AskReportRequest defines model for AskReportRequest.
@@ -2100,6 +2614,182 @@ type Board struct {
 	PeakHours  []PeakHour  `json:"peak_hours"`
 }
 
+// BookingClosure defines model for BookingClosure.
+type BookingClosure struct {
+	Items []BookingNotice `json:"items"`
+}
+
+// BookingClosureRequest defines model for BookingClosureRequest.
+type BookingClosureRequest struct {
+	Closed bool   `json:"closed"`
+	Day    string `json:"day"`
+	Reason string `json:"reason"`
+}
+
+// BookingCodeRequest defines model for BookingCodeRequest.
+type BookingCodeRequest struct {
+	Code string `json:"code"`
+}
+
+// BookingNotice defines model for BookingNotice.
+type BookingNotice struct {
+	// Cancelled Kalau tidak
+	Cancelled bool      `json:"cancelled"`
+	Name      string    `json:"name"`
+	Phone     *string   `json:"phone,omitempty"`
+	StartsAt  time.Time `json:"starts_at"`
+	Title     string    `json:"title"`
+}
+
+// BookingPage defines model for BookingPage.
+type BookingPage struct {
+	Business string `json:"business"`
+
+	// Days Tanggal yang dibuka
+	Days     []string         `json:"days"`
+	Outlet   string           `json:"outlet"`
+	Services []BookingService `json:"services"`
+	Terms    string           `json:"terms"`
+	Timezone string           `json:"timezone"`
+}
+
+// BookingResult defines model for BookingResult.
+type BookingResult struct {
+	OrderId openapi_types.UUID `json:"order_id"`
+}
+
+// BookingService defines model for BookingService.
+type BookingService struct {
+	Minutes int32  `json:"minutes"`
+	Name    string `json:"name"`
+
+	// Price Rupiah bulat
+	Price     Rupiah             `json:"price"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	Unit      string             `json:"unit"`
+	UnitId    openapi_types.UUID `json:"unit_id"`
+}
+
+// BookingServiceInput defines model for BookingServiceInput.
+type BookingServiceInput struct {
+	Minutes   int32              `json:"minutes"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	UnitId    openapi_types.UUID `json:"unit_id"`
+}
+
+// BookingSettings defines model for BookingSettings.
+type BookingSettings struct {
+	Capacity int32 `json:"capacity"`
+
+	// Days 0 berarti Minggu
+	Days        []int                 `json:"days"`
+	From        string                `json:"from"`
+	HorizonDays int32                 `json:"horizon_days"`
+	NoticeHours int32                 `json:"notice_hours"`
+	Open        bool                  `json:"open"`
+	Services    []BookingServiceInput `json:"services"`
+	Terms       string                `json:"terms"`
+	To          string                `json:"to"`
+	Version     int32                 `json:"version"`
+}
+
+// BookingSettingsRequest defines model for BookingSettingsRequest.
+type BookingSettingsRequest struct {
+	Capacity int32 `json:"capacity"`
+	Days     []int `json:"days"`
+
+	// ExpectedVersion 0 kalau belum pernah diatur
+	ExpectedVersion int32                 `json:"expected_version"`
+	From            string                `json:"from"`
+	HorizonDays     int32                 `json:"horizon_days"`
+	NoticeHours     int32                 `json:"notice_hours"`
+	Open            bool                  `json:"open"`
+	Services        []BookingServiceInput `json:"services"`
+	Terms           string                `json:"terms"`
+	To              string                `json:"to"`
+}
+
+// BookingSlot defines model for BookingSlot.
+type BookingSlot struct {
+	At   time.Time `json:"at"`
+	Free bool      `json:"free"`
+
+	// Price Rupiah bulat
+	Price Rupiah `json:"price"`
+}
+
+// BookingSlots defines model for BookingSlots.
+type BookingSlots struct {
+	Items []BookingSlot `json:"items"`
+}
+
+// BookingSlotsRequest defines model for BookingSlotsRequest.
+type BookingSlotsRequest struct {
+	Code      string             `json:"code"`
+	Day       string             `json:"day"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	UnitId    openapi_types.UUID `json:"unit_id"`
+}
+
+// BookingState defines model for BookingState.
+type BookingState struct {
+	EndsAt   time.Time          `json:"ends_at"`
+	Id       openapi_types.UUID `json:"id"`
+	Reason   *string            `json:"reason,omitempty"`
+	Service  string             `json:"service"`
+	StartsAt time.Time          `json:"starts_at"`
+	Status   BookingStateStatus `json:"status"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+}
+
+// BookingStateStatus defines model for BookingState.Status.
+type BookingStateStatus string
+
+// BookingStatusRequest defines model for BookingStatusRequest.
+type BookingStatusRequest struct {
+	Code string             `json:"code"`
+	Id   openapi_types.UUID `json:"id"`
+}
+
+// BookingView defines model for BookingView.
+type BookingView struct {
+	At time.Time `json:"at"`
+
+	// CurrentTotal Harga sekarang. Kosong kalau layanannya udah nggak dijual.
+	CurrentTotal *money.Rupiah       `json:"current_total,omitempty"`
+	Decider      *string             `json:"decider,omitempty"`
+	EndsAt       time.Time           `json:"ends_at"`
+	Id           openapi_types.UUID  `json:"id"`
+	Name         string              `json:"name"`
+	Note         string              `json:"note"`
+	OrderId      *openapi_types.UUID `json:"order_id,omitempty"`
+
+	// Phone Kosong kalau perannya nggak boleh lihat atau udah dihapus
+	Phone    *string           `json:"phone,omitempty"`
+	Reason   *string           `json:"reason,omitempty"`
+	Service  string            `json:"service"`
+	StartsAt time.Time         `json:"starts_at"`
+	Status   BookingViewStatus `json:"status"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+}
+
+// BookingViewStatus defines model for BookingView.Status.
+type BookingViewStatus string
+
+// Bookings defines model for Bookings.
+type Bookings struct {
+	ClosedDays []string `json:"closed_days"`
+
+	// Code Cuma buat yang boleh mengatur
+	Code     *string          `json:"code,omitempty"`
+	Items    []BookingView    `json:"items"`
+	Settings *BookingSettings `json:"settings,omitempty"`
+}
+
 // Business defines model for Business.
 type Business struct {
 	// ChosenModules Fitur yang dinyalakan pemilik. Yang terkunci paket tetap disebut.
@@ -2107,10 +2797,13 @@ type Business struct {
 	Containers    []Container `json:"containers"`
 
 	// Flows Alur usahanya. Kosong berarti belum pernah memilih.
-	Flows           []string              `json:"flows"`
-	Id              openapi_types.UUID    `json:"id"`
-	Name            string                `json:"name"`
-	Outlets         []Outlet              `json:"outlets"`
+	Flows   []string           `json:"flows"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+	Outlets []Outlet           `json:"outlets"`
+
+	// Points Tiap belanja spend dapat each poin, dan satu poin bernilai worth rupiah. months nol berarti tidak hangus.
+	Points          PointRules            `json:"points"`
 	PriceGroups     []PriceGroup          `json:"price_groups"`
 	ReceiptAddress  string                `json:"receipt_address"`
 	ReceiptDesign   BusinessReceiptDesign `json:"receipt_design"`
@@ -2127,6 +2820,38 @@ type Business struct {
 
 // BusinessReceiptDesign defines model for Business.ReceiptDesign.
 type BusinessReceiptDesign string
+
+// BusinessDocument defines model for BusinessDocument.
+type BusinessDocument struct {
+	AcceptedAt *time.Time `json:"accepted_at,omitempty"`
+
+	// Content Isi yang dikunci waktu dokumennya dibuat. Nilai baris sebelum diskon.
+	Content   DocumentContent      `json:"content"`
+	CreatedAt time.Time            `json:"created_at"`
+	Id        openapi_types.UUID   `json:"id"`
+	Kind      BusinessDocumentKind `json:"kind"`
+	Maker     string               `json:"maker"`
+	Number    string               `json:"number"`
+	Revision  int32                `json:"revision"`
+
+	// Shared Tautannya sedang hidup
+	Shared bool `json:"shared"`
+
+	// ValidUntil Tanggal di cabangnya
+	ValidUntil *Day `json:"valid_until,omitempty"`
+}
+
+// BusinessDocumentKind defines model for BusinessDocument.Kind.
+type BusinessDocumentKind string
+
+// BusinessDocuments defines model for BusinessDocuments.
+type BusinessDocuments struct {
+	// Items Versi terbaru di atas
+	Items []BusinessDocument `json:"items"`
+
+	// Terms Syarat bawaan dari pengaturan
+	Terms string `json:"terms"`
+}
 
 // CancelOrderRequest defines model for CancelOrderRequest.
 type CancelOrderRequest struct {
@@ -2187,6 +2912,18 @@ type CashMove struct {
 // CashMoveKind defines model for CashMove.Kind.
 type CashMoveKind string
 
+// ChangeSetupRequest defines model for ChangeSetupRequest.
+type ChangeSetupRequest struct {
+	Action    ChangeSetupRequestAction `json:"action"`
+	Note      *string                  `json:"note,omitempty"`
+	SessionId openapi_types.UUID       `json:"session_id"`
+	Times     *[]time.Time             `json:"times,omitempty"`
+	Version   int32                    `json:"version"`
+}
+
+// ChangeSetupRequestAction defines model for ChangeSetupRequest.Action.
+type ChangeSetupRequestAction string
+
 // ChangeTemplateRequest defines model for ChangeTemplateRequest.
 type ChangeTemplateRequest struct {
 	ExpectedVersion int32  `json:"expected_version"`
@@ -2238,6 +2975,159 @@ type CloseShiftRequest struct {
 // CodeSent defines model for CodeSent.
 type CodeSent struct {
 	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// CommissionCheck current false berarti ada yang berubah sesudah diperiksa.
+type CommissionCheck struct {
+	At      time.Time `json:"at"`
+	By      string    `json:"by"`
+	Current bool      `json:"current"`
+}
+
+// CommissionCheckRequest defines model for CommissionCheckRequest.
+type CommissionCheckRequest struct {
+	// Balance Angka yang dilihat di layar.
+	Balance string `json:"balance"`
+}
+
+// CommissionEntry defines model for CommissionEntry.
+type CommissionEntry struct {
+	// Amount Rupiah bulat
+	Amount Rupiah                 `json:"amount"`
+	At     time.Time              `json:"at"`
+	Id     string                 `json:"id"`
+	Kind   CommissionEntryKind    `json:"kind"`
+	Method *CommissionEntryMethod `json:"method,omitempty"`
+	Number *string                `json:"number,omitempty"`
+
+	// OrderId Terisi kalau dari kerjaan
+	OrderId *openapi_types.UUID `json:"order_id,omitempty"`
+	Title   *string             `json:"title,omitempty"`
+}
+
+// CommissionEntryKind defines model for CommissionEntry.Kind.
+type CommissionEntryKind string
+
+// CommissionEntryMethod defines model for CommissionEntry.Method.
+type CommissionEntryMethod string
+
+// CommissionEntryList defines model for CommissionEntryList.
+type CommissionEntryList struct {
+	Items []CommissionEntry `json:"items"`
+}
+
+// CommissionJob defines model for CommissionJob.
+type CommissionJob struct {
+	Id     openapi_types.UUID    `json:"id"`
+	Number string                `json:"number"`
+	People []CommissionJobPerson `json:"people"`
+	Title  string                `json:"title"`
+
+	// Total Rupiah bulat
+	Total   Rupiah `json:"total"`
+	Version int32  `json:"version"`
+}
+
+// CommissionJobHead defines model for CommissionJobHead.
+type CommissionJobHead struct {
+	ClosedAt time.Time          `json:"closed_at"`
+	Id       openapi_types.UUID `json:"id"`
+	Number   string             `json:"number"`
+	Title    string             `json:"title"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+}
+
+// CommissionJobPerson defines model for CommissionJobPerson.
+type CommissionJobPerson struct {
+	// Amount Rupiah bulat
+	Amount  Rupiah             `json:"amount"`
+	Name    string             `json:"name"`
+	Percent int                `json:"percent"`
+	StaffId openapi_types.UUID `json:"staff_id"`
+}
+
+// CommissionList stopped berarti fiturnya sudah mati, jadi tinggal menyelesaikan yang lama.
+type CommissionList struct {
+	People     []CommissionPerson  `json:"people"`
+	Stopped    bool                `json:"stopped"`
+	Unassigned []CommissionJobHead `json:"unassigned"`
+}
+
+// CommissionPayRequest defines model for CommissionPayRequest.
+type CommissionPayRequest struct {
+	// Balance Angka yang dilihat di layar. Yang dibayar selalu semuanya.
+	Balance string                     `json:"balance"`
+	Method  CommissionPayRequestMethod `json:"method"`
+}
+
+// CommissionPayRequestMethod defines model for CommissionPayRequest.Method.
+type CommissionPayRequestMethod string
+
+// CommissionPerson Saldonya minus kalau komisinya telanjur dibayar lalu notanya dikembalikan.
+type CommissionPerson struct {
+	// Balance Rupiah bulat
+	Balance Rupiah `json:"balance"`
+
+	// Check current false berarti ada yang berubah sesudah diperiksa.
+	Check   *CommissionCheck   `json:"check,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Mine    bool               `json:"mine"`
+	Name    string             `json:"name"`
+	PaidAt  *time.Time         `json:"paid_at,omitempty"`
+	Working bool               `json:"working"`
+}
+
+// CommissionRule percent_bp per seratus persen. Yang dipakai cuma satu aturan yang paling khusus.
+type CommissionRule struct {
+	// Amount Rupiah bulat
+	Amount *Rupiah            `json:"amount,omitempty"`
+	Id     openapi_types.UUID `json:"id"`
+
+	// OutletId Cabang barangnya.
+	OutletId  *openapi_types.UUID  `json:"outlet_id,omitempty"`
+	PercentBp *int                 `json:"percent_bp,omitempty"`
+	Product   *string              `json:"product,omitempty"`
+	ProductId *openapi_types.UUID  `json:"product_id,omitempty"`
+	Source    CommissionRuleSource `json:"source"`
+	Staff     *string              `json:"staff,omitempty"`
+	StaffId   *openapi_types.UUID  `json:"staff_id,omitempty"`
+}
+
+// CommissionRuleSource defines model for CommissionRule.Source.
+type CommissionRuleSource string
+
+// CommissionRuleInput defines model for CommissionRuleInput.
+type CommissionRuleInput struct {
+	Amount    *string                   `json:"amount,omitempty"`
+	PercentBp *int                      `json:"percent_bp,omitempty"`
+	ProductId *openapi_types.UUID       `json:"product_id,omitempty"`
+	Source    CommissionRuleInputSource `json:"source"`
+	StaffId   *openapi_types.UUID       `json:"staff_id,omitempty"`
+}
+
+// CommissionRuleInputSource defines model for CommissionRuleInput.Source.
+type CommissionRuleInputSource string
+
+// CommissionRuleList defines model for CommissionRuleList.
+type CommissionRuleList struct {
+	Items []CommissionRule `json:"items"`
+}
+
+// CommissionRulesRequest defines model for CommissionRulesRequest.
+type CommissionRulesRequest struct {
+	ExpectedVersion int32                 `json:"expected_version"`
+	Rules           []CommissionRuleInput `json:"rules"`
+}
+
+// CommissionSplitRequest defines model for CommissionSplitRequest.
+type CommissionSplitRequest struct {
+	ExpectedVersion int32 `json:"expected_version"`
+	People          []struct {
+		Percent int                `json:"percent"`
+		StaffId openapi_types.UUID `json:"staff_id"`
+	} `json:"people"`
 }
 
 // Container defines model for Container.
@@ -2376,8 +3266,12 @@ type Customer struct {
 	Note       string             `json:"note"`
 
 	// OrderDebt Rupiah bulat
-	OrderDebt    Rupiah              `json:"order_debt"`
-	Phone        *string             `json:"phone,omitempty"`
+	OrderDebt Rupiah  `json:"order_debt"`
+	Phone     *string `json:"phone,omitempty"`
+
+	// Points Bisa minus kalau poinnya telanjur dipakai lalu belanjaannya dikembalikan.
+	Points       int64               `json:"points"`
+	PointsUntil  *time.Time          `json:"points_until,omitempty"`
 	PriceGroupId *openapi_types.UUID `json:"price_group_id,omitempty"`
 	Version      int32               `json:"version"`
 }
@@ -2467,6 +3361,47 @@ type DiscountOrderRequest struct {
 	Discount *Discount `json:"discount,omitempty"`
 	Reason   *string   `json:"reason,omitempty"`
 	Version  int32     `json:"version"`
+}
+
+// DocumentContent Isi yang dikunci waktu dokumennya dibuat. Nilai baris sebelum diskon.
+type DocumentContent struct {
+	Business string `json:"business"`
+
+	// Discount Rupiah bulat
+	Discount    *Rupiah       `json:"discount,omitempty"`
+	Lines       []ReceiptLine `json:"lines"`
+	Note        string        `json:"note"`
+	OrderNumber string        `json:"order_number"`
+
+	// Other Rupiah bulat
+	Other *Rupiah `json:"other,omitempty"`
+	Phone string  `json:"phone"`
+	Place string  `json:"place"`
+
+	// Recipient Nama penerima. Tidak pernah ikut di tautan umum.
+	Recipient *string `json:"recipient,omitempty"`
+	Signer    string  `json:"signer"`
+	Terms     string  `json:"terms"`
+	Title     string  `json:"title"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+}
+
+// DocumentSettings defines model for DocumentSettings.
+type DocumentSettings struct {
+	Signer string `json:"signer"`
+	Terms  string `json:"terms"`
+
+	// Version 0 berarti belum pernah diatur
+	Version int32 `json:"version"`
+}
+
+// DocumentSettingsRequest defines model for DocumentSettingsRequest.
+type DocumentSettingsRequest struct {
+	ExpectedVersion int32  `json:"expected_version"`
+	Signer          string `json:"signer"`
+	Terms           string `json:"terms"`
 }
 
 // Duty Tugas akun ini di satu usaha atau satu cabang. outlet_id kosong berarti semua cabang.
@@ -2745,6 +3680,19 @@ type KitchenOrderRequest struct {
 	Flow *string `json:"flow,omitempty"`
 }
 
+// KitchenScreen defines model for KitchenScreen.
+type KitchenScreen struct {
+	CreatedAt  time.Time          `json:"created_at"`
+	Id         openapi_types.UUID `json:"id"`
+	LastSeenAt *time.Time         `json:"last_seen_at,omitempty"`
+	Name       string             `json:"name"`
+}
+
+// KitchenScreens defines model for KitchenScreens.
+type KitchenScreens struct {
+	Items []KitchenScreen `json:"items"`
+}
+
 // LateOrder defines model for LateOrder.
 type LateOrder struct {
 	Customer *string            `json:"customer,omitempty"`
@@ -2797,6 +3745,16 @@ type LowStockItem struct {
 	Unit     string   `json:"unit"`
 }
 
+// MakeCodesRequest defines model for MakeCodesRequest.
+type MakeCodesRequest struct {
+	UnitIds []openapi_types.UUID `json:"unit_ids"`
+}
+
+// MakeCodesResult defines model for MakeCodesResult.
+type MakeCodesResult struct {
+	Codes []UnitCode `json:"codes"`
+}
+
 // Me defines model for Me.
 type Me struct {
 	CsrfToken   string       `json:"csrf_token"`
@@ -2814,6 +3772,23 @@ type Me struct {
 type Membership struct {
 	TenantId   openapi_types.UUID `json:"tenant_id"`
 	TenantName string             `json:"tenant_name"`
+}
+
+// MenuItem defines model for MenuItem.
+type MenuItem struct {
+	Category string             `json:"category"`
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	Units    []MenuUnit         `json:"units"`
+}
+
+// MenuUnit defines model for MenuUnit.
+type MenuUnit struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// Price Rupiah bulat
+	Price Rupiah `json:"price"`
 }
 
 // MoveCashRequest defines model for MoveCashRequest.
@@ -2990,6 +3965,11 @@ type OfflineSalesRequest struct {
 	PermitId openapi_types.UUID `json:"permit_id"`
 }
 
+// OpenDocumentRequest defines model for OpenDocumentRequest.
+type OpenDocumentRequest struct {
+	Code string `json:"code"`
+}
+
 // OpenReceiptRequest defines model for OpenReceiptRequest.
 type OpenReceiptRequest struct {
 	Code string `json:"code"`
@@ -2998,6 +3978,11 @@ type OpenReceiptRequest struct {
 // OpenShiftRequest defines model for OpenShiftRequest.
 type OpenShiftRequest struct {
 	OpeningCash string `json:"opening_cash"`
+}
+
+// OpenTableOrdersRequest defines model for OpenTableOrdersRequest.
+type OpenTableOrdersRequest struct {
+	Open bool `json:"open"`
 }
 
 // Order Modal tidak pernah ada di sini
@@ -3239,6 +4224,20 @@ type PayOrderRequest struct {
 // PayOrderRequestMethod defines model for PayOrderRequest.Method.
 type PayOrderRequestMethod string
 
+// PayPayslipRequest defines model for PayPayslipRequest.
+type PayPayslipRequest struct {
+	Days   *int32                  `json:"days,omitempty"`
+	Lines  []PayslipLineInput      `json:"lines"`
+	Method PayPayslipRequestMethod `json:"method"`
+	Month  string                  `json:"month"`
+
+	// Total Yang dilihat pemilik. Ditolak kalau beda dari hitungan server.
+	Total string `json:"total"`
+}
+
+// PayPayslipRequestMethod defines model for PayPayslipRequest.Method.
+type PayPayslipRequestMethod string
+
 // PayRequest defines model for PayRequest.
 type PayRequest struct {
 	Amount string           `json:"amount"`
@@ -3266,6 +4265,94 @@ type PaymentInput struct {
 
 // PaymentInputMethod defines model for PaymentInput.Method.
 type PaymentInputMethod string
+
+// Payroll defines model for Payroll.
+type Payroll struct {
+	Month string `json:"month"`
+
+	// Payslips Slip bulan itu di semua cabang
+	Payslips []Payslip       `json:"payslips"`
+	People   []PayrollPerson `json:"people"`
+
+	// Stopped Paketnya udah turun. Cuma bisa dibaca.
+	Stopped bool `json:"stopped"`
+}
+
+// PayrollPerson defines model for PayrollPerson.
+type PayrollPerson struct {
+	// Amount Rupiah bulat
+	Amount *Rupiah `json:"amount,omitempty"`
+
+	// Commission Komisi di cabang ini. Bisa minus
+	Commission money.Rupiah `json:"commission"`
+
+	// Days Hari masuk yang sah. Kosong kalau absensinya mati.
+	Days *int32             `json:"days,omitempty"`
+	Id   openapi_types.UUID `json:"id"`
+	Kind *PayrollPersonKind `json:"kind,omitempty"`
+	Name string             `json:"name"`
+
+	// Pending Absen yang belum disetujui
+	Pending int32 `json:"pending"`
+	Working bool  `json:"working"`
+}
+
+// PayrollPersonKind defines model for PayrollPerson.Kind.
+type PayrollPersonKind string
+
+// Payslip defines model for Payslip.
+type Payslip struct {
+	// Base Rupiah bulat
+	Base Rupiah `json:"base"`
+
+	// Commission Rupiah bulat
+	Commission Rupiah             `json:"commission"`
+	Days       *int32             `json:"days,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	Kind       PayslipKind        `json:"kind"`
+	Lines      []PayslipLine      `json:"lines"`
+	Method     PayslipMethod      `json:"method"`
+	Month      string             `json:"month"`
+	Name       string             `json:"name"`
+	Outlet     string             `json:"outlet"`
+	PaidAt     time.Time          `json:"paid_at"`
+
+	// Rate Rupiah bulat
+	Rate Rupiah `json:"rate"`
+
+	// RecordedDays Yang tercatat di absensi waktu dibayar
+	RecordedDays *int32             `json:"recorded_days,omitempty"`
+	StaffId      openapi_types.UUID `json:"staff_id"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+	Void  bool   `json:"void"`
+}
+
+// PayslipKind defines model for Payslip.Kind.
+type PayslipKind string
+
+// PayslipMethod defines model for Payslip.Method.
+type PayslipMethod string
+
+// PayslipLine defines model for PayslipLine.
+type PayslipLine struct {
+	// Amount Minus berarti potongan
+	Amount money.Rupiah `json:"amount"`
+	Label  string       `json:"label"`
+}
+
+// PayslipLineInput defines model for PayslipLineInput.
+type PayslipLineInput struct {
+	Amount string `json:"amount"`
+	Cut    bool   `json:"cut"`
+	Label  string `json:"label"`
+}
+
+// PayslipList defines model for PayslipList.
+type PayslipList struct {
+	Items []Payslip `json:"items"`
+}
 
 // PeakHour defines model for PeakHour.
 type PeakHour struct {
@@ -3300,6 +4387,54 @@ type PlanStatus string
 // PlanOrderRequest defines model for PlanOrderRequest.
 type PlanOrderRequest struct {
 	Version int32 `json:"version"`
+}
+
+// PointEntry defines model for PointEntry.
+type PointEntry struct {
+	At   time.Time      `json:"at"`
+	Id   string         `json:"id"`
+	Kind PointEntryKind `json:"kind"`
+
+	// Number Nomor notanya. Kosong kalau hangus.
+	Number *string `json:"number,omitempty"`
+	Points int64   `json:"points"`
+}
+
+// PointEntryKind defines model for PointEntry.Kind.
+type PointEntryKind string
+
+// PointEntryList defines model for PointEntryList.
+type PointEntryList struct {
+	Items []PointEntry `json:"items"`
+}
+
+// PointRules Tiap belanja spend dapat each poin, dan satu poin bernilai worth rupiah. months nol berarti tidak hangus.
+type PointRules struct {
+	Each   int `json:"each"`
+	Min    int `json:"min"`
+	Months int `json:"months"`
+
+	// Spend Rupiah bulat
+	Spend Rupiah `json:"spend"`
+	Worth int    `json:"worth"`
+}
+
+// PointRulesRequest defines model for PointRulesRequest.
+type PointRulesRequest struct {
+	Each            int    `json:"each"`
+	ExpectedVersion int32  `json:"expected_version"`
+	Min             int    `json:"min"`
+	Months          int    `json:"months"`
+	Spend           string `json:"spend"`
+	Worth           int    `json:"worth"`
+}
+
+// PointsHeld Poin yang masih bisa dipakai pelanggan, dan nilainya sekarang.
+type PointsHeld struct {
+	Points int64 `json:"points"`
+
+	// Worth Rupiah bulat
+	Worth Rupiah `json:"worth"`
 }
 
 // PreviewTemplateRequest defines model for PreviewTemplateRequest.
@@ -3475,6 +4610,34 @@ type PublicConfig struct {
 	Settings map[string]string `json:"settings"`
 }
 
+// PublicDocument defines model for PublicDocument.
+type PublicDocument struct {
+	AcceptedAt *time.Time `json:"accepted_at,omitempty"`
+	Cancelled  bool       `json:"cancelled"`
+
+	// Content Isi yang dikunci waktu dokumennya dibuat. Nilai baris sebelum diskon.
+	Content   DocumentContent    `json:"content"`
+	CreatedAt time.Time          `json:"created_at"`
+	Expired   bool               `json:"expired"`
+	Identity  *ReceiptIdentity   `json:"identity,omitempty"`
+	Kind      PublicDocumentKind `json:"kind"`
+
+	// Latest Salah berarti sudah ada versi yang lebih baru
+	Latest bool `json:"latest"`
+
+	// Logo JPEG dalam base64
+	Logo     *string `json:"logo,omitempty"`
+	Number   string  `json:"number"`
+	Revision int32   `json:"revision"`
+	Timezone string  `json:"timezone"`
+
+	// ValidUntil Tanggal di cabangnya
+	ValidUntil *Day `json:"valid_until,omitempty"`
+}
+
+// PublicDocumentKind defines model for PublicDocument.Kind.
+type PublicDocumentKind string
+
 // PublicReceipt defines model for PublicReceipt.
 type PublicReceipt struct {
 	At        time.Time            `json:"at"`
@@ -3488,7 +4651,7 @@ type PublicReceipt struct {
 	Footer   string           `json:"footer"`
 	Identity *ReceiptIdentity `json:"identity,omitempty"`
 
-	// Lines Nilainya sebelum diskon. Jumlah baris dikurangi discount ditambah other sama dengan total.
+	// Lines Nilainya sebelum diskon. Jumlah baris dikurangi discount dan points ditambah other sama dengan total.
 	Lines []ReceiptLine `json:"lines"`
 
 	// Logo JPEG dalam base64
@@ -3505,6 +4668,9 @@ type PublicReceipt struct {
 	Payments *[]Payment `json:"payments,omitempty"`
 	Phone    string     `json:"phone"`
 	Place    string     `json:"place"`
+
+	// Points Rupiah bulat
+	Points *Rupiah `json:"points,omitempty"`
 
 	// Progress Tahap kerjaan. Kosong untuk nota kasir.
 	Progress *[]ReceiptStage `json:"progress,omitempty"`
@@ -3585,6 +4751,45 @@ type PurchasePayment struct {
 // PurchasePaymentMethod defines model for PurchasePayment.Method.
 type PurchasePaymentMethod string
 
+// PurchasePlan defines model for PurchasePlan.
+type PurchasePlan struct {
+	Items []PurchaseSuggestion `json:"items"`
+
+	// Requests Yang menunggu di atas
+	Requests []PurchaseRequest `json:"requests"`
+
+	// Rules Cuma yang pernah diatur
+	Rules []ReorderRule `json:"rules"`
+}
+
+// PurchaseRequest defines model for PurchaseRequest.
+type PurchaseRequest struct {
+	Asker        string                `json:"asker"`
+	CreatedAt    time.Time             `json:"created_at"`
+	DecidedAt    *time.Time            `json:"decided_at,omitempty"`
+	Decider      *string               `json:"decider,omitempty"`
+	DecisionNote *string               `json:"decision_note,omitempty"`
+	Id           openapi_types.UUID    `json:"id"`
+	Lines        []PurchaseRequestLine `json:"lines"`
+	Mine         bool                  `json:"mine"`
+	Note         string                `json:"note"`
+	PurchaseId   *openapi_types.UUID   `json:"purchase_id,omitempty"`
+	Status       PurchaseRequestStatus `json:"status"`
+}
+
+// PurchaseRequestStatus defines model for PurchaseRequest.Status.
+type PurchaseRequestStatus string
+
+// PurchaseRequestLine defines model for PurchaseRequestLine.
+type PurchaseRequestLine struct {
+	Name      string             `json:"name"`
+	ProductId openapi_types.UUID `json:"product_id"`
+
+	// Quantity Paling banyak tiga angka di belakang koma
+	Quantity Quantity `json:"quantity"`
+	Unit     string   `json:"unit"`
+}
+
 // PurchaseReturn defines model for PurchaseReturn.
 type PurchaseReturn struct {
 	At      time.Time `json:"at"`
@@ -3593,6 +4798,47 @@ type PurchaseReturn struct {
 
 	// Value Rupiah bulat
 	Value Rupiah `json:"value"`
+}
+
+// PurchaseSuggestion defines model for PurchaseSuggestion.
+type PurchaseSuggestion struct {
+	// BuyCount quantity dalam satuan beli
+	BuyCount  money.Qty          `json:"buy_count"`
+	BuyUnit   string             `json:"buy_unit"`
+	BuyUnitId openapi_types.UUID `json:"buy_unit_id"`
+
+	// Daily Rata-rata terpakai sehari
+	Daily money.Qty `json:"daily"`
+
+	// DaysLeft Stoknya cukup buat berapa hari. Kosong kalau tidak pernah terpakai.
+	DaysLeft *int64 `json:"days_left,omitempty"`
+
+	// Estimate Perkiraan dari modalnya. Cuma buat yang boleh lihat modal
+	Estimate *money.Rupiah `json:"estimate,omitempty"`
+
+	// Incoming Yang sudah dipesan atau lagi di jalan ke cabang ini
+	Incoming money.Qty `json:"incoming"`
+	LeadDays int32     `json:"lead_days"`
+
+	// LowStock Paling banyak tiga angka di belakang koma
+	LowStock  Quantity           `json:"low_stock"`
+	Name      string             `json:"name"`
+	ProductId openapi_types.UUID `json:"product_id"`
+
+	// Quantity Dalam satuan dasar
+	Quantity money.Qty `json:"quantity"`
+
+	// Spare Kelebihan di cabang lain yang bisa dipindah
+	Spare         *money.Qty          `json:"spare,omitempty"`
+	SpareOutlet   *string             `json:"spare_outlet,omitempty"`
+	SpareOutletId *openapi_types.UUID `json:"spare_outlet_id,omitempty"`
+
+	// Stock Paling banyak tiga angka di belakang koma
+	Stock Quantity `json:"stock"`
+
+	// Supplier Pemasok terakhirnya. Kosong kalau belum pernah belanja.
+	Supplier string `json:"supplier"`
+	Unit     string `json:"unit"`
 }
 
 // QuantitiesRequest defines model for QuantitiesRequest.
@@ -3770,6 +5016,11 @@ type RegisterRequest struct {
 	Remember *bool   `json:"remember,omitempty"`
 }
 
+// RejectPurchaseRequest defines model for RejectPurchaseRequest.
+type RejectPurchaseRequest struct {
+	Note string `json:"note"`
+}
+
 // RejectedItem defines model for RejectedItem.
 type RejectedItem struct {
 	Name   string `json:"name"`
@@ -3785,6 +5036,25 @@ type ReminderRequest struct {
 type RenameOutletRequest struct {
 	ExpectedVersion int32  `json:"expected_version"`
 	Name            string `json:"name"`
+}
+
+// RenewTableCodesRequest defines model for RenewTableCodesRequest.
+type RenewTableCodesRequest struct {
+	Tables []int32 `json:"tables"`
+}
+
+// ReorderRule defines model for ReorderRule.
+type ReorderRule struct {
+	LeadDays  int32              `json:"lead_days"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	UnitId    openapi_types.UUID `json:"unit_id"`
+}
+
+// ReorderRuleRequest defines model for ReorderRuleRequest.
+type ReorderRuleRequest struct {
+	LeadDays int32              `json:"lead_days"`
+	LowStock string             `json:"low_stock"`
+	UnitId   openapi_types.UUID `json:"unit_id"`
 }
 
 // ReplyTicketRequest defines model for ReplyTicketRequest.
@@ -4064,6 +5334,15 @@ type RoleList struct {
 // Rupiah Rupiah bulat
 type Rupiah = money.Rupiah
 
+// SalaryRequest defines model for SalaryRequest.
+type SalaryRequest struct {
+	Amount string            `json:"amount"`
+	Kind   SalaryRequestKind `json:"kind"`
+}
+
+// SalaryRequestKind defines model for SalaryRequest.Kind.
+type SalaryRequestKind string
+
 // Sale defines model for Sale.
 type Sale struct {
 	Actor      string              `json:"actor"`
@@ -4073,22 +5352,26 @@ type Sale struct {
 	CustomerId *openapi_types.UUID `json:"customer_id,omitempty"`
 
 	// Debt Rupiah bulat
-	Debt        Rupiah              `json:"debt"`
-	Details     map[string]string   `json:"details"`
-	Discount    *Discount           `json:"discount,omitempty"`
-	GroupId     *openapi_types.UUID `json:"group_id,omitempty"`
-	Id          openapi_types.UUID  `json:"id"`
-	Kind        SaleKind            `json:"kind"`
-	Lines       []SaleLine          `json:"lines"`
-	Method      SaleMethod          `json:"method"`
-	Note        *string             `json:"note,omitempty"`
-	Number      string              `json:"number"`
-	OrderId     *openapi_types.UUID `json:"order_id,omitempty"`
-	Origin      *string             `json:"origin,omitempty"`
-	Payments    []Payment           `json:"payments"`
-	Refunded    bool                `json:"refunded"`
-	Salesperson *SalesShare         `json:"salesperson,omitempty"`
-	Summary     string              `json:"summary"`
+	Debt     Rupiah              `json:"debt"`
+	Details  map[string]string   `json:"details"`
+	Discount *Discount           `json:"discount,omitempty"`
+	GroupId  *openapi_types.UUID `json:"group_id,omitempty"`
+	Id       openapi_types.UUID  `json:"id"`
+	Kind     SaleKind            `json:"kind"`
+	Lines    []SaleLine          `json:"lines"`
+	Method   SaleMethod          `json:"method"`
+	Note     *string             `json:"note,omitempty"`
+	Number   string              `json:"number"`
+	OrderId  *openapi_types.UUID `json:"order_id,omitempty"`
+	Origin   *string             `json:"origin,omitempty"`
+	Payments []Payment           `json:"payments"`
+
+	// Points Rupiah bulat
+	Points       *Rupiah     `json:"points,omitempty"`
+	PointsEarned *int64      `json:"points_earned,omitempty"`
+	Refunded     bool        `json:"refunded"`
+	Salesperson  *SalesShare `json:"salesperson,omitempty"`
+	Summary      string      `json:"summary"`
 
 	// Total Rupiah bulat
 	Total Rupiah `json:"total"`
@@ -4119,6 +5402,9 @@ type SaleLine struct {
 
 	// NoteDiscount Rupiah bulat
 	NoteDiscount Rupiah `json:"note_discount"`
+
+	// Points Rupiah bulat
+	Points *Rupiah `json:"points,omitempty"`
 
 	// Price Rupiah bulat
 	Price     Rupiah             `json:"price"`
@@ -4172,6 +5458,50 @@ type SalesShare struct {
 	Share Rupiah `json:"share"`
 }
 
+// ScreenCode defines model for ScreenCode.
+type ScreenCode struct {
+	Code      string    `json:"code"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// ScreenLine defines model for ScreenLine.
+type ScreenLine struct {
+	Category *string `json:"category,omitempty"`
+	Name     string  `json:"name"`
+	Note     *string `json:"note,omitempty"`
+
+	// Quantity Paling banyak tiga angka di belakang koma
+	Quantity Quantity `json:"quantity"`
+	Unit     string   `json:"unit"`
+}
+
+// ScreenState defines model for ScreenState.
+type ScreenState struct {
+	Business   string   `json:"business"`
+	Categories []string `json:"categories"`
+	Name       string   `json:"name"`
+	Outlet     string   `json:"outlet"`
+
+	// Ready Salah berarti kodenya belum dimasukkan pemilik
+	Ready    bool           `json:"ready"`
+	Tickets  []ScreenTicket `json:"tickets"`
+	Timezone string         `json:"timezone"`
+}
+
+// ScreenTicket defines model for ScreenTicket.
+type ScreenTicket struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Details   map[string]string  `json:"details"`
+	Flow      *string            `json:"flow,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+	Lines     []ScreenLine       `json:"lines"`
+	Number    string             `json:"number"`
+	QueuedAt  *time.Time         `json:"queued_at,omitempty"`
+	Stage     string             `json:"stage"`
+	Ticks     []string           `json:"ticks"`
+	Version   int32              `json:"version"`
+}
+
 // SellRequest billed adalah total yang sudah disebut ke pembeli. Kalau beda dengan hitungan server, notanya ditahan.
 type SellRequest struct {
 	Billed  *string            `json:"billed,omitempty"`
@@ -4179,10 +5509,13 @@ type SellRequest struct {
 	Details *map[string]string `json:"details,omitempty"`
 
 	// Flow Cara jualannya. Kosong berarti yang utama di kasir.
-	Flow          *string             `json:"flow,omitempty"`
-	HeldId        *openapi_types.UUID `json:"held_id,omitempty"`
-	Method        SellRequestMethod   `json:"method"`
-	Payments      *[]PaymentInput     `json:"payments,omitempty"`
+	Flow     *string             `json:"flow,omitempty"`
+	HeldId   *openapi_types.UUID `json:"held_id,omitempty"`
+	Method   SellRequestMethod   `json:"method"`
+	Payments *[]PaymentInput     `json:"payments,omitempty"`
+
+	// Points Banyaknya poin yang dipakai. Total dan billed sudah dikurangi nilainya.
+	Points        *string             `json:"points,omitempty"`
 	Received      string              `json:"received"`
 	SalespersonId *openapi_types.UUID `json:"salesperson_id,omitempty"`
 }
@@ -4190,11 +5523,40 @@ type SellRequest struct {
 // SellRequestMethod defines model for SellRequest.Method.
 type SellRequestMethod string
 
+// SendBookingRequest defines model for SendBookingRequest.
+type SendBookingRequest struct {
+	Code string `json:"code"`
+
+	// Id Dibuat acak di HP pelanggan. Kiriman ulang dengan nomor yang sama tidak jadi dua.
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+	Note      string             `json:"note"`
+	Phone     string             `json:"phone"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	StartsAt  time.Time          `json:"starts_at"`
+
+	// Total Yang dilihat pelanggan. Ditolak kalau beda dari hitungan server.
+	Total  string             `json:"total"`
+	UnitId openapi_types.UUID `json:"unit_id"`
+}
+
 // SendStockRequest defines model for SendStockRequest.
 type SendStockRequest struct {
 	Lines      []PartInput        `json:"lines"`
 	Note       string             `json:"note"`
 	ToOutletId openapi_types.UUID `json:"to_outlet_id"`
+}
+
+// SendTableOrderRequest defines model for SendTableOrderRequest.
+type SendTableOrderRequest struct {
+	Code string `json:"code"`
+
+	// Id Dibuat acak di HP pembeli. Kiriman ulang dengan nomor yang sama tidak jadi dua.
+	Id    openapi_types.UUID    `json:"id"`
+	Lines []TableOrderLineInput `json:"lines"`
+
+	// Total Yang dilihat pembeli. Ditolak kalau beda dari hitungan server.
+	Total string `json:"total"`
 }
 
 // SendTicketRequest defines model for SendTicketRequest.
@@ -4258,6 +5620,27 @@ type SetStockRequest struct {
 type SetTablesRequest struct {
 	Areas []TableArea `json:"areas"`
 }
+
+// SetupSession defines model for SetupSession.
+type SetupSession struct {
+	Id          openapi_types.UUID `json:"id"`
+	MovesLeft   int32              `json:"moves_left"`
+	Note        string             `json:"note"`
+	Number      int32              `json:"number"`
+	Options     []time.Time        `json:"options"`
+	RefundAsked bool               `json:"refund_asked"`
+	Refundable  bool               `json:"refundable"`
+	StartsAt    *time.Time         `json:"starts_at,omitempty"`
+	Status      SetupSessionStatus `json:"status"`
+
+	// Team Nama orang tim yang pegang. Kosong kalau belum ada
+	Team    string   `json:"team"`
+	Ticks   []string `json:"ticks"`
+	Version int32    `json:"version"`
+}
+
+// SetupSessionStatus defines model for SetupSession.Status.
+type SetupSessionStatus string
 
 // Shift defines model for Shift.
 type Shift struct {
@@ -4396,6 +5779,109 @@ type TableArea struct {
 	Tables []int `json:"tables"`
 }
 
+// TableCode defines model for TableCode.
+type TableCode struct {
+	Area string `json:"area"`
+
+	// Code Kosong kalau belum dibuat
+	Code  *string `json:"code,omitempty"`
+	Table int32   `json:"table"`
+}
+
+// TableCodes defines model for TableCodes.
+type TableCodes struct {
+	Items []TableCode `json:"items"`
+}
+
+// TableMenu defines model for TableMenu.
+type TableMenu struct {
+	Business string     `json:"business"`
+	Items    []MenuItem `json:"items"`
+	Outlet   string     `json:"outlet"`
+	Table    int32      `json:"table"`
+}
+
+// TableMenuRequest defines model for TableMenuRequest.
+type TableMenuRequest struct {
+	Code string `json:"code"`
+}
+
+// TableOrderLine defines model for TableOrderLine.
+type TableOrderLine struct {
+	Name     string `json:"name"`
+	Note     string `json:"note"`
+	Quantity int32  `json:"quantity"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+	Unit  string `json:"unit"`
+}
+
+// TableOrderLineInput defines model for TableOrderLineInput.
+type TableOrderLineInput struct {
+	Note      string             `json:"note"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	Quantity  int32              `json:"quantity"`
+	UnitId    openapi_types.UUID `json:"unit_id"`
+}
+
+// TableOrderRequestView defines model for TableOrderRequestView.
+type TableOrderRequestView struct {
+	Area string    `json:"area"`
+	At   time.Time `json:"at"`
+
+	// CurrentTotal Harga sekarang. Kosong kalau ada menunya yang udah nggak bisa dijual.
+	CurrentTotal *money.Rupiah               `json:"current_total,omitempty"`
+	Decider      *string                     `json:"decider,omitempty"`
+	Id           openapi_types.UUID          `json:"id"`
+	Lines        []TableOrderLine            `json:"lines"`
+	Reason       *string                     `json:"reason,omitempty"`
+	Status       TableOrderRequestViewStatus `json:"status"`
+	Table        int32                       `json:"table"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+}
+
+// TableOrderRequestViewStatus defines model for TableOrderRequestView.Status.
+type TableOrderRequestViewStatus string
+
+// TableOrderResult Salah satunya yang terisi
+type TableOrderResult struct {
+	HeldId  *openapi_types.UUID `json:"held_id,omitempty"`
+	OrderId *openapi_types.UUID `json:"order_id,omitempty"`
+}
+
+// TableOrderState defines model for TableOrderState.
+type TableOrderState struct {
+	At     time.Time             `json:"at"`
+	Id     openapi_types.UUID    `json:"id"`
+	Lines  []TableOrderLine      `json:"lines"`
+	Reason *string               `json:"reason,omitempty"`
+	Status TableOrderStateStatus `json:"status"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+}
+
+// TableOrderStateStatus defines model for TableOrderState.Status.
+type TableOrderStateStatus string
+
+// TableOrderStatusRequest defines model for TableOrderStatusRequest.
+type TableOrderStatusRequest struct {
+	Code string             `json:"code"`
+	Id   openapi_types.UUID `json:"id"`
+}
+
+// TableOrders defines model for TableOrders.
+type TableOrders struct {
+	Items []TableOrderRequestView `json:"items"`
+	Open  bool                    `json:"open"`
+
+	// Ready Kodenya udah pernah dibuat
+	Ready bool `json:"ready"`
+}
+
 // TemplateChange defines model for TemplateChange.
 type TemplateChange struct {
 	Added   []string `json:"added"`
@@ -4434,6 +5920,7 @@ type Ticket struct {
 	Messages  []TicketMessage    `json:"messages"`
 	Number    string             `json:"number"`
 	Offer     *CustomOffer       `json:"offer,omitempty"`
+	Setups    *[]SetupSession    `json:"setups,omitempty"`
 	Status    TicketStatus       `json:"status"`
 	Title     string             `json:"title"`
 	Urgent    bool               `json:"urgent"`
@@ -4525,6 +6012,12 @@ type TrialPlanRequest struct {
 	Plan string `json:"plan"`
 }
 
+// UnitCode defines model for UnitCode.
+type UnitCode struct {
+	Barcode string             `json:"barcode"`
+	UnitId  openapi_types.UUID `json:"unit_id"`
+}
+
 // UnitInput defines model for UnitInput.
 type UnitInput struct {
 	Barcode *string `json:"barcode,omitempty"`
@@ -4581,6 +6074,14 @@ type UpdateProductRequest struct {
 type UpdateRoleRequest struct {
 	ExpectedVersion int32     `json:"expected_version"`
 	Role            RoleInput `json:"role"`
+}
+
+// UpdateScreenTicketRequest defines model for UpdateScreenTicketRequest.
+type UpdateScreenTicketRequest struct {
+	OrderId openapi_types.UUID `json:"order_id"`
+	Ticks   *[]string          `json:"ticks,omitempty"`
+	To      *string            `json:"to,omitempty"`
+	Version int32              `json:"version"`
 }
 
 // UpdateStaffRequest defines model for UpdateStaffRequest.
@@ -4649,6 +6150,9 @@ type Cursor = string
 // CustomerId defines model for CustomerId.
 type CustomerId = openapi_types.UUID
 
+// DocumentId defines model for DocumentId.
+type DocumentId = openapi_types.UUID
+
 // ExpectedVersion defines model for ExpectedVersion.
 type ExpectedVersion = int32
 
@@ -4712,11 +6216,17 @@ type RecordId = openapi_types.UUID
 // RecurringId defines model for RecurringId.
 type RecurringId = openapi_types.UUID
 
+// RequestId defines model for RequestId.
+type RequestId = openapi_types.UUID
+
 // RoleId defines model for RoleId.
 type RoleId = openapi_types.UUID
 
 // SaleId defines model for SaleId.
 type SaleId = openapi_types.UUID
+
+// ScreenId defines model for ScreenId.
+type ScreenId = openapi_types.UUID
 
 // Search defines model for Search.
 type Search = string
@@ -4863,6 +6373,12 @@ type DeleteClassParams struct {
 // UpdateClassParams defines parameters for UpdateClass.
 type UpdateClassParams struct {
 	ExpectedVersion ExpectedVersion `form:"expected_version" json:"expected_version"`
+}
+
+// PayCommissionParams defines parameters for PayCommission.
+type PayCommissionParams struct {
+	// IdempotencyKey Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // MoveContainersParams defines parameters for MoveContainers.
@@ -5023,6 +6539,18 @@ type ShipOrderParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetPayrollParams defines parameters for GetPayroll.
+type GetPayrollParams struct {
+	// Month Contoh 2026-12
+	Month Month `form:"month" json:"month"`
+}
+
+// PayPayslipParams defines parameters for PayPayslip.
+type PayPayslipParams struct {
+	// IdempotencyKey Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListProductsParams defines parameters for ListProducts.
 type ListProductsParams struct {
 	// Cursor Isi next dari halaman sebelumnya
@@ -5044,6 +6572,12 @@ type ImportProductsParams struct {
 
 // AddDamageParams defines parameters for AddDamage.
 type AddDamageParams struct {
+	// IdempotencyKey Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// AskPurchaseParams defines parameters for AskPurchase.
+type AskPurchaseParams struct {
 	// IdempotencyKey Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -5265,11 +6799,32 @@ type ConfirmRecoveryJSONRequestBody = RecoveryConfirm
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest
 
+// OpenBookingPageJSONRequestBody defines body for OpenBookingPage for application/json ContentType.
+type OpenBookingPageJSONRequestBody = BookingCodeRequest
+
+// ListBookingSlotsJSONRequestBody defines body for ListBookingSlots for application/json ContentType.
+type ListBookingSlotsJSONRequestBody = BookingSlotsRequest
+
+// SendBookingJSONRequestBody defines body for SendBooking for application/json ContentType.
+type SendBookingJSONRequestBody = SendBookingRequest
+
+// GetBookingJSONRequestBody defines body for GetBooking for application/json ContentType.
+type GetBookingJSONRequestBody = BookingStatusRequest
+
+// OpenDocumentJSONRequestBody defines body for OpenDocument for application/json ContentType.
+type OpenDocumentJSONRequestBody = OpenDocumentRequest
+
+// AcceptDocumentJSONRequestBody defines body for AcceptDocument for application/json ContentType.
+type AcceptDocumentJSONRequestBody = OpenDocumentRequest
+
 // AcceptInvitationJSONRequestBody defines body for AcceptInvitation for application/json ContentType.
 type AcceptInvitationJSONRequestBody = AcceptInvitation
 
 // PreviewInvitationJSONRequestBody defines body for PreviewInvitation for application/json ContentType.
 type PreviewInvitationJSONRequestBody = InvitationCode
+
+// UpdateScreenTicketJSONRequestBody defines body for UpdateScreenTicket for application/json ContentType.
+type UpdateScreenTicketJSONRequestBody = UpdateScreenTicketRequest
 
 // RequestEmailJSONRequestBody defines body for RequestEmail for application/json ContentType.
 type RequestEmailJSONRequestBody = EmailRequest
@@ -5282,6 +6837,15 @@ type AssistOnboardingJSONRequestBody = StoryRequest
 
 // OpenReceiptJSONRequestBody defines body for OpenReceipt for application/json ContentType.
 type OpenReceiptJSONRequestBody = OpenReceiptRequest
+
+// OpenTableMenuJSONRequestBody defines body for OpenTableMenu for application/json ContentType.
+type OpenTableMenuJSONRequestBody = TableMenuRequest
+
+// SendTableOrderJSONRequestBody defines body for SendTableOrder for application/json ContentType.
+type SendTableOrderJSONRequestBody = SendTableOrderRequest
+
+// GetTableOrderJSONRequestBody defines body for GetTableOrder for application/json ContentType.
+type GetTableOrderJSONRequestBody = TableOrderStatusRequest
 
 // UpdateBusinessJSONRequestBody defines body for UpdateBusiness for application/json ContentType.
 type UpdateBusinessJSONRequestBody = UpdateBusinessRequest
@@ -5316,6 +6880,9 @@ type QuoteBillingJSONRequestBody = BillingRequest
 // SetTrialPlanJSONRequestBody defines body for SetTrialPlan for application/json ContentType.
 type SetTrialPlanJSONRequestBody = TrialPlanRequest
 
+// SetCommissionRulesJSONRequestBody defines body for SetCommissionRules for application/json ContentType.
+type SetCommissionRulesJSONRequestBody = CommissionRulesRequest
+
 // SetContainersJSONRequestBody defines body for SetContainers for application/json ContentType.
 type SetContainersJSONRequestBody = ContainersRequest
 
@@ -5324,6 +6891,9 @@ type AddCustomerJSONRequestBody = CustomerInput
 
 // UpdateCustomerJSONRequestBody defines body for UpdateCustomer for application/json ContentType.
 type UpdateCustomerJSONRequestBody = CustomerInput
+
+// SetDocumentSettingsJSONRequestBody defines body for SetDocumentSettings for application/json ContentType.
+type SetDocumentSettingsJSONRequestBody = DocumentSettingsRequest
 
 // SetFlowsJSONRequestBody defines body for SetFlows for application/json ContentType.
 type SetFlowsJSONRequestBody = SetFlowsRequest
@@ -5364,6 +6934,18 @@ type SetPeakHoursJSONRequestBody = SetPeakHoursRequest
 // SetTablesJSONRequestBody defines body for SetTables for application/json ContentType.
 type SetTablesJSONRequestBody = SetTablesRequest
 
+// CloseBookingDayJSONRequestBody defines body for CloseBookingDay for application/json ContentType.
+type CloseBookingDayJSONRequestBody = BookingClosureRequest
+
+// SetBookingSettingsJSONRequestBody defines body for SetBookingSettings for application/json ContentType.
+type SetBookingSettingsJSONRequestBody = BookingSettingsRequest
+
+// ApproveBookingJSONRequestBody defines body for ApproveBooking for application/json ContentType.
+type ApproveBookingJSONRequestBody = ApproveBookingRequest
+
+// RejectBookingJSONRequestBody defines body for RejectBooking for application/json ContentType.
+type RejectBookingJSONRequestBody = RejectPurchaseRequest
+
 // MoveCashJSONRequestBody defines body for MoveCash for application/json ContentType.
 type MoveCashJSONRequestBody = MoveCashRequest
 
@@ -5372,6 +6954,15 @@ type AddClassJSONRequestBody = ClassInput
 
 // UpdateClassJSONRequestBody defines body for UpdateClass for application/json ContentType.
 type UpdateClassJSONRequestBody = ClassInput
+
+// SplitCommissionJSONRequestBody defines body for SplitCommission for application/json ContentType.
+type SplitCommissionJSONRequestBody = CommissionSplitRequest
+
+// CheckCommissionJSONRequestBody defines body for CheckCommission for application/json ContentType.
+type CheckCommissionJSONRequestBody = CommissionCheckRequest
+
+// PayCommissionJSONRequestBody defines body for PayCommission for application/json ContentType.
+type PayCommissionJSONRequestBody = CommissionPayRequest
 
 // MoveContainersJSONRequestBody defines body for MoveContainers for application/json ContentType.
 type MoveContainersJSONRequestBody = MoveContainersRequest
@@ -5390,6 +6981,9 @@ type HoldCartJSONRequestBody = HoldCartRequest
 
 // AddKitchenOrderJSONRequestBody defines body for AddKitchenOrder for application/json ContentType.
 type AddKitchenOrderJSONRequestBody = KitchenOrderRequest
+
+// AddKitchenScreenJSONRequestBody defines body for AddKitchenScreen for application/json ContentType.
+type AddKitchenScreenJSONRequestBody = AddKitchenScreenRequest
 
 // CreateOfflinePermitJSONRequestBody defines body for CreateOfflinePermit for application/json ContentType.
 type CreateOfflinePermitJSONRequestBody = OfflinePermitRequest
@@ -5411,6 +7005,9 @@ type CancelOrderJSONRequestBody = CancelOrderRequest
 
 // DiscountOrderJSONRequestBody defines body for DiscountOrder for application/json ContentType.
 type DiscountOrderJSONRequestBody = DiscountOrderRequest
+
+// AddDocumentJSONRequestBody defines body for AddDocument for application/json ContentType.
+type AddDocumentJSONRequestBody = AddDocumentRequest
 
 // HandOverRentalJSONRequestBody defines body for HandOverRental for application/json ContentType.
 type HandOverRentalJSONRequestBody = HandOverRequest
@@ -5445,6 +7042,15 @@ type ReturnRentalJSONRequestBody = ReturnRentalRequest
 // ShipOrderJSONRequestBody defines body for ShipOrder for application/json ContentType.
 type ShipOrderJSONRequestBody = QuantitiesRequest
 
+// SetSalaryJSONRequestBody defines body for SetSalary for application/json ContentType.
+type SetSalaryJSONRequestBody = SalaryRequest
+
+// PayPayslipJSONRequestBody defines body for PayPayslip for application/json ContentType.
+type PayPayslipJSONRequestBody = PayPayslipRequest
+
+// MakeCodesJSONRequestBody defines body for MakeCodes for application/json ContentType.
+type MakeCodesJSONRequestBody = MakeCodesRequest
+
 // AddProductJSONRequestBody defines body for AddProduct for application/json ContentType.
 type AddProductJSONRequestBody = AddProductRequest
 
@@ -5462,6 +7068,18 @@ type AddDamageJSONRequestBody = DamageRequest
 
 // SetStockJSONRequestBody defines body for SetStock for application/json ContentType.
 type SetStockJSONRequestBody = SetStockRequest
+
+// SetReorderRuleJSONRequestBody defines body for SetReorderRule for application/json ContentType.
+type SetReorderRuleJSONRequestBody = ReorderRuleRequest
+
+// AskPurchaseJSONRequestBody defines body for AskPurchase for application/json ContentType.
+type AskPurchaseJSONRequestBody = AskPurchaseRequest
+
+// ApprovePurchaseJSONRequestBody defines body for ApprovePurchase for application/json ContentType.
+type ApprovePurchaseJSONRequestBody = AddPurchaseRequest
+
+// RejectPurchaseJSONRequestBody defines body for RejectPurchase for application/json ContentType.
+type RejectPurchaseJSONRequestBody = RejectPurchaseRequest
 
 // AddPurchaseJSONRequestBody defines body for AddPurchase for application/json ContentType.
 type AddPurchaseJSONRequestBody = AddPurchaseRequest
@@ -5514,11 +7132,26 @@ type CloseShiftJSONRequestBody = CloseShiftRequest
 // CountStockJSONRequestBody defines body for CountStock for application/json ContentType.
 type CountStockJSONRequestBody = CountRequest
 
+// RenewTableCodesJSONRequestBody defines body for RenewTableCodes for application/json ContentType.
+type RenewTableCodesJSONRequestBody = RenewTableCodesRequest
+
+// OpenTableOrdersJSONRequestBody defines body for OpenTableOrders for application/json ContentType.
+type OpenTableOrdersJSONRequestBody = OpenTableOrdersRequest
+
+// ApproveTableOrderJSONRequestBody defines body for ApproveTableOrder for application/json ContentType.
+type ApproveTableOrderJSONRequestBody = ApproveTableOrderRequest
+
+// RejectTableOrderJSONRequestBody defines body for RejectTableOrder for application/json ContentType.
+type RejectTableOrderJSONRequestBody = RejectPurchaseRequest
+
 // SendStockJSONRequestBody defines body for SendStock for application/json ContentType.
 type SendStockJSONRequestBody = SendStockRequest
 
 // ReceiveStockJSONRequestBody defines body for ReceiveStock for application/json ContentType.
 type ReceiveStockJSONRequestBody = ReceiveStockRequest
+
+// SetPointsJSONRequestBody defines body for SetPoints for application/json ContentType.
+type SetPointsJSONRequestBody = PointRulesRequest
 
 // SetPricingJSONRequestBody defines body for SetPricing for application/json ContentType.
 type SetPricingJSONRequestBody = PricingRequest
@@ -5555,6 +7188,9 @@ type ReplyTicketJSONRequestBody = ReplyTicketRequest
 
 // AnswerOfferJSONRequestBody defines body for AnswerOffer for application/json ContentType.
 type AnswerOfferJSONRequestBody = OfferAnswerRequest
+
+// ChangeSetupJSONRequestBody defines body for ChangeSetup for application/json ContentType.
+type ChangeSetupJSONRequestBody = ChangeSetupRequest
 
 // ChangeTemplateJSONRequestBody defines body for ChangeTemplate for application/json ContentType.
 type ChangeTemplateJSONRequestBody = ChangeTemplateRequest

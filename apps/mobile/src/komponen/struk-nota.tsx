@@ -8,6 +8,7 @@ import { sosmedNota } from '@bantu/data/nota';
 import { type IsiStruk } from '@bantu/data/cetak';
 import { cariKhas } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
+import { barisPoin, tulisPoin } from '@bantu/data/poin';
 import type { CaraBayar, Transaksi } from '@bantu/data/tipe';
 import { formatJam, formatPanjang } from '@/lib/format';
 import { layanan, perangkat } from '@/lib/layanan';
@@ -45,8 +46,8 @@ export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tun
   const isi: IsiStruk = {
     nama: bisnis.nama, ket: [bisnis.nota.alamat, bisnis.nota.telepon, `${tempat}${formatPanjang(t.waktu)} ${formatJam(t.waktu)}`, t.nomor === 'Belum terkirim' ? t.nomor : `Nota ${t.nomor}`].filter((x): x is string => !!x),
     baris: t.baris.length ? t.baris.map((b) => ({ judul: b.nama, ket: `${angkaBiasa(b.jumlah)} ${b.satuan} x ${rupiah(Number(b.harga_awal && Number(b.harga_awal) > Number(b.harga) ? b.harga_awal : b.harga))}`, nilai: rupiah(t.jenis === 'retur' ? Number(b.total) : nilaiAwal(b) + tambahanBaris(b)) })) : t.ringkas.split(', ').map((r) => ({ judul: r, nilai: '' })),
-    total: [...(hemat > 0 && t.jenis !== 'retur' ? [['Sebelum diskon', rupiah(awal)], ['Diskon', `-${rupiah(hemat)}`]] as [string, string][] : []), ['Total', rupiah(total)], ...(t.bayar ? t.bayar.map((b): [string, string] => [NAMA_CARA[b.cara], rupiah(Number(b.jumlah))]) : [['Dibayar pakai', NAMA_CARA[t.cara_bayar]] as [string, string]]), ...(tunai ? [['Uang tunai', rupiah(tunai)], ['Kembalian', rupiah(kembalian)]] as [string, string][] : [])],
-    bawah: [...(t.pelanggan ? [['Pelanggan', t.pelanggan] as [string, string]] : []), ...rincian.map(([m, n]): [string, string] => [cariModul(m)?.isian?.label ?? cariKhas(bisnis.subkategori, m)?.label ?? m, n])],
+    total: [...(hemat > 0 && t.jenis !== 'retur' ? [['Sebelum diskon', rupiah(awal)], ['Diskon', `-${rupiah(hemat)}`]] as [string, string][] : Number(t.poin) > 0 && t.jenis !== 'retur' ? [['Sebelum poin', rupiah(awal)]] as [string, string][] : []), ...barisPoin(t), ['Total', rupiah(total)], ...(t.bayar ? t.bayar.map((b): [string, string] => [NAMA_CARA[b.cara], rupiah(Number(b.jumlah))]) : [['Dibayar pakai', NAMA_CARA[t.cara_bayar]] as [string, string]]), ...(tunai ? [['Uang tunai', rupiah(tunai)], ['Kembalian', rupiah(kembalian)]] as [string, string][] : [])],
+    bawah: [...(t.pelanggan ? [['Pelanggan', t.pelanggan] as [string, string]] : []), ...(t.poin_dapat ? [['Dapat', tulisPoin(t.poin_dapat)] as [string, string]] : []), ...rincian.map(([m, n]): [string, string] => [cariModul(m)?.isian?.label ?? cariKhas(bisnis.subkategori, m)?.label ?? m, n])],
     penutup: bisnis.nota.penutup, tagline: hias?.tagline, kaki: sosmedNota(hias).map((x) => `${x.nama} ${x.isi}`),
   };
   /* Printernya belum disambungin, jadi yang muncul contoh hasil cetaknya. Gagal mencetak tidak pernah membatalkan notanya. */

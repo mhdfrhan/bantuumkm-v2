@@ -166,6 +166,22 @@ func (q *Queries) ClosePayPage(ctx context.Context, arg ClosePayPageParams) erro
 	return err
 }
 
+const costNoted = `-- name: CostNoted :one
+SELECT EXISTS (SELECT 1 FROM billing_events WHERE provider = $1 AND order_ref = $2 AND cost > 0)
+`
+
+type CostNotedParams struct {
+	Provider string
+	OrderRef string
+}
+
+func (q *Queries) CostNoted(ctx context.Context, arg CostNotedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, costNoted, arg.Provider, arg.OrderRef)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const creditsOfInvoice = `-- name: CreditsOfInvoice :many
 SELECT e.business_id, e.sku, e.delta, w.balance FROM credit_entries e JOIN credit_wallets w ON w.tenant_id = e.tenant_id AND w.business_id = e.business_id AND w.sku = e.sku
 WHERE e.tenant_id = $1 AND e.invoice_id = $2::uuid AND e.delta > 0
@@ -224,7 +240,7 @@ func (q *Queries) DisputeInvoice(ctx context.Context, arg DisputeInvoiceParams) 
 }
 
 const findBillingRef = `-- name: FindBillingRef :one
-SELECT tenant_id, invoice_id, coalesce(provider, '')::text AS provider, fee FROM billing_order_refs WHERE order_ref = $1
+SELECT tenant_id, invoice_id, coalesce(provider, '')::text AS provider, fee, cost FROM billing_order_refs WHERE order_ref = $1
 `
 
 type FindBillingRefRow struct {
@@ -232,6 +248,7 @@ type FindBillingRefRow struct {
 	InvoiceID uuid.UUID
 	Provider  string
 	Fee       money.Rupiah
+	Cost      *money.Rupiah
 }
 
 func (q *Queries) FindBillingRef(ctx context.Context, orderRef string) (FindBillingRefRow, error) {
@@ -242,6 +259,7 @@ func (q *Queries) FindBillingRef(ctx context.Context, orderRef string) (FindBill
 		&i.InvoiceID,
 		&i.Provider,
 		&i.Fee,
+		&i.Cost,
 	)
 	return i, err
 }
@@ -474,7 +492,7 @@ func (q *Queries) InsertAddonPeriod(ctx context.Context, arg InsertAddonPeriodPa
 }
 
 const insertBillingEvent = `-- name: InsertBillingEvent :execrows
-INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, team_name, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, team_name, note, cost, cost_exact) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (provider, fingerprint) DO NOTHING
 `
 
@@ -489,6 +507,8 @@ type InsertBillingEventParams struct {
 	Outcome        string
 	TeamName       *string
 	Note           string
+	Cost           money.Rupiah
+	CostExact      bool
 }
 
 func (q *Queries) InsertBillingEvent(ctx context.Context, arg InsertBillingEventParams) (int64, error) {
@@ -503,6 +523,8 @@ func (q *Queries) InsertBillingEvent(ctx context.Context, arg InsertBillingEvent
 		arg.Outcome,
 		arg.TeamName,
 		arg.Note,
+		arg.Cost,
+		arg.CostExact,
 	)
 	if err != nil {
 		return 0, err
@@ -1117,13 +1139,13 @@ func (q *Queries) MoveRefund(ctx context.Context, arg MoveRefundParams) (int64, 
 }
 
 const openOrderRef = `-- name: OpenOrderRef :execrows
-UPDATE billing_order_refs SET provider = $1::text, fee = $2, opened_at = now(), next_check = CASE WHEN $3::boolean THEN now() + interval '1 minute' END
+UPDATE billing_order_refs SET provider = $1::text, cost = $2::rupiah, opened_at = now(), next_check = CASE WHEN $3::boolean THEN now() + interval '1 minute' END
 WHERE order_ref = $4 AND provider IS NULL
 `
 
 type OpenOrderRefParams struct {
 	Provider string
-	Fee      money.Rupiah
+	Cost     money.Rupiah
 	Watched  bool
 	OrderRef string
 }
@@ -1132,7 +1154,7 @@ type OpenOrderRefParams struct {
 func (q *Queries) OpenOrderRef(ctx context.Context, arg OpenOrderRefParams) (int64, error) {
 	result, err := q.db.Exec(ctx, openOrderRef,
 		arg.Provider,
-		arg.Fee,
+		arg.Cost,
 		arg.Watched,
 		arg.OrderRef,
 	)

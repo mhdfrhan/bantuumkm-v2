@@ -1,6 +1,31 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 26 Des 2026 — Sebelas fitur sebelum Fase 8, dan biaya QRIS ditanggung BantuUMKM
+- **Status:** TESTED di server, data contoh, dan browser. Aplikasi HP masih data contoh sampai Fase 8.
+- **Pekerjaan yang selesai:** Poin yang bebas diatur, biaya QRIS dan untung bersih di admin, Komisi, Cetak label, Layar dapur, Dokumen usaha, Rencana beli, Slip gaji, Pesan dari meja, Booking online, dan sesi Bantuan atur usaha. Rencananya ditulis dulu di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md).
+- **Perubahan database/API:** Migrasi 00022 sampai 00032. Jalur barunya ada di `contracts/openapi.yaml`. Mundurnya lewat bagian Down, dan ditolak kalau sudah ada catatan uang.
+- **Keamanan:** Empat halaman dibuka tanpa akun, aturannya di [0020](../decisions/0020-halaman-tanpa-akun.md). Tiap jalur baru masuk `TestEveryRouteIsClosed`, dan tiap fitur punya uji yang mencoba membobolnya.
+- **Testing:** 173 uji integrasi, uji unit Go, vet, gofmt, 30 uji data contoh, cek tipe enam paket, uji AI asli, dan penerjemah layar ke server sungguhan: toko 222 cek tiap jenis, sebelas alur kerja, bayar 82, admin 146 (satu yang gagal cuma karena tempat cadangan tidak dipasang di server uji). Layar yang berubah dibuka di 375 dan 1280.
+- **Yang ketemu dan dibetulkan waktu membuka layar:** proyek yang masih nego tidak bisa dibuka, jadi penawarannya tidak bisa dibuat. Tab Untung menulis "Rugi bersih" padahal modalnya belum diisi. Tombol di Stok dan tab di Karyawan bertumpuk di HP.
+- **Kendala tersisa:** SumoPod dan Midtrans asli tidak dicoba lagi karena kuncinya tidak ada di `.env`, bentuk kabar SumoPod dengan setelan biaya mati belum dicocokkan, `-race` butuh gcc, HP asli dan printer belum dicoba, dan harga Tambahan 1 cabang menunggu pemilik.
+
+## 26 Des 2026 — Poin pelanggan di semua paket
+- **Status:** TESTED di server dan data contoh. Tampilannya dicek manual oleh pemilik.
+- **Pekerjaan yang selesai:** Dapat, pakai, retur, hangus, dan riwayat poin di kasir, nota, Pelanggan, dan Pengaturan, web dan aplikasi. Delapan fitur yang masuk paket tidak ditawarkan terpisah lagi. Riset harga aplikasi lain dan pemilahan fitur ada di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 5.
+- **Perubahan database/API:** Migrasi 00022. Jalur baru `PUT /points` dan `GET /customers/{id}/points`, isian `points` di jual, nota, dan pelanggan. Mundurnya lewat bagian Down, tapi catatan poinnya ikut hilang.
+- **Keamanan:** Jumlah, saldo, dan totalnya dihitung server. Uji mencoba usaha lain, kasir mengatur poin, dua cabang memakai poin yang sama bersamaan, tekan berkali-kali, angka minus, dan total palsu.
+- **Testing:** 154 uji integrasi, uji unit Go, 37 cek poin dan semua uji data contoh, cek tipe lima aplikasi, dan uji AI asli karena daftar fitur di cerita daftar berubah. `-race`, build versi jadi, `uji-server-*.mjs`, dan browser belum dijalankan.
+- **Kendala tersisa:** Kerjaan dan pesanan bayar belakangan belum dapat poin.
+
+## 26 Des 2026 — Jatah AI tidak kepotong waktu gagal
+- **Status:** TESTED di server dengan model AI tiruan.
+- **Pekerjaan yang selesai:** Tempat AI diambil sebelum jatah dihitung, dan jatah dikembalikan kalau AI-nya gagal. Berlaku buat tanya AI dan isi otomatis. Empat celah lama fitur tambahan dicek ulang dan ternyata sudah beres.
+- **Perubahan database/API:** Migrasi 00021, hitungan jatah sehari boleh balik ke nol. API tidak berubah. Mundurnya lewat bagian Down.
+- **Keamanan:** Pengembalian dibatasi sekitar 20 kali sehari per usaha, hitungannya di memori server.
+- **Testing:** Uji baru gagal di kode lama dan lolos di kode baru. 22 uji integrasi yang berhubungan, semua uji unit Go, gofmt, dan vet lolos. Uji integrasi lengkap tidak diulang.
+- **Kendala tersisa:** Brainstorming fitur tambahan di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 5 sampai 7. Biaya QRIS ke pelanggan perlu diputuskan.
+
 ## 26 Des 2026 — Halaman notifikasi dan AI asli di port 3001
 - **Status:** Tampilan dengan data contoh. Server dan FCM belum dibuat
 - **Pekerjaan yang selesai:** Halaman riwayat, lonceng, dan ajakan nyalain notifikasi di web dan aplikasi. Usaha contoh di port 3001 memakai AI asli lewat `cmd/ai-lokal`.

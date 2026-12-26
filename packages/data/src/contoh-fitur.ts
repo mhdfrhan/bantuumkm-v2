@@ -14,6 +14,10 @@ const CONTOH: Record<string, BagianContoh[]> = {
     { jenis: 'baris', judul: 'Hari ini', isi: [{ nama: 'Rina', ket: 'Masuk 07.58', kanan: 'Tepat' }, { nama: 'Doni', ket: 'Masuk 08.21', kanan: 'Telat 21 menit' }, { nama: 'Sari', ket: 'Ada keperluan keluarga', kanan: 'Izin' }] },
     { jenis: 'angka', isi: [{ nama: 'Hadir bulan ini', nilai: '24 hari' }, { nama: 'Telat', nilai: '2 kali' }] },
   ],
+  komisi: [
+    { jenis: 'baris', judul: 'Belum dibayar', isi: [{ nama: 'Budi', ket: 'Udah dicek Dewi', kanan: 'Rp385.000' }, { nama: 'Tono', ket: 'Dibayar terakhir 1 Desember', kanan: 'Rp212.000' }] },
+    { jenis: 'baris', judul: 'Rincian Budi', isi: [{ nama: 'Potong rambut A012', ket: 'Hari ini 14.10', kanan: '+Rp16.000' }, { nama: 'Pomade A013', ket: 'Hari ini 14.10', kanan: '+Rp3.000' }] },
+  ],
   resep: [
     { jenis: 'baris', judul: '1 Es Kopi Susu terjual', isi: [{ nama: 'Biji kopi', ket: 'Sisa 2.482 gram', kanan: '-18 gram' }, { nama: 'Susu', ket: 'Sisa 5.850 ml', kanan: '-150 ml' }, { nama: 'Gula aren', ket: 'Sisa 980 ml', kanan: '-20 ml' }] },
     { jenis: 'angka', isi: [{ nama: 'Modal per gelas', nilai: 'Rp7.200' }, { nama: 'Untung per gelas', nilai: 'Rp10.800' }] },
@@ -32,6 +36,12 @@ const CONTOH: Record<string, BagianContoh[]> = {
   tanya_ai: [{ jenis: 'obrolan', isi: [{ dari: 'kamu', teks: 'Apa yang paling laku?' }, { dari: 'kami', teks: 'Paling laku Es Kopi Susu, 380 gelas dengan hasil Rp5.700.000.' }, { dari: 'kamu', teks: 'Enaknya minggu depan ngapain?' }, { dari: 'kami', teks: 'Paling ramai jam 16 sampai 17. Siapin stok susu lebih banyak sebelum jam itu.' }] }],
   peran_sendiri: [{ jenis: 'baris', judul: 'Peran: Kasir malam', isi: [{ nama: 'Jualan dan terima bayaran', ket: 'Kasir', kanan: 'Boleh' }, { nama: 'Kasih potongan', ket: 'Kasir', kanan: 'Nggak' }, { nama: 'Lihat laporan', ket: 'Laporan', kanan: 'Nggak' }] }],
   banding_cabang: [{ jenis: 'batang', judul: 'Hasil jualan bulan ini', isi: [{ nama: 'Cabang Pasar', nilai: 'Rp24.300.000', isi: 100 }, { nama: 'Cabang Kampus', nilai: 'Rp17.900.000', isi: 74 }, { nama: 'Cabang Stasiun', nilai: 'Rp9.200.000', isi: 38 }] }],
+  pesan_meja: [{ jenis: 'baris', judul: 'Permintaan meja', isi: [{ nama: 'Meja 4', ket: 'Nasi goreng 2, Es teh 2', kanan: 'Rp50.000' }, { nama: 'Meja 7', ket: 'Kopi susu 1, less sugar', kanan: 'Rp18.000' }] }],
+  booking: [{ jenis: 'baris', judul: 'Permintaan booking', isi: [{ nama: 'Rian, besok 10.00', ket: 'Potong rambut, 30 menit', kanan: 'Rp35.000' }, { nama: 'Dewi, Sabtu 13.00', ket: 'Cuci dan blow, 1 jam', kanan: 'Rp60.000' }] }],
+  gaji: [{ jenis: 'baris', judul: 'Gaji Desember', isi: [{ nama: 'Rina', ket: '24 hari × Rp80.000, komisi Rp185.000', kanan: 'Rp2.105.000' }, { nama: 'Budi', ket: 'Bulanan', kanan: 'Udah dibayar' }] }],
+  stok_lanjutan: [{ jenis: 'baris', judul: 'Saran beli', isi: [{ nama: 'Beras 5 kg', ket: 'Laku 3 sehari, cukup 2 hari', kanan: 'Beli 24' }, { nama: 'Minyak goreng', ket: 'Cabang Pasar kelebihan 30', kanan: 'Pindahin 10' }] }, { jenis: 'baris', judul: 'Nunggu disetujui', isi: [{ nama: '3 barang', ket: 'Diajuin Tono', kanan: 'Cek' }] }],
+  dokumen: [{ jenis: 'baris', judul: 'Pakai nama usahamu', isi: [{ nama: 'Penawaran PN-0012', ket: 'Buat Bu Ani, 100 kaos', kanan: 'Disetujui' }, { nama: 'Surat kerja SK-0008', ket: 'Kaos reuni, Rp6.000.000' }, { nama: 'Serah terima ST-0005', ket: '100 kaos udah diterima' }] }],
+  layar_dapur: [{ jenis: 'baris', judul: 'Tablet dapur', isi: [{ nama: 'Meja 4', ket: '2 Nasi Goreng, satu nggak pedas', kanan: '12 menit' }, { nama: 'Meja 7', ket: '1 Mie Kuah', kanan: 'Baru masuk' }] }, { jenis: 'baris', judul: 'Siap diantar', isi: [{ nama: 'Meja 2', ket: '1 Es Teh, 1 Soto' }] }],
   // Fitur tambahan
   pay_auto: [{ jenis: 'baris', judul: 'Pembayaran masuk', isi: [{ nama: 'Nota 0128', ket: 'QRIS, Rp45.000', kanan: 'Lunas' }, { nama: 'Nota 0129', ket: 'QRIS, Rp18.000', kanan: 'Nunggu dibayar' }] }],
   storefront: [{ jenis: 'baris', judul: 'Pesanan online baru', isi: [{ nama: 'Bu Ani', ket: '2 Kue Lapis, 1 Bolu', kanan: 'Rp135.000' }, { nama: 'Pak Budi', ket: '1 Nastar toples', kanan: 'Rp85.000' }] }],

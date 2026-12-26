@@ -27,6 +27,7 @@ import { RincianBiaya } from '@/komponen/pilih-banyak';
 import { Ambil, useRuang } from '@/komponen/ruang';
 import { Etalase } from '../etalase';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, useKembali, useKerja, useKini, type Kerja } from './dasar';
+import { PermintaanMeja } from '@/komponen/permintaan-meja';
 import { AturMeja } from './atur-meja';
 import { diambil, keadaan, namaMeja } from './dapur';
 
@@ -70,6 +71,7 @@ export function Lantai() {
   if (!pakaiMeja) return (
     <View style={{ flex: 1 }}>
       {pilihCara && <View style={{ paddingHorizontal: tepi, paddingBottom: 12 }}>{pilihCara}</View>}
+      <View style={{ paddingHorizontal: tepi }}><PermintaanMeja jarak onMasuk={kerja.dari.ulang} /></View>
       {luar.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={`Antrean sekarang, ${luar.length} pesanan`} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10, paddingHorizontal: tepi, paddingBottom: 12 }}>{luar.map((k, n) => <Antre key={k.id} k={k} n={n} onTekan={() => aturLihat({ judul: k.nomor, ids: [k.id], meja: null })} />)}</ScrollView>}
       {cara || !alurCabang(bisnis, cabang).length ? <Etalase key={cara?.kunci} pesanan={{ meja: null, bayarDulu: true, cara, onBeres: kerja.dari.ulang }} /> : <Etalase />}
       {panel}
@@ -82,6 +84,7 @@ export function Lantai() {
   return (
     <Halaman>
       {pilihCara}
+      <PermintaanMeja onMasuk={kerja.dari.ulang} />
       {luas ? <Kotak baris gap={18} style={{ alignItems: 'flex-start' }}><Kotak isi>{denah}</Kotak><View style={{ width: 288, gap: 12 }}><JudulBagian jumlah={luar.length}>Bungkus</JudulBagian>{bungkus}{daftarLuar}</View></Kotak>
         : <>{bungkus}{denah}</>}
       {panel}

@@ -49,7 +49,9 @@ Tanda `–` berarti langkah itu tidak berlaku.
 ### Langganan BantuUMKM, SumoPod dan Midtrans (D05)
 Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
 - [ ] SumoPod: webhook ke alamat server ditambah `/v1/webhooks/payments/sumopod`. **Wajib**, karena SumoPod tidak bisa ditanya
-- [ ] SumoPod: biaya ke pelanggan nyala, lalu `SUMOPOD_API_KEY`, `SUMOPOD_SIGNATURE_KEY`, `SUMOPOD_MODE=live` di server
+- [ ] SumoPod: "Charge fee to customer" di akunnya **dimatikan**, karena biayanya ditanggung BantuUMKM ([0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md)). Selama masih nyala, server menolak membuka QRIS SumoPod
+- [ ] SumoPod: cocokkan bentuk kabar bayar aslinya sesudah setelan itu mati. Yang diuji sekarang baru kabar tiruan
+- [ ] SumoPod: pasang `SUMOPOD_API_KEY`, `SUMOPOD_SIGNATURE_KEY`, `SUMOPOD_MODE=live` di server
 - [ ] Midtrans: pakai akun BantuUMKM sendiri. Kunci uji yang sekarang milik proyek lain
 - [ ] Satu pembayaran kecil sungguhan per penyedia, browser ditutup sebelum lunas, lalu cocokkan tab Untung dengan laporan penyedianya
 - [ ] Daftar akun di Midtrans atas nama usaha BantuUMKM
@@ -61,7 +63,8 @@ Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
 - [ ] Variabel lingkungan: `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_MODE=live`. Cuma boleh ada di server
 - [ ] Ambil Signature Secret Key di pengaturan Midtrans. Sejak 28 Okt 2026 kunci tanda tangan ini terpisah dari Server Key. Dipasang di `MIDTRANS_SIGNATURE_KEY`
 - [ ] Webhook: isi alamat pemberitahuan pembayaran di pengaturan Midtrans, yaitu alamat server ditambah `/v1/webhooks/payments/midtrans`. Penerimanya sudah jadi, nama `midtrans` baru dinyalakan di Fase 9
-- [ ] Keputusan: biaya transaksi ditanggung siapa, pajak, dan aturan uang balik
+- [x] Keputusan: biaya transaksi ditanggung BantuUMKM (26 Des 2026)
+- [ ] Keputusan: pajak dan aturan uang balik
 - [ ] Uji sukses: invoice jadi lunas dari webhook
 - [ ] Uji gagal: tanda tangan salah, nominal beda, dobel, terlambat
 - [ ] Uji keamanan
@@ -69,8 +72,11 @@ Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
 - [ ] Pemantauan
 
 ### QRIS pedagang (D06)
+Calonnya **DOKU dan Midtrans**, dua-duanya didaftarkan. Pertanyaan yang harus dijawab mereka dulu ada di [rencana bisnis](../rancangan/rencana-bisnis.md).
+- [ ] DOKU: hubungi soal Partner API
+- [ ] Midtrans: tanya syarat jadi Partner dan nama yang tampil di QRIS
 - [ ] Daftar akun
-- [ ] Pilih layanan
+- [x] Pilih layanan: DOKU dan Midtrans (26 Des 2026)
 - [ ] Verifikasi akun
 - [ ] Sandbox
 - [ ] API
@@ -85,6 +91,7 @@ Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
 ## C. Communication
 
 ### Email (D04)
+- [ ] Siapkan domainnya dulu, karena email dikirim atas nama domain itu
 - [ ] Daftar akun
 - [ ] Pilih layanan
 - [ ] Verifikasi akun
@@ -100,6 +107,8 @@ Dua-duanya sudah jalan di mode uji, dipilih di admin. Yang tersisa di akhir:
 - [ ] Pemantauan
 
 ### WhatsApp (D03)
+Tiap usaha memakai nomornya sendiri dan membayar langsung ke Meta. BantuUMKM jadi Tech Provider.
+- [ ] Verifikasi bisnis BantuUMKM di Meta, lalu daftar Tech Provider
 - [ ] Daftar akun
 - [ ] Pilih layanan
 - [ ] Verifikasi akun
@@ -151,6 +160,8 @@ Rencananya di [notifikasi](../rancangan/notifikasi.md), dipasang di Fase 9.
 ## E. Logistics
 
 ### Kurir (D09)
+Calonnya **Biteship**.
+- [ ] Tanya apakah tiap usaha boleh memakai akunnya sendiri lewat BantuUMKM
 - [ ] Daftar akun
 - [ ] Pilih layanan
 - [ ] Verifikasi akun
@@ -182,8 +193,9 @@ Rencananya di [notifikasi](../rancangan/notifikasi.md), dipasang di Fase 9.
 - [ ] Pemantauan
 
 ### Penyimpanan berkas (D10)
-- [ ] Daftar akun
-- [ ] Pilih layanan
+Pindah data dan Toko online menunggu ini.
+- [ ] Daftar akun Cloudflare
+- [x] Pilih layanan: Cloudflare R2
 - [ ] Verifikasi akun
 - – Sandbox
 - [ ] API

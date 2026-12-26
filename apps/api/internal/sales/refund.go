@@ -30,8 +30,9 @@ var notRefundable = problem.Rule("ALREADY_DONE", "Nota ini nggak bisa dikembalii
 
 type back struct {
 	dbgen.LoadSaleLinesRow
-	now   money.Qty
-	value money.Rupiah
+	now    money.Qty
+	value  money.Rupiah
+	points money.Rupiah
 }
 
 // weigh menghitung uang yang kembali dari harga yang benar-benar dibayar, bukan harga di daftar barang.
@@ -87,8 +88,13 @@ func weigh(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, in 
 		if e != nil {
 			return nil, 0, reason, e
 		}
+		// Poin yang dulu dipakai balik jadi poin, bukan jadi uang.
+		points, e := money.Refund(r.Points, r.Quantity, r.Returned, n)
+		if e != nil {
+			return nil, 0, reason, e
+		}
 		total += v
-		lines = append(lines, back{r, n, v})
+		lines = append(lines, back{r, n, v, points})
 	}
 	if len(lines) == 0 {
 		return nil, 0, reason, problem.Field("lines", "Pilih dulu yang dikembaliin.")
@@ -145,8 +151,9 @@ func (s Service) refund(ctx context.Context, p *workspace.Place, id uuid.UUID, i
 			return id, err
 		}
 	}
-	names := make([]string, len(lines))
+	names, points := make([]string, len(lines)), money.Rupiah(0)
 	for i, l := range lines {
+		points += l.points
 		names[i] = l.Name + " " + l.now.Text() + " " + l.Unit
 	}
 	what := strings.Join(names, ", ")
@@ -159,7 +166,7 @@ func (s Service) refund(ctx context.Context, p *workspace.Place, id uuid.UUID, i
 	}
 	pay := map[string]money.Rupiah{"credit": -forgiven}
 	pay[method] -= out
-	r := dbgen.InsertSaleParams{Kind: "return", Summary: workspace.Cut("Kembali "+what, 2000), Total: -total, CustomerID: sale.CustomerID, OriginID: &id, Note: &note}
+	r := dbgen.InsertSaleParams{Kind: "return", Summary: workspace.Cut("Kembali "+what, 2000), Total: -total, CustomerID: sale.CustomerID, OriginID: &id, Note: &note, Points: points}
 	if err := insert(ctx, p, "R", drawer, &r, pay); err != nil {
 		return id, err
 	}
@@ -174,7 +181,7 @@ func (s Service) refund(ctx context.Context, p *workspace.Place, id uuid.UUID, i
 			return id, err
 		}
 		rows[i] = dbgen.InsertSaleLinesParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, SaleID: r.ID, Position: int16(i), ProductID: l.ProductID, Name: l.Name, Quantity: l.now, Unit: l.Unit, Factor: l.Factor, Price: l.Price,
-			ListPrice: l.ListPrice, PriceKind: l.PriceKind, Total: l.value, Cost: l.Cost, Labor: l.Labor, RecipeVersion: l.RecipeVersion, Reason: l.Reason, Note: l.Note}
+			ListPrice: l.ListPrice, PriceKind: l.PriceKind, Total: l.value, Points: l.points, Cost: l.Cost, Labor: l.Labor, RecipeVersion: l.RecipeVersion, Reason: l.Reason, Note: l.Note}
 	}
 	if len(rows) > 0 {
 		if err := workspace.Run(p.InsertSaleLines(ctx, rows).Exec); err != nil {
@@ -183,6 +190,14 @@ func (s Service) refund(ctx context.Context, p *workspace.Place, id uuid.UUID, i
 		if err := shelve(ctx, p, sale, r.ID, lines, in.Sellable); err != nil {
 			return id, err
 		}
+	}
+	if points > 0 {
+		if err := giveBack(ctx, p, *sale.CustomerID, id, r.ID); err != nil {
+			return id, err
+		}
+	}
+	if err := paidUp(ctx, p, id); err != nil {
+		return id, err
 	}
 	if s.Kitchen != nil {
 		if err := s.Kitchen.Refunded(ctx, p, id, reason); err != nil {
@@ -322,7 +337,7 @@ func (s Service) receipt(ctx context.Context, c workspace.Caller, at workspace.A
 }
 
 // share mengembalikan kode yang sama selama belum dicabut. Yang disimpan cuma sidiknya.
-func (s Service) share(ctx context.Context, p *workspace.Place, id uuid.UUID, order bool) (string, error) {
+func (s Service) share(ctx context.Context, p *workspace.Place, id uuid.UUID, row dbgen.InsertReceiptLinkParams, action string) (string, error) {
 	g, err := p.FindReceiptGeneration(ctx, dbgen.FindReceiptGenerationParams{TenantID: p.Tenant, Target: id})
 	if err != nil {
 		return "", err
@@ -331,43 +346,49 @@ func (s Service) share(ctx context.Context, p *workspace.Place, id uuid.UUID, or
 		return s.receiptCode(p.Tenant, id, g.Live), nil
 	}
 	code := s.receiptCode(p.Tenant, id, g.Last+1)
-	row := dbgen.InsertReceiptLinkParams{CodeHash: s.Box.Fingerprint("receipt.link", code), TenantID: p.Tenant, Generation: g.Last + 1, SaleID: &id}
-	if order {
-		row.SaleID, row.OrderID = nil, &id
-	}
+	row.CodeHash, row.TenantID, row.Generation = s.Box.Fingerprint("receipt.link", code), p.Tenant, g.Last+1
 	if err := p.InsertReceiptLink(ctx, row); err != nil {
 		return "", err
 	}
-	return code, p.Log(ctx, "receipt.share", id, nil, nil)
+	return code, p.Log(ctx, action, id, nil, nil)
 }
 
-func revoke(ctx context.Context, p *workspace.Place, id uuid.UUID) error {
+func revoke(ctx context.Context, p *workspace.Place, id uuid.UUID, action string) error {
 	n, err := p.RevokeReceiptLinks(ctx, dbgen.RevokeReceiptLinksParams{TenantID: p.Tenant, Target: id})
 	if err != nil || n == 0 {
 		return err
 	}
-	return p.Log(ctx, "receipt.revoke", id, nil, nil)
+	return p.Log(ctx, action, id, nil, nil)
 }
 
 // ShareOrder dan RevokeOrder dipakai kerjaan yang sudah memeriksa izinnya sendiri.
 func (s Service) ShareOrder(ctx context.Context, p *workspace.Place, id uuid.UUID) (string, error) {
-	return s.share(ctx, p, id, true)
+	return s.share(ctx, p, id, dbgen.InsertReceiptLinkParams{OrderID: &id}, "receipt.share")
 }
 
 func RevokeOrder(ctx context.Context, p *workspace.Place, id uuid.UUID) error {
-	return revoke(ctx, p, id)
+	return revoke(ctx, p, id, "receipt.revoke")
+}
+
+// ShareDocument dan RevokeDocument memakai tautan yang sama dengan nota, tapi cuma bisa dibuka di jalur dokumen.
+func (s Service) ShareDocument(ctx context.Context, p *workspace.Place, id uuid.UUID) (string, error) {
+	return s.share(ctx, p, id, dbgen.InsertReceiptLinkParams{DocumentID: &id}, "document.share")
+}
+
+func RevokeDocument(ctx context.Context, p *workspace.Place, id uuid.UUID) error {
+	return revoke(ctx, p, id, "document.revoke")
 }
 
 func (s Service) ShareReceipt(ctx context.Context, c workspace.Caller, at workspace.At, id uuid.UUID) (out contract.ReceiptLink, err error) {
 	err = s.receipt(ctx, c, at, id, func(ctx context.Context, p *workspace.Place) error {
-		out.Code, err = s.share(ctx, p, id, false)
+		out.Code, err = s.share(ctx, p, id, dbgen.InsertReceiptLinkParams{SaleID: &id}, "receipt.share")
 		return err
 	})
 	return out, err
 }
 
 func (s Service) RevokeReceipt(ctx context.Context, c workspace.Caller, at workspace.At, id uuid.UUID) error {
-	return s.receipt(ctx, c, at, id, func(ctx context.Context, p *workspace.Place) error { return revoke(ctx, p, id) })
+	return s.receipt(ctx, c, at, id, func(ctx context.Context, p *workspace.Place) error { return revoke(ctx, p, id, "receipt.revoke") })
 }
 
 // publicOrder adalah nota kerjaan yang belum selesai: rincian, sisa bayar, dan sampai tahap mana. Isian pribadinya tidak pernah ikut.
@@ -381,26 +402,15 @@ func (s Service) publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id u
 	if err != nil {
 		return out, err
 	}
-	lines, err := q.LoadOrderLines(ctx, dbgen.LoadOrderLinesParams{TenantID: tenant, Ids: []uuid.UUID{id}})
-	if err != nil {
-		return out, err
-	}
 	out = contract.PublicReceipt{Business: r.Business, Place: r.ReceiptAddress, Phone: r.ReceiptPhone, Footer: r.ReceiptFooter, Number: r.Number, At: r.CreatedAt, Timezone: contract.Timezone(r.Timezone), Title: r.Title, Total: r.Total, Paid: r.Paid,
 		EndsAt: r.EndsAt, Lines: []contract.ReceiptLine{}, Cancelled: r.Cancelled}
-	s.dress(ctx, q, tenant, r.BusinessID, &out)
+	s.Dress(ctx, q, tenant, r.BusinessID, &out)
 	if r.Outlets > 1 {
 		out.Place = strings.TrimSuffix(r.Outlet+", "+r.ReceiptAddress, ", ")
 	}
-	for _, l := range lines {
-		n := l.Quantity
-		if l.BilledQuantity != nil && *l.BilledQuantity == 0 {
-			n = 0
-		}
-		if err := publicLine(&out, l.Name, l.Unit, n, dbgen.InsertSaleLinesParams{Price: l.Price, ListPrice: l.ListPrice, Quantity: l.Quantity, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total}); err != nil {
-			return out, err
-		}
+	if err := OrderLines(ctx, q, tenant, id, &out); err != nil {
+		return out, err
 	}
-	publicRest(&out)
 	template, _ := catalog.FindTemplate(r.TemplateID)
 	path := template.Stages(r.Module)
 	at, steps := slices.Index(path, r.Stage), []contract.ReceiptStage{}
@@ -425,8 +435,27 @@ func (s Service) publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id u
 	return out, nil
 }
 
-// dress memasang gaya, hiasan, dan logo yang lisensinya masih bisa dipakai. Kalau gagal dibaca, notanya tetap tampil polos.
-func (s Service) dress(ctx context.Context, q *dbgen.Queries, tenant, business uuid.UUID, out *contract.PublicReceipt) {
+// OrderLines mengisi barang, diskon, dan biaya lain satu pesanan, supaya angkanya pas dijumlah.
+func OrderLines(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID, out *contract.PublicReceipt) error {
+	lines, err := q.LoadOrderLines(ctx, dbgen.LoadOrderLinesParams{TenantID: tenant, Ids: []uuid.UUID{id}})
+	if err != nil {
+		return err
+	}
+	for _, l := range lines {
+		n := l.Quantity
+		if l.BilledQuantity != nil && *l.BilledQuantity == 0 {
+			n = 0
+		}
+		if err := publicLine(out, l.Name, l.Unit, n, dbgen.InsertSaleLinesParams{Price: l.Price, ListPrice: l.ListPrice, Quantity: l.Quantity, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total}); err != nil {
+			return err
+		}
+	}
+	publicRest(out)
+	return nil
+}
+
+// Dress memasang gaya, hiasan, dan logo yang lisensinya masih bisa dipakai. Kalau gagal dibaca, notanya tetap tampil polos.
+func (s Service) Dress(ctx context.Context, q *dbgen.Queries, tenant, business uuid.UUID, out *contract.PublicReceipt) {
 	style, plain := contract.PublicReceiptDesign(workspace.StandardReceipt), contract.ReceiptIdentity{Shape: contract.Soft}
 	out.Design, out.Identity = &style, &plain
 	b, err := workspace.BusinessFor(ctx, q, tenant, business)
@@ -463,7 +492,7 @@ func publicLine(out *contract.PublicReceipt, name, unit string, n money.Qty, row
 	if l.ListPrice != nil {
 		price = *l.ListPrice
 	}
-	out.Lines = append(out.Lines, contract.ReceiptLine{Name: name, Detail: n.Text() + " " + unit, Price: &price, Value: max(l.gross, l.Total)})
+	out.Lines = append(out.Lines, contract.ReceiptLine{Name: name, Detail: n.Text() + " " + unit, Price: &price, Value: max(l.gross, l.Total+l.Points)})
 	if cut := l.cut(); cut > 0 {
 		if out.Discount != nil {
 			cut += *out.Discount
@@ -482,24 +511,43 @@ func publicRest(out *contract.PublicReceipt) {
 	if out.Discount != nil {
 		rest += *out.Discount
 	}
+	if out.Points != nil {
+		rest += *out.Points
+	}
 	if len(out.Lines) > 0 && rest > 0 {
 		out.Other = &rest
 	}
 }
 
-// OpenReceipt bisa dibuka siapa saja yang punya kodenya, jadi tidak pernah memuat nama atau nomor orang.
-func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.PublicReceipt, err error) {
-	lost := problem.New(404, "RECEIPT_NOT_FOUND", "Notanya nggak ketemu. Minta tautan yang baru ke penjualnya, ya.")
-	code = strings.ToUpper(strings.TrimSpace(code))
-	if len(code) != codeLength {
-		return out, lost
+// findLink mencari pemilik kode. Yang disimpan cuma sidiknya, jadi kode yang bocor dari database tidak bisa dibuka.
+func (s Service) findLink(ctx context.Context, code string) (link dbgen.FindReceiptLinkRow, err error) {
+	if code = strings.ToUpper(strings.TrimSpace(code)); len(code) != codeLength {
+		return link, pgx.ErrNoRows
 	}
-	var link dbgen.FindReceiptLinkRow
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) error {
 		link, err = q.FindReceiptLink(ctx, s.Box.Fingerprint("receipt.link", code))
 		return err
 	})
-	if errors.Is(err, pgx.ErrNoRows) {
+	return link, err
+}
+
+// FindDocumentLink mengembalikan nomor kosong kalau kodenya tidak dikenal atau bukan kode dokumen.
+func (s Service) FindDocumentLink(ctx context.Context, code string) (tenant, document uuid.UUID, err error) {
+	link, err := s.findLink(ctx, code)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && link.DocumentID == nil {
+		return uuid.Nil, uuid.Nil, nil
+	}
+	if err != nil {
+		return uuid.Nil, uuid.Nil, err
+	}
+	return link.TenantID, *link.DocumentID, nil
+}
+
+// OpenReceipt bisa dibuka siapa saja yang punya kodenya, jadi tidak pernah memuat nama atau nomor orang.
+func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.PublicReceipt, err error) {
+	lost := problem.New(404, "RECEIPT_NOT_FOUND", "Notanya nggak ketemu. Minta tautan yang baru ke penjualnya, ya.")
+	link, err := s.findLink(ctx, code)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && link.DocumentID != nil {
 		return out, lost
 	}
 	if err != nil {
@@ -519,7 +567,7 @@ func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.Pub
 			return err
 		}
 		out = contract.PublicReceipt{Business: r.Business, Place: r.ReceiptAddress, Phone: r.ReceiptPhone, Footer: r.ReceiptFooter, Number: r.Number, At: r.CreatedAt, Timezone: contract.Timezone(r.Timezone), Title: r.Summary, Total: r.Total, Paid: r.Total - r.Debt, Lines: []contract.ReceiptLine{}, Cancelled: r.Kind == "sale" && len(lines) > 0}
-		s.dress(ctx, q, link.TenantID, r.BusinessID, &out)
+		s.Dress(ctx, q, link.TenantID, r.BusinessID, &out)
 		if r.Outlets > 1 {
 			out.Place = strings.TrimSuffix(r.Outlet+", "+r.ReceiptAddress, ", ")
 		}
@@ -527,9 +575,12 @@ func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.Pub
 			out.Cancelled = out.Cancelled && l.Returned == l.Quantity
 			if r.Kind == "return" {
 				out.Lines = append(out.Lines, contract.ReceiptLine{Name: l.Name, Detail: l.Quantity.Text() + " " + l.Unit, Value: l.Total})
-			} else if err := publicLine(&out, l.Name, l.Unit, l.Quantity, dbgen.InsertSaleLinesParams{Price: l.Price, ListPrice: l.ListPrice, Quantity: l.Quantity, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total}); err != nil {
+			} else if err := publicLine(&out, l.Name, l.Unit, l.Quantity, dbgen.InsertSaleLinesParams{Price: l.Price, ListPrice: l.ListPrice, Quantity: l.Quantity, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total, Points: l.Points}); err != nil {
 				return err
 			}
+		}
+		if r.Points > 0 {
+			out.Points = &r.Points
 		}
 		if r.Kind == "sale" {
 			publicRest(&out)
@@ -569,6 +620,9 @@ func PayDebts(ctx context.Context, p *workspace.Place, customer uuid.UUID, amoun
 			break
 		}
 		if err := settle(ctx, p, d.ID, id, n); err != nil {
+			return id, err
+		}
+		if err := paidUp(ctx, p, d.ID); err != nil {
 			return id, err
 		}
 		amount -= n

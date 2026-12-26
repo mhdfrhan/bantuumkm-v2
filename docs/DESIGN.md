@@ -129,6 +129,10 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Obrolan | `Gelembung`, `Mikir` (tanda AI lagi kerja), `KetikPesan` dari `obrolan`. Di web ditambah `UjungObrolan`, di aplikasi prop `turun` di `Panel`, supaya layarnya ikut ke pesan terakhir |
 | Notifikasi | `Lonceng`, `AjakNotifikasi` (ajakan di atas, izinnya baru diminta setelah ditekan), dan `useNotifikasi` dari `komponen/notifikasi`. Jenis baru ditambah di `packages/data/src/notifikasi.ts` |
 | Fitur yang belum dipunyai | `ContohFitur`, isinya di `packages/data/src/contoh-fitur.ts`. Fitur baru yang dikunci atau dijual wajib punya contoh, kecuali memang tidak punya tampilan |
+| Tombol buat kemampuan paket tertentu | `TombolFitur`. Yang terkunci cuma kelihatan pemilik, isinya contoh dan ajakan naik paket |
+| Memilih hari dan jam | `PilihWaktu`. Hari dulu, baru jam yang masih kosong |
+| Dokumen usaha | `LembarDokumen` |
+| Halaman yang dibuka pembeli tanpa akun | Tanpa menu, satu kolom, satu tombol utama. Contohnya `/meja` dan `/booking` |
 | Daftar | `Daftar` dan `Baris`. Di tempat sempit susunannya berubah sendiri |
 | Status | `Lencana` |
 | Kabar berhasil, kabar gagal | `kabari()`, `ingatkan()`. Muncul di atas, tidak menutupi tombol |

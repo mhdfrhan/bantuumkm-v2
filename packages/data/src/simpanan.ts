@@ -12,13 +12,13 @@ import { khas } from './khas';
 import { paketCukup, naikPaket, jatahPaket, segarkan } from './langganan';
 import { PENGATURAN } from './pengaturan';
 import { AREA_MEJA, areaCabang, areaDari, nomorDari } from './meja';
-import type { Absen, Bantuan, Pembayaran, PesananAlat, Batch, GerakWadah, Aktivitas, Barang, BarisNota, Belanja, BiayaRutin, Bisnis, Cabang, GerakLaci, Karyawan, Kelas, Kerjaan, KirimRetur, MutasiStok, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Pindahan, Sesi, Shift, Tahanan, Transaksi, TambahanUsaha } from './tipe';
+import type { AturanBooking, MintaBooking, MintaMeja, BarisMeja, JenisGaji, SlipGaji, AturanBeli, PengajuanBeli, AturanDokumen, Dokumen, LayarDapur, AturanKomisi, GerakKomisi, GerakPoin, Absen, Bantuan, Pembayaran, PesananAlat, Batch, GerakWadah, Aktivitas, Barang, BarisNota, Belanja, BiayaRutin, Bisnis, Cabang, GerakLaci, Karyawan, Kelas, Kerjaan, KirimRetur, MutasiStok, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Pindahan, Sesi, Shift, Tahanan, Transaksi, TambahanUsaha } from './tipe';
 
 export type IsiCabang = {
   barang: Barang[]; kerjaan: Kerjaan[]; transaksi: (Transaksi & { contoh?: boolean })[]; pengeluaran: Pengeluaran[]; belanja: Belanja[]; shift: Shift | null; shift_lama: Shift[];
   /** Penjualan karangan per hari, mundur dari `mulai`. */
   riwayat: number[];
-  mutasi?: MutasiStok[]; tahan?: Tahanan[]; minta_retur?: { id: string; waktu: string; oleh: string; transaksi_id: string; isi: KirimRetur; nilai: number }[];
+  aturanBeli?: AturanBeli[]; pengajuanBeli?: (Omit<PengajuanBeli, 'punyaku'>)[]; mutasi?: MutasiStok[]; tahan?: Tahanan[]; minta_retur?: { id: string; waktu: string; oleh: string; transaksi_id: string; isi: KirimRetur; nilai: number }[];
   laci?: GerakLaci[]; rutin?: BiayaRutin[];
   /** Modal barang yang rusak atau hilang. Minus berarti hitungan fisiknya malah lebih. */
   susut?: { waktu: string; nilai: string }[];
@@ -29,8 +29,15 @@ export type IsiCabang = {
 /** Isi Sampah beserta datanya, supaya bisa dibalikin utuh. */
 export type Buangan = { id: string; nama: string; dihapus: string; oleh: string } & ({ jenis: 'karyawan'; isi: Karyawan } | { jenis: 'peran'; isi: PeranUsaha } | { jenis: 'cabang'; isi: Cabang; data: IsiCabang } | { jenis: 'pelanggan'; isi: Pelanggan } | { jenis: 'pemasok'; isi: Pemasok }
   | ({ cabang_id: string } & ({ jenis: 'barang'; isi: Barang } | { jenis: 'rutin'; isi: BiayaRutin } | { jenis: 'tahanan'; isi: Tahanan } | { jenis: 'kerjaan'; isi: Kerjaan } | { jenis: 'kelas'; isi: Kelas })));
-export type Ruang = { contoh: string | null; sampah?: Buangan[]; bantuan?: Bantuan[]; pesananAlat?: PesananAlat[]; pembayaran?: Pembayaran[]; absen?: Absen[]; pinAbsen?: Record<string, { pin: string; setuju: boolean }>; fotoAbsen?: { id: string; saat: 'masuk' | 'pulang'; isi: string }[]; logo?: string; paketDicek?: boolean; /** Nota yang pernah dibagikan ke pembeli. */ tautan?: { kode: string; cabang_id: string; jenis: 'transaksi' | 'kerjaan'; id: string }[]; sesi: Sesi; tambahan: string[]; daftarPeran: PeranUsaha[]; cabang: Record<string, IsiCabang>; pelanggan: Pelanggan[]; karyawan: Karyawan[]; pemasok?: Pemasok[]; pindahan?: Pindahan[]; aktivitas?: Aktivitas[]; wadah?: GerakWadah[]; tambahanku?: TambahanUsaha };
-export type Simpanan = { versi: 2; aktif: string | null; peran: string; ruang: Record<string, Ruang>; /** Karyawan yang masuk lewat undangannya sendiri. */ orang?: string; /** Nama petugas BantuUMKM yang sedang membantu dari admin. */ bantuan?: string };
+/** Aturan lama nggak dihapus, cuma ditutup, supaya nota lama tetap dihitung pakai aturan waktu itu. `sejak` kosong berarti fiturnya lagi mati. */
+export type SimpananKomisi = {
+  sejak: string | null; aturan: (AturanKomisi & { mulai: string; tutup: string | null })[]; nama: Record<string, string>;
+  sumber: Record<string, { cabang_id: string; kerja: boolean; karyawan_id: string | null; waktu: string; bagi: { karyawan_id: string; persen: number }[] | null; versi: number }>;
+  catatan: { id: string; waktu: string; cabang_id: string; karyawan_id: string; jenis: GerakKomisi['jenis']; jumlah: number; sumber: string | null; pengeluaran: string | null }[];
+  cek: Record<string, { waktu: string; oleh: string; sisa: number }>;
+};
+export type Ruang = { contoh: string | null; poin?: (GerakPoin & { pelanggan_id: string })[]; komisi?: SimpananKomisi; booking?: Record<string, { aturan: AturanBooking; kode: string; tutup: string[]; minta: (Omit<MintaBooking, 'total_kini'> & { barang_id: string; satuan_id: string })[] }>; kodeMeja?: Record<string, string>; bukaMeja?: Record<string, boolean>; mintaMeja?: (Omit<MintaMeja, 'area' | 'total_kini' | 'baris'> & { cabang_id: string; baris: (BarisMeja & { barang_id: string; satuan_id: string })[] })[]; gaji?: Record<string, { jenis: JenisGaji; jumlah: string }>; slip?: (SlipGaji & { pengeluaran: string })[]; layar?: (LayarDapur & { cabang_id: string })[]; dokumen?: (Omit<Dokumen, 'dibagikan'> & { cabang_id: string; kerjaan_id: string; kode?: string })[]; aturanDokumen?: AturanDokumen; sampah?: Buangan[]; bantuan?: Bantuan[]; pesananAlat?: PesananAlat[]; pembayaran?: Pembayaran[]; absen?: Absen[]; pinAbsen?: Record<string, { pin: string; setuju: boolean }>; fotoAbsen?: { id: string; saat: 'masuk' | 'pulang'; isi: string }[]; logo?: string; paketDicek?: boolean; /** Nota yang pernah dibagikan ke pembeli. */ tautan?: { kode: string; cabang_id: string; jenis: 'transaksi' | 'kerjaan'; id: string }[]; sesi: Sesi; tambahan: string[]; daftarPeran: PeranUsaha[]; cabang: Record<string, IsiCabang>; pelanggan: Pelanggan[]; karyawan: Karyawan[]; pemasok?: Pemasok[]; pindahan?: Pindahan[]; aktivitas?: Aktivitas[]; wadah?: GerakWadah[]; tambahanku?: TambahanUsaha };
+export type Simpanan = { /** Tablet dapur di browser ini. */ tablet?: { kode: string; sampai: string; layar?: string }; versi: 2; aktif: string | null; peran: string; ruang: Record<string, Ruang>; /** Karyawan yang masuk lewat undangannya sendiri. */ orang?: string; /** Nama petugas BantuUMKM yang sedang membantu dari admin. */ bantuan?: string };
 
 const KUNCI = 'bantuumkm-contoh';
 export const HARI = 86400000;

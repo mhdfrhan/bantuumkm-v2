@@ -205,10 +205,15 @@ INSERT INTO credit_entries (tenant_id, business_id, sku, operation, delta, invoi
 
 -- name: TeamInvoices :many
 SELECT sqlc.embed(i), coalesce(p.by_name, '')::text AS paid_by, coalesce(p.note, '')::text AS paid_note, coalesce(p.provider, (SELECT r.provider FROM billing_order_refs r WHERE r.order_ref = i.pay_ref AND r.invoice_id = i.id), '')::text AS paid_via,
-  coalesce((SELECT sum(e.amount) FROM billing_events e WHERE e.invoice_id = i.id AND e.outcome = 'extra'), 0)::rupiah AS extra
+  coalesce((SELECT sum(e.amount) FROM billing_events e WHERE e.invoice_id = i.id AND e.outcome = 'extra'), 0)::rupiah AS extra,
+  coalesce((SELECT sum(e.cost) FROM billing_events e WHERE e.invoice_id = i.id), 0)::rupiah AS cost, NOT EXISTS (SELECT 1 FROM billing_events e WHERE e.invoice_id = i.id AND e.cost > 0 AND NOT e.cost_exact) AS cost_exact
 FROM billing_invoices i
 LEFT JOIN LATERAL (SELECT coalesce(e.team_name, '') AS by_name, e.note, e.provider FROM billing_events e WHERE e.invoice_id = i.id AND e.status = 'paid' AND e.outcome = 'accepted' ORDER BY e.id LIMIT 1) p ON true
 WHERE i.kind <> 'gift' AND (sqlc.narg(id)::uuid IS NULL OR i.id = sqlc.narg(id)::uuid) ORDER BY i.created_at DESC, i.id LIMIT 5000;
+
+-- name: PayCosts :many
+-- Potongan penyedia bayar yang ditanggung BantuUMKM, satu baris tiap uang masuk. Yang kebayar dobel dan yang nominalnya beda ikut, karena potongannya tetap keluar.
+SELECT provider, amount, cost, cost_exact, received_at FROM billing_events WHERE cost > 0 AND received_at >= sqlc.arg(since) ORDER BY id;
 
 -- name: PayWays :many
 -- Kabar terakhir dan kode yang masih ditunggu, tiap penyedia.
@@ -292,7 +297,8 @@ UPDATE template_requests SET status = $2, answer = $3 WHERE id = $1;
 
 -- name: TeamTickets :many
 SELECT t.*, (SELECT coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'waktu', m.created_at, 'dari', CASE m.sender WHEN 'customer' THEN 'pelanggan' ELSE 'tim' END, 'oleh', m.author_name, 'isi', m.body, 'dalam', m.internal) ORDER BY m.created_at, m.id), '[]')
-  FROM support_messages m WHERE m.tenant_id = t.tenant_id AND m.ticket_id = t.id)::jsonb AS messages
+  FROM support_messages m WHERE m.tenant_id = t.tenant_id AND m.ticket_id = t.id)::jsonb AS messages,
+  (SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.number), '[]') FROM setup_sessions s WHERE s.tenant_id = t.tenant_id AND s.ticket_id = t.id)::jsonb AS setups
 FROM support_tickets t WHERE sqlc.narg(id)::uuid IS NULL OR t.id = sqlc.narg(id)::uuid ORDER BY (t.status = 'done'), t.updated_at DESC, t.id LIMIT 2000;
 
 -- name: UpdateTicket :exec

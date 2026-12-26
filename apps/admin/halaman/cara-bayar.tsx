@@ -11,8 +11,8 @@ import { layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil } from '@/komponen/ruang';
 
 const BIAYA: Record<string, string> = {
-  sumopod: '0,7% ditambah Rp300, dibayar pelanggan. SumoPod yang nambahin sendiri.',
-  midtrans: '0,7%, dibayar pelanggan. Kita yang nambahin ke totalnya, karena Midtrans motong dari uang yang masuk.',
+  sumopod: '0,7% ditambah Rp300, kita yang nanggung. "Charge fee to customer" di akun SumoPod harus mati. Kalau nyala, QRIS-nya nggak dibuka.',
+  midtrans: '0,7%, kita yang nanggung. Midtrans nggak ngasih tahu potongannya, jadi yang dicatat perkiraan dari tarifnya.',
   fake: 'Nggak ada biaya.',
 };
 

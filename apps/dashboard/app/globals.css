@@ -14,4 +14,8 @@
   #cetak * { animation: none !important; mask: none !important; -webkit-mask: none !important; box-shadow: none !important; color: #000 !important; }
   #cetak [data-hiasan] { display: none; }
   @page { margin: 4mm; }
+  /* Stiker label pas satu kertas A4, tanpa pinggir. */
+  @page stiker { size: A4 portrait; margin: 0; }
+  #cetak [data-stiker] { page: stiker; break-after: page; }
+  #cetak [data-stiker]:last-child { break-after: auto; }
 }

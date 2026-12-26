@@ -6,6 +6,7 @@ import { Isian, IsianSandi } from '@bantu/ui/components/isian';
 import { kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { Formulir } from './alat';
+import { Slipku } from './gaji';
 import { KODE_CONTOH, layanan } from './layanan';
 import { keluarAkun, useRuang } from './ruang';
 
@@ -42,6 +43,7 @@ export function Akunku() {
         <p className="min-w-0 flex-1 basis-56"><b className="block break-words">{pengguna.email ?? 'Email belum diisi'}</b><span className="text-base text-sekunder">{!pengguna.email ? 'Isi biar gampang kalau suatu hari lupa kata sandi.' : belumDicek ? 'Belum dicek, jadi belum bisa dipakai buat lupa kata sandi.' : 'Dipakai buat lupa kata sandi.'}</span></p>
         <Button variant="secondary" onClick={() => aturEmail(true)}>{!pengguna.email ? 'Isi email' : belumDicek ? 'Cek sekarang' : 'Ganti'}</Button>
       </div>
+      <Slipku />
       <div className="mt-5 border-t-2 border-abu pt-5"><Button variant="secondary" onClick={() => void keluarAkun(router)}>Keluar dari akun</Button></div>
       <Panel buka={email} onBuka={aturEmail} tengah judul="Email buat lupa kata sandi">{email && <CekEmail awal={pengguna.email ?? ''} onBeres={async () => { aturEmail(false); await muatUlang(); kabari('Emailnya udah dicek'); }} />}</Panel>
     </>

@@ -19,6 +19,8 @@ export function lengkapiPeran(p: PeranUsaha) {
   /* Pemilik selalu bisa semuanya, apa pun yang tersimpan sebelumnya. */
   if (p.id === PEMILIK) p.hak.absensi = 'kelola';
   p.hak.absensi ??= (p.bawaan && cariModul('absensi')?.hak[p.id as keyof Modul['hak']]) || 'sendiri';
+  if (p.id === PEMILIK) p.hak.komisi = 'kelola';
+  p.hak.komisi ??= (p.bawaan && cariModul('komisi')?.hak[p.id as keyof Modul['hak']]) || 'sendiri';
   if (p.batas_diskon !== undefined) return;
   p.batas_diskon = (p.bawaan && DISKON_AWAL[p.id]) || 0;
   if (p.bawaan && KHUSUS_AWAL[p.id]?.includes('harga') && !p.khusus.includes('harga')) p.khusus.push('harga');
@@ -37,7 +39,7 @@ export const pilihanHak = (modul: string): Hak[] => (modul === 'laporan' ? ['lih
 /** Kasir dan stok menampilkan daftar barang, jadi daftarnya minimal harus bisa dilihat. */
 const BUTUH_BARANG = ['kasir', 'stok'];
 export function rapikanHak(hak: Record<string, Hak>): Record<string, Hak> {
-  const hasil: Record<string, Hak> = { ...hak, ringkasan: hak.ringkasan ?? 'sendiri', absensi: hak.absensi ?? 'sendiri' };
+  const hasil: Record<string, Hak> = { ...hak, ringkasan: hak.ringkasan ?? 'sendiri', absensi: hak.absensi ?? 'sendiri', komisi: hak.komisi ?? 'sendiri' };
   if (BUTUH_BARANG.some((m) => hasil[m]) && !hasil.katalog) hasil.katalog = 'lihat';
   return hasil;
 }

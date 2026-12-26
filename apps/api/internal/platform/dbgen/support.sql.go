@@ -12,12 +12,45 @@ import (
 	"github.com/google/uuid"
 )
 
+const cancelSetups = `-- name: CancelSetups :execrows
+UPDATE setup_sessions SET status = 'cancelled', options = '{}', version = version + 1 WHERE tenant_id = $1 AND invoice_id = $2 AND status NOT IN ('done', 'cancelled')
+`
+
+type CancelSetupsParams struct {
+	TenantID  uuid.UUID
+	InvoiceID *uuid.UUID
+}
+
+func (q *Queries) CancelSetups(ctx context.Context, arg CancelSetupsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cancelSetups, arg.TenantID, arg.InvoiceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countCustomerMessages = `-- name: CountCustomerMessages :one
 SELECT count(*) FROM support_messages WHERE tenant_id = $1 AND sender = 'customer' AND created_at > now() - interval '1 day'
 `
 
 func (q *Queries) CountCustomerMessages(ctx context.Context, tenantID uuid.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countCustomerMessages, tenantID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countOpenSetups = `-- name: CountOpenSetups :one
+SELECT count(*) FROM setup_sessions WHERE tenant_id = $1 AND ticket_id = $2 AND status NOT IN ('done', 'cancelled')
+`
+
+type CountOpenSetupsParams struct {
+	TenantID uuid.UUID
+	TicketID uuid.UUID
+}
+
+func (q *Queries) CountOpenSetups(ctx context.Context, arg CountOpenSetupsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOpenSetups, arg.TenantID, arg.TicketID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -43,6 +76,70 @@ func (q *Queries) CountTickets(ctx context.Context, tenantID uuid.UUID) (int64, 
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const customerSetup = `-- name: CustomerSetup :execrows
+UPDATE setup_sessions SET status = $4, options = $5, starts_at = $6, moved = $7, again = $8, refund_at = $9, version = version + 1 WHERE tenant_id = $1 AND id = $2 AND version = $3
+`
+
+type CustomerSetupParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+	Version  int32
+	Status   string
+	Options  []time.Time
+	StartsAt *time.Time
+	Moved    int32
+	Again    int32
+	RefundAt *time.Time
+}
+
+func (q *Queries) CustomerSetup(ctx context.Context, arg CustomerSetupParams) (int64, error) {
+	result, err := q.db.Exec(ctx, customerSetup,
+		arg.TenantID,
+		arg.ID,
+		arg.Version,
+		arg.Status,
+		arg.Options,
+		arg.StartsAt,
+		arg.Moved,
+		arg.Again,
+		arg.RefundAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const findTeamSetup = `-- name: FindTeamSetup :one
+SELECT tenant_id, id, business_id, ticket_id, invoice_id, number, status, options, starts_at, assignee, assignee_name, ticks, note, moved, again, refund_at, finished_at, version FROM setup_sessions WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) FindTeamSetup(ctx context.Context, id uuid.UUID) (SetupSession, error) {
+	row := q.db.QueryRow(ctx, findTeamSetup, id)
+	var i SetupSession
+	err := row.Scan(
+		&i.TenantID,
+		&i.ID,
+		&i.BusinessID,
+		&i.TicketID,
+		&i.InvoiceID,
+		&i.Number,
+		&i.Status,
+		&i.Options,
+		&i.StartsAt,
+		&i.Assignee,
+		&i.AssigneeName,
+		&i.Ticks,
+		&i.Note,
+		&i.Moved,
+		&i.Again,
+		&i.RefundAt,
+		&i.FinishedAt,
+		&i.Version,
+	)
+	return i, err
 }
 
 const findTicket = `-- name: FindTicket :one
@@ -78,6 +175,29 @@ func (q *Queries) FindTicket(ctx context.Context, arg FindTicketParams) (FindTic
 		&i.Important,
 	)
 	return i, err
+}
+
+const insertSetups = `-- name: InsertSetups :exec
+INSERT INTO setup_sessions (tenant_id, business_id, ticket_id, invoice_id, number) SELECT $1, $2, $3, $4, n FROM generate_series(1, $5::int) n
+`
+
+type InsertSetupsParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	TicketID   uuid.UUID
+	InvoiceID  *uuid.UUID
+	Count      int32
+}
+
+func (q *Queries) InsertSetups(ctx context.Context, arg InsertSetupsParams) error {
+	_, err := q.db.Exec(ctx, insertSetups,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.TicketID,
+		arg.InvoiceID,
+		arg.Count,
+	)
+	return err
 }
 
 const insertTicket = `-- name: InsertTicket :exec
@@ -211,6 +331,54 @@ func (q *Queries) ListOffers(ctx context.Context, arg ListOffersParams) ([]Custo
 	return items, nil
 }
 
+const listSetups = `-- name: ListSetups :many
+SELECT tenant_id, id, business_id, ticket_id, invoice_id, number, status, options, starts_at, assignee, assignee_name, ticks, note, moved, again, refund_at, finished_at, version FROM setup_sessions WHERE tenant_id = $1 AND ticket_id = ANY($2::uuid[]) ORDER BY ticket_id, number
+`
+
+type ListSetupsParams struct {
+	TenantID uuid.UUID
+	Tickets  []uuid.UUID
+}
+
+func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]SetupSession, error) {
+	rows, err := q.db.Query(ctx, listSetups, arg.TenantID, arg.Tickets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SetupSession{}
+	for rows.Next() {
+		var i SetupSession
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.ID,
+			&i.BusinessID,
+			&i.TicketID,
+			&i.InvoiceID,
+			&i.Number,
+			&i.Status,
+			&i.Options,
+			&i.StartsAt,
+			&i.Assignee,
+			&i.AssigneeName,
+			&i.Ticks,
+			&i.Note,
+			&i.Moved,
+			&i.Again,
+			&i.RefundAt,
+			&i.FinishedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTicketMessages = `-- name: ListTicketMessages :many
 SELECT ticket_id, id, created_at, sender, author_name, body FROM support_messages WHERE tenant_id = $1 AND ticket_id = ANY($2::uuid[]) ORDER BY created_at, id
 `
@@ -303,6 +471,69 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 	return items, nil
 }
 
+const markTicket = `-- name: MarkTicket :exec
+UPDATE support_tickets SET status = $3, important = $4, updated_at = now() WHERE tenant_id = $1 AND id = $2
+`
+
+type MarkTicketParams struct {
+	TenantID  uuid.UUID
+	ID        uuid.UUID
+	Status    string
+	Important bool
+}
+
+func (q *Queries) MarkTicket(ctx context.Context, arg MarkTicketParams) error {
+	_, err := q.db.Exec(ctx, markTicket,
+		arg.TenantID,
+		arg.ID,
+		arg.Status,
+		arg.Important,
+	)
+	return err
+}
+
+const teamSetup = `-- name: TeamSetup :execrows
+UPDATE setup_sessions SET status = $4, options = $5, starts_at = $6, assignee = $7, assignee_name = $8, ticks = $9, note = $10, moved = $11, refund_at = $12, finished_at = $13, version = version + 1 WHERE tenant_id = $1 AND id = $2 AND version = $3
+`
+
+type TeamSetupParams struct {
+	TenantID     uuid.UUID
+	ID           uuid.UUID
+	Version      int32
+	Status       string
+	Options      []time.Time
+	StartsAt     *time.Time
+	Assignee     *uuid.UUID
+	AssigneeName string
+	Ticks        []string
+	Note         string
+	Moved        int32
+	RefundAt     *time.Time
+	FinishedAt   *time.Time
+}
+
+func (q *Queries) TeamSetup(ctx context.Context, arg TeamSetupParams) (int64, error) {
+	result, err := q.db.Exec(ctx, teamSetup,
+		arg.TenantID,
+		arg.ID,
+		arg.Version,
+		arg.Status,
+		arg.Options,
+		arg.StartsAt,
+		arg.Assignee,
+		arg.AssigneeName,
+		arg.Ticks,
+		arg.Note,
+		arg.Moved,
+		arg.RefundAt,
+		arg.FinishedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const touchTicket = `-- name: TouchTicket :execrows
 UPDATE support_tickets SET status = $3, updated_at = now() WHERE tenant_id = $1 AND id = $2
 `
@@ -319,4 +550,52 @@ func (q *Queries) TouchTicket(ctx context.Context, arg TouchTicketParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const waitingSetups = `-- name: WaitingSetups :many
+SELECT tenant_id, id, business_id, ticket_id, invoice_id, number, status, options, starts_at, assignee, assignee_name, ticks, note, moved, again, refund_at, finished_at, version FROM setup_sessions WHERE tenant_id = $1 AND business_id = $2 AND (status IN ('choosing', 'offered', 'checking') OR (status = 'set' AND starts_at BETWEEN now() - interval '1 hour' AND now() + interval '1 day')) ORDER BY number LIMIT 5
+`
+
+type WaitingSetupsParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+}
+
+func (q *Queries) WaitingSetups(ctx context.Context, arg WaitingSetupsParams) ([]SetupSession, error) {
+	rows, err := q.db.Query(ctx, waitingSetups, arg.TenantID, arg.BusinessID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SetupSession{}
+	for rows.Next() {
+		var i SetupSession
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.ID,
+			&i.BusinessID,
+			&i.TicketID,
+			&i.InvoiceID,
+			&i.Number,
+			&i.Status,
+			&i.Options,
+			&i.StartsAt,
+			&i.Assignee,
+			&i.AssigneeName,
+			&i.Ticks,
+			&i.Note,
+			&i.Moved,
+			&i.Again,
+			&i.RefundAt,
+			&i.FinishedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

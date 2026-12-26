@@ -110,7 +110,7 @@ func (in RoleInput) check(roles []dbgen.ListRolesRow, self uuid.UUID) (out clean
 			return out, problem.New(400, "INVALID_INPUT", "Pilihan aksesnya ada yang nggak dikenal.")
 		}
 	}
-	for _, module := range []string{"ringkasan", "absensi"} {
+	for _, module := range []string{"ringkasan", "absensi", "komisi"} {
 		if levels[module] == access.None {
 			levels[module] = access.Own
 		}

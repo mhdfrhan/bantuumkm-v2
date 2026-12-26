@@ -82,7 +82,7 @@ func asFake(ref string, total, _ int64, status string) ([]byte, map[string]strin
 	return notice(ref, total, status, os.Getenv("PAYMENT_SIGNATURE_KEY"))
 }
 
-// asMidtrans: Midtrans mengabarkan yang dibayar pelanggan, jadi biayanya ikut di nominalnya.
+// asMidtrans: Midtrans mengabarkan yang dibayar pelanggan. fee cuma ada di kode lama, waktu biayanya masih dibayar pelanggan.
 func asMidtrans(ref string, total, fee int64, status string) ([]byte, map[string]string, error) {
 	key, _, _ := strings.Cut(os.Getenv("MIDTRANS_SIGNATURE_KEY"), ",")
 	return notice(ref, total+fee, status, key)
@@ -99,18 +99,21 @@ func notice(ref string, gross int64, status, key string) ([]byte, map[string]str
 }
 
 // asSumoPod meniru kabar SumoPod dengan kunci tanda tangan percobaan. SumoPod sendiri tidak bisa mengirim kabar ke komputer tanpa alamat umum.
-func asSumoPod(ref string, total, _ int64, status string) ([]byte, map[string]string, error) {
+func asSumoPod(ref string, total, extra int64, status string) ([]byte, map[string]string, error) {
 	kind := map[string]string{"settlement": "completed", "deny": "failed", "expire": "expired"}[status]
 	if kind == "" {
 		return nil, nil, fmt.Errorf("sumopod tidak punya kabar %s", status)
 	}
-	fee, err := billing.SumoPod{}.Fee(money.Rupiah(total))
+	fee, err := billing.SumoPod{}.Cost(money.Rupiah(total))
 	if err != nil {
 		return nil, nil, err
 	}
 	n := billing.SumoPodNotice{Type: "payment." + kind}
 	n.Data.Payment, n.Data.Order, n.Data.Status, n.Data.Method = uuid.NewString(), ref, kind, "QRIS"
-	n.Data.Amount, n.Data.Fee, n.Data.Net = total+int64(fee), int64(fee), total
+	n.Data.Amount, n.Data.Fee, n.Data.Net = total, int64(fee), total-int64(fee)
+	if extra > 0 {
+		n.Data.Amount, n.Data.Fee, n.Data.Net = total+extra, extra, total
+	}
 	body, err := json.Marshal(n)
 	if err != nil {
 		return nil, nil, err

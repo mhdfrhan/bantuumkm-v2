@@ -12,10 +12,12 @@ import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
+import { sesiKini } from '@bantu/data/atur-usaha';
 import { KELOMPOK_BANTUAN } from '@bantu/data/pengaturan';
 import type { Tiket } from '@bantu/data/tipe-admin';
 import { Judul, Saklar, Saring } from '@/komponen/alat';
 import { FormKoleksi } from '@/komponen/koleksi';
+import { SesiAturUsaha } from '@/komponen/sesi-atur';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil, useKoleksi, usePilihan } from '@/komponen/ruang';
 
@@ -71,6 +73,7 @@ function IsiTiket({ t, nama, onUbah }: { t: Tiket; nama: string; onUbah: () => v
     <>
       {t.usaha_id && <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-abu py-3 pr-3 pl-5"><b>{nama}</b>{boleh('usaha') && <Button asChild size="sm"><Link href={`/usaha/${t.usaha_id}?bagian=${khusus('data_usaha') ? 'data' : 'langganan'}`}>{khusus('data_usaha') ? 'Benerin datanya' : 'Lihat usahanya'}</Link></Button>}</div>}
       {t.kelompok === 'Modul khusus' && boleh('paket') && <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-biru py-3 pr-3 pl-5"><b>{khususnya ? khususnya.nama : 'Belum ada tawarannya'}</b><Button asChild size="sm"><Link href={`/paket?bagian=khusus${khususnya ? `&buka=${khususnya.id}` : ''}`}>{khususnya?.status === 'baru' ? 'Bikin tawaran' : 'Lihat tawarannya'}</Link></Button></div>}
+      <SesiAturUsaha t={t} bisa={bisa} onUbah={onUbah} />
       <ol className="grid gap-3" aria-label="Obrolan">{t.pesan.map((p) => <li key={p.id} className={cn('max-w-[88%] rounded-3xl px-5 py-3.5', p.dalam ? 'justify-self-end bg-krem' : p.dari === 'tim' ? 'justify-self-end bg-mint' : 'justify-self-start bg-abu')}><p className="whitespace-pre-wrap">{p.isi}</p><p className="pt-1 text-[0.9375rem] text-sekunder">{p.dalam && 'Catatan tim. '}{p.oleh}, {kapan(p.waktu)}</p></li>)}</ol>
       {bisa && <>
         <div className="grid gap-3"><IsianPanjang label={dalam ? 'Catatan buat tim' : 'Balasan'} value={teks} maxLength={2000} onChange={(e) => aturTeks(e.target.value)} className="[&_textarea]:min-h-28" /><Saklar nama="Cuma buat tim" ket="Pelanggan nggak lihat." nyala={dalam} onUbah={aturDalam} /><Button size="lg" disabled={sibuk || !teks.trim()} onClick={balas}>{dalam ? 'Simpan catatan' : 'Kirim balasan'}</Button></div>
@@ -78,7 +81,7 @@ function IsiTiket({ t, nama, onUbah }: { t: Tiket; nama: string; onUbah: () => v
           <IsianPilih label="Status" value={t.status} disabled={sibuk} onChange={(e) => kirim({ status: e.target.value as Tiket['status'] }, 'Statusnya diganti')}>{(Object.keys(STATUS) as Tiket['status'][]).map((s) => <option key={s} value={s}>{STATUS[s][0]}</option>)}</IsianPilih>
           <IsianPilih label="Yang nanganin" value={t.petugas ?? ''} disabled={sibuk} onChange={(e) => kirim({ petugas: e.target.value || null }, 'Petugasnya diganti')}><option value="">Belum ada</option>{orang.map((o) => <option key={o.id} value={o.id}>{o.nama}</option>)}</IsianPilih>
         </div>
-        {t.status !== 'selesai' && <Button variant="secondary" disabled={sibuk} onClick={() => kirim({ status: 'selesai' }, 'Tiketnya selesai')}>Tandai selesai</Button>}
+        {t.status !== 'selesai' && !sesiKini(t.sesi) && <Button variant="secondary" disabled={sibuk} onClick={() => kirim({ status: 'selesai' }, 'Tiketnya selesai')}>Tandai selesai</Button>}
       </>}
     </>
   );

@@ -9,10 +9,12 @@ import { layanan } from '@/lib/layanan';
 import { B, Galat, Kotak, T, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana } from '@/ui/daftar';
 import { Lompat } from '@/ui/gerak';
+import { Gaji } from '@/komponen/gaji';
 import { AjakanAbsensi } from '@/komponen/kartu-absen';
 import { bagikan } from '@/komponen/struk-nota';
 import { Formulir, GalatUmum, Isian, IsianJam, IsianPilih } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
+import { useLayar, W } from '@/ui/warna';
 import { Panel } from '@/ui/panel';
 import { Pilihan, Saklar } from '@/ui/pilihan';
 import { Duduk, TombolYakin } from '@/komponen/alat';
@@ -22,16 +24,17 @@ import { Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { DaftarPeran } from './peran';
 
-const TAB = [{ nilai: 'orang', teks: 'Orangnya' }, { nilai: 'peran', teks: 'Akses' }, { nilai: 'jejak', teks: 'Aktivitas' }] as const;
+const TAB = [{ nilai: 'orang', teks: 'Orang' }, { nilai: 'gaji', teks: 'Gaji' }, { nilai: 'peran', teks: 'Akses' }, { nilai: 'jejak', teks: 'Aktivitas' }] as const;
 const tulisJam = (j: JamKerja) => `${namaHari(j.hari)}, ${j.mulai.replace(':', '.')} sampai ${j.selesai.replace(':', '.')}`;
 export default function HalamanKaryawan() {
   const { peran } = useRuang();
+  const { isi: lebar } = useLayar();
   const [tab, aturTab] = useState<(typeof TAB)[number]['nilai']>('orang');
   return (
     <Halaman>
-      {peran === PEMILIK && <Pilihan tanpaLabel label="Bagian" alas="putih" opsi={TAB} nilai={tab} onUbah={aturTab} style={{ maxWidth: 460, width: '100%' }} />}
+      {peran === PEMILIK && <Pilihan tanpaLabel label="Bagian" alas="putih" opsi={TAB} kolom={lebar < 480 ? 2 : 4} nilai={tab} onUbah={aturTab} style={{ maxWidth: 560, width: '100%' }} />}
       {tab === 'orang' && peran === PEMILIK && <AjakanAbsensi />}
-      {tab === 'orang' ? <DaftarOrang /> : tab === 'peran' ? <DaftarPeran /> : <Jejak />}
+      {tab === 'orang' ? <DaftarOrang /> : tab === 'gaji' ? <Gaji /> : tab === 'peran' ? <DaftarPeran /> : <Jejak />}
     </Halaman>
   );
 }

@@ -716,7 +716,7 @@ func TestBackupAndUpkeep(t *testing.T) {
 func TestTeamMigrationGoesBack(t *testing.T) {
 	ctx := context.Background()
 	up, down := "", ""
-	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql"} {
+	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql"} {
 		raw, err := os.ReadFile("../../migrations/" + name)
 		if err != nil {
 			t.Fatal(err)

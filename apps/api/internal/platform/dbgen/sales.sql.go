@@ -139,7 +139,7 @@ func (q *Queries) FindDeletedHeld(ctx context.Context, arg FindDeletedHeldParams
 
 const findPublicReceipt = `-- name: FindPublicReceipt :one
 SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, o.name AS outlet, o.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
-  s.number, s.created_at, s.kind, s.summary, s.total, s.debt
+  s.number, s.created_at, s.kind, s.summary, s.total, s.debt, s.points
 FROM sales s JOIN businesses b ON b.tenant_id = s.tenant_id AND b.id = s.business_id JOIN outlets o ON o.tenant_id = s.tenant_id AND o.id = s.outlet_id
 WHERE s.tenant_id = $1 AND s.id = $2 AND b.status = 'active' AND s.kind <> 'deposit'
 `
@@ -164,6 +164,7 @@ type FindPublicReceiptRow struct {
 	Summary        string
 	Total          money.Rupiah
 	Debt           money.Rupiah
+	Points         money.Rupiah
 }
 
 func (q *Queries) FindPublicReceipt(ctx context.Context, arg FindPublicReceiptParams) (FindPublicReceiptRow, error) {
@@ -184,12 +185,13 @@ func (q *Queries) FindPublicReceipt(ctx context.Context, arg FindPublicReceiptPa
 		&i.Summary,
 		&i.Total,
 		&i.Debt,
+		&i.Points,
 	)
 	return i, err
 }
 
 const findReceiptGeneration = `-- name: FindReceiptGeneration :one
-SELECT coalesce(max(generation), 0)::integer AS last, coalesce(max(generation) FILTER (WHERE revoked_at IS NULL), 0)::integer AS live FROM identity.receipt_links WHERE tenant_id = $1 AND (sale_id = $2::uuid OR order_id = $2::uuid)
+SELECT coalesce(max(generation), 0)::integer AS last, coalesce(max(generation) FILTER (WHERE revoked_at IS NULL), 0)::integer AS live FROM identity.receipt_links WHERE tenant_id = $1 AND $2::uuid IN (sale_id, order_id, document_id)
 `
 
 type FindReceiptGenerationParams struct {
@@ -210,19 +212,25 @@ func (q *Queries) FindReceiptGeneration(ctx context.Context, arg FindReceiptGene
 }
 
 const findReceiptLink = `-- name: FindReceiptLink :one
-SELECT tenant_id, sale_id, order_id FROM identity.receipt_links WHERE code_hash = $1 AND revoked_at IS NULL
+SELECT tenant_id, sale_id, order_id, document_id FROM identity.receipt_links WHERE code_hash = $1 AND revoked_at IS NULL
 `
 
 type FindReceiptLinkRow struct {
-	TenantID uuid.UUID
-	SaleID   *uuid.UUID
-	OrderID  *uuid.UUID
+	TenantID   uuid.UUID
+	SaleID     *uuid.UUID
+	OrderID    *uuid.UUID
+	DocumentID *uuid.UUID
 }
 
 func (q *Queries) FindReceiptLink(ctx context.Context, codeHash []byte) (FindReceiptLinkRow, error) {
 	row := q.db.QueryRow(ctx, findReceiptLink, codeHash)
 	var i FindReceiptLinkRow
-	err := row.Scan(&i.TenantID, &i.SaleID, &i.OrderID)
+	err := row.Scan(
+		&i.TenantID,
+		&i.SaleID,
+		&i.OrderID,
+		&i.DocumentID,
+	)
 	return i, err
 }
 
@@ -299,7 +307,7 @@ func (q *Queries) InsertHeld(ctx context.Context, arg InsertHeldParams) error {
 }
 
 const insertReceiptLink = `-- name: InsertReceiptLink :exec
-INSERT INTO identity.receipt_links (code_hash, tenant_id, sale_id, order_id, generation) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO identity.receipt_links (code_hash, tenant_id, sale_id, order_id, document_id, generation) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertReceiptLinkParams struct {
@@ -307,6 +315,7 @@ type InsertReceiptLinkParams struct {
 	TenantID   uuid.UUID
 	SaleID     *uuid.UUID
 	OrderID    *uuid.UUID
+	DocumentID *uuid.UUID
 	Generation int32
 }
 
@@ -316,6 +325,7 @@ func (q *Queries) InsertReceiptLink(ctx context.Context, arg InsertReceiptLinkPa
 		arg.TenantID,
 		arg.SaleID,
 		arg.OrderID,
+		arg.DocumentID,
 		arg.Generation,
 	)
 	return err
@@ -358,8 +368,8 @@ func (q *Queries) InsertReturnRequest(ctx context.Context, arg InsertReturnReque
 
 const insertSale = `-- name: InsertSale :exec
 INSERT INTO sales (tenant_id, business_id, outlet_id, id, number, kind, summary, total, debt, discount_kind, discount_value, customer_id, price_group_id, details, serials, origin_id, note, shift_id, actor_id, approver_id,
-  salesperson_id, sales_difference, sales_share, order_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, coalesce($25::timestamptz, clock_timestamp()))
+  salesperson_id, sales_difference, sales_share, order_id, points_spend, points_each, points_worth, points, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, coalesce($29::timestamptz, clock_timestamp()))
 `
 
 type InsertSaleParams struct {
@@ -387,6 +397,10 @@ type InsertSaleParams struct {
 	SalesDifference *money.Rupiah
 	SalesShare      *money.Rupiah
 	OrderID         *uuid.UUID
+	PointsSpend     money.Rupiah
+	PointsEach      int32
+	PointsWorth     int32
+	Points          money.Rupiah
 	SoldAt          *time.Time
 }
 
@@ -416,6 +430,10 @@ func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) error {
 		arg.SalesDifference,
 		arg.SalesShare,
 		arg.OrderID,
+		arg.PointsSpend,
+		arg.PointsEach,
+		arg.PointsWorth,
+		arg.Points,
 		arg.SoldAt,
 	)
 	return err
@@ -568,7 +586,8 @@ func (q *Queries) ListReturnRequests(ctx context.Context, arg ListReturnRequests
 
 const listSales = `-- name: ListSales :many
 SELECT s.id, s.number, s.created_at, a.display_name AS actor, s.actor_id, s.kind, s.summary, s.total, s.debt, s.discount_kind, s.discount_value, s.customer_id, c.name AS customer, s.price_group_id, s.details, s.note,
-  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number,
+  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number, s.points,
+  coalesce((SELECT sum(e.points) FROM point_entries e WHERE e.tenant_id = s.tenant_id AND e.sale_id = s.id AND e.kind IN ('earn', 'take')), 0)::bigint AS earned,
   EXISTS (SELECT 1 FROM sales r WHERE r.tenant_id = s.tenant_id AND r.origin_id = s.id) AS has_returns
 FROM sales s JOIN memberships a ON a.tenant_id = s.tenant_id AND a.id = s.actor_id
 LEFT JOIN customers c ON c.tenant_id = s.tenant_id AND c.id = s.customer_id
@@ -619,6 +638,8 @@ type ListSalesRow struct {
 	SalesShare      *money.Rupiah
 	OrderID         *uuid.UUID
 	OrderNumber     *string
+	Points          money.Rupiah
+	Earned          int64
 	HasReturns      bool
 }
 
@@ -665,6 +686,8 @@ func (q *Queries) ListSales(ctx context.Context, arg ListSalesParams) ([]ListSal
 			&i.SalesShare,
 			&i.OrderID,
 			&i.OrderNumber,
+			&i.Points,
+			&i.Earned,
 			&i.HasReturns,
 		); err != nil {
 			return nil, err
@@ -713,7 +736,7 @@ func (q *Queries) LoadPayments(ctx context.Context, arg LoadPaymentsParams) ([]L
 }
 
 const loadSaleLines = `-- name: LoadSaleLines :many
-SELECT sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity, total, returned, cost, labor, recipe_version, reason, note
+SELECT sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity, total, returned, cost, labor, recipe_version, reason, note, points
 FROM sale_lines WHERE tenant_id = $1 AND sale_id = ANY($2::uuid[]) ORDER BY sale_id, position
 `
 
@@ -745,6 +768,7 @@ type LoadSaleLinesRow struct {
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string
+	Points         money.Rupiah
 }
 
 func (q *Queries) LoadSaleLines(ctx context.Context, arg LoadSaleLinesParams) ([]LoadSaleLinesRow, error) {
@@ -779,6 +803,7 @@ func (q *Queries) LoadSaleLines(ctx context.Context, arg LoadSaleLinesParams) ([
 			&i.RecipeVersion,
 			&i.Reason,
 			&i.Note,
+			&i.Points,
 		); err != nil {
 			return nil, err
 		}
@@ -876,7 +901,7 @@ func (q *Queries) RestoreHeld(ctx context.Context, arg RestoreHeldParams) (int64
 }
 
 const revokeReceiptLinks = `-- name: RevokeReceiptLinks :execrows
-UPDATE identity.receipt_links SET revoked_at = now() WHERE tenant_id = $1 AND (sale_id = $2::uuid OR order_id = $2::uuid) AND revoked_at IS NULL
+UPDATE identity.receipt_links SET revoked_at = now() WHERE tenant_id = $1 AND $2::uuid IN (sale_id, order_id, document_id) AND revoked_at IS NULL
 `
 
 type RevokeReceiptLinksParams struct {

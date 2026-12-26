@@ -38,7 +38,8 @@
   {"kunci": "marketplace", "nama": "Marketplace", "guna": "Sinkron barang, stok, dan pesanan", "calon": ["Shopee", "Tokopedia dan TikTok Shop", "Lazada"], "nilai": "Syarat jadi mitra, batas sinkron, dan pencegahan stok terjual dua kali", "cadangan": "Impor berkas pesanan"},
   {"kunci": "pesan_antar", "nama": "Aplikasi pesan antar", "guna": "Pesanan makanan dan menu", "calon": ["GoFood", "GrabFood", "ShopeeFood"], "nilai": "Akses mitra tersedia atau tidak, potongan, dan perubahan menu", "cadangan": "Catat pesanan dengan asal aplikasinya"},
   {"kunci": "pembukuan", "nama": "Akuntansi dan pajak", "guna": "Kirim jurnal, rekap, dan data faktur", "calon": ["Accurate", "Jurnal", "Ekspor berkas umum"], "nilai": "Dipakai pelanggan, cocok dengan retur, dan aturan pajak terkini", "cadangan": "Ekspor Excel atau CSV"},
-  {"kunci": "ai", "nama": "Model AI", "guna": "Baca cerita pendaftaran dan bantu baca laporan", "calon": ["NVIDIA NIM"], "nilai": "Izin untuk produksi, biaya, lokasi data, dan mutu bahasa Indonesia", "cadangan": "Isi manual dan laporan biasa"}
+  {"kunci": "ai", "nama": "Model AI", "guna": "Baca cerita pendaftaran dan bantu baca laporan", "calon": ["NVIDIA NIM"], "nilai": "Izin untuk produksi, biaya, lokasi data, dan mutu bahasa Indonesia", "cadangan": "Isi manual dan laporan biasa"},
+  {"kunci": "berkas", "nama": "Penyimpanan berkas", "guna": "Foto barang, berkas pindah data, dan salinan cadangan", "calon": ["Cloudflare R2"], "nilai": "Biaya simpan dan unduh, tautan yang ada batas waktunya, dan lokasi datanya", "cadangan": "Foto belum bisa disimpan, cadangan di disk server"}
  ],
  "kategori": {
   "retail": ["toko", "timbang"], "fnb": ["ringkas", "kafe"], "work": ["laundry"], "booking": ["layanan"], "repair": ["bengkel"],

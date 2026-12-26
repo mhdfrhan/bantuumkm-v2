@@ -53,6 +53,8 @@ type bill struct {
 	discount *contract.Discount
 	gross    money.Rupiah
 	total    money.Rupiah
+	// points adalah poin yang dipakai. total sudah dikurangi ini.
+	points   money.Rupiah
 	customer *dbgen.FindCustomerGroupRow
 	// group adalah harga siapa yang dipakai: aplikasi pesan antar atau kelompok pelanggannya.
 	group *uuid.UUID
@@ -69,8 +71,8 @@ type billLine struct {
 
 func (l billLine) bargained() bool { return l.ListPrice != nil }
 
-// cut adalah potongan dari harga normal, termasuk karena ditawar. Tidak pernah minus.
-func (l billLine) cut() money.Rupiah { return max(l.gross-l.Total, 0) }
+// cut adalah potongan dari harga normal, termasuk karena ditawar. Poin tidak ikut, dan hasilnya tidak pernah minus.
+func (l billLine) cut() money.Rupiah { return max(l.gross-l.Total-l.Points, 0) }
 
 // discount membuang diskon nol dan menolak jenis yang tidak dikenal.
 func discount(d *contract.Discount) (*contract.Discount, *money.Discount, error) {
@@ -345,6 +347,9 @@ func fingerprint(in contract.Cart, total money.Rupiah) ([]byte, error) {
 func lineOut(l dbgen.LoadSaleLinesRow) contract.SaleLine {
 	x := contract.SaleLine{ProductId: l.ProductID, Name: l.Name, Quantity: l.Quantity, Unit: l.Unit, Factor: l.Factor, Price: l.Price, ListPrice: l.ListPrice, PriceKind: contract.SaleLinePriceKind(l.PriceKind),
 		NoteDiscount: l.NoteDiscount, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total, Returned: l.Returned, Reason: l.Reason, Note: l.Note}
+	if l.Points > 0 {
+		x.Points = &l.Points
+	}
 	if l.DiscountKind != nil {
 		x.Discount = &contract.Discount{Kind: contract.DiscountKind(*l.DiscountKind), Value: *l.DiscountValue}
 	}

@@ -54,7 +54,7 @@ function DaftarTagihan() {
           <>
             <Bilah>
               <Cari nilai={teks} onUbah={aturTeks} teks="Nomor atau nama usaha" />
-              <TombolUnduh apa="tagihan" baris={() => [['Nomor', 'Usaha', 'Terbit', 'Jatuh tempo', 'Total', 'Biaya dibayar pelanggan', 'Status', 'Uang balik'], ...isi.map((x) => [x.nomor, nama(x.usaha_id), x.terbit.slice(0, 10), x.jatuh_tempo, x.total, x.bayar?.biaya ?? '0', x.status, x.balik?.status ?? ''])]} />
+              <TombolUnduh apa="tagihan" baris={() => [['Nomor', 'Usaha', 'Terbit', 'Jatuh tempo', 'Total', 'Biaya dibayar pelanggan', 'Biaya yang kita tanggung', 'Biaya perkiraan', 'Status', 'Uang balik'], ...isi.map((x) => [x.nomor, nama(x.usaha_id), x.terbit.slice(0, 10), x.jatuh_tempo, x.total, x.bayar?.biaya ?? '0', x.bayar?.ditanggung ?? '0', x.bayar?.perkiraan ? 'ya' : '', x.status, x.balik?.status ?? ''])]} />
               {boleh('tagihan', 'ubah') && <Button onClick={() => aturBaru(true)}><PlusIcon />Bikin tagihan</Button>}
             </Bilah>
             <Saring label="Status tagihan" nilai={status} onUbah={aturStatus} opsi={[{ nilai: 'semua', teks: 'Semua' }, { nilai: 'belum', teks: 'Belum dibayar' }, ...(semua.some(perluCek) || status === 'cek' ? [{ nilai: 'cek' as const, teks: `Perlu dicek (${semua.filter(perluCek).length})` }] : []), { nilai: 'telat', teks: 'Telat' }, { nilai: 'lunas', teks: 'Lunas' }, { nilai: 'batal', teks: 'Batal' }]} />
@@ -77,12 +77,14 @@ function Isi({ t, nama, balik: sudah, onBuka, onBeres }: { t: TagihanAdmin; nama
   const lebih = Number(t.lebih ?? 0);
   const sisa = Number(t.sisa ?? (sudah.length ? 0 : t.total));
   const biaya = Number(t.bayar?.biaya ?? 0);
+  const potong = Number(t.bayar?.ditanggung ?? 0);
   return (
     <>
       <div className="flex items-center justify-between gap-3"><b className="text-lg">{nama}</b><StatusTagihan t={t} /></div>
       <dl className="grid gap-3 rounded-3xl bg-abu p-5">
         {t.baris.map((b, n) => <div key={n} className="flex justify-between gap-4"><dt>{b.nama}</dt><dd className="font-bold tabular-nums">{rupiah(Number(b.jumlah))}</dd></div>)}
-        <div className="flex justify-between gap-4 border-t-2 border-white pt-3 text-lg font-extrabold"><dt>{t.lawan ? 'Dibalikin' : 'Yang kita terima'}</dt><dd className="tabular-nums">{rupiah(Number(t.total))}</dd></div>
+        <div className="flex justify-between gap-4 border-t-2 border-white pt-3 text-lg font-extrabold"><dt>{t.lawan ? 'Dibalikin' : potong > 0 ? 'Dibayar pelanggan' : 'Yang kita terima'}</dt><dd className="tabular-nums">{rupiah(Number(t.total))}</dd></div>
+        {potong > 0 && <><div className="flex justify-between gap-4 text-sekunder"><dt>Biaya {t.bayar!.nama}, kita yang nanggung{t.bayar!.perkiraan && ' (perkiraan)'}{lebih > 0 && ', dari semua pembayaran'}</dt><dd className="tabular-nums">{rupiah(-potong)}</dd></div><div className="flex justify-between gap-4 font-bold"><dt>Yang masuk ke kita</dt><dd className="tabular-nums">{rupiah(Number(t.total) + lebih - potong)}</dd></div></>}
         {biaya > 0 && <><div className="flex justify-between gap-4 text-sekunder"><dt>Biaya {t.bayar!.nama}, dibayar pelanggan</dt><dd className="tabular-nums">{rupiah(biaya)}</dd></div><div className="flex justify-between gap-4 text-sekunder"><dt>Total yang dibayar pelanggan</dt><dd className="tabular-nums">{rupiah(Number(t.total) + biaya)}</dd></div></>}
       </dl>
       <p className="text-sekunder">Terbit {formatPanjang(t.terbit)}. {t.lawan ? '' : t.dibayar ? `Dibayar ${kapan(t.dibayar.waktu)} lewat ${t.dibayar.cara}, dicatat ${t.dibayar.oleh}.` : `Jatuh tempo ${formatPanjang(t.jatuh_tempo)}.`}{t.batal && ` Alasannya: ${t.batal.alasan}`}</p>
@@ -95,7 +97,7 @@ function Isi({ t, nama, balik: sudah, onBuka, onBeres }: { t: TagihanAdmin; nama
       {bisa && !t.lawan && t.status !== 'batal' && (!lunas || sisa > 0) && (batal ? (
         <Formulir tombol={lunas ? 'Catat uang balik' : 'Batalin tagihan'} ragam="destructive" kirim={(d) => layanan.batalkanTagihan(t.id, d('alasan'), t.dapat.jenis === 'tambahan' || t.dapat.jenis === 'paket' || t.dapat.jenis === 'khusus' ? cabut : barang, lunas ? angkaSaja(d('jumlah')) : '')} onBeres={() => onBeres(lunas ? 'Udah dicatat. Sekarang kirim uangnya, terus isi buktinya' : 'Tagihannya batal')}>{(s) => <>
           <p className="rounded-2xl bg-krem px-5 py-4">{lunas ? 'Ini baru catatannya. Habis itu kamu transfer sendiri, lalu isi nomor buktinya. Pelanggan baru dibilang udah dikirim sesudah ada buktinya.' : `Tagihannya nggak bisa dibayar lagi.${t.dapat.jenis === 'perangkat' ? ' Pesanannya ikut batal.' : ''}`}</p>
-          {lunas && <Isian label="Berapa yang dibalikin?" name="jumlah" inputMode="numeric" defaultValue={String(lebih || sisa)} salah={s.jumlah} bantu={`Paling banyak ${rupiah(sisa)}.${biaya > 0 ? ` Biaya ${t.bayar!.nama} ${rupiah(biaya)} nggak ikut balik.` : ''}`} />}
+          {lunas && <Isian label="Berapa yang dibalikin?" name="jumlah" inputMode="numeric" defaultValue={String(lebih || sisa)} salah={s.jumlah} bantu={`Paling banyak ${rupiah(sisa)}.${biaya + potong > 0 ? ` Biaya ${t.bayar!.nama} ${rupiah(biaya + potong)} nggak ikut balik.` : ''}`} />}
           {lunas && lebih === 0 && ['tambahan', 'paket', 'khusus'].includes(t.dapat.jenis) && <Saklar nama={t.dapat.jenis === 'tambahan' ? 'Tarik juga fiturnya' : 'Tarik juga paketnya'} ket="Cuma berlaku kalau uangnya dibalikin semua." nyala={cabut} onUbah={aturCabut} />}
           {lunas && t.dapat.jenis === 'perangkat' && <div><Saklar nama="Barangnya udah balik ke kamu" ket="Nyalain kalau barangnya terlanjur dikirim. Stoknya ikut balik." nyala={barang} onUbah={aturBarang} /><p role="alert" className="font-bold text-bahaya not-empty:pt-2">{s.cabut}</p></div>}
           <IsianPanjang label="Kenapa?" name="alasan" maxLength={200} salah={s.alasan} />

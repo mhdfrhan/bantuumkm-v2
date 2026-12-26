@@ -3,6 +3,11 @@ package api
 import (
 	"net/http"
 
+	"github.com/google/uuid"
+
+	"bantuumkm/api/internal/identity"
+	"bantuumkm/api/internal/workspace"
+
 	. "bantuumkm/api/internal/contract"
 )
 
@@ -247,4 +252,265 @@ func (s server) Assist(w http.ResponseWriter, r *http.Request, tenantId TenantId
 	}
 	out, err := s.ai.Fill(r.Context(), s.caller(r), at(tenantId, businessId, outletId), in)
 	respondAs(w, r, http.StatusOK, err, out)
+}
+
+/* Layar dapur. Tabletnya tidak punya akun, cuma kunci di cookie-nya sendiri. */
+
+const screenCookie = "__Host-bantu_screen"
+
+func (s server) screenCaller(r *http.Request) workspace.Caller {
+	c := s.caller(r)
+	c.User = uuid.Nil
+	return c
+}
+
+func (s server) AskScreenCode(w http.ResponseWriter, r *http.Request) {
+	key, out, err := s.orders.AskCode(r.Context(), ClientIP(r, s.cfg.TrustedProxies))
+	if err == nil {
+		http.SetCookie(w, cookie(screenCookie, string(key), int(identity.DeviceAge.Seconds())))
+	}
+	respond(w, r, err, out)
+}
+
+func (s server) GetKitchenScreen(w http.ResponseWriter, r *http.Request) {
+	out, err := s.orders.Screen(r.Context(), token(r, screenCookie), s.screenCaller(r))
+	respond(w, r, err, out)
+}
+
+func (s server) UpdateScreenTicket(w http.ResponseWriter, r *http.Request) {
+	var in UpdateScreenTicketRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.UpdateTicket(r.Context(), token(r, screenCookie), s.screenCaller(r), in)
+	respond(w, r, err, out)
+}
+
+func (s server) ListKitchenScreens(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	out, err := s.orders.Screens(r.Context(), s.caller(r), at(tenantId, businessId, outletId))
+	respond(w, r, err, out)
+}
+
+func (s server) AddKitchenScreen(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	var in AddKitchenScreenRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.AddScreen(r.Context(), s.caller(r), at(tenantId, businessId, outletId), ClientIP(r, s.cfg.TrustedProxies), in)
+	respondAs(w, r, http.StatusCreated, err, out)
+}
+
+func (s server) DeleteKitchenScreen(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, screenId ScreenId) {
+	s.done(w, r, s.orders.RemoveScreen(r.Context(), s.caller(r), at(tenantId, businessId, outletId), screenId))
+}
+
+/* Dokumen usaha */
+
+func (s server) ListDocuments(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId) {
+	out, err := s.orders.Documents(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) AddDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId) {
+	var in AddDocumentRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.AddDocument(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId, in)
+	respondAs(w, r, http.StatusCreated, err, out)
+}
+
+func (s server) ShareDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, documentId DocumentId) {
+	out, err := s.orders.ShareDocument(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId, documentId)
+	respond(w, r, err, out)
+}
+
+func (s server) RevokeDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, documentId DocumentId) {
+	s.done(w, r, s.orders.RevokeDocument(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId, documentId))
+}
+
+func (s server) GetDocumentSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	out, err := s.orders.DocumentSettings(r.Context(), s.caller(r), tenantId, businessId)
+	respond(w, r, err, out)
+}
+
+func (s server) SetDocumentSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	var in DocumentSettingsRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.SetDocumentSettings(r.Context(), s.caller(r), tenantId, businessId, in)
+	respond(w, r, err, out)
+}
+
+func (s server) OpenDocument(w http.ResponseWriter, r *http.Request) {
+	var in OpenDocumentRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.OpenDocument(r.Context(), in.Code)
+	respond(w, r, err, out)
+}
+
+func (s server) AcceptDocument(w http.ResponseWriter, r *http.Request) {
+	var in OpenDocumentRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.AcceptDocument(r.Context(), in.Code)
+	respond(w, r, err, out)
+}
+
+/* Pesan dari meja */
+
+func (s server) OpenTableMenu(w http.ResponseWriter, r *http.Request) {
+	var in TableMenuRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.TableMenu(r.Context(), s.screenCaller(r), in.Code)
+	respond(w, r, err, out)
+}
+
+func (s server) SendTableOrder(w http.ResponseWriter, r *http.Request) {
+	var in SendTableOrderRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.SendTable(r.Context(), s.screenCaller(r), ClientIP(r, s.cfg.TrustedProxies), in)
+	respond(w, r, err, out)
+}
+
+func (s server) GetTableOrder(w http.ResponseWriter, r *http.Request) {
+	var in TableOrderStatusRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.TableOrder(r.Context(), in.Code, in.Id)
+	respond(w, r, err, out)
+}
+
+func (s server) ListTableOrders(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	out, err := s.orders.TableOrders(r.Context(), s.caller(r), at(tenantId, businessId, outletId))
+	respond(w, r, err, out)
+}
+
+func (s server) OpenTableOrders(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	var in OpenTableOrdersRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.orders.OpenTables(r.Context(), s.caller(r), at(tenantId, businessId, outletId), in.Open))
+}
+
+func (s server) ApproveTableOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	var in ApproveTableOrderRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.ApproveTable(r.Context(), s.caller(r), at(tenantId, businessId, outletId), requestId, in)
+	respond(w, r, err, out)
+}
+
+func (s server) RejectTableOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	var in RejectPurchaseRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.orders.RejectTable(r.Context(), s.caller(r), at(tenantId, businessId, outletId), requestId, in))
+}
+
+func (s server) ListTableCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	out, err := s.orders.TableCodes(r.Context(), s.caller(r), at(tenantId, businessId, outletId))
+	respond(w, r, err, out)
+}
+
+func (s server) RenewTableCodes(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	var in RenewTableCodesRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.RenewTableCodes(r.Context(), s.caller(r), at(tenantId, businessId, outletId), in.Tables)
+	respond(w, r, err, out)
+}
+
+func (s server) OpenBookingPage(w http.ResponseWriter, r *http.Request) {
+	var in BookingCodeRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.BookingPage(r.Context(), s.screenCaller(r), in.Code)
+	respond(w, r, err, out)
+}
+
+func (s server) ListBookingSlots(w http.ResponseWriter, r *http.Request) {
+	var in BookingSlotsRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.BookingSlots(r.Context(), s.screenCaller(r), in)
+	respond(w, r, err, out)
+}
+
+func (s server) SendBooking(w http.ResponseWriter, r *http.Request) {
+	var in SendBookingRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.SendBooking(r.Context(), s.screenCaller(r), ClientIP(r, s.cfg.TrustedProxies), in)
+	respond(w, r, err, out)
+}
+
+func (s server) GetBooking(w http.ResponseWriter, r *http.Request) {
+	var in BookingStatusRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.Booking(r.Context(), in.Code, in.Id)
+	respond(w, r, err, out)
+}
+
+func (s server) ListBookings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	out, err := s.orders.Bookings(r.Context(), s.caller(r), at(tenantId, businessId, outletId))
+	respond(w, r, err, out)
+}
+
+func (s server) SetBookingSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	var in BookingSettingsRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.SetBookings(r.Context(), s.caller(r), at(tenantId, businessId, outletId), in)
+	respond(w, r, err, out)
+}
+
+func (s server) RenewBookingLink(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	out, err := s.orders.RenewBookingLink(r.Context(), s.caller(r), at(tenantId, businessId, outletId))
+	respond(w, r, err, out)
+}
+
+func (s server) CloseBookingDay(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	var in BookingClosureRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.CloseBookingDay(r.Context(), s.caller(r), at(tenantId, businessId, outletId), in)
+	respond(w, r, err, out)
+}
+
+func (s server) ApproveBooking(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	var in ApproveBookingRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.ApproveBooking(r.Context(), s.caller(r), at(tenantId, businessId, outletId), requestId, in)
+	respond(w, r, err, out)
+}
+
+func (s server) RejectBooking(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	var in RejectPurchaseRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.orders.RejectBooking(r.Context(), s.caller(r), at(tenantId, businessId, outletId), requestId, in))
 }

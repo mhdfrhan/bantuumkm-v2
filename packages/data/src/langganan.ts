@@ -115,7 +115,6 @@ export function kataLangganan(l: Langganan, kini = Date.now()): { judul: string;
   if (l.status === 'tenggang') { const n = Math.max(1, PENGATURAN.tenggangHari - Math.floor((kini - +new Date(l.berakhir)) / HARI)); return { judul: 'Masanya habis', ket: `Masih bisa dipakai ${n} hari lagi. Setelah itu catatannya cuma bisa dilihat dan diunduh.`, nada: 'penting' }; }
   return { judul: 'Lagi berhenti', ket: 'Catatanmu aman dan masih bisa dilihat atau diunduh. Perpanjang buat nyatet lagi.', nada: 'penting' };
 }
-/** Fitur khas satu paket yang memang kepakai di jenis usaha ini. */
 /** Isi tiap paket dalam satu tabel. `isi` urut dari paket paling kecil: angka jatahnya, atau kebuka nggaknya. */
 export function rincianPaket(subkategori: string | null): { nama: string; guna: string; isi: (boolean | string)[] }[] {
   const nama = PENGATURAN.paket.map((p) => p.nama), fitur = nama.flatMap((n) => fiturBaru(n, subkategori));
@@ -126,7 +125,11 @@ export function rincianPaket(subkategori: string | null): { nama: string; guna: 
     ...fitur.map((f) => ({ nama: f.nama, guna: f.guna, isi: nama.map((n) => !terkunci(n, f.kunci, subkategori)) })),
   ];
 }
+export const PAPAN_DOKUMEN = ['pesanan', 'pekerjaan', 'jadwal', 'servis', 'sewa', 'proyek', 'penawaran'];
+/** Usaha yang punya pesanan pelanggan di papan, jadi ada yang bisa dibikinin dokumen. */
+const adaPapan = (sub: NonNullable<ReturnType<typeof cariSub>>) => [...cariPola(sub.pola).modul, ...sub.modul_tambahan, ...sub.modul_opsional].some((m) => PAPAN_DOKUMEN.includes(m));
+/** Fitur khas satu paket yang memang kepakai di jenis usaha ini. */
 export function fiturBaru(paket: string, subkategori: string | null): FiturPaket[] {
   const sub = cariSub(subkategori);
-  return PENGATURAN.fiturPaket.filter((x) => x.paket === paket && (!x.modul || !sub || sub.modul_opsional.includes(x.kunci) || (peta.modul_pilihan as string[]).includes(x.kunci)));
+  return PENGATURAN.fiturPaket.filter((x) => x.paket === paket && (!sub || !('pola' in x) || (x.pola as readonly string[]).includes(sub.pola)) && (!sub || !('papan' in x) || adaPapan(sub)) && (!sub || !('stok' in x) || [...cariPola(sub.pola).modul, ...sub.modul_tambahan, ...sub.modul_opsional].includes('stok')) && (!x.modul || !sub || sub.modul_opsional.includes(x.kunci) || (peta.modul_pilihan as string[]).includes(x.kunci)));
 }

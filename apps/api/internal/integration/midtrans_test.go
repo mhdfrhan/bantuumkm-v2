@@ -154,7 +154,7 @@ func TestSwitchGateway(t *testing.T) {
 	s := newShop(t, "kelontong", 1)
 	s.on = b.on
 	old := s.bill(wantPlan("mulai", 1))
-	is(t, "awalnya SumoPod", old.Fee, 783)
+	is(t, "SumoPod tanpa tambahan", old.Fee, 0)
 	first := b.sumo.last
 	_, a := useMidtrans(t, b)
 	ways := got[[]payWay](a, "caraBayar")
@@ -168,19 +168,19 @@ func TestSwitchGateway(t *testing.T) {
 	is(t, "SumoPod tetap bisa melunasi", tell(b.on, sumoSecret, "completed", first, "sw1", 69000), 204)
 	is(t, "lunas", s.payment(old.Id).Status, "paid")
 
-	is(t, "biaya Midtrans", s.quote(wantPlan("mulai", 1)).Fee, 487)
+	is(t, "Midtrans tanpa tambahan", s.quote(wantPlan("mulai", 1)).Fee, 0)
 	p := s.bill(wantPlan("mulai", 1))
-	is(t, "yang ditagih harga ditambah biaya", b.mid.gross[b.mid.last], int64(69487))
-	is(t, "tagihannya harga asli", p.Total.String()+" "+p.Fee.String(), "69000 487")
+	is(t, "yang ditagih persis harganya", b.mid.gross[b.mid.last], int64(69000))
+	is(t, "tagihannya harga asli", p.Total.String()+" "+p.Fee.String(), "69000 0")
 	ref := b.mid.last
 	is(t, "SumoPod nggak bisa ngabarin nomor Midtrans", tell(b.on, sumoSecret, "completed", ref, "sw2", 69000), 204)
 	is(t, "masih menunggu", s.payment(p.Id).Status, "pending")
 
-	n := billing.Notice{OrderID: ref, StatusCode: "200", GrossAmount: "69487.00", Status: "settlement", Method: "qris", Currency: "IDR", Fraud: "accept"}
+	n := billing.Notice{OrderID: ref, StatusCode: "200", GrossAmount: "69000.00", Status: "settlement", Method: "qris", Currency: "IDR", Fraud: "accept"}
 	is(t, "tanda tangan palsu", midNews(b.on, n, "tebakan"), 403)
 	short := n
-	short.GrossAmount = "69000.00"
-	is(t, "kurang biayanya dicatat", midNews(b.on, short, midSecret), 204)
+	short.GrossAmount = "68999.00"
+	is(t, "kurang serupiah dicatat", midNews(b.on, short, midSecret), 204)
 	is(t, "belum lunas", s.payment(p.Id).Status, "pending")
 	for range 3 {
 		is(t, "kabar lunas", midNews(b.on, n, midSecret), 204)
@@ -189,11 +189,14 @@ func TestSwitchGateway(t *testing.T) {
 	is(t, "yang dicatat harga penuh", scalar[string](t, `SELECT amount::text FROM billing_events WHERE invoice_id = $1 AND outcome = 'accepted'`, p.Id), "69000")
 	row := got[[]struct {
 		ID    string
-		Bayar *struct{ Nama, Biaya string }
+		Bayar *struct {
+			Nama, Biaya, Ditanggung string
+			Perkiraan               bool
+		}
 	}](a, "semua", "tagihan")
 	for _, x := range row {
 		if x.ID == p.Id.String() || x.ID == old.Id.String() {
-			is(t, "penyedianya di admin", x.Bayar.Nama+" "+x.Bayar.Biaya, map[bool]string{true: "Midtrans 487", false: "SumoPod 783"}[x.ID == p.Id.String()])
+			is(t, "penyedianya di admin", fmt.Sprint(x.Bayar.Nama, " ", x.Bayar.Biaya, " ", x.Bayar.Ditanggung, " ", x.Bayar.Perkiraan), map[bool]string{true: "Midtrans 0 483 true", false: "SumoPod 0 783 false"}[x.ID == p.Id.String()])
 		}
 	}
 	is(t, "kabar terakhir kelihatan", got[[]payWay](a, "caraBayar")[1].Kabar_terakhir != nil, true)

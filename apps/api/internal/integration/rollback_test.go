@@ -48,6 +48,11 @@ func TestRollbackKeepsRecords(t *testing.T) {
 	refused(migrations.FS, "00004_shop.sql")
 	refused(migrations.FS, "00007_orders.sql")
 	refused(migrations.FS, "00012_business_flows.sql")
+	k := newShop(t, "kelontong", 1).open("0").grown().turnOn("komisi")
+	budi := k.hire(t, "Budi", k.role(t, "cashier"), k.out)
+	ok204(t, "aturan", k.commissionRules(k.client, m{"source": "sale", "percent_bp": 1000}))
+	k.sellAs(budi, k.add("Gula", "kg", "10000", "5", nil), "1", "10000")
+	refused(migrations.FS, "00024_commissions.sql")
 	for _, x := range all.Modules {
 		if x.ID == "rental" {
 			refused(x.Migrations, "migrations/00002_orders.sql")

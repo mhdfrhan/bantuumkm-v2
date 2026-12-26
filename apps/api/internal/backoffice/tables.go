@@ -203,6 +203,9 @@ func (d *Desk) tickets(id *uuid.UUID) ([]Ticket, error) {
 		if err = json.Unmarshal(r.Messages, &t.Messages); err != nil {
 			return nil, err
 		}
+		if t.Setups, err = setupsOf(r.Setups); err != nil {
+			return nil, err
+		}
 		out = append(out, t)
 	}
 	return out, nil
@@ -216,6 +219,9 @@ func checkTicket(d *Desk, was, x *Ticket, f faults) error {
 	}
 	if reversed(ticketStatus, x.Status) == "" {
 		f["status"] = "Pilih statusnya."
+	}
+	if x.Status == "selesai" && was != nil && was.Status != "selesai" && slices.ContainsFunc(was.Setups, func(s Setup) bool { return s.Status != "selesai" && s.Status != "batal" }) {
+		f["status"] = "Sesi bantuannya belum selesai."
 	}
 	if x.Level != "biasa" && x.Level != "penting" {
 		f["tingkat"] = "Pilih tingkatnya."

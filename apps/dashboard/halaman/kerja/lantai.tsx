@@ -24,6 +24,7 @@ import { CaraIni } from '@/komponen/pilih-alur';
 import { rapikanPotongan } from '@/komponen/potongan';
 import { Etalase } from '../kasir';
 import { BahanBatal, PotonganNota, StatusHarga } from '../papan';
+import { PermintaanMeja } from '@/komponen/permintaan-meja';
 import { AturMeja } from './atur-meja';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
 import { diambil, namaMeja } from './dapur';
@@ -64,6 +65,7 @@ export function Lantai() {
       return (
         <>
           {opsi.length > 1 && <div className="mb-5 max-w-2xl"><CaraIni opsi={opsi} cara={cara} aturCara={aturPilih} alas="putih" tanpaLabel /></div>}
+          <PermintaanMeja onMasuk={kerja.dari.ulang} />
           {pakaiMeja ? (() => {
             const tombol = <Button size="lg" className="mb-3 w-full" onClick={() => aturPesan({ meja: null })}><PlusIcon />Pesanan bungkus</Button>;
             const daftar = luar.length ? <ul className="grid gap-2 sm:max-xl:grid-cols-2">{luar.map((k, n) => <Nomor key={k.id} k={k} n={n} kini={kini} ringkas={tampilan.ringkas} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} />)}</ul> : <p className="rounded-3xl bg-white px-5 py-4 text-sekunder">Belum ada pesanan bungkus.</p>;

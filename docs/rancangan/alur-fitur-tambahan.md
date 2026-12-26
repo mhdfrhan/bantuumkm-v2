@@ -1,5 +1,5 @@
 # Alur 24 fitur tambahan
-> Status: **usulan, menunggu persetujuan pemilik**. 25 Des 2026. Ringkasan dan daftar keputusannya di [rencana bisnis](rencana-bisnis.md). Harga dan kodenya dari [katalog v2](../blueprint-v2/bisnis/01-addon.md), aturan haknya dari [mesin hak](../blueprint-v2/bisnis/03-hak.md).
+> Status: **usulan, menunggu persetujuan pemilik**, kecuali nomor 9 yang udah jadi. 26 Des 2026. Fitur yang masuk paket ada di [rencana bisnis bagian 5](rencana-bisnis.md#masuk-paket-atau-dijual-terpisah), jadi harga di judulnya nggak berlaku. Ringkasan dan daftar keputusannya di [rencana bisnis](rencana-bisnis.md). Harga dan kodenya dari [katalog v2](../blueprint-v2/bisnis/01-addon.md), aturan haknya dari [mesin hak](../blueprint-v2/bisnis/03-hak.md).
 
 ## Aturan yang sama buat semua
 Ditulis sekali di sini, jadi di tiap fitur cuma ditulis bedanya.
@@ -159,16 +159,19 @@ Pembeli dapat link lacak sendiri, nggak perlu punya akun.
 **Alur:** buka pesanan → "Bikin draf" → AI nulis dari status dan sisa bayar → staf baca, ubah, kirim sendiri.
 **Aman:** nama dan nomor nggak dikirim ke AI. Angkanya diisi server, bukan AI. **Gagal:** muncul contoh pesan biasa, kuota balik. **Berhenti:** pakai contoh biasa. **Refund:** K.
 
-### 9. Pelanggan setia · `loyalty` · Rp29.000/bulan · `BIKIN`
-**Alur:** pemilik atur (belanja berapa dapat berapa poin, hadiahnya apa, hangusnya kapan) → pelanggan setuju ikut → poin nambah setelah nota **lunas** → kasir tukar poin jadi potongan → retur narik poinnya balik.
+### 9. Pelanggan setia · `loyalty` · **jadi, masuk semua paket**
+Nggak dijual lagi. Namanya di layar **Poin pelanggan**, aturannya di [keputusan 0017](../decisions/0017-poin-di-semua-paket.md).
+
+**Alur:** pemilik nyalain di Fitur, lalu atur persen, paling sedikit dipakai, dan masa berlakunya di Pengaturan → pelanggan dapat poin setelah nota **lunas** → kasir tekan "Pakai poin" waktu bayar → retur narik poinnya balik.
 
 | Kalau | Yang dilakukan |
 |---|---|
 | Poin udah dipakai lalu barangnya diretur | Poin boleh minus, dipotong dari belanja berikutnya |
-| Aturan diubah | Poin lama tetap pakai aturan lama |
-| Karyawan main poin | Tambah manual butuh alasan dan tercatat |
+| Aturan diubah | Nota lama tetap pakai persen lama, 1 poin tetap Rp1 |
+| Karyawan main poin | Nggak ada tombol tambah manual |
+| Fiturnya dimatiin | Nggak nambah poin baru, poin lama tetap laku |
 
-**Berhenti:** nggak nambah poin baru, poin lama **tetap bisa ditukar** karena itu janji ke pembeli. **Refund:** B.
+**Belum:** kerjaan dan pesanan yang dibayar belakangan belum dapat poin. Hadiah barang belum ada.
 
 ### 10. Paket kunjungan · `service_plan` · Rp29.000/bulan · `SIAP`
 **Alur:** bikin paket (10 kali cuci, 5 kali potong) → jual ke pelanggan → tiap datang dipotong satu → sisa dan masa berlakunya kelihatan.
@@ -268,14 +271,14 @@ Dokumen yang udah dikirim **dikunci**. Kalau diubah jadi versi baru. **Berhenti:
 
 ## Jasa dari tim
 
-### 23. Bantuan atur usaha · `setup` · Rp149.000/sesi 60 menit · `SIAP`, alurnya kurang
+### 23. Bantuan atur usaha · `setup` · Rp149.000/sesi 60 menit · `SIAP`, alurnya lengkap
 | Langkah | Pelanggan | Admin | Ada? |
 |---|---|---|---|
 | 1 | Bayar | Tiket kebuka sendiri | Ada |
-| 2 | Pilih waktu yang cocok | Setujui atau tawarin jam lain | **Belum**, masih lewat obrolan |
-| 3 | Kasih izin bantu selama sesi | Masuk lewat sesi bantuan yang tercatat | Ada |
-| 4 | Ikut sesinya | Centang yang udah beres | **Belum** |
-| 5 | Bilang udah beres atau belum | Tutup, izin bantunya mati | Tutup tiket ada, konfirmasinya belum |
+| 2 | Pilih waktu yang cocok | Setujui atau tawarin jam lain | Ada |
+| 3 | Diberi tahu datanya dibuka tim, semuanya tercatat | Masuk lewat sesi bantuan yang tercatat | Ada. Nggak ada langkah izin, sesuai keputusan 23 Des 2026 |
+| 4 | Ikut sesinya | Centang yang udah beres | Ada |
+| 5 | Bilang udah beres atau belum | Tutup, atau lanjut gratis sekali | Ada |
 
 **Pelanggan nggak datang:** sekali boleh ganti jadwal gratis. **Tim yang nggak datang:** jadwal ulang atau balik penuh. **Belum beres 60 menit karena kami:** dilanjutin gratis. **Refund:** J.
 

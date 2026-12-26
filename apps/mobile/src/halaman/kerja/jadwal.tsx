@@ -17,6 +17,7 @@ import { ingatkan } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Keping, Pilihan } from '@/ui/pilihan';
 import { useLayar, W, type Warna } from '@/ui/warna';
+import { PermintaanBooking } from '@/komponen/booking';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { dariNota, kirimPilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -60,6 +61,7 @@ export function Jadwal({ bagian }: { bagian: string | null }) {
   const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.kelas_id);
   return (
     <Halaman>
+      <PermintaanBooking onMasuk={kerja.dari.ulang} />
       {opsi.length > 1 && bagian !== 'antrean' && <Pilihan label="Tampilkan" tanpaLabel alas="putih" kolom={opsi.length} opsi={opsi} nilai={lihat} onUbah={aturLihat} style={{ maxWidth: 160 * opsi.length }} />}
       <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : lihat === 'paket' ? <DaftarPaket isi={isi} kerja={kerja} /> : <KalenderJanji isi={lepas(isi)} kerja={kerja} />)}</Ambil>
       <PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} />

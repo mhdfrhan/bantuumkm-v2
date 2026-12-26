@@ -4,14 +4,26 @@
  */
 import { statusBayar } from './hitung';
 import { CARA, alatCabang, dariKeranjang, dariPotongan, isi, IZIN, keBaris, kePotongan, kosong, ok, uang, ubah, type Alat } from './layanan-server-toko';
+import { keHias } from './layanan-server-bayar';
 import type { components } from './server.gen';
-import type { AreaMeja, Bisnis, Hasil, Kelas, Kerjaan, KirimKerjaan, Layanan } from './tipe';
+import type { KeadaanBooking, BookingCabang, PesananMeja, KodeMeja, AturanDokumen, Dokumen, DokumenPublik, IsiDokumen, AreaMeja, Bisnis, Hasil, Kelas, Kerjaan, KirimKerjaan, Layanan, LayarDapur } from './tipe';
 
 type S = components['schemas'];
 type Pinjam = Alat & { /** Cabang yang boleh dibuka orang ini. */ cabangTugas(bisnis: string): S['Outlet'][]; /** Kelas yang terakhir dibaca bareng papannya. */ kelas: Map<string, S['Class']> };
 
 /** Nama isian di layar kerja. */
 const ISIAN = { title: 'judul', customer: 'pelanggan', customer_id: 'pelanggan', lines: 'barang', starts_at: 'mulai', ends_at: 'tenggat', assignee_id: 'petugas', flow: 'alur', terms: 'termin', paid: 'dibayar', fee: 'biaya', penalty: 'denda', class_id: 'kelas_id', origin_id: 'asal_id' };
+const STATUS_BOOKING = { pending: 'menunggu', approved: 'diterima', rejected: 'ditolak', expired: 'lewat', cancelled: 'dibatalkan' } as const;
+const keKeadaanBooking = (x: S['BookingState']): KeadaanBooking => ({ id: x.id, status: STATUS_BOOKING[x.status], layanan: x.service, mulai: x.starts_at, selesai: x.ends_at, total: x.total, alasan: x.reason ?? null });
+const keBooking = (h: S['Bookings']): BookingCabang => ({
+  aturan: h.settings ? { buka: h.settings.open, hari: h.settings.days, mulai: h.settings.from, selesai: h.settings.to, bareng: h.settings.capacity, mepet: h.settings.notice_hours, jauh: h.settings.horizon_days, aturan: h.settings.terms, layanan: h.settings.services.map((x) => ({ barang_id: x.product_id, satuan_id: x.unit_id, menit: x.minutes })), versi: h.settings.version } : null,
+  kode: h.code ?? null, tutup: h.closed_days,
+  isi: h.items.map((x) => ({ id: x.id, status: STATUS_BOOKING[x.status], layanan: x.service, nama: x.name, nomor_wa: x.phone ?? null, catatan: x.note, mulai: x.starts_at, selesai: x.ends_at, total: x.total, total_kini: x.current_total ?? null, waktu: x.at, alasan: x.reason ?? null, pemutus: x.decider ?? null, kerjaan_id: x.order_id ?? null })),
+});
+const STATUS_MEJA = { pending: 'menunggu', approved: 'diterima', rejected: 'ditolak' } as const;
+const keBarisMeja = (l: S['TableOrderLine']) => ({ nama: l.name, satuan: l.unit, jumlah: l.quantity, total: l.total, catatan: l.note });
+const kePesanan = (x: S['TableOrderState']): PesananMeja => ({ id: x.id, status: x.status === 'expired' ? 'lewat' : STATUS_MEJA[x.status], alasan: x.reason ?? null, total: x.total, waktu: x.at, baris: x.lines.map(keBarisMeja) });
+const keKodeMeja = (h: S['TableCodes']): KodeMeja[] => h.items.map((x) => ({ meja: x.table, area: x.area, kode: x.code ?? null }));
 const ISIAN_KELAS = { capacity: 'kapasitas', days: 'hari', until: 'jam', teacher_id: 'pengajar' };
 const TANPA_DISKON: S['Discount'] = { kind: 'amount', value: '0' };
 
@@ -32,8 +44,26 @@ export const kePapan = (b: S['Board']): Pick<Bisnis, 'jeda' | 'jam_ramai'> => ({
   jeda: b.gap_minutes, jam_ramai: b.peak_hours.map((x) => ({ hari: x.days, mulai: x.from, selesai: x.until, jenis: x.kind === 'percent' ? 'persen' : 'rupiah', nilai: x.value })),
 });
 
+const keTiket = (t: S['ScreenTicket']): Kerjaan => ({
+  id: t.id, cabang_id: '', modul: 'dapur', nomor: t.number, judul: '', pelanggan: null, tahap: t.stage, mulai: null, tenggat: null, petugas: null, rincian: t.details, total: '0', dibayar: '0', status_bayar: 'belum', stok_keluar: false, stok_masuk: false,
+  barang: t.lines.map((l) => ({ barang_id: null, nama: l.name, jumlah: l.quantity, satuan: l.unit, faktor: '1', harga: '0', total: '0', kembali: '0', ...(l.note && { catatan: l.note }) })),
+  dibuat: t.created_at, ...(t.queued_at && { jejak: { Konfirmasi: t.queued_at } }), centang: t.ticks, ...(t.flow && { alur: t.flow }), dibatalkan: null,
+});
+const DOKUMEN = { penawaran: 'quote', surat_kerja: 'work', serah_terima: 'handover' } as const;
+const JENIS_DOKUMEN = { quote: 'penawaran', work: 'surat_kerja', handover: 'serah_terima' } as const;
+const keIsiDokumen = (c: S['DocumentContent']): IsiDokumen => ({
+  usaha: c.business, tempat: c.place, telepon: c.phone, ...(c.recipient && { penerima: c.recipient }), nomor_pesanan: c.order_number, judul: c.title, baris: c.lines.map((x) => ({ nama: x.name, ket: x.detail, nilai: x.value, ...(x.price && { harga: x.price }) })),
+  ...(c.discount && { potongan: c.discount }), ...(c.other && { lain: c.other }), total: c.total, catatan: c.note, syarat: c.terms, penanda: c.signer,
+});
+const inti = (d: S['BusinessDocument'] | S['PublicDocument']) => ({ jenis: JENIS_DOKUMEN[d.kind], nomor: d.number, versi: d.revision, isi: keIsiDokumen(d.content), berlaku: d.valid_until ?? null, dibuat: d.created_at, disetujui: d.accepted_at ?? null });
+const keDokumen = (d: S['BusinessDocument']): Dokumen => ({ ...inti(d), id: d.id, oleh: d.maker, dibagikan: d.shared });
+const keUmum = (d: S['PublicDocument']): DokumenPublik => ({ ...inti(d), terbaru: d.latest, lewat: d.expired, batal: d.cancelled, zona_waktu: d.timezone, ...(d.identity && { hias: keHias(d.identity) }), ...(d.logo && { logo: `data:image/jpeg;base64,${d.logo}` }) });
+const keAturan = (x: S['DocumentSettings']): AturanDokumen => ({ syarat: x.terms, penanda: x.signer, versi: x.version });
+const keLayar = (x: S['KitchenScreen']): LayarDapur => ({ id: x.id, nama: x.name, dipasang: x.created_at, terlihat: x.last_seen_at ?? null });
+
 export function buatKerja(alat: Pinjam): Partial<Layanan> {
-  const { minta, petugas, gagal, cabangTugas, kelas } = alat;
+  const versiTiket = new Map<string, number>();
+  const { minta, di, petugas, gagal, cabangTugas, kelas } = alat;
   const { cab, ambil, bisnisBaru } = alatCabang(alat);
   /** Yang terakhir dilihat layar. Perubahannya selalu dikirim bersama versi ini, jadi yang basi ditolak server. */
   const terakhir = new Map<string, S['Order']>();
@@ -79,6 +109,51 @@ export function buatKerja(alat: Pinjam): Partial<Layanan> {
   }
 
   return {
+    dokumen: async (cabang, kerjaan) => ubah(await minta<S['BusinessDocuments']>('GET', cab(cabang, `/orders/${kerjaan}/documents`)), (h) => ({ isi: h.items.map(keDokumen), syarat: h.terms })),
+    buatDokumen: async (cabang, kerjaan, x) => ubah(await minta<S['BusinessDocument']>('POST', cab(cabang, `/orders/${kerjaan}/documents`), { isi: { kind: DOKUMEN[x.jenis], note: x.catatan, terms: x.syarat, ...(x.berlaku && x.jenis === 'penawaran' && { valid_until: x.berlaku }), expected_revision: x.versi } satisfies S['AddDocumentRequest'], isian: { note: 'catatan', terms: 'syarat', valid_until: 'berlaku' } }), keDokumen),
+    bagikanDokumen: async (cabang, kerjaan, id) => ubah(await minta<S['ReceiptLink']>('POST', cab(cabang, `/orders/${kerjaan}/documents/${id}/link`)), (h) => ({ kode: h.code })),
+    cabutDokumen: async (cabang, kerjaan, id) => kosong(await minta('DELETE', cab(cabang, `/orders/${kerjaan}/documents/${id}/link`))),
+    aturanDokumen: async (bisnis) => ubah(await minta<S['DocumentSettings']>('GET', di(bisnis, '/document-settings')), keAturan),
+    aturDokumen: async (bisnis, x) => ubah(await minta<S['DocumentSettings']>('PUT', di(bisnis, '/document-settings'), { isi: { terms: x.syarat, signer: x.penanda, expected_version: x.versi } satisfies S['DocumentSettingsRequest'], isian: { terms: 'syarat', signer: 'penanda' } }), keAturan),
+    halamanBooking: async (kode) => ubah(await minta<S['BookingPage']>('POST', '/v1/booking-page', { isi: { code: kode.trim() } satisfies S['BookingCodeRequest'] }), (h) => ({ usaha: h.business, cabang: h.outlet, zona_waktu: h.timezone, aturan: h.terms, hari: h.days, layanan: h.services.map((x) => ({ barang_id: x.product_id, satuan_id: x.unit_id, nama: x.name, satuan: x.unit, harga: x.price, menit: x.minutes })) })),
+    jamBooking: async (kode, barang, satuan, hari) => ubah(await minta<S['BookingSlots']>('POST', '/v1/booking-slots', { isi: { code: kode.trim(), product_id: barang, unit_id: satuan, day: hari } satisfies S['BookingSlotsRequest'], isian: { product_id: 'layanan', day: 'hari' } }), (h) => h.items.map((x) => ({ waktu: x.at, kosong: x.free, harga: x.price }))),
+    kirimBooking: async (x) => ubah(await minta<S['BookingState']>('POST', '/v1/bookings', { isi: { code: x.kode.trim(), id: x.id, product_id: x.barang_id, unit_id: x.satuan_id, starts_at: x.mulai, name: x.nama, phone: x.nomor_wa, note: x.catatan, total: x.total } satisfies S['SendBookingRequest'], isian: { product_id: 'layanan', name: 'nama', phone: 'nomor_wa', note: 'catatan' } }), keKeadaanBooking),
+    keadaanBooking: async (kode, id) => ubah(await minta<S['BookingState']>('POST', '/v1/bookings/status', { isi: { code: kode.trim(), id } satisfies S['BookingStatusRequest'] }), keKeadaanBooking),
+    booking: async (cabang) => ubah(await minta<S['Bookings']>('GET', cab(cabang, '/bookings')), keBooking),
+    aturBooking: async (cabang, a) => ubah(await minta<S['Bookings']>('PUT', cab(cabang, '/bookings/settings'), { isi: { open: a.buka, days: a.hari, from: a.mulai, to: a.selesai, capacity: a.bareng, notice_hours: a.mepet, horizon_days: a.jauh, terms: a.aturan, services: a.layanan.map((l) => ({ product_id: l.barang_id, unit_id: l.satuan_id, minutes: l.menit })), expected_version: a.versi } satisfies S['BookingSettingsRequest'],
+      isian: { from: 'mulai', capacity: 'bareng', notice_hours: 'mepet', horizon_days: 'jauh', terms: 'aturan', services: 'layanan' } }), keBooking),
+    gantiTautanBooking: async (cabang) => ubah(await minta<S['Bookings']>('POST', cab(cabang, '/bookings/link')), keBooking),
+    terimaBooking: async (cabang, id, { total, petugas: nama, ruangan }) => {
+      const o = await orang(cabang, nama, 'petugas');
+      if (!o.ok) return o;
+      return kosong(await minta('POST', cab(cabang, `/bookings/${id}/approve`), { isi: { total, ...(o.data && { assignee_id: o.data }), ...(ruangan && { place: ruangan }) } satisfies S['ApproveBookingRequest'], isian: { assignee_id: 'petugas', 'details.ruangan': 'ruangan' } }));
+    },
+    tolakBooking: async (cabang, id, alasan) => kosong(await minta('POST', cab(cabang, `/bookings/${id}/reject`), { isi: { note: alasan } satisfies S['RejectPurchaseRequest'], isian: { note: 'alasan' } })),
+    tutupHari: async (cabang, x) => ubah(await minta<S['BookingClosure']>('POST', cab(cabang, '/bookings/closures'), { isi: { day: x.hari, closed: x.tutup, reason: x.alasan } satisfies S['BookingClosureRequest'], isian: { day: 'hari', reason: 'alasan' } }), (h) => h.items.map((y) => ({ nama: y.name, nomor_wa: y.phone ?? null, judul: y.title, mulai: y.starts_at, dibatalin: y.cancelled }))),
+    menuMeja: async (kode) => ubah(await minta<S['TableMenu']>('POST', '/v1/table-menu', { isi: { code: kode.trim() } satisfies S['TableMenuRequest'] }), (h) => ({ usaha: h.business, cabang: h.outlet, meja: h.table, menu: h.items.map((x) => ({ id: x.id, nama: x.name, kelompok: x.category, satuan: x.units.map((u) => ({ id: u.id, nama: u.name, harga: u.price })) })) })),
+    pesanMeja: async (x) => ubah(await minta<S['TableOrderState']>('POST', '/v1/table-orders', { isi: { code: x.kode.trim(), id: x.id, total: x.total, lines: x.baris.map((b) => ({ product_id: b.barang_id, unit_id: b.satuan_id, quantity: b.jumlah, note: b.catatan })) } satisfies S['SendTableOrderRequest'], isian: { lines: 'baris' } }), kePesanan),
+    pesananMeja: async (kode, id) => ubah(await minta<S['TableOrderState']>('POST', '/v1/table-orders/status', { isi: { code: kode.trim(), id } satisfies S['TableOrderStatusRequest'] }), kePesanan),
+    permintaanMeja: async (cabang) => ubah(await minta<S['TableOrders']>('GET', cab(cabang, '/table-orders')), (h) => ({ buka: h.open, siap: h.ready, isi: h.items.map((x) => ({ id: x.id, meja: x.table, area: x.area, status: STATUS_MEJA[x.status], waktu: x.at, baris: x.lines.map(keBarisMeja), total: x.total, total_kini: x.current_total ?? null, alasan: x.reason ?? null, pemutus: x.decider ?? null })) })),
+    bukaPesanMeja: async (cabang, buka) => kosong(await minta('PUT', cab(cabang, '/table-orders/open'), { isi: { open: buka } satisfies S['OpenTableOrdersRequest'] })),
+    terimaMeja: async (cabang, id, total) => ubah(await minta<S['TableOrderResult']>('POST', cab(cabang, `/table-orders/${id}/approve`), { isi: { total } satisfies S['ApproveTableOrderRequest'] }), (h) => ({ ke: h.order_id ? 'dapur' as const : 'kasir' as const })),
+    tolakMeja: async (cabang, id, alasan) => kosong(await minta('POST', cab(cabang, `/table-orders/${id}/reject`), { isi: { note: alasan } satisfies S['RejectPurchaseRequest'], isian: { note: 'alasan' } })),
+    kodeMeja: async (cabang) => ubah(await minta<S['TableCodes']>('GET', cab(cabang, '/table-codes')), keKodeMeja),
+    gantiKodeMeja: async (cabang, meja) => ubah(await minta<S['TableCodes']>('POST', cab(cabang, '/table-codes'), { isi: { tables: meja } satisfies S['RenewTableCodesRequest'], isian: { tables: 'meja' } }), keKodeMeja),
+    dokumenPublik: async (kode) => ubah(await minta<S['PublicDocument']>('POST', '/v1/documents', { isi: { code: kode.trim() } satisfies S['OpenDocumentRequest'] }), keUmum),
+    setujuiDokumen: async (kode) => ubah(await minta<S['PublicDocument']>('POST', '/v1/documents/accept', { isi: { code: kode.trim() } satisfies S['OpenDocumentRequest'] }), keUmum),
+    layarDapur: async (cabang) => ubah(await minta<S['KitchenScreens']>('GET', cab(cabang, '/kitchen-screens')), (h) => h.items.map(keLayar)),
+    pasangLayar: async (cabang, { kode, nama }) => ubah(await minta<S['KitchenScreen']>('POST', cab(cabang, '/kitchen-screens'), { isi: { code: kode, name: nama } satisfies S['AddKitchenScreenRequest'], isian: { code: 'kode', name: 'nama' } }), keLayar),
+    cabutLayar: async (cabang, id) => kosong(await minta('DELETE', cab(cabang, `/kitchen-screens/${id}`))),
+    mintaKodeLayar: async () => ubah(await minta<S['ScreenCode']>('POST', '/v1/kitchen-screen/code'), (h) => ({ kode: h.code, sampai: h.expires_at })),
+    isiLayar: async () => ubah(await minta<S['ScreenState']>('GET', '/v1/kitchen-screen'), (h) => {
+      h.tickets.forEach((t) => versiTiket.set(t.id, t.version));
+      return { terpasang: h.ready, nama: h.name, usaha: h.business, cabang: h.outlet, zona_waktu: h.timezone, kelompok: h.categories, tiket: h.tickets.map(keTiket), bagian: Object.fromEntries(h.tickets.map((t) => [t.id, t.lines.map((l) => l.category ?? null)])) };
+    }),
+    async geserTiket(id, isi) {
+      const h = await minta<S['ScreenTicket']>('PUT', '/v1/kitchen-screen/ticket', { isi: { order_id: id, version: versiTiket.get(id) ?? 0, ...('tahap' in isi ? { to: isi.tahap } : { ticks: isi.centang }) } satisfies S['UpdateScreenTicketRequest'], isian: { to: 'tahap', ticks: 'centang' } });
+      if (h.ok) versiTiket.set(id, h.data.version);
+      return kosong(h);
+    },
     async kerjaan(cabang, modul) {
       const daftar = (keadaan: string, cukup?: (o: S['Order']) => string) => ambil<S['Order'], S['Order']>(cab(cabang, `/orders?module=${encodeURIComponent(modul)}&state=${keadaan}`), (o) => o, cukup);
       const [jalan, selesai] = await Promise.all([daftar('open'), daftar('done', (o) => o.created_at)]);

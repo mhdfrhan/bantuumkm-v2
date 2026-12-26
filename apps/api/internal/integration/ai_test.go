@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"bantuumkm/api/internal/api"
 	"bantuumkm/api/internal/contract"
@@ -145,7 +146,16 @@ func TestAssist(t *testing.T) {
 
 	up.Store(false)
 	fresh()
+	spent := func() (used, asked int) {
+		if err := admin.QueryRow(t.Context(), "SELECT used, asked FROM ai_usage WHERE tenant_id = $1", s.tenant).Scan(&used, &asked); err != nil {
+			t.Fatal(err)
+		}
+		return used, asked
+	}
+	used, _ := spent()
 	want(t, "semua model mati", s.do("POST", at, tables), 503, "AI_DOWN")
+	now, _ := spent()
+	is(t, "jatah isi otomatis balik waktu AI mati", now, used)
 	is(t, "semua model dicoba", calls.Load(), n+3)
 	s.client.rush = true
 	for range 4 {
@@ -159,4 +169,88 @@ func TestAssist(t *testing.T) {
 		t.Fatal(err)
 	}
 	want(t, "jatah harian habis", s.do("POST", at, tables), 429, "AI_LIMIT")
+}
+
+// Jatah cuma kepotong kalau ada jawabannya. AI yang mati atau ramai tidak boleh menghabiskan jatah orang, termasuk pertanyaan pertama hari itu.
+func TestAskQuotaReturned(t *testing.T) {
+	const at = "~/report/ask"
+	ask := m{"question": "Apa yang paling laku?", "period": "week"}
+	const good = `{"off_topic":false,"answer":"Belum ada yang laku.","tips":[],"facts":[1]}`
+	var mode atomic.Value
+	mode.Store("mati")
+	arrived, open := make(chan struct{}, 32), make(chan struct{})
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answer := good
+		switch mode.Load() {
+		case "mati":
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		case "ngawur":
+			answer = "bukan json"
+		case "lama":
+			arrived <- struct{}{}
+			<-open
+		}
+		_ = json.NewEncoder(w).Encode(m{"choices": []any{m{"finish_reason": "stop", "message": m{"content": answer}}}})
+	}))
+	defer model.Close()
+	d, err := db.Open(t.Context(), appURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	shops := make([]shop, 5)
+	for i := range shops {
+		shops[i] = newShop(t, "kelontong", 5)
+	}
+	fresh := func() {
+		on := api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, AIURL: model.URL, AIKey: "rahasia"}, d, industry.NewSet(d.MaxConns(), all.Modules))
+		for i := range shops {
+			shops[i].client.on = on
+		}
+	}
+	s := shops[0]
+	asked := func(of shop) (n int) {
+		if err := admin.QueryRow(t.Context(), "SELECT coalesce(sum(asked), 0) FROM ai_usage WHERE tenant_id = $1", of.tenant).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	for _, how := range []string{"mati", "ngawur"} {
+		mode.Store(how)
+		fresh()
+		s = shops[0]
+		want(t, how, s.do("POST", at, ask), 503, "AI_DOWN")
+		is(t, "jatah balik waktu AI "+how, asked(s), 0)
+	}
+
+	mode.Store("lama")
+	fresh()
+	s = shops[0]
+	done := make(chan int, 16)
+	for _, other := range shops[1:] {
+		for range 4 {
+			go func() { done <- other.do("POST", at, ask).Code }()
+		}
+	}
+	for range 16 {
+		select {
+		case <-arrived:
+		case <-time.After(6 * time.Second):
+			close(open)
+			t.Fatal("AI tidak sempat penuh")
+		}
+	}
+	busy := s.do("POST", at, ask)
+	close(open)
+	want(t, "AI penuh", busy, 503, "AI_BUSY")
+	is(t, "jatah utuh waktu AI penuh", asked(s), 0)
+	for range 16 {
+		is(t, "yang sudah dapat tempat", <-done, 200)
+	}
+	is(t, "yang dijawab tetap dihitung", asked(shops[1]), 4)
+
+	mode.Store("hidup")
+	out := read[contract.AskReportResult](t, s.do("POST", at, ask))
+	is(t, "tempatnya kosong lagi, jatahnya kepotong satu", out.Left, 19)
 }

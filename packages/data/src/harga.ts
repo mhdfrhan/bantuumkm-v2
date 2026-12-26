@@ -65,8 +65,8 @@ export function bagiRata(potong: number, bobot: number[]): number[] {
 export const nilaiAwal = (b: BarisNota): number => (b.senilai && !b.harga_awal ? Number(b.senilai) : kaliRupiah(b.harga_awal ?? b.harga, b.ditagih ?? b.jumlah));
 const nilaiKotor = (b: BarisNota): number => (b.senilai ? Number(b.senilai) : kaliRupiah(b.harga, b.ditagih ?? b.jumlah));
 /** Yang dikurangi dari harga normal, termasuk karena harganya ditawar. Tidak pernah minus. */
-export const potonganBaris = (b: BarisNota): number => Math.max(nilaiAwal(b) - Number(b.total), 0);
-export const tambahanBaris = (b: BarisNota): number => Math.max(Number(b.total) - nilaiAwal(b), 0);
+export const potonganBaris = (b: BarisNota): number => Math.max(nilaiAwal(b) - Number(b.total) - Number(b.poin ?? 0), 0);
+export const tambahanBaris = (b: BarisNota): number => Math.max(Number(b.total) + Number(b.poin ?? 0) - nilaiAwal(b), 0);
 export const jumlahBaris = (b: Pick<BarisNota, 'total'>[]): number => jumlahkan(b.map((x) => Number(x.total)));
 /** Menghitung ulang seluruh nota dari harga dan diskonnya. Aman dipanggil berkali-kali. */
 export function hitungNota(baris: BarisNota[], diskon?: Potongan | null): { baris: BarisNota[]; total: number; potongNota: number } | { salah: 'baris' | 'nota' } {

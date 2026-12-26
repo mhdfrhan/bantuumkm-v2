@@ -5,6 +5,7 @@ import { kolomAlur, type Alur } from '@bantu/data/alur';
 import { idBaru, keRibu } from '@bantu/data/hitung';
 import { daftarWadah } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
+import { POIN_AWAL, poinBisa, sisaPoin, tulisPoin } from '@bantu/data/poin';
 import type { BagianBayar, CaraBayar, KirimJual, Pelanggan, Transaksi } from '@bantu/data/tipe';
 import { angkaSaja } from '@/lib/format';
 import { antrean, layanan } from '@/lib/layanan';
@@ -23,7 +24,7 @@ const CARA = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }
 type Cara = CaraBayar | 'campur';
 const pecahan = (t: number) => [...new Set([t, ...[10000, 20000, 50000, 100000].map((p) => Math.ceil(t / p) * p)])].slice(0, 4);
 type Props = { /** Meja yang sudah dipilih dari denah. */ meja?: string | null; /** Cara pesanan ini. Kosong berarti cara utama cabangnya. */ cara?: Alur; buka: boolean; onBuka: (b: boolean) => void; nota: Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'sales' | 'tahan_id' | 'rincian'>; total: number; pelanggan: Pelanggan[]; onTerjual: () => void; onSelesai: () => void };
-export function Bayar({ meja, cara: alur, buka, onBuka, nota: kiriman, total, pelanggan, onTerjual, onSelesai }: Props) {
+export function Bayar({ meja, cara: alur, buka, onBuka, nota: kiriman, total: semula, pelanggan, onTerjual, onSelesai }: Props) {
   const { cabang, bisnis, aktif, modul, boleh } = useRuang();
   const [wadah, aturWadah] = useState<string | null>(null);
   const router = useRouter();
@@ -36,6 +37,7 @@ export function Bayar({ meja, cara: alur, buka, onBuka, nota: kiriman, total, pe
   const [rincian, aturRincian] = useState<Record<string, string>>(meja ? { meja } : {});
   const [galat, aturGalat] = useState<string | null>(null);
   const [sibuk, aturSibuk] = useState(false);
+  const [pakaiPoin, aturPakaiPoin] = useState(false);
   const [nota, aturNota] = useState<{ t: Transaksi & { kembalian: string }; diterima: number } | null>(null);
   /* State belum tentu sempat berubah kalau tombolnya ditekan dua kali cepat, jadi kuncinya di sini. */
   const kunci = useRef(false);
@@ -44,6 +46,11 @@ export function Bayar({ meja, cara: alur, buka, onBuka, nota: kiriman, total, pe
   const bisaNanti = aktif('bayar_nanti') && !putus;
   const kolom = modul.map((m) => cariModul(m.kunci)!).filter((m) => m.isian?.di.includes('kasir') && kolomAlur(bisnis, cabang, alur, m.kunci));
   const campur = cara === 'campur';
+  const pemilikPoin = pelanggan.find((p) => p.id === kiriman.pelanggan_id);
+  const bisaPoin = putus ? 0 : poinBisa(pemilikPoin, bisnis.poin, semula);
+  const poin = pakaiPoin ? bisaPoin : 0;
+  const nilaiPoin = (bisnis.poin ?? POIN_AWAL).nilai;
+  const total = semula - poin * nilaiPoin;
   const tunai = campur ? Number(sebagian || 0) : cara === 'tunai' ? total : 0;
   const lain = total - tunai;
   const adaNanti = cara === 'nanti' || (campur && sisanya === 'nanti');
@@ -56,7 +63,7 @@ export function Bayar({ meja, cara: alur, buka, onBuka, nota: kiriman, total, pe
     if (belum) { aturGalat(alur!.wajib![belum.kunci]!); return; }
     kunci.current = true; aturSibuk(true); aturGalat(null);
     const bayar: BagianBayar[] | undefined = campur ? [{ cara: 'tunai', jumlah: String(tunai) }, { cara: sisanya, jumlah: String(lain) }] : undefined;
-    const h = await layanan.jual(cabang, { ...kiriman, alur: alur?.kunci, id_kirim: idKirim.current, tagih: String(total), rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) }).catch(() => ({ ok: false as const, galat: { kode: 'jaringan', pesan: 'Koneksinya putus. Tekan lagi, notanya nggak bakal dobel.', request_id: '', isian: {} } }));
+    const h = await layanan.jual(cabang, { ...kiriman, alur: alur?.kunci, id_kirim: idKirim.current, tagih: String(total), poin: poin ? String(poin) : undefined, rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) }).catch(() => ({ ok: false as const, galat: { kode: 'jaringan', pesan: 'Koneksinya putus. Tekan lagi, notanya nggak bakal dobel.', request_id: '', isian: {} } }));
     kunci.current = false; aturSibuk(false);
     if (!h.ok) { aturGalat(h.galat.kode === 'harga_berubah' ? `${h.galat.pesan} Tutup dulu, terus tekan Bayar lagi.` : Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
     getar('beres');
@@ -83,7 +90,8 @@ export function Bayar({ meja, cara: alur, buka, onBuka, nota: kiriman, total, pe
   const opsi: { nilai: Cara; teks: string }[] = putus ? [CARA[0]] : [...CARA, ...(bisaNanti ? [{ nilai: 'nanti' as const, teks: 'Bayar nanti' }] : []), { nilai: 'campur', teks: 'Dua cara' }];
   return (
     <Panel buka={buka} onBuka={(b) => { if (!sibuk) onBuka(b); }} judul="Bayar" kaki={<View style={{ gap: 10 }}><GalatUmum pesan={galat} /><Tombol u="besar" mati={kurang || sibuk} teks={sibuk ? 'Lagi dicatat' : cara === 'nanti' ? 'Catat bayar nanti' : cara === 'tunai' ? 'Terima uangnya' : 'Uangnya udah masuk'} onTekan={kirim} /></View>}>
-      <Kotak alas="mint" r={24} px={20} py={14}><T>Total</T><T x s={42} angka>{rupiah(total)}</T></Kotak>
+      <Kotak alas="mint" r={24} px={20} py={14}><T>Total</T><T x s={42} angka>{rupiah(total)}</T>{poin > 0 && <T>Dari {rupiah(semula)}, dipotong {tulisPoin(poin)}</T>}</Kotak>
+      {bisaPoin > 0 && <Tekan keadaan={{ selected: pakaiPoin }} onTekan={() => { getar(); aturPakaiPoin(!pakaiPoin); aturUang(''); aturSebagian(''); }} style={{ minHeight: 56, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: pakaiPoin ? W.mint : W.abu }}><Kotak isi><B>{pakaiPoin ? 'Poinnya dipakai' : `Pakai poin ${pemilikPoin!.nama}`}</B><T s={16}>Punya {tulisPoin(sisaPoin(pemilikPoin!))}</T></Kotak><B angka>-{rupiah(bisaPoin * nilaiPoin)}</B></Tekan>}
       {putus && <Kotak alas="krem" r={16} px={18} py={13}><T>Lagi tanpa internet, jadi cuma bisa terima tunai. Notanya kesimpen di HP ini dulu.</T></Kotak>}
       {kolom.map((m) => <Isian key={m.kunci} label={m.isian!.label} opsional={!alur?.wajib?.[m.kunci]} maks={160} contoh={m.isian!.contoh} jenis={m.isian!.jenis === 'nomor' || m.isian!.jenis === 'uang' ? 'angka' : m.isian!.jenis === 'angka' ? 'desimal' : 'teks'} nilai={rincian[m.kunci] ?? ''} onUbah={(t) => aturRincian((r) => ({ ...r, [m.kunci]: t }))} />)}
       {!putus && <Pilihan label="Bayar pakai apa?" opsi={opsi} nilai={cara} kolom={3} onUbah={(c) => { aturCara(c); aturGalat(null); aturUang(''); }} />}

@@ -29,8 +29,8 @@ const pembuat = () => { let jam = 0; return async (kunci) => {
 const kodeTim = pembuat();
 const besok = new Date(Date.now() + 5 * 86400000).toLocaleDateString('sv');
 const [NAMA, SITUS] = { sumopod: ['SumoPod', 'pay-sandbox.sumopod.com'], midtrans: ['Midtrans', 'api.sandbox.midtrans.com'] }[LEWAT];
-/** Rumus biayanya dihitung sendiri di sini, supaya nggak ikut salah kalau servernya salah. Midtrans motong dari yang dibayar pelanggan. */
-const biayaSeharusnya = (total) => { if (LEWAT === 'sumopod') return Math.ceil(total * 7 / 1000) + 300; let f = 0; while (total + f - Math.ceil((total + f) * 7 / 1000) < total) f += 1; return f; };
+/** Rumus biayanya dihitung sendiri di sini, supaya nggak ikut salah kalau servernya salah. Pelanggan bayar pas, kita yang kepotong. */
+const biayaSeharusnya = (total) => Math.ceil(total * 7 / 1000) + (LEWAT === 'sumopod' ? 300 : 0);
 /** Isi kolom 54 di kode QRIS: nominal yang bakal muncul di aplikasi bank pelanggan. */
 const nominalQris = (k) => { for (let i = 0; i + 4 <= k.length;) { const n = Number(k.slice(i + 2, i + 4)); if (k.slice(i, i + 2) === '54') return Number(k.slice(i + 4, i + 4 + n)); i += 4 + n; } return null; };
 
@@ -48,18 +48,18 @@ const awal = isi('untung awal', await A.untung(1));
 
 const kabar = (p, status = 'settlement') => execFileSync(PERINTAH_BAYAR, [p.nomor, status], { encoding: 'utf8' }).trim();
 const semua = []; let masuk = 0; let biaya = 0;
-/** Alur yang dilihat pelanggan: rincian dan biayanya dulu, baru QRIS-nya, baru lunas. */
+/** Alur yang dilihat pelanggan: rinciannya dulu, baru QRIS-nya, baru lunas. */
 async function bayar(nama, untuk, tawar) {
   const t = isi(`tawar ${nama}`, await tawar());
-  cek(`${nama}: biayanya kelihatan sebelum bayar`, [t.bisa_bayar, Number(t.biaya)], [true, biayaSeharusnya(Number(t.total))]);
+  cek(`${nama}: nggak ada tambahan biaya`, [t.bisa_bayar, Number(t.biaya)], [true, 0]);
   let p = isi(`tagihan ${nama}`, await L.mulaiBayar(b.id, { untuk, id_kirim: idBaru(), tagih: t.total }));
   if (!p.kode_bayar) p = isi(`halaman ${nama}`, await L.bukaBayar(b.id, p.id));
   cek(`${nama}: QRIS dari ${NAMA}`, [p.status, p.total, p.biaya, !!p.kode_bayar, new URL(p.alamat_bayar).hostname], ['menunggu', t.total, t.biaya, true, SITUS]);
   cek(`${nama}: QRIS-nya bisa digambar`, !!buatQr(p.kode_bayar));
-  if (LEWAT === 'midtrans') cek(`${nama}: nominal di QRIS-nya`, nominalQris(p.kode_bayar), Number(t.total) + Number(t.biaya));
+  if (LEWAT === 'midtrans') cek(`${nama}: nominal di QRIS-nya`, nominalQris(p.kode_bayar), Number(t.total));
   cek(`${nama}: kabar diterima`, kabar(p).includes('204')); kabar(p);
   const lunas = isi(`cek ${nama}`, await L.cekBayar(b.id, p.id)); cek(`${nama}: lunas`, lunas.status, 'lunas');
-  masuk += Number(t.total); biaya += Number(t.biaya); semua.push([nama, Number(t.total), Number(t.biaya)]);
+  masuk += Number(t.total); biaya += biayaSeharusnya(Number(t.total)); semua.push([nama, Number(t.total), biayaSeharusnya(Number(t.total))]);
   return lunas;
 }
 const paket = (paket, lama, sekarang = false) => ({ paket, lama, sekarang });
@@ -82,7 +82,7 @@ await bayar('alat kasir', { jenis: 'alat', pesanan: pesan.id }, () => L.tawarAla
 for (const id of ['printer58', 'kertas58']) await tim(`balikin ${id}`, () => A.simpan('perangkat', id, { harga: alatAsal[id].harga, stok: alatAsal[id].stok, dijual: alatAsal[id].dijual }));
 /* Tagihan lain dari tim, dibayar pelanggan sendiri */
 async function lain(nama, jumlah) { const t = await tim(nama, () => A.terbitkan({ usaha_id: usaha.id, jatuh_tempo: besok, promo: '', jenis: 'lain', nama, jumlah })); return isi('cek', await L.cekBayar(b.id, t.id)); }
-const kabel = await lain('Pasang kabel jaringan', '125000'); cek('biayanya kelihatan di tagihan tim', Number(kabel.biaya), biayaSeharusnya(125000));
+const kabel = await lain('Pasang kabel jaringan', '125000'); cek('tagihan tim tanpa tambahan', Number(kabel.biaya), 0);
 const pk = isi('buka', await L.bukaBayar(b.id, kabel.id)); cek('QRIS tagihan tim', !!pk.kode_bayar); kabar(pk); cek('tagihan tim lunas', isi('cek', await L.cekBayar(b.id, kabel.id)).status, 'lunas'); masuk += 125000; biaya += biayaSeharusnya(125000); semua.push(['tagihan lain', 125000, biayaSeharusnya(125000)]);
 /* Lewat batas QRIS sepuluh juta */
 const mahal = await lain('Borongan besar', '12000000'); cek('lewat batas QRIS dibilang dari awal', mahal.bisa_bayar, false); cek('nggak dibukain QRIS', kode(await L.bukaBayar(b.id, mahal.id)) !== 'ok'); await tim('batalin', () => A.batalkanTagihan(mahal.id, 'Simulasi'));
@@ -106,9 +106,9 @@ const kirim = await tim('kirim uang balik', () => A.kirimUangBalik(tahan.balik.i
 /* Semuanya ketemu di hitungan untung */
 const akhir = isi('untung akhir', await A.untung(1)); const beda = (f) => Number(f(akhir)) - Number(f(awal));
 cek('omset ditambah ongkir sama dengan uang masuk', beda((u) => u.total.omset) + beda((u) => u.ongkir), masuk); cek('ongkir dipisah', beda((u) => u.ongkir), 45000);
-cek('biaya penyedianya', [beda((u) => u.biaya.total), beda((u) => u.biaya.transaksi)], [biaya + biayaSeharusnya(50000), semua.length + 1]);
+cek('biaya penyedianya', [beda((u) => u.biaya.ditanggung), beda((u) => u.biaya.transaksi), beda((u) => u.bersih)], [biaya + biayaSeharusnya(50000), semua.length + 1, beda((u) => u.total.untung) - biaya - biayaSeharusnya(50000)]);
 const lewat = (u, k) => Number(u.biaya.per?.find((x) => x.nama === NAMA)?.[k] ?? 0);
-cek('dipisah per penyedia', lewat(akhir, 'total') - lewat(awal, 'total'), biaya + biayaSeharusnya(50000)); cek('uang masuk per penyedia', lewat(akhir, 'masuk') - lewat(awal, 'masuk'), masuk + 50000);
+cek('dipisah per penyedia', lewat(akhir, 'total') - lewat(awal, 'total'), biaya + biayaSeharusnya(50000)); cek('uang masuk per penyedia', lewat(akhir, 'masuk') - lewat(awal, 'masuk'), masuk + 50000 - biaya - biayaSeharusnya(50000));
 for (const k of ['paket', 'khusus', 'bulan', 'sekali', 'jasa', 'perangkat', 'lain']) cek(`${k} kecatat`, beda((u) => u.sumber.find((x) => x.jenis === k).omset) > 0);
-console.table(semua.map(([jual, harga, ongkos]) => ({ jual, harga, biaya: ongkos, dibayar_pelanggan: harga + ongkos, kita_terima: harga })));
+console.table(semua.map(([jual, harga, ongkos]) => ({ jual, harga, biaya: ongkos, dibayar_pelanggan: harga, kita_terima: harga - ongkos })));
 console.log(`${n} pemeriksaan, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

@@ -274,7 +274,7 @@ func (w *work) apply(ctx context.Context, e industry.Effect) error {
 
 func (s Service) Add(ctx context.Context, c workspace.Caller, at workspace.At, key uuid.UUID, in contract.AddOrderRequest) (out contract.Order, err error) {
 	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Write(access.OrdersCreate), func(ctx context.Context, p *workspace.Place) error {
-		id, err := workspace.Once(ctx, p, "order.add", key, in, func() (uuid.UUID, error) { return s.add(ctx, p, in) })
+		id, err := workspace.Once(ctx, p, "order.add", key, in, func() (uuid.UUID, error) { return s.add(ctx, p, in, false) })
 		if err != nil {
 			return err
 		}
@@ -284,7 +284,7 @@ func (s Service) Add(ctx context.Context, c workspace.Caller, at workspace.At, k
 	return out, err
 }
 
-func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrderRequest) (id uuid.UUID, err error) {
+func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrderRequest, stranger bool) (id uuid.UUID, err error) {
 	if in.Module == "dapur" || p.Level(in.Module) < access.Edit {
 		return id, problem.Forbidden
 	}
@@ -297,7 +297,7 @@ func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrd
 		return id, err
 	}
 	if err := w.fill(ctx, input{Assignee: in.AssigneeId, Class: in.ClassId, Customer: in.CustomerId, Name: in.Customer, Title: in.Title, Details: in.Details, Discount: in.Discount, Start: in.StartsAt, End: in.EndsAt, Lines: in.Lines,
-		Reason: in.Reason, Terms: in.Terms, Total: in.Total}, true); err != nil {
+		Reason: in.Reason, Terms: in.Terms, Total: in.Total, Stranger: stranger}, true); err != nil {
 		return id, err
 	}
 	f := workspace.Form{}

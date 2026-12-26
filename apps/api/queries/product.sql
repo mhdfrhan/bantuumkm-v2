@@ -176,3 +176,14 @@ SELECT (SELECT count(*) FROM cash_shifts s WHERE s.tenant_id = $1 AND s.outlet_i
     OR EXISTS (SELECT 1 FROM purchases p WHERE p.tenant_id = $1 AND p.outlet_id = $2) OR EXISTS (SELECT 1 FROM expenses e WHERE e.tenant_id = $1 AND e.outlet_id = $2)
     OR EXISTS (SELECT 1 FROM stock_movements m WHERE m.tenant_id = $1 AND m.outlet_id = $2) OR EXISTS (SELECT 1 FROM container_movements c WHERE c.tenant_id = $1 AND c.outlet_id = $2)
     OR EXISTS (SELECT 1 FROM orders k WHERE k.tenant_id = $1 AND k.outlet_id = $2))::boolean AS has_records;
+
+-- name: LockUnits :many
+-- Barangnya ikut dikunci, jadi yang sedang diubah orang lain tidak kehilangan kodenya.
+SELECT u.id, u.product_id, u.barcode FROM product_units u JOIN products p ON p.tenant_id = u.tenant_id AND p.id = u.product_id
+WHERE u.tenant_id = $1 AND u.outlet_id = $2 AND u.live AND p.deleted_at IS NULL AND u.id = ANY(sqlc.arg(ids)::uuid[]) ORDER BY p.id, u.position FOR UPDATE OF p, u;
+
+-- name: SetUnitCode :execrows
+UPDATE product_units SET barcode = sqlc.arg(barcode)::text WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND barcode IS NULL;
+
+-- name: BumpProducts :exec
+UPDATE products SET version = version + 1 WHERE tenant_id = $1 AND outlet_id = $2 AND id = ANY(sqlc.arg(ids)::uuid[]);

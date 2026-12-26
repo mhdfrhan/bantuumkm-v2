@@ -363,6 +363,7 @@ func TestEveryRouteIsClosed(t *testing.T) {
 	routes := []struct{ method, path, body string }{
 		{"PATCH", "", `{"name":"X","receipt_address":"","receipt_phone":"","receipt_footer":"","expected_version":1}`},
 		{"GET", "/logo", ""},
+		{"GET", "/payslips", ""},
 		{"PUT", "/logo", `{"jpeg":"eA=="}`},
 		{"DELETE", "/logo", ""},
 		{"PUT", "/modules/varian", `{"enabled":true}`},
@@ -395,12 +396,19 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"DELETE", "/customers/{customer}", ""},
 		{"GET", "/customers/{customer}/history", ""},
 		{"GET", "/customers/{customer}/containers", ""},
+		{"GET", "/customers/{customer}/points", ""},
 		{"GET", "/suppliers", ""},
 		{"POST", "/suppliers", `{"name":"X","note":""}`},
 		{"PUT", "/suppliers/{supplier}", `{"name":"X","note":"","expected_version":1}`},
 		{"DELETE", "/suppliers/{supplier}", ""},
 		{"PUT", "/pricing", `{"groups":[],"sales":{"mode":"shop","pct":0},"expected_version":1}`},
 		{"PUT", "/containers", `{"containers":[],"expected_version":1}`},
+		{"GET", "/points", ""},
+		{"GET", "/commission-rules", ""},
+		{"PUT", "/commission-rules", `{"rules":[{"source":"sale","percent_bp":100}],"expected_version":1}`},
+		{"GET", "/document-settings", ""},
+		{"PUT", "/document-settings", `{"terms":"X","signer":"X","expected_version":0}`},
+		{"PUT", "/points", `{"spend":"10000","each":500,"worth":1,"min":1,"months":0,"expected_version":1}`},
 		{"GET", "/overview?period=day&outlet_id={outlet}", ""},
 		{"GET", "/report?period=day&outlet_id={outlet}", ""},
 		{"GET", "/report/detail?period=day&outlet_id={outlet}", ""},
@@ -429,6 +437,7 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"POST", "/support/tickets/{record}/messages", `{"body":"Halo"}`},
 		{"POST", "/support/tickets/{record}/close", ""},
 		{"POST", "/support/tickets/{record}/offer-answer", `{"agree":true}`},
+		{"PUT", "/support/tickets/{record}/setup", `{"session_id":"{record}","action":"done","version":1}`},
 		{"GET", "/hardware/orders", ""},
 		{"POST", "/hardware/orders", `{"bundles":{"ringkas":1},"items":{},"address":"Jalan Mawar 10","note":"","sure":false}`},
 		{"POST", "/hardware/orders/{record}/actions", `{"action":"cancel"}`},
@@ -444,6 +453,7 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"PUT", "/products/{product}/stock", `{"quantity":"1","expected_quantity":"9","reason":"X"}`},
 		{"POST", "/products/{product}/damage", `{"quantity":"1","reason":"X"}`},
 		{"PUT", "/products/{product}/batches", `{"batches":[],"expected_quantity":"9","reason":"X"}`},
+		{"POST", "/product-codes", `{"unit_ids":["{product}"]}`},
 		{"POST", "/stock-counts", `{"items":[{"product_id":"{product}","quantity":"1"}]}`},
 		{"GET", "/stock-movements", ""},
 		{"GET", "/transfers", ""},
@@ -474,6 +484,12 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"POST", "/shifts", `{"opening_cash":"0"}`},
 		{"POST", "/shifts/close", `{"counted":"0"}`},
 		{"POST", "/cash-moves", `{"kind":"top_up","amount":"1","reason":"X"}`},
+		{"GET", "/commissions", ""},
+		{"GET", "/commissions/{staff}", ""},
+		{"POST", "/commissions/{staff}/check", `{"balance":"0"}`},
+		{"POST", "/commissions/{staff}/payments", `{"balance":"0","method":"qris"}`},
+		{"GET", "/commission-jobs/{order}", ""},
+		{"PUT", "/commission-jobs/{order}", `{"people":[{"staff_id":"{staff}","percent":100}],"expected_version":1}`},
 		{"GET", "/expenses", ""},
 		{"POST", "/expenses", `{"description":"X","category":"X","amount":"1","method":"qris"}`},
 		{"POST", "/expenses/{expense}/cancel", `{"reason":"X"}`},
@@ -507,6 +523,33 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"POST", "/orders/{order}/link", ""},
 		{"DELETE", "/orders/{order}/link", ""},
 		{"POST", "/kitchen-orders", `{"cart":{"lines":[{"product_id":"{product}","unit_id":"{unit}","quantity":"1"}]}}`},
+		{"GET", "/bookings", ""},
+		{"PUT", "/bookings/settings", `{"open":false,"days":[1],"from":"09:00","to":"17:00","capacity":1,"notice_hours":1,"horizon_days":7,"terms":"","services":[],"expected_version":0}`},
+		{"POST", "/bookings/link", ""},
+		{"POST", "/bookings/closures", `{"day":"2026-01-01","closed":true,"reason":"X"}`},
+		{"POST", "/bookings/{record}/approve", `{"total":"1"}`},
+		{"POST", "/bookings/{record}/reject", `{"note":"X"}`},
+		{"GET", "/table-orders", ""},
+		{"PUT", "/table-orders/open", `{"open":true}`},
+		{"POST", "/table-orders/{record}/approve", `{"total":"1"}`},
+		{"POST", "/table-orders/{record}/reject", `{"note":"X"}`},
+		{"GET", "/table-codes", ""},
+		{"POST", "/table-codes", `{"tables":[1]}`},
+		{"GET", "/payroll?month=2026-01", ""},
+		{"PUT", "/payroll/{staff}", `{"kind":"monthly","amount":"1"}`},
+		{"POST", "/payroll/{staff}/payslips", `{"month":"2026-01","lines":[],"total":"1","method":"qris"}`},
+		{"GET", "/purchase-plan", ""},
+		{"PUT", "/purchase-plan/products/{product}", `{"low_stock":"1","unit_id":"{unit}","lead_days":1}`},
+		{"POST", "/purchase-requests", `{"note":"","lines":[{"product_id":"{product}","quantity":"1"}]}`},
+		{"POST", "/purchase-requests/{record}/approve", `{"supplier":"X","lines":[{"product_id":"{product}","quantity":"1","total":"1"}]}`},
+		{"POST", "/purchase-requests/{record}/reject", `{"note":"X"}`},
+		{"GET", "/kitchen-screens", ""},
+		{"GET", "/orders/{record}/documents", ""},
+		{"POST", "/orders/{record}/documents", `{"kind":"work","expected_revision":0}`},
+		{"POST", "/orders/{record}/documents/{record}/link", ""},
+		{"DELETE", "/orders/{record}/documents/{record}/link", ""},
+		{"POST", "/kitchen-screens", `{"code":"123456","name":"X"}`},
+		{"DELETE", "/kitchen-screens/{record}", ""},
 		{"GET", "/board", ""},
 		{"PUT", "/board/tables", `{"areas":[{"name":"","tables":[1,2,3]}]}`},
 		{"PUT", "/board/gap", `{"minutes":3}`},
@@ -521,8 +564,10 @@ func TestEveryRouteIsClosed(t *testing.T) {
 	}
 	ids := append(furnish(t, o), "{record}", uuid.NewString(), "{order}", uuid.NewString(), "{class}", uuid.NewString())
 	// Dinyalakan cuma di usaha penyerang, supaya yang menahan bukan fiturnya yang mati.
-	if w := b.do("PUT", b.at("/modules/absensi"), `{"enabled":true}`); w.Code != 204 {
-		t.Fatal(w.Code, w.Body)
+	for _, x := range []string{"absensi", "komisi"} {
+		if w := b.do("PUT", b.at("/modules/%s", x), `{"enabled":true}`); w.Code != 204 {
+			t.Fatal(x, w.Code, w.Body)
+		}
 	}
 	contract, err := os.ReadFile("../../../../contracts/openapi.yaml")
 	if err != nil {
@@ -554,7 +599,8 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		}
 		// Pelanggan dan Sampah dipakai bersama satu usaha, jadi kasir cabang mana pun memang boleh membukanya.
 		// Kabar buat karyawan sengaja kosong, bukan ditolak. Isinya diperiksa di TestWhoMayPay.
-		if !strings.HasPrefix(r.path, "/customers") && r.path != "/trash" && r.path != "/notices" {
+		// Slip gaji cuma mengembalikan milik sendiri. Isinya diperiksa di TestPayroll.
+		if !strings.HasPrefix(r.path, "/customers") && r.path != "/trash" && r.path != "/notices" && r.path != "/payslips" {
 			if w := send(k.client, o.tenant, o.business); w.Code != 403 && w.Code != 404 {
 				t.Errorf("%s dari kasir: %d %s", name, w.Code, w.Body)
 			}

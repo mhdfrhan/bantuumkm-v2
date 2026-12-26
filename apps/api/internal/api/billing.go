@@ -88,7 +88,7 @@ func (s server) payment(i dbgen.BillingInvoice, back ...dbgen.ListRefundsRow) (o
 		if i.PayFee != nil && out.PayUrl != nil {
 			out.Fee = *i.PayFee
 		} else {
-			out.Fee, out.Payable = s.billing.Fee(i.Total)
+			out.Payable = s.billing.Payable(i.Total)
 		}
 	} else if i.PayFee != nil && i.PaidAt != nil && (i.Method == nil || *i.Method != "manual") {
 		out.Fee = *i.PayFee
@@ -176,7 +176,7 @@ func (s server) QuoteBilling(w http.ResponseWriter, r *http.Request, tenantId Te
 		return
 	}
 	q, err := s.billing.Quote(r.Context(), s.caller(r), tenantId, businessId, wanted(in))
-	out := BillingQuote{Lines: billLines(q.Lines), Total: q.Total, Fee: q.Fee, Payable: q.Payable, StartAt: q.Start, Until: q.Until, Direct: q.Direct, NextAt: q.Next, NextAmount: q.NextAmount, ValidUntil: q.ValidUntil}
+	out := BillingQuote{Lines: billLines(q.Lines), Total: q.Total, Payable: q.Payable, StartAt: q.Start, Until: q.Until, Direct: q.Direct, NextAt: q.Next, NextAmount: q.NextAmount, ValidUntil: q.ValidUntil}
 	respond(w, r, err, out)
 }
 
@@ -243,6 +243,13 @@ func ticket(t support.Ticket) Ticket {
 	if k := t.Offer; k != nil {
 		out.Offer = &CustomOffer{Name: k.Name, Items: list(k.Items), Rent: k.Rent, OutletLimit: k.OutletLimit, StaffLimit: k.StaffLimit, Status: CustomOfferStatus(k.Status)}
 	}
+	if len(t.Setups) > 0 {
+		all := []SetupSession{}
+		for _, x := range t.Setups {
+			all = append(all, SetupSession{Id: x.ID, Number: x.Number, Status: SetupSessionStatus(x.Status), Options: append([]time.Time{}, x.Options...), StartsAt: x.StartsAt, Team: x.AssigneeName, Ticks: list(x.Ticks), Note: x.Note, MovesLeft: max(1-x.Moved, 0), Refundable: x.InvoiceID != nil, RefundAsked: x.RefundAt != nil, Version: x.Version})
+		}
+		out.Setups = &all
+	}
 	return out
 }
 
@@ -284,6 +291,22 @@ func (s server) AnswerOffer(w http.ResponseWriter, r *http.Request, tenantId Ten
 		return
 	}
 	t, err := s.support.Answer(r.Context(), s.caller(r), tenantId, businessId, ticketId, in.Agree)
+	respond(w, r, err, ticket(t))
+}
+
+func (s server) ChangeSetup(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, ticketId TicketId) {
+	var in ChangeSetupRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	step := support.Step{Session: in.SessionId, Action: string(in.Action), Version: in.Version}
+	if in.Times != nil {
+		step.Times = *in.Times
+	}
+	if in.Note != nil {
+		step.Note = *in.Note
+	}
+	t, err := s.support.Setup(r.Context(), s.caller(r), tenantId, businessId, ticketId, step)
 	respond(w, r, err, ticket(t))
 }
 

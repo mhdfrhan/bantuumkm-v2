@@ -4,13 +4,13 @@ ON CONFLICT (tenant_id, outlet_id) DO UPDATE SET last_number = outlet_counters.l
 
 -- name: InsertSale :exec
 INSERT INTO sales (tenant_id, business_id, outlet_id, id, number, kind, summary, total, debt, discount_kind, discount_value, customer_id, price_group_id, details, serials, origin_id, note, shift_id, actor_id, approver_id,
-  salesperson_id, sales_difference, sales_share, order_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, coalesce(sqlc.narg(sold_at)::timestamptz, clock_timestamp()));
+  salesperson_id, sales_difference, sales_share, order_id, points_spend, points_each, points_worth, points, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, coalesce(sqlc.narg(sold_at)::timestamptz, clock_timestamp()));
 
 -- name: InsertSaleLines :batchexec
 INSERT INTO sale_lines (tenant_id, business_id, outlet_id, sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity,
-  total, cost, labor, recipe_version, reason, note)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24);
+  total, cost, labor, recipe_version, reason, note, points)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25);
 
 -- name: InsertPayments :batchexec
 INSERT INTO payments (tenant_id, sale_id, method, amount) VALUES ($1, $2, $3, $4);
@@ -26,7 +26,8 @@ UPDATE sale_lines SET returned = returned + sqlc.arg(quantity)::qty WHERE tenant
 
 -- name: ListSales :many
 SELECT s.id, s.number, s.created_at, a.display_name AS actor, s.actor_id, s.kind, s.summary, s.total, s.debt, s.discount_kind, s.discount_value, s.customer_id, c.name AS customer, s.price_group_id, s.details, s.note,
-  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number,
+  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number, s.points,
+  coalesce((SELECT sum(e.points) FROM point_entries e WHERE e.tenant_id = s.tenant_id AND e.sale_id = s.id AND e.kind IN ('earn', 'take')), 0)::bigint AS earned,
   EXISTS (SELECT 1 FROM sales r WHERE r.tenant_id = s.tenant_id AND r.origin_id = s.id) AS has_returns
 FROM sales s JOIN memberships a ON a.tenant_id = s.tenant_id AND a.id = s.actor_id
 LEFT JOIN customers c ON c.tenant_id = s.tenant_id AND c.id = s.customer_id
@@ -47,7 +48,7 @@ FROM sales WHERE tenant_id = $1 AND customer_id = sqlc.arg(customer_id)::uuid AN
   AND (sqlc.narg(outlet_id)::uuid IS NULL OR outlet_id = sqlc.narg(outlet_id)::uuid);
 
 -- name: LoadSaleLines :many
-SELECT sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity, total, returned, cost, labor, recipe_version, reason, note
+SELECT sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity, total, returned, cost, labor, recipe_version, reason, note, points
 FROM sale_lines WHERE tenant_id = $1 AND sale_id = ANY(sqlc.arg(ids)::uuid[]) ORDER BY sale_id, position;
 
 -- name: LoadPayments :many
@@ -103,20 +104,20 @@ ON CONFLICT (tenant_id, sale_id) WHERE status = 'pending' DO NOTHING;
 UPDATE return_requests SET status = $4, decided_by = $5, decided_at = now(), decision_note = $6 WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND status = 'pending';
 
 -- name: FindReceiptGeneration :one
-SELECT coalesce(max(generation), 0)::integer AS last, coalesce(max(generation) FILTER (WHERE revoked_at IS NULL), 0)::integer AS live FROM identity.receipt_links WHERE tenant_id = $1 AND (sale_id = sqlc.arg(target)::uuid OR order_id = sqlc.arg(target)::uuid);
+SELECT coalesce(max(generation), 0)::integer AS last, coalesce(max(generation) FILTER (WHERE revoked_at IS NULL), 0)::integer AS live FROM identity.receipt_links WHERE tenant_id = $1 AND sqlc.arg(target)::uuid IN (sale_id, order_id, document_id);
 
 -- name: InsertReceiptLink :exec
-INSERT INTO identity.receipt_links (code_hash, tenant_id, sale_id, order_id, generation) VALUES ($1, $2, $3, $4, $5);
+INSERT INTO identity.receipt_links (code_hash, tenant_id, sale_id, order_id, document_id, generation) VALUES ($1, $2, $3, $4, $5, $6);
 
 -- name: RevokeReceiptLinks :execrows
-UPDATE identity.receipt_links SET revoked_at = now() WHERE tenant_id = $1 AND (sale_id = sqlc.arg(target)::uuid OR order_id = sqlc.arg(target)::uuid) AND revoked_at IS NULL;
+UPDATE identity.receipt_links SET revoked_at = now() WHERE tenant_id = $1 AND sqlc.arg(target)::uuid IN (sale_id, order_id, document_id) AND revoked_at IS NULL;
 
 -- name: FindReceiptLink :one
-SELECT tenant_id, sale_id, order_id FROM identity.receipt_links WHERE code_hash = $1 AND revoked_at IS NULL;
+SELECT tenant_id, sale_id, order_id, document_id FROM identity.receipt_links WHERE code_hash = $1 AND revoked_at IS NULL;
 
 -- name: FindPublicReceipt :one
 SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, o.name AS outlet, o.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
-  s.number, s.created_at, s.kind, s.summary, s.total, s.debt
+  s.number, s.created_at, s.kind, s.summary, s.total, s.debt, s.points
 FROM sales s JOIN businesses b ON b.tenant_id = s.tenant_id AND b.id = s.business_id JOIN outlets o ON o.tenant_id = s.tenant_id AND o.id = s.outlet_id
 WHERE s.tenant_id = $1 AND s.id = $2 AND b.status = 'active' AND s.kind <> 'deposit';
 

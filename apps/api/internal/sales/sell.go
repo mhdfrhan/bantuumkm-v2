@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -15,6 +16,7 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/cash"
 	"bantuumkm/api/internal/catalog"
+	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -75,9 +77,17 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 	if err := o.settle(b); err != nil {
 		return out, nil, err
 	}
+	used, err := readPoints(p, in.Points, in.Cart.CustomerId)
+	if err != nil {
+		return out, nil, err
+	}
+	points := money.Rupiah(used * int64(p.Business.PointsWorth))
+	if points > b.total {
+		return out, nil, problem.Field("points", "Poinnya lebih dari totalnya.")
+	}
 	if in.Billed != nil {
-		if billed, err := money.ParseRupiah(*in.Billed); err != nil || billed != b.total {
-			return out, nil, problem.Rule("PRICE_CHANGED", "Harganya berubah. Yang ditagih "+billed.Text()+", sekarang "+b.total.Text()+".")
+		if billed, err := money.ParseRupiah(*in.Billed); err != nil || billed != b.total-points {
+			return out, nil, problem.Rule("PRICE_CHANGED", "Harganya berubah. Yang ditagih "+billed.Text()+", sekarang "+(b.total-points).Text()+".")
 		}
 	}
 	details, serials, err := readDetails(p, in.Details)
@@ -89,12 +99,12 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 		if err := p.LockShared(ctx); err != nil {
 			return out, nil, err
 		}
-		used, err := p.FindSoldSerials(ctx, dbgen.FindSoldSerialsParams{TenantID: p.Tenant, BusinessID: p.Business.ID, Serials: serials})
+		sold, err := p.FindSoldSerials(ctx, dbgen.FindSoldSerialsParams{TenantID: p.Tenant, BusinessID: p.Business.ID, Serials: serials})
 		if err != nil {
 			return out, nil, err
 		}
-		if len(used) > 0 {
-			return out, nil, serialSold(used[0])
+		if len(sold) > 0 {
+			return out, nil, serialSold(sold[0])
 		}
 	}
 	held, err := findHeld(ctx, p, in.HeldId)
@@ -117,6 +127,9 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 			return out, nil, err
 		}
 	}
+	if err := b.redeem(points); err != nil {
+		return out, nil, err
+	}
 	pay, err := readPayments(in, b.total)
 	if err != nil {
 		return out, nil, err
@@ -132,7 +145,13 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 	if err := b.owe(ctx, p, in.Cart.CustomerId, debt); err != nil {
 		return out, nil, err
 	}
-	r := dbgen.InsertSaleParams{Kind: "sale", Summary: b.summary(), Total: b.total, Debt: debt, CustomerID: in.Cart.CustomerId, PriceGroupID: b.group, Details: details, Serials: serials, Note: note, ApproverID: approver}
+	r := dbgen.InsertSaleParams{Kind: "sale", Summary: b.summary(), Total: b.total, Debt: debt, CustomerID: in.Cart.CustomerId, PriceGroupID: b.group, Details: details, Serials: serials, Note: note, ApproverID: approver, Points: points}
+	if in.Cart.CustomerId != nil && p.On(Points) {
+		r.PointsSpend, r.PointsEach = p.Business.PointsSpend, p.Business.PointsEach
+	}
+	if points > 0 {
+		r.PointsWorth = p.Business.PointsWorth
+	}
 	r.DiscountKind, r.DiscountValue = split(b.discount)
 	if err := b.creditSales(ctx, p, in.SalespersonId, &r); err != nil {
 		return out, nil, err
@@ -165,6 +184,25 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 		if err := workspace.Changed(p.SellHeld(ctx, dbgen.SellHeldParams{TenantID: p.Tenant, OutletID: p.Outlet.ID, ID: held.ID, SoldAs: &r.ID})); err != nil {
 			return out, nil, err
 		}
+	}
+	if points > 0 {
+		if err := movePoints(ctx, p, *in.Cart.CustomerId, r.ID, "use", -used); err != nil {
+			return out, nil, err
+		}
+	}
+	seller := r.ActorID
+	if r.SalespersonID != nil {
+		seller = *r.SalespersonID
+	}
+	soldAt := time.Now()
+	if r.SoldAt != nil {
+		soldAt = *r.SoldAt
+	}
+	if err := commission.Sold(ctx, p, r.ID, seller, soldAt); err != nil {
+		return out, nil, err
+	}
+	if err := paidUp(ctx, p, r.ID); err != nil {
+		return out, nil, err
 	}
 	if b.discountBp() > 0 || slices.ContainsFunc(b.lines, billLine.bargained) {
 		if err := p.Log(ctx, "sale.discount", r.ID, map[string]any{"gross": b.gross}, map[string]any{"number": r.Number, "total": b.total, "approver": approver}); err != nil {
@@ -311,7 +349,7 @@ func (b *bill) creditSales(ctx context.Context, p *workspace.Place, id *uuid.UUI
 		return err
 	}
 	// Yang turun harga tidak membuat hak sales jadi minus.
-	difference, share := max(b.total-b.gross, 0), money.Rupiah(0)
+	difference, share := max(b.total+b.points-b.gross, 0), money.Rupiah(0)
 	switch p.Business.SalesMode {
 	case "sales":
 		share = difference

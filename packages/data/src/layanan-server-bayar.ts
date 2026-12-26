@@ -13,6 +13,8 @@ type S = components['schemas'];
 type Pinjam = Pick<Alat, 'minta' | 'di'>;
 
 const BAYAR = { pending: 'menunggu', review: 'dicek', paid: 'lunas', failed: 'gagal', expired: 'lewat', cancelled: 'batal', refunded: 'dikembalikan' } as const;
+const SESI = { choosing: 'pilih', proposed: 'nunggu', offered: 'tawaran', set: 'terjadwal', running: 'jalan', checking: 'periksa', done: 'selesai', cancelled: 'batal' } as const;
+const APA = { usul: 'propose', pilih: 'pick', ganti: 'move', jadwal_lagi: 'again', minta_balik: 'refund', beres: 'done', belum: 'undone' } as const;
 const TIKET = { new: 'baru', working: 'proses', waiting: 'tunggu', done: 'selesai' } as const;
 const KHUSUS = { offered: 'ditawarkan', building: 'dibuat', ready: 'siap', running: 'jalan', rejected: 'ditolak' } as const;
 const PESANAN: Record<string, StatusAlat> = { requested: 'diminta', quoted: 'menunggu', paid: 'dibayar', preparing: 'disiapkan', shipped: 'dikirim', received: 'diterima', done: 'selesai', cancelled: 'batal' };
@@ -74,6 +76,7 @@ const keTawaranPaket = (q: S['BillingQuote']): TawaranPaket => ({ baris: keBaris
 const keBantuan = (t: S['Ticket']): Bantuan => ({
   id: t.id, nomor: t.number, judul: t.title, kelompok: t.category, status: TIKET[t.status], mendesak: t.urgent, dibuat: t.created_at,
   pesan: t.messages.map((m) => ({ id: m.id, waktu: m.created_at, dari: m.sender === 'team' ? 'tim' : 'pelanggan', oleh: m.name, isi: m.body })),
+  ...(t.setups && { sesi: t.setups.map((x) => ({ id: x.id, urut: x.number, status: SESI[x.status], pilihan: x.options, mulai: x.starts_at ?? null, tim: x.team, beres: x.ticks, catatan: x.note, ganti: x.moves_left, dibayar: x.refundable, minta_balik: x.refund_asked, versi: x.version })) }),
   tawaran: t.offer ? { nama: t.offer.name, isi: t.offer.items, sewa: t.offer.rent, cabang: t.offer.outlet_limit, karyawan: t.offer.staff_limit, status: KHUSUS[t.offer.status] } : null,
 });
 const kePesanan = (o: S['HardwareOrder']): PesananAlat => ({
@@ -111,6 +114,7 @@ export function buatBayar({ minta, di }: Pinjam) {
     balasBantuan: async (bisnis, id, isi) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis, `/${e(id)}/messages`), { isi: { body: isi } satisfies S['ReplyTicketRequest'], sekali: true, isian: { body: 'isi' } }), keBantuan),
     tutupBantuan: async (bisnis, id) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis, `/${e(id)}/close`)), keBantuan),
     jawabKhusus: async (bisnis, id, setuju) => ubah(await minta<S['Ticket']>('POST', tiket(bisnis, `/${e(id)}/offer-answer`), { isi: { agree: setuju } satisfies S['OfferAnswerRequest'] }), keBantuan),
+    langkahSesi: async (bisnis, id, sesi, { apa, waktu, catatan, versi }) => ubah(await minta<S['Ticket']>('PUT', tiket(bisnis, `/${e(id)}/setup`), { isi: { session_id: sesi, action: APA[apa], version: versi, ...(waktu && { times: waktu }), ...(catatan !== undefined && { note: catatan }) } satisfies S['ChangeSetupRequest'], isian: { times: 'waktu', note: 'catatan' } }), keBantuan),
     kabarTim: async (bisnis) => ubah(await minta<S['NoticeList']>('GET', di(bisnis, '/notices')), (h) => h.items.map((k) => ({ id: k.id, judul: k.title, isi: k.body, nada: k.important ? 'penting' : 'biasa' }))),
 
     pesananAlat: async (bisnis) => ubah(await minta<S['HardwareOrderList']>('GET', alat(bisnis)), (h) => h.items.map(kePesanan)),

@@ -26,11 +26,11 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
 INSERT INTO billing_order_refs (order_ref, tenant_id, invoice_id) VALUES ($1, $2, $3);
 
 -- name: FindBillingRef :one
-SELECT tenant_id, invoice_id, coalesce(provider, '')::text AS provider, fee FROM billing_order_refs WHERE order_ref = $1;
+SELECT tenant_id, invoice_id, coalesce(provider, '')::text AS provider, fee, cost FROM billing_order_refs WHERE order_ref = $1;
 
 -- name: OpenOrderRef :execrows
 -- Dicatat sebelum penyedia bayar dihubungi. Nomor yang sudah punya penyedia tidak dipakai lagi.
-UPDATE billing_order_refs SET provider = sqlc.arg(provider)::text, fee = sqlc.arg(fee), opened_at = now(), next_check = CASE WHEN sqlc.arg(watched)::boolean THEN now() + interval '1 minute' END
+UPDATE billing_order_refs SET provider = sqlc.arg(provider)::text, cost = sqlc.arg(cost)::rupiah, opened_at = now(), next_check = CASE WHEN sqlc.arg(watched)::boolean THEN now() + interval '1 minute' END
 WHERE order_ref = sqlc.arg(order_ref) AND provider IS NULL;
 
 -- name: ClaimChecks :many
@@ -96,6 +96,9 @@ UPDATE billing_invoices SET pay_url = NULL, pay_code = NULL, pay_until = NULL WH
 -- Uang yang sudah masuk lewat nomor ini. Kabar kedua buat nomor yang sama bukan uang baru.
 SELECT EXISTS (SELECT 1 FROM billing_events WHERE invoice_id = $1 AND provider = $2 AND order_ref = $3 AND status = 'paid' AND outcome IN ('accepted', 'extra'));
 
+-- name: CostNoted :one
+SELECT EXISTS (SELECT 1 FROM billing_events WHERE provider = $1 AND order_ref = $2 AND cost > 0);
+
 -- name: RefundRoom :one
 -- extra adalah uang yang kebayar dobel, back yang sudah dibalikin atau lagi diproses.
 SELECT coalesce((SELECT sum(e.amount) FROM billing_events e WHERE e.invoice_id = sqlc.arg(invoice_id)::uuid AND e.outcome = 'extra'), 0)::rupiah AS extra,
@@ -120,7 +123,7 @@ SELECT invoice_id, amount, status, method, proof, created_at, sent_at FROM billi
 SELECT EXISTS (SELECT 1 FROM billing_events WHERE invoice_id = $1 AND status IN ('refunded', 'disputed'));
 
 -- name: InsertBillingEvent :execrows
-INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, team_name, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, sqlc.narg(team_name), sqlc.arg(note))
+INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, team_name, note, cost, cost_exact) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, sqlc.narg(team_name), sqlc.arg(note), sqlc.arg(cost), sqlc.arg(cost_exact))
 ON CONFLICT (provider, fingerprint) DO NOTHING;
 
 -- name: InsertPeriod :exec

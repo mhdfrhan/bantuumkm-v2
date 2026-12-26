@@ -125,6 +125,8 @@ func (e entry) text(action string) string {
 		return "Atur kelompok harga"
 	case "business.containers":
 		return "Atur daftar wadah"
+	case "business.points":
+		return "Atur poin pelanggan"
 	case "business.template":
 		t, _ := catalog.FindTemplate(e.say("template_id"))
 		return "Ganti jenis usaha jadi " + t.Name
@@ -197,6 +199,14 @@ func (e entry) text(action string) string {
 			return "Ambil uang laci " + e.money("amount") + e.because()
 		}
 		return "Tambah uang laci " + e.money("amount") + e.because()
+	case "commission.rules":
+		return "Atur aturan komisi"
+	case "commission.split":
+		return "Bagi komisi kerjaan " + e.say("number")
+	case "commission.check":
+		return "Cek komisi " + name + " " + e.money("amount")
+	case "commission.pay":
+		return "Bayar komisi " + name + " " + e.money("amount")
 	case "expense.add":
 		return "Catat pengeluaran " + e.say("description") + " " + e.money("amount")
 	case "expense.cancel":
@@ -228,6 +238,12 @@ func (e entry) text(action string) string {
 		return "Terima kiriman stok " + e.say("number")
 	case "stock.cancel":
 		return "Batalin kiriman stok " + e.say("number")
+	case "screen.add":
+		return "Pasang layar dapur " + name
+	case "screen.remove":
+		return "Cabut layar dapur " + name
+	case "product.code":
+		return "Bikin kode buat " + e.say("count") + " barang"
 	case "product.add":
 		if names, _ := e.After["names"].([]any); len(names) > 0 {
 			first, _ := names[0].(string)
@@ -317,6 +333,50 @@ func (e entry) text(action string) string {
 		return "Bikin tautan nota"
 	case "receipt.revoke":
 		return "Cabut tautan nota"
+	case "booking.settings":
+		return "Atur booking online"
+	case "booking.link":
+		return "Bikin tautan booking baru"
+	case "booking.close_day":
+		return "Tutup booking tanggal " + name + e.because()
+	case "booking.open_day":
+		return "Buka lagi booking tanggal " + name
+	case "booking.approve":
+		return "Setujui booking " + name
+	case "booking.reject":
+		return "Tolak booking " + name + e.because()
+	case "table.codes":
+		return "Bikin kode baru buat " + e.say("tables") + " meja"
+	case "table.open":
+		return "Terima pesanan dari meja"
+	case "table.close":
+		return "Tutup pesanan dari meja"
+	case "table.approve":
+		return "Setujui pesanan dari " + name
+	case "table.reject":
+		return "Tolak pesanan dari " + name + e.because()
+	case "salary.set":
+		return "Atur gaji " + name + " " + e.money("amount")
+	case "payslip.pay":
+		return "Bayar gaji " + name + " " + e.money("total")
+	case "payslip.void":
+		return "Batalin slip gaji"
+	case "plan.rule":
+		return "Atur rencana beli " + name
+	case "plan.ask":
+		return "Ajukan beli " + e.say("lines") + " barang"
+	case "plan.approve":
+		return "Setujui pengajuan beli"
+	case "plan.reject":
+		return "Tolak pengajuan beli" + e.because()
+	case "document.add":
+		return "Bikin dokumen " + e.say("number") + " versi " + e.say("revision")
+	case "document.share":
+		return "Bikin tautan dokumen"
+	case "document.revoke":
+		return "Cabut tautan dokumen"
+	case "document.settings":
+		return "Atur isi dokumen"
 	case "attendance.settings":
 		if e.on("photo_required") {
 			return "Atur absensi, foto muka wajib"

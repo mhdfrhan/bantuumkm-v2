@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { PlusIcon, Trash2Icon } from 'lucide-react-native';
 import { idBaru } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
-import { kataLangganan } from '@bantu/data/langganan';
+import { PAPAN_DOKUMEN, kataLangganan } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
 import { cariModul, cariSub, semuaSub } from '@bantu/data/peta';
 import type { KelompokHarga } from '@bantu/data/tipe';
@@ -21,6 +21,9 @@ import { AturNota } from '@/komponen/atur-nota';
 import { AturJeda, AturRamai, AturWadah } from '@/komponen/atur-jadwal';
 import { AturAlur } from '@/komponen/pilih-alur';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
+import { AturBooking, useBisaBooking } from '@/komponen/booking';
+import { AturDokumen } from '@/komponen/dokumen';
+import { AturPoin } from '@/komponen/poin';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 
 const CARA_SALES = [{ nilai: 'usaha', teks: 'Usaha' }, { nilai: 'bagi', teks: 'Dibagi' }, { nilai: 'sales', teks: 'Sales' }] as const;
@@ -48,7 +51,7 @@ function AturHarga() {
   );
 }
 export default function Pengaturan() {
-  const { sesi, bisnis, peran, modul, muatUlang } = useRuang();
+  const { sesi, bisnis, peran, modul, aktif, kunciPaket, muatUlang } = useRuang();
   const router = useRouter();
   const { isi: antre } = antrean.usePakai();
   const [ubah, aturUbah] = useState(false);
@@ -57,6 +60,7 @@ export default function Pengaturan() {
   const [dariContoh] = useState(() => contoh.dibuka() !== null);
   const pemilik = peran === PEMILIK;
   const jadwal = modul.some((m) => m.kunci === 'jadwal');
+  const bisaBooking = useBisaBooking();
   const { pengguna, langganan } = sesi;
   const kata = kataLangganan(langganan);
   const keluar = async () => { const h = await layanan.keluar(); if (h.ok) router.replace('/masuk'); else ingatkan(h.galat.pesan); };
@@ -72,6 +76,9 @@ export default function Pengaturan() {
           <Kartu n={1} judul="Profil usaha"><Rinci isi={profil} />{pemilik && <Kotak baris lipat gap={8}><Tombol gaya="kedua" teks="Ganti nama usaha" onTekan={() => aturUbah(true)} /><Tombol gaya="kedua" teks="Atur nota" onTekan={() => aturNota(true)} /><Tombol gaya="kedua" teks="Ganti jenis usaha" onTekan={() => aturJenis(true)} /></Kotak>}</Kartu>
           {pemilik && <AturAlur />}
           {pemilik && <AturHarga />}
+          {pemilik && kunciPaket('dokumen') === null && PAPAN_DOKUMEN.some((m) => aktif(m)) && <AturDokumen />}
+          {pemilik && bisaBooking && kunciPaket('booking') === null && <AturBooking />}
+          {pemilik && aktif('poin') && <AturPoin />}
           {pemilik && jadwal && <AturJeda />}
           {pemilik && jadwal && !khas(bisnis.subkategori).kelas && <AturRamai />}
           {pemilik && (khas(bisnis.subkategori).wadah.length > 0 || !!bisnis.wadah?.length) && <AturWadah />}

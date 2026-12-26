@@ -17,12 +17,13 @@ import { formatPanjang, Formulir, kapan, TombolYakin } from '@/komponen/alat';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { Gaji } from '@/komponen/gaji';
 import { AjakanAbsensi } from '@/komponen/kartu-absen';
 import { DaftarSampah } from '@/komponen/sampah';
 import { DaftarPeran } from './peran';
 
 const ALAS = ['bg-mint', 'bg-krem', 'bg-peach', 'bg-biru'];
-const TAB = [{ nilai: 'orang', teks: 'Karyawan' }, { nilai: 'peran', teks: 'Peran dan akses' }, { nilai: 'jejak', teks: 'Aktivitas' }, { nilai: 'sampah', teks: 'Sampah' }] as const;
+const TAB = [{ nilai: 'orang', teks: 'Karyawan' }, { nilai: 'gaji', teks: 'Gaji' }, { nilai: 'peran', teks: 'Peran dan akses' }, { nilai: 'jejak', teks: 'Aktivitas' }, { nilai: 'sampah', teks: 'Sampah' }] as const;
 const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 /** Mulai dari Senin, seperti kalender di dinding. */
 const URUT_HARI = [1, 2, 3, 4, 5, 6, 0];
@@ -36,8 +37,8 @@ export default function HalamanKaryawan() {
   const [tab, aturTab] = useState<(typeof TAB)[number]['nilai']>('orang');
   return (
     <>
-      {(pemilik || hak('karyawan') === 'kelola') && <Pilihan nama="tab" label="Bagian" labelTersembunyi alas="putih" opsi={bagian} nilai={tab} onUbah={aturTab} className="mb-5 grid-cols-2 sm:grid-cols-[repeat(4,auto)] sm:justify-start" kelasOpsi="px-2 max-sm:text-base sm:px-7" />}
-      {tab === 'orang' ? <>{pemilik && <AjakanAbsensi />}<DaftarOrang /></> : tab === 'peran' ? <DaftarPeran /> : tab === 'sampah' ? <DaftarSampah jenis={['karyawan', 'peran']} kosong="Karyawan dan peran yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." /> : <Jejak />}
+      {(pemilik || hak('karyawan') === 'kelola') && <Pilihan nama="tab" label="Bagian" labelTersembunyi alas="putih" opsi={bagian} nilai={tab} onUbah={aturTab} className="mb-5 grid-cols-2 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-[repeat(5,auto)] sm:justify-start" kelasOpsi="px-2 max-sm:text-base sm:px-7" />}
+      {tab === 'orang' ? <>{pemilik && <AjakanAbsensi />}<DaftarOrang /></> : tab === 'gaji' ? <Gaji /> : tab === 'peran' ? <DaftarPeran /> : tab === 'sampah' ? <DaftarSampah jenis={['karyawan', 'peran']} kosong="Karyawan dan peran yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." /> : <Jejak />}
     </>
   );
 }

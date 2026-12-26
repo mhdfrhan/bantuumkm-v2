@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { KELOMPOK_BANTUAN } from '@bantu/data/pengaturan';
 import { PENGATURAN } from '@bantu/data/pengaturan';
+import { sesiKini } from '@bantu/data/atur-usaha';
 import { rp } from '@bantu/data/tambahan';
 import type { Bantuan } from '@bantu/data/tipe';
 import { kapan } from '@/lib/format';
@@ -16,6 +17,7 @@ import { useLayar } from '@/ui/warna';
 import { Catatan } from '@/komponen/alat';
 import { Halaman } from '@/komponen/kerangka';
 import { TawaranModul } from '@/komponen/khusus';
+import { SesiAturUsaha } from '@/komponen/sesi-atur';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 
 const STATUS: Record<Bantuan['status'], [string, 'aman' | 'tunggu' | 'biasa']> = { baru: ['Udah dikirim', 'tunggu'], proses: ['Lagi dibantu', 'tunggu'], tunggu: ['Nunggu kamu', 'tunggu'], selesai: ['Selesai', 'biasa'] };
@@ -55,10 +57,11 @@ function Obrolan({ t, onUbah }: { t: Bantuan; onUbah: () => void }) {
   const { bisnis } = useRuang();
   const tutup = async () => { const h = await layanan.tutupBantuan(bisnis.id, t.id); if (h.ok) { onUbah(); kabari('Ditandai selesai'); } else ingatkan(h.galat.pesan); };
   return <>
-    <View style={{ gap: 10 }}>{t.pesan.map((p) => <Kotak key={p.id} alas={p.dari === 'tim' ? 'abu' : 'mint'} r={22} px={18} py={13} style={{ maxWidth: '88%', alignSelf: p.dari === 'tim' ? 'flex-start' : 'flex-end' }}><T>{p.isi}</T><T s={15} w="sekunder" style={{ paddingTop: 3 }}>{p.dari === 'tim' ? `${p.oleh}, tim BantuUMKM` : 'Kamu'}, {kapan(p.waktu)}</T></Kotak>)}</View>
+    <View style={{ gap: 10 }}>{t.pesan.map((p) => <Kotak key={p.id} alas={p.dari === 'tim' ? 'abu' : 'mint'} r={22} px={18} py={13} style={{ maxWidth: '88%', alignSelf: p.dari === 'tim' ? 'flex-start' : 'flex-end' }}><T>{p.isi}</T><T s={15} w="sekunder" style={{ paddingTop: 3 }}>{p.dari === 'tim' ? (p.oleh === 'BantuUMKM' ? 'Tim BantuUMKM' : `${p.oleh}, tim BantuUMKM`) : 'Kamu'}, {kapan(p.waktu)}</T></Kotak>)}</View>
     {t.kelompok === 'Modul khusus' && <TawaranModul t={t} onUbah={onUbah} />}
-    {t.kelompok !== 'Modul khusus' && t.pesan.every((p) => p.dari === 'pelanggan') && <Catatan>Masih versi percobaan, jadi belum ada yang balas.</Catatan>}
+    <SesiAturUsaha t={t} onUbah={onUbah} />
+    {!t.sesi && t.kelompok !== 'Modul khusus' && t.pesan.every((p) => p.dari === 'pelanggan') && <Catatan>Masih versi percobaan, jadi belum ada yang balas.</Catatan>}
     <Formulir<Bantuan> key={t.pesan.length} tombol="Kirim balasan" kirim={(d) => layanan.balasBantuan(bisnis.id, t.id, d('isi'))} onBeres={onUbah}>{(salah) => <Isian panjang label={t.status === 'selesai' ? 'Masih ada masalah?' : 'Balas'} name="isi" maks={2000} salah={salah.isi} />}</Formulir>
-    {t.status !== 'selesai' && <Tombol gaya="kedua" teks="Udah beres" onTekan={() => void tutup()} />}
+    {t.status !== 'selesai' && !sesiKini(t.sesi) && <Tombol gaya="kedua" teks="Udah beres" onTekan={() => void tutup()} />}
   </>;
 }

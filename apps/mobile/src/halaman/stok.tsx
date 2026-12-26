@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeftRightIcon, ClipboardListIcon, PlusIcon, Trash2Icon } from 'lucide-react-native';
+import { ShoppingBasketIcon, ArrowLeftRightIcon, ClipboardListIcon, PlusIcon, Trash2Icon } from 'lucide-react-native';
 import { batchUrut, hariIni, layakJual, lewatTanggal } from '@bantu/data/batch';
 import { angkaBiasa, dariRibu, jumlahBenar, keRibu } from '@bantu/data/hitung';
 import type { Barang, Pindahan } from '@bantu/data/tipe';
@@ -19,6 +19,8 @@ import { useLayar, W } from '@/ui/warna';
 import { Catatan, TombolYakin } from '@/komponen/alat';
 import { FotoBarang } from '@/komponen/foto-barang';
 import { Halaman } from '@/komponen/kerangka';
+import { RencanaBeliCabang } from '@/komponen/rencana-beli';
+import { TombolFitur } from '@/komponen/tombol-fitur';
 import { JumlahBaris, PilihBanyak, type Pilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 
@@ -38,6 +40,7 @@ export default function Stok() {
   const [buka, aturBuka] = useState<{ b: Barang; mode: Mode } | null>(null);
   const [fisik, aturFisik] = useState(false);
   const [pindah, aturPindah] = useState(false);
+  const [rencana, aturRencana] = useState(false);
   const b = buka?.b;
   const beres = (x: Barang) => { aturBuka(null); dari.ulang(); kabari(`Stok ${x.nama} jadi ${angkaBiasa(x.stok!)} ${x.satuan_dasar}`); };
   const punya = (dari.data?.isi ?? []).filter((x) => x.stok !== null && !x.arsip);
@@ -47,6 +50,7 @@ export default function Stok() {
       <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari barang" /></Kotak>
       <Keping label="Tampilkan" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, { nilai: 'tipis', teks: menipis ? `Mau habis (${menipis})` : 'Mau habis' }]} nilai={saring} onUbah={(n) => aturSaring(n as 'semua')} />
       {(bisnis.cabang.length > 1 || (boleh('stok') && punya.length > 0)) && <Kotak baris gap={8} style={{ maxWidth: 420 }}>{boleh('stok') && punya.length > 0 && <Tombol penuh gaya="putih" style={{ paddingHorizontal: 12 }} Ikon={ClipboardListIcon} teks="Hitung semua" onTekan={() => aturFisik(true)} />}{bisnis.cabang.length > 1 && <Tombol penuh gaya="putih" style={{ paddingHorizontal: 12 }} Ikon={ArrowLeftRightIcon} teks="Antar cabang" onTekan={() => aturPindah(true)} />}</Kotak>}
+      {punya.length > 0 && <TombolFitur kunci="stok_lanjutan" teks="Rencana beli" Ikon={ShoppingBasketIcon} onBuka={() => aturRencana(true)} />}
       <Ambil dari={dari}>{() => {
         if (!punya.length) return <Keadaan gambar="dus" judul="Belum ada stok yang dihitung" tindakan={boleh('katalog') ? <Tombol teks="Tambah barang" onTekan={() => router.replace('/katalog' as never)} /> : undefined}>Isi jumlah stoknya waktu kamu nambah jualan atau bahan.</Keadaan>;
         const tampil = punya.filter((x) => (saring === 'semua' || tipis(x)) && x.nama.toLowerCase().includes(cari.trim().toLowerCase())).sort((x, y) => Number(pakaiTanggal && jumlahLewat(y) > 0) - Number(pakaiTanggal && jumlahLewat(x) > 0) || Number(tipis(y)) - Number(tipis(x)));
@@ -61,6 +65,7 @@ export default function Stok() {
         {b && buka.mode === 'rusak' && <Formulir tombol="Kurangi stoknya" kirim={(d) => layanan.catatRusak(cabang, b.id, desimal(d('jumlah')), d('alasan'), d('batch') || null)} onBeres={beres}>{(salah) => <><Isian label={`Berapa ${b.satuan_dasar} yang rusak?`} name="jumlah" jenis="desimal" salah={salah.jumlah} />{pakaiTanggal && batchUrut(b).length > 1 && <IsianPilih label="Yang tanggal berapa?" name="batch" opsi={batchUrut(b).map((x) => ({ nilai: x.id, teks: tulisTanggal(x.kedaluwarsa), ket: `Ada ${angkaBiasa(x.jumlah)} ${b.satuan_dasar}` }))} />}<Isian label="Kenapa rusak?" name="alasan" maks={120} contoh="Misalnya: busuk, pecah" salah={salah.alasan} /></>}</Formulir>}
       </Panel>
       <Panel buka={fisik} onBuka={aturFisik} judul="Hitung stok" ket="Isi yang udah dihitung aja. Yang kosong nggak berubah."><HitungFisik barang={punya} onBeres={(beda) => { aturFisik(false); dari.ulang(); kabari(beda ? `${beda} barang dibetulin` : 'Semuanya cocok'); }} /></Panel>
+      <Panel buka={rencana} onBuka={aturRencana} judul="Rencana beli" ket="Dihitung dari penjualan 30 hari terakhir. Kami nggak pernah belanja sendiri.">{rencana && <RencanaBeliCabang barang={punya} onStok={dari.ulang} />}</Panel>
       <Panel buka={pindah} onBuka={(x) => { aturPindah(x); if (!x) dari.ulang(); }} judul="Antar cabang" ket="Barang yang masih di jalan nggak dihitung di dua cabang."><AntarCabang barang={punya} onUbah={dari.ulang} /></Panel>
     </Halaman>
   );

@@ -11,12 +11,14 @@ import (
 	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/customer"
 	"bantuumkm/api/internal/hardware"
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/inventory"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/orders"
+	"bantuumkm/api/internal/payroll"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -49,6 +51,8 @@ type server struct {
 	customers                 customer.Service
 	reports                   reporting.Service
 	attendance                attendance.Service
+	commissions               commission.Service
+	payroll                   payroll.Service
 	billing                   billing.Service
 	support                   support.Service
 	hardware                  hardware.Service
@@ -78,7 +82,7 @@ func (s server) ListBusinesses(w http.ResponseWriter, r *http.Request, tenantId 
 		}{o.Usage.Outlets, o.Usage.Staff}
 	}
 	for _, b := range o.Businesses {
-		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ReceiptDesign: BusinessReceiptDesign(b.Design), ReceiptIdentity: b.Identity, ReceiptLogo: b.Logo, ChosenModules: list(b.Chosen), Flows: list(b.Flows), PriceGroups: b.Groups, Sales: b.Sales, Containers: b.Containers, Outlets: []Outlet{}, Version: b.Version}
+		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ReceiptDesign: BusinessReceiptDesign(b.Design), ReceiptIdentity: b.Identity, ReceiptLogo: b.Logo, ChosenModules: list(b.Chosen), Flows: list(b.Flows), PriceGroups: b.Groups, Sales: b.Sales, Containers: b.Containers, Points: b.Points, Outlets: []Outlet{}, Version: b.Version}
 		for _, o := range b.Outlets {
 			x.Outlets = append(x.Outlets, outlet(o))
 		}

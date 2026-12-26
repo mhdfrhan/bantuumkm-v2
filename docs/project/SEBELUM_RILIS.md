@@ -20,18 +20,24 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 
 ## Celah fitur tambahan dan alat
 Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../rancangan/rencana-bisnis.md#4-hasil-cek-admin). Belum dibenahi, menunggu persetujuan pemilik.
-- [ ] Harga dan nama fitur yang diubah admin ikut berubah di daftar fitur dashboard dan halaman Fitur tambahan di situs. Yang ditagih sudah benar.
-- [ ] "Yang didapat" dan "Kalau berhenti" dari admin sampai ke pelanggan.
-- [ ] Jasa baru dari admin muncul di halaman beli.
-- [ ] Uang balik punya status sampai benar-benar terkirim, bisa sebagian, dan ada buktinya.
+- [x] Harga dan nama fitur yang diubah admin ikut berubah di daftar fitur dashboard dan halaman Fitur tambahan di situs. Yang ditagih sudah benar.
+- [x] "Yang didapat" dan "Kalau berhenti" dari admin sampai ke pelanggan.
+- [x] Jasa baru dari admin muncul di halaman beli.
+- [x] Uang balik punya status sampai benar-benar terkirim, bisa sebagian, dan ada buktinya.
 - [ ] Harga Kuota WA di bawah biaya aslinya. Jangan dijual sebelum diubah.
+- [ ] Aplikasi HP menandai fitur yang belum dijual sebagai "Segera" dan tidak menyarankannya, sebelum tersambung ke server di Fase 8.
+- [ ] Pengingat booking otomatis menunggu WA resmi. Sekarang staf mengabari sendiri lewat tombol WA.
+- [ ] Poin buat kerjaan dan pesanan yang dibayar belakangan belum dihitung.
+- [ ] Label di printer label menunggu alat asli. Yang sudah jalan stiker A4 dari browser.
 - [ ] Alat: tahap beli ke pemasok, daftar uji, panduan, dan link lacak.
 - [ ] Syarat di situs membahas uang balik, garansi, alat, fitur tambahan, dan paket Khusus.
 
 ## Riset yang dikerjakan di akhir
 Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena biaya dan syarat berubah.
-- [ ] **Biaya QRIS ke pelanggan:** aturan BI (PBI 23/6/2021 pasal 52) melarang pedagang membebankannya. Tanyakan ke penyedia atau ahli hukum, atau masukkan biayanya ke harga
-- [ ] **Bayar dobel:** putuskan siapa yang menanggung biaya penyedia di pembayaran kedua
+- [x] **Biaya QRIS ke pelanggan:** diputuskan 26 Des 2026, ditanggung BantuUMKM ([0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md)). Alasannya aturan BI (PBI 23/6/2021 pasal 52) melarang pedagang membebankannya, dan [halaman BI](https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/mdr-qris.aspx) menegaskannya. Tanyakan ke penyedia atau ahli hukum, atau masukkan biayanya ke harga
+- [x] **Bayar dobel:** biaya penyedia di pembayaran kedua ditanggung BantuUMKM dan tercatat di Untung, ikut [0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md)
+- [ ] **SumoPod:** "Charge fee to customer" dimatikan di akunnya, lalu bentuk kabar bayar aslinya dicocokkan
+- [ ] **Harga Tambahan 1 cabang** Rp59.000 per bulan, dan Paket kunjungan tetap dijual atau masuk paket
 - [ ] **Isi modal** tiap paket, fitur, dan alat di admin, Tagihan, Untung
 - [ ] **Sepuluh keputusan** di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7, sebelum Fase 8
 - [ ] **Payment gateway:** pedagang membayar BantuUMKM sudah diputuskan lewat Midtrans, tinggal cek biaya dan syaratnya. Yang masih dibandingkan: pembeli membayar pedagang, termasuk Midtrans, Xendit, dan DOKU.

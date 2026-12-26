@@ -155,6 +155,9 @@ func (s Service) Purge(ctx context.Context, c workspace.Caller, tenant, business
 		if err := p.ClearOrderLines(ctx, dbgen.ClearOrderLinesParams{TenantID: tenant, OrderID: id}); err != nil {
 			return err
 		}
+		if err := p.ClearDocuments(ctx, dbgen.ClearDocumentsParams{TenantID: tenant, OrderID: id}); err != nil {
+			return err
+		}
 		return p.Log(ctx, "order.purge", id, nil, map[string]any{"number": o.Number})
 	})
 }

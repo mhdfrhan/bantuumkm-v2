@@ -15,6 +15,7 @@ import (
 
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/catalog"
+	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/money"
@@ -34,6 +35,7 @@ type Service struct {
 	Rooms *industry.Set
 	Sales sales.Service
 	Box   *secret.Box
+	Guard Guard
 }
 
 var (
@@ -221,10 +223,16 @@ func (w *work) save(ctx context.Context) error {
 		CancelledAt: o.CancelledAt, CancelledBy: o.CancelledBy, CancelReason: o.CancelReason, ExpectedVersion: o.Version})); err != nil {
 		return err
 	}
-	if len(w.moves) == 0 {
+	if len(w.moves) > 0 {
+		if err := workspace.Run(w.p.InsertOrderStages(ctx, w.moves).Exec); err != nil {
+			return err
+		}
+	}
+	// Nota kasir punya komisinya sendiri, dan produksi buat stok tidak ada uangnya.
+	if o.SaleID != nil || o.Module == "produksi" {
 		return nil
 	}
-	return workspace.Run(w.p.InsertOrderStages(ctx, w.moves).Exec)
+	return commission.Worked(ctx, w.p, o.ID, o.AssigneeID, o.ClosedAt != nil && o.CancelledAt == nil)
 }
 
 /* Membaca */

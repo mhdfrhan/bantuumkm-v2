@@ -62,9 +62,12 @@ type SourceMoney struct {
 	Sum
 }
 
+// MonthProfit: Net adalah untung sesudah dikurangi biaya QRIS yang kita tanggung.
 type MonthProfit struct {
 	Month string `json:"bulan"`
 	Sum
+	Fee money.Rupiah `json:"biaya"`
+	Net money.Rupiah `json:"bersih"`
 }
 
 // PriceGain adalah untung per satu kali jual, dari harga jual yang berlaku sekarang.
@@ -98,7 +101,10 @@ type Good struct {
 
 type Fees struct {
 	Total money.Rupiah `json:"total"`
-	Count int          `json:"transaksi"`
+	// Ours adalah bagian Total yang ditanggung BantuUMKM, dan Estimate bagian Ours yang angkanya dari tarif, bukan dari penyedianya.
+	Ours     money.Rupiah `json:"ditanggung"`
+	Estimate money.Rupiah `json:"perkiraan"`
+	Count    int          `json:"transaksi"`
 	// Per dipisah tiap penyedia bayar, supaya bisa dicocokkan dengan laporan mereka masing-masing.
 	Per []FeesOf `json:"per"`
 }
@@ -126,6 +132,7 @@ func (f *Fees) add(name string, got, fee money.Rupiah) {
 type Profit struct {
 	Months   int           `json:"lama"`
 	Total    Sum           `json:"total"`
+	Net      money.Rupiah  `json:"bersih"`
 	Sources  []SourceMoney `json:"sumber"`
 	History  []MonthProfit `json:"bulan"`
 	Shipping money.Rupiah  `json:"ongkir"`
@@ -328,7 +335,10 @@ func (d *Desk) profit(months int) (any, error) {
 	book, err1 := d.costs()
 	invoices, err2 := d.invoices(nil)
 	list, err3 := d.orders(nil)
-	if err := errors.Join(err1, err2, err3); err != nil {
+	first := d.now.In(jakarta)
+	first = time.Date(first.Year(), first.Month(), 1, 0, 0, 0, 0, jakarta)
+	costs, err4 := d.PayCosts(d.ctx, first.AddDate(0, 1-months, 0))
+	if err := errors.Join(err1, err2, err3, err4); err != nil {
 		return nil, err
 	}
 	goods, billings, bundles, err := d.goods(book)
@@ -343,8 +353,6 @@ func (d *Desk) profit(months int) (any, error) {
 	for _, k := range sources {
 		out.Sources = append(out.Sources, SourceMoney{Key: k})
 	}
-	first := d.now.In(jakarta)
-	first = time.Date(first.Year(), first.Month(), 1, 0, 0, 0, 0, jakarta)
 	for n := 1 - months; n <= 0; n++ {
 		out.History = append(out.History, MonthProfit{Month: first.AddDate(0, n, 0).Format("2006-01")})
 	}
@@ -439,12 +447,27 @@ func (d *Desk) profit(months int) (any, error) {
 		}
 	}
 
+	for _, x := range costs {
+		i := slices.IndexFunc(out.History, func(m MonthProfit) bool { return m.Month == x.ReceivedAt.In(jakarta).Format("2006-01") })
+		if i < 0 {
+			continue
+		}
+		out.Fees.add(gatewayNames[x.Provider], x.Amount-x.Cost, x.Cost)
+		out.Fees.Ours += x.Cost
+		if !x.CostExact {
+			out.Fees.Estimate += x.Cost
+		}
+		out.History[i].Fee += x.Cost
+	}
+
 	out.Total.close()
+	out.Net = out.Total.Profit - out.Fees.Ours
 	for i := range out.Sources {
 		out.Sources[i].close()
 	}
 	for i := range out.History {
 		out.History[i].close()
+		out.History[i].Net = out.History[i].Profit - out.History[i].Fee
 	}
 	for i := range out.Goods {
 		out.Goods[i].Total.close()

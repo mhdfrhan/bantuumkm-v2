@@ -61,15 +61,24 @@ func (s Service) deliver(ctx context.Context, provider string, e Event, requestI
 		if err != nil {
 			return err
 		}
-		r := &receipt{Service: s, ctx: ctx, tx: tx, q: q, i: i, e: e.net(at.Fee), fee: at.Fee, requestID: requestID}
+		r := &receipt{Service: s, ctx: ctx, tx: tx, q: q, i: i, e: e.net(at), fee: at.Fee, requestID: requestID}
 		return r.take(provider)
 	})
 }
 
-// net membuang biaya yang tadi ditambahkan ke pelanggan, jadi nominalnya bisa dicocokkan persis dengan tagihannya.
-func (e Event) net(fee money.Rupiah) Event {
-	if e.Gross {
-		e.Amount, e.Gross = max(e.Amount-fee, 0), false
+// net menyiapkan nominalnya buat dicocokkan persis dengan tagihan. Kode baru dibayar persis totalnya, dan potongannya jadi biaya BantuUMKM.
+// Kode lama masih memuat biaya yang ditambahkan ke pelanggan, jadi itu dibuang dulu dan tidak pernah dihitung sebagai biaya kita.
+func (e Event) net(at dbgen.FindBillingRefRow) Event {
+	if at.Cost == nil {
+		fee := at.Fee
+		if e.Cut != nil {
+			fee = *e.Cut
+		}
+		e.Amount, e.Cut = max(e.Amount-fee, 0), nil
+		return e
+	}
+	if e.Exact = e.Cut != nil; !e.Exact {
+		e.Cut = at.Cost
 	}
 	return e
 }
@@ -83,7 +92,11 @@ func (e Event) row(provider string, invoice *uuid.UUID, outcome string) dbgen.In
 	if e.Team != "" {
 		team = &e.Team
 	}
-	return dbgen.InsertBillingEventParams{TeamName: team, Note: e.Note, Provider: provider, Fingerprint: e.Fingerprint[:], OrderRef: e.Ref, InvoiceID: invoice, ProviderStatus: method(e.Raw), Status: status, Amount: e.Amount, Outcome: outcome}
+	var cost money.Rupiah
+	if e.Cut != nil && status == "paid" && invoice != nil && outcome != "ignored" {
+		cost = min(*e.Cut, e.Amount)
+	}
+	return dbgen.InsertBillingEventParams{Cost: cost, CostExact: cost > 0 && e.Exact, TeamName: team, Note: e.Note, Provider: provider, Fingerprint: e.Fingerprint[:], OrderRef: e.Ref, InvoiceID: invoice, ProviderStatus: method(e.Raw), Status: status, Amount: e.Amount, Outcome: outcome}
 }
 
 // receipt adalah satu kabar yang sedang diproses, sesudah ruang usahanya dikunci.
@@ -143,6 +156,16 @@ func (r *receipt) take(provider string) (err error) {
 			}
 			if !known {
 				outcome = "extra"
+			}
+		}
+		if r.e.Cut != nil && r.e.Status == "paid" {
+			// Kabar kedua buat nomor yang sama tidak menambah biayanya.
+			known, err := r.q.CostNoted(r.ctx, dbgen.CostNotedParams{Provider: provider, OrderRef: r.e.Ref})
+			if err != nil {
+				return err
+			}
+			if known {
+				r.e.Cut = nil
 			}
 		}
 		if n, err = r.q.InsertBillingEvent(r.ctx, r.e.row(provider, &r.i.ID, outcome)); err != nil || n == 0 {
@@ -207,7 +230,8 @@ func (r *receipt) audit(action string, after map[string]any) error {
 }
 
 func (r *receipt) ticket(category, title, body string) error {
-	return support.System(r.ctx, r.q, r.i.TenantID, r.i.BusinessID, &r.i.ID, category, title, body)
+	_, err := support.System(r.ctx, r.q, r.i.TenantID, r.i.BusinessID, &r.i.ID, category, title, body)
+	return err
 }
 
 // paid memasang yang dibeli. Kalau keadaannya sudah berubah, uangnya tetap dicatat dan tim yang memeriksa. Tidak ada yang ditebak.
@@ -295,6 +319,15 @@ func (r *receipt) settle(from string) (hold string, err error) {
 		return workspace.Changed(r.q.SettleInvoice(r.ctx, dbgen.SettleInvoiceParams{TenantID: r.i.TenantID, ID: r.i.ID, AppliedAt: &r.now}))
 	}); err != nil {
 		return "", err
+	}
+	if o.addon != nil && o.addon.Sku == support.SetupSKU {
+		id, err := support.System(r.ctx, r.q, r.i.TenantID, r.i.BusinessID, &r.i.ID, "Jasa", o.addon.Name, "Udah dibayar. Pilih tiga waktu yang cocok di sini, nanti tim kami ambil salah satunya.")
+		if err != nil {
+			return "", err
+		}
+		return "", r.billing(func() error {
+			return r.q.InsertSetups(r.ctx, dbgen.InsertSetupsParams{TenantID: r.i.TenantID, BusinessID: r.i.BusinessID, TicketID: id, InvoiceID: &r.i.ID, Count: int32(o.targets[0].quantity)})
+		})
 	}
 	if o.addon != nil && o.addon.Billing == "service" {
 		return "", r.ticket("Jasa", o.addon.Name, "Udah dibayar, "+o.lines[0].Note+". Tim kami bakal ngabarin jadwalnya di sini, ya.")
@@ -412,6 +445,10 @@ func (r *receipt) refunded() error {
 		return r.ticket("Tagihan", "Pengembalian "+r.i.Number, news+"Yang udah kamu dapat tetap bisa dipakai.")
 	}
 	err := r.billing(func() error {
+		// Sesi bantuan yang belum selesai ikut batal. Yang sudah selesai tetap tercatat selesai.
+		if _, err := r.q.CancelSetups(r.ctx, dbgen.CancelSetupsParams{TenantID: t, InvoiceID: &inv}); err != nil {
+			return err
+		}
 		periods, err := r.q.PeriodsOfInvoice(r.ctx, dbgen.PeriodsOfInvoiceParams{TenantID: t, InvoiceID: &inv})
 		if err != nil {
 			return err

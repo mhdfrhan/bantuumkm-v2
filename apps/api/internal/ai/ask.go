@@ -82,6 +82,13 @@ func (s Service) Ask(ctx context.Context, c workspace.Caller, reports reporting.
 	}
 	facts := describe(report, a.Period)
 	limit := int32(settings.Now().Int("ai_tanya_batas"))
+	var spent dbgen.AskAIRow
+	seated := false
+	defer func() {
+		if seated {
+			<-s.slots
+		}
+	}()
 	err = workspace.Open(ctx, s.DB, c, a.Tenant, func(ctx context.Context, w *workspace.Space) error {
 		if err := w.NotEnded(); err != nil {
 			return err
@@ -92,30 +99,29 @@ func (s Service) Ask(ctx context.Context, c workspace.Caller, reports reporting.
 		if ok, wait := s.perUser.Allow(c.User.String()); !ok {
 			return problem.TooFast(wait)
 		}
+		if seated = s.sit(); !seated {
+			return askBusy
+		}
 		if ok, _ := s.total.Allow(""); !ok {
 			return askBusy
 		}
-		n, err := w.AskAI(ctx, dbgen.AskAIParams{TenantID: a.Tenant, DailyLimit: limit})
+		var err error
+		spent, err = w.AskAI(ctx, dbgen.AskAIParams{TenantID: a.Tenant, DailyLimit: limit})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return askUsed
 		}
-		out.Left = int(limit - n)
 		return err
 	})
 	if err != nil {
 		return contract.AskReportResult{}, err
 	}
-	select {
-	case s.slots <- struct{}{}:
-		defer func() { <-s.slots }()
-	default:
-		return contract.AskReportResult{}, askBusy
-	}
-	left := out.Left
 	if out, err = s.answer(ctx, facts, question, before); err != nil {
+		s.giveBack(ctx, c.User, a.Tenant, func(ctx context.Context, q *dbgen.Queries) error {
+			return q.ReturnAsk(ctx, dbgen.ReturnAskParams{TenantID: a.Tenant, Day: spent.Day})
+		})
 		return contract.AskReportResult{}, err
 	}
-	out.Left = left
+	out.Left = int(limit - spent.Asked)
 	return out, nil
 }
 

@@ -59,7 +59,7 @@ func (s *sumo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	fee := (in.Amount*7+999)/1000 + 300
 	w.WriteHeader(201)
 	fmt.Fprintf(w, `{"payment_id":%q,"order_id":%q,"amount":%d,"fee":%d,"net_amount":%d,"currency":"IDR","payment_code":"kode-uji","payment_code_type":"QR_TEXT","payment_link_url":"https://pay-sandbox.sumopod.com/pay/%s","expires_at":%q}`,
-		uuid.NewString(), in.Order, in.Amount+fee, fee, in.Amount, in.Order, time.Now().Add(s.life).Format(time.RFC3339))
+		uuid.NewString(), in.Order, in.Amount, fee, in.Amount-fee, in.Order, time.Now().Add(s.life).Format(time.RFC3339))
 }
 
 func newSumo(t *testing.T) (*sumo, http.Handler, config.Config) {
@@ -75,10 +75,14 @@ func newSumo(t *testing.T) (*sumo, http.Handler, config.Config) {
 	return pay, api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules)), cfg
 }
 
-// tell mengirim kabar seperti SumoPod. net adalah uang yang sampai ke BantuUMKM.
-func tell(on http.Handler, secret, kind, ref, payment string, net int64) int {
-	fee := (net*7+999)/1000 + 300
-	raw := fmt.Sprintf(`{"event_type":"payment.%s","data":{"payment_id":%q,"order_id":%q,"amount":%d,"fee":%d,"net_amount":%d,"status":%q,"payment_method":"QRIS"}}`, kind, payment, ref, net+fee, fee, net, kind)
+// tell mengirim kabar seperti SumoPod. paid adalah yang dibayar pelanggan, biayanya dipotong dari situ.
+func tell(on http.Handler, secret, kind, ref, payment string, paid int64) int {
+	fee := (paid*7+999)/1000 + 300
+	return tellRaw(on, secret, kind, ref, payment, paid, fee, paid-fee)
+}
+
+func tellRaw(on http.Handler, secret, kind, ref, payment string, amount, fee, net int64) int {
+	raw := fmt.Sprintf(`{"event_type":"payment.%s","data":{"payment_id":%q,"order_id":%q,"amount":%d,"fee":%d,"net_amount":%d,"status":%q,"payment_method":"QRIS"}}`, kind, payment, ref, amount, fee, net, kind)
 	id := "msg_" + uuid.NewString()
 	sig, _ := billing.SignSumoPod(secret, id, "1798210354", []byte(raw))
 	r := httptest.NewRequest("POST", "/v1/webhooks/payments/sumopod", strings.NewReader(raw))
@@ -92,15 +96,15 @@ func tell(on http.Handler, secret, kind, ref, payment string, net int64) int {
 	return w.Code
 }
 
-// Pelanggan membayar tagihan ditambah biaya, dan yang tercatat jadi uang BantuUMKM tetap total tagihannya.
+// Pelanggan membayar persis harga tagihannya. Biaya QRIS-nya dicatat jadi beban BantuUMKM, sekali tiap uang masuk.
 func TestSumoPodPays(t *testing.T) {
 	pay, on, cfg := newSumo(t)
 	s := newShop(t, "kelontong", 1)
 	s.on = on
 	q := s.quote(wantPlan("mulai", 1))
-	is(t, "biaya kelihatan sebelum bayar", q.Fee, 783)
+	is(t, "nggak ada tambahan apa-apa", q.Fee, 0)
 	p := s.bill(wantPlan("mulai", 1))
-	is(t, "tagihannya tanpa biaya", p.Total.String()+" "+p.Fee.String(), "69000 783")
+	is(t, "tagihannya tanpa biaya", p.Total.String()+" "+p.Fee.String(), "69000 0")
 	is(t, "yang dikirim ke SumoPod harga aslinya", pay.refs[pay.last], int64(69000))
 	is(t, "barisnya tidak memuat biaya", len(p.Lines), 1)
 	is(t, "kode QRIS buat halaman sendiri", p.PayCode != nil && *p.PayCode == "kode-uji" && p.PayUntil != nil, true)
@@ -140,7 +144,7 @@ func TestSumoPodPays(t *testing.T) {
 		is(t, "lunas", tell(on, sumoSecret, "completed", second, "p6", 69000), 204)
 	}
 	p = s.payment(p.Id)
-	is(t, "lunas dan terpasang", string(p.Status)+" "+fmt.Sprint(p.Held)+" "+p.Fee.String(), "paid false 783")
+	is(t, "lunas dan terpasang", string(p.Status)+" "+fmt.Sprint(p.Held)+" "+p.Fee.String(), "paid false 0")
 	is(t, "satu masa", scalar[int](t, `SELECT count(*) FROM subscriptions WHERE invoice_id = $1`, p.Id), 1)
 	is(t, "sudah lunas tidak dibukakan lagi", s.do("POST", "~/billing/payments/"+p.Id.String()+"/page", nil).Code, 422)
 
@@ -148,6 +152,7 @@ func TestSumoPodPays(t *testing.T) {
 	is(t, "bayar dobel", tell(on, sumoSecret, "completed", third, "p7", 69000), 204)
 	is(t, "kiriman ulang yang dobel", tell(on, sumoSecret, "completed", third, "p7", 69000), 204)
 	is(t, "masanya tetap satu", scalar[int](t, `SELECT count(*) FROM subscriptions WHERE invoice_id = $1`, p.Id), 1)
+	is(t, "biayanya sekali tiap uang masuk, kurang bayar juga", scalar[string](t, `SELECT string_agg(outcome || ' ' || cost || ' ' || cost_exact, ', ' ORDER BY id) FROM billing_events WHERE invoice_id = $1 AND cost > 0`, p.Id), "wrong_amount 307 true, accepted 783 true")
 	is(t, "uang kelebihan sekali", scalar[int](t, `SELECT count(*) FROM billing_events WHERE invoice_id = $1 AND outcome = 'extra'`, p.Id), 1)
 
 	o := newOffice(t)
@@ -201,7 +206,7 @@ func TestSumoPodTeamInvoice(t *testing.T) {
 	x := got[bill](a, "terbitkan", in)
 	id := uuid.MustParse(x.ID)
 	p := s.payment(id)
-	is(t, "bisa dibayar, halamannya belum dibuka", fmt.Sprint(p.Payable, p.PayUrl == nil, p.Fee), "true true 650")
+	is(t, "bisa dibayar, halamannya belum dibuka", fmt.Sprint(p.Payable, p.PayUrl == nil, p.Fee), "true true 0")
 	pay.down = true
 	want(t, "penyedianya mati", s.do("POST", "~/billing/payments/"+x.ID+"/page", nil), 503, "PAYMENT_DOWN")
 	is(t, "tagihannya aman", s.payment(id).Status, "pending")

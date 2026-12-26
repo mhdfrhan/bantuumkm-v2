@@ -35,8 +35,10 @@ export const KELOMPOK_TAMBAHAN = [
 /** Jasa yang dibuat tim dari admin belum punya kelompok, jadi masuk ke "Dibantu tim kami". */
 export const kelompokTambahan = (kunci: string) => KELOMPOK_TAMBAHAN.find((k) => (k.isi as readonly string[]).includes(kunci)) ?? KELOMPOK_TAMBAHAN.at(-1)!;
 const BAWAAN = new Set<string>(KELOMPOK_TAMBAHAN.flatMap((k) => k.isi));
+/** Keputusan pemilik 26 Des 2026: kebutuhan harian yang modalnya kecil masuk paket, jadi nggak ditawarin terpisah lagi. Yang belum jadi nggak dijanjiin di mana pun. */
+export const MASUK_PAKET: ReadonlySet<string> = new Set(['loyalty', 'commission', 'kds', 'documents', 'labels', 'advanced_stock', 'reports_plus', 'ai_summary']);
 /** Buatan tim cuma muncul kalau udah bisa dibeli. Yang bawaan tetap kelihatan sebagai "Segera". */
-export const layakTampil = (t: Pick<TambahanJual, 'kunci' | 'dibuka'>, dijual?: string[]) => BAWAAN.has(t.kunci) || (dijual ? dijual.includes(t.kunci) : t.dibuka);
+export const layakTampil = (t: Pick<TambahanJual, 'kunci' | 'dibuka'>, dijual?: string[]) => !MASUK_PAKET.has(t.kunci) && (BAWAAN.has(t.kunci) || (dijual ? dijual.includes(t.kunci) : t.dibuka));
 export const perKelompok = <T extends { kunci: string }>(fitur: T[]) => KELOMPOK_TAMBAHAN.map((k) => ({ ...k, isi: fitur.filter((t) => kelompokTambahan(t.kunci).kunci === k.kunci) })).filter((k) => k.isi.length);
 
 export const cocokBuat = (t: TambahanJual, sub: Pick<Subkategori, 'kemampuan'>) => t.butuh.every((b) => !KEMAMPUAN[b] || sub.kemampuan.includes(b));

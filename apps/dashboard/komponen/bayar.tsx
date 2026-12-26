@@ -10,6 +10,7 @@ import { kolomAlur, type Alur } from '@bantu/data/alur';
 import { daftarWadah } from '@bantu/data/khas';
 import { idBaru, keRibu } from '@bantu/data/hitung';
 import { cariModul } from '@bantu/data/peta';
+import { POIN_AWAL, poinBisa, sisaPoin, tulisPoin } from '@bantu/data/poin';
 import type { BagianBayar, CaraBayar, KirimJual, Pelanggan, Transaksi } from '@bantu/data/tipe';
 import { KolomFitur } from '@/halaman/papan';
 import { angkaSaja } from './alat';
@@ -23,7 +24,7 @@ const CARA = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }
 type Cara = CaraBayar | 'campur';
 const pecahan = (t: number) => [...new Set([t, ...[10000, 20000, 50000, 100000].map((p) => Math.ceil(t / p) * p)])].slice(0, 4);
 type Props = { meja?: string | null; cara?: Alur; onSelesai: () => void; buka: boolean; onBuka: (b: boolean) => void; nota: Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'sales' | 'tahan_id' | 'rincian'>; total: number; pelanggan: Pelanggan[]; onTerjual: () => void };
-export function Bayar({ buka, onBuka, nota: kiriman, total, meja, cara: alur, pelanggan, onTerjual, onSelesai }: Props) {
+export function Bayar({ buka, onBuka, nota: kiriman, total: semula, meja, cara: alur, pelanggan, onTerjual, onSelesai }: Props) {
   const { cabang, bisnis, aktif, modul, boleh } = useRuang();
   const [cara, aturCara] = useState<Cara>('tunai');
   const [sisanya, aturSisanya] = useState<CaraBayar>('qris');
@@ -32,6 +33,7 @@ export function Bayar({ buka, onBuka, nota: kiriman, total, meja, cara: alur, pe
   const [orang, aturOrang] = useState(kiriman.pelanggan_id ?? '');
   const [galat, aturGalat] = useState<string | null>(null);
   const [sibuk, aturSibuk] = useState(false);
+  const [pakaiPoin, aturPakaiPoin] = useState(false);
   const [nota, aturNota] = useState<{ t: Transaksi & { kembalian: string }; diterima: number } | null>(null);
   const [wadah, aturWadah] = useState<'tanya' | 'isi' | string>('tanya');
   const form = useRef<HTMLDivElement>(null);
@@ -41,6 +43,11 @@ export function Bayar({ buka, onBuka, nota: kiriman, total, meja, cara: alur, pe
   const bisaNanti = aktif('bayar_nanti');
   const kolom = modul.map((m) => cariModul(m.kunci)!).filter((m) => m.isian?.di.includes('kasir') && kolomAlur(bisnis, cabang, alur, m.kunci));
   const campur = cara === 'campur';
+  const pemilikPoin = pelanggan.find((p) => p.id === kiriman.pelanggan_id);
+  const bisaPoin = poinBisa(pemilikPoin, bisnis.poin, semula);
+  const poin = pakaiPoin ? bisaPoin : 0;
+  const nilaiPoin = (bisnis.poin ?? POIN_AWAL).nilai;
+  const total = semula - poin * nilaiPoin;
   const tunai = campur ? Number(sebagian || 0) : cara === 'tunai' ? total : 0;
   const lain = total - tunai;
   const adaNanti = cara === 'nanti' || (campur && sisanya === 'nanti');
@@ -52,7 +59,7 @@ export function Bayar({ buka, onBuka, nota: kiriman, total, meja, cara: alur, pe
     const bayar: BagianBayar[] | undefined = campur ? [{ cara: 'tunai', jumlah: String(tunai) }, { cara: sisanya, jumlah: String(lain) }] : undefined;
     const rincian = Object.fromEntries(kolom.map((m) => [m.kunci, form.current?.querySelector<HTMLInputElement>(`[name="rincian.${m.kunci}"]`)?.value.trim() ?? '']));
     /* Pembeli yang mengubah harga sudah dipilih di keranjang, jadi totalnya tidak bergeser di sini. */
-    const h = await layanan.jual(cabang, { ...kiriman, alur: alur?.kunci, id_kirim: idKirim.current, tagih: String(total), rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) }).catch(() => ({ ok: false as const, galat: { kode: 'jaringan', pesan: 'Koneksinya putus. Tekan lagi, notanya nggak bakal dobel.', request_id: '', isian: {} } }));
+    const h = await layanan.jual(cabang, { ...kiriman, alur: alur?.kunci, id_kirim: idKirim.current, tagih: String(total), poin: poin ? String(poin) : undefined, rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) }).catch(() => ({ ok: false as const, galat: { kode: 'jaringan', pesan: 'Koneksinya putus. Tekan lagi, notanya nggak bakal dobel.', request_id: '', isian: {} } }));
     kunci.current = false; aturSibuk(false);
     if (!h.ok) { aturGalat(h.galat.kode === 'harga_berubah' ? `${h.galat.pesan} Tutup dulu, terus tekan Bayar lagi.` : Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
     aturNota({ t: h.data, diterima });
@@ -75,7 +82,8 @@ export function Bayar({ buka, onBuka, nota: kiriman, total, meja, cara: alur, pe
   const opsi: { nilai: Cara; teks: string }[] = [...CARA, ...(bisaNanti ? [{ nilai: 'nanti' as const, teks: 'Bayar nanti' }] : []), { nilai: 'campur', teks: 'Dua cara' }];
   return (
     <Panel buka={buka} onBuka={onBuka} judul="Bayar">
-      <p className="rounded-3xl bg-mint px-6 py-5">Total<b className="block text-[2.75rem] leading-tight font-extrabold tracking-[-0.05em] tabular-nums">{rupiah(total)}</b></p>
+      <p className="rounded-3xl bg-mint px-6 py-5">Total<b className="block text-[2.75rem] leading-tight font-extrabold tracking-[-0.05em] tabular-nums">{rupiah(total)}</b>{poin > 0 && <span>Dari {rupiah(semula)}, dipotong {tulisPoin(poin)}</span>}</p>
+      {bisaPoin > 0 && <Button type="button" variant="ghost" aria-pressed={pakaiPoin} className="h-auto min-h-14 justify-between gap-4 bg-abu px-5 py-3 text-left whitespace-normal aria-pressed:bg-mint" onClick={() => { aturPakaiPoin(!pakaiPoin); aturUang(''); aturSebagian(''); }}><span>{pakaiPoin ? 'Poinnya dipakai' : `Pakai poin ${pemilikPoin!.nama}`}<span className="block text-base font-normal">Punya {tulisPoin(sisaPoin(pemilikPoin!))}</span></span><b className="tabular-nums">-{rupiah(bisaPoin * nilaiPoin)}</b></Button>}
       <div ref={form} className="grid gap-4 empty:hidden">{kolom.map((m) => <KolomFitur key={m.kunci} wajib={!!alur?.wajib?.[m.kunci]} m={m} awal={m.kunci === 'meja' ? meja ?? undefined : undefined} />)}</div>
       <Pilihan nama="cara" label="Bayar pakai apa?" opsi={opsi} nilai={cara} onUbah={(c) => { aturCara(c); aturGalat(null); aturUang(''); }} className="grid-cols-2 sm:grid-cols-3" />
       {campur && <div className="grid animate-samping gap-4"><Isian label="Tunainya berapa?" inputMode="numeric" placeholder="Rp0" value={sebagian ? rupiah(Number(sebagian)) : ''} onChange={(e) => aturSebagian(angkaSaja(e.target.value).slice(0, 11))} salah={sebagian && lain <= 0 ? 'Harus kurang dari totalnya.' : undefined} /><Pilihan nama="sisanya" label={`Sisanya ${lain > 0 && tunai > 0 ? rupiah(lain) : ''} pakai`} opsi={[CARA[1], CARA[2], ...(bisaNanti ? [{ nilai: 'nanti' as const, teks: 'Bayar nanti' }] : [])]} nilai={sisanya} onUbah={(c) => aturSisanya(c as CaraBayar)} className={bisaNanti ? 'grid-cols-3' : 'grid-cols-2'} kelasOpsi="px-1" /></div>}

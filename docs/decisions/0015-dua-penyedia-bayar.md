@@ -1,5 +1,5 @@
 # 0015 · SumoPod dan Midtrans, dipilih dari admin
-Status: berlaku, mode uji. Tanggal: 25 Des 2026. Melanjutkan [0012](0012-paket-dan-tagihan.md).
+Status: berlaku, mode uji, kecuali bagian biaya yang diganti [0018](0018-biaya-qris-ditanggung-sendiri.md). Tanggal: 25 Des 2026. Melanjutkan [0012](0012-paket-dan-tagihan.md).
 
 ## Pilihan
 - **Dua penyedia, satu tombol di admin** (Tagihan, Cara bayar). Tiap nomor bayar mengingat penyedianya, jadi QRIS yang sudah terbuka tetap selesai di tempat asalnya.

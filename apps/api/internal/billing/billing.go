@@ -101,8 +101,6 @@ func (s Service) load(ctx context.Context, q *dbgen.Queries, tenant uuid.UUID, b
 type Quote struct {
 	Lines []Line
 	Total money.Rupiah
-	// Fee dibayar pelanggan ke penyedia bayar, di atas Total.
-	Fee money.Rupiah
 	// Payable false berarti totalnya di luar batas penyedia bayar.
 	Payable    bool
 	Start      time.Time
@@ -124,7 +122,7 @@ func (s Service) Quote(ctx context.Context, c workspace.Caller, tenant, business
 			return err
 		}
 		out = Quote{Lines: o.lines, Total: o.total, Start: o.start, Until: o.until, Direct: o.direct, Next: o.next, ValidUntil: st.now.Add(quoteFor)}
-		out.Fee, out.Payable = s.Fee(o.total)
+		out.Payable = s.Payable(o.total)
 		if o.next != nil {
 			out.NextAmount = o.lines[0].Amount
 		}
@@ -158,7 +156,7 @@ func (s Service) Start(ctx context.Context, c workspace.Caller, tenant, business
 			if o.total != expected || o.total <= 0 {
 				return uuid.Nil, priceChanged
 			}
-			if _, err = gate.Fee(o.total); err != nil {
+			if _, err = gate.Cost(o.total); err != nil {
 				return uuid.Nil, err
 			}
 			old, err := w.FindOpenInvoice(ctx, dbgen.FindOpenInvoiceParams{TenantID: tenant, Lane: r.lane()})
@@ -242,7 +240,7 @@ func (s Service) page(ctx context.Context, user, tenant uuid.UUID, i dbgen.Billi
 		}
 	}
 	gate := s.Pay.Now()
-	fee, err := gate.Fee(i.Total)
+	cost, err := gate.Cost(i.Total)
 	if err != nil {
 		return i, err
 	}
@@ -262,7 +260,7 @@ func (s Service) page(ctx context.Context, user, tenant uuid.UUID, i dbgen.Billi
 				return err
 			}
 		}
-		if err := workspace.Changed(q.OpenOrderRef(ctx, dbgen.OpenOrderRefParams{Provider: gate.Name(), Fee: fee, Watched: gate.Watched(), OrderRef: ref})); err != nil {
+		if err := workspace.Changed(q.OpenOrderRef(ctx, dbgen.OpenOrderRefParams{Provider: gate.Name(), Cost: cost, Watched: gate.Watched(), OrderRef: ref})); err != nil {
 			return err
 		}
 		n, err := q.OpenPayPage(ctx, dbgen.OpenPayPageParams{TenantID: tenant, ID: i.ID, PayRef: &ref})
@@ -286,13 +284,14 @@ func (s Service) page(ctx context.Context, user, tenant uuid.UUID, i dbgen.Billi
 	if p.Code != "" {
 		code = &p.Code
 	}
+	fee := money.Rupiah(0) // Pelanggan membayar persis total tagihannya.
 	if err := write(func(q *dbgen.Queries) error {
-		_, err := q.SetPayPage(ctx, dbgen.SetPayPageParams{TenantID: tenant, ID: i.ID, PayUrl: &p.URL, PayFee: &p.Fee, PayUntil: &p.Until, PayCode: code, PayRef: &ref})
+		_, err := q.SetPayPage(ctx, dbgen.SetPayPageParams{TenantID: tenant, ID: i.ID, PayUrl: &p.URL, PayFee: &fee, PayUntil: &p.Until, PayCode: code, PayRef: &ref})
 		return err
 	}); err != nil {
 		return i, err
 	}
-	i.PayRef, i.PayUrl, i.PayFee, i.PayUntil, i.PayCode = &ref, &p.URL, &p.Fee, &p.Until, code
+	i.PayRef, i.PayUrl, i.PayFee, i.PayUntil, i.PayCode = &ref, &p.URL, &fee, &p.Until, code
 	if again {
 		s.Shut(ctx, tenant, i.ID, ref) // Supaya kode yang lama tidak ikut kebayar.
 	}
@@ -321,14 +320,14 @@ func (s Service) OpenPage(ctx context.Context, c workspace.Caller, tenant, busin
 	return s.page(ctx, c.User, tenant, out)
 }
 
-// Fee adalah biaya bayar buat total ini, dan ok false kalau totalnya tidak bisa dibayar lewat penyedianya.
-func (s Service) Fee(total money.Rupiah) (fee money.Rupiah, ok bool) {
+// Payable false berarti totalnya di luar batas penyedia bayar.
+func (s Service) Payable(total money.Rupiah) bool {
 	gate := s.Pay.Now()
 	if gate == nil {
-		return 0, true
+		return true
 	}
-	fee, err := gate.Fee(total)
-	return fee, err == nil
+	_, err := gate.Cost(total)
+	return err == nil
 }
 
 func sameRequest(raw []byte, r Request) bool {

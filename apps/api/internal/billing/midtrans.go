@@ -17,8 +17,8 @@ import (
 	"bantuumkm/api/internal/money"
 )
 
-// Midtrans menerima bayaran langganan lewat QRIS di Core API. Tidak seperti SumoPod, Midtrans memotong biayanya dari uang yang masuk,
-// jadi biayanya kita tambahkan sendiri ke nominal yang ditagih. Yang sampai ke BantuUMKM tetap harga penuh.
+// Midtrans menerima bayaran langganan lewat QRIS di Core API. Midtrans memotong biayanya dari uang yang masuk ke BantuUMKM.
+// Kabarnya tidak menyebut potongannya, jadi yang dicatat adalah perkiraan dari tarifnya.
 // https://docs.midtrans.com/reference/qris, dicocokkan dengan mode ujinya 25 Des 2026.
 type Midtrans struct {
 	// Key membuat tagihan, Secrets memeriksa kabarnya. Dua-duanya jangan pernah ditulis ke log.
@@ -37,10 +37,10 @@ func (Midtrans) Name() string  { return "midtrans" }
 func (g Midtrans) Trial() bool { return g.Test }
 func (Midtrans) Watched() bool { return true }
 
-// Fee: potongan QRIS Midtrans 0,7% dari yang dibayar pelanggan, bukan dari harganya. Jadi dibagi 993, lalu dibulatkan ke atas.
+// Cost: potongan QRIS Midtrans 0,7%, dibulatkan ke atas supaya untungnya tidak pernah ditulis kebesaran.
 // https://midtrans.com/id/biaya
-func (Midtrans) Fee(total money.Rupiah) (money.Rupiah, error) {
-	return qrisFee(total, func(t money.Rupiah) money.Rupiah { return (t*7 + 992) / 993 })
+func (Midtrans) Cost(total money.Rupiah) (money.Rupiah, error) {
+	return qrisCost(total, 0)
 }
 
 // call mengirim satu permintaan. Kesalahannya tidak pernah memuat kunci atau isi jawabannya.
@@ -76,14 +76,12 @@ func (g Midtrans) call(ctx context.Context, verb, path string, in, out any) erro
 }
 
 func (g Midtrans) Open(ctx context.Context, b Bill) (p Page, err error) {
-	fee, err := g.Fee(b.Total)
-	if err != nil {
+	if _, err = g.Cost(b.Total); err != nil {
 		return p, err
 	}
-	gross := b.Total + fee
 	// Halamannya dibuat habis sebelum tagihannya, paling lama sehari.
 	minutes := min(max(int(math.Floor(time.Until(b.Until).Minutes())), 15), 24*60)
-	in := map[string]any{"payment_type": "qris", "transaction_details": map[string]any{"order_id": b.Ref, "gross_amount": int64(gross)},
+	in := map[string]any{"payment_type": "qris", "transaction_details": map[string]any{"order_id": b.Ref, "gross_amount": int64(b.Total)},
 		"custom_expiry": map[string]any{"expiry_duration": minutes, "unit": "minute"}}
 	var out struct {
 		Notice
@@ -100,10 +98,9 @@ func (g Midtrans) Open(ctx context.Context, b Bill) (p Page, err error) {
 	if out.StatusCode != "201" {
 		return p, fmt.Errorf("midtrans menolak tagihan, status %q", method(out.StatusCode))
 	}
-	if e := out.event(); e.Ref != b.Ref || e.Amount != gross || !e.Rupiah || out.Status != "pending" {
+	if e := out.event(); e.Ref != b.Ref || e.Amount != b.Total || !e.Rupiah || out.Status != "pending" {
 		return p, errors.New("jawaban midtrans tidak cocok dengan tagihannya")
 	}
-	p.Fee = fee
 	// Jam dari Midtrans selalu WIB.
 	if p.Until, err = time.ParseInLocation(time.DateTime, out.Expires, wib); err != nil {
 		p.Until, err = time.Now().Add(time.Duration(minutes)*time.Minute), nil
@@ -114,7 +111,7 @@ func (g Midtrans) Open(ctx context.Context, b Bill) (p Page, err error) {
 			p.URL = a.URL
 		}
 	}
-	if len(out.QR) <= 1000 && qrisFor(out.QR, gross) {
+	if len(out.QR) <= 1000 && qrisFor(out.QR, b.Total) {
 		p.Code = out.QR
 	} else {
 		slog.WarnContext(ctx, "kode qris midtrans tidak dipakai, orangnya dibawa ke gambar mereka", "order", b.Ref)
@@ -166,7 +163,6 @@ func (g Midtrans) Verify(_ http.Header, body []byte) (Event, error) {
 
 // mean: gagal, habis, dan batal di Midtrans cuma menutup kode QR-nya. Tagihannya sendiri tetap menunggu dan bisa dibukakan kode baru.
 func (Midtrans) mean(e Event) Event {
-	e.Gross = true
 	if e.Status == "failed" || e.Status == "expired" || e.Status == "cancelled" {
 		e.Status, e.Gone = "", true
 	}

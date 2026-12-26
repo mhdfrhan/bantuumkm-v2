@@ -86,6 +86,11 @@ func (s Service) Hold(ctx context.Context, c workspace.Caller, at workspace.At, 
 	return out, err
 }
 
+// HoldFor menyimpan keranjang atas nama yang sudah memeriksa izinnya sendiri.
+func (s Service) HoldFor(ctx context.Context, p *workspace.Place, in contract.HoldCartRequest) (uuid.UUID, error) {
+	return hold(ctx, p, in)
+}
+
 func hold(ctx context.Context, p *workspace.Place, in contract.HoldCartRequest) (id uuid.UUID, err error) {
 	b, err := compose(ctx, p, in.Cart)
 	if err != nil {

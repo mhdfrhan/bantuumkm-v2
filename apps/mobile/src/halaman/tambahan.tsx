@@ -53,7 +53,7 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
   const { tepi } = useLayar();
   const sub = cariSub(bisnis.subkategori)!;
   const cocok = katalogTambahan().filter((t) => layakTampil(t, dijual) && cocokBuat(t, sub));
-  const saran = sub.disarankan.map(cari).filter((t) => !punya.some((p) => p.kunci === t.kunci)).slice(0, 3);
+  const saran = sub.disarankan.map(cari).filter((t) => layakTampil(t, dijual) && !punya.some((p) => p.kunci === t.kunci)).slice(0, 3);
   const isi = perKelompok(cocok);
   const dua = lebar >= 720;
   const tampil = isi.filter((k) => kelompok === 'semua' || k.kunci === kelompok);

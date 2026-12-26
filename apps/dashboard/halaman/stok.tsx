@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeftRightIcon, ClipboardListIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { ArrowLeftRightIcon, ClipboardListIcon, PlusIcon, ShoppingBasketIcon, TagIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Batang, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
@@ -18,6 +18,9 @@ import type { Barang, Pindahan } from '@bantu/data/tipe';
 import { Bilah, Cari, desimal, Formulir, kapan, TombolYakin } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { PilihBanyak, type Pilih } from '@/komponen/pilih-banyak';
+import { CetakLabel } from '@/komponen/cetak-label';
+import { RencanaBeliCabang } from '@/komponen/rencana-beli';
+import { TombolFitur } from '@/komponen/tombol-fitur';
 import { usePindai } from '@/komponen/pindai';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { FotoBarang } from './katalog';
@@ -36,15 +39,18 @@ export default function Stok() {
   const [buka, aturBuka] = useState<{ b: Barang; mode: Mode } | null>(null);
   const [fisik, aturFisik] = useState(false);
   const [pindah, aturPindah] = useState(false);
+  const [label, aturLabel] = useState(false);
+  const [rencana, aturRencana] = useState(false);
   const tampilan = useTampilan('stok');
   const b = buka?.b;
   const beres = (x: Barang) => { aturBuka(null); dari.ulang(); kabari(`Stok ${x.nama} jadi ${angkaBiasa(x.stok!)} ${x.satuan_dasar}`); };
   const punya = (dari.data?.isi ?? []).filter((x) => x.stok !== null && !x.arsip);
-  usePindai(pakaiKode(bisnis) && !buka && !fisik && !pindah, (kode) => { const x = cariKode(punya, kode); if (x) aturBuka({ b: x.barang, mode: 'lihat' }); else ingatkan('Kode ini belum ada di daftar stok'); });
+  usePindai(pakaiKode(bisnis) && !buka && !fisik && !pindah && !label && !rencana, (kode) => { const x = cariKode(punya, kode); if (x) aturBuka({ b: x.barang, mode: 'lihat' }); else ingatkan('Kode ini belum ada di daftar stok'); });
   return (
     <>
       <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari barang" /><Pilihan nama="saring" label="Tampilkan" labelTersembunyi alas="putih" opsi={PILIH} nilai={saring} onUbah={aturSaring} className="grid-cols-[auto_auto]" kelasOpsi="px-5" />
-        {bisnis.cabang.length > 1 && <Button variant="putih" className="min-h-[52px]" onClick={() => aturPindah(true)}><ArrowLeftRightIcon />Antar cabang</Button>}{boleh('stok') && punya.length > 0 && <Button variant="putih" className="min-h-[52px]" onClick={() => aturFisik(true)}><ClipboardListIcon />Hitung semua</Button>}</Bilah>
+        <div className="grid w-full grid-cols-2 gap-2.5 sm:contents max-sm:[&>*]:px-4 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">{punya.length > 0 && <TombolFitur kunci="stok_lanjutan" teks="Rencana beli" ikon={<ShoppingBasketIcon />} onBuka={() => aturRencana(true)} />}
+        {bisnis.cabang.length > 1 && <Button variant="putih" className="min-h-[52px]" onClick={() => aturPindah(true)}><ArrowLeftRightIcon />Antar cabang</Button>}{boleh('stok') && punya.length > 0 && <Button variant="putih" className="min-h-[52px]" onClick={() => aturFisik(true)}><ClipboardListIcon />Hitung semua</Button>}{boleh('stok') && punya.length > 0 && <Button variant="putih" className="min-h-[52px]" onClick={() => aturLabel(true)}><TagIcon />Cetak label</Button>}</div></Bilah>
       <Ambil dari={dari}>{() => {
         if (!punya.length) return <Keadaan gambar="dus" judul="Belum ada stok yang dihitung" tindakan={boleh('katalog') && <Button asChild><Link href="/katalog">Tambah barang</Link></Button>}>Isi jumlah stoknya waktu kamu nambah jualan atau bahan.</Keadaan>;
         const tampil = punya.filter((x) => (saring === 'semua' || tipis(x)) && x.nama.toLowerCase().includes(cari.trim().toLowerCase())).sort((x, y) => Number(pakaiTanggal && jumlahLewat(y) > 0) - Number(pakaiTanggal && jumlahLewat(x) > 0) || Number(tipis(y)) - Number(tipis(x)));
@@ -66,6 +72,8 @@ export default function Stok() {
         </Formulir>}
       </Panel>
       <Panel buka={fisik} onBuka={aturFisik} judul="Hitung stok" ket="Isi yang udah dihitung aja. Yang kosong nggak berubah."><HitungFisik barang={punya} onBeres={(beda) => { aturFisik(false); dari.ulang(); kabari(beda ? `${beda} barang dibetulin` : 'Semuanya cocok'); }} /></Panel>
+      <Panel buka={rencana} onBuka={aturRencana} judul="Rencana beli" ket="Dihitung dari penjualan 30 hari terakhir. Kami nggak pernah belanja sendiri.">{rencana && <RencanaBeliCabang barang={punya} onStok={dari.ulang} />}</Panel>
+      <Panel buka={label} onBuka={(x) => { aturLabel(x); if (!x) dari.ulang(); }} judul="Cetak label" ket="Buat stiker A4 biasa."><CetakLabel barang={(dari.data?.isi ?? []).filter((x) => !x.arsip && (x.jenis === 'barang' || x.jenis === 'paket'))} pakaiTanggal={pakaiTanggal} /></Panel>
       <Panel buka={pindah} onBuka={(x) => { aturPindah(x); if (!x) dari.ulang(); }} judul="Antar cabang" ket="Barang yang masih di jalan nggak dihitung di dua cabang."><AntarCabang barang={punya} onUbah={dari.ulang} /></Panel>
     </>
   );

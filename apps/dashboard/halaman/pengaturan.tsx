@@ -13,19 +13,22 @@ import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { urut } from '@bantu/ui/lib/urut';
 import { idBaru } from '@bantu/data/hitung';
-import { kataLangganan } from '@bantu/data/langganan';
+import { PAPAN_DOKUMEN, kataLangganan } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
 import { cariModul, cariSub, semuaSub } from '@bantu/data/peta';
 import { jenisTampil } from '@bantu/data/sembunyi';
 import { daftarWadah, khas } from '@bantu/data/khas';
 import type { JamRamai, KelompokHarga } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, TombolYakin } from '@/komponen/alat';
+import { AturBooking, useBisaBooking } from '@/komponen/booking';
+import { AturDokumen } from '@/komponen/dokumen';
 import { AturNota } from '@/komponen/atur-nota';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { AturAlur } from '@/komponen/atur-alur';
 import { PilihHari } from '@/komponen/hari';
 import { contoh, layanan } from '@/komponen/layanan';
 import { Akunku } from '@/komponen/akunku';
+import { AturPoin } from '@/komponen/poin';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 
 const CARA_SALES = [{ nilai: 'usaha', teks: 'Usaha' }, { nilai: 'bagi', teks: 'Dibagi' }, { nilai: 'sales', teks: 'Sales' }] as const;
@@ -85,13 +88,14 @@ function AturWadah() {
   );
 }
 export default function Pengaturan() {
-  const { sesi, bisnis, peran, modul, aktif, muatUlang } = useRuang();
+  const { sesi, bisnis, peran, modul, aktif, kunciPaket, muatUlang } = useRuang();
   const [ubah, aturUbah] = useState(false);
   const [jenis, aturJenis] = useState(false);
   const [nota, aturNota] = useState(false);
   const [dariContoh] = useState(() => !!contoh && contoh.dibuka() !== null);
   const pemilik = peran === PEMILIK;
   const jadwal = aktif('jadwal');
+  const bisaBooking = useBisaBooking();
   const { pengguna, langganan } = sesi;
   const status = kataLangganan(langganan);
   const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Ucapan di nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa], ['Email', pengguna.email ?? 'Belum diisi']];
@@ -114,6 +118,9 @@ export default function Pengaturan() {
       </section>
       {pemilik && <AturAlur />}
       {pemilik && <AturHarga />}
+      {pemilik && kunciPaket('dokumen') === null && PAPAN_DOKUMEN.some((m) => aktif(m)) && <AturDokumen />}
+      {pemilik && bisaBooking && kunciPaket('booking') === null && <AturBooking />}
+      {pemilik && aktif('poin') && <AturPoin />}
       {pemilik && jadwal && <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(4)}><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Jeda antar janji</h2><p className="pt-1 pb-5 text-sekunder">Waktu buat beres-beres sebelum yang berikutnya. Janji yang terlalu mepet bakal ditolak.</p><Formulir tombol="Simpan jeda" kirim={(d) => layanan.aturJeda(bisnis.id, Number(d('jeda') || 'x'))} onBeres={async () => { await muatUlang(); kabari('Jedanya disimpan'); }}>{(salah) => <Isian label="Berapa menit?" name="jeda" inputMode="numeric" defaultValue={String(bisnis.jeda ?? 0)} salah={salah.jeda} />}</Formulir></section>}
       {pemilik && jadwal && !khas(bisnis.subkategori).kelas && <AturRamai />}
       {pemilik && (khas(bisnis.subkategori).wadah.length > 0 || !!bisnis.wadah?.length) && <AturWadah />}

@@ -22,7 +22,7 @@ import (
 	"bantuumkm/api/internal/platform/problem"
 )
 
-// SumoPod menerima bayaran langganan lewat QRIS. Biayanya ditambahkan di atas tagihan, jadi yang masuk ke BantuUMKM selalu utuh.
+// SumoPod menerima bayaran langganan lewat QRIS. Biayanya dipotong dari uang yang masuk ke BantuUMKM, jadi Charge fee to customer di Fee Settings harus mati.
 // Bentuk pesannya dari halaman Quick Start akun SumoPod, dicocokkan dengan mode ujinya 25 Des 2026.
 type SumoPod struct {
 	// Key membuat halaman bayar, Secrets memeriksa kabarnya. Dua-duanya jangan pernah ditulis ke log.
@@ -38,8 +38,7 @@ type SumoPod struct {
 
 const (
 	qrisLeast money.Rupiah = 1_000
-	// qrisMost dihitung setelah biayanya ditambahkan.
-	qrisMost money.Rupiah = 10_000_000
+	qrisMost  money.Rupiah = 10_000_000
 )
 
 func newSumoPod(key string, secrets []string, base, back string) SumoPod {
@@ -55,26 +54,26 @@ func (SumoPod) Name() string  { return "sumopod" }
 func (g SumoPod) Trial() bool { return g.Test }
 func (SumoPod) Watched() bool { return false }
 
-// Fee adalah tarif QRIS: 0,7% dibulatkan ke atas, ditambah Rp300. Yang benar-benar ditagih tetap angka dari SumoPod.
-func (SumoPod) Fee(total money.Rupiah) (money.Rupiah, error) {
-	return qrisFee(total, func(t money.Rupiah) money.Rupiah { return (t*7+999)/1000 + 300 })
+// Cost adalah tarif QRIS: 0,7% dibulatkan ke atas, ditambah Rp300. Yang dicatat waktu lunas tetap angka dari SumoPod.
+func (SumoPod) Cost(total money.Rupiah) (money.Rupiah, error) {
+	return qrisCost(total, 300)
 }
 
-// qrisFee menolak total yang tidak bisa dibayar pakai QRIS. Dibatasi dulu supaya perkaliannya tidak pernah lewat batas angka.
-func qrisFee(total money.Rupiah, rate func(money.Rupiah) money.Rupiah) (money.Rupiah, error) {
+// qrisCost adalah 0,7% ditambah biaya tetap. Menolak total yang tidak bisa dibayar pakai QRIS. Dibatasi dulu supaya perkaliannya tidak pernah lewat batas angka.
+func qrisCost(total, flat money.Rupiah) (money.Rupiah, error) {
 	if total < qrisLeast {
 		return 0, problem.Rule("NOT_ALLOWED", "Totalnya di bawah Rp1.000, jadi belum bisa dibayar pakai QRIS. Chat kami lewat menu Bantuan, ya.")
 	}
-	if total > qrisMost || total+rate(total) > qrisMost {
+	if total > qrisMost {
 		return 0, tooBig
 	}
-	return rate(total), nil
+	return (total*7+999)/1000 + flat, nil
 }
 
 var tooBig = problem.Rule("NOT_ALLOWED", "QRIS cuma bisa sampai Rp10 juta sekali bayar. Chat kami lewat menu Bantuan, nanti dibantu bayar pakai transfer.")
 
 func (g SumoPod) Open(ctx context.Context, b Bill) (p Page, err error) {
-	want, err := g.Fee(b.Total)
+	want, err := g.Cost(b.Total)
 	if err != nil {
 		return p, err
 	}
@@ -128,14 +127,17 @@ func (g SumoPod) Open(ctx context.Context, b Bill) (p Page, err error) {
 	if err != nil || at.Scheme != "https" || (at.Hostname() != "sumopod.com" && !strings.HasSuffix(at.Hostname(), ".sumopod.com")) {
 		return p, errors.New("alamat halaman bayarnya bukan milik sumopod")
 	}
-	// Kalau biayanya ternyata dipotong dari uang kita, halamannya tidak pernah diberikan ke pelanggan.
-	if out.Order != b.Ref || out.Money != "IDR" || out.Net.Rupiah != b.Total || out.Fee.Rupiah < 0 || out.Amount.Rupiah != b.Total+out.Fee.Rupiah {
-		return p, errors.New("hitungan sumopod tidak cocok, cek Charge fee to customer di Fee Settings")
+	// Kalau biayanya ternyata ditambahkan ke pelanggan, halamannya tidak pernah diberikan. Pelanggan cuma boleh ditagih harga yang tadi dilihatnya.
+	if out.Order == b.Ref && out.Amount.Rupiah > b.Total {
+		return p, errors.New("sumopod menagih biayanya ke pelanggan, matikan Charge fee to customer di Fee Settings")
+	}
+	if out.Order != b.Ref || out.Money != "IDR" || out.Amount.Rupiah != b.Total || out.Fee.Rupiah < 0 || out.Net.Rupiah != b.Total-out.Fee.Rupiah {
+		return p, errors.New("hitungan sumopod tidak cocok dengan tagihannya")
 	}
 	if out.Fee.Rupiah != want {
 		slog.WarnContext(ctx, "tarif sumopod berubah", "order", b.Ref, "fee", out.Fee.Rupiah, "expected", want)
 	}
-	p = Page{URL: out.URL, Fee: out.Fee.Rupiah, Until: out.Expires}
+	p = Page{URL: out.URL, Until: out.Expires}
 	if out.Kind == "QR_TEXT" && (g.Test || qrisFor(out.Code, out.Amount.Rupiah)) && len(out.Code) <= 1000 {
 		p.Code = out.Code
 	} else {
@@ -249,7 +251,8 @@ func (g SumoPod) Verify(head http.Header, body []byte) (e Event, err error) {
 	e = Event{Ref: d.Order, Raw: kind, Method: method(d.Method), Rupiah: true}
 	// Nominal yang hitungannya tidak masuk akal dibiarkan nol, jadi pasti tidak cocok dengan tagihan mana pun.
 	if d.Net > 0 && d.Fee >= 0 && d.Net <= math.MaxInt64-d.Fee && d.Amount == d.Net+d.Fee {
-		e.Amount = money.Rupiah(d.Net)
+		cut := money.Rupiah(d.Fee)
+		e.Amount, e.Cut = money.Rupiah(d.Amount), &cut
 	}
 	switch {
 	case kind == "completed" && d.Status == "completed":

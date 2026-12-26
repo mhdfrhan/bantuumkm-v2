@@ -37,6 +37,12 @@ func load(ctx context.Context, p *workspace.Place, rows []dbgen.ListSalesRow) ([
 		at[r.ID] = i
 		x := contract.Sale{Id: r.ID, Number: r.Number, At: r.CreatedAt, Actor: r.Actor, Kind: contract.SaleKind(r.Kind), Summary: r.Summary, Total: r.Total, Debt: r.Debt, Method: "cash", Customer: r.Customer, CustomerId: r.CustomerID,
 			GroupId: r.PriceGroupID, Note: r.Note, Origin: r.Origin, Approver: r.Approver, OrderId: r.OrderID, Lines: []contract.SaleLine{}, Payments: []contract.Payment{}, Details: map[string]string{}, Refunded: r.Kind == "sale" && r.HasReturns}
+		if r.Points > 0 {
+			x.Points = &r.Points
+		}
+		if r.Earned > 0 {
+			x.PointsEarned = &r.Earned
+		}
 		if r.DiscountKind != nil {
 			x.Discount = &contract.Discount{Kind: contract.DiscountKind(*r.DiscountKind), Value: *r.DiscountValue}
 		}

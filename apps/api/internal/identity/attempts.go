@@ -27,6 +27,11 @@ var allowances = map[string]allowance{
 	"reset_password": {quarter, 0, 10, 0, 50},
 	"invitation":     {quarter, 0, 10, 0, 20},
 	"attendance_pin": {quarter, 0, 5, 0, 60},
+	"screen_ask":     {time.Hour, 0, 0, 40, 0},
+	// Satu kafe biasanya satu alamat internet, jadi batas alamatnya lebih longgar daripada batas mejanya.
+	"table_order": {quarter, 30, 0, 150, 0},
+	"booking":     {time.Hour, 200, 0, 20, 0},
+	"screen_code": {quarter, 0, 10, 0, 30},
 }
 
 // tooMany menyebut lama tunggunya supaya layar bisa memberi tahu.

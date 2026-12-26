@@ -31,23 +31,24 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 | 7 | Admin tersambung penuh, artikel, cadangan | Selesai |
 | Sesudah 7 | SumoPod dan Midtrans mode uji, hitungan untung di admin, autentikator UMKM dihapus | Selesai 25 Des 2026 |
 | Sesudah 7 | Perbaikan tampilan, laporan detail, Excel, tanya AI, dan tabel isi paket (bagian 9) | Kode selesai dan lolos uji server 26 Des 2026, tampilan menunggu dicek pemilik |
+| Sebelum 8 | Sebelas fitur yang bisa dibuat sendiri, daftarnya di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md) | Selesai 26 Des 2026. Tinggal Tambahan 1 cabang, nunggu harga |
 | **8** | **Aplikasi HP disambungkan ke server** | **DITAHAN pemilik** |
 | 9 | Layanan luar: webhook, kunci asli, email, WA, kurir, Cloudflare R2 | Belum, paling akhir |
 | 10 | Siap rilis | Belum |
 
-Uji terakhir 26 Des 2026: 148 uji integrasi server, uji unit Go, sembilan uji data, dan cek tipe empat aplikasi lulus. Simulasi 12 jenis pembayaran di dua penyedia, serta uji admin, toko, dan sepuluh jalur usaha lewat server terakhir lulus 25 Des 2026.
+Uji terakhir 26 Des 2026: 173 uji integrasi server, uji unit Go, 30 uji data, cek tipe, dan uji penerjemah layar ke server sungguhan lulus. Simulasi 12 jenis pembayaran di sandbox dua penyedia terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM. Ulangi begitu kuncinya ada.
 
-**Git:** pekerjaan 26 Des sampai `6479759` sudah di GitHub. Notifikasi dan AI asli di port 3001 masuk di commit sesudahnya. Lihat `git status` dulu. Jangan membuang atau menimpanya.
+**Git:** sebelas fitur sebelum Fase 8 (migrasi 00021 sampai 00032) sudah di GitHub `main`, 26 Des 2026. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
 
-Yang belum: aplikasi HP masih data contoh dan belum lancar di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar, Pengaturan, Karyawan, admin tab Untung dan Cara bayar, serta semua yang ada di bagian 9.
+Yang belum: aplikasi HP masih data contoh dan belum lancar di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
 
 ## 4. Yang dikerjakan berikutnya
-**Jangan mulai Fase 8 atau membuat fitur tambahan baru sebelum pemilik memutuskan ini.** Pemilik minta diingatkan:
+**Jangan mulai Fase 8 sebelum pemilik bilang.** Fitur yang nggak butuh pihak luar sudah jadi semua, kecuali Tambahan 1 cabang. Yang butuh pihak luar tetap mati, cara menyambungnya di [EXTERNAL_SETUP](EXTERNAL_SETUP.md). Pemilik minta diingatkan:
 
-1. Sepuluh keputusan di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7. Bahas satu-satu dengan bahasa gampang.
+1. Keputusan yang belum dijawab di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7. Bahas satu-satu dengan bahasa gampang.
 2. Modal tiap jualan, diisi di admin, Tagihan, tab Untung. Kuota WA kemungkinan rugi di harga sekarang.
-3. Biaya QRIS ke pelanggan. Aturan BI (PBI 23/6/2021 pasal 52) melarangnya, sarannya masuk ke harga.
-4. Kalau pelanggan bayar dobel, siapa yang menanggung biaya penyedia di pembayaran kedua.
+3. Matikan "Charge fee to customer" di akun SumoPod. Selama nyala, QRIS SumoPod ditolak server.
+4. Harga Tambahan 1 cabang (usul Rp59.000 per bulan), dan Paket kunjungan tetap dijual atau masuk paket.
 
 Sesudah itu: bangun hasil keputusannya, lalu Fase 8, 9, 10. Di Fase 8 jangan lupa notifikasi, sidik jari, Sampah, simpan tanpa internet yang terenkripsi, kamera absen, printer Bluetooth (dua yang terakhir butuh izin memasang paket), penjaga harga naik saat bayar, dan QR panjang.
 
@@ -140,7 +141,7 @@ Pelajari bagian ini sebelum mengubah kode. Kalau beda dengan kodenya, kode yang 
 - Kirim ulang aman lewat `internal/platform/idempotency`.
 
 ### Kalau menambah satu fitur server
-1. Migrasi baru bernomor berikutnya (sekarang sampai 00020). Migrasi yang sudah di-commit jangan diubah.
+1. Migrasi baru bernomor berikutnya (sekarang sampai 00021). Migrasi yang sudah di-commit jangan diubah.
 2. Query di `apps/api/queries`, jalur dan bentuk data di `contracts/openapi.yaml`, lalu generate ulang.
 3. Aturan di `internal/<paket>`, penghubung tipis di `internal/api`.
 4. Tipe dan fungsi di `contracts/data-tampilan.ts`, lalu isi server dan contohnya.
@@ -185,7 +186,7 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 - Cuma Maju ke atas, kunci `tanya_ai`. Server: `POST /report/ask`, `internal/ai/ask.go`. Layar: `komponen/tanya-laporan.tsx`, berupa tombol di kartu "Yang perlu kamu tahu" yang membuka panel dari kanan.
 - Yang dikirim ke AI cuma ringkasan laporan usaha itu, disusun server, tanpa nama pelanggan dan karyawan. Pertanyaan dikirim sebagai data, bukan perintah.
 - Jawaban disaring server: di luar topik diganti kalimat tetap, tautan ditahan, kalimat yang angkanya tidak ada di laporan dibuang, saran paling banyak tiga. AI tidak bisa mengubah data apa pun.
-- Jatah `ai_tanya_batas` di admin, awalnya 20 per usaha per hari, terpisah dari isi otomatis. Jawaban gagal tetap menghabiskan jatah. Tim BantuUMKM tidak bisa bertanya atas nama usaha.
+- Jatah `ai_tanya_batas` di admin, awalnya 20 per usaha per hari, terpisah dari isi otomatis. Kalau AI-nya ramai, jatahnya tidak kepotong. Kalau AI-nya gagal, jatahnya dikembalikan, paling banyak sekitar 20 kali sehari per usaha supaya tidak bisa dipakai tanpa batas. Isi otomatis sama. Tim BantuUMKM tidak bisa bertanya atas nama usaha.
 - Penyedianya NVIDIA NIM dulu. Ganti lewat `AI_BASE_URL` dan `AI_API_KEY`, lalu `ai_model` di admin. NVIDIA asli dicoba 26 Des 2026: 7 dari 7 pertanyaan aneh ditolak, jawaban 1 sampai 5 detik. OpenAI belum pernah dicoba. Model atau perintah berubah berarti `go test -tags live -run Live -v ./internal/ai` dijalankan lagi dari `apps/api`.
 - Kunci NVIDIA ada di `.env` akar proyek, tidak ikut Git. Jangan ditampilkan. Kunci itu pernah lewat chat, jadi wajib diganti sebelum rilis.
 - Bahasanya santai dan bukan template. Di mode contoh jawabannya tiruan dan diberi tanda.
@@ -221,9 +222,19 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 ### Isi paket
 `rincianPaket()` di `langganan.ts` menyusun tabel kebuka dan terkunci untuk dashboard dan aplikasi. Isinya dari `PENGATURAN.dasarPaket` (sekarang `{ nama, guna }`, bukan teks) dan `PENGATURAN.fiturPaket`.
 
+### Sebelas fitur sebelum Fase 8
+- Aturan tiap fitur ada di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md). Keputusan teknisnya: [0017](../decisions/0017-poin-di-semua-paket.md) poin, [0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md) biaya QRIS, [0019](../decisions/0019-komisi.md) komisi dan gaji, [0020](../decisions/0020-halaman-tanpa-akun.md) halaman tanpa akun.
+- Menu Komisi berdiri sendiri. Karyawan melihat slip gajinya di Akunku. QR meja dibuat dan dicetak dari komputer.
+- Kode layar dapur tampil di tablet lalu diketik pemilik, bukan sebaliknya.
+- Bantuan atur usaha tidak punya langkah izin, karena keputusan pemilik 23 Des 2026.
+- Tombol fitur yang ada di paket tertentu memakai `TombolFitur`, jadi yang terkunci otomatis menampilkan contoh dan ajakan naik paket.
+- Uji penerjemah layar (`uji-server-*.mjs`) jangan dijalankan barengan dari satu komputer, kena pembatas kecepatan.
+- Server yang lagi jalan perlu dinyalakan ulang supaya migrasi 00021 sampai 00032 masuk. Begitu juga 3001, 3002, dan 3003.
+
 ### Yang belum dibuktikan dari perubahan ini
-- Tampilannya belum dilihat siapa pun kecuali nanti oleh pemilik.
-- Build versi jadi ketiga situs dan uji `uji-server-*.mjs` belum dijalankan lagi sesudahnya.
+- SumoPod dan Midtrans asli sesudah biaya pindah ke BantuUMKM. Yang diuji baru kabar tiruan.
+- `-race`, HP asli, printer asli, dan stiker label yang benar-benar dicetak.
+- Poin buat kerjaan dan pesanan yang dibayar belakangan belum dihitung.
 - Isi otomatis barang, belanja, dan meja belum pernah dicoba dengan AI asli.
 
 ## 10. Bacaan sesuai kebutuhan

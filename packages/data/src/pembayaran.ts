@@ -25,9 +25,9 @@ export const bolehPindah = (dari: StatusBayar, ke: StatusBayar) => dari !== ke &
 export const JAM_BERLAKU = 24;
 const NAMA_CARA: Record<string, string> = { qris: 'QRIS', manual: 'transfer' };
 export const namaCara = (k: string | null) => (k && NAMA_CARA[k.toLowerCase()]) || null;
-/** Biaya QRIS SumoPod: 0,7% dibulatkan ke atas ditambah Rp300. Dipakai data contoh. Yang asli selalu dari server. */
-export const ongkosBayar = (total: string): OngkosBayar => { const biaya = Math.ceil(Number(total) * 7 / 1000) + 300; const bisa = Number(total) >= 1000 && Number(total) + biaya <= 10_000_000; return { biaya: bisa ? String(biaya) : '0', bisa_bayar: bisa }; };
-/** Yang benar-benar dibayar: total tagihan ditambah biayanya. */
+/** Biaya QRIS ditanggung BantuUMKM, jadi pelanggan bayar persis totalnya. Dipakai data contoh. Yang asli selalu dari server. */
+export const ongkosBayar = (total: string): OngkosBayar => ({ biaya: '0', bisa_bayar: Number(total) >= 1000 && Number(total) <= 10_000_000 });
+/** Yang benar-benar dibayar. `biaya` cuma terisi di tagihan lama. */
 export const totalBayar = (p: { total: string; biaya?: string }) => Number(p.total) + Number(p.biaya ?? 0);
 /** Nama yang bakal muncul di aplikasi bank pembayarnya, dari isi QRIS nomor 59. */
 export function namaDiQris(kode: string): string | null {
