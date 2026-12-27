@@ -39,7 +39,7 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 
 Uji terakhir 27 Des 2026: 205 uji integrasi server, uji unit Go, 33 uji data, kasir HP lawan server asli, cek tipe, dan uji penerjemah layar ke server sungguhan lulus, kecuali bikin cadangan yang tempatnya tidak dipasang di server uji. Simulasi semua pembayaran lulus dengan penyedia tiruan. Di sandbox SumoPod dan Midtrans asli terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM dan alur uang balik baru. Ulangi begitu kuncinya ada.
 
-**Git:** sampai migrasi 00032 sudah di GitHub `main`, 26 Des 2026. Pekerjaan 27 Des 2026 (migrasi 00033 sampai 00038, termasuk Fase 8) **belum di-commit** waktu catatan ini ditulis. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
+**Git:** sampai migrasi 00038 dan Fase 8 sudah di GitHub `main`, 27 Des 2026. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
 
 Yang belum: aplikasi HP belum dicoba di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
 
