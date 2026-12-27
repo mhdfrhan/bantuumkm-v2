@@ -22,6 +22,7 @@ Kode peran owner = pemilik, manager = manajer, cashier = kasir, inventory = petu
 | service_plan | Layanan > Paket kunjungan | business | service.redeem | owner manager cashier | P4 |
 | reports_plus | Laporan > Jadwal | tenant | reports.schedule | owner finance | P4 |
 | staff5 | Staf > Tambah kapasitas | tenant | staff.manage | owner | P3 |
+| outlet1 | Cabang > Tambah jatah | tenant | outlets.manage | owner | P3 |
 | brand_receipt | Pengaturan > Nota | business | receipt.configure | owner | P2 |
 | labels | Stok > Cetak label | business | labels.print | owner manager inventory | P3 |
 | documents | Pengaturan > Dokumen | business | documents.configure | owner | P3 |

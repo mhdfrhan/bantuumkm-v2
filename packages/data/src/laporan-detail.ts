@@ -2,7 +2,8 @@
 import { buatExcel, type LembarExcel } from './excel';
 import { angkaBiasa } from './hitung';
 import { rp } from './tambahan';
-import type { JawabanAI, JumlahLaporan, LaporanDetail, PeriodePanjang } from './tipe';
+import { untungLaporan as untung } from './harga';
+import type { JawabanAI, JumlahLaporan, Laporan, LaporanDetail, PeriodePanjang } from './tipe';
 
 export const PERIODE_PANJANG = [{ nilai: 'hari', teks: 'Hari ini' }, { nilai: 'minggu', teks: '7 hari' }, { nilai: 'bulan', teks: '30 hari' }, { nilai: 'kuartal', teks: '90 hari' }] as const satisfies { nilai: PeriodePanjang; teks: string }[];
 export const SEBELUMNYA: Record<PeriodePanjang, string> = { hari: 'kemarin', minggu: '7 hari sebelumnya', bulan: '30 hari sebelumnya', kuartal: '90 hari sebelumnya' };
@@ -119,3 +120,5 @@ export const excelAbsensi = (usaha: string, bulan: string, isi: { nama: string; 
   baris: isi.map((r) => [r.nama, r.jabatan, r.cabang, r.hadir, r.telat, r.izin, r.bolong, Math.round((r.menit / 60) * 10) / 10]),
   grafik: isi.length > 1 ? [{ judul: 'Jam kerja tiap orang', lembar: 'Absensi', label: 0, nilai: 7, mendatar: true, paling: 15 }] : [],
 }]);
+/** Isi berkas CSV laporan biasa, sama di dashboard dan aplikasi. */
+export const tabelLaporan = (l: Laporan): string[][] => [['Hasil jualan', l.jual], ...(l.modal === null ? [] : [['Modalnya belum diisi', l.tanpa_modal], ['Modal barang', l.modal], ['Barang rusak atau hilang', l.susut ?? '0'], ['Upah yang udah masuk modal', l.upah_ganda ?? '0'], ['Perkiraan untung', String(untung(l))]]), ['Pengeluaran', l.pengeluaran], ['Diskon yang dikasih', l.diskon], ['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], [], ['Cabang', 'Jualan', 'Pengeluaran'], ...l.cabang.map((c) => [c.nama, c.jual, c.pengeluaran]), [], ['Karyawan', 'Nota', 'Jualan', 'Diskon'], ...l.karyawan.map((k) => [k.nama, String(k.nota), k.jual, k.diskon]), ...(l.sales.length ? [[], ['Sales', 'Selisih harga', 'Haknya', 'Nunggu dibayar'], ...l.sales.map((s) => [s.nama, s.selisih, s.cair, s.nunggu])] : []), [], ['Terlaris', 'Jumlah', 'Satuan', 'Total'], ...l.terlaris.map((t) => [t.nama, t.jumlah, t.satuan, t.total])];

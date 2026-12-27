@@ -293,9 +293,9 @@ const UJI = {
     cek('rencana nggak dobel', [kode(await L.rencanakan(c, p.id)), (await papan('produksi')).length, (await ambil('pesanan', p.id)).rencana], ['sudah_lewat', 1, [0]]);
 
     await buka('salon', [], ['J2']);
-    cek('paket belum dibeli', kode(await L.aturAlur(b.id, null, ['J2', 'J6'])), 'perlu_tambahan');
+    cek('paket kunjungan masuk semua paket', kode(await L.aturAlur(b.id, null, ['J2', 'J6'])), 'ok');
     const wajib = await L.daftar({ nama: 'Uji', nomor_wa: '0813' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), email: null, kata_sandi: 'kebun jeruk di belakang', setuju_syarat: true, usaha: { nama_usaha: 'Uji', subkategori: 'salon', jumlah_cabang: 1, modul_tambahan: [], alur: ['J6'] } });
-    cek('paket waktu daftar', wajib.ok, false);
+    cek('paket waktu daftar', wajib.ok);
   },
   async digital() {
     await buka('pulsa', ['referensi', 'kode_digital']); await bukaLaci();

@@ -35,6 +35,7 @@ import (
 	"bantuumkm/api/internal/inventory"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/orders"
 	"bantuumkm/api/internal/payroll"
 	"bantuumkm/api/internal/platform/config"
@@ -66,6 +67,9 @@ const (
 var public = map[string]bool{
 	"POST /v1/auth/login":            true,
 	"POST /v1/auth/register":         true,
+	"POST /v1/auth/refresh":          true,
+	"POST /v1/auth/key/challenge":    true,
+	"POST /v1/auth/key/login":        true,
 	"POST /v1/auth/recovery":         true,
 	"POST /v1/auth/recovery/confirm": true,
 	"POST /v1/onboarding/assist":     true,
@@ -103,9 +107,9 @@ func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 	till.Kitchen = board
 	return server{
 		ai: ai.New(d, ai.NewClient(cfg.AIURL, cfg.AIKey)), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
-		products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
+		notify: notify.Service{DB: d, Box: cfg.Box}, products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
 		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, commissions: commission.Service{DB: d}, payroll: payroll.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
-		billing: billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note}, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},
+		billing: billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note, Box: cfg.Box}, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},
 		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), slots: make(chan struct{}, maxInFlight),
 	}
 }
@@ -185,7 +189,7 @@ func (s server) baseline(next http.Handler) http.Handler {
 		case http.MethodGet, http.MethodHead:
 		default:
 			// Browser selalu mengirim Origin, jadi halaman orang lain tetap tidak bisa menembak jalur kabar bayar.
-			if !allowed && !(origin == "" && webhook(r)) {
+			if !allowed && !(origin == "" && (webhook(r) || fromApp(r))) {
 				fail(rec, r, http.StatusForbidden, "BAD_ORIGIN", "Permintaan ini datang dari alamat yang tidak dikenal.", nil)
 				return
 			}
@@ -231,6 +235,10 @@ func (s server) authenticate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if fromApp(r) {
+			s.authenticateApp(next, w, r)
+			return
+		}
 		token := sessionToken(r)
 		if token == "" {
 			unauthorized(w, r)
@@ -249,12 +257,16 @@ func (s server) authenticate(next http.Handler) http.Handler {
 			unavailable(w, r, err)
 			return
 		}
-		if ok, wait := s.perUser.Allow(u.ID.String()); !ok {
-			respond(w, r, problem.TooFast(wait), nil)
-			return
-		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), keyUser, u)))
+		s.admit(next, w, r, u)
 	})
+}
+
+func (s server) admit(next http.Handler, w http.ResponseWriter, r *http.Request, u identity.User) {
+	if ok, wait := s.perUser.Allow(u.ID.String()); !ok {
+		respond(w, r, problem.TooFast(wait), nil)
+		return
+	}
+	next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), keyUser, u)))
 }
 
 type recorder struct {
@@ -299,7 +311,10 @@ func cookie(name, value string, maxAge int) *http.Cookie {
 }
 
 func (s server) browser(r *http.Request, remember *bool) identity.Browser {
-	return identity.Browser{Session: sessionToken(r), Device: token(r, deviceCookie), IP: ClientIP(r, s.cfg.TrustedProxies), RequestID: requestID(r), Remember: remember == nil || *remember}
+	if fromApp(r) {
+		return s.phone(r, remember)
+	}
+	return identity.Browser{Session: sessionToken(r), Device: token(r, deviceCookie), IP: ClientIP(r, s.cfg.TrustedProxies), RequestID: requestID(r), Remember: remember == nil || *remember, Agent: r.UserAgent()}
 }
 
 func setCookies(w http.ResponseWriter, g identity.Granted) {

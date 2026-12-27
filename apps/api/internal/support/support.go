@@ -15,6 +15,7 @@ import (
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/idempotency"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/settings"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -111,6 +112,18 @@ func one(ctx context.Context, w *workspace.Space, business, id uuid.UUID) (Ticke
 		return Ticket{}, err
 	}
 	return all[0], nil
+}
+
+// One dan Write dipakai paket billing, supaya langkah tawarannya tercatat di obrolan yang sama.
+func One(ctx context.Context, w *workspace.Space, business, id uuid.UUID) (Ticket, error) {
+	return one(ctx, w, business, id)
+}
+
+func Write(ctx context.Context, w *workspace.Space, ticket uuid.UUID, body, status string) error {
+	if err := write(ctx, w, ticket, body); err != nil {
+		return err
+	}
+	return workspace.Changed(w.TouchTicket(ctx, dbgen.TouchTicketParams{TenantID: w.Tenant, ID: ticket, Status: status}))
 }
 
 func room(ctx context.Context, w *workspace.Space) error {
@@ -246,7 +259,15 @@ func (s Service) Answer(ctx context.Context, c workspace.Caller, tenant, busines
 			return pgx.ErrNoRows
 		}
 		to, action, text := "rejected", "support.reject", "Belum cocok sama tawarannya."
-		if agree {
+		status := "working"
+		if k := t.Offer; k.Status == "offered" && k.ExpiresAt != nil && !k.ExpiresAt.After(time.Now()) {
+			return problem.Rule("NOT_ALLOWED", "Tawarannya udah lewat waktunya. Bilang di obrolan ini kalau masih mau, nanti kami kirim lagi.")
+		}
+		if agree && t.Offer.Prepaid {
+			// Kesepakatannya ditulis lengkap di obrolan, jadi dua-duanya pegang catatan yang sama.
+			to, action, status = "awaiting", "support.agree", "waiting"
+			text = "Setuju. " + t.Offer.Name + ", sewanya " + t.Offer.Rent.Text() + " per bulan, minimal " + fmt.Sprint(t.Offer.MinMonths) + " bulan. Bulan pertama dibayar sekarang, dan dihitung mulai modulnya jalan."
+		} else if agree {
 			to, action, text = "building", "support.agree", "Setuju. "+t.Offer.Name+", sewanya "+t.Offer.Rent.Text()+" per bulan."
 		}
 		n, err := w.AnswerOffer(ctx, dbgen.AnswerOfferParams{TenantID: tenant, TicketID: ticket, Status: to})
@@ -259,7 +280,7 @@ func (s Service) Answer(ctx context.Context, c workspace.Caller, tenant, busines
 		if err = write(ctx, w, ticket, text); err != nil {
 			return err
 		}
-		if err = workspace.Changed(w.TouchTicket(ctx, dbgen.TouchTicketParams{TenantID: tenant, ID: ticket, Status: "working"})); err != nil {
+		if err = workspace.Changed(w.TouchTicket(ctx, dbgen.TouchTicketParams{TenantID: tenant, ID: ticket, Status: status})); err != nil {
 			return err
 		}
 		if err = w.Audit(ctx, workspace.Change{Action: action, Object: ticket, Business: &business, After: map[string]any{"name": t.Offer.Name, "total": t.Offer.Rent}}); err != nil {
@@ -319,6 +340,35 @@ func (s Service) Notices(ctx context.Context, c workspace.Caller, tenant, busine
 				title, body = "Sesi bantuanmu sebentar lagi", When(*x.StartsAt)+". Siapin HP atau laptopmu, ya."
 			}
 			out = append(out, Notice{"setup-" + x.ID.String(), title, body, x.Status == "set"})
+		}
+		offers, err := w.WaitingOffers(ctx, dbgen.WaitingOffersParams{TenantID: tenant, BusinessID: business})
+		if err != nil {
+			return err
+		}
+		for _, x := range offers {
+			title, body := "Tawaran modulmu udah jadi", "Cek isi dan harganya di menu Bantuan. Berlaku sampai "+Day(*x.ExpiresAt)+"."
+			switch x.Status {
+			case "awaiting":
+				title, body = "Tinggal bayar bulan pertama", "Begitu dibayar, "+x.Name+" langsung kami bikin. Bulannya dihitung mulai modulnya jalan."
+			case "trying":
+				title, body = "Modulmu udah bisa dicoba", "Coba sampai "+Day(*x.TrialUntil)+", terus bilang udah pas atau belum di menu Bantuan. Kalau nggak ada kabar, kami anggap udah pas."
+			}
+			out = append(out, Notice{"khusus-" + x.TicketID.String(), title, body, x.Status == "trying"})
+		}
+		orders, err := w.UnreceivedOrders(ctx, dbgen.UnreceivedOrdersParams{TenantID: tenant, BusinessID: business})
+		if err != nil {
+			return err
+		}
+		for _, x := range orders {
+			set := settings.Now()
+			if time.Since(x.Since) < set.Days("alat_ingat_hari") {
+				continue
+			}
+			title, body := "Alat kasirmu udah sampai?", fmt.Sprintf("Pesanan %s udah dikirim. Tekan udah kuterima kalau barangnya sampai. Kalau nggak ada kabar %d hari sejak dikirim, kami anggap sampai.", x.Number, set.Int("alat_sampai_hari"))
+			if x.Status == "received" {
+				title, body = "Alat kasirmu udah jalan?", fmt.Sprintf("Cetak satu nota, terus tekan udah jalan di pesanan %s. Garansinya mulai sendiri %d hari sejak sampai.", x.Number, set.Int("alat_garansi_hari"))
+			}
+			out = append(out, Notice{"alat-" + x.ID.String(), title, body, false})
 		}
 		rows, err := w.ListAnnouncements(ctx, b.GroupID)
 		for _, r := range rows {

@@ -127,7 +127,10 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Tombol atau kolom yang harus selalu kelihatan di bawah panel | `Panel` dengan `kaki` |
 | Kartu yang tingginya beda-beda, misalnya daftar per kelompok | `Susun`, dua kolom rapat tanpa ruang kosong. Jangan pakai grid dua kolom biasa |
 | Obrolan | `Gelembung`, `Mikir` (tanda AI lagi kerja), `KetikPesan` dari `obrolan`. Di web ditambah `UjungObrolan`, di aplikasi prop `turun` di `Panel`, supaya layarnya ikut ke pesan terakhir |
-| Notifikasi | `Lonceng`, `AjakNotifikasi` (ajakan di atas, izinnya baru diminta setelah ditekan), dan `useNotifikasi` dari `komponen/notifikasi`. Jenis baru ditambah di `packages/data/src/notifikasi.ts` |
+| Notifikasi | `Lonceng`, `AjakNotifikasi` (ajakan di atas, izinnya baru diminta setelah ditekan), dan `AturNotif` dari `komponen/notifikasi`. Jenis baru ditambah di server (`internal/notify`) dan `packages/data/src/notifikasi.ts` |
+| Urusan akun sendiri di HP | `Akunku`: email, PIN, sidik jari, HP yang masuk |
+| HP belum siap jualan tanpa internet | `SiapPutus`, sekali tekan buat pemilik |
+| Tombol angka | `PapanAngka`. Tingginya mengecil sendiri di layar pendek, supaya angka 0 tetap kelihatan |
 | Fitur yang belum dipunyai | `ContohFitur`, isinya di `packages/data/src/contoh-fitur.ts`. Fitur baru yang dikunci atau dijual wajib punya contoh, kecuali memang tidak punya tampilan |
 | Tombol buat kemampuan paket tertentu | `TombolFitur`. Yang terkunci cuma kelihatan pemilik, isinya contoh dan ajakan naik paket |
 | Memilih hari dan jam | `PilihWaktu`. Hari dulu, baru jam yang masih kosong |

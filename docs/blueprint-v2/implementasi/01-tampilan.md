@@ -28,7 +28,7 @@ Jika jenis belum tersedia, tawarkan daftar minat atau template umum yang sudah r
 
 Saat pengguna memilih melewati, gunakan preset minimal yang tetap memungkinkan alur utama. Opsi penting seperti persetujuan biaya yang diwajibkan bisnis tetap berlaku. Menonaktifkan tampilan tidak menghapus data atau menghentikan langganan. Tampilkan konsekuensi sebelum menyimpan.
 
-## C. Bagaimana 24 add-on tidak memenuhi menu
+## C. Bagaimana 25 add-on tidak memenuhi menu
 - Pemilik melihat Ringkasan, aktivitas utama, Barang/Layanan, Uang dan Lainnya. Isi Lainnya sesuai konteks usaha. Fitur tambahan ada di Lainnya. Kasir tidak pernah diarahkan ke checkout langganan.
 - Empat tab dalam dokumen usaha adalah kandidat untuk petugas operasional. Saring per izin. Jika tab pertama tidak tersedia, buka tugas pertama yang diizinkan. Bila kosong, “Belum ada tugas untuk akun ini. Hubungi pemilik.”
 - Aksi tambahan berada di tempat dibutuhkan. pay_auto → pilihan saat Bayar. delivery → detail order. ai_dispatch → bandingkan ongkir. wa_auto → pengaturan pesan dan status kirim. brand_receipt → tampilan nota. Hindari tab baru untuk fitur tunggal.

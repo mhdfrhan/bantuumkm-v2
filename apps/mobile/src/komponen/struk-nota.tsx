@@ -10,11 +10,12 @@ import { cariKhas } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
 import { barisPoin, tulisPoin } from '@bantu/data/poin';
 import type { CaraBayar, Transaksi } from '@bantu/data/tipe';
+import { ADA_ALAT, cetakStruk } from '@/lib/alat-hp';
 import { formatJam, formatPanjang } from '@/lib/format';
 import { layanan, perangkat } from '@/lib/layanan';
 import { Kotak, T, Tombol } from '@/ui/dasar';
 import { rupiah } from '@/ui/gerak';
-import { kabari } from '@/ui/kabar';
+import { ingatkan, kabari } from '@/ui/kabar';
 import { KertasCetak, Struk } from '@/ui/struk';
 import { IsiKirim } from './kirim-nota';
 import { useAmbil, useRuang } from './ruang';
@@ -32,7 +33,7 @@ export async function bagikan(judul: string, teks: string) {
 /** Isi nota dibaca dari catatan transaksinya, bukan dari keranjang yang sedang terbuka. */
 export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tunai?: number; kembalian?: number; /** Dibuka dari riwayat, bukan yang barusan dibayar. */ lama?: boolean }) {
   const { bisnis, cabang } = useRuang();
-  const { printer } = perangkat.usePakai();
+  const { printer, alamat } = perangkat.usePakai();
   const router = useRouter();
   const { hias, logo: ada } = bisnis.nota;
   const logo = useAmbil(`logo|${ada ?? ''}`, async () => (ada ? layanan.logoUsaha(bisnis.id) : { ok: true as const, data: '' })).data || undefined;
@@ -50,14 +51,15 @@ export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tun
     bawah: [...(t.pelanggan ? [['Pelanggan', t.pelanggan] as [string, string]] : []), ...(t.poin_dapat ? [['Dapat', tulisPoin(t.poin_dapat)] as [string, string]] : []), ...rincian.map(([m, n]): [string, string] => [cariModul(m)?.isian?.label ?? cariKhas(bisnis.subkategori, m)?.label ?? m, n])],
     penutup: bisnis.nota.penutup, tagline: hias?.tagline, kaki: sosmedNota(hias).map((x) => `${x.nama} ${x.isi}`),
   };
-  /* Printernya belum disambungin, jadi yang muncul contoh hasil cetaknya. Gagal mencetak tidak pernah membatalkan notanya. */
+  /* Gagal mencetak tidak pernah membatalkan notanya. Kalau alatnya nggak ada, yang muncul contoh hasil cetaknya. */
   const [lihat, aturLihat] = useState(false);
   const [kirim, aturKirim] = useState(false);
-  const cetak = () => { if (printer) aturLihat(!lihat); else kabari('Printernya belum dipilih', { teks: 'Pilih', jalankan: () => router.replace('/perangkat' as never) }); };
+  const [nyetak, aturNyetak] = useState(false);
+  const cetak = async () => { if (printer && alamat) { aturNyetak(true); const h = await cetakStruk(alamat.id, isi, printer, logo); aturNyetak(false); if (h) ingatkan(h); else kabari('Notanya udah dikirim ke printer'); } else if (printer && !ADA_ALAT) aturLihat(!lihat); else kabari(printer ? 'Printernya belum disambungin' : 'Printernya belum dipilih', { teks: 'Pilih', jalankan: () => router.replace('/perangkat' as never) }); };
   const kecil = (label: string, n: string) => <Kotak key={label} baris antara gap={12}><T s={15}>{label}</T><T s={15} rata="right" style={{ flexShrink: 1 }}>{n}</T></Kotak>;
   /* Yang barusan dibayar tombolnya di atas, karena itu yang ditunggu pembelinya. */
   const aksi = <>
-    <Kotak baris gap={8}><Tombol gaya="kedua" Ikon={PrinterIcon} teks={lihat ? 'Tutup' : 'Cetak nota'} onTekan={cetak} penuh />{t.jenis !== 'titipan' && <Tombol gaya="kedua" Ikon={SendIcon} teks="Kirim nota" onTekan={() => aturKirim(!kirim)} penuh />}</Kotak>
+    <Kotak baris gap={8}><Tombol gaya="kedua" Ikon={PrinterIcon} mati={nyetak} teks={nyetak ? 'Lagi nyetak' : lihat ? 'Tutup' : 'Cetak'} onTekan={() => void cetak()} penuh />{t.jenis !== 'titipan' && <Tombol gaya="kedua" Ikon={SendIcon} teks="Kirim" onTekan={() => aturKirim(!kirim)} penuh />}</Kotak>
     {kirim && <IsiKirim jenis="transaksi" nota={t} onKirim={bagikan} polos={t.nomor === 'Belum terkirim' ? teks : undefined} />}
   </>;
   return (

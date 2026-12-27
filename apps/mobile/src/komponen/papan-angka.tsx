@@ -15,8 +15,8 @@ import { useRuang } from './ruang';
 
 /** Tombol angka besar untuk satu tangan. `koma` null berarti tidak boleh pecahan. */
 export function PapanAngka({ onTekan, onHapus, kiri }: { onTekan: (n: string) => void; onHapus: () => void; kiri: string | null }) {
-  const { pendek } = useLayar();
-  const t = pendek ? 44 : 56;
+  const { tinggi } = useLayar();
+  const t = tinggi < 780 ? 46 : 56;
   const tuts = (n: string) => <View key={n} style={{ width: '33.33%', padding: 4 }}><Tekan skala={0.93} label={n === ',' ? 'Koma' : n} onTekan={() => { getar(); onTekan(n); }} style={{ height: t, borderRadius: 18, backgroundColor: W.abu, alignItems: 'center', justifyContent: 'center' }}><T x s={24}>{n}</T></Tekan></View>;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>
@@ -81,7 +81,7 @@ function Isi({ buka, barang, awal, aturan, kelompok, dipakai, onBuka, onSimpan }
           <T>{rumus}</T>
           {stok && <B s={16} w="bahaya">Stoknya tinggal {angkaBiasa(barang.stok!)} {barang.satuan_dasar}.</B>}
         </Kotak>
-        <Kotak baris gap={8}>{cepat.map(([n, t]) => <View key={n} style={{ flex: 1 }}><Tekan onTekan={() => { getar(); aturKetik(n); aturBaru(true); }} keadaan={{ selected: ketik === n }} style={{ minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: ketik === n ? W.mint : W.abu }}><B s={16} numberOfLines={1}>{t}</B></Tekan></View>)}</Kotak>
+        <Kotak baris gap={8}>{cepat.map(([n, t]) => <View key={n} style={{ flex: 1 }}><Tekan onTekan={() => { getar(); aturKetik(n); aturBaru(true); }} keadaan={{ selected: ketik === n }} style={{ minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: ketik === n ? W.mint : W.abu }}><B s={16} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t}</B></Tekan></View>)}</Kotak>
         <PapanAngka kiri={pecah ? ',' : kini === UANG ? '000' : null} onTekan={(n) => { if (n === '000') { if (ketik && !baru && ketik.length < 7) aturKetik(`${ketik}000`); } else tekan(n); }} onHapus={() => { aturKetik(baru ? '' : ketik.slice(0, -1)); aturBaru(false); }} />
       </View>
     </Panel>

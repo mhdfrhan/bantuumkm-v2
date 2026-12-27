@@ -15,10 +15,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"bantuumkm/api/internal/ai"
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/limit"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/platform/secret"
 	"bantuumkm/api/internal/platform/vault"
@@ -109,6 +111,10 @@ type Service struct {
 	Now func() time.Time
 	// Vault kosong berarti tempat cadangannya belum disiapkan.
 	Vault *vault.Vault
+	// AI kosong berarti ringkasannya tidak ada. Memutuskan tetap bisa tanpa itu.
+	AI *ai.Client
+	// sums membatasi tiap pengajuan, supaya yang gagal terus tidak memakai AI tanpa batas.
+	sums *limit.Limiter
 
 	saving, tending sync.Mutex
 }
@@ -244,7 +250,7 @@ func (d *Desk) audit(tenant, business uuid.UUID, action string, object uuid.UUID
 }
 
 func (s *Service) billing() billing.Service {
-	return billing.Service{DB: s.DB, Pay: s.Pay, HardwareNote: hardwareNote}
+	return billing.Service{DB: s.DB, Pay: s.Pay, HardwareNote: hardwareNote, Box: s.Box}
 }
 
 func (d *Desk) money() billing.Team {

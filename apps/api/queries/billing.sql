@@ -3,11 +3,12 @@
 SELECT now()::timestamptz;
 
 -- name: ListAddonVersions :many
-SELECT id, sku, name, billing, price, scope, unit, pack, needs, status, on_sale, participants, plans, templates FROM addon_versions WHERE is_current ORDER BY sku;
+SELECT id, sku, name, billing, price, scope, unit, pack, needs, status, on_sale, participants, plans, templates, quota, most, refund_days FROM addon_versions WHERE is_current ORDER BY sku;
 
 -- name: ListGrants :many
 SELECT g.id, g.sku, g.business_id, g.outlet_id, g.quantity, g.many, g.bought_at, g.anchor_day, g.remind, (g.held_at IS NOT NULL)::boolean AS held,
-  count(p.invoice_id)::integer AS periods, coalesce(max(p.end_at), 'epoch')::timestamptz AS end_at
+  count(p.invoice_id)::integer AS periods, coalesce(max(p.end_at), 'epoch')::timestamptz AS end_at,
+  coalesce(max(p.pack) FILTER (WHERE p.start_at <= now() AND (p.end_at IS NULL OR p.end_at > now())), 1)::integer AS pack
 FROM addon_grants g LEFT JOIN addon_periods p ON p.tenant_id = g.tenant_id AND p.grant_id = g.id AND p.revoked_at IS NULL
 WHERE g.tenant_id = $1 AND (g.business_id IS NULL OR g.business_id = sqlc.arg(business_id)::uuid)
 GROUP BY g.tenant_id, g.id ORDER BY g.bought_at DESC, g.id;
@@ -19,8 +20,8 @@ SELECT sku, balance FROM credit_wallets WHERE tenant_id = $1 AND business_id = $
 SELECT timezone FROM outlets WHERE tenant_id = $1 AND business_id = $2 ORDER BY created_at, id LIMIT 1;
 
 -- name: InsertInvoice :exec
-INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_by, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_by, created_at, expires_at, terms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15);
 
 -- name: InsertOrderRef :exec
 INSERT INTO billing_order_refs (order_ref, tenant_id, invoice_id) VALUES ($1, $2, $3);
@@ -83,7 +84,11 @@ UPDATE billing_invoices SET disputed_at = $3 WHERE tenant_id = $1 AND id = $2;
 
 -- name: OpenPayPage :execrows
 -- Nomornya dicatat sebelum penyedia bayar dihubungi, jadi kabar secepat apa pun selalu ketemu tagihannya.
-UPDATE billing_invoices SET pay_ref = sqlc.arg(pay_ref), pay_url = NULL, pay_code = NULL, pay_until = NULL WHERE tenant_id = $1 AND id = $2 AND status = 'pending';
+-- Nomor lamanya harus masih sama. Dari dua ketukan bersamaan cuma satu yang boleh membuka kode.
+UPDATE billing_invoices SET pay_ref = sqlc.arg(pay_ref), pay_url = NULL, pay_code = NULL, pay_until = NULL WHERE tenant_id = $1 AND id = $2 AND status = 'pending' AND pay_ref IS NOT DISTINCT FROM sqlc.narg(old_ref);
+
+-- name: OrderRefOpening :one
+SELECT coalesce(opened_at > now() - interval '5 seconds', false)::boolean AS opening FROM billing_order_refs WHERE order_ref = $1;
 
 -- name: SetPayPage :execrows
 UPDATE billing_invoices SET pay_url = sqlc.arg(pay_url), pay_fee = sqlc.arg(pay_fee), pay_code = sqlc.narg(pay_code), pay_until = sqlc.arg(pay_until) WHERE tenant_id = $1 AND id = $2 AND pay_ref = sqlc.arg(pay_ref);
@@ -166,7 +171,7 @@ UPDATE addon_grants SET bought_at = $3, anchor_day = $4, remind = $5 WHERE tenan
 UPDATE addon_grants SET remind = $3 WHERE tenant_id = $1 AND id = $2;
 
 -- name: InsertAddonPeriod :exec
-INSERT INTO addon_periods (tenant_id, grant_id, invoice_id, start_at, end_at) VALUES ($1, $2, $3, $4, $5);
+INSERT INTO addon_periods (tenant_id, grant_id, invoice_id, start_at, end_at, pack) VALUES ($1, $2, $3, $4, $5, $6);
 
 -- name: HasLaterAddonPeriod :one
 SELECT EXISTS (SELECT 1 FROM addon_periods m JOIN addon_periods p ON p.tenant_id = m.tenant_id AND p.grant_id = m.grant_id AND p.invoice_id <> m.invoice_id AND p.start_at > m.start_at AND p.revoked_at IS NULL
@@ -199,4 +204,12 @@ SELECT * FROM custom_offers WHERE tenant_id = $1 AND ticket_id = $2;
 UPDATE custom_offers SET status = sqlc.arg(status) WHERE tenant_id = $1 AND ticket_id = $2 AND status = sqlc.arg(old_status);
 
 -- name: AnswerOffer :execrows
-UPDATE custom_offers SET status = sqlc.arg(status), answered_at = now() WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'offered';
+UPDATE custom_offers SET status = sqlc.arg(status), answered_at = now() WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'offered' AND (expires_at IS NULL OR expires_at > now());
+
+-- name: HoldDeposit :execrows
+-- Uang bulan pertamanya masuk, jadi modulnya mulai dibikin.
+UPDATE custom_offers SET status = 'building', deposit_invoice = $3 WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'awaiting';
+
+-- name: FailOffer :execrows
+-- Uang titipannya balik semua, jadi modulnya nggak dilanjutin.
+UPDATE custom_offers SET status = 'failed' WHERE tenant_id = $1 AND deposit_invoice = $2 AND status IN ('building', 'trying');

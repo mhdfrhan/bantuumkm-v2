@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@bantu/ui/components/button';
 import { Isian, IsianSandi } from '@bantu/ui/components/isian';
-import { kabari } from '@bantu/ui/components/kabar';
+import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
-import { Formulir } from './alat';
+import { formatPanjang } from '@bantu/data/waktu';
+import { Formulir, TombolYakin } from './alat';
 import { Slipku } from './gaji';
 import { KODE_CONTOH, layanan } from './layanan';
-import { keluarAkun, useRuang } from './ruang';
+import { keluarAkun, useAmbil, useRuang } from './ruang';
 
 function CekEmail({ awal, onBeres }: { awal: string; onBeres: () => void }) {
   const [dikirim, aturDikirim] = useState<string | null>(null);
@@ -31,6 +32,24 @@ function CekEmail({ awal, onBeres }: { awal: string; onBeres: () => void }) {
     </Formulir>
   );
 }
+/** HP hilang? Keluarkan dari sini. Yang belum pernah masuk lewat aplikasi nggak perlu lihat bagian ini. */
+function HpMasuk() {
+  const dari = useAmbil('hp-masuk', layanan.hpMasuk);
+  const [buka, aturBuka] = useState(false);
+  const semua = dari.data ?? [];
+  if (!semua.length) return null;
+  return (
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-abu pt-5">
+      <p className="min-w-0 flex-1 basis-56"><b className="block">{semua.length} HP masuk ke akunmu</b><span className="text-base text-sekunder">Kalau ada HP yang hilang atau bukan punyamu, keluarkan dari sini.</span></p>
+      <Button variant="secondary" onClick={() => aturBuka(true)}>Lihat HP-nya</Button>
+      <Panel buka={buka} onBuka={aturBuka} judul="HP yang masuk ke akunmu">
+        <ul className="grid gap-3">{semua.map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-abu p-5"><p className="min-w-0 flex-1 basis-40"><b className="block break-words">{x.nama}</b><span className="text-base text-sekunder">{x.jenis === 'ios' ? 'iPhone atau iPad' : 'Android'}, terakhir dipakai {formatPanjang(x.terakhir)}</span></p>
+          <TombolYakin teks="Keluarkan" yakin="Yakin? Tekan lagi" onYakin={async () => { const h = await layanan.keluarkanHp(x.id); if (h.ok) { dari.ubah((d) => d.filter((y) => y.id !== x.id)); kabari('HP-nya udah dikeluarkan'); } else ingatkan(h.galat.pesan); }} /></li>)}</ul>
+        <p className="text-base text-sekunder">HP yang dikeluarkan harus masuk lagi pakai kata sandi.</p>
+      </Panel>
+    </div>
+  );
+}
 /** Urusan akun milik orangnya sendiri, bukan usahanya. Karyawan juga butuh, jadi dipakai di Pengaturan dan di menu akun. */
 export function Akunku() {
   const { sesi: { pengguna }, muatUlang } = useRuang();
@@ -43,6 +62,7 @@ export function Akunku() {
         <p className="min-w-0 flex-1 basis-56"><b className="block break-words">{pengguna.email ?? 'Email belum diisi'}</b><span className="text-base text-sekunder">{!pengguna.email ? 'Isi biar gampang kalau suatu hari lupa kata sandi.' : belumDicek ? 'Belum dicek, jadi belum bisa dipakai buat lupa kata sandi.' : 'Dipakai buat lupa kata sandi.'}</span></p>
         <Button variant="secondary" onClick={() => aturEmail(true)}>{!pengguna.email ? 'Isi email' : belumDicek ? 'Cek sekarang' : 'Ganti'}</Button>
       </div>
+      <HpMasuk />
       <Slipku />
       <div className="mt-5 border-t-2 border-abu pt-5"><Button variant="secondary" onClick={() => void keluarAkun(router)}>Keluar dari akun</Button></div>
       <Panel buka={email} onBuka={aturEmail} tengah judul="Email buat lupa kata sandi">{email && <CekEmail awal={pengguna.email ?? ''} onBeres={async () => { aturEmail(false); await muatUlang(); kabari('Emailnya udah dicek'); }} />}</Panel>

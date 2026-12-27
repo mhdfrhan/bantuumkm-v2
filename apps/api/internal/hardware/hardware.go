@@ -9,8 +9,10 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"bantuumkm/api/internal/money"
@@ -37,6 +39,8 @@ type device struct {
 	Price  *money.Rupiah `json:"harga"`
 	OnSale bool          `json:"dijual"`
 	Months int           `json:"garansi_bulan"`
+	// Asks berarti boleh ditanyakan walau belum ada harganya.
+	Asks bool `json:"minta"`
 }
 
 type bundle struct {
@@ -45,15 +49,16 @@ type bundle struct {
 	Items  map[string]int `json:"isi"`
 	Price  *money.Rupiah  `json:"harga"`
 	OnSale bool           `json:"dijual"`
+	Asks   bool           `json:"minta"`
 }
 
-// devicesOnSale dan bundlesOnSale dibaca dari pengaturan admin. Yang belum ada harganya tetap bisa ditanyakan, yang sudah berharga tapi berhenti dijual tidak.
+// devicesOnSale dan bundlesOnSale dibaca dari pengaturan admin. Yang belum ada harganya cuma bisa ditanyakan kalau timnya membuka itu.
 func devicesOnSale() []device {
-	return slices.DeleteFunc(settings.Items[device](settings.Now(), "perangkat"), func(d device) bool { return d.Price != nil && !d.OnSale })
+	return slices.DeleteFunc(settings.Items[device](settings.Now(), "perangkat"), func(d device) bool { return !d.OnSale && (d.Price != nil || !d.Asks) })
 }
 
 func bundlesOnSale() []bundle {
-	return slices.DeleteFunc(settings.Items[bundle](settings.Now(), "set"), func(b bundle) bool { return b.Price != nil && !b.OnSale })
+	return slices.DeleteFunc(settings.Items[bundle](settings.Now(), "set"), func(b bundle) bool { return !b.OnSale && (b.Price != nil || !b.Asks) })
 }
 
 // Warranty adalah lama garansi satu alat dalam bulan. Yang habis dipakai tidak bergaransi.
@@ -72,6 +77,25 @@ type Line struct {
 	Key  string `json:"key,omitempty"`
 }
 
+// Serial, Check, dan Priced ditulis tim. Bentuk JSON-nya sama dengan yang di internal/backoffice.
+type Serial struct {
+	Device string `json:"perangkat"`
+	Number string `json:"nomor"`
+}
+
+// Check adalah satu hal yang dites sebelum dikirim. Device kosong berarti berlaku buat seluruh pesanan.
+type Check struct {
+	Device string `json:"perangkat"`
+	Text   string `json:"teks"`
+	Done   bool   `json:"beres"`
+}
+
+type Priced struct {
+	Name  string       `json:"nama"`
+	Qty   int          `json:"jumlah"`
+	Price money.Rupiah `json:"harga"`
+}
+
 type Service struct {
 	DB  *db.DB
 	Box *secret.Box
@@ -84,7 +108,10 @@ type Order struct {
 	Devices    map[string]int
 	History    []dbgen.ListHardwareHistoryRow
 	Warranties []dbgen.ListWarrantiesRow
-	Claims     []dbgen.ListClaimsRow
+	Claims     []dbgen.HardwareClaim
+	Serials    []Serial
+	Checks     []Check
+	Prices     []Priced
 }
 
 // Note merangkum isi pesanan buat baris tagihannya.
@@ -118,7 +145,7 @@ func (s Service) fill(ctx context.Context, w *workspace.Space, rows []dbgen.Hard
 	for _, r := range rows {
 		o := Order{HardwareOrder: r}
 		address, err := s.Box.Open(SealAddress, r.SealedAddress)
-		if err = errors.Join(err, json.Unmarshal(r.Lines, &o.Lines), json.Unmarshal(r.Devices, &o.Devices)); err != nil {
+		if err = errors.Join(err, json.Unmarshal(r.Lines, &o.Lines), json.Unmarshal(r.Devices, &o.Devices), json.Unmarshal(r.Serials, &o.Serials), json.Unmarshal(r.Checks, &o.Checks), json.Unmarshal(r.Prices, &o.Prices)); err != nil {
 			return nil, err
 		}
 		o.Address = string(address)
@@ -140,7 +167,7 @@ func (s Service) fill(ctx context.Context, w *workspace.Space, rows []dbgen.Hard
 		id := out[i].ID
 		out[i].History = slices.DeleteFunc(slices.Clone(history), func(x dbgen.ListHardwareHistoryRow) bool { return x.OrderID != id })
 		out[i].Warranties = slices.DeleteFunc(slices.Clone(warranties), func(x dbgen.ListWarrantiesRow) bool { return x.OrderID != id })
-		out[i].Claims = slices.DeleteFunc(slices.Clone(claims), func(x dbgen.ListClaimsRow) bool { return x.OrderID != id })
+		out[i].Claims = slices.DeleteFunc(slices.Clone(claims), func(x dbgen.HardwareClaim) bool { return x.OrderID != id })
 	}
 	return out, nil
 }
@@ -297,7 +324,7 @@ func (s Service) Act(ctx context.Context, c workspace.Caller, tenant, business, 
 		step, ok := steps[action]
 		if !ok || !slices.Contains(step.from, o.Status) {
 			if action == "cancel" {
-				return problem.Rule("NOT_ALLOWED", "Pesanannya udah dibayar. Buat batalin, hubungi tim lewat menu Bantuan.")
+				return problem.Rule("NOT_ALLOWED", "Pesanannya udah dibayar. Buat batalin, ajuin uang balik dari pesanannya.")
 			}
 			return problem.Rule("NOT_ALLOWED", "Pesanannya belum sampai di langkah itu.")
 		}
@@ -336,28 +363,148 @@ func (s Service) Act(ctx context.Context, c workspace.Caller, tenant, business, 
 	return out, err
 }
 
-func (s Service) Claim(ctx context.Context, c workspace.Caller, tenant, business, id uuid.UUID, key, text string) (out Order, err error) {
+// Report adalah laporan rusak dari pemilik. Kind arrival buat yang datang rusak, salah, atau kurang, dan tidak butuh garansi.
+type Report struct{ Device, Serial, Kind, Fault, Problem string }
+
+// arrived adalah waktu barangnya sampai. Kosong berarti belum.
+func (o Order) arrived() (at time.Time) {
+	for _, h := range o.History {
+		if h.Status == "received" {
+			at = h.CreatedAt
+		}
+	}
+	return at
+}
+
+func (s Service) Claim(ctx context.Context, c workspace.Caller, tenant, business, id uuid.UUID, in Report) (out Order, err error) {
 	err = s.open(ctx, c, tenant, business, true, func(ctx context.Context, w *workspace.Space) error {
 		o, err := s.one(ctx, w, business, id)
 		if err != nil {
 			return err
 		}
-		i := slices.IndexFunc(o.Warranties, func(x dbgen.ListWarrantiesRow) bool { return x.Device == key })
-		if i < 0 || !o.Warranties[i].Live {
-			return problem.Field("device", "Garansinya nggak ada atau udah habis.")
+		if in.Kind == "" {
+			in.Kind = "warranty"
 		}
-		trouble, m := workspace.Text(text, 500, "Ceritain rusaknya kayak gimana.", "Paling panjang 500 huruf.")
+		if in.Fault == "" {
+			in.Fault = "broken"
+		}
+		switch in.Kind {
+		case "arrival":
+			days := settings.Now().Int("alat_lapor_hari")
+			switch at := o.arrived(); {
+			case o.Devices[in.Device] == 0:
+				return problem.Field("device", "Pilih alatnya.")
+			case at.IsZero() || (o.Status != "received" && o.Status != "done"):
+				return problem.Rule("NOT_ALLOWED", "Tandai dulu barangnya udah sampai, baru lapor.")
+			case time.Now().After(at.AddDate(0, 0, days)):
+				return problem.Rule("NOT_ALLOWED", fmt.Sprintf("Lapor barang datang rusak paling lama %d hari sejak sampai. Kalau garansinya masih ada, pakai klaim garansi.", days))
+			}
+		case "warranty":
+			i := slices.IndexFunc(o.Warranties, func(x dbgen.ListWarrantiesRow) bool { return x.Device == in.Device })
+			if i < 0 || !o.Warranties[i].Live {
+				return problem.Field("device", "Garansinya nggak ada atau udah habis.")
+			}
+		default:
+			return problem.Field("kind", "Pilih jenis laporannya.")
+		}
+		if in.Fault != "broken" && in.Fault != "wrong" && in.Fault != "missing" {
+			return problem.Field("fault", "Pilih masalahnya.")
+		}
+		// Yang kurang tidak punya nomor seri buat dipilih.
+		if in.Fault == "missing" {
+			in.Serial = ""
+		} else {
+			mine := []string{}
+			for _, x := range o.Serials {
+				if x.Device == in.Device {
+					mine = append(mine, x.Number)
+				}
+			}
+			if in.Serial == "" && len(mine) == 1 {
+				in.Serial = mine[0]
+			}
+			if (len(mine) > 0 || in.Serial != "") && !slices.Contains(mine, in.Serial) {
+				return problem.Field("serial", "Pilih nomor serinya.")
+			}
+		}
+		trouble, m := workspace.Text(in.Problem, 500, "Ceritain rusaknya kayak gimana.", "Paling panjang 500 huruf.")
 		if m == "" && len([]rune(trouble)) < 10 {
 			m = "Ceritain rusaknya kayak gimana."
 		}
 		if m != "" {
 			return problem.Field("problem", m)
 		}
-		err = w.InsertClaim(ctx, dbgen.InsertClaimParams{TenantID: tenant, OrderID: id, Device: key, Problem: trouble})
+		err = w.InsertClaim(ctx, dbgen.InsertClaimParams{TenantID: tenant, OrderID: id, Device: in.Device, Problem: trouble, Serial: in.Serial, Kind: in.Kind, Fault: in.Fault})
 		if pg := new(pgconn.PgError); errors.As(err, &pg) && pg.Code == "23505" {
 			return problem.Field("device", "Yang ini lagi dicek tim.")
 		}
 		if err != nil {
+			return err
+		}
+		out, err = s.one(ctx, w, business, id)
+		return err
+	})
+	return out, err
+}
+
+type ClaimStep struct{ Action, Courier, Tracking, Note string }
+
+// StepClaim adalah langkah pemilik di laporannya: mengirim barangnya balik, bilang udah jalan, atau minta dicek ulang sekali.
+func (s Service) StepClaim(ctx context.Context, c workspace.Caller, tenant, business, id, claim uuid.UUID, in ClaimStep) (out Order, err error) {
+	err = s.open(ctx, c, tenant, business, true, func(ctx context.Context, w *workspace.Space) error {
+		o, err := s.one(ctx, w, business, id)
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(o.Claims, func(x dbgen.HardwareClaim) bool { return x.ID == claim })
+		if i < 0 {
+			return pgx.ErrNoRows
+		}
+		k := o.Claims[i]
+		p := dbgen.StepClaimParams{TenantID: tenant, OrderID: id, ID: claim, Status: k.Status, OldStatus: k.Status, OutCourier: k.OutCourier, OutTracking: k.OutTracking, Again: k.Again, AgainNote: k.AgainNote}
+		passed := problem.Rule("NOT_ALLOWED", "Langkah ini udah nggak bisa dipakai. Muat ulang dulu, ya.")
+		switch in.Action {
+		case "send":
+			if k.Status != "sending" {
+				return passed
+			}
+			courier, m := workspace.Text(in.Courier, 40, "Isi kurirnya.", "Paling panjang 40 huruf.")
+			if m != "" {
+				return problem.Field("courier", m)
+			}
+			tracking, m := workspace.Text(in.Tracking, 60, "Isi nomor resinya.", "Paling panjang 60 huruf.")
+			if m != "" {
+				return problem.Field("tracking", m)
+			}
+			p.OutCourier, p.OutTracking = courier, tracking
+		case "working":
+			if k.Status != "remote" && k.Status != "repairing" && k.Status != "replaced" {
+				return passed
+			}
+			p.Status = "finished"
+		case "again":
+			if k.Status != "rejected" || k.Again != 0 {
+				return problem.Rule("NOT_ALLOWED", "Cek ulangnya cuma bisa sekali.")
+			}
+			note, m := workspace.Text(in.Note, 500, "Tulis apa yang kelewat.", "Paling panjang 500 huruf.")
+			if m == "" && len([]rune(note)) < 10 {
+				m = "Tulis apa yang kelewat, minimal 10 huruf."
+			}
+			if m != "" {
+				return problem.Field("note", m)
+			}
+			p.Status, p.Again, p.AgainNote = "checking", 1, note
+		default:
+			return problem.Field("action", "Pilih langkahnya.")
+		}
+		n, err := w.StepClaim(ctx, p)
+		if pg := new(pgconn.PgError); errors.As(err, &pg) && pg.Code == "23505" {
+			return problem.Rule("NOT_ALLOWED", "Alat ini masih punya laporan lain yang dicek.")
+		}
+		if err = workspace.Changed(n, err); err != nil {
+			return err
+		}
+		if err = w.Audit(ctx, workspace.Change{Action: "hardware.claim_" + in.Action, Object: id, Business: &business, After: map[string]any{"number": o.Number}}); err != nil {
 			return err
 		}
 		out, err = s.one(ctx, w, business, id)

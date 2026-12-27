@@ -98,7 +98,7 @@ func (s Service) RequestEmail(ctx context.Context, user uuid.UUID, email, passwo
 	if email, err = NormalizeEmail(email); err != nil {
 		return id, err
 	}
-	if _, err = s.confirmPassword(ctx, user, password, b); err != nil {
+	if _, err = s.ConfirmPassword(ctx, user, password, b); err != nil {
 		return id, err
 	}
 	if _, err = s.attempt(ctx, "email_code", user.String(), b.IP); err != nil {
@@ -228,6 +228,9 @@ func (s Service) ResetPassword(ctx context.Context, email string, id uuid.UUID, 
 		if err := q.RevokeKnownDevices(ctx, user.ID); err != nil {
 			return err
 		}
+		if err := q.EndUserKeys(ctx, user.ID); err != nil {
+			return err
+		}
 		if err := s.event(ctx, q, user.ID, "password_reset", b); err != nil {
 			return err
 		}
@@ -235,7 +238,9 @@ func (s Service) ResetPassword(ctx context.Context, email string, id uuid.UUID, 
 			return err
 		}
 		// Browser ini baru membuktikan pemilik akunnya, jadi tidak ikut tertahan oleh percobaan orang lain di halaman masuk.
-		g.Device = NewToken()
+		if g.Device = b.Device; b.App == nil || g.Device == "" {
+			g.Device = NewToken()
+		}
 		if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.Hash(), UserID: user.ID}); err != nil {
 			return err
 		}

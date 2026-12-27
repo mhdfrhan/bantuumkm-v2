@@ -146,7 +146,7 @@ func TestEveryTableIsGuarded(t *testing.T) {
 	if _, err := rooms(); err != nil {
 		t.Fatal(err)
 	}
-	global := []string{"public.business_groups", "public.business_templates", "public.plan_versions", "public.addon_versions", "public.announcements", "public.billing_events", "public.billing_order_refs", "public.tenants", "identity.sessions", "identity.login_attempts", "identity.known_devices", "identity.signups", "identity.invitations", "identity.mail_outbox", "identity.security_events", "identity.receipt_links", "identity.screen_keys", "identity.table_links", "identity.booking_links"}
+	global := []string{"public.business_groups", "public.business_templates", "public.plan_versions", "public.addon_versions", "public.announcements", "public.billing_events", "public.billing_order_refs", "public.tenants", "identity.sessions", "identity.login_attempts", "identity.known_devices", "identity.signups", "identity.invitations", "identity.mail_outbox", "identity.security_events", "identity.receipt_links", "identity.screen_keys", "identity.table_links", "identity.booking_links", "identity.push_devices", "identity.push_outbox", "identity.sweeps", "identity.app_sessions", "identity.app_keys", "identity.app_challenges"}
 	personal := []string{"identity.users", "identity.factors", "identity.backup_codes", "identity.email_codes"} // dijaga per orang, bukan per ruang usaha
 	rows, _ := admin.Query(context.Background(), `
 		SELECT n.nspname || '.' || c.relname, c.relrowsecurity AND c.relforcerowsecurity,

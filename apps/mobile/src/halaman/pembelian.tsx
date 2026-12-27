@@ -20,6 +20,7 @@ import { samarkan } from '@/komponen/foto-barang';
 import { Halaman } from '@/komponen/kerangka';
 import { JumlahBaris, PilihBanyak, type Pilih } from '@/komponen/pilih-banyak';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { useSampah } from '@/komponen/sampah';
 
 type Mode = 'lihat' | 'terima' | 'bayar' | 'balik' | 'retur' | 'batal';
 const TAB = [{ nilai: 'belanja', teks: 'Belanja' }, { nilai: 'pemasok', teks: 'Pemasok' }] as const;
@@ -34,10 +35,13 @@ export default function Pembelian() {
   const [tambah, aturTambah] = useState(false);
   const [putaran, putar] = useState(0);
   const luas = lebar >= 600;
+  const sampah = useSampah('Balik ke pemasok', { jenis: ['pemasok'], kosong: 'Pemasok yang kamu hapus nunggu di sini, jadi masih bisa dibalikin.', onBalik: () => putar((n) => n + 1) }, boleh('pembelian') && tab === 'pemasok');
+  if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
       <View style={{ flexDirection: luas ? 'row' : 'column', gap: 10, justifyContent: 'space-between' }}><Pilihan tanpaLabel label="Bagian" alas="putih" opsi={TAB} nilai={tab} onUbah={aturTab} style={luas && { width: 300 }} />{boleh('pembelian') && <Tombol Ikon={PlusIcon} teks="Catat belanja" onTekan={() => aturTambah(true)} />}</View>
       {tab === 'belanja' ? <DaftarBelanja key={putaran} /> : <DaftarPemasok key={putaran} />}
+      {sampah.tombol}
       <Panel buka={tambah} onBuka={aturTambah} judul="Catat belanja" ket="Stoknya baru nambah waktu barangnya datang."><FormBelanja onBeres={() => { aturTambah(false); aturTab('belanja'); putar((n) => n + 1); kabari('Belanjaannya kecatat'); }} /></Panel>
     </Halaman>
   );

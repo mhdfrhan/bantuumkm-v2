@@ -16,6 +16,7 @@ import { useLayar } from '@/ui/warna';
 import { IsianUang, PilihCara, TombolYakin, type CaraUang } from '@/komponen/alat';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { useSampah } from '@/komponen/sampah';
 
 const KELOMPOK = ['Bahan', 'Perlengkapan', 'Transport', 'Listrik dan air', 'Sewa tempat', 'Gaji', 'Lainnya'].map((k) => ({ nilai: k, teks: k }));
 const NAMA_CARA = { tunai: 'tunai', qris: 'QRIS', transfer: 'transfer', nanti: 'belum dibayar' } as const;
@@ -60,6 +61,8 @@ export default function CatatanPengeluaran() {
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const ulang = () => { dari.ulang(); tetap.ulang(); };
   const tombol = boleh('pengeluaran') ? <Tombol u="besar" Ikon={PlusIcon} teks="Catat uang keluar" onTekan={() => aturTambah(true)} /> : undefined;
+  const sampah = useSampah('Balik ke pengeluaran', { jenis: ['rutin'], kosong: 'Biaya rutin yang kamu hapus nunggu di sini. Uang keluar yang udah dicatat nggak bisa dihapus, cuma bisa dibatalin.', onBalik: ulang }, boleh('pengeluaran'));
+  if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
       <Ambil dari={dari}>{({ isi }) => {
@@ -81,6 +84,7 @@ export default function CatatanPengeluaran() {
         </Formulir>
       </Panel>
       <Panel buka={!!rutin} onBuka={() => aturRutin(null)} judul={rutin === 'baru' ? 'Biaya rutin baru' : 'Ubah biaya rutin'} ket="Uangnya baru tercatat keluar setelah kamu bayar.">{rutin && <FormRutin awal={rutin === 'baru' ? null : rutin} onBeres={(pesan) => { aturRutin(null); tetap.ulang(); kabari(pesan); }} />}</Panel>
+      {sampah.tombol}
       <Panel buka={!!bayar} onBuka={() => aturBayar(null)} judul={bayar?.untuk ?? ''} ket="Jumlahnya boleh diubah kalau bulan ini beda.">
         {bayar && <Formulir tombol="Udah dibayar" kirim={(d) => layanan.catatPengeluaran(cabang, { untuk: bayar.untuk, kelompok: bayar.kelompok, jumlah: angkaSaja(d('jumlah')), cara, rutin_id: bayar.id })} onBeres={() => { aturBayar(null); ulang(); kabari(`${bayar.untuk} udah dibayar`); }}>{(salah) => <><IsianUang label="Berapa?" name="jumlah" awal={bayar.jumlah} salah={salah.jumlah} /><PilihCara nilai={cara} onUbah={aturCara} /></>}</Formulir>}
       </Panel>

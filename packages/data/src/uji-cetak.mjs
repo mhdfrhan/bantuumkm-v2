@@ -1,6 +1,6 @@
 // Uji struk printer thermal 58 mm dan 80 mm. Jalankan: node src/uji-cetak.mjs
 import './uji-muat.mjs';
-const { susunStruk, keEscPos, hurufCetak, KOLOM } = await import('./cetak.ts');
+const { susunStruk, keEscPos, hurufCetak, KOLOM, LOGO_CETAK, logoCetak } = await import('./cetak.ts');
 let [salah, jumlah] = [0, 0];
 const cek = (benar, teks) => { jumlah += 1; if (!benar) { salah += 1; console.log('GAGAL', teks); } };
 const isi = {
@@ -34,6 +34,21 @@ cek(hurufCetak('Rp\u00a012.000') === 'Rp 12.000', 'spasi khusus');
 /* Nama barang yang isinya perintah printer nggak boleh lolos, misalnya buat buka laci. */
 const jahat = keEscPos(susunStruk({ ...isi, baris: [{ judul: 'Gula\x1bp\x00\x19\xfa\x1d', nilai: 'Rp1' }] }, '58'), '58');
 cek(!jahat.some((x, i) => x === 0x1b && jahat[i + 1] === 0x70), 'nama barang bisa buka laci');
+/* Logo: perintahnya harus menyebut ukuran yang persis sama dengan isinya. Salah satu titik saja, sisa notanya jadi huruf acak. */
+{
+  const L = LOGO_CETAK.lebar, abu = new Uint8Array(L * LOGO_CETAK.tinggi).fill(255);
+  for (let y = 0; y < 40; y += 1) for (let x = 0; x < 8; x += 1) abu[y * L + x] = 0;
+  const g = logoCetak(abu, L);
+  cek(g.length === 8 + (L / 8) * 40 && g[4] === L / 8 && g[5] === 0 && g[6] + g[7] * 256 === 40, 'ukuran logo');
+  cek(g[8] === 0xff && g[9] === 0, 'titik logo');
+  cek(logoCetak(new Uint8Array(L * 10).fill(255), L).length === 0, 'logo putih semua');
+  cek(logoCetak(new Uint8Array(L * 10 + 1), L).length === 0 && logoCetak(new Uint8Array(190 * 10), 190).length === 0, 'ukuran logo ngawur');
+  const kelabu = logoCetak(new Uint8Array(L * 64).fill(128), L); let hitam = 0; for (const b of kelabu.subarray(8)) for (let i = b; i; i &= i - 1) hitam += 1;
+  cek(Math.abs(hitam / (L * 64) - 0.5) < 0.03, 'abu-abu jadi setengah hitam');
+  const baris = susunStruk(isi, '58'), tanpa = keEscPos(baris, '58'), pakai = keEscPos(baris, '58', g);
+  cek(pakai.length === tanpa.length + g.length + 4 && pakai.slice(2, 5).join() === '27,97,1' && pakai.slice(-20).join() === tanpa.slice(-20).join(), 'nota sesudah logo tetap sama');
+  cek(keEscPos(baris, '58', new Uint8Array()).join() === tanpa.join(), 'logo gagal, nota tetap kecetak');
+}
 if (salah) { console.log(`${salah} dari ${jumlah} gagal`); process.exit(1); }
 console.log(`Lolos: ${jumlah} pemeriksaan struk cetak`);
 if (process.argv.includes('lihat')) console.log(susunStruk(isi, '58').map((x) => `|${x.tengah ? x.teks.padStart((32 + x.teks.length) >> 1).padEnd(32) : x.teks.padEnd(32)}|`).join('\n'));

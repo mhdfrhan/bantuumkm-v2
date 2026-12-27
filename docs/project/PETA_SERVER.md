@@ -32,7 +32,7 @@ Satu fase selesai dan teruji dulu, baru lanjut. Mulai Fase 2, layar yang fiturny
 | **5+. Alur usaha** | Satu subkategori bisa punya beberapa alur, dipilih waktu daftar dan bisa diganti di pengaturan. Alurnya dijabarkan dan disetujui pemilik dulu, baru dibuat | T07-M | Tiap alur terpisah dan lulus uji uang, stok, dan laporan. Ganti alur tidak merusak pesanan yang masih jalan | Selesai 25 Des 2026 |
 | **6. Paket dan tagihan** | Paket, naik dan turun paket, fitur tambahan, kuota, paket Khusus, alat kasir, bantuan. Bayarnya memakai penyedia tiruan dulu | T06 | BILL01, V01 sampai V04, V12, V13. Tidak ada fitur aktif tanpa lunas | Selesai 25 Des 2026 dengan penyedia tiruan, lihat [0012](../decisions/0012-paket-dan-tagihan.md) |
 | **7. Admin** | Akun tim terpisah, semua menu admin, jejak perubahan, jeda kategori dari layar | ADM-01 | Tim cuma bisa yang diizinkan, semuanya tercatat | Selesai 25 Des 2026, lihat [0014](../decisions/0014-server-admin.md). Cadangan ke R2 di Fase 9 |
-| **8. Aplikasi HP** | Pusat notifikasi di server (N1) dan pendaftaran perangkat (N2), lihat [notifikasi](../rancangan/notifikasi.md). Simpan tanpa internet yang terenkripsi, ingat saya, masuk pakai sidik jari, PIN tiap orang yang tidak mengunci sendiri, Sampah, printer | T05, MOB-03 | OFF01, OFF02, UX01, UX02 di HP asli | Belum |
+| **8. Aplikasi HP** | Pusat notifikasi di server (N1) dan pendaftaran perangkat (N2), lihat [notifikasi](../rancangan/notifikasi.md). Simpan tanpa internet yang terenkripsi, ingat saya, masuk pakai sidik jari, PIN tiap orang yang tidak mengunci sendiri, Sampah, printer | T05, MOB-03 | OFF01, OFF02, UX01, UX02 di HP asli | Kode selesai 27 Des 2026, lihat [0022](../decisions/0022-akun-aplikasi-hp.md) dan [0023](../decisions/0023-jualan-tanpa-internet-di-hp.md). HP asli belum |
 | **9. Layanan luar** | Notifikasi FCM asli (N3), email, Midtrans, cadangan, penyimpanan berkas, WA, kurir, AI | T08, T09, T10, OPS-04 | Uji di mode percobaan penyedianya | Menunggu akun pemilik |
 | **10. Siap rilis** | Beban, pemulihan, tinjauan keamanan, bersih-bersih data contoh | T11, OPS-01, OPS-02 | Semua baris [SEBELUM_RILIS](SEBELUM_RILIS.md) beres | Belum |
 
@@ -77,7 +77,7 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 ### Dashboard dan aplikasi
 | Fase | Modul server | Fungsi |
 |---|---|---|
-| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `siapkanMfa` `aktifkanMfa` `cekMfa` `mintaKodeEmail` `cekEmail` `pilihUsaha` |
+| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `mintaKodeEmail` `cekEmail` `pilihUsaha` |
 | 2 | tenant | `petaUsaha` `modul` `aturFitur` `ubahBisnis` `logoUsaha` `aturLogo` `pratinjauJenis` `gantiJenis` `tambahCabang` `ubahCabang` `hapusCabang` `istirahatkanCabang` `aturCabang` `sampah` `pulihkan` `hapusPermanen` |
 | 2 | access | `daftarPeran` `simpanPeran` `hapusPeran` `karyawan` `tambahKaryawan` `ubahKaryawan` `hapusKaryawan` `gantiPeranKaryawan` `undang` `lihatUndangan` `terimaUndangan` `petugas` |
 | 3 | catalog | `barang` `tambahBarang` `ubahBarang` `hapusBarang` `pulihkanBarang` `imporBarang` `aturHarga` |
@@ -98,7 +98,22 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 | 5F | wholesale | `kirimBarang` `terimaKiriman` |
 | 6 | billing | `paketKu` `tawarPaket` `cobaPaket` `pembayaran` `mulaiBayar` `cekBayar` `batalBayar` `tambahanUsaha` `tawarTambahan` `aturPerpanjang` |
 | 6 | support | `bantuan` `kirimBantuan` `balasBantuan` `tutupBantuan` `jawabKhusus` `tawarKhusus` `kabarTim` |
-| 6 | hardware | `pesananAlat` `pesanAlat` `ubahPesananAlat` `klaimAlat` |
+| 6 | hardware | `pesananAlat` `pesanAlat` `ubahPesananAlat` `klaimAlat` `tawarAlat` `langkahLapor` |
+| 7+ | billing, uang balik dan Saldo | `bukaBayar` `uangBalik` `mintaBalik` `langkahBalik` `aturRekening` `cairkan` `batalCair` `bayarSaldo` |
+| 7+ | support, Paket Khusus dan sesi | `langkahKhusus` `langkahSesi` |
+| 7+ | reporting | `laporanDetail` `tanyaLaporan` |
+| 7+ | customer, poin | `aturPoin` `poinDipegang` `riwayatPoin` |
+| 7+ | product | `buatKode` |
+| 7+ | commission | `aturanKomisi` `aturKomisi` `komisi` `riwayatKomisi` `kerjaanKomisi` `bagiKomisi` `cekKomisi` `bayarKomisi` |
+| 7+ | payroll | `gajiCabang` `aturGaji` `bayarGaji` `slipku` |
+| 7+ | purchasing, rencana beli | `rencanaBeli` `aturBeli` `ajukanBeli` `setujuiBeli` `tolakBeli` |
+| 7+ | dokumen usaha | `dokumen` `buatDokumen` `bagikanDokumen` `cabutDokumen` `aturanDokumen` `aturDokumen` `dokumenPublik` `setujuiDokumen` |
+| 7+ | layar dapur | `layarDapur` `pasangLayar` `cabutLayar` `mintaKodeLayar` `isiLayar` `geserTiket` |
+| 7+ | pesan dari meja | `menuMeja` `pesanMeja` `pesananMeja` `permintaanMeja` `bukaPesanMeja` `terimaMeja` `tolakMeja` `kodeMeja` `gantiKodeMeja` |
+| 7+ | booking online | `halamanBooking` `jamBooking` `kirimBooking` `keadaanBooking` `booking` `aturBooking` `gantiTautanBooking` `terimaBooking` `tolakBooking` `tutupHari` |
+| 8 | identity, HP yang masuk | `hpMasuk` `keluarkanHp` |
+| 8 | sales, jual tanpa internet | `izinPutus` `kirimPutus` |
+| 8 | notify | `notifikasi` `notifBelum` `bacaNotif` `aturanNotif` `aturNotif` `daftarkanPerangkat` `cabutPerangkat` `cariNotif` |
 | 9 | ai | `ceritakan` |
 
 repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan khasnya tetap di kamar masing-masing.
@@ -110,6 +125,8 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 | 7 | admin: isi dan catatan | `beranda` `semua` `simpan` `hapus` `kembalikan` `catatan` `antrean` `putuskan` `catatUnduh` `sampah` `pulihkan` `buang` |
 | 7 | admin: usaha | `daftarUsaha` `buatUsaha` `pindahPaket` `perpanjang` `hentikan` `lanjutkan` `hapusUsaha` `pulihkanUsaha` `bantuAkun` `data` |
 | 7 | admin: tagihan | `terbitkan` `lunasi` `cekBayar` `batalkanTagihan` `pendapatan` `majukanKhusus` |
+| 7+ | admin: uang balik dan pencairan | `kirimUangBalik` `ulangUangBalik` `batalUangBalik` `daftarUangBalik` `bukaUangBalik` `ambilUangBalik` `ringkasUangBalik` `putuskanUangBalik` `bukaRekening` `daftarPencairan` `putuskanPencairan` `kirimPencairan` `gagalPencairan` |
+| 7+ | admin: untung, Khusus, dan bantuan | `untung` `aturModal` `caraBayar` `kerjakanKhusus` `aturSesi` `betulinBeli` `centangUji` |
 | 7 | admin: fitur tambahan | `pantauTambahan` `pasangTambahan` `aturPunya` `koreksiKuota` `aturSaran` |
 | 7 | admin: alat kasir | `hargaiPesanan` `tolakPesanan` `bikinPesanan` `majukanPesanan` `klaimGaransi` `jawabKlaim` |
 | 7 | admin: artikel | `daftarArtikel` `bukaArtikel` `simpanArtikel` `aturArtikel` `unggahGambar` |
@@ -125,4 +142,4 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 ## Yang perlu dikerjakan di akhir
 Tidak dicatat di sini. Akun dan kunci layanan masuk [EXTERNAL_SETUP](EXTERNAL_SETUP.md), pengecekan sebelum rilis masuk [SEBELUM_RILIS](SEBELUM_RILIS.md). Tiap fase wajib memperbarui keduanya.
 
-Sejak 25 Des 2026 kode keamanan orang UMKM dihapus ([0016](../decisions/0016-umkm-tanpa-autentikator.md)), dan penyedia bayarnya dua ([0015](../decisions/0015-dua-penyedia-bayar.md)).
+Sejak 25 Des 2026 kode keamanan orang UMKM dihapus ([0016](../decisions/0016-umkm-tanpa-autentikator.md)), dan penyedia bayarnya dua ([0015](../decisions/0015-dua-penyedia-bayar.md)). Tanda **7+** berarti dibuat sesudah Fase 7 dan sebelum Fase 8.

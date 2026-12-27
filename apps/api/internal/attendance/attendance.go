@@ -9,6 +9,7 @@ import (
 	"errors"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,6 +18,7 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
@@ -339,7 +341,12 @@ func (s Service) Leave(ctx context.Context, c workspace.Caller, tenant, business
 			} else if taken {
 				return id, problem.Field("day", "Tanggal ini udah ada catatannya.")
 			}
-			return id, r.InsertAttendance(ctx, dbgen.InsertAttendanceParams{TenantID: tenant, BusinessID: business, OutletID: b.ID, ID: id, MembershipID: r.me.ID, Day: day, Kind: string(in.Kind), Reason: reason, Status: "pending"})
+			if err := r.InsertAttendance(ctx, dbgen.InsertAttendanceParams{TenantID: tenant, BusinessID: business, OutletID: b.ID, ID: id, MembershipID: r.me.ID, Day: day, Kind: string(in.Kind), Reason: reason, Status: "pending"}); err != nil {
+				return id, err
+			}
+			word := leaveWord(string(in.Kind))
+			return id, r.tell(ctx, b, notify.Event{Kind: notify.LeaveAsked, Key: id.String(), Title: r.me.DisplayName + " minta " + word, Summary: "Buat tanggal " + notify.DayText(day), Module: "absensi",
+				Details: []notify.Detail{{Label: "Karyawan", Value: r.me.DisplayName}, {Label: "Buat kapan", Value: notify.DayText(day)}, {Label: "Alasan", Value: reason}, {Label: "Status", Value: "Nunggu jawabanmu"}}})
 		})
 		if err != nil {
 			return err
@@ -348,6 +355,18 @@ func (s Service) Leave(ctx context.Context, c workspace.Caller, tenant, business
 		return err
 	})
 	return out, err
+}
+
+func leaveWord(kind string) string {
+	if kind == "sick" {
+		return "sakit"
+	}
+	return "izin"
+}
+
+// tell memakai cabang tempat orangnya bekerja, karena absen dibuka dari usahanya, bukan dari satu cabang.
+func (r *room) tell(ctx context.Context, b branch, e notify.Event) error {
+	return notify.TellAt(ctx, r.Place, b.ID, e)
 }
 
 func (r *room) on(ctx context.Context, member uuid.UUID, day money.Day) (x dbgen.FindAttendanceOnRow, found bool, err error) {
@@ -394,6 +413,20 @@ func (s Service) Decide(ctx context.Context, c workspace.Caller, tenant, busines
 		}
 		if err := r.audit(ctx, "attendance.decide", who, nil, map[string]any{"kind": x.Kind, "day": x.Day, "approved": approve}); err != nil {
 			return err
+		}
+		if x.Kind != "present" {
+			b, err := r.branch(ctx, x.OutletID)
+			if err != nil {
+				return err
+			}
+			answer := "disetujui"
+			if !approve {
+				answer = "ditolak"
+			}
+			if err := r.tell(ctx, b, notify.Event{Kind: notify.LeaveDecided, Key: id.String(), Member: &who.ID, Title: strings.ToUpper(leaveWord(x.Kind)[:1]) + leaveWord(x.Kind)[1:] + "mu " + answer, Summary: "Buat tanggal " + notify.DayText(x.Day), Module: "absensi",
+				Details: []notify.Detail{{Label: "Dijawab oleh", Value: r.Actor.Name}, {Label: "Jawabannya", Value: strings.ToUpper(answer[:1]) + answer[1:]}, {Label: "Buat kapan", Value: notify.DayText(x.Day)}}}); err != nil {
+				return err
+			}
 		}
 		out, err = r.record(ctx, who.ID, id)
 		return err

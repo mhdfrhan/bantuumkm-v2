@@ -11,7 +11,7 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 | Jual tanpa internet | Paling lama 8 jam, 100 nota, dan Rp5.000.000 sekali izin, tunai saja | Setuju atau diubah |
 | Batas hari Sampah | Tidak ada yang terhapus sendiri | Berapa hari, atau tetap selamanya |
 | Harga dan masa coba | Usulan 01 dan 14 hari, tenggang 3 hari | Angka final dan pajak |
-| Paket Khusus | Mulai Rp250.000 per bulan, sudah diputuskan | Siapa pemilik modulnya dan lama sewa paling pendek |
+| Saldo uang balik | Jadi, tapi mati | Boleh dinyalakan atau tidak, sesudah dicek orang hukum |
 | Nama domain | `bantuumkm.co.id` baru contoh | Domain yang benar-benar dibeli |
 | Kontak | Nomor dan email rekaan | Kontak asli dan jam balas |
 | Kuota gudang | Belum dihitung ke kuota cabang | Dihitung atau tidak |
@@ -25,21 +25,25 @@ Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../r
 - [x] Jasa baru dari admin muncul di halaman beli.
 - [x] Uang balik punya status sampai benar-benar terkirim, bisa sebagian, dan ada buktinya.
 - [ ] Harga Kuota WA di bawah biaya aslinya. Jangan dijual sebelum diubah.
-- [ ] Aplikasi HP menandai fitur yang belum dijual sebagai "Segera" dan tidak menyarankannya, sebelum tersambung ke server di Fase 8.
+- [x] Aplikasi HP menandai fitur yang belum dijual sebagai "Segera" dan tidak menyarankannya. 27 Des 2026.
 - [ ] Pengingat booking otomatis menunggu WA resmi. Sekarang staf mengabari sendiri lewat tombol WA.
 - [ ] Poin buat kerjaan dan pesanan yang dibayar belakangan belum dihitung.
 - [ ] Label di printer label menunggu alat asli. Yang sudah jalan stiker A4 dari browser.
-- [ ] Alat: tahap beli ke pemasok, daftar uji, panduan, dan link lacak.
-- [ ] Syarat di situs membahas uang balik, garansi, alat, fitur tambahan, dan paket Khusus.
+- [x] Alat: tahap beli ke pemasok, daftar uji, panduan, dan link lacak. 27 Des 2026.
+- [ ] Foto di laporan alat rusak, nunggu tempat simpan berkas (Fase 9).
+- [ ] Peran yang mengurus uang balik diberi hak **atur** di Tagihan. Peran Keuangan bawaan belum punya.
+- [ ] Alur uang balik dan titipan Khusus dicoba di sandbox SumoPod dan Midtrans asli. Baru lolos dengan penyedia tiruan.
+- [x] Syarat di situs membahas uang balik, garansi, alat, fitur tambahan, dan paket Khusus. 27 Des 2026.
+- [ ] Syarat dibaca orang hukum, dan alamat usaha BantuUMKM diisi di situ.
 
 ## Riset yang dikerjakan di akhir
 Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena biaya dan syarat berubah.
 - [x] **Biaya QRIS ke pelanggan:** diputuskan 26 Des 2026, ditanggung BantuUMKM ([0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md)). Alasannya aturan BI (PBI 23/6/2021 pasal 52) melarang pedagang membebankannya, dan [halaman BI](https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/mdr-qris.aspx) menegaskannya. Tanyakan ke penyedia atau ahli hukum, atau masukkan biayanya ke harga
 - [x] **Bayar dobel:** biaya penyedia di pembayaran kedua ditanggung BantuUMKM dan tercatat di Untung, ikut [0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md)
 - [ ] **SumoPod:** "Charge fee to customer" dimatikan di akunnya, lalu bentuk kabar bayar aslinya dicocokkan
-- [ ] **Harga Tambahan 1 cabang** Rp59.000 per bulan, dan Paket kunjungan tetap dijual atau masuk paket
+- [x] **Harga Tambahan 1 cabang** Rp59.000 per bulan, dan Paket kunjungan masuk semua paket. 27 Des 2026
 - [ ] **Isi modal** tiap paket, fitur, dan alat di admin, Tagihan, Untung
-- [ ] **Sepuluh keputusan** di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7, sebelum Fase 8
+- [x] **Sepuluh keputusan** di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7. Disetujui 27 Des 2026
 - [ ] **Payment gateway:** pedagang membayar BantuUMKM sudah diputuskan lewat Midtrans, tinggal cek biaya dan syaratnya. Yang masih dibandingkan: pembeli membayar pedagang, termasuk Midtrans, Xendit, dan DOKU.
 - [ ] **Pengiriman:** bandingkan penyedia ongkir, resi, dan kurir instan, termasuk jangkauan kota kecil.
 - [ ] **WhatsApp resmi:** biaya per pesan, nomor milik siapa, dan apakah dipakai juga untuk OTP.
@@ -88,7 +92,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Aplikasi: antrean nota dan data contoh di HP belum dienkripsi. Data asli tidak boleh disimpan di sana sebelum ini beres.
 - [ ] Server menegakkan yang sekarang baru dijaga aplikasi: cabang penugasan, nomor kirim supaya nota tidak dobel, harga yang ditagih, stok, isi laci, batas utang, dan batas salah PIN.
 - [ ] Aplikasi mengirim waktu jual tanpa internet ke server. Servernya sudah menyimpannya terpisah dari waktu terkirim, 25 Des 2026.
-- [ ] Kalau jawaban server hilang lalu panel bayar ditutup dan dibuka lagi, nomor kirimnya baru. Nota yang sama harus tetap dikenali.
+- [ ] Di dashboard, kalau jawaban server hilang lalu panel bayar ditutup dan dibuka lagi, nomor kirimnya baru. Nota yang sama harus tetap dikenali. Di aplikasi HP sudah beres 27 Des 2026.
 - [ ] Modal disimpan rupiah bulat per satuan dasar, jadi barang yang satuan dasarnya gram bisa meleset. Aplikasi baru mengingatkan supaya memakai kg.
 - [ ] Retur paket memakai isi paket sekarang. Server sudah menahan supaya yang balik tidak lebih dari yang dulu keluar, tapi bisa kurang kalau isinya diubah.
 - [ ] Batas diskon awal tiap peran (kasir 5%, manajer 20%) disetujui pemilik.
@@ -99,8 +103,8 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 
 - [x] Admin versi server tidak membawa tombol coba per peran, kode `123456`, dan data contoh. Jangan merilisnya dengan `NEXT_PUBLIC_SUMBER=contoh`. 25 Des 2026.
 - [x] Admin versi server tidak memakai data contoh di localStorage (`bantuumkm-admin`). 25 Des 2026.
-- [ ] Jenis usaha, menu, paket, harga, tulisan, pengumuman, dan pengaturan dari admin dibaca aplikasi HP lewat server, di Fase 8. Situs dan dashboard sudah, 25 Des 2026.
-- [ ] Unduh Excel di aplikasi HP, di Fase 8. Butuh perangkat simpan berkas (misalnya expo-file-system dan expo-sharing) yang dipasang atas izin pemilik.
+- [x] Jenis usaha, menu, paket, harga, tulisan, pengumuman, dan pengaturan dari admin dibaca aplikasi HP lewat server. 27 Des 2026.
+- [ ] Coba unduh Excel dan CSV di HP asli. Kodenya sudah ada, 27 Des 2026.
 - [ ] Balasan tiket, undangan tim, tagihan, dan pesan otomatis benar-benar terkirim. Sekarang balasan tiket terbaca di dashboard, dan tautan undangan disalin sendiri.
 - [x] Penghentian usaha, masa aktif, jatah cabang, dan pencabutan sesi dari admin ditegakkan server. 25 Des 2026.
 - [x] Pengaturan sistem (perawatan, batas sandi, umur kode, versi aplikasi) dijalankan server. 25 Des 2026.
@@ -117,20 +121,25 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Data contoh pembeli fitur tambahan, kuota, dan uang masuk dihapus.
 - [x] Kunci AI bisa diganti dari admin, tersimpan terkunci, dan tidak ditampilkan lagi. Kunci layanan luar lain diisi di server. 25 Des 2026.
 
-- [ ] Paket dan tagihan: tombol simulasi “Anggap udah dibayar”, “Anggap gagal”, dan sejenisnya (`contoh.kabarBayar`) dihapus dari aplikasi, diganti Midtrans Snap. Dashboard versi server sudah tidak membawanya, dan paket cuma aktif dari kabar yang tanda tangan, nomor tagihan, dan nominalnya cocok.
-- [ ] Tombol simulasi pesanan alat (`contoh.majukanAlat`) dan modul khusus (`contoh.majukanKhusus`) dihapus.
+- [ ] Paket dan tagihan: tombol simulasi “Anggap udah dibayar”, “Anggap gagal”, dan sejenisnya (`contoh.kabarBayar`) sudah tidak ada di aplikasi versi server sejak 27 Des 2026. Dashboard versi server sudah tidak membawanya, dan paket cuma aktif dari kabar yang tanda tangan, nomor tagihan, dan nominalnya cocok.
+- [x] Tombol simulasi pesanan alat, modul khusus, dan langkah uang balik tidak ada di versi server. 27 Des 2026.
 - [x] Admin: “Cek” sudah bertanya ke Midtrans asli (mode uji, 25 Des 2026)
 - [x] Kunci fitur per paket, jatah, masa tenggang, dan mode lihat saja diperiksa server di tiap permintaan. 25 Des 2026.
 - [ ] `PAYMENT_PROVIDER=fake` dan `cmd/pay` jangan ada di server asli. Server memang menolak menyala, tapi tetap dicek lagi.
 - [x] Uang yang ditahan, tiket, tawaran Khusus, dan pesanan alat bisa ditangani tim dari admin. 25 Des 2026.
 - [ ] Coba cetak nota berlogo di printer 58 dan 80 mm asli, dan buka tautan nota dari HP lain setelah domainnya jadi.
-- [ ] Baru 5 dari 24 fitur tambahan yang dijual: Paket kunjungan, Tambahan 5 staf, Desain nota premium, Bantuan atur usaha, dan Migrasi katalog. Dua yang terakhir dikerjakan orang, jadi pastikan timnya siap.
+- [ ] Baru 5 dari 25 fitur tambahan yang dijual: Tambahan 1 cabang, Tambahan 5 staf, Desain nota premium, Bantuan atur usaha, dan Migrasi katalog. Dua yang terakhir dikerjakan orang, jadi pastikan timnya siap.
 - [x] Isi paket, harga Khusus, tawaran, tiket, dan pesanan alat dari admin sampai ke pelanggan. 25 Des 2026.
 - [x] Absensi memakai jam server, bukan jam HP. 25 Des 2026.
 - [ ] Data absensi dan foto wajah dimasukkan ke kebijakan privasi.
 - [ ] Foto absen yang lewat 30 hari tidak bisa dibuka lagi, tapi baru terbuang saat ada yang absen berfoto di usaha itu. Pasang pembuangan terjadwal.
 - [ ] Teks lisensi OpenCV dipasang di halaman lisensi web dan aplikasi, karena pola pengenal wajahnya berasal dari sana. Cek lagi teks aslinya waktu itu.
-- [ ] Aplikasi HP belum punya kamera untuk absen. Karyawannya menulis alasan dan menunggu dicek.
+- [ ] Kamera absen di aplikasi HP dicoba di HP murah asli. Kodenya sudah ada, 27 Des 2026.
+- [ ] Aplikasi HP dirilis dengan kunci tanda tangan sendiri. Sekarang masih kunci percobaan bawaan Expo. Kuncinya disimpan di luar Git dan ada salinannya.
+- [ ] `aplikasi_min` di admin tidak boleh lebih tinggi dari versi di `apps/mobile/app.json`, atau semua orang tertolak.
+- [ ] Kode printer dan kamera buat iPhone dibangun di Mac. Swift-nya belum pernah dikompilasi.
+- [ ] Notifikasi ke layar HP: Firebase, dan APNs buat iPhone. Fase 9.
+- [ ] Bon pelanggan belum punya tanggal jatuh tempo, jadi kabar "Bon jatuh tempo" belum bisa jalan. Perlu keputusan pemilik.
 - [ ] Harga alat kasir diisi, dan nomor kontak serta alamat pengiriman alat disimpan aman di server.
 
 ## Teknis

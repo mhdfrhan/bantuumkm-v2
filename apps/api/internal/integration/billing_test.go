@@ -53,7 +53,7 @@ func forSale(t *testing.T, skus ...string) {
 	t.Helper()
 	force(t, `UPDATE addon_versions SET status = 'public' WHERE sku = ANY($1)`, skus)
 	t.Cleanup(func() {
-		force(t, `UPDATE addon_versions SET status = 'draft' WHERE sku = ANY($1) AND sku NOT IN ('service_plan', 'staff5', 'brand_receipt', 'setup', 'migration')`, skus)
+		force(t, `UPDATE addon_versions SET status = 'draft' WHERE sku = ANY($1) AND sku NOT IN ('outlet1', 'staff5', 'brand_receipt', 'setup', 'migration')`, skus)
 	})
 }
 
@@ -132,7 +132,7 @@ func TestOnePaymentOneBenefit(t *testing.T) {
 	s := newShop(t, "kelontong", 1)
 	b := s.billing()
 	is(t, "masih coba", b.Plan.Status, "trial")
-	is(t, "yang dijual", slices.Sorted(slices.Values(b.Sellable)), "[brand_receipt migration service_plan setup staff5]")
+	is(t, "yang dijual", slices.Sorted(slices.Values(b.Sellable)), "[brand_receipt migration outlet1 setup staff5]")
 	q := s.quote(wantPlan("mulai", 1))
 	is(t, "harga", q.Total, "69000")
 	is(t, "hitung harga tidak menagih", scalar[int](t, `SELECT count(*) FROM billing_invoices WHERE tenant_id = $1`, s.tenant), 0)
@@ -566,7 +566,8 @@ func TestSupportAndCustom(t *testing.T) {
 	is(t, "Khusus", b.Plan.Key, "khusus")
 	is(t, "jatahnya", []int32{b.Plan.OutletLimit, b.Plan.StaffLimit}, "[2 5]")
 	is(t, "kesepakatannya", b.Custom.Rent, "300000")
-	is(t, "jalan", *read[contract.TicketList](t, s.do("GET", "~/support/tickets", nil)).Items[0].Offer, "{[Catat panen] Modul panen 2 300000 5 running}")
+	last := read[contract.TicketList](t, s.do("GET", "~/support/tickets", nil)).Items[0].Offer
+	is(t, "jalan", []any{last.Items, last.Name, last.OutletLimit, last.Rent, last.StaffLimit, last.Status}, "[[Catat panen] Modul panen 2 300000 5 running]")
 	s.buy(rent)
 	is(t, "perpanjang", s.billing().Plan.EndAt.After(b.Plan.EndAt), true)
 	x := newShop(t, "kelontong", 1)

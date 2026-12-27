@@ -51,6 +51,7 @@ Diperbarui 24 Des 2026. Keputusan besar punya berkas sendiri di [decisions](../d
 | TD-46 | Gambar kecil seperti logo digambar ulang server lalu disimpan di database, lewat `internal/platform/picture` | Isi tempelan terbuang, belum butuh penyimpanan berkas | Berlaku |
 | TD-47 | Pengaturan admin disimpan sebagai suntingan di atas isi bawaan `internal/settings/bawaan.json`, yang dibuat dari `packages/data` | Pembaruan aplikasi tetap terbawa, dan layar serta server tidak bisa beda isi | Berlaku |
 | TD-48 | Artikel disimpan sebagai susunan, bukan HTML | Tidak ada kode yang bisa diselipkan ke situs | Berlaku |
+| TD-49 | Di aplikasi HP, nilai yang bisa berubah di luar React (akun, sidik jari, antrean) dibaca lewat `useSyncExternalStore`, bukan dipanggil langsung di komponen | Pengoptimal React menahan nilai lamanya di aplikasi jadi. Kejadian di tombol sidik jari, 27 Des 2026 | Berlaku |
 | TD-23 | Fitur per paket ditentukan satu daftar (`fiturPaket`), dipakai layar, layanan, admin, dan halaman harga | Tidak ada tempat yang bilang beda | Berlaku, juga di server sejak T06 |
 | TD-24 | Sisa paket lama dihitung jadi rupiah, bukan jadi hari di paket baru | Hari paket murah tidak berubah jadi hari paket mahal | Berlaku |
 

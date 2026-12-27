@@ -6,8 +6,8 @@ import (
 	"crypto/hmac"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/netip"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,6 +15,8 @@ import (
 
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/contract"
+	"bantuumkm/api/internal/identity"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/picture"
 	"bantuumkm/api/internal/platform/problem"
@@ -33,19 +35,6 @@ var (
 	badPIN   = problem.RuleField("BAD_PIN", "PIN-nya belum cocok.", "pin", "PIN-nya belum cocok.")
 	badPhoto = problem.RuleField("BAD_PHOTO", "Fotonya nggak kebaca. Ulangi, ya.", "photo", "Fotonya nggak kebaca. Ulangi, ya.")
 )
-
-func isPIN(s string) bool {
-	return len(s) == 6 && strings.Trim(s, "0123456789") == ""
-}
-
-// weak menolak yang paling sering ditebak orang duluan: angka kembar semua, berurutan, dan pola yang diulang.
-func weak(s string) bool {
-	up, down := true, true
-	for i := 1; i < len(s); i++ {
-		up, down = up && s[i] == s[i-1]+1, down && s[i] == s[i-1]-1
-	}
-	return up || down || s == strings.Repeat(s[:1], 6) || s == strings.Repeat(s[:2], 3) || s == strings.Repeat(s[:3], 2)
-}
 
 // fingerprint terikat ke orangnya, jadi PIN yang sama milik dua orang tetap terlihat beda di database.
 func (s Service) fingerprint(tenant, member uuid.UUID, pin string) []byte {
@@ -91,10 +80,10 @@ func (s Service) prove(ctx context.Context, tenant uuid.UUID, b badge, pin strin
 }
 
 func (s Service) SetPIN(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, ip IP, in contract.AttendancePinRequest) error {
-	if !isPIN(in.Pin) {
+	if !identity.IsPIN(in.Pin) {
 		return problem.Field("pin", "PIN-nya 6 angka.")
 	}
-	if weak(in.Pin) {
+	if identity.WeakPIN(in.Pin) {
 		return problem.Field("pin", "Gampang ditebak. Pilih angka lain, ya.")
 	}
 	b, err := s.badge(ctx, c, tenant, business)
@@ -102,7 +91,7 @@ func (s Service) SetPIN(ctx context.Context, c workspace.Caller, tenant, busines
 		return err
 	}
 	if b.hash != nil {
-		if in.Current == nil || !isPIN(*in.Current) {
+		if in.Current == nil || !identity.IsPIN(*in.Current) {
 			return problem.Field("current", "Isi PIN yang sekarang.")
 		}
 		if err := s.prove(ctx, tenant, b, *in.Current, ip); err != nil {
@@ -187,7 +176,7 @@ func (s Service) Clock(ctx context.Context, c workspace.Caller, tenant, business
 	if in.Action != "in" && in.Action != "out" {
 		return out, problem.Field("action", "Pilih masuk atau pulang.")
 	}
-	if !isPIN(in.Pin) {
+	if !identity.IsPIN(in.Pin) {
 		return out, problem.Field("pin", "PIN-nya 6 angka.")
 	}
 	b, err := s.badge(ctx, c, tenant, business)
@@ -291,7 +280,11 @@ func (r *room) clockIn(ctx context.Context, p proof) (id uuid.UUID, err error) {
 	if p.reason != nil {
 		row.Status = "pending"
 	}
-	return id, r.InsertAttendance(ctx, row)
+	if err := r.InsertAttendance(ctx, row); err != nil || row.LateMinutes == 0 {
+		return id, err
+	}
+	return id, r.tell(ctx, b, notify.Event{Kind: notify.LateStaff, Key: id.String(), Title: fmt.Sprintf("%s telat %d menit", r.me.DisplayName, row.LateMinutes), Summary: "Masuk jam " + now.In(b.zone).Format("15.04"), Module: "absensi",
+		Details: []notify.Detail{{Label: "Karyawan", Value: r.me.DisplayName}, {Label: "Jam masuk", Value: now.In(b.zone).Format("15.04")}, {Label: "Telatnya", Value: fmt.Sprintf("%d menit", row.LateMinutes)}}})
 }
 
 func (r *room) clockOut(ctx context.Context, p proof) (id uuid.UUID, err error) {

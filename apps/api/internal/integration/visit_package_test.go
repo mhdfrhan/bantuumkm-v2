@@ -11,16 +11,10 @@ import (
 	"bantuumkm/api/internal/contract"
 )
 
-// J6: lunas di awal, tiap datang jatahnya berkurang sekali, dan yang sudah terjual tetap dilayani walau fiturnya berhenti.
+// J6: lunas di awal, tiap datang jatahnya berkurang sekali, dan bisa dipakai di semua paket tanpa beli apa-apa lagi.
 func TestVisitPackage(t *testing.T) {
 	s := newShop(t, "salon", 2).open("100000").turnOn("ruangan")
-	refusedAddon := func(what string, w *httptest.ResponseRecorder) {
-		t.Helper()
-		want(t, what, w, 403, "ADDON_REQUIRED")
-	}
-	refusedAddon("dipilih tanpa fitur tambahannya", s.setFlows(s.client, nil, s.business().Version, "J2", "J6"))
-	refusedAddon("dipilih buat satu cabang", s.setFlows(s.client, &s.out, s.outlet(t, s.out).Version, "J6"))
-	addon := s.buy(m{"kind": "addon", "addon": "service_plan", "count": 1})
+	want(t, "nggak dijual terpisah lagi", s.do("POST", "~/billing/quotes", m{"kind": "addon", "addon": "service_plan", "count": 1}), 422, "NOT_FOR_SALE")
 	s.flows("J2", "J6")
 
 	zone := time.FixedZone("WIB", 7*3600)
@@ -60,9 +54,7 @@ func TestVisitPackage(t *testing.T) {
 	want(t, "kasir menambah jatah", s.act(k.client, o, "", edit(with(at, m{"details": m{"khas.jatah": "9", "khas.sampai": day(30), "ruangan": "Kamar 1"}}))), 400, "INVALID_INPUT")
 	want(t, "kasir memperpanjang", s.act(k.client, o, "", edit(with(at, m{"details": m{"khas.jatah": "3", "khas.sampai": day(90), "ruangan": "Kamar 1"}}))), 400, "INVALID_INPUT")
 
-	// Fiturnya berhenti: paket baru ditolak, yang lama tetap jalan. Sepuluh tekanan bersamaan cuma memotong satu.
-	s.news(addon, "refund")
-	refusedAddon("jual paket baru", s.do("POST", "/orders", body("3", day(30))))
+	// Sepuluh tekanan bersamaan cuma memotong satu.
 	c := k.client
 	c.on = busy()
 	got := make([]*httptest.ResponseRecorder, 10)
@@ -100,7 +92,6 @@ func TestVisitPackage(t *testing.T) {
 	is(t, "laci", s.drawer(), "130000")
 
 	// Yang lewat masa berlakunya tidak bisa dipakai, tapi bisa ditutup.
-	s.buy(m{"kind": "addon", "addon": "service_plan", "count": 1})
 	old := s.order(with(body("3", day(1)), m{"paid": "30000", "method": "cash"}))
 	s.next(&old, "attendance", m{"day": day(0), "undo": false})
 	if _, err := admin.Exec(t.Context(), `UPDATE orders SET details = jsonb_set(details::jsonb, '{khas.sampai}', to_jsonb($2::text)) WHERE id = $1`, old.Id, day(-1)); err != nil {

@@ -22,19 +22,22 @@ import { Inisial } from '@/komponen/foto-barang';
 import { namaHari, PilihHari } from '@/komponen/hari';
 import { Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { DaftarSampah } from '@/komponen/sampah';
 import { DaftarPeran } from './peran';
 
-const TAB = [{ nilai: 'orang', teks: 'Orang' }, { nilai: 'gaji', teks: 'Gaji' }, { nilai: 'peran', teks: 'Akses' }, { nilai: 'jejak', teks: 'Aktivitas' }] as const;
+const TAB = [{ nilai: 'orang', teks: 'Orang' }, { nilai: 'gaji', teks: 'Gaji' }, { nilai: 'peran', teks: 'Akses' }, { nilai: 'jejak', teks: 'Aktivitas' }, { nilai: 'sampah', teks: 'Sampah' }] as const;
 const tulisJam = (j: JamKerja) => `${namaHari(j.hari)}, ${j.mulai.replace(':', '.')} sampai ${j.selesai.replace(':', '.')}`;
 export default function HalamanKaryawan() {
-  const { peran } = useRuang();
+  const { peran, boleh } = useRuang();
   const { isi: lebar } = useLayar();
+  const pemilik = peran === PEMILIK;
+  const bagian = pemilik ? TAB : TAB.filter((t) => t.nilai === 'orang' || t.nilai === 'sampah');
   const [tab, aturTab] = useState<(typeof TAB)[number]['nilai']>('orang');
   return (
     <Halaman>
-      {peran === PEMILIK && <Pilihan tanpaLabel label="Bagian" alas="putih" opsi={TAB} kolom={lebar < 480 ? 2 : 4} nilai={tab} onUbah={aturTab} style={{ maxWidth: 560, width: '100%' }} />}
-      {tab === 'orang' && peran === PEMILIK && <AjakanAbsensi />}
-      {tab === 'orang' ? <DaftarOrang /> : tab === 'gaji' ? <Gaji /> : tab === 'peran' ? <DaftarPeran /> : <Jejak />}
+      {(pemilik || boleh('karyawan')) && <Pilihan tanpaLabel label="Bagian" alas="putih" opsi={bagian} kolom={!pemilik ? 2 : lebar < 480 ? 2 : lebar < 620 ? 3 : 5} nilai={tab} onUbah={aturTab} style={{ maxWidth: 640, width: '100%' }} />}
+      {tab === 'orang' && pemilik && <AjakanAbsensi />}
+      {tab === 'orang' ? <DaftarOrang /> : tab === 'gaji' ? <Gaji /> : tab === 'peran' ? <DaftarPeran /> : tab === 'sampah' ? <DaftarSampah jenis={['karyawan', 'peran']} kosong="Karyawan dan peran yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." /> : <Jejak />}
     </Halaman>
   );
 }

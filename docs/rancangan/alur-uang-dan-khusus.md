@@ -1,5 +1,5 @@
 # Alur uang balik, saldo, langganan, dan paket Khusus
-> Status: **usulan, menunggu persetujuan pemilik**. 25 Des 2026. Ini uang antara **pelanggan dan BantuUMKM**. Uang pembeli ke usaha nggak pernah masuk ke sini. Keputusannya di [rencana bisnis](rencana-bisnis.md).
+> Status: **disetujui dan dibuat 27 Des 2026**. Kalau beda, yang dipakai [rencana uang, alat, dan Khusus](rencana-uang-alat-khusus.md). Tulisan "belum ada" di bawah keadaan 25 Des 2026. Ini uang antara **pelanggan dan BantuUMKM**. Uang pembeli ke usaha nggak pernah masuk ke sini.
 
 ## Uang balik
 ### Sekarang gimana

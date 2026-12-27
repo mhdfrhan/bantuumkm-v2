@@ -18,6 +18,7 @@ import { IsianUang, TerimaBayaran, TombolYakin } from '@/komponen/alat';
 import { Inisial, samarkan } from '@/komponen/foto-barang';
 import { Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { useSampah } from '@/komponen/sampah';
 import { PoinPelanggan } from '@/komponen/poin';
 import { FormWadah, tulisWadah, WadahPelanggan } from '@/komponen/wadah';
 
@@ -32,6 +33,8 @@ export default function DaftarPelanggan() {
   const beres = (pesan: string) => { aturTambah(false); buka(null); dari.ulang(); kabari(pesan); };
   const p = dibuka?.p;
   const jenisWadah = daftarWadah(bisnis);
+  const sampah = useSampah('Balik ke pelanggan', { jenis: ['pelanggan'], kosong: 'Pelanggan yang kamu hapus nunggu di sini, jadi masih bisa dibalikin.', onBalik: dari.ulang }, boleh('pelanggan'));
+  if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
       <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('pelanggan') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
@@ -41,6 +44,7 @@ export default function DaftarPelanggan() {
         const diLuar = jenisWadah.map((w) => { const x = isi.flatMap((y) => y.wadah?.filter((z) => z.nama === w.nama) ?? []); return { nama: w.nama, sisa: x.reduce((a, y) => a + y.sisa, 0), jaminan: x.reduce((a, y) => a + y.jaminan, 0) }; }).filter((w) => w.sisa > 0);
         return tampil.length ? <>{diLuar.map((w) => <Kotak key={w.nama} alas="biru" r={26} px={20} py={15}><T>{w.nama} yang masih dibawa pelanggan</T><T x s={34}>{w.sisa}</T>{w.jaminan > 0 && <T>Jaminannya {rupiah(w.jaminan)}</T>}</Kotak>)}<KepalaDaftar dari={tampilan}>{`${tampil.length} pelanggan`}</KepalaDaftar><Daftar>{tampil.map((x, n) => <Baris key={x.id} n={n} ringkas={tampilan.ringkas} depan={<Inisial nama={x.nama} />} judul={x.nama} ket={tampilan.ringkas ? undefined : `Terakhir ${kapanKecil(x.terakhir)}${sisaPoin(x) > 0 ? `, ${tulisPoin(sisaPoin(x))}` : ''}`} kanan={Number(x.belum_bayar) > 0 ? <><B angka>{rupiah(Number(x.belum_bayar))}</B><Lencana nada="tunggu" teks="Belum bayar" /></> : Number(x.sisa_pesanan) > 0 ? <><B angka>{rupiah(Number(x.sisa_pesanan))}</B><Lencana nada="tunggu" teks="Sisa pesanan" /></> : <Lencana nada="aman" teks="Lunas semua" />} onTekan={() => { aturGalat(null); buka({ p: x, mode: 'lihat' }); }} />)}</Daftar></> : <T s={18} rata="center" style={{ paddingVertical: 36 }}>Nggak ketemu. Coba nama lain.</T>;
       }}</Ambil>
+      {sampah.tombol}
       <Panel buka={tambah} onBuka={aturTambah} judul="Pelanggan baru"><FormPelanggan pakaiBatas={aktif('bayar_nanti')} kirim={(isi) => layanan.tambahPelanggan(bisnis.id, isi)} onBeres={(x) => beres(`${x.nama} udah masuk`)} /></Panel>
       <Panel buka={!!p} onBuka={() => buka(null)} judul={p?.nama ?? ''} ket={p ? samarkan(p.nomor_wa) : undefined}>
         {p && dibuka.mode === 'ubah' && <FormPelanggan awal={p} pakaiBatas={aktif('bayar_nanti')} kirim={(isi) => layanan.ubahPelanggan(bisnis.id, p.id, isi)} onBeres={(x) => beres(`${x.nama} udah diubah`)} />}

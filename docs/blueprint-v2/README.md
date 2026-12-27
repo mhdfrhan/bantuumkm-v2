@@ -11,7 +11,7 @@ Satu akun pemilik bisa mengelola banyak usaha dan outlet. Kasir cukup melihat tu
 | Keputusan | Acuan |
 |---|---|
 | Apa yang aktif, gratis dan tambahan? | [Alur dan menu](implementasi/01-tampilan.md), [status](implementasi/02-state.md), [lokasi dan izin](bisnis/06-lokasi.md) |
-| Apa yang dijual dan berapa? | [24 add-on](bisnis/01-addon.md), [harga & simulasi](bisnis/02-harga.md), [aturan pemberian hak](bisnis/03-hak.md) |
+| Apa yang dijual dan berapa? | [25 add-on](bisnis/01-addon.md), [harga & simulasi](bisnis/02-harga.md), [aturan pemberian hak](bisnis/03-hak.md) |
 | Bagaimana integrasinya? | [Dua jalur pembayaran](bisnis/04-pembayaran.md), [pengiriman dan AI](bisnis/05-pengiriman-ai.md) |
 | Apa yang dibangun agent? | [ERD dan API tambahan](implementasi/03-data-api.md), [backlog](implementasi/04-aturan-agent.md), [uji v2](implementasi/05-uji.md) |
 | Apa yang bisa dibaca mesin? | [Penjelasan JSON](data/README.md), [template](data/templates.json), [SKU](data/addons.json), [hak fitur](data/rules.json), [contoh tagihan](data/examples.json), [pemeriksa](tools/validate.py) |

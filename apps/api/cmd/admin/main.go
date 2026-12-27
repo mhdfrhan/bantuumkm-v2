@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"bantuumkm/api/internal/ai"
 	"bantuumkm/api/internal/api"
 	"bantuumkm/api/internal/backoffice"
 	"bantuumkm/api/internal/billing"
@@ -47,7 +48,7 @@ func run(args []string) error {
 		return err
 	}
 	defer team.Close()
-	s := &backoffice.Service{DB: team, Box: cfg.App.Box, Pay: billing.NewGateways(cfg.App), Now: time.Now}
+	s := &backoffice.Service{DB: team, Box: cfg.App.Box, Pay: billing.NewGateways(cfg.App), Now: time.Now, AI: ai.NewClient(cfg.App.AIURL, cfg.App.AIKey)}
 	if len(args) > 0 {
 		if len(args) < 3 || args[0] != "buat" {
 			return errors.New(`pakai: admin buat <email> <nama>`)

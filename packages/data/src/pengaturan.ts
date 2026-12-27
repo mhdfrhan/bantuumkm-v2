@@ -43,7 +43,13 @@ export const PENGATURAN = {
     { nama: 'Fitur khas jenis usahamu', guna: 'Menunya udah cocok dari awal daftar.' },
   ],
   /** Keputusan pemilik 24 Des 2026: paket sendiri buat modul khusus, terpisah dari tiga paket di atas. Disewa per bulan, harga mulainya Rp250.000 dan bisa lebih, tergantung fiturnya. */
-  khusus: { kunci: 'khusus', nama: 'Khusus', isi: 'Modul yang dibuat mengikuti alur usahamu', dari: 250000, ket: 'per bulan, bisa lebih sesuai fitur yang kamu butuhin' },
+  khusus: { kunci: 'khusus', nama: 'Khusus', isi: 'Modul yang dibuat mengikuti alur usahamu', dari: 250000, ket: 'per bulan, bisa lebih sesuai fitur yang kamu butuhin', tawarHari: 14, cobaHari: 7, minBulan: 6 },
+  /** Keputusan pemilik 27 Des 2026. Semua angkanya bisa diganti dari admin. */
+  balik: { hari: 3, cekHari: 3 },
+  saldo: { nyala: false, cairMin: 10000, rekeningJam: 24 },
+  alat: { laporHari: 7, sampaiHari: 7, garansiHari: 7 },
+  /** Tanggal naskah Syarat. Disimpan di tiap tagihan. */
+  syaratVersi: '2026-12-27',
 } as const;
 
 /** Yang masih bisa dibeli. Paket yang berhenti dijual tetap dikenal, karena ada yang masih memakainya. */
@@ -52,10 +58,11 @@ export const paketDijual = () => PENGATURAN.paket.filter((p) => (p as { dijual?:
 declare const process: { env: Record<string, string | undefined> };
 /** Tiap aplikasi punya alamat sendiri. Lihat docs/decisions/0001-aplikasi-dan-alamat.md. */
 export const ALAMAT = {
-  web: process.env.NEXT_PUBLIC_ALAMAT_WEB ?? 'http://localhost:3000',
-  dashboard: process.env.NEXT_PUBLIC_ALAMAT_DASHBOARD ?? 'http://localhost:3001',
+  /* Aplikasi HP pakai awalan EXPO_PUBLIC. */
+  web: process.env.NEXT_PUBLIC_ALAMAT_WEB ?? process.env.EXPO_PUBLIC_ALAMAT_WEB ?? 'http://localhost:3000',
+  dashboard: process.env.NEXT_PUBLIC_ALAMAT_DASHBOARD ?? process.env.EXPO_PUBLIC_ALAMAT_DASHBOARD ?? 'http://localhost:3001',
   admin: process.env.NEXT_PUBLIC_ALAMAT_ADMIN ?? 'http://localhost:3002',
-  api: process.env.NEXT_PUBLIC_ALAMAT_API ?? 'http://localhost:8080',
+  api: process.env.NEXT_PUBLIC_ALAMAT_API ?? process.env.EXPO_PUBLIC_ALAMAT_API ?? 'http://localhost:8080',
   /** Server admin jalan sendiri, terpisah dari server pelanggan. */
   apiAdmin: process.env.NEXT_PUBLIC_ALAMAT_API_ADMIN ?? 'http://localhost:8081',
 };

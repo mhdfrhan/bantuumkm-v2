@@ -226,6 +226,16 @@ func (s Service) receive(ctx context.Context, c workspace.Caller, at workspace.A
 		})
 	}
 	err = once(func(ctx context.Context, p *workspace.Place, o dbgen.FindOfflinePermitRow) error {
+		if same, err := n.claim(ctx, p, o); err != nil || same != nil {
+			if err == nil {
+				err = n.save(ctx, p, o.ID, "posted", same, nil)
+			}
+			if err != nil {
+				return err
+			}
+			out, _, err = replayed(ctx, p, o.ID, n)
+			return err
+		}
 		if err := suspicious(ctx, p, o, n); err != nil {
 			return err
 		}
@@ -245,6 +255,10 @@ func (s Service) receive(ctx context.Context, c workspace.Caller, at workspace.A
 	}
 	// Yang ditolak aturan sudah dibatalkan utuh. Barangnya telanjur keluar, jadi buktinya disimpan dan ditunggu keputusan pemilik.
 	err = once(func(ctx context.Context, p *workspace.Place, o dbgen.FindOfflinePermitRow) error {
+		// Nomornya tetap dikunci, supaya nota biasa yang datang belakangan tidak masuk selagi ini menunggu.
+		if _, err := n.claim(ctx, p, o); err != nil && held(err) == nil {
+			return err
+		}
 		if err := n.save(ctx, p, o.ID, "review", nil, why); err != nil {
 			return err
 		}
@@ -252,6 +266,52 @@ func (s Service) receive(ctx context.Context, c workspace.Caller, at workspace.A
 		return err
 	})
 	return out, err
+}
+
+var soldAlready = problem.Rule("ALREADY_SOLD", "Nomor notanya udah kepakai buat nota lain. Cocokin dulu sama riwayatnya.")
+
+// claim merebut nomor kirimnya. Kalau nota biasanya ternyata sudah masuk dan jawabannya cuma hilang di jalan, yang dikembalikan nota itu.
+// Yang datang bersamaan antre di sini sampai yang pertama selesai.
+func (n note) claim(ctx context.Context, p *workspace.Place, o dbgen.FindOfflinePermitRow) (*uuid.UUID, error) {
+	got, err := p.ClaimIdempotencyKey(ctx, dbgen.ClaimIdempotencyKeyParams{TenantID: p.Tenant, Operation: sellKey, Key: n.Id, RequestHash: n.hash})
+	if err != nil {
+		return nil, err
+	}
+	if got == 1 {
+		_, err := p.SaveIdempotencyResult(ctx, dbgen.SaveIdempotencyResultParams{TenantID: p.Tenant, Operation: sellKey, Key: n.Id, Result: []byte(`{"offline":true}`)})
+		return nil, err
+	}
+	x, err := p.FindSoldTwice(ctx, dbgen.FindSoldTwiceParams{TenantID: p.Tenant, Key: n.Id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, soldAlready
+	}
+	if err != nil {
+		return nil, err
+	}
+	if x.OutletID != p.Outlet.ID || x.ActorID != o.MemberID || x.Total != n.total {
+		return nil, soldAlready
+	}
+	return &x.ID, nil
+}
+
+// soldOffline menjawab nota biasa yang ternyata sudah masuk sebagai nota tanpa internet.
+func soldOffline(ctx context.Context, p *workspace.Place, key uuid.UUID, otherwise error) (out sold, err error) {
+	r, err := p.FindOfflineSale(ctx, dbgen.FindOfflineSaleParams{TenantID: p.Tenant, OutletID: p.Outlet.ID, ID: key})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && r.MemberID != p.Me()) {
+		return out, otherwise
+	}
+	if err != nil {
+		return out, err
+	}
+	if r.SaleID == nil {
+		return out, problem.New(http.StatusConflict, "OFFLINE_WAITING", "Nota ini udah kami terima, tinggal dicek pemilik. Jangan dicatat lagi, ya.")
+	}
+	var n contract.OfflineSale
+	if err := json.Unmarshal(r.Content, &n); err != nil {
+		return out, err
+	}
+	got, err := money.ParseRupiah(n.Received)
+	return sold{ID: *r.SaleID, Change: got - r.Total}, err
 }
 
 // held memilih kegagalan karena isi notanya. Yang karena izin, server sibuk, atau bentrok tetap gagal, supaya perangkatnya mengirim ulang.

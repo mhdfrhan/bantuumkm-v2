@@ -198,6 +198,17 @@
     "exit": "Pilih staf aktif sebelum turun kuota, jangan hapus riwayat"
   },
   {
+    "id": "outlet1",
+    "name": "Tambahan 1 cabang",
+    "billing": "bulan",
+    "price_idr": 59000,
+    "unit": "cabang",
+    "requires": "support",
+    "action": "Pemilik menambah jatah satu cabang",
+    "output": "Tambah kapasitas cabang di paket mana pun",
+    "exit": "Cabang paling baru cuma bisa dilihat, datanya tetap utuh"
+  },
+  {
     "id": "brand_receipt",
     "name": "Desain nota premium",
     "billing": "sekali",

@@ -399,7 +399,9 @@ func (q *Queries) RevokeSession(ctx context.Context, tokenHash []byte) ([]bool, 
 }
 
 const revokeUserSessions = `-- name: RevokeUserSessions :exec
-UPDATE identity.sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL
+WITH app AS (UPDATE identity.app_sessions SET revoked_at = now(), revoked_for = 'cut' WHERE app_sessions.user_id = $1 AND revoked_at IS NULL),
+  push AS (DELETE FROM identity.push_devices WHERE push_devices.user_id = $1)
+UPDATE identity.sessions SET revoked_at = now() WHERE sessions.user_id = $1 AND revoked_at IS NULL
 `
 
 func (q *Queries) RevokeUserSessions(ctx context.Context, userID uuid.UUID) error {

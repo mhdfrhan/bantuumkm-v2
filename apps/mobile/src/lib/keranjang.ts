@@ -1,5 +1,5 @@
 import { type CaraHarga, diubahHarganya, hargaBerlaku, hitungNota, jumlahSenilai, nilaiAwal } from '@bantu/data/harga';
-import { dariRibu, kaliRupiah, keRibu } from '@bantu/data/hitung';
+import { dariRibu, idBaru, kaliRupiah, keRibu } from '@bantu/data/hitung';
 import { PESANAN_APP } from '@bantu/data/khas';
 import type { Barang, BarisNota, KirimJual, Potongan, Tahanan } from '@bantu/data/tipe';
 import { desimal } from './format';
@@ -45,7 +45,7 @@ export function hitungKeranjang(isi: BarisKeranjang[], a: AturanNota, cara: { be
 
 /* Keranjang yang belum dibayar ikut tersimpan, dipisah per usaha, cabang, dan petugas. Yang disimpan cuma pilihannya, harganya selalu dari katalog terbaru. */
 type BarisDraf = Omit<BarisKeranjang, 'barang'> & { barang: string };
-export type Draf = { isi: BarisDraf[]; aturan: AturanNota; tahan: string | null };
+export type Draf = { isi: BarisDraf[]; aturan: AturanNota; tahan: string | null; /** Nomor kirimnya menempel ke keranjang, jadi menutup lalu membuka panel bayar nggak bikin nomor baru. */ id?: string };
 const KOSONG: Draf = { isi: [], aturan: NOTA_POLOS, tahan: null };
 const simpanan = buatSimpanan<Record<string, Draf>>('draf', {});
 export function useDraf(kunci: string, barang: Barang[]) {
@@ -57,7 +57,10 @@ export function useDraf(kunci: string, barang: Barang[]) {
     isi, aturan: d.aturan, tahan: d.tahan,
     aturIsi: (f: (lama: BarisKeranjang[]) => BarisKeranjang[]) => ubah((s) => ({ ...s, isi: f(isi).map(keDraf) })),
     aturAturan: (aturan: AturanNota) => ubah((s) => ({ ...s, aturan })),
-    ganti: (baru: BarisKeranjang[], aturan: AturanNota, tahan: string | null) => ubah(() => ({ isi: baru.map(keDraf), aturan, tahan })),
+    ganti: (baru: BarisKeranjang[], aturan: AturanNota, tahan: string | null) => ubah((s) => ({ isi: baru.map(keDraf), aturan, tahan, id: s.id })),
+    nomor: d.id,
+    /** Dibuat sekali waktu pertama mau bayar, dan baru ganti sesudah keranjangnya kosong. */
+    siapkanNomor: () => { const id = simpanan.baca()[kunci]?.id ?? idBaru(); ubah((s) => ({ ...s, id })); return id; },
     kosongkan: () => ubah(() => KOSONG),
   };
 }

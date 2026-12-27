@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckIcon, LockIcon } from 'lucide-react-native';
 import { fiturBaru, kataLangganan, KHUSUS, naikPaket, rincianPaket } from '@bantu/data/langganan';
-import { NAMA_STATUS } from '@bantu/data/pembayaran';
-import { PENGATURAN } from '@bantu/data/pengaturan';
+import { kataStatus, totalBayar } from '@bantu/data/pembayaran';
+import { paketDijual, PENGATURAN } from '@bantu/data/pengaturan';
 import type { PaketKu, Pembayaran } from '@bantu/data/tipe';
 import { formatPanjang } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
@@ -13,15 +13,26 @@ import { Baris, Daftar, Kartu, Lencana } from '@/ui/daftar';
 import { Batang, rupiah } from '@/ui/gerak';
 import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
+import { Pilihan } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
-import { BayarTagihan, NADA_BAYAR } from '@/komponen/bayar-tagihan';
+import { BayarDitutup, BayarTagihan, NADA_BAYAR } from '@/komponen/bayar-tagihan';
 import { BeliPaket, Isi } from '@/komponen/beli-paket';
 import { Halaman } from '@/komponen/kerangka';
 import { BeliKhusus } from '@/komponen/khusus';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { UangBalikKuBagian } from '@/komponen/uang-balik';
 
-/** Paket dan tagihan. Yang bayar cuma pemilik. */
-export default function Paket() {
+/** Paket, tagihan, dan uang balik. Yang bayar cuma pemilik. */
+export default function PaketDanTagihan() {
+  const [tab, aturTab] = useState<'paket' | 'balik'>('paket');
+  return (
+    <Halaman>
+      <Pilihan tanpaLabel label="Bagian" alas="putih" opsi={[{ nilai: 'paket', teks: 'Paket' }, { nilai: 'balik', teks: 'Uang balik' }]} nilai={tab} onUbah={aturTab} style={{ maxWidth: 420, width: '100%' }} />
+      {tab === 'paket' ? <Paket /> : <UangBalikKuBagian onLihatBayar={() => aturTab('paket')} />}
+    </Halaman>
+  );
+}
+function Paket() {
   const { bisnis, muatUlang } = useRuang();
   const { isi: lebar } = useLayar();
   const dari = useAmbil('paket', async () => {
@@ -34,23 +45,24 @@ export default function Paket() {
   const coba = async (nama: string) => { const h = await layanan.cobaPaket(bisnis.id, nama); if (h.ok) await beres(`Sekarang nyobain paket ${nama}`); else ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan); };
   const kepala = (t: string) => <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>{t}</Judul>;
   return (
-    <Halaman>
+    <>
       <Ambil dari={dari}>{(d) => {
         const nunggu = d.bayar.find((x) => x.status === 'menunggu');
         return <>
           <Kini d={d} />
-          {nunggu && <Kartu alas="peach" judul="Ada yang nunggu dibayar"><T>{nunggu.judul}, {rupiah(Number(nunggu.total))}</T><Tombol teks="Lanjut bayar" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturLihat(nunggu)} /></Kartu>}
+          {d.dibuka === false && <BayarDitutup />}
+          {nunggu && <Kartu alas="peach" judul="Ada yang nunggu dibayar"><T>{nunggu.judul}, {rupiah(totalBayar(nunggu))}{Number(nunggu.biaya) > 0 && ' udah sama biaya bayar'}</T><Tombol teks="Lanjut bayar" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturLihat(nunggu)} /></Kartu>}
           {kepala('Pilih paketnya')}
-          <Petak kolom={lebar >= 860 ? 3 : 1} gap={14}>{PENGATURAN.paket.map((p, n) => <KartuPaket key={p.kunci} p={p} n={n} d={d} onBeli={() => aturBeli(p.nama)} onCoba={() => void coba(p.nama)} />)}</Petak>
+          <Petak kolom={lebar >= 860 ? 3 : 1} gap={14}>{PENGATURAN.paket.filter((p) => p.nama === d.langganan.paket || paketDijual().includes(p)).map((p, n) => <KartuPaket key={p.kunci} p={p} n={n} d={d} onBeli={() => aturBeli(p.nama)} onCoba={() => void coba(p.nama)} />)}</Petak>
           <Khusus d={d} onBayar={() => aturBeli(KHUSUS)} />
           <Banding kini={d.langganan.paket} />
           {kepala('Riwayat bayar')}
-          {d.bayar.length ? <Daftar>{d.bayar.map((b, n) => <Baris key={b.id} n={Math.min(n, 12)} judul={b.judul} ket={`${b.nomor}, ${formatPanjang(b.dibuat)}`} kanan={<><B angka>{rupiah(Number(b.total))}</B><Lencana nada={NADA_BAYAR[b.status]} teks={NAMA_STATUS[b.status]} /></>} onTekan={() => aturLihat(b)} />)}</Daftar> : <Kartu><T w="sekunder">Belum ada. Tiap pembayaranmu nanti kecatat di sini.</T></Kartu>}
+          {d.bayar.length ? <Daftar>{d.bayar.map((b, n) => <Baris key={b.id} n={Math.min(n, 12)} judul={b.judul} ket={`${b.nomor}, ${formatPanjang(b.dibuat)}`} kanan={<><B angka>{rupiah(Number(b.total))}</B><Lencana nada={NADA_BAYAR[b.status]} teks={kataStatus(b)} /></>} onTekan={() => aturLihat(b)} />)}</Daftar> : <Kartu><T w="sekunder">Belum ada. Tiap pembayaranmu nanti kecatat di sini.</T></Kartu>}
           <Panel buka={!!beli} onBuka={() => { aturBeli(null); dari.ulang(); }} judul={beli === d.langganan.paket && d.langganan.status === 'aktif' ? `Perpanjang ${beli}` : `Paket ${beli ?? ''}`}>{beli === KHUSUS && d.langganan.khusus ? <BeliKhusus tiket={d.langganan.khusus.tiket} onBeres={() => void beres('Paket Khusus udah diperpanjang')} /> : beli && <BeliPaket key={beli} paket={beli} onBeres={() => void beres(`Paket ${beli} udah dibayar`)} />}</Panel>
-          <Panel buka={!!lihat} onBuka={() => { aturLihat(null); dari.ulang(); }} judul={lihat?.judul ?? ''}>{lihat && <BayarTagihan key={lihat.id} awal={lihat} onLunas={() => void beres('Beres')} />}</Panel>
+          <Panel buka={!!lihat} onBuka={() => { aturLihat(null); dari.ulang(); }} judul={lihat?.judul ?? ''}>{lihat && <BayarTagihan key={lihat.id} awal={lihat} onUbah={dari.ulang} onLunas={() => void beres('Beres')} />}</Panel>
         </>;
       }}</Ambil>
-    </Halaman>
+    </>
   );
 }
 function Kini({ d }: { d: PaketKu }) {

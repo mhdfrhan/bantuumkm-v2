@@ -53,6 +53,7 @@ type work struct {
 	// repaid berarti angka barisnya berubah, replaced berarti barangnya diganti semua.
 	repaid, replaced bool
 	details          map[string]string
+	was              *uuid.UUID // petugas sebelum diubah
 	facts            industry.Facts
 	flow             industry.Flow
 	way              *catalog.Flow // alur waktu kerjaannya dicatat, kosong berarti urutan lengkap kategorinya
@@ -119,7 +120,7 @@ func (s Service) load(ctx context.Context, p *workspace.Place, id uuid.UUID) (*w
 		return nil, err
 	}
 	w.details, err = s.open(o)
-	w.way = wayOf(o.Flow)
+	w.way, w.was = wayOf(o.Flow), o.AssigneeID
 	return w, err
 }
 
@@ -227,6 +228,9 @@ func (w *work) save(ctx context.Context) error {
 		if err := workspace.Run(w.p.InsertOrderStages(ctx, w.moves).Exec); err != nil {
 			return err
 		}
+	}
+	if err := w.tellWorker(ctx); err != nil {
+		return err
 	}
 	// Nota kasir punya komisinya sendiri, dan produksi buat stok tidak ada uangnya.
 	if o.SaleID != nil || o.Module == "produksi" {

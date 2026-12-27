@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { HIAS_POLOS, rapikanHias, sosmedNota } from '@bantu/data/nota';
 import { cariTambahan } from '@bantu/data/tambahan';
 import type { HiasNota } from '@bantu/data/tipe';
+import { ADA_ALAT, pilihLogo } from '@/lib/alat-hp';
 import { layanan } from '@/lib/layanan';
-import { Judul, Kotak, T, Tombol } from '@/ui/dasar';
+import { B, Judul, Kotak, T, Tombol } from '@/ui/dasar';
 import { rupiah } from '@/ui/gerak';
 import { GalatUmum, Isian } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
 import { Pilihan } from '@/ui/pilihan';
+import { W } from '@/ui/warna';
 import { Struk } from '@/ui/struk';
 import { useAmbil, useRuang } from './ruang';
 
@@ -27,18 +29,27 @@ export function AturNota({ onBeres }: { onBeres: () => Promise<void> }) {
   const [salah, aturSalah] = useState<Record<string, string>>({});
   const [galat, aturGalat] = useState<string | null>(null);
   const { data } = useAmbil('tambahan', () => layanan.tambahanUsaha(bisnis.id));
-  const logo = useAmbil(`logo|${lama.logo ?? ''}`, async () => (lama.logo ? layanan.logoUsaha(bisnis.id) : { ok: true as const, data: '' })).data || undefined;
+  const [logoBaru, aturLogoBaru] = useState<string | null>();
+  const terpasang = useAmbil(`logo|${lama.logo ?? ''}`, async () => (lama.logo ? layanan.logoUsaha(bisnis.id) : { ok: true as const, data: '' })).data || undefined;
+  const logo = logoBaru === undefined ? terpasang : logoBaru ? `data:image/jpeg;base64,${logoBaru}` : undefined;
   const punya = !!data?.punya.some((p) => p.kunci === LISENSI.kunci);
-  const cobaPremium = !!data && !punya && JSON.stringify(hias) !== JSON.stringify(lama.hias ?? HIAS_POLOS);
+  const cobaPremium = !!data && !punya && (!!logoBaru || JSON.stringify(hias) !== JSON.stringify(lama.hias ?? HIAS_POLOS));
   const tulis = (k: keyof typeof isi) => ({ nilai: isi[k], salah: salah[k], onUbah: (t: string) => aturIsi({ ...isi, [k]: t }) });
   const tulisHias = (k: Exclude<keyof HiasNota, 'bentuk'>) => ({ nilai: hias[k], salah: salah[k], onUbah: (t: string) => aturHias({ ...hias, [k]: t }) });
+  async function ambilLogo() {
+    const h = await pilihLogo();
+    if (h === undefined) return;
+    aturSalah({ ...salah, logo: h ? '' : 'Gambarnya nggak kebaca. Pakai JPG atau PNG, ya.' });
+    if (h) aturLogoBaru(h);
+  }
   async function simpan() {
     const s = punya ? rapikanHias(hias).salah : {};
     aturSalah(s); aturGalat(null);
     if (Object.keys(s).length) { aturGalat('Ada yang perlu dibetulin dulu.'); return; }
     aturSibuk(true);
-    const h = await layanan.ubahBisnis(bisnis.id, { nama: bisnis.nama, nota: { ...isi, ...(punya && { hias }) } });
-    if (h.ok) { await onBeres(); kabari('Notanya udah disimpan'); } else { aturSalah(h.galat.isian); aturGalat(h.galat.isian.hias ?? h.galat.pesan); }
+    let h = await layanan.ubahBisnis(bisnis.id, { nama: bisnis.nama, nota: { ...isi, ...(punya && { hias }) } });
+    if (h.ok && logoBaru !== undefined && (punya || logoBaru === null)) h = await layanan.aturLogo(bisnis.id, logoBaru);
+    if (h.ok) { await onBeres(); kabari('Notanya udah disimpan'); } else { aturSalah(h.galat.isian); aturGalat(h.galat.isian.hias ?? h.galat.isian.logo ?? h.galat.isian.jpeg ?? h.galat.pesan); }
     aturSibuk(false);
   }
   return (
@@ -46,7 +57,11 @@ export function AturNota({ onBeres }: { onBeres: () => Promise<void> }) {
       <Isian label="Alamat" opsional maks={120} {...tulis('alamat')} />
       <Isian label="Nomor telepon atau WA" opsional jenis="tel" maks={30} {...tulis('telepon')} />
       <Isian label="Ucapan di bawah nota" opsional maks={80} contoh="Makasih, datang lagi ya" {...tulis('penutup')} />
-      <View style={{ paddingTop: 10 }}><Judul s={21}>{LISENSI.nama}</Judul><T w="sekunder">{data && !punya ? `Coba dulu aja, hasilnya kelihatan di contoh. Sekali beli ${rupiah(LISENSI.harga)}.` : 'Logo dan gaya notanya dipasang lewat web.'}</T></View>
+      <View style={{ paddingTop: 10 }}><Judul s={21}>{LISENSI.nama}</Judul><T w="sekunder">{data && !punya ? `Coba dulu aja, hasilnya kelihatan di contoh. Sekali beli ${rupiah(LISENSI.harga)}.` : ADA_ALAT ? 'Logonya ikut kecetak di kertas nota.' : 'Logo dan gaya notanya dipasang lewat web.'}</T></View>
+      {ADA_ALAT && <View style={{ gap: 10 }}><B>Logo usaha</B><Kotak baris lipat gap={10}>
+        {!!logo && <Image source={{ uri: logo }} accessibilityLabel="Logo sekarang" resizeMode="contain" style={{ width: 76, height: 76, borderRadius: 18, backgroundColor: W.putih }} />}
+        <Tombol gaya="kedua" teks={logo ? 'Ganti logo' : 'Pilih gambar'} onTekan={() => void ambilLogo()} />{!!logo && <Tombol gaya="polos" teks="Lepas" onTekan={() => aturLogoBaru(lama.logo ? null : undefined)} />}
+      </Kotak><GalatUmum pesan={salah.logo || null} /></View>}
       <Isian label="Tagline" opsional maks={80} contoh="Sembako lengkap, harga bersahabat" {...tulisHias('tagline')} />
       <Isian label="Instagram" opsional maks={120} contoh="tokobusari" {...tulisHias('instagram')} />
       <Isian label="TikTok" opsional maks={120} contoh="tokobusari" {...tulisHias('tiktok')} />

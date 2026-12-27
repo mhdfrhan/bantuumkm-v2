@@ -17,6 +17,7 @@ import { GalatUmum } from './galat-umum';
 import { KodeQr, simpanQr } from './kode-qr';
 import { contoh, layanan } from './layanan';
 import { useRuang } from './ruang';
+import { AjukanBalik, AturanBalik, PakaiSaldo } from './uang-balik';
 
 export const NADA_BAYAR: Record<StatusBayar, 'aman' | 'tunggu' | 'penting' | 'biasa'> = { menunggu: 'tunggu', dicek: 'tunggu', lunas: 'aman', gagal: 'penting', lewat: 'biasa', batal: 'biasa', dikembalikan: 'penting' };
 /** Cuma alamat https yang boleh dibuka, walau datangnya dari server sendiri. */
@@ -58,7 +59,7 @@ export function MulaiBayar({ untuk, tawaran, onTagihan, onBasi }: { untuk: Untuk
   }
   if (baru) return <div className="grid animate-naik gap-5"><p role="status" className="rounded-3xl bg-krem p-5">{kabarNaik(baru)}</p><RincianBayar isi={baru} label="Total bayar" /><Button size="lg" onClick={() => onTagihan(baru)}>{`Lanjut bayar ${rupiah(totalBayar(baru))}`}</Button></div>;
   if (tawaran?.bisa_bayar === false) return <p className="rounded-3xl bg-krem p-5">{LEBIH_BATAS}</p>;
-  return <><GalatUmum pesan={galat} /><Button size="lg" disabled={!tawaran || sibuk} onClick={() => void mulai()}>{sibuk ? 'QRIS-nya lagi disiapin' : tawaran ? `Lanjut bayar ${rupiah(totalBayar(tawaran))}` : 'Lanjut bayar'}</Button></>;
+  return <><AturanBalik untuk={untuk} /><GalatUmum pesan={galat} /><Button size="lg" disabled={!tawaran || sibuk} onClick={() => void mulai()}>{sibuk ? 'QRIS-nya lagi disiapin' : tawaran ? `Lanjut bayar ${rupiah(totalBayar(tawaran))}` : 'Lanjut bayar'}</Button></>;
 }
 
 const sisaWaktu = (detik: number) => {
@@ -158,6 +159,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
   if (p.status === 'lunas' && awal.status !== 'lunas') isi = <Lunas p={p} onSelesai={() => onLunas(p)} />;
   else if (!masihBisaBayar(p)) isi = <>
     {kepala}{rinci}<UangBalik p={p} />
+    {p.dibayar && <AjukanBalik key={p.status} p={p} onUbah={onUbah} />}
     {p.status !== 'lunas' && <p className="rounded-2xl bg-krem px-5 py-4">{p.status === 'dicek' ? 'Pembayaranmu lagi dicek. Kabarnya muncul di sini, jadi nggak usah bayar lagi.' : p.status === 'gagal' ? 'Pembayarannya ditolak. Uangmu nggak kepotong. Coba lagi, ya.' : p.status === 'dikembalikan' ? 'Tagihan ini udah ditutup karena uangnya dibalikin.' : 'Tagihan ini udah ditutup. Bikin yang baru kalau masih mau lanjut.'}</p>}
     {p.status === 'dicek' ? <Button variant="secondary" disabled={sibuk} onClick={() => void cek()}>Cek status</Button> : onUlang && ['gagal', 'lewat', 'batal'].includes(p.status) && <Button size="lg" onClick={onUlang}>Coba lagi</Button>}
   </>;
@@ -167,6 +169,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     <p className="text-sekunder">Bayar sebelum {formatPanjang(p.berlaku)}, jam {formatJam(p.berlaku)}.</p>
     <GalatUmum pesan={galat} />
     <Button size="lg" disabled={sibuk} onClick={() => void buka()}>{sibuk ? 'QRIS-nya lagi disiapin' : `Lanjut bayar ${rupiah(totalBayar(p))}`}</Button>
+    <PakaiSaldo p={p} sibuk={sibuk} onPakai={() => void jalan(() => layanan.bayarSaldo(bisnis.id, p.id, p.total))} />
     <Button variant="ghost" disabled={sibuk} onClick={() => void jalan(() => layanan.batalBayar(bisnis.id, p.id))}>Batalin tagihan</Button>
   </>;
   else isi = <>
@@ -174,6 +177,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
       : halaman ? <div className="grid gap-3 rounded-3xl bg-krem p-5"><p>Kode QRIS-nya dibuka di halaman penyedia bayar kami. Habis bayar, balik ke sini.</p><Button asChild size="lg"><a href={halaman} target="_blank" rel="noopener noreferrer">Buka halaman bayar</a></Button></div>
         : <div className="grid gap-3 rounded-3xl bg-krem p-5"><p>Kode bayarnya udah nggak berlaku. Tagihanmu tetap aman.</p><Button disabled={sibuk} onClick={() => void buka()}>Bikin kode baru</Button></div>}
     {kepala}{rinci}
+    <PakaiSaldo p={p} sibuk={sibuk} onPakai={() => void jalan(() => layanan.bayarSaldo(bisnis.id, p.id, p.total))} />
     {contoh && <div className="grid gap-3 rounded-3xl bg-krem p-5"><p><b className="block">Masih simulasi</b>Kode ini cuma contoh, jadi nggak ada uang yang kepotong.</p><div className="flex flex-wrap gap-2"><Button variant="terang" disabled={sibuk} onClick={() => void simulasi('settlement')}>Anggap udah dibayar</Button><Button variant="putih" disabled={sibuk} onClick={() => void simulasi('deny')}>Anggap gagal</Button></div></div>}
     <GalatUmum pesan={galat} />
     <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={sibuk} onClick={() => void cek()}>Cek status</Button>{p.kode_bayar && halaman && <Button asChild variant="ghost"><a href={halaman} target="_blank" rel="noopener noreferrer">Nggak bisa dipindai?</a></Button>}<Button variant="ghost" disabled={sibuk} onClick={() => void jalan(() => layanan.batalBayar(bisnis.id, p.id))}>Batalin tagihan</Button></div>

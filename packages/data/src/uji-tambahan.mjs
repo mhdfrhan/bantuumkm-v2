@@ -17,10 +17,10 @@ const atur = (f) => { const s = JSON.parse(gudang.get(KUNCI)); f(s.ruang[s.aktif
 // Katalog: isinya sama dengan rencana, dan tiap fitur masuk tepat satu kelompok.
 const katalog = T.katalogTambahan();
 const rencana = JSON.parse(readFileSync(new URL('../../../docs/blueprint-v2/data/addons.json', import.meta.url)));
-cek(katalog.length === 24 && rencana.length === 24, 'jumlah fiturnya bukan 24');
+cek(katalog.length === 25 && rencana.length === 25, 'jumlah fiturnya bukan 25');
 for (const r of rencana) { const t = katalog.find((x) => x.kunci === r.id); cek(t && t.harga === r.price_idr && t.tagihan === r.billing && t.nama === r.name, `beda dari rencana: ${r.id}`); }
 const masuk = T.KELOMPOK_TAMBAHAN.flatMap((k) => k.isi);
-cek(masuk.length === 24 && new Set(masuk).size === 24 && katalog.every((t) => masuk.includes(t.kunci)), 'kelompoknya bolong atau dobel');
+cek(masuk.length === 25 && new Set(masuk).size === 25 && katalog.every((t) => masuk.includes(t.kunci)), 'kelompoknya bolong atau dobel');
 cek(katalog.every((t) => t.hasil && t.berhenti && t.guna), 'ada yang belum dijelasin');
 for (const s of semuaSub) { cek(s.disarankan.length <= 3, `saran ${s.kunci} lebih dari tiga`); for (const k of s.disarankan) cek(T.cocokBuat(katalog.find((t) => t.kunci === k), s), `saran ${k} nggak cocok buat ${s.kunci}`); }
 
@@ -95,7 +95,7 @@ for (const p of contoh.daftarPeran().filter((x) => x.id !== 'pemilik')) {
 contoh.gantiPeran('pemilik');
 atur((r, s) => { s.bantuan = 'Petugas'; });
 cek(kode(await bayar(b.id, { ...minta('loyalty'), id_kirim: 'x', tagih: '29000' })) === 'tidak_diizinkan', 'petugas bantuan bisa membelikan');
-cek(peta.tambahan.length === 24, 'peta berubah');
+cek(peta.tambahan.length === 25, 'peta berubah');
 /* Yang diubah tim dari admin harus sampai ke daftar beli: nama, harga, tulisannya, dan jasa baru. */
 const { pasangSetelan } = await import('./setelan.ts');
 const setelan = (tambahan, addons) => ({ settings: {}, plans: [], addons, changes: { tambahan } });
@@ -105,7 +105,7 @@ pasangSetelan(setelan([{ id: 'setup', hasil: 'Sesi 90 menit.', berhenti: 'Tutup.
 const siap = T.cariTambahan('setup'); cek(siap.nama === 'Disiapin bareng' && siap.harga === 160000, 'nama dan harga baru'); cek(siap.hasil === 'Sesi 90 menit.' && siap.berhenti === 'Tutup.' && siap.letak === 'Bantuan baru', 'tulisan dari admin');
 const tampil = (d) => T.perKelompok(T.katalogTambahan().filter((t) => T.layakTampil(t, d))); const bantu = (d) => tampil(d).find((k) => k.kunci === 'bantu').isi.map((t) => t.kunci);
 cek(bantu().includes('jasa_a') && !bantu().includes('jasa_b'), 'jasa baru masuk Dibantu tim kami'); cek(bantu(['jasa_b']).includes('jasa_b') && !bantu(['jasa_b']).includes('jasa_a'), 'peserta uji lihat punyanya');
-cek(T.cariTambahan('jasa_a').harga === 210000 && T.satuanHarga(T.cariTambahan('jasa_a')) === 'sekali sesi', 'harga jasa'); cek(tampil().reduce((n, k) => n + k.isi.length, 0) === 25 - T.MASUK_PAKET.size, 'nggak ada yang ketinggalan'); cek([...T.MASUK_PAKET].every((k) => T.katalogTambahan().some((t) => t.kunci === k)) && !T.layakTampil({ kunci: 'loyalty', dibuka: true }, ['loyalty']), 'yang masuk paket tetap di katalog tapi nggak dijual');
+cek(T.cariTambahan('jasa_a').harga === 210000 && T.satuanHarga(T.cariTambahan('jasa_a')) === 'sekali sesi', 'harga jasa'); cek(tampil().reduce((n, k) => n + k.isi.length, 0) === 26 - T.MASUK_PAKET.size, 'nggak ada yang ketinggalan'); cek([...T.MASUK_PAKET].every((k) => T.katalogTambahan().some((t) => t.kunci === k)) && !T.layakTampil({ kunci: 'loyalty', dibuka: true }, ['loyalty']), 'yang masuk paket tetap di katalog tapi nggak dijual');
 pasangSetelan(setelan([{ id: 'jasa_a', hapus: true }], [])); cek(T.cariTambahan('jasa_a').nama === 'Fitur lama', 'yang dihapus nggak bikin rusak'); cek(T.cariTambahan('setup').hasil === 'Satu sesi sampai 60 menit.', 'balik ke bawaan');
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `Lolos: ${jumlah} pemeriksaan beli fitur tambahan`);
 process.exitCode = salah ? 1 : 0;

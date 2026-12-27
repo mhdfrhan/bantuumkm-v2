@@ -477,10 +477,9 @@ func (q *Queries) InsertTrial(ctx context.Context, arg InsertTrialParams) error 
 }
 
 const listActiveAddons = `-- name: ListActiveAddons :many
-SELECT g.sku, g.business_id, g.outlet_id, v.needs FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
-WHERE g.tenant_id = $1 AND v.billing <> 'service' AND g.held_at IS NULL AND EXISTS (
-  SELECT 1 FROM addon_periods p WHERE p.tenant_id = g.tenant_id AND p.grant_id = g.id AND p.revoked_at IS NULL AND p.start_at <= now() AND (p.end_at IS NULL OR p.end_at > now())
-)
+SELECT g.sku, g.business_id, g.outlet_id, v.needs, coalesce(v.quota, '')::text AS quota, p.pack FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
+JOIN LATERAL (SELECT x.pack FROM addon_periods x WHERE x.tenant_id = g.tenant_id AND x.grant_id = g.id AND x.revoked_at IS NULL AND x.start_at <= now() AND (x.end_at IS NULL OR x.end_at > now()) ORDER BY x.start_at DESC LIMIT 1) p ON true
+WHERE g.tenant_id = $1 AND v.billing <> 'service' AND g.held_at IS NULL
 `
 
 type ListActiveAddonsRow struct {
@@ -488,9 +487,12 @@ type ListActiveAddonsRow struct {
 	BusinessID *uuid.UUID
 	OutletID   *uuid.UUID
 	Needs      string
+	Quota      string
+	Pack       int32
 }
 
 // Fitur tambahan yang masanya sedang berjalan. Paket dan syaratnya diperiksa di internal/plan dan internal/workspace.
+// Isinya dari masa yang lagi jalan, jadi mengganti isi di katalog tidak mengubah yang sudah dibeli.
 func (q *Queries) ListActiveAddons(ctx context.Context, tenantID uuid.UUID) ([]ListActiveAddonsRow, error) {
 	rows, err := q.db.Query(ctx, listActiveAddons, tenantID)
 	if err != nil {
@@ -505,6 +507,8 @@ func (q *Queries) ListActiveAddons(ctx context.Context, tenantID uuid.UUID) ([]L
 			&i.BusinessID,
 			&i.OutletID,
 			&i.Needs,
+			&i.Quota,
+			&i.Pack,
 		); err != nil {
 			return nil, err
 		}

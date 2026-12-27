@@ -14,6 +14,7 @@ import (
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/modules/industry/all"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -48,6 +49,8 @@ func run() error {
 	})
 	// Kabar bayar yang hilang waktu server ini mati tetap ketemu.
 	go billing.Service{DB: d, Pay: billing.NewGateways(cfg)}.Watch(ctx)
+	// Pengirim aslinya dipasang di Fase 9. Sampai itu, riwayatnya jalan dan antreannya dibuang tanpa dikirim ke mana pun.
+	go notify.Service{DB: d, Box: cfg.Box}.Watch(ctx)
 	srv := &http.Server{
 		Addr: cfg.ListenAddr, Handler: meter.Watch(api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules))),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,

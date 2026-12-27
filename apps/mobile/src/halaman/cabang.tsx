@@ -16,6 +16,7 @@ import { useLayar, W, type Warna } from '@/ui/warna';
 import { Duduk, TombolYakin } from '@/komponen/alat';
 import { Halaman } from '@/komponen/kerangka';
 import { useAmbil, useRuang } from '@/komponen/ruang';
+import { useSampah } from '@/komponen/sampah';
 import { temaPola } from '@/komponen/tema';
 
 const ALAS: Warna[] = ['mint', 'krem', 'biru', 'peach'];
@@ -34,10 +35,13 @@ export default function DaftarCabang() {
     if (cabangId === c.id) aturCabang(null);
     await beres(c.istirahat ? `${c.nama} buka lagi` : `${c.nama} diistirahatin`);
   }
+  const sampah = useSampah('Balik ke cabang', { jenis: ['cabang'], kosong: 'Cabang yang kamu hapus nunggu di sini, jadi masih bisa dibalikin.', onBalik: () => void muatUlang() }, pemilik);
+  if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
       {pemilik && <Tombol Ikon={PlusIcon} teks="Tambah cabang" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturTambah(true)} />}
       <Petak kolom={lebar >= 640 ? 2 : 1} gap={14}>{bisnis.cabang.map((c, n) => <KartuCabang key={c.id} c={c} n={n} onUbah={pemilik ? () => { aturGalat(null); aturUbah(c); } : undefined} onAlat={pemilik ? () => aturAlat(c) : undefined} />)}</Petak>
+      {sampah.tombol}
       <Panel buka={tambah} onBuka={aturTambah} judul="Cabang baru">
         <Formulir tombol="Tambah cabang" kirim={(d) => layanan.tambahCabang(bisnis.id, { nama: d('nama'), salin: d('salin') || null })} onBeres={(c) => void beres(`${c.nama} udah ditambah`)}>
           {(salah) => <><Isian label="Nama cabangnya" name="nama" maks={60} contoh="Misalnya: Pasar Baru" salah={salah.nama} /><IsianPilih label="Isi awalnya" name="salin" awal={bisnis.cabang[0]!.id} bantu="Yang disalin cuma daftar jualan dan harganya. Stoknya mulai dari nol." opsi={[...bisnis.cabang.map((c) => ({ nilai: c.id, teks: `Salin dari ${c.nama}` })), { nilai: '', teks: 'Mulai kosong' }]} /></>}

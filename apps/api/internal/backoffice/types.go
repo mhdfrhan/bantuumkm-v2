@@ -243,6 +243,21 @@ type Offer struct {
 	Status  string       `json:"status"`
 	Created time.Time    `json:"dibuat"`
 	Note    string       `json:"catatan"`
+	// Yang ditulis tim sebelum menawarkan, dan terkunci sesudah disetujui.
+	Flow     string     `json:"alur"`
+	Excludes []string   `json:"tidak_termasuk"`
+	Due      *money.Day `json:"tanggal_jadi"`
+	// Yang diisi server.
+	Expires *time.Time `json:"berlaku"`
+	Late    bool       `json:"lewat"`
+	Least   int        `json:"min_bulan"`
+	Prepaid bool       `json:"bayar_dulu"`
+	Built   []int32    `json:"jadi"`
+	News    string     `json:"kabar"`
+	NewsAt  *time.Time `json:"kabar_pada"`
+	Trial   *time.Time `json:"dicoba_sampai"`
+	Deposit *uuid.UUID `json:"titipan"`
+	Months  int        `json:"bulan_jalan"`
 }
 
 type Addon struct {
@@ -258,6 +273,8 @@ type Addon struct {
 	Scope     string       `json:"lingkup"`
 	Pack      int          `json:"isi"`
 	Quota     *string      `json:"jatah"`
+	Most      int          `json:"maks"`
+	Refund    *int         `json:"balik_hari"`
 	Needs     []string     `json:"butuh"`
 	Plans     []string     `json:"paket"`
 	Templates []string     `json:"jenis"`
@@ -334,6 +351,13 @@ type Device struct {
 	Fits     []string      `json:"cocok"`
 	Warranty int           `json:"garansi_bulan"`
 	Serial   bool          `json:"berseri"`
+	Supplier string        `json:"pemasok"`
+	Permit   string        `json:"sertifikat"`
+	// Tests dicentang satu-satu sebelum dikirim. Guide dan Fixes yang dibaca pelanggan waktu alatnya sampai.
+	Tests []string `json:"uji"`
+	Guide []string `json:"panduan"`
+	Fixes []string `json:"macet"`
+	Asks  bool     `json:"minta"`
 }
 
 type Bundle struct {
@@ -344,6 +368,7 @@ type Bundle struct {
 	Price  *money.Rupiah  `json:"harga"`
 	Kinds  []string       `json:"pola"`
 	OnSale bool           `json:"dijual"`
+	Asks   bool           `json:"minta"`
 }
 
 type OrderLine struct {
@@ -379,6 +404,21 @@ type Claim struct {
 	Status    string    `json:"status"`
 	Answer    string    `json:"jawaban"`
 	NewSerial string    `json:"seri_baru"`
+	Kind      string    `json:"jenis"`
+	Fault     string    `json:"rusaknya"`
+	OutBy     string    `json:"kurir_pergi"`
+	OutCode   string    `json:"resi_pergi"`
+	HomeBy    string    `json:"kurir_pulang"`
+	HomeCode  string    `json:"resi_pulang"`
+	Again     bool      `json:"ulang"`
+	AgainNote string    `json:"catatan_ulang"`
+}
+
+// OrderCheck adalah satu hal yang dites. Device kosong berarti berlaku buat seluruh pesanan.
+type OrderCheck struct {
+	Device string `json:"perangkat"`
+	Text   string `json:"teks"`
+	Done   bool   `json:"beres"`
 }
 
 type Warranty struct {
@@ -404,7 +444,14 @@ type Order struct {
 	Warranties []Warranty   `json:"garansi"`
 	Claims     []Claim      `json:"klaim"`
 	History    []OrderStep  `json:"riwayat"`
-	devices    map[string]int
+	Supplier   string       `json:"pemasok"`
+	// Cost adalah modal aslinya dari pemasok. Kosong berarti memakai modal umum.
+	Cost    *money.Rupiah `json:"modal"`
+	Arrives *money.Day    `json:"datang"`
+	ETA     *money.Day    `json:"perkiraan"`
+	Track   string        `json:"lacak"`
+	Checks  []OrderCheck  `json:"uji"`
+	devices map[string]int
 }
 
 type Promo struct {
@@ -493,6 +540,11 @@ type Gets struct {
 	Order   *uuid.UUID    `json:"pesanan,omitempty"`
 }
 
+type AskRef struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+}
+
 type Invoice struct {
 	Provider *Provider     `json:"bayar"`
 	Held     *string       `json:"ditahan"`
@@ -510,11 +562,16 @@ type Invoice struct {
 	Void     *Voided       `json:"batal"`
 	Against  *string       `json:"lawan"`
 	Return   *Return       `json:"balik"`
+	// Ask adalah pengajuan uang balik yang belum diputuskan.
+	Ask *AskRef `json:"ajuan"`
 	// Extra adalah uang yang kebayar dobel dan belum dibalikin. Left adalah paling banyak yang masih bisa dibalikin.
 	Extra money.Rupiah `json:"lebih"`
 	Left  money.Rupiah `json:"sisa"`
 	// Income adalah yang dihitung jadi pemasukan. Uang kelebihan tidak pernah dihitung, jadi mengembalikannya juga bukan pengurangan.
 	Income money.Rupiah `json:"-"`
+	// Deposit: uang Paket Khusus yang modulnya belum jalan. Belum dihitung pemasukan.
+	Deposit bool      `json:"titipan"`
+	earned  time.Time // kapan dihitung jadi pemasukan
 	// Buat hitungan untung: lama paketnya, banyaknya yang dibeli, dan bulan paket dasar yang ikut kebeli.
 	months, units int
 	gate          string // penyedia dari nomor bayarnya

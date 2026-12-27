@@ -6,6 +6,7 @@ package cash
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,7 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
@@ -232,7 +234,15 @@ func (s Service) Close(ctx context.Context, c workspace.Caller, at workspace.At,
 		if err := workspace.Changed(p.CloseShift(ctx, dbgen.CloseShiftParams{TenantID: p.Tenant, ID: d.Shift.ID, ClosedBy: &me, ExpectedCash: &d.Cash, CountedCash: &n, Reason: reason})); err != nil {
 			return id, err
 		}
-		return d.Shift.ID, p.Log(ctx, "shift.close", d.Shift.ID, map[string]any{"expected": d.Cash}, map[string]any{"counted": n, "reason": reason})
+		if err := p.Log(ctx, "shift.close", d.Shift.ID, map[string]any{"expected": d.Cash}, map[string]any{"counted": n, "reason": reason}); err != nil || n == d.Cash {
+			return d.Shift.ID, err
+		}
+		gap, word := d.Cash-n, "kurang"
+		if gap < 0 {
+			gap, word = -gap, "lebih"
+		}
+		return d.Shift.ID, notify.Tell(ctx, p, notify.Event{Kind: notify.CashGap, Key: d.Shift.ID.String(), Title: "Uang laci " + word + " " + gap.Text(), Summary: "Waktu " + p.Actor.Name + " tutup kasir", Module: "kas", Details: []notify.Detail{
+			{Label: "Kasir", Value: p.Actor.Name}, {Label: "Harusnya", Value: d.Cash.Text()}, {Label: "Dihitung", Value: n.Text()}, {Label: "Selisih", Value: strings.ToUpper(word[:1]) + word[1:] + " " + gap.Text()}, {Label: "Alasannya", Value: workspace.Str(reason)}}})
 	})
 }
 

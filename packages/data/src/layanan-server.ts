@@ -12,15 +12,18 @@ import { buatKerja, keArea, keKelas, kePapan } from './layanan-server-kerja';
 import { buatLaporan } from './layanan-server-laporan';
 import { buatBayar, dariHias, GAYA, KE_GAYA, keHias } from './layanan-server-bayar';
 import { khas } from './khas';
+import { bukaNotif } from './notifikasi';
 import { cariModul, cariSub, peta } from './peta';
+import { batasTunggu, type SesiHp } from './sesi-hp';
 import type { components } from './server.gen';
-import type { Bisnis, Cabang, GiliranCerita, Hak, Hasil, IsianUsaha, IsiPeran, IzinKhusus, JawabanAi, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, Sesi } from './tipe';
+import type { AturanNotif, Bisnis, Cabang, GiliranCerita, Hak, Hasil, IsianUsaha, IsiPeran, IzinKhusus, JawabanAi, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, Sesi } from './tipe';
 
 type S = components['schemas'];
 /** Yang dipasang layar supaya server bisa meminta sesuatu ke orangnya. */
 export type Kait = {
   /** Cuma dipasang admin waktu bantu usaha. true berarti kodenya benar, lalu perintahnya diulang sekali. */ mintaKode?: () => Promise<boolean>;
   /** Sesinya sudah berakhir atau dicabut. */ belumMasuk?: () => void;
+  /** Sesi HP ini dikunci waktu petugasnya berganti. Butuh PIN orangnya. */ terkunci?: () => void;
   /** Datanya diubah orang lain, jadi yang di layar perlu diambil lagi. Isian yang terlanjur dibuka harus dikunci, jangan sampai menimpa. */ berubah?: () => void;
 };
 
@@ -29,6 +32,7 @@ const KHUSUS = { revenue: 'uang', cost: 'modal', price: 'harga', export: 'unduh'
 const PERAN = { owner: PEMILIK, manager: 'manajer', cashier: 'kasir', order_taker: 'pemesan', inventory: 'stok', finance: 'keuangan', operator: 'pelaksana' } as const;
 const STATUS = { trial: 'coba', active: 'aktif', grace: 'tenggang', read_only: 'baca_saja' } as const;
 const SAMPAH = { staff: 'karyawan', role: 'peran', outlet: 'cabang', product: 'barang', customer: 'pelanggan', supplier: 'pemasok', recurring: 'rutin', held: 'tahanan', order: 'kerjaan', class: 'kelas' } as const;
+const PUTUS = { posted: 'masuk', review: 'dicek', voided: 'dibatalkan', conflict: 'bentrok' } as const;
 const TIM: JenisSampah[] = ['karyawan', 'peran', 'cabang'];
 const ISIAN: Record<string, string> = {
   name: 'nama', phone: 'nomor_wa', password: 'kata_sandi', code: 'kode', title: 'jabatan', role_id: 'peran', outlet_id: 'cabang', schedule: 'jam', hours: 'jam',
@@ -56,8 +60,12 @@ const gagal = (kode: string, pesan: string, isian: Record<string, string> = {}, 
 const ok = <T,>(data: T): Hasil<T> => ({ ok: true, data });
 const BELUM = 'Bagian ini lagi kami siapin, jadi belum bisa dipakai.';
 const BATAS_TUNGGU = 25000;
+/** Pembeli lagi nunggu di depan kasir. Kalau lewat, notanya pindah ke mode tanpa internet dengan nomor yang sama. */
+const BATAS_JUAL = 10000;
+/** Yang jalan sebelum usahanya kebuka, atau yang membukanya sendiri. */
+const TANPA_RUANG = new Set<keyof Layanan>(['sesi', 'masuk', 'daftar', 'keluar', 'pilihUsaha', 'terimaUndangan', 'lihatUndangan', 'mintaKodeSandi', 'gantiSandi', 'hpMasuk', 'keluarkanHp', 'cabutPerangkat', 'daftarkanPerangkat', 'cariNotif']);
 const PILIHAN_USAHA = 'bantuumkm-usaha';
-const ingatan = { baca: () => { try { return localStorage.getItem(PILIHAN_USAHA); } catch { return null; } }, tulis: (id: string) => { try { localStorage.setItem(PILIHAN_USAHA, id); } catch { /* Penyimpanannya dimatikan, jadi dibuka yang pertama. */ } } };
+const ingatanWeb = { baca: () => { try { return localStorage.getItem(PILIHAN_USAHA); } catch { return null; } }, tulis: (id: string) => { try { localStorage.setItem(PILIHAN_USAHA, id); } catch { /* Penyimpanannya dimatikan, jadi dibuka yang pertama. */ } } };
 
 const keHak = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).flatMap(([k, t]) => { const h = petakan<Hak>(TINGKAT, t); return h ? [[k, h]] : []; })) as Record<string, Hak>;
 const keKhusus = (s: string[]) => s.flatMap((k) => petakan<IzinKhusus>(KHUSUS, k) ?? []);
@@ -84,7 +92,12 @@ const keBisnis = (ruang: string, b: S['Business']): Bisnis => ({
 const keTugas = (d: S['Duty']): Penugasan => ({ bisnis_id: d.business_id, cabang_id: d.outlet_id, peran: idPeran(d.role), jabatan: d.role.name, khusus: keKhusus(d.specials), batas_diskon: d.max_discount_pct });
 const keLangganan = (p: S['Plan']): Langganan => ({ paket: p.name, status: STATUS[p.status], berakhir: p.end_at, ...(p.next_name && p.next_end_at && { berikut: { paket: p.next_name, mulai: p.end_at, berakhir: p.next_end_at } }) });
 
-export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
+const keAturanNotif = (h: Hasil<S['NotificationSettings']>): Hasil<AturanNotif> => (h.ok ? ok({ isi: h.data.items.map((x) => ({ kunci: x.kind, nama: x.name, nyala: x.on })), perangkat_ini: h.data.this_device, kiriman: h.data.delivery, biaya_besar: h.data.big_expense ?? null }) : h);
+
+export const buatLayananServer = (alamat: string, kait: Kait = {}): Layanan => buatServer(alamat, kait).layanan;
+/** `hp` diisi aplikasi HP. Sesinya dibawa token, bukan cookie, dan usaha yang dibuka diingat per orang. */
+export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
+  const ingatan = hp ? { baca: () => hp.keadaan().aktif?.ruang || null, tulis: (id: string) => { void hp.kenali({ ruang: id }); } } : ingatanWeb;
   let csrf = '';
   let ruang = '';
   let isiRuang: S['Workspace'] | null = null;
@@ -97,23 +110,37 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
   const nomorKirim = new Map<string, string>();
 
   /** Satu kali kirim, tanpa mengulang apa pun. */
-  async function kirim<T>(metode: Metode, jalur: string, { isi, sekali, kunci, isian: khususnya = {} }: Pilihan): Promise<Hasil<T> & { kode?: string }> {
+  async function kirim<T>(metode: Metode, jalur: string, { isi, sekali, kunci, isian: khususnya = {} }: Pilihan, lagi = false): Promise<Hasil<T> & { kode?: string }> {
     const sidik = `${metode} ${jalur} ${JSON.stringify(isi)}`;
     const kepala: Record<string, string> = {};
     if (isi !== undefined) kepala['Content-Type'] = 'application/json';
     if (metode !== 'GET' && csrf) kepala['X-CSRF-Token'] = csrf;
     if (kunci) kepala['Idempotency-Key'] = kunci;
     else if (sekali) { if (!nomorKirim.has(sidik)) nomorKirim.set(sidik, idBaru()); kepala['Idempotency-Key'] = nomorKirim.get(sidik)!; }
+    let token: string | null = null;
+    if (hp) {
+      const h = await hp.kepala(jalur);
+      if ('tolak' in h) return ditolakHp(h.tolak);
+      Object.assign(kepala, h.kepala); token = h.token;
+      delete kepala['X-CSRF-Token'];
+    }
     let r: Response;
     let j: unknown = null;
     try {
-      r = await fetch(alamat + jalur, { method: metode, headers: kepala, body: isi === undefined ? undefined : JSON.stringify(isi), credentials: 'include', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(BATAS_TUNGGU) });
+      r = await fetch(alamat + jalur, { method: metode, headers: kepala, body: isi === undefined ? undefined : JSON.stringify(isi), credentials: hp ? 'omit' : 'include', cache: 'no-store', redirect: 'error', signal: batasTunggu(hp && metode === 'POST' && /\/(offline-)?sales$/.test(jalur) ? BATAS_JUAL : BATAS_TUNGGU) });
       if (r.status !== 204) j = await r.json();
     } catch { return gagal('jaringan', sekali || metode === 'GET' ? 'Koneksinya lagi bermasalah. Coba lagi, ya.' : 'Koneksinya putus, jadi belum pasti kesimpan. Muat ulang dulu buat ngecek.'); }
     /* Sudah ada jawaban pasti, jadi kiriman berikutnya memang permintaan baru. Server sibuk belum tentu gagal. */
     if (r.status < 500) nomorKirim.delete(sidik);
     if (r.ok) return ok(j as T);
     const e = j as S['Error'];
+    /* Tokennya baru diganti atau udah basi. Yang ditolak begini belum dikerjakan server, jadi aman diulang sekali. */
+    if (hp && token && r.status === 401 && e?.code === 'LOGIN_REQUIRED' && !lagi) {
+      const t = await hp.ditolak(token);
+      return t ? ditolakHp(t) : kirim<T>(metode, jalur, { isi, sekali, kunci, isian: khususnya }, true);
+    }
+    /* Di HP, server yang sibuk sama saja dengan putus: kasirnya tetap harus bisa jualan. */
+    if (hp && r.status >= 500 && typeof e?.code === 'string') return gagal('jaringan', e.message, {}, e.request_id);
     /* Bukan jawaban server kita, misalnya dari jaringan di tengahnya. */
     if (typeof e?.code !== 'string') return gagal('jaringan', 'Servernya lagi susah dihubungi. Coba lagi sebentar.');
     if (r.status === 429) return { ...gagal('kebanyakan', e.message, {}, e.request_id), kode: e.code };
@@ -121,12 +148,14 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
     if (e.code === 'PLAN_REQUIRED' && isian.paket) isian.paket = PENGATURAN.paket.find((p) => p.kunci === isian.paket)?.nama ?? isian.paket;
     return { ...gagal(petakan(KODE, e.code) ?? e.code.toLowerCase(), e.message, isian, e.request_id), kode: e.code };
   }
+  const ditolakHp = (t: { kode: string; pesan: string }) => ({ ...gagal(t.kode, t.pesan), kode: t.kode === 'belum_masuk' ? 'LOGIN_REQUIRED' : undefined });
   async function minta<T>(metode: Metode, jalur: string, pilihan: Pilihan = {}): Promise<Hasil<T>> {
     let h = await kirim<T>(metode, jalur, pilihan);
     /* Sesinya diganti di tab lain, misalnya habis masuk lagi. */
     if (h.kode === 'BAD_CSRF' && (await aku()).ok) h = await kirim<T>(metode, jalur, pilihan);
     if (h.kode === 'MFA_REQUIRED' && (await kait.mintaKode?.())) h = await kirim<T>(metode, jalur, pilihan);
     if (h.kode === 'LOGIN_REQUIRED') { csrf = ''; kait.belumMasuk?.(); }
+    if (!h.ok && h.galat.kode === 'terkunci') kait.terkunci?.();
     if (h.kode === 'VERSION_CONFLICT' || h.kode === 'STOCK_MOVED') kait.berubah?.();
     if (h.ok) return ok(h.data);
     return { ok: false, galat: h.galat };
@@ -164,6 +193,7 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
   }
 
   async function bukaRuang(): Promise<Hasil<S['Workspace']>> {
+    ruang ||= ingatan.baca() ?? '';
     const h = await minta<S['Workspace']>('GET', `/v1/tenants/${ruang}/businesses`);
     if (!h.ok) return h;
     isiRuang = h.data;
@@ -193,6 +223,7 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
     const h = await bukaRuang();
     if (!h.ok) return h;
     const { user: u } = m.data;
+    await hp?.kenali({ user: u.id, nama: h.data.name || u.name, usaha: h.data.businesses.find((b) => h.data.duties.some((d) => d.business_id === b.id))?.name ?? '', ruang });
     if (!h.data.businesses.length || !h.data.duties.length) return gagal('tanpa_usaha', 'Kamu belum punya tugas di usaha ini. Hubungi pemiliknya, ya.');
     return ok({
       pengguna: { id: u.id, nama: h.data.name || u.name, nomor_wa: keWa(u.phone), nomor_dicek: false, email: u.email, email_dicek: u.email_verified },
@@ -202,6 +233,10 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
   }
   async function masukKe(h: Hasil<S['LoginResult']>): Promise<Hasil<Sesi>> {
     if (!h.ok) return h;
+    if (hp) {
+      const t = h.data.app ? await hp.terima(h.data.app, h.data.device_token) : { kode: 'server_lama', pesan: 'Servernya belum siap buat aplikasi ini. Coba lagi nanti, ya.' };
+      if (t) return gagal(t.kode, t.pesan);
+    }
     masukkan(h.data);
     if (h.data.tenant_id) ingatan.tulis(h.data.tenant_id);
     return sesi();
@@ -285,7 +320,7 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
     masuk: async (nomorWa, kataSandi, ingat = true) => masukKe(await minta('POST', '/v1/auth/login', { isi: { phone: nomorWa, password: kataSandi, remember: ingat } satisfies S['LoginRequest'] })),
     async keluar() {
       const h = await minta('POST', '/v1/auth/logout');
-      if (h.ok || h.galat.kode === 'belum_masuk') { csrf = ''; isiRuang = null; versi.clear(); peranServer.clear(); nomorKirim.clear(); return ok(null); }
+      if (h.ok || h.galat.kode === 'belum_masuk') { csrf = ''; isiRuang = null; versi.clear(); peranServer.clear(); nomorKirim.clear(); const x = hp?.keadaan().aktif; if (x) await hp!.lupakan(x.id); return ok(null); }
       return h;
     },
     sesi,
@@ -389,6 +424,51 @@ export function buatLayananServer(alamat: string, kait: Kait = {}): Layanan {
     },
     async pulihkan(bisnis, jenis, id) { const h = await minta('POST', di(bisnis, `/trash/${KE_SAMPAH[jenis as JenisSampah]}/${id}/restore`)); if (h.ok) peranServer.clear(); return kosong(h); },
     hapusPermanen: async (bisnis, jenis, id) => kosong(await minta('DELETE', di(bisnis, `/trash/${KE_SAMPAH[jenis as JenisSampah]}/${id}`))),
+    async notifikasi(bisnis, { belum, lanjut } = {}) {
+      const q = new URLSearchParams({ ...(belum && { unread: 'true' }), ...(lanjut && { cursor: lanjut }) }).toString();
+      const h = await minta<S['NotificationPage']>('GET', di(bisnis, `/notifications${q && `?${q}`}`));
+      return h.ok ? ok({ isi: h.data.items.map((x) => ({ id: x.id, jenis: x.kind, judul: x.title, ringkas: x.summary, waktu: x.created_at, cabang: x.outlet ?? null, penting: x.important, sebab: x.reason, dibaca: x.read, rincian: x.details.map((d) => ({ nama: d.label, isi: d.value })), buka: bukaNotif(x.kind, x.module) })), belum: h.data.unread, lanjut: h.data.next ?? null }) : h;
+    },
+    notifBelum: async (bisnis) => { const h = await minta<S['UnreadCount']>('GET', di(bisnis, '/notifications/unread')); return h.ok ? ok(h.data.unread) : h; },
+    bacaNotif: async (bisnis, { id, sampai }) => { const h = await minta<S['UnreadCount']>('POST', di(bisnis, '/notifications/read'), { isi: { ids: id, until: sampai } satisfies S['ReadNotificationsRequest'] }); return h.ok ? ok(h.data.unread) : h; },
+    aturanNotif: async (bisnis) => keAturanNotif(await minta('GET', di(bisnis, '/notification-settings'))),
+    aturNotif: async (bisnis, { mati, biaya_besar }) => keAturanNotif(await minta('PUT', di(bisnis, '/notification-settings'), { isi: { muted: mati, big_expense: biaya_besar } satisfies S['NotificationSettingsRequest'], isian: { big_expense: 'biaya_besar' } })),
+    daftarkanPerangkat: async (token) => kosong(await minta('PUT', '/v1/me/push-device', { isi: { token } satisfies S['PushDeviceRequest'] })),
+    cabutPerangkat: async () => kosong(await minta('DELETE', '/v1/me/push-device')),
+    cariNotif: async (id) => { const h = await minta<S['NotificationPlace']>('GET', `/v1/me/notifications/${encodeURIComponent(id)}`); return h.ok ? ok({ ruang_id: h.data.tenant_id, cabang_id: h.data.outlet_id ?? null, modul: h.data.module ?? null }) : h; },
+    hpMasuk: async () => { const h = await minta<S['AppDeviceList']>('GET', '/v1/me/devices'); return h.ok ? ok(h.data.items.map((d) => ({ id: d.id, nama: d.name, jenis: d.platform, terakhir: d.last_seen_at, masuk: d.signed_in, sidik_jari: d.fingerprint, ini: d.current }))) : h; },
+    async izinPutus(cabang, perangkat) {
+      const b = bisnisDari(cabang);
+      if (!b) return gagal('tidak_ada', 'Cabangnya nggak ketemu. Muat ulang dulu, ya.');
+      const h = await minta<S['OfflinePermit']>('POST', di(b.id, `/outlets/${cabang}/offline-permits`), { isi: { device_id: perangkat } satisfies S['OfflinePermitRequest'], isian: { device_id: 'perangkat' } });
+      return h.ok ? ok({ id: h.data.id, kunci: h.data.key, shift_id: h.data.shift_id, terbit: h.data.issued_at, habis: h.data.expires_at, maks_nota: h.data.max_sales, maks_total: h.data.max_total }) : h;
+    },
+    async kirimPutus(cabang, k) {
+      const isi: S['OfflineSalesRequest'] = { permit_id: k.izin_id, key: k.kunci, items: k.isi.map((n) => ({ id: n.id, sequence: n.urut, sold_at: n.waktu, total: n.total, received: n.diterima, lines: n.baris.map((x) => ({ product_id: x.barang_id, unit_id: x.satuan_id, quantity: x.jumlah, name: x.nama, unit: x.satuan, price: x.harga })) })) };
+      /* Waktu baru dibuka, isi ruangnya mungkin belum diambil. */
+      if (!isiRuang) { const h = await bukaRuang(); if (!h.ok) return h; }
+      const b = bisnisDari(cabang);
+      if (!b) return gagal('tidak_diizinkan', 'Kamu nggak pegang cabang ini lagi.');
+      const h = await minta<S['OfflineResultList']>('POST', di(b.id, `/outlets/${cabang}/offline-sales`), { isi });
+      return h.ok ? ok(h.data.items.map((x) => ({ id: x.id, status: PUTUS[x.status], nomor: x.number ?? null, kode: x.code ?? null, pesan: x.message ?? null }))) : h;
+    },
+    keluarkanHp: async (id) => kosong(await minta('DELETE', `/v1/me/devices/${id}`)),
   };
-  return new Proxy(jadi, { get: (asal, nama) => (Object.hasOwn(asal, nama) ? asal[nama as keyof Layanan] : async () => gagal('belum_siap', BELUM)) }) as Layanan;
+  /**
+   * Aplikasi HP bisa kebuka dari yang tersimpan waktu internetnya mati, jadi isi usahanya belum pernah diambil.
+   * Begitu nyambung lagi, diambil dulu sekali sebelum permintaan pertama. Tanpa ini semua menu bilang nggak ketemu.
+   */
+  let buka: Promise<Hasil<unknown>> | null = null;
+  const siapkan = (f: (...a: unknown[]) => Promise<Hasil<unknown>>) => async (...a: unknown[]) => {
+    if (!isiRuang && ingatan.baca()) { const h = await (buka ??= bukaRuang().finally(() => { buka = null; })); if (!h.ok) return h; }
+    return f(...a);
+  };
+  const layanan = new Proxy(jadi, { get: (asal, nama) => {
+    if (!Object.hasOwn(asal, nama)) return async () => gagal('belum_siap', BELUM);
+    const f = asal[nama as keyof Layanan];
+    return hp && !TANPA_RUANG.has(nama as keyof Layanan) ? siapkan(f as (...a: unknown[]) => Promise<Hasil<unknown>>) : f;
+  } }) as Layanan;
+  /** Isi usaha yang tersimpan di sini punya satu orang. Dikosongkan waktu orangnya berganti. */
+  const kosongkan = () => { csrf = ''; isiRuang = null; ruang = ''; versi.clear(); peranServer.clear(); nomorKirim.clear(); kelas.clear(); };
+  return { layanan, minta, kosongkan, masukKe };
 }

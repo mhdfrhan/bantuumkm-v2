@@ -156,7 +156,7 @@ func TestProfitPerSource(t *testing.T) {
 	got[any](a, "simpan", "perangkat", "dudukan", m{"harga": "80000", "stok": 5, "dijual": true}, m{"alasan": "uji"})
 	got[any](a, "aturModal", cost("perangkat", "dudukan", "50000"))
 	start := look()
-	b := got[struct{ Tagihan_id string }](a, "bikinPesanan", m{"usaha_id": s.tenant, "barang": m{"dudukan": 2}, "set": m{}, "alamat": "Jalan Mawar 10, Makassar", "ongkir": "25000", "jatuh_tempo": time.Now().AddDate(0, 0, 7).Format(time.DateOnly), "yakin": true})
+	b := got[struct{ Tagihan_id string }](a, "bikinPesanan", m{"usaha_id": s.tenant, "barang": m{"dudukan": 2}, "set": m{}, "alamat": "Jalan Mawar 10, Makassar", "ongkir": "25000", "jatuh_tempo": time.Now().AddDate(0, 0, 7).Format(time.DateOnly), "perkiraan": time.Now().AddDate(0, 0, 14).Format(time.DateOnly), "yakin": true})
 	got[any](a, "lunasi", b.Tagihan_id, "Transfer bank")
 	mid := look()
 	is(t, "dua dudukan", minus(t, mid.Total.Omset, start.Total.Omset), 160000)

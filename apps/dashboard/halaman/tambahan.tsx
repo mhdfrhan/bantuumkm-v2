@@ -17,7 +17,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { cariSub } from '@bantu/data/peta';
-import { bisaDitambah, cariTambahan, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, PALING_BANYAK, satuanHarga, type TambahanJual } from '@bantu/data/tambahan';
+import { aturanBalik, bisaDitambah, cariTambahan, bisaDibeli, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, satuanHarga, sisaBeli, type TambahanJual } from '@bantu/data/tambahan';
 import type { Pembayaran, TambahanKu, TambahanUsaha } from '@bantu/data/tipe';
 import { formatPanjang } from '@/komponen/alat';
 import { BayarDitutup, BayarTagihan, MulaiBayar, RincianBayar } from '@/komponen/bayar-tagihan';
@@ -29,7 +29,6 @@ const cari = cariTambahan;
 const ALAS = ['bg-krem', 'bg-biru', 'bg-peach'];
 type Buka = { t: TambahanJual; langkah: 'lihat' | 'beli'; punya?: TambahanKu };
 
-const bisaDibeli = (dijual: string[] | undefined, kunci: string) => !dijual || dijual.includes(kunci);
 /** Toko fitur tambahan. Cuma pemilik yang bisa lihat, dan yang ditawarin cuma yang cocok sama jenis usahanya. */
 export default function Tambahan() {
   const { bisnis, muatUlang } = useRuang();
@@ -81,9 +80,9 @@ function Punyaku({ d, onPilih, onBeli, onUbah }: { d: TambahanUsaha; onPilih: ()
   if (!d.punya.length) return <Keadaan gambar="label" judul="Belum punya fitur tambahan" tindakan={<Button onClick={onPilih}>Lihat pilihannya</Button>}>Nggak wajib kok. Semua menu dasar usahamu udah kebuka.</Keadaan>;
   const atur = async (p: TambahanKu, nyala: boolean) => { aturSibuk(true); const h = await layanan.aturPerpanjang(bisnis.id, p.id, nyala); aturSibuk(false); if (h.ok) onUbah(h.data); else ingatkan(h.galat.pesan); };
   const satu = (p: TambahanKu, n: number) => {
-    const t = cari(p.kunci); const jalan = masihJalan(p); const per = t.per.replace(/^\d+ /, ''); const banyak = p.jumlah * t.isi;
+    const t = cari(p.kunci); const jalan = masihJalan(p); const per = t.per.replace(/^\d+ /, ''); const banyak = p.jumlah * (p.isi ?? t.isi);
     const cabang = p.cabang_id && bisnis.cabang.length > 1 ? bisnis.cabang.find((c) => c.id === p.cabang_id)?.nama : null;
-    const ket = p.saldo !== null ? `Sisa ${p.saldo} ${per}` : t.tagihan === 'jasa' ? `Buat ${banyak === 1 ? 'satu' : angkaBiasa(String(banyak))} ${per}, nunggu dijadwalin` : p.sampai ? `${jalan ? 'Sampai' : 'Selesai'} ${formatPanjang(p.sampai)}` : 'Punyamu terus';
+    const ket = p.saldo !== null ? `Sisa ${p.saldo} ${per}` : t.tagihan === 'jasa' ? `Buat ${banyak === 1 ? 'satu' : angkaBiasa(String(banyak))} ${per}, nunggu dijadwalin` : p.sampai ? `${t.jatah ? `+${banyak} ${t.jatah}. ` : ''}${jalan ? 'Sampai' : 'Selesai'} ${formatPanjang(p.sampai)}` : 'Punyamu terus';
     return (
       <li key={p.id} style={urut(n)} className="grid animate-naik content-start gap-5 rounded-[2rem] bg-white p-7">
         <div className="flex items-start justify-between gap-4"><h3 className="text-xl font-extrabold tracking-[-0.03em]">{t.nama}</h3><Lencana nada={jalan ? 'aman' : 'biasa'}>{jalan ? 'Aktif' : 'Selesai'}</Lencana></div>
@@ -108,7 +107,7 @@ function PanelFitur({ buka, punya, dijual, onBuka, onBeres }: { dijual?: string[
         <p><b className="block text-4xl font-extrabold tracking-[-0.05em]">{rupiah(t.harga)}</b>{satuanHarga(t)}</p>
         {kurang && <p className="rounded-2xl bg-peach px-5 py-4">Fitur ini perlu <b>{cari(kurang).nama}</b> yang masih aktif.</p>}
         <ContohFitur kunci={t.kunci} />
-        <dl className="grid gap-5">{[['Yang kamu dapat', t.hasil], ['Kalau berhenti', t.berhenti], ...(t.biaya_lain ? [['Di luar harga ini', t.biaya_lain]] : [])].map(([l, n]) => <div key={l}><dt className="text-base text-sekunder">{l}</dt><dd className="font-bold">{n}</dd></div>)}</dl>
+        <dl className="grid gap-5">{[['Yang kamu dapat', t.hasil], ['Kalau berhenti', t.berhenti], ['Kalau batal', aturanBalik(t)], ...(t.biaya_lain ? [['Di luar harga ini', t.biaya_lain]] : [])].map(([l, n]) => <div key={l}><dt className="text-base text-sekunder">{l}</dt><dd className="font-bold">{n}</dd></div>)}</dl>
         {!bisaDibeli(dijual, t.kunci) && !milik.length ? <p className="rounded-2xl bg-abu px-5 py-4"><b className="block">Belum bisa dibeli</b>Fitur ini lagi kami siapin. Nanti dikabarin kalau udah ada.</p> : kurang ? <Button size="lg" variant="secondary" onClick={() => onBuka({ t: cari(kurang), langkah: 'lihat' })}>Lihat {cari(kurang).nama}</Button> : penuh ? <p className="font-bold">Udah punyamu. Aturnya di Punyaku.</p> : <Button size="lg" onClick={() => onBuka({ t, langkah: 'beli' })}>Lanjut beli</Button>}
       </>}
       {t && buka.langkah === 'beli' && <Beli key={`${t.kunci}|${buka.punya?.id}`} t={t} milik={milik} punya={buka.punya} onBeres={() => onBeres(t.nama)} />}
@@ -129,10 +128,12 @@ function Beli({ t, milik, punya, onBeres }: { t: TambahanJual; milik: TambahanKu
   const tawar = useAmbil(`tawar|${JSON.stringify(isi)}|${milik.length}`, () => layanan.tawarTambahan(bisnis.id, isi));
   if (tagihan) return <BayarTagihan key={tagihan.id} awal={tagihan} onLunas={onBeres} onUlang={() => { aturTagihan(null); tawar.ulang(); }} />;
   const h = tawar.data;
-  const label = t.tagihan === 'kredit' ? `Berapa kali ${t.per}?` : t.jatah ? 'Berapa kali 5 karyawan?' : `Berapa kali ${t.per.replace('1000', '1.000')}?`;
+  const maks = sisaBeli(t, milik);
+  const label = t.tagihan === 'kredit' ? `Berapa kali ${t.per}?` : t.jatah ? `Berapa kali ${t.isi} ${t.jatah}?` : `Berapa kali ${t.per.replace('1000', '1.000')}?`;
   return <>
+    {t.jatah && !punya && <p className="rounded-2xl bg-abu px-5 py-4">{maks ? `Paling banyak ${t.maks}. Kamu bisa nambah ${maks} lagi.` : `Kamu udah punya ${t.maks}, paling banyaknya. Kalau butuh lebih, naik paket atau kabarin kami.`}</p>}
     {pilihCabang && bisnis.cabang.length > 1 && <fieldset className="grid gap-2"><legend className="pb-2.5 font-bold">Buat cabang mana?</legend>{bebas.map((c) => <Centang key={c.id} nyala={cabang.includes(c.id)} onUbah={(ya) => aturCabang(ya ? [...cabang, c.id] : cabang.filter((x) => x !== c.id))}>{c.nama}</Centang>)}</fieldset>}
-    {bisaDitambah(t) && !(punya && perBulan) && <div role="group" aria-label={label} className="flex items-center justify-between gap-4"><b>{label}</b><span className="flex items-center gap-2"><Button variant="secondary" size="icon" className="size-12" aria-label="Kurangi" disabled={jumlah <= 1} onClick={() => aturJumlah(jumlah - 1)}><MinusIcon /></Button><output className="w-10 text-center text-2xl font-extrabold">{jumlah}</output><Button variant="secondary" size="icon" className="size-12" aria-label="Tambah" disabled={jumlah >= PALING_BANYAK} onClick={() => aturJumlah(jumlah + 1)}><PlusIcon /></Button></span></div>}
+    {bisaDitambah(t) && !(punya && perBulan) && <div role="group" aria-label={label} className="flex items-center justify-between gap-4"><b>{label}</b><span className="flex items-center gap-2"><Button variant="secondary" size="icon" className="size-12" aria-label="Kurangi" disabled={jumlah <= 1} onClick={() => aturJumlah(jumlah - 1)}><MinusIcon /></Button><output className="w-10 text-center text-2xl font-extrabold">{jumlah}</output><Button variant="secondary" size="icon" className="size-12" aria-label="Tambah" disabled={jumlah >= maks} onClick={() => aturJumlah(jumlah + 1)}><PlusIcon /></Button></span></div>}
     {perBulan && <label className="flex min-h-16 cursor-pointer items-center justify-between gap-5 rounded-3xl bg-abu px-5 py-3.5 has-data-checked:bg-mint"><span><b className="block">Ingatkan perpanjang</b><span className="text-base text-sekunder">{perpanjang ? 'Kami ingatkan 3 hari sebelum habis. Kamu tetap bayar sendiri, nggak kepotong otomatis.' : 'Mati. Berhenti sendiri kalau masanya habis.'}</span></span><Switch checked={perpanjang} onCheckedChange={aturPerpanjang} /></label>}
     {!siap ? <p className="rounded-2xl bg-abu px-5 py-4">Pilih dulu cabangnya, nanti totalnya muncul di sini.</p> : h ? <>
       <RincianBayar isi={h} label="Bayar hari ini" />

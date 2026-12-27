@@ -18,6 +18,7 @@ import (
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/platform/secret"
+	"bantuumkm/api/internal/settings"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -165,7 +166,7 @@ func (t Team) insert(ctx context.Context, st *state, b workspace.Business, id uu
 	}
 	in := dbgen.InsertTeamInvoiceParams{
 		TenantID: st.tenant, ID: id, BusinessID: b.ID, Number: "BU" + st.now.In(st.zone).Format("060102") + "-" + secret.Code(6), OrderRef: "BU-" + uuid.NewString(),
-		Lane: lane, Kind: kind, Request: request, Lines: lines, Total: o.total, BasisID: o.basis, CreatedAt: st.now, ExpiresAt: until, TeamName: &t.Name, Note: note, DueOn: due,
+		Lane: lane, Kind: kind, Request: request, Lines: lines, Total: o.total, BasisID: o.basis, CreatedAt: st.now, ExpiresAt: until, TeamName: &t.Name, Note: note, DueOn: due, Terms: settings.Now().Text("syarat_versi"),
 	}
 	if promo != "" {
 		in.Promo = &promo
@@ -278,47 +279,65 @@ func (t Team) Close(ctx context.Context, tenant, invoice uuid.UUID, why string) 
 type Back struct {
 	Amount money.Rupiah
 	Why    string
-	// Keep membiarkan yang sudah didapat tetap jalan, walau uangnya balik semua.
+	// Keep membiarkan yang sudah didapat tetap jalan, walau uangnya balik semua. Buat uang balik sebagian, yang ditutup cuma sesi bantuan yang belum jalan.
 	Keep bool
 }
 
-// Refund memutuskan uangnya dikembalikan. Uangnya sendiri baru tercatat terkirim lewat RefundSent.
+// refund memutuskan uangnya dikembalikan. Uangnya sendiri baru tercatat terkirim lewat refundSent.
 // Tagihan aslinya tidak pernah dihapus. Kalau baliknya semua, yang dibeli ikut ditutup kecuali diminta dibiarkan.
-func (t Team) Refund(ctx context.Context, tenant, invoice uuid.UUID, in Back) error {
+// Jalannya cuma satu: dari pengajuan yang sudah disetujui.
+func (t Team) refund(ctx context.Context, tenant, invoice uuid.UUID, in Back) (id uuid.UUID, err error) {
 	r, err := t.receipt(ctx, tenant, invoice, Event{Status: "refunded", Note: in.Why})
 	if err != nil {
-		return err
+		return id, err
 	}
 	if r.i.PaidAt == nil {
-		return problem.Rule("NOT_ALLOWED", "Tagihannya belum dibayar, jadi nggak ada uang yang dibalikin.")
+		return id, problem.Rule("NOT_ALLOWED", "Tagihannya belum dibayar, jadi nggak ada uang yang dibalikin.")
 	}
 	room, err := t.Q.RefundRoom(ctx, dbgen.RefundRoomParams{TenantID: tenant, InvoiceID: invoice})
 	if err != nil {
-		return err
+		return id, err
 	}
 	left := r.i.Total + room.Extra - room.Back
 	if left <= 0 {
-		return problem.Rule("NOT_ALLOWED", "Uangnya udah pernah dibalikin.")
+		return id, problem.Rule("NOT_ALLOWED", "Uangnya udah pernah dibalikin.")
 	}
 	if in.Amount == 0 {
 		in.Amount = left
 	}
 	if in.Amount < 1 || in.Amount > left {
-		return problem.Field("amount", "Paling banyak "+left.Text()+".")
+		return id, problem.Field("amount", "Paling banyak "+left.Text()+".")
 	}
 	whole := in.Amount == left && r.i.Status == "paid"
-	row := dbgen.InsertRefundParams{TenantID: tenant, ID: uuid.New(), InvoiceID: invoice, Amount: in.Amount, Whole: whole, Reason: in.Why, Status: "process", TeamName: t.Name}
+	if r.titipan() {
+		in.Keep = false // Belum ada yang jalan, jadi tidak ada yang bisa dibiarkan.
+	}
+	id = uuid.New()
+	row := dbgen.InsertRefundParams{TenantID: tenant, ID: id, InvoiceID: invoice, Amount: in.Amount, Whole: whole, Reason: in.Why, Status: "process", TeamName: t.Name}
 	if err = r.billing(func() error { return t.Q.InsertRefund(ctx, row) }); err != nil {
-		return err
+		return id, err
 	}
 	if whole {
 		r.keep, r.back = in.Keep, in.Amount
-		return r.take(manual)
+		return id, r.take(manual)
+	}
+	news := " Paket dan fiturmu nggak berubah."
+	if !in.Keep {
+		var gone int64
+		if err = r.billing(func() (err error) {
+			gone, err = t.Q.CancelSetups(ctx, dbgen.CancelSetupsParams{TenantID: tenant, InvoiceID: &invoice})
+			return err
+		}); err != nil {
+			return id, err
+		}
+		if gone > 0 {
+			news = " Sesi yang belum jalan ikut dibatalin."
+		}
 	}
 	if err = r.audit("billing.refund", map[string]any{"number": r.i.Number, "total": in.Amount}); err != nil {
-		return err
+		return id, err
 	}
-	return r.ticket("Tagihan", "Pengembalian "+r.i.Number, in.Amount.Text()+" dari tagihan "+r.i.Number+" mau kami balikin. Sekarang lagi disiapin. Begitu udah dikirim, kami kabarin lagi lengkap sama nomor buktinya. Paket dan fiturmu nggak berubah.")
+	return id, r.ticket("Tagihan", "Pengembalian "+r.i.Number, in.Amount.Text()+" dari tagihan "+r.i.Number+" mau kami balikin. Sekarang lagi disiapin. Begitu udah dikirim, kami kabarin lagi lengkap sama nomor buktinya."+news)
 }
 
 func (t Team) moveRefund(ctx context.Context, tenant, id uuid.UUID, from, to, how, proof, news string) error {
@@ -352,18 +371,18 @@ func (t Team) moveRefund(ctx context.Context, tenant, id uuid.UUID, from, to, ho
 	return r.ticket("Tagihan", "Pengembalian "+r.i.Number, x.Amount.Text()+" dari tagihan "+r.i.Number+" "+news)
 }
 
-// RefundSent dipanggil setelah uangnya benar-benar dikirim. Tanpa nomor bukti tidak bisa.
-func (t Team) RefundSent(ctx context.Context, tenant, id uuid.UUID, how, proof string) error {
+// refundSent dipanggil setelah uangnya benar-benar dikirim. Tanpa nomor bukti tidak bisa.
+func (t Team) refundSent(ctx context.Context, tenant, id uuid.UUID, how, proof string) error {
 	return t.moveRefund(ctx, tenant, id, "process", "sent", how, proof, "udah kami kirim lewat "+how+". Nomor buktinya "+proof+". Kalau belum kelihatan masuk, balas di sini ya.")
 }
 
-// RefundFailed dipakai kalau kirimannya balik lagi, misalnya nomor rekeningnya salah. Uangnya tetap harus dikirim.
-func (t Team) RefundFailed(ctx context.Context, tenant, id uuid.UUID) error {
-	return t.moveRefund(ctx, tenant, id, "sent", "process", "", "", "ternyata nggak sampai. Balas di sini nomor rekening yang benar, nanti kami kirim ulang.")
+// refundFailed dipakai kalau kirimannya balik lagi, misalnya nomor rekeningnya salah. Uangnya tetap harus dikirim.
+func (t Team) refundFailed(ctx context.Context, tenant, id uuid.UUID) error {
+	return t.moveRefund(ctx, tenant, id, "sent", "process", "", "", "ternyata nggak sampai. Betulin rekeningnya di halaman Uang balik, nanti kami kirim ulang.")
 }
 
-// RefundDropped membatalkan uang balik sebagian yang salah dicatat, selama belum dikirim.
-func (t Team) RefundDropped(ctx context.Context, tenant, id uuid.UUID) error {
+// refundDropped membatalkan uang balik sebagian yang salah dicatat, selama belum dikirim.
+func (t Team) refundDropped(ctx context.Context, tenant, id uuid.UUID) error {
 	return t.moveRefund(ctx, tenant, id, "process", "cancelled", "", "", "nggak jadi dibalikin. Kalau kamu ngerasa ini salah, balas di sini ya.")
 }
 

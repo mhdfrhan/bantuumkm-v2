@@ -74,6 +74,24 @@ func (e AddOrderRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for AppDevicePlatform.
+const (
+	Android AppDevicePlatform = "android"
+	Ios     AppDevicePlatform = "ios"
+)
+
+// Valid indicates whether the value is a known member of the AppDevicePlatform enum.
+func (e AppDevicePlatform) Valid() bool {
+	switch e {
+	case Android:
+		return true
+	case Ios:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalKind.
 const (
 	ApprovalKindOffline ApprovalKind = "offline"
@@ -116,6 +134,60 @@ func (e AskReportRequestPeriod) Valid() bool {
 	case AskReportRequestPeriodQuarter:
 		return true
 	case AskReportRequestPeriodWeek:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AskReturnRequestReason.
+const (
+	AskReturnRequestReasonBroken      AskReturnRequestReason = "broken"
+	AskReturnRequestReasonCancelOrder AskReturnRequestReason = "cancel_order"
+	AskReturnRequestReasonChanged     AskReturnRequestReason = "changed"
+	AskReturnRequestReasonDamaged     AskReturnRequestReason = "damaged"
+	AskReturnRequestReasonDouble      AskReturnRequestReason = "double"
+	AskReturnRequestReasonHeld        AskReturnRequestReason = "held"
+	AskReturnRequestReasonOther       AskReturnRequestReason = "other"
+	AskReturnRequestReasonUndelivered AskReturnRequestReason = "undelivered"
+)
+
+// Valid indicates whether the value is a known member of the AskReturnRequestReason enum.
+func (e AskReturnRequestReason) Valid() bool {
+	switch e {
+	case AskReturnRequestReasonBroken:
+		return true
+	case AskReturnRequestReasonCancelOrder:
+		return true
+	case AskReturnRequestReasonChanged:
+		return true
+	case AskReturnRequestReasonDamaged:
+		return true
+	case AskReturnRequestReasonDouble:
+		return true
+	case AskReturnRequestReasonHeld:
+		return true
+	case AskReturnRequestReasonOther:
+		return true
+	case AskReturnRequestReasonUndelivered:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AskReturnRequestTarget.
+const (
+	AskReturnRequestTargetBalance AskReturnRequestTarget = "balance"
+	AskReturnRequestTargetBank    AskReturnRequestTarget = "bank"
+)
+
+// Valid indicates whether the value is a known member of the AskReturnRequestTarget enum.
+func (e AskReturnRequestTarget) Valid() bool {
+	switch e {
+	case AskReturnRequestTargetBalance:
+		return true
+	case AskReturnRequestTargetBank:
 		return true
 	default:
 		return false
@@ -179,6 +251,30 @@ func (e AttendanceRecordStatus) Valid() bool {
 	case AttendanceRecordStatusPending:
 		return true
 	case AttendanceRecordStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BalanceEntryKind.
+const (
+	BalanceEntryKindBack     BalanceEntryKind = "back"
+	BalanceEntryKindPay      BalanceEntryKind = "pay"
+	BalanceEntryKindRefund   BalanceEntryKind = "refund"
+	BalanceEntryKindWithdraw BalanceEntryKind = "withdraw"
+)
+
+// Valid indicates whether the value is a known member of the BalanceEntryKind enum.
+func (e BalanceEntryKind) Valid() bool {
+	switch e {
+	case BalanceEntryKindBack:
+		return true
+	case BalanceEntryKindPay:
+		return true
+	case BalanceEntryKindRefund:
+		return true
+	case BalanceEntryKindWithdraw:
 		return true
 	default:
 		return false
@@ -601,17 +697,24 @@ func (e CostItemKind) Valid() bool {
 
 // Defines values for CustomOfferStatus.
 const (
+	CustomOfferStatusAwaiting CustomOfferStatus = "awaiting"
 	CustomOfferStatusBuilding CustomOfferStatus = "building"
+	CustomOfferStatusFailed   CustomOfferStatus = "failed"
 	CustomOfferStatusOffered  CustomOfferStatus = "offered"
 	CustomOfferStatusReady    CustomOfferStatus = "ready"
 	CustomOfferStatusRejected CustomOfferStatus = "rejected"
 	CustomOfferStatusRunning  CustomOfferStatus = "running"
+	CustomOfferStatusTrying   CustomOfferStatus = "trying"
 )
 
 // Valid indicates whether the value is a known member of the CustomOfferStatus enum.
 func (e CustomOfferStatus) Valid() bool {
 	switch e {
+	case CustomOfferStatusAwaiting:
+		return true
 	case CustomOfferStatusBuilding:
+		return true
+	case CustomOfferStatusFailed:
 		return true
 	case CustomOfferStatusOffered:
 		return true
@@ -620,6 +723,8 @@ func (e CustomOfferStatus) Valid() bool {
 	case CustomOfferStatusRejected:
 		return true
 	case CustomOfferStatusRunning:
+		return true
+	case CustomOfferStatusTrying:
 		return true
 	default:
 		return false
@@ -686,12 +791,55 @@ func (e HandOverRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for HardwareClaimFault.
+const (
+	HardwareClaimFaultBroken  HardwareClaimFault = "broken"
+	HardwareClaimFaultMissing HardwareClaimFault = "missing"
+	HardwareClaimFaultWrong   HardwareClaimFault = "wrong"
+)
+
+// Valid indicates whether the value is a known member of the HardwareClaimFault enum.
+func (e HardwareClaimFault) Valid() bool {
+	switch e {
+	case HardwareClaimFaultBroken:
+		return true
+	case HardwareClaimFaultMissing:
+		return true
+	case HardwareClaimFaultWrong:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HardwareClaimKind.
+const (
+	Arrival  HardwareClaimKind = "arrival"
+	Warranty HardwareClaimKind = "warranty"
+)
+
+// Valid indicates whether the value is a known member of the HardwareClaimKind enum.
+func (e HardwareClaimKind) Valid() bool {
+	switch e {
+	case Arrival:
+		return true
+	case Warranty:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HardwareClaimStatus.
 const (
 	HardwareClaimStatusChecking  HardwareClaimStatus = "checking"
+	HardwareClaimStatusFinished  HardwareClaimStatus = "finished"
+	HardwareClaimStatusMoney     HardwareClaimStatus = "money"
 	HardwareClaimStatusRejected  HardwareClaimStatus = "rejected"
+	HardwareClaimStatusRemote    HardwareClaimStatus = "remote"
 	HardwareClaimStatusRepairing HardwareClaimStatus = "repairing"
 	HardwareClaimStatusReplaced  HardwareClaimStatus = "replaced"
+	HardwareClaimStatusSending   HardwareClaimStatus = "sending"
 )
 
 // Valid indicates whether the value is a known member of the HardwareClaimStatus enum.
@@ -699,11 +847,19 @@ func (e HardwareClaimStatus) Valid() bool {
 	switch e {
 	case HardwareClaimStatusChecking:
 		return true
+	case HardwareClaimStatusFinished:
+		return true
+	case HardwareClaimStatusMoney:
+		return true
 	case HardwareClaimStatusRejected:
+		return true
+	case HardwareClaimStatusRemote:
 		return true
 	case HardwareClaimStatusRepairing:
 		return true
 	case HardwareClaimStatusReplaced:
+		return true
+	case HardwareClaimStatusSending:
 		return true
 	default:
 		return false
@@ -714,6 +870,7 @@ func (e HardwareClaimStatus) Valid() bool {
 const (
 	HardwareOrderStatusCancelled HardwareOrderStatus = "cancelled"
 	HardwareOrderStatusDone      HardwareOrderStatus = "done"
+	HardwareOrderStatusOrdered   HardwareOrderStatus = "ordered"
 	HardwareOrderStatusPaid      HardwareOrderStatus = "paid"
 	HardwareOrderStatusPreparing HardwareOrderStatus = "preparing"
 	HardwareOrderStatusQuoted    HardwareOrderStatus = "quoted"
@@ -728,6 +885,8 @@ func (e HardwareOrderStatus) Valid() bool {
 	case HardwareOrderStatusCancelled:
 		return true
 	case HardwareOrderStatusDone:
+		return true
+	case HardwareOrderStatusOrdered:
 		return true
 	case HardwareOrderStatusPaid:
 		return true
@@ -800,6 +959,54 @@ func (e LeaveRequestKind) Valid() bool {
 	case LeaveRequestKindLeave:
 		return true
 	case LeaveRequestKindSick:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MoneyReturnStatus.
+const (
+	MoneyReturnStatusApproved  MoneyReturnStatus = "approved"
+	MoneyReturnStatusAsked     MoneyReturnStatus = "asked"
+	MoneyReturnStatusCancelled MoneyReturnStatus = "cancelled"
+	MoneyReturnStatusChecking  MoneyReturnStatus = "checking"
+	MoneyReturnStatusRefused   MoneyReturnStatus = "refused"
+	MoneyReturnStatusSent      MoneyReturnStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the MoneyReturnStatus enum.
+func (e MoneyReturnStatus) Valid() bool {
+	switch e {
+	case MoneyReturnStatusApproved:
+		return true
+	case MoneyReturnStatusAsked:
+		return true
+	case MoneyReturnStatusCancelled:
+		return true
+	case MoneyReturnStatusChecking:
+		return true
+	case MoneyReturnStatusRefused:
+		return true
+	case MoneyReturnStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MoneyReturnTarget.
+const (
+	MoneyReturnTargetBalance MoneyReturnTarget = "balance"
+	MoneyReturnTargetBank    MoneyReturnTarget = "bank"
+)
+
+// Valid indicates whether the value is a known member of the MoneyReturnTarget enum.
+func (e MoneyReturnTarget) Valid() bool {
+	switch e {
+	case MoneyReturnTargetBalance:
+		return true
+	case MoneyReturnTargetBank:
 		return true
 	default:
 		return false
@@ -1628,6 +1835,45 @@ func (e SetupSessionStatus) Valid() bool {
 	}
 }
 
+// Defines values for StepReturnRequestAction.
+const (
+	StepReturnRequestActionAgain  StepReturnRequestAction = "again"
+	StepReturnRequestActionCancel StepReturnRequestAction = "cancel"
+	StepReturnRequestActionTarget StepReturnRequestAction = "target"
+)
+
+// Valid indicates whether the value is a known member of the StepReturnRequestAction enum.
+func (e StepReturnRequestAction) Valid() bool {
+	switch e {
+	case StepReturnRequestActionAgain:
+		return true
+	case StepReturnRequestActionCancel:
+		return true
+	case StepReturnRequestActionTarget:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StepReturnRequestTarget.
+const (
+	StepReturnRequestTargetBalance StepReturnRequestTarget = "balance"
+	StepReturnRequestTargetBank    StepReturnRequestTarget = "bank"
+)
+
+// Valid indicates whether the value is a known member of the StepReturnRequestTarget enum.
+func (e StepReturnRequestTarget) Valid() bool {
+	switch e {
+	case StepReturnRequestTargetBalance:
+		return true
+	case StepReturnRequestTargetBank:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StoryResultStatus.
 const (
 	Ask    StoryResultStatus = "ask"
@@ -1841,6 +2087,36 @@ func (e UpdateBusinessRequestReceiptDesign) Valid() bool {
 	case UpdateBusinessRequestReceiptDesignStandard:
 		return true
 	case UpdateBusinessRequestReceiptDesignTint:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WithdrawalStatus.
+const (
+	WithdrawalStatusApproved  WithdrawalStatus = "approved"
+	WithdrawalStatusAsked     WithdrawalStatus = "asked"
+	WithdrawalStatusCancelled WithdrawalStatus = "cancelled"
+	WithdrawalStatusFailed    WithdrawalStatus = "failed"
+	WithdrawalStatusRefused   WithdrawalStatus = "refused"
+	WithdrawalStatusSent      WithdrawalStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the WithdrawalStatus enum.
+func (e WithdrawalStatus) Valid() bool {
+	switch e {
+	case WithdrawalStatusApproved:
+		return true
+	case WithdrawalStatusAsked:
+		return true
+	case WithdrawalStatusCancelled:
+		return true
+	case WithdrawalStatusFailed:
+		return true
+	case WithdrawalStatusRefused:
+		return true
+	case WithdrawalStatusSent:
 		return true
 	default:
 		return false
@@ -2179,10 +2455,73 @@ type AddonGrant struct {
 	BoughtAt time.Time           `json:"bought_at"`
 	Id       openapi_types.UUID  `json:"id"`
 	OutletId *openapi_types.UUID `json:"outlet_id"`
-	Quantity int32               `json:"quantity"`
-	Remind   bool                `json:"remind"`
-	Sku      string              `json:"sku"`
-	Until    *time.Time          `json:"until"`
+
+	// Pack Isi tiap satuannya waktu dibayar
+	Pack     int32      `json:"pack"`
+	Quantity int32      `json:"quantity"`
+	Remind   bool       `json:"remind"`
+	Sku      string     `json:"sku"`
+	Until    *time.Time `json:"until"`
+}
+
+// AppChallenge defines model for AppChallenge.
+type AppChallenge struct {
+	ChallengeId openapi_types.UUID `json:"challenge_id"`
+	Nonce       string             `json:"nonce"`
+}
+
+// AppChallengeRequest defines model for AppChallengeRequest.
+type AppChallengeRequest struct {
+	KeyId openapi_types.UUID `json:"key_id"`
+}
+
+// AppDevice defines model for AppDevice.
+type AppDevice struct {
+	Current     bool               `json:"current"`
+	Fingerprint bool               `json:"fingerprint"`
+	Id          openapi_types.UUID `json:"id"`
+	LastSeenAt  time.Time          `json:"last_seen_at"`
+	Name        string             `json:"name"`
+	Platform    AppDevicePlatform  `json:"platform"`
+	SignedIn    bool               `json:"signed_in"`
+}
+
+// AppDevicePlatform defines model for AppDevice.Platform.
+type AppDevicePlatform string
+
+// AppDeviceList defines model for AppDeviceList.
+type AppDeviceList struct {
+	Items []AppDevice `json:"items"`
+}
+
+// AppKeyLogin defines model for AppKeyLogin.
+type AppKeyLogin struct {
+	ChallengeId openapi_types.UUID `json:"challenge_id"`
+	KeyId       openapi_types.UUID `json:"key_id"`
+	Signature   string             `json:"signature"`
+}
+
+// AppKeyRequest defines model for AppKeyRequest.
+type AppKeyRequest struct {
+	Password string `json:"password"`
+
+	// PublicKey Kunci publik Ed25519 dalam base64url
+	PublicKey string `json:"public_key"`
+}
+
+// AppPinRequest defines model for AppPinRequest.
+type AppPinRequest struct {
+	// Password Wajib kalau PIN-nya sudah pernah dibuat
+	Password *string `json:"password,omitempty"`
+	Pin      string  `json:"pin"`
+}
+
+// AppTokens Cuma untuk aplikasi HP. Disimpan di penyimpanan aman, tidak pernah di cookie
+type AppTokens struct {
+	AccessToken  string             `json:"access_token"`
+	AccessUntil  time.Time          `json:"access_until"`
+	RefreshToken string             `json:"refresh_token"`
+	SessionId    openapi_types.UUID `json:"session_id"`
 }
 
 // Approval defines model for Approval.
@@ -2291,6 +2630,20 @@ type AskReportResult struct {
 	OffTopic bool     `json:"off_topic"`
 	Tips     []string `json:"tips"`
 }
+
+// AskReturnRequest defines model for AskReturnRequest.
+type AskReturnRequest struct {
+	PaymentId openapi_types.UUID     `json:"payment_id"`
+	Reason    AskReturnRequestReason `json:"reason"`
+	Story     string                 `json:"story"`
+	Target    AskReturnRequestTarget `json:"target"`
+}
+
+// AskReturnRequestReason defines model for AskReturnRequest.Reason.
+type AskReturnRequestReason string
+
+// AskReturnRequestTarget defines model for AskReturnRequest.Target.
+type AskReturnRequestTarget string
 
 // AssigneeList defines model for AssigneeList.
 type AssigneeList struct {
@@ -2470,6 +2823,24 @@ type AwaitedPurchase struct {
 	Supplier string             `json:"supplier"`
 }
 
+// BalanceEntry defines model for BalanceEntry.
+type BalanceEntry struct {
+	// Amount Rupiah bulat
+	Amount    Rupiah           `json:"amount"`
+	CreatedAt time.Time        `json:"created_at"`
+	Kind      BalanceEntryKind `json:"kind"`
+	Note      string           `json:"note"`
+}
+
+// BalanceEntryKind defines model for BalanceEntry.Kind.
+type BalanceEntryKind string
+
+// BalancePaymentRequest defines model for BalancePaymentRequest.
+type BalancePaymentRequest struct {
+	// ExpectedTotal Rupiah bulat
+	ExpectedTotal Rupiah `json:"expected_total"`
+}
+
 // BatchInput defines model for BatchInput.
 type BatchInput struct {
 	Code      string              `json:"code"`
@@ -2552,6 +2923,9 @@ type BillingPaymentList struct {
 
 // BillingQuote defines model for BillingQuote.
 type BillingQuote struct {
+	// Deposit Bulannya baru dihitung waktu modulnya jalan
+	Deposit bool `json:"deposit"`
+
 	// Direct false berarti jalan setelah masa sekarang habis
 	Direct bool `json:"direct"`
 
@@ -3237,14 +3611,35 @@ type CustomDeal struct {
 
 // CustomOffer defines model for CustomOffer.
 type CustomOffer struct {
-	Items       []string `json:"items"`
-	Name        string   `json:"name"`
-	OutletLimit int32    `json:"outlet_limit"`
+	// Built Nomor urut isi yang udah jadi
+	Built     []int32             `json:"built"`
+	DepositId *openapi_types.UUID `json:"deposit_id,omitempty"`
+
+	// DueOn Tanggal di cabangnya
+	DueOn *Day `json:"due_on,omitempty"`
+
+	// Excludes Yang nggak termasuk
+	Excludes  []string   `json:"excludes"`
+	Expired   bool       `json:"expired"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Flow Alur kerjanya
+	Flow        string     `json:"flow"`
+	Items       []string   `json:"items"`
+	MinMonths   int32      `json:"min_months"`
+	Name        string     `json:"name"`
+	News        string     `json:"news"`
+	NewsAt      *time.Time `json:"news_at,omitempty"`
+	OutletLimit int32      `json:"outlet_limit"`
+
+	// Prepaid Bulan pertama dibayar waktu setuju
+	Prepaid bool `json:"prepaid"`
 
 	// Rent Rupiah bulat
 	Rent       Rupiah            `json:"rent"`
 	StaffLimit int32             `json:"staff_limit"`
 	Status     CustomOfferStatus `json:"status"`
+	TrialUntil *time.Time        `json:"trial_until,omitempty"`
 }
 
 // CustomOfferStatus defines model for CustomOffer.Status.
@@ -3506,47 +3901,92 @@ type HardwareActionRequest struct {
 	Action string `json:"action"`
 }
 
+// HardwareCheck defines model for HardwareCheck.
+type HardwareCheck struct {
+	// Device Kosong berarti berlaku buat seluruh pesanan
+	Device string `json:"device"`
+	Done   bool   `json:"done"`
+	Text   string `json:"text"`
+}
+
 // HardwareClaim defines model for HardwareClaim.
 type HardwareClaim struct {
-	Answer    string              `json:"answer"`
-	CreatedAt time.Time           `json:"created_at"`
-	Device    string              `json:"device"`
-	Id        openapi_types.UUID  `json:"id"`
-	Problem   string              `json:"problem"`
-	Status    HardwareClaimStatus `json:"status"`
+	Answer       string              `json:"answer"`
+	CanAgain     bool                `json:"can_again"`
+	CreatedAt    time.Time           `json:"created_at"`
+	Device       string              `json:"device"`
+	Fault        HardwareClaimFault  `json:"fault"`
+	HomeCourier  string              `json:"home_courier"`
+	HomeTracking string              `json:"home_tracking"`
+	Id           openapi_types.UUID  `json:"id"`
+	Kind         HardwareClaimKind   `json:"kind"`
+	NewSerial    string              `json:"new_serial"`
+	OutCourier   string              `json:"out_courier"`
+	OutTracking  string              `json:"out_tracking"`
+	Problem      string              `json:"problem"`
+	Serial       string              `json:"serial"`
+	Status       HardwareClaimStatus `json:"status"`
 }
+
+// HardwareClaimFault defines model for HardwareClaim.Fault.
+type HardwareClaimFault string
+
+// HardwareClaimKind defines model for HardwareClaim.Kind.
+type HardwareClaimKind string
 
 // HardwareClaimStatus defines model for HardwareClaim.Status.
 type HardwareClaimStatus string
 
 // HardwareClaimRequest defines model for HardwareClaimRequest.
 type HardwareClaimRequest struct {
-	Device  string `json:"device"`
-	Problem string `json:"problem"`
+	Device string `json:"device"`
+
+	// Fault broken, wrong, atau missing
+	Fault *string `json:"fault,omitempty"`
+
+	// Kind arrival buat yang datang rusak, warranty buat garansi. Kosong berarti garansi
+	Kind    *string `json:"kind,omitempty"`
+	Problem string  `json:"problem"`
+	Serial  *string `json:"serial,omitempty"`
 }
 
 // HardwareLine defines model for HardwareLine.
 type HardwareLine struct {
 	Name string `json:"name"`
-	Qty  int    `json:"qty"`
+
+	// Price Harga satuannya. Baru terisi sesudah dihargai tim
+	Price *string `json:"price,omitempty"`
+	Qty   int     `json:"qty"`
 }
 
 // HardwareOrder defines model for HardwareOrder.
 type HardwareOrder struct {
-	Address   string              `json:"address"`
-	Claims    []HardwareClaim     `json:"claims"`
-	Courier   string              `json:"courier"`
-	CreatedAt time.Time           `json:"created_at"`
-	Devices   map[string]int      `json:"devices"`
-	History   []HardwareStep      `json:"history"`
-	Id        openapi_types.UUID  `json:"id"`
-	Lines     []HardwareLine      `json:"lines"`
-	Note      string              `json:"note"`
-	Number    string              `json:"number"`
-	Status    HardwareOrderStatus `json:"status"`
+	Address string `json:"address"`
+
+	// ArrivesOn Tanggal di cabangnya
+	ArrivesOn *Day            `json:"arrives_on,omitempty"`
+	Checks    []HardwareCheck `json:"checks"`
+	Claims    []HardwareClaim `json:"claims"`
+	Courier   string          `json:"courier"`
+	CreatedAt time.Time       `json:"created_at"`
+	Devices   map[string]int  `json:"devices"`
+
+	// Eta Tanggal di cabangnya
+	Eta     *Day               `json:"eta,omitempty"`
+	History []HardwareStep     `json:"history"`
+	Id      openapi_types.UUID `json:"id"`
+	Lines   []HardwareLine     `json:"lines"`
+	Note    string             `json:"note"`
+	Number  string             `json:"number"`
+	Serials []HardwareSerial   `json:"serials"`
+
+	// Shipping Rupiah bulat
+	Shipping Rupiah              `json:"shipping"`
+	Status   HardwareOrderStatus `json:"status"`
 
 	// Total Rupiah bulat
 	Total      *Rupiah            `json:"total,omitempty"`
+	TrackUrl   string             `json:"track_url"`
 	Tracking   string             `json:"tracking"`
 	Warranties []HardwareWarranty `json:"warranties"`
 }
@@ -3557,6 +3997,12 @@ type HardwareOrderStatus string
 // HardwareOrderList defines model for HardwareOrderList.
 type HardwareOrderList struct {
 	Items []HardwareOrder `json:"items"`
+}
+
+// HardwareSerial defines model for HardwareSerial.
+type HardwareSerial struct {
+	Device string `json:"device"`
+	Number string `json:"number"`
 }
 
 // HardwareStep defines model for HardwareStep.
@@ -3723,7 +4169,12 @@ type LoginRequest struct {
 
 // LoginResult defines model for LoginResult.
 type LoginResult struct {
-	CsrfToken string `json:"csrf_token"`
+	// App Cuma untuk aplikasi HP. Disimpan di penyimpanan aman, tidak pernah di cookie
+	App       *AppTokens `json:"app,omitempty"`
+	CsrfToken string     `json:"csrf_token"`
+
+	// DeviceToken Tanda kenal HP ini. Cuma diisi untuk aplikasi HP
+	DeviceToken *string `json:"device_token,omitempty"`
 
 	// TenantId Cuma diisi waktu menerima undangan. Usaha yang baru dimasuki.
 	TenantId *openapi_types.UUID `json:"tenant_id,omitempty"`
@@ -3789,6 +4240,57 @@ type MenuUnit struct {
 
 	// Price Rupiah bulat
 	Price Rupiah `json:"price"`
+}
+
+// MoneyReturn defines model for MoneyReturn.
+type MoneyReturn struct {
+	AgainNote string `json:"again_note"`
+
+	// Amount Baru terisi sesudah disetujui
+	Amount    *string    `json:"amount"`
+	Answer    string     `json:"answer"`
+	ByTeam    bool       `json:"by_team"`
+	CanAgain  bool       `json:"can_again"`
+	CreatedAt time.Time  `json:"created_at"`
+	FailedAt  *time.Time `json:"failed_at"`
+
+	// Fee Rupiah bulat
+	Fee Rupiah             `json:"fee"`
+	Id  openapi_types.UUID `json:"id"`
+
+	// Keep Yang dibeli tetap bisa dipakai
+	Keep bool `json:"keep"`
+
+	// Locked Uangnya mulai dikirim
+	Locked    bool               `json:"locked"`
+	Method    string             `json:"method"`
+	Number    string             `json:"number"`
+	PaymentId openapi_types.UUID `json:"payment_id"`
+	Proof     string             `json:"proof"`
+	Reason    string             `json:"reason"`
+	SentAt    *time.Time         `json:"sent_at"`
+	Status    MoneyReturnStatus  `json:"status"`
+	Story     string             `json:"story"`
+	Target    MoneyReturnTarget  `json:"target"`
+	Title     string             `json:"title"`
+	Version   int32              `json:"version"`
+}
+
+// MoneyReturnStatus defines model for MoneyReturn.Status.
+type MoneyReturnStatus string
+
+// MoneyReturnTarget defines model for MoneyReturn.Target.
+type MoneyReturnTarget string
+
+// MoneyReturns defines model for MoneyReturns.
+type MoneyReturns struct {
+	Account *PayoutAccount `json:"account"`
+
+	// Balance Rupiah bulat
+	Balance     Rupiah         `json:"balance"`
+	Entries     []BalanceEntry `json:"entries"`
+	Items       []MoneyReturn  `json:"items"`
+	Withdrawals []Withdrawal   `json:"withdrawals"`
 }
 
 // MoveCashRequest defines model for MoveCashRequest.
@@ -3896,6 +4398,73 @@ type Notice struct {
 // NoticeList defines model for NoticeList.
 type NoticeList struct {
 	Items []Notice `json:"items"`
+}
+
+// NotificationChoice defines model for NotificationChoice.
+type NotificationChoice struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	On   bool   `json:"on"`
+}
+
+// NotificationDetail defines model for NotificationDetail.
+type NotificationDetail struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+// NotificationItem defines model for NotificationItem.
+type NotificationItem struct {
+	CreatedAt time.Time            `json:"created_at"`
+	Details   []NotificationDetail `json:"details"`
+	Id        openapi_types.UUID   `json:"id"`
+	Important bool                 `json:"important"`
+	Kind      string               `json:"kind"`
+
+	// Module Menu yang dibuka dari tombolnya. Dipilih dari daftar tetap di layar
+	Module   *string             `json:"module,omitempty"`
+	Outlet   *string             `json:"outlet,omitempty"`
+	OutletId *openapi_types.UUID `json:"outlet_id,omitempty"`
+	Read     bool                `json:"read"`
+
+	// Reason Kenapa orang ini dapat
+	Reason  string `json:"reason"`
+	Summary string `json:"summary"`
+	Title   string `json:"title"`
+}
+
+// NotificationPage defines model for NotificationPage.
+type NotificationPage struct {
+	Items  []NotificationItem `json:"items"`
+	Next   *string            `json:"next,omitempty"`
+	Unread int64              `json:"unread"`
+}
+
+// NotificationPlace defines model for NotificationPlace.
+type NotificationPlace struct {
+	BusinessId *openapi_types.UUID `json:"business_id,omitempty"`
+	Module     *string             `json:"module,omitempty"`
+	OutletId   *openapi_types.UUID `json:"outlet_id,omitempty"`
+	TenantId   openapi_types.UUID  `json:"tenant_id"`
+}
+
+// NotificationSettings defines model for NotificationSettings.
+type NotificationSettings struct {
+	// BigExpense Rupiah bulat
+	BigExpense *Rupiah `json:"big_expense,omitempty"`
+
+	// Delivery Benar kalau penyedia kirimannya sudah dipasang di server
+	Delivery bool                 `json:"delivery"`
+	Items    []NotificationChoice `json:"items"`
+
+	// ThisDevice Perangkat ini sudah terdaftar
+	ThisDevice bool `json:"this_device"`
+}
+
+// NotificationSettingsRequest defines model for NotificationSettingsRequest.
+type NotificationSettingsRequest struct {
+	BigExpense *string  `json:"big_expense,omitempty"`
+	Muted      []string `json:"muted"`
 }
 
 // OfferAnswerRequest defines model for OfferAnswerRequest.
@@ -4265,6 +4834,21 @@ type PaymentInput struct {
 
 // PaymentInputMethod defines model for PaymentInput.Method.
 type PaymentInputMethod string
+
+// PayoutAccount defines model for PayoutAccount.
+type PayoutAccount struct {
+	Bank    string    `json:"bank"`
+	Last4   string    `json:"last4"`
+	ReadyAt time.Time `json:"ready_at"`
+}
+
+// PayoutAccountRequest defines model for PayoutAccountRequest.
+type PayoutAccountRequest struct {
+	Bank     string `json:"bank"`
+	Holder   string `json:"holder"`
+	Number   string `json:"number"`
+	Password string `json:"password"`
+}
 
 // Payroll defines model for Payroll.
 type Payroll struct {
@@ -4841,6 +5425,11 @@ type PurchaseSuggestion struct {
 	Unit     string `json:"unit"`
 }
 
+// PushDeviceRequest defines model for PushDeviceRequest.
+type PushDeviceRequest struct {
+	Token string `json:"token"`
+}
+
 // QuantitiesRequest defines model for QuantitiesRequest.
 type QuantitiesRequest struct {
 	Quantities []string `json:"quantities"`
@@ -4861,6 +5450,12 @@ type Quote struct {
 
 	// Total Rupiah bulat
 	Total Rupiah `json:"total"`
+}
+
+// ReadNotificationsRequest defines model for ReadNotificationsRequest.
+type ReadNotificationsRequest struct {
+	Ids   *[]openapi_types.UUID `json:"ids,omitempty"`
+	Until *time.Time            `json:"until,omitempty"`
 }
 
 // ReasonRequest defines model for ReasonRequest.
@@ -5001,6 +5596,12 @@ type RecurringInputEvery string
 // RecurringList defines model for RecurringList.
 type RecurringList struct {
 	Items []Recurring `json:"items"`
+}
+
+// RefreshRequest defines model for RefreshRequest.
+type RefreshRequest struct {
+	Pin          *string `json:"pin,omitempty"`
+	RefreshToken string  `json:"refresh_token"`
 }
 
 // RegisterRequest defines model for RegisterRequest.
@@ -5716,6 +6317,36 @@ type StartPaymentRequest struct {
 	Request       BillingRequest `json:"request"`
 }
 
+// StepClaimRequest defines model for StepClaimRequest.
+type StepClaimRequest struct {
+	// Action send, working, atau again
+	Action   string  `json:"action"`
+	Courier  *string `json:"courier,omitempty"`
+	Note     *string `json:"note,omitempty"`
+	Tracking *string `json:"tracking,omitempty"`
+}
+
+// StepOfferRequest defines model for StepOfferRequest.
+type StepOfferRequest struct {
+	// Action fits, unfit, atau cancel
+	Action string  `json:"action"`
+	Note   *string `json:"note,omitempty"`
+}
+
+// StepReturnRequest defines model for StepReturnRequest.
+type StepReturnRequest struct {
+	Action  StepReturnRequestAction  `json:"action"`
+	Note    *string                  `json:"note,omitempty"`
+	Target  *StepReturnRequestTarget `json:"target,omitempty"`
+	Version int32                    `json:"version"`
+}
+
+// StepReturnRequestAction defines model for StepReturnRequest.Action.
+type StepReturnRequestAction string
+
+// StepReturnRequestTarget defines model for StepReturnRequest.Target.
+type StepReturnRequestTarget string
+
 // StoryRequest defines model for StoryRequest.
 type StoryRequest struct {
 	Turns []StoryTurn `json:"turns"`
@@ -6026,6 +6657,11 @@ type UnitInput struct {
 	Price   string  `json:"price"`
 }
 
+// UnreadCount defines model for UnreadCount.
+type UnreadCount struct {
+	Unread int64 `json:"unread"`
+}
+
 // UpdateBusinessRequest defines model for UpdateBusinessRequest.
 type UpdateBusinessRequest struct {
 	ExpectedVersion int32                               `json:"expected_version"`
@@ -6109,6 +6745,31 @@ type WholesaleInput struct {
 	Price string `json:"price"`
 }
 
+// WithdrawRequest defines model for WithdrawRequest.
+type WithdrawRequest struct {
+	// Amount Rupiah bulat
+	Amount   Rupiah `json:"amount"`
+	Password string `json:"password"`
+}
+
+// Withdrawal defines model for Withdrawal.
+type Withdrawal struct {
+	// Amount Rupiah bulat
+	Amount    Rupiah             `json:"amount"`
+	Answer    string             `json:"answer"`
+	Bank      string             `json:"bank"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Last4     string             `json:"last4"`
+	Method    string             `json:"method"`
+	Proof     string             `json:"proof"`
+	SentAt    *time.Time         `json:"sent_at"`
+	Status    WithdrawalStatus   `json:"status"`
+}
+
+// WithdrawalStatus defines model for Withdrawal.Status.
+type WithdrawalStatus string
+
 // WorkSchedule defines model for WorkSchedule.
 type WorkSchedule struct {
 	// Days 0 adalah Minggu.
@@ -6140,6 +6801,9 @@ type ApprovalId = openapi_types.UUID
 
 // BusinessId defines model for BusinessId.
 type BusinessId = openapi_types.UUID
+
+// ClaimId defines model for ClaimId.
+type ClaimId = openapi_types.UUID
 
 // ClassId defines model for ClassId.
 type ClassId = openapi_types.UUID
@@ -6219,6 +6883,9 @@ type RecurringId = openapi_types.UUID
 // RequestId defines model for RequestId.
 type RequestId = openapi_types.UUID
 
+// ReturnId defines model for ReturnId.
+type ReturnId = openapi_types.UUID
+
 // RoleId defines model for RoleId.
 type RoleId = openapi_types.UUID
 
@@ -6251,6 +6918,9 @@ type TrashId = openapi_types.UUID
 
 // TrashSection defines model for TrashSection.
 type TrashSection string
+
+// WithdrawalId defines model for WithdrawalId.
+type WithdrawalId = openapi_types.UUID
 
 // BadRequest defines model for BadRequest.
 type BadRequest = Error
@@ -6318,6 +6988,12 @@ type StartPaymentParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// WithdrawBalanceParams defines parameters for WithdrawBalance.
+type WithdrawBalanceParams struct {
+	// IdempotencyKey Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListCustomersParams defines parameters for ListCustomers.
 type ListCustomersParams struct {
 	// Cursor Isi next dari halaman sebelumnya
@@ -6334,6 +7010,12 @@ type AddCustomerParams struct {
 type OrderHardwareParams struct {
 	// IdempotencyKey Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListNotificationsParams defines parameters for ListNotifications.
+type ListNotificationsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Unread *bool   `form:"unread,omitempty" json:"unread,omitempty"`
 }
 
 // AddOutletParams defines parameters for AddOutlet.
@@ -6787,14 +7469,29 @@ type ListTrashParamsSection string
 // ReceivePaymentJSONBody defines body for ReceivePayment for application/json ContentType.
 type ReceivePaymentJSONBody = map[string]any
 
+// AddAppKeyJSONRequestBody defines body for AddAppKey for application/json ContentType.
+type AddAppKeyJSONRequestBody = AppKeyRequest
+
+// ChallengeAppKeyJSONRequestBody defines body for ChallengeAppKey for application/json ContentType.
+type ChallengeAppKeyJSONRequestBody = AppChallengeRequest
+
+// LoginWithAppKeyJSONRequestBody defines body for LoginWithAppKey for application/json ContentType.
+type LoginWithAppKeyJSONRequestBody = AppKeyLogin
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
+
+// SetAppPinJSONRequestBody defines body for SetAppPin for application/json ContentType.
+type SetAppPinJSONRequestBody = AppPinRequest
 
 // RequestRecoveryJSONRequestBody defines body for RequestRecovery for application/json ContentType.
 type RequestRecoveryJSONRequestBody = RecoveryRequest
 
 // ConfirmRecoveryJSONRequestBody defines body for ConfirmRecovery for application/json ContentType.
 type ConfirmRecoveryJSONRequestBody = RecoveryConfirm
+
+// RefreshAppSessionJSONRequestBody defines body for RefreshAppSession for application/json ContentType.
+type RefreshAppSessionJSONRequestBody = RefreshRequest
 
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest
@@ -6832,6 +7529,9 @@ type RequestEmailJSONRequestBody = EmailRequest
 // ConfirmEmailJSONRequestBody defines body for ConfirmEmail for application/json ContentType.
 type ConfirmEmailJSONRequestBody = EmailConfirm
 
+// RegisterPushDeviceJSONRequestBody defines body for RegisterPushDevice for application/json ContentType.
+type RegisterPushDeviceJSONRequestBody = PushDeviceRequest
+
 // AssistOnboardingJSONRequestBody defines body for AssistOnboarding for application/json ContentType.
 type AssistOnboardingJSONRequestBody = StoryRequest
 
@@ -6868,17 +7568,32 @@ type UpdateAttendanceSettingsJSONRequestBody = AttendanceSettingsRequest
 // DecideAttendanceJSONRequestBody defines body for DecideAttendance for application/json ContentType.
 type DecideAttendanceJSONRequestBody = AttendanceDecision
 
+// SetPayoutAccountJSONRequestBody defines body for SetPayoutAccount for application/json ContentType.
+type SetPayoutAccountJSONRequestBody = PayoutAccountRequest
+
 // SetAddonReminderJSONRequestBody defines body for SetAddonReminder for application/json ContentType.
 type SetAddonReminderJSONRequestBody = ReminderRequest
 
 // StartPaymentJSONRequestBody defines body for StartPayment for application/json ContentType.
 type StartPaymentJSONRequestBody = StartPaymentRequest
 
+// PayWithBalanceJSONRequestBody defines body for PayWithBalance for application/json ContentType.
+type PayWithBalanceJSONRequestBody = BalancePaymentRequest
+
 // QuoteBillingJSONRequestBody defines body for QuoteBilling for application/json ContentType.
 type QuoteBillingJSONRequestBody = BillingRequest
 
+// AskReturnJSONRequestBody defines body for AskReturn for application/json ContentType.
+type AskReturnJSONRequestBody = AskReturnRequest
+
+// StepReturnJSONRequestBody defines body for StepReturn for application/json ContentType.
+type StepReturnJSONRequestBody = StepReturnRequest
+
 // SetTrialPlanJSONRequestBody defines body for SetTrialPlan for application/json ContentType.
 type SetTrialPlanJSONRequestBody = TrialPlanRequest
+
+// WithdrawBalanceJSONRequestBody defines body for WithdrawBalance for application/json ContentType.
+type WithdrawBalanceJSONRequestBody = WithdrawRequest
 
 // SetCommissionRulesJSONRequestBody defines body for SetCommissionRules for application/json ContentType.
 type SetCommissionRulesJSONRequestBody = CommissionRulesRequest
@@ -6907,11 +7622,20 @@ type ActHardwareOrderJSONRequestBody = HardwareActionRequest
 // ClaimHardwareJSONRequestBody defines body for ClaimHardware for application/json ContentType.
 type ClaimHardwareJSONRequestBody = HardwareClaimRequest
 
+// StepHardwareClaimJSONRequestBody defines body for StepHardwareClaim for application/json ContentType.
+type StepHardwareClaimJSONRequestBody = StepClaimRequest
+
 // SetLogoJSONRequestBody defines body for SetLogo for application/json ContentType.
 type SetLogoJSONRequestBody = Logo
 
 // SetModuleJSONRequestBody defines body for SetModule for application/json ContentType.
 type SetModuleJSONRequestBody = SetModuleRequest
+
+// SetNotificationSettingsJSONRequestBody defines body for SetNotificationSettings for application/json ContentType.
+type SetNotificationSettingsJSONRequestBody = NotificationSettingsRequest
+
+// ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
+type ReadNotificationsJSONRequestBody = ReadNotificationsRequest
 
 // AddOutletJSONRequestBody defines body for AddOutlet for application/json ContentType.
 type AddOutletJSONRequestBody = AddOutletRequest
@@ -7188,6 +7912,9 @@ type ReplyTicketJSONRequestBody = ReplyTicketRequest
 
 // AnswerOfferJSONRequestBody defines body for AnswerOffer for application/json ContentType.
 type AnswerOfferJSONRequestBody = OfferAnswerRequest
+
+// StepOfferJSONRequestBody defines body for StepOffer for application/json ContentType.
+type StepOfferJSONRequestBody = StepOfferRequest
 
 // ChangeSetupJSONRequestBody defines body for ChangeSetup for application/json ContentType.
 type ChangeSetupJSONRequestBody = ChangeSetupRequest

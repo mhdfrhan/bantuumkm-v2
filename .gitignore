@@ -8,3 +8,8 @@ dist
 !.env.example
 referensi/*.mp4
 AKUN-UJI.txt
+
+# Dibuat ulang oleh expo prebuild, jadi nggak ikut Git. Kode native buatan sendiri ada di apps/mobile/modules.
+/apps/mobile/android/
+/apps/mobile/ios/
+/apps/mobile/modules/*/android/build/

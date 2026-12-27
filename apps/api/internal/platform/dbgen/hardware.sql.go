@@ -30,7 +30,7 @@ func (q *Queries) CountHardwareOrders(ctx context.Context, tenantID uuid.UUID) (
 }
 
 const findHardwareOrder = `-- name: FindHardwareOrder :one
-SELECT tenant_id, id, business_id, number, lines, devices, sealed_address, note, total, status, courier, tracking, created_at, prices, shipping, serials FROM hardware_orders WHERE tenant_id = $1 AND business_id = $2 AND id = $3
+SELECT tenant_id, id, business_id, number, lines, devices, sealed_address, note, total, status, courier, tracking, created_at, prices, shipping, serials, supplier, cost, arrives_on, eta, track_url, checks FROM hardware_orders WHERE tenant_id = $1 AND business_id = $2 AND id = $3
 `
 
 type FindHardwareOrderParams struct {
@@ -59,12 +59,18 @@ func (q *Queries) FindHardwareOrder(ctx context.Context, arg FindHardwareOrderPa
 		&i.Prices,
 		&i.Shipping,
 		&i.Serials,
+		&i.Supplier,
+		&i.Cost,
+		&i.ArrivesOn,
+		&i.Eta,
+		&i.TrackUrl,
+		&i.Checks,
 	)
 	return i, err
 }
 
 const insertClaim = `-- name: InsertClaim :exec
-INSERT INTO hardware_claims (tenant_id, order_id, device, problem) VALUES ($1, $2, $3, $4)
+INSERT INTO hardware_claims (tenant_id, order_id, device, problem, serial, kind, fault) VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type InsertClaimParams struct {
@@ -72,6 +78,9 @@ type InsertClaimParams struct {
 	OrderID  uuid.UUID
 	Device   string
 	Problem  string
+	Serial   string
+	Kind     string
+	Fault    string
 }
 
 func (q *Queries) InsertClaim(ctx context.Context, arg InsertClaimParams) error {
@@ -80,6 +89,9 @@ func (q *Queries) InsertClaim(ctx context.Context, arg InsertClaimParams) error 
 		arg.OrderID,
 		arg.Device,
 		arg.Problem,
+		arg.Serial,
+		arg.Kind,
+		arg.Fault,
 	)
 	return err
 }
@@ -154,7 +166,7 @@ func (q *Queries) InsertWarranty(ctx context.Context, arg InsertWarrantyParams) 
 }
 
 const listClaims = `-- name: ListClaims :many
-SELECT id, order_id, device, problem, status, answer, created_at FROM hardware_claims WHERE tenant_id = $1 AND order_id = ANY($2::uuid[]) ORDER BY created_at DESC
+SELECT tenant_id, order_id, id, device, problem, status, answer, created_at, serial, new_serial, kind, fault, out_courier, out_tracking, home_courier, home_tracking, again, again_note FROM hardware_claims WHERE tenant_id = $1 AND order_id = ANY($2::uuid[]) ORDER BY created_at DESC
 `
 
 type ListClaimsParams struct {
@@ -162,33 +174,34 @@ type ListClaimsParams struct {
 	Orders   []uuid.UUID
 }
 
-type ListClaimsRow struct {
-	ID        uuid.UUID
-	OrderID   uuid.UUID
-	Device    string
-	Problem   string
-	Status    string
-	Answer    string
-	CreatedAt time.Time
-}
-
-func (q *Queries) ListClaims(ctx context.Context, arg ListClaimsParams) ([]ListClaimsRow, error) {
+func (q *Queries) ListClaims(ctx context.Context, arg ListClaimsParams) ([]HardwareClaim, error) {
 	rows, err := q.db.Query(ctx, listClaims, arg.TenantID, arg.Orders)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListClaimsRow{}
+	items := []HardwareClaim{}
 	for rows.Next() {
-		var i ListClaimsRow
+		var i HardwareClaim
 		if err := rows.Scan(
-			&i.ID,
+			&i.TenantID,
 			&i.OrderID,
+			&i.ID,
 			&i.Device,
 			&i.Problem,
 			&i.Status,
 			&i.Answer,
 			&i.CreatedAt,
+			&i.Serial,
+			&i.NewSerial,
+			&i.Kind,
+			&i.Fault,
+			&i.OutCourier,
+			&i.OutTracking,
+			&i.HomeCourier,
+			&i.HomeTracking,
+			&i.Again,
+			&i.AgainNote,
 		); err != nil {
 			return nil, err
 		}
@@ -236,7 +249,7 @@ func (q *Queries) ListHardwareHistory(ctx context.Context, arg ListHardwareHisto
 }
 
 const listHardwareOrders = `-- name: ListHardwareOrders :many
-SELECT tenant_id, id, business_id, number, lines, devices, sealed_address, note, total, status, courier, tracking, created_at, prices, shipping, serials FROM hardware_orders WHERE tenant_id = $1 AND business_id = $2 ORDER BY created_at DESC, id LIMIT 200
+SELECT tenant_id, id, business_id, number, lines, devices, sealed_address, note, total, status, courier, tracking, created_at, prices, shipping, serials, supplier, cost, arrives_on, eta, track_url, checks FROM hardware_orders WHERE tenant_id = $1 AND business_id = $2 ORDER BY created_at DESC, id LIMIT 200
 `
 
 type ListHardwareOrdersParams struct {
@@ -270,6 +283,12 @@ func (q *Queries) ListHardwareOrders(ctx context.Context, arg ListHardwareOrders
 			&i.Prices,
 			&i.Shipping,
 			&i.Serials,
+			&i.Supplier,
+			&i.Cost,
+			&i.ArrivesOn,
+			&i.Eta,
+			&i.TrackUrl,
+			&i.Checks,
 		); err != nil {
 			return nil, err
 		}
@@ -346,4 +365,81 @@ func (q *Queries) MoveHardwareOrder(ctx context.Context, arg MoveHardwareOrderPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const stepClaim = `-- name: StepClaim :execrows
+UPDATE hardware_claims SET status = $4, out_courier = $5, out_tracking = $6, again = $7, again_note = $8 WHERE tenant_id = $1 AND order_id = $2 AND id = $3 AND status = $9
+`
+
+type StepClaimParams struct {
+	TenantID    uuid.UUID
+	OrderID     uuid.UUID
+	ID          uuid.UUID
+	Status      string
+	OutCourier  string
+	OutTracking string
+	Again       int16
+	AgainNote   string
+	OldStatus   string
+}
+
+func (q *Queries) StepClaim(ctx context.Context, arg StepClaimParams) (int64, error) {
+	result, err := q.db.Exec(ctx, stepClaim,
+		arg.TenantID,
+		arg.OrderID,
+		arg.ID,
+		arg.Status,
+		arg.OutCourier,
+		arg.OutTracking,
+		arg.Again,
+		arg.AgainNote,
+		arg.OldStatus,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const unreceivedOrders = `-- name: UnreceivedOrders :many
+SELECT o.id, o.number, o.status, max(h.created_at)::timestamptz AS since FROM hardware_orders o JOIN hardware_history h ON h.tenant_id = o.tenant_id AND h.order_id = o.id AND h.status = o.status
+WHERE o.tenant_id = $1 AND o.business_id = $2 AND o.status IN ('shipped', 'received') GROUP BY o.id, o.number, o.status
+`
+
+type UnreceivedOrdersParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+}
+
+type UnreceivedOrdersRow struct {
+	ID     uuid.UUID
+	Number string
+	Status string
+	Since  time.Time
+}
+
+// Yang sudah lama dikirim atau sudah sampai tapi pemiliknya belum menekan apa-apa.
+func (q *Queries) UnreceivedOrders(ctx context.Context, arg UnreceivedOrdersParams) ([]UnreceivedOrdersRow, error) {
+	rows, err := q.db.Query(ctx, unreceivedOrders, arg.TenantID, arg.BusinessID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UnreceivedOrdersRow{}
+	for rows.Next() {
+		var i UnreceivedOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Status,
+			&i.Since,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

@@ -2,17 +2,93 @@
   "expo": {
     "name": "BantuUMKM",
     "slug": "bantuumkm",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "scheme": "bantuumkm",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "backgroundColor": "#eff4f0",
     "icon": "./gambar/ikon.png",
-    "platforms": ["android", "ios", "web"],
-    "android": { "package": "id.bantuumkm.kasir", "allowBackup": false, "softwareKeyboardLayoutMode": "resize", "adaptiveIcon": { "foregroundImage": "./gambar/ikon.png", "backgroundColor": "#005c3d" } },
-    "ios": { "bundleIdentifier": "id.bantuumkm.kasir", "supportsTablet": true },
-    "web": { "bundler": "metro", "output": "single" },
-    "plugins": ["expo-router", "expo-sqlite", "expo-font", ["expo-splash-screen", { "backgroundColor": "#eff4f0", "image": "./gambar/ikon.png", "imageWidth": 160 }]],
-    "experiments": { "typedRoutes": false, "reactCompiler": true }
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
+    "android": {
+      "package": "id.bantuumkm.kasir",
+      "allowBackup": false,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./gambar/ikon.png",
+        "backgroundColor": "#005c3d"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "id.bantuumkm.kasir",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "Dipakai buat nyambung ke printer nota.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-font",
+      "expo-dev-client",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "Dipakai buat masuk tanpa ngetik kata sandi."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Dipakai buat masuk tanpa ngetik kata sandi."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Dipakai buat foto muka waktu absen dan mindai kode barang.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-notifications",
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#eff4f0",
+          "image": "./gambar/ikon.png",
+          "imageWidth": 160
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "reactCompiler": true
+    }
   }
 }

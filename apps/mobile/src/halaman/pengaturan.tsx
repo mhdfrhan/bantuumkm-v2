@@ -17,6 +17,7 @@ import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { Catatan, TombolYakin } from '@/komponen/alat';
+import { Akunku } from '@/komponen/akunku';
 import { AturNota } from '@/komponen/atur-nota';
 import { AturJeda, AturRamai, AturWadah } from '@/komponen/atur-jadwal';
 import { AturAlur } from '@/komponen/pilih-alur';
@@ -57,16 +58,15 @@ export default function Pengaturan() {
   const [ubah, aturUbah] = useState(false);
   const [nota, aturNota] = useState(false);
   const [jenis, aturJenis] = useState(false);
-  const [dariContoh] = useState(() => contoh.dibuka() !== null);
+  const [dariContoh] = useState(() => !!contoh?.dibuka());
   const pemilik = peran === PEMILIK;
   const jadwal = modul.some((m) => m.kunci === 'jadwal');
   const bisaBooking = useBisaBooking();
   const { pengguna, langganan } = sesi;
   const kata = kataLangganan(langganan);
-  const keluar = async () => { const h = await layanan.keluar(); if (h.ok) router.replace('/masuk'); else ingatkan(h.galat.pesan); };
   /* Nota yang belum terkirim ikut hilang kalau datanya dihapus, jadi harus dikirim dulu. */
   const tertahan = () => { if (antre.length) ingatkan(`Masih ada ${antre.length} nota yang belum terkirim. Kirim dulu, ya.`); return antre.length > 0; };
-  const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Ucapan di nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa], ['Email', pengguna.email ?? 'Belum diisi']];
+  const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Ucapan di nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa]];
   return (
     <Halaman>
       <DuaKolom
@@ -84,13 +84,13 @@ export default function Pengaturan() {
           {pemilik && (khas(bisnis.subkategori).wadah.length > 0 || !!bisnis.wadah?.length) && <AturWadah />}
         </>}
         kanan={<>
-          <Kartu n={1} judul="Keamanan akun"><Tombol gaya="kedua" teks="Keluar dari akun" luar={{ alignSelf: 'flex-start' }} onTekan={() => void keluar()} /></Kartu>
+          <Kartu n={1} judul="Keamanan akun"><Akunku /></Kartu>
           <Kartu n={2} judul="Menu yang aktif"><T w="sekunder">Disusun dari jenis usahamu.</T><Kotak baris lipat gap={8}>{modul.filter((m) => cariModul(m.kunci)!.halaman).map((m, n) => <Lompat key={m.kunci} n={n}><Kotak alas="mint" r={12} px={13} py={7}><B s={16}>{cariModul(m.kunci)!.nama}</B></Kotak></Lompat>)}</Kotak>{pemilik && <Tombol gaya="kedua" teks="Atur fitur" luar={{ alignSelf: 'flex-start' }} onTekan={() => router.replace('/fitur' as never)} />}</Kartu>
           {/* Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */}
-          <Kartu n={3} judul="Data di HP ini"><T w="sekunder">Selama masa uji coba, semua yang kamu catat cuma tersimpan di HP ini. Orang lain nggak bisa lihat, dan datanya hilang kalau aplikasinya dihapus.</T>
-            {dariContoh && <TombolYakin teks="Balikin data contoh" yakin="Yakin? Perubahanmu di sini hilang" onYakin={async () => { if (tertahan()) return; if (contoh.ulangi()) { await muatUlang(); router.replace('/ringkasan' as never); kabari('Data contohnya udah balik'); } else kabari('Belum bisa dibalikin. Coba lagi, ya.'); }} />}
-            <TombolYakin teks="Hapus semua data" yakin="Yakin? Semua usaha di HP ini hilang" onYakin={async () => { if (tertahan()) return; contoh.hapusSemua(); router.replace('/masuk'); }} />
-          </Kartu>
+          {!!contoh && <Kartu n={3} judul="Data di HP ini"><T w="sekunder">Selama masa uji coba, semua yang kamu catat cuma tersimpan di HP ini. Orang lain nggak bisa lihat, dan datanya hilang kalau aplikasinya dihapus.</T>
+            {dariContoh && <TombolYakin teks="Balikin data contoh" yakin="Yakin? Perubahanmu di sini hilang" onYakin={async () => { if (tertahan()) return; if (contoh?.ulangi()) { await muatUlang(); router.replace('/ringkasan' as never); kabari('Data contohnya udah balik'); } else kabari('Belum bisa dibalikin. Coba lagi, ya.'); }} />}
+            <TombolYakin teks="Hapus semua data" yakin="Yakin? Semua usaha di HP ini hilang" onYakin={async () => { if (tertahan()) return; contoh?.hapusSemua(); router.replace('/masuk'); }} />
+          </Kartu>}
         </>} />
       <Panel buka={ubah} onBuka={aturUbah} judul="Ganti nama usaha">
         <Formulir tombol="Simpan" kirim={(d) => layanan.ubahBisnis(bisnis.id, { nama: d('nama'), nota: { alamat: bisnis.nota.alamat, telepon: bisnis.nota.telepon, penutup: bisnis.nota.penutup } })} onBeres={async () => { aturUbah(false); await muatUlang(); kabari('Udah disimpan'); }}>

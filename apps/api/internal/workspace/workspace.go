@@ -74,6 +74,17 @@ func Enter(ctx context.Context, q *dbgen.Queries, c Caller, tenant uuid.UUID) (*
 	return s, err
 }
 
+// Behind membuka ruang usaha buat petugas latar. Tidak ada orangnya, jadi Actor-nya kosong dan semua pemeriksaan izin orang pasti gagal.
+func Behind(ctx context.Context, d *db.DB, tenant uuid.UUID, fn func(context.Context, *Space) error) error {
+	return d.InTenantTx(ctx, uuid.Nil, tenant, func(tx pgx.Tx, q *dbgen.Queries) (err error) {
+		s := &Space{Queries: q, Tenant: tenant, tx: tx}
+		if s.Plan, err = plan.Load(ctx, q, tenant, time.Now()); err != nil {
+			return err
+		}
+		return fn(ctx, s)
+	})
+}
+
 // OpenToChange sama dengan Open, tapi perubahan di satu ruang usaha berjalan bergantian.
 // Izin dibaca sesudah antre, jadi orang yang baru dicabut di antrean depannya tidak ikut lolos.
 func OpenToChange(ctx context.Context, d *db.DB, c Caller, tenant uuid.UUID, fn func(context.Context, *Space) error) error {
@@ -158,6 +169,11 @@ func (s *Space) Business(ctx context.Context, id uuid.UUID) (b Business, err err
 	if !s.Actor.Belongs(id) {
 		return b, access.ErrNotFound
 	}
+	return s.Alive(ctx, id)
+}
+
+// Alive membaca usahanya beserta fitur yang hidup, tanpa memeriksa siapa yang meminta. Yang memanggil wajib sudah memeriksanya, atau memang petugas latar.
+func (s *Space) Alive(ctx context.Context, id uuid.UUID) (b Business, err error) {
 	if b, err = BusinessFor(ctx, s.Queries, s.Tenant, id); err != nil {
 		return b, err
 	}

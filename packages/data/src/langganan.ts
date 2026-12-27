@@ -1,7 +1,7 @@
 /** Aturan paket: masa aktif, jatah cabang dan karyawan, dan harga perpanjangannya. Sumber: docs/blueprint-v2/bisnis/02-harga.md dan 03-hak.md. */
 import { geserBulan } from './admin-tambahan';
 import { PENGATURAN } from './pengaturan';
-import { masihJalan } from './tambahan';
+import { cariTambahan, masihJalan } from './tambahan';
 import { cariPola, cariSub, peta } from './peta';
 import type { Langganan, MintaPaket, PaketKhususKu, TambahanKu, TawaranPaket } from './tipe';
 
@@ -11,10 +11,11 @@ export const KHUSUS = PENGATURAN.khusus.nama;
 export const cariPaket = (nama: string) => PENGATURAN.paket.find((p) => p.nama === nama) ?? PENGATURAN.paket[0];
 /** Paket paling kecil yang muat. */
 export const paketPas = (cabang: number, karyawan: number) => PENGATURAN.paket.find((p) => p.cabang >= cabang && p.karyawan >= karyawan) ?? PENGATURAN.paket[2];
-/** Jatah dari paket, ditambah blok 5 karyawan yang masih aktif. */
+/** Jatah dari paket, ditambah jatah yang dibeli dan masih jalan. */
 export function jatahPaket(l: string | Pick<Langganan, 'paket' | 'khusus'>, punya: TambahanKu[] = []) {
   const p = typeof l === 'string' ? cariPaket(l) : l.paket === KHUSUS && l.khusus ? l.khusus : cariPaket(l.paket);
-  return { cabang: p.cabang, karyawan: p.karyawan + 5 * punya.filter((x) => x.kunci === 'staff5' && masihJalan(x)).length };
+  const tambah = (apa: 'cabang' | 'karyawan') => punya.reduce((n, x) => { const t = cariTambahan(x.kunci); return n + (t.jatah === apa && masihJalan(x) ? x.isi ?? t.isi : 0); }, 0);
+  return { cabang: p.cabang + tambah('cabang'), karyawan: p.karyawan + tambah('karyawan') };
 }
 /** Paket Khusus ngebuka semua fitur, karena isinya disepakati sendiri. */
 const tingkat = (paket: string) => (paket === KHUSUS ? PENGATURAN.paket.length : PENGATURAN.paket.findIndex((p) => p.nama === paket));

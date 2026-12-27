@@ -17,7 +17,6 @@ import (
 )
 
 const (
-	maxCount   = 10
 	quoteFor   = 15 * time.Minute
 	invoiceFor = 24 * time.Hour
 )
@@ -54,6 +53,7 @@ type saved struct {
 	BaseTicket *uuid.UUID   `json:"base_ticket,omitempty"`
 	Price      money.Rupiah `json:"price"`
 	Credit     money.Rupiah `json:"credit,omitempty"`
+	Pack       int32        `json:"pack,omitempty"` // isi tiap satuan waktu tagihannya dibuat
 }
 
 // span adalah satu masa paket yang akan ditulis.
@@ -92,6 +92,8 @@ type offer struct {
 	addon   *dbgen.ListAddonVersionsRow
 	targets []target
 	credits int
+	// deposit berarti uangnya dititip dulu. Yang dibeli baru dipasang nanti.
+	deposit bool
 }
 
 // state adalah semua yang perlu diketahui untuk menghitung harga, dibaca dari satu transaksi.
@@ -125,16 +127,6 @@ func (s *state) day(t time.Time) int { return t.In(s.zone).Day() }
 func (s *state) date(t time.Time) string {
 	t = t.In(s.zone)
 	return fmt.Sprintf("%d %s %d", t.Day(), [...]string{"Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}[t.Month()-1], t.Year())
-}
-
-// blocks adalah tambahan jatah karyawan yang masih jalan, dihitung sama buat paket mana pun.
-func (s *state) blocks() (n int32) {
-	for _, a := range s.cur.Addons {
-		if a.SKU == plan.StaffAddon {
-			n += plan.StaffBlock
-		}
-	}
-	return n
 }
 
 // after menentukan mulai dan tanggal jangkar kalau dibayar tanpa potongan.
@@ -174,7 +166,8 @@ func (s *state) fits(name string, outlets, staff int32) error {
 	if s.cur.Own != nil {
 		outlets, staff = max(outlets, s.cur.Own.Outlets), max(staff, s.cur.Own.Staff)
 	}
-	staff += s.blocks()
+	more := s.cur.Extra()
+	outlets, staff = outlets+more.Outlets, staff+more.Staff
 	if s.outlets > int64(outlets) {
 		return planField(fmt.Sprintf("Paket %s buat %d cabang, kamu punya %d. Istirahatin dulu yang nggak dipakai di menu Cabang.", name, outlets, s.outlets))
 	}
@@ -260,8 +253,12 @@ func (s *state) customOffer(r Request, was *saved) (o offer, err error) {
 	if err != nil {
 		return o, err
 	}
-	if k.Status != "ready" && k.Status != "running" {
+	deposit := k.Status == "awaiting" && k.Prepaid
+	if !deposit && k.Status != "ready" && k.Status != "running" {
 		return o, notReady
+	}
+	if deposit && was == nil && k.ExpiresAt != nil && !k.ExpiresAt.After(s.now) {
+		return o, problem.Rule("NOT_ALLOWED", "Tawarannya udah lewat waktunya. Minta tim kami kirim lagi, ya.")
 	}
 	rent, version := k.Rent, ""
 	for _, p := range s.cur.Plans() {
@@ -271,8 +268,16 @@ func (s *state) customOffer(r Request, was *saved) (o offer, err error) {
 	}
 	if was != nil {
 		rent, version = was.Price, was.Version
-	} else if s.outlets > int64(k.OutletLimit) || s.staff > int64(k.StaffLimit+s.blocks()) {
-		return o, planField(fmt.Sprintf("Sepakatnya buat %d cabang dan %d karyawan, sekarang kamu punya %d cabang dan %d karyawan. Kabarin kami di obrolan ini, ya.", k.OutletLimit, k.StaffLimit+s.blocks(), s.outlets, s.staff))
+	} else if more := s.cur.Extra(); s.outlets > int64(k.OutletLimit+more.Outlets) || s.staff > int64(k.StaffLimit+more.Staff) {
+		return o, planField(fmt.Sprintf("Sepakatnya buat %d cabang dan %d karyawan, sekarang kamu punya %d cabang dan %d karyawan. Kabarin kami di obrolan ini, ya.", k.OutletLimit+more.Outlets, k.StaffLimit+more.Staff, s.outlets, s.staff))
+	}
+	if deposit {
+		// Sisa paket lamanya dihitung waktu modulnya mulai jalan, bukan sekarang.
+		o.saved = saved{Request: r, Version: version, Price: rent}
+		o.lines = []Line{{"Paket Khusus, bulan pertama", k.Name + ". Dihitung mulai modulnya jalan", rent}}
+		o.start, o.deposit = s.now, true
+		o.sum()
+		return o, nil
 	}
 	if next, _ := s.cur.Next(); next != nil {
 		return o, planField(fmt.Sprintf("Paket %s udah dibayar buat masa berikutnya. Kabarin kami di obrolan ini, ya.", next.Name))
@@ -324,6 +329,16 @@ func (s *state) sells(a dbgen.ListAddonVersionsRow) string {
 	return ""
 }
 
+// having menghitung berapa satuan fitur ini yang masih jalan.
+func (s *state) having(sku string) (n int) {
+	for _, g := range s.grants {
+		if g.Sku == sku && s.running(g) {
+			n++
+		}
+	}
+	return n
+}
+
 func (s *state) running(g dbgen.ListGrantsRow) bool { return g.Periods > 0 && g.EndAt.After(s.now) }
 
 // perUnit adalah cara bayarnya dalam satu kalimat pendek.
@@ -366,7 +381,7 @@ func (s *state) addonOffer(r Request, was *saved) (o offer, err error) {
 	if was == nil {
 		// Yang masih jalan boleh diperpanjang, walau sudah tidak dijual ke pembeli baru.
 		if m := s.sells(a); m != "" && !(a.Billing == "month" && slices.ContainsFunc(s.grants, func(g dbgen.ListGrantsRow) bool {
-			return g.Sku == a.Sku && s.running(g) && (renew == nil || renew.ID == g.ID) && (g.OutletID == nil || len(r.Outlets) == 1 && r.Outlets[0] == *g.OutletID || renew != nil)
+			return g.Sku == a.Sku && s.running(g) && (renew == nil && !g.Many || renew != nil && renew.ID == g.ID) && (g.OutletID == nil || len(r.Outlets) == 1 && r.Outlets[0] == *g.OutletID || renew != nil)
 		})) {
 			return o, problem.Rule("NOT_FOR_SALE", m)
 		}
@@ -376,13 +391,16 @@ func (s *state) addonOffer(r Request, was *saved) (o offer, err error) {
 		if !catalog.IsAbility(a.Needs) && !slices.ContainsFunc(s.grants, func(g dbgen.ListGrantsRow) bool { return g.Sku == a.Needs && s.running(g) }) {
 			return o, problem.Field("addon", "Perlu "+s.addonName(a.Needs)+" dulu, dan masih aktif.")
 		}
-		if r.Count < 1 || r.Count > maxCount {
-			return o, problem.Field("count", fmt.Sprintf("Isi 1 sampai %d.", maxCount))
+		if r.Count < 1 || r.Count > int(a.Most) {
+			return o, problem.Field("count", fmt.Sprintf("Isi 1 sampai %d.", a.Most))
+		}
+		if have := s.having(a.Sku); a.Quota != nil && (renew == nil || !s.running(*renew)) && have+r.Count > int(a.Most) {
+			return o, problem.Field("count", fmt.Sprintf("Paling banyak %d, dan kamu udah punya %d. Kalau butuh lebih, naik paket atau kabarin kami.", a.Most, have))
 		}
 	}
-	price := a.Price
+	price, pack := a.Price, a.Pack
 	if was != nil {
-		price = was.Price
+		price, pack = was.Price, cmp.Or(was.Pack, a.Pack)
 	}
 	find := func(outlet *uuid.UUID) *dbgen.ListGrantsRow {
 		for i := range s.grants {
@@ -412,14 +430,14 @@ func (s *state) addonOffer(r Request, was *saved) (o offer, err error) {
 		if len(o.targets) == 0 {
 			return o, problem.Field("outlets", "Pilih dulu cabangnya.")
 		}
-	case a.Sku == plan.StaffAddon:
+	case a.Quota != nil:
 		for range r.Count {
 			o.targets = append(o.targets, target{business: business, quantity: 1, many: true})
 		}
 	case a.Billing == "service":
 		o.targets = []target{{business: business, quantity: r.Count, many: true}}
 	case a.Billing == "credit":
-		o.credits = int(a.Pack) * r.Count
+		o.credits = int(pack) * r.Count
 	default:
 		o.targets = []target{{old: find(nil), business: business, quantity: 1}}
 	}
@@ -458,7 +476,7 @@ func (s *state) addonOffer(r Request, was *saved) (o offer, err error) {
 		note = fmt.Sprintf("%d x %s", count, note)
 	}
 	o.addon, o.start, o.direct = &a, s.now, true
-	o.saved = saved{Request: r, Price: price}
+	o.saved = saved{Request: r, Price: price, Pack: pack}
 	o.lines = []Line{{a.Name, note, price * money.Rupiah(count)}}
 	if r.Remind {
 		o.next = o.until

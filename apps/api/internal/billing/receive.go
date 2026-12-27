@@ -1,6 +1,7 @@
 package billing
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -201,7 +202,7 @@ func (r *receipt) take(provider string) (err error) {
 		if err = r.audit("billing.extra", map[string]any{"number": r.i.Number, "total": r.e.Amount}); err != nil {
 			return err
 		}
-		return r.ticket("Tagihan", "Kebayar dua kali "+r.i.Number, "Tagihan "+r.i.Number+" kebayar dua kali. Yang kedua "+r.e.Amount.Text()+", dan itu bakal kami balikin. Balas di sini mau dikirim ke rekening mana, ya.")
+		return r.ticket("Tagihan", "Kebayar dua kali "+r.i.Number, "Tagihan "+r.i.Number+" kebayar dua kali. Yang kedua "+r.e.Amount.Text()+", dan itu bakal kami balikin. Ajuin dan isi rekeningnya di halaman Uang balik, ya.")
 	case outcome == "wrong_amount" && r.e.Status == "paid":
 		return r.ticket("Tagihan", "Cek pembayaran "+r.i.Number, "Ada uang masuk buat tagihan "+r.i.Number+", tapi jumlahnya beda. Tim kami cek dulu, jadi jangan bayar lagi ya.")
 	case outcome != "accepted":
@@ -312,6 +313,15 @@ func (r *receipt) settle(from string) (hold string, err error) {
 	if hold != "" {
 		return hold, nil
 	}
+	if o.deposit {
+		return "", r.billing(func() error {
+			if err := workspace.Changed(r.q.HoldDeposit(r.ctx, dbgen.HoldDepositParams{TenantID: r.i.TenantID, TicketID: *o.saved.Ticket, DepositInvoice: &r.i.ID})); err != nil {
+				return err
+			}
+			// Alasan ditahannya dihapus kalau tadinya ditahan. Terpasangnya nanti, waktu modulnya jalan.
+			return workspace.Changed(r.q.SettleInvoice(r.ctx, dbgen.SettleInvoiceParams{TenantID: r.i.TenantID, ID: r.i.ID}))
+		})
+	}
 	if err := r.billing(func() error {
 		if err := r.install(o); err != nil {
 			return err
@@ -368,7 +378,7 @@ func (r *receipt) install(o offer) error {
 		} else if err := r.q.InsertGrant(r.ctx, dbgen.InsertGrantParams{TenantID: t, ID: id, Sku: o.addon.Sku, BusinessID: x.business, OutletID: x.outlet, Quantity: int32(x.quantity), Many: x.many || o.addon.Billing == "service", BoughtAt: x.bought, AnchorDay: anchor, Remind: o.saved.Remind && o.addon.Billing == "month"}); err != nil {
 			return err
 		}
-		if err := r.q.InsertAddonPeriod(r.ctx, dbgen.InsertAddonPeriodParams{TenantID: t, GrantID: id, InvoiceID: inv, StartAt: x.start, EndAt: x.end}); err != nil {
+		if err := r.q.InsertAddonPeriod(r.ctx, dbgen.InsertAddonPeriodParams{TenantID: t, GrantID: id, InvoiceID: inv, StartAt: x.start, EndAt: x.end, Pack: max(cmp.Or(o.saved.Pack, o.addon.Pack), 1)}); err != nil {
 			return err
 		}
 	}
@@ -434,7 +444,7 @@ func (r *receipt) refunded() error {
 	t, inv := r.i.TenantID, r.i.ID
 	manual := "Tim kami cek dulu paket dan fiturnya, ya."
 	done := false
-	// Kalau tim yang memutuskan, uangnya belum terkirim. Kabar terkirimnya baru dari Team.RefundSent.
+	// Kalau tim yang memutuskan, uangnya belum terkirim. Kabar terkirimnya baru dari Team.Send.
 	news := "Uang buat tagihan " + r.i.Number + " udah dikembalikan. "
 	if r.e.Team != "" {
 		news = "Uang buat tagihan " + r.i.Number + " mau kami balikin, sebesar " + r.back.Text() + ". Sekarang lagi disiapin. Begitu udah dikirim, kami kabarin lagi lengkap sama nomor buktinya. "
@@ -447,6 +457,9 @@ func (r *receipt) refunded() error {
 	err := r.billing(func() error {
 		// Sesi bantuan yang belum selesai ikut batal. Yang sudah selesai tetap tercatat selesai.
 		if _, err := r.q.CancelSetups(r.ctx, dbgen.CancelSetupsParams{TenantID: t, InvoiceID: &inv}); err != nil {
+			return err
+		}
+		if _, err := r.q.FailOffer(r.ctx, dbgen.FailOfferParams{TenantID: t, DepositInvoice: &inv}); err != nil {
 			return err
 		}
 		periods, err := r.q.PeriodsOfInvoice(r.ctx, dbgen.PeriodsOfInvoiceParams{TenantID: t, InvoiceID: &inv})

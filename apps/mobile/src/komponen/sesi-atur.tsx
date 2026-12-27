@@ -51,7 +51,7 @@ function Jalan({ t, s, banyak, onUbah }: { t: Bantuan; s: SesiAtur; banyak: numb
           : <Kotak baris lipat gap={8}><Tombol teks="Udah beres" mati={sibuk} onTekan={() => void tekan({ apa: 'beres' }, 'Sip, sesinya selesai')} /><Tombol gaya="putih" teks="Belum" mati={sibuk} onTekan={() => aturBelum(true)} /></Kotak>}
       </>}
     </Kotak>
-    {(s.status === 'nunggu' || s.status === 'terjadwal') && <Kotak alas="krem" r={24} p={18} gap={12}><T>Masih simulasi. Nanti tim kami yang ngerjain bagian ini.</T><Tombol gaya="putih" teks={s.status === 'nunggu' ? 'Anggap udah diambil' : 'Anggap sesinya selesai'} onTekan={() => { contoh.majukanSesi(bisnis.id, t.id); onUbah(); }} /></Kotak>}
+    {!!contoh && (s.status === 'nunggu' || s.status === 'terjadwal') && <Kotak alas="krem" r={24} p={18} gap={12}><T>Masih simulasi. Nanti tim kami yang ngerjain bagian ini.</T><Tombol gaya="putih" teks={s.status === 'nunggu' ? 'Anggap udah diambil' : 'Anggap sesinya selesai'} onTekan={() => { contoh?.majukanSesi(bisnis.id, t.id); onUbah(); }} /></Kotak>}
   </>;
 }
 function Usul({ kirim, onBeres }: { kirim: (w: string[]) => ReturnType<typeof layanan.langkahSesi>; onBeres: () => void }) {

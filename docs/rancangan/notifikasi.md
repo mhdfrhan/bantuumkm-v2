@@ -5,11 +5,12 @@ Permintaan pemilik 26 Des 2026: notifikasi lewat Firebase (FCM) di web, aplikasi
 ## Sudah ada sekarang
 | Bagian | Keadaan |
 |---|---|
-| Halaman riwayat, `/notifikasi` | Jadi di dashboard dan aplikasi HP, **data contoh**. Dikelompokkan per hari, bisa disaring yang belum dibaca. Rincian di panel: hari, tanggal, jam, cabang, isi kejadian, kenapa orang ini dapat, dan tombol ke halamannya |
-| Lonceng dengan jumlah belum dibaca | Jadi, data contoh. Tanda dibaca dipisah per usaha dan peran |
+| Halaman riwayat, `/notifikasi` | Jadi di dashboard dan aplikasi HP, lewat server sejak 27 Des 2026. Dikelompokkan per hari, bisa disaring yang belum dibaca. Rincian di panel: hari, tanggal, jam, cabang, isi kejadian, kenapa orang ini dapat, dan tombol ke halamannya |
+| Lonceng dengan jumlah belum dibaca | Jadi, lewat server. Tanda dibaca milik tiap orang |
 | Ajakan nyalain setelah masuk | Jadi. Di web, izin browser baru diminta setelah "Nyalain" ditekan. "Nanti aja" ditanya lagi 7 hari kemudian. Di aplikasi HP baru pilihannya yang disimpan |
 | Siapa dapat apa | `packages/data/src/notifikasi.ts`, dari izin menu, bukan nama peran. Diuji `uji-notifikasi.mjs` |
-| Server, FCM, service worker, PWA | **Belum ada.** Di mode server, lonceng, halaman, dan ajakannya sengaja tidak tampil |
+| Server | Jadi 27 Des 2026: riwayat, pilihan, pendaftaran HP, dan antrean kirim dengan pengirim tiruan. "Bon jatuh tempo" belum bisa jalan karena bon belum punya tanggal jatuh tempo |
+| FCM, service worker, PWA | **Belum ada**, Fase 9. Belum ada kabar yang sampai ke layar HP |
 
 ## Dikerjakan di fase mana
 | Langkah | Fase | Isi | Butuh dari pemilik |
@@ -18,7 +19,7 @@ Permintaan pemilik 26 Des 2026: notifikasi lewat Firebase (FCM) di web, aplikasi
 | N2 | 8, setelah aplikasi HP tersambung | Daftarkan perangkat waktu masuk, cabut waktu keluar, izin notifikasi di HP, buka halaman yang tepat waktu notifikasinya ditekan | Izin memasang paket |
 | N3 | 9 | Kunci FCM asli, service worker, PWA, dan uji di HP dan browser asli | Akun Firebase, dan akun Apple kalau mau iPhone |
 
-Alasannya: riwayat harus ada di server dulu, karena push cuma pengantar dan bisa gagal sampai. Aplikasi HP baru punya akun asli di Fase 8. Kunci asli semua layanan luar memang dipasang di Fase 9. Fase 8 tetap ditahan sampai keputusan di [rencana-bisnis](rencana-bisnis.md) selesai.
+Alasannya: riwayat harus ada di server dulu, karena push cuma pengantar dan bisa gagal sampai. Aplikasi HP baru punya akun asli di Fase 8. Kunci asli semua layanan luar memang dipasang di Fase 9. N1 dan N2 selesai 27 Des 2026 dengan pengirim tiruan. N3 menunggu akun Firebase.
 
 ## Siapa dapat apa
 Centang berarti dapat dengan izin bawaan. Kalau pemilik mengubah izin atau membuat peran sendiri, notifikasinya ikut berubah.
@@ -51,7 +52,7 @@ Centang berarti dapat dengan izin bawaan. Kalau pemilik mengubah izin atau membu
 - Total uang masuk dan modal di rincian tetap ikut izin khusus `uang` dan `modal`.
 
 ## Rancangan server
-Nama di bawah ini rancangan, belum ada di kode.
+Sudah dibuat di migrasi 00038 dan `internal/notify`. Nama tabelnya bisa sedikit beda dari rancangan ini.
 
 | Tabel | Isi | Aturan |
 |---|---|---|

@@ -179,6 +179,7 @@
   {"kunci": "service_plan", "nama": "Paket kunjungan", "tagihan": "bulan", "harga": "29000", "per": "usaha", "butuh": "customers", "guna": "Paket sekian kali datang, sisanya kecatat."},
   {"kunci": "reports_plus", "nama": "Analisis lanjutan", "tagihan": "bulan", "harga": "35000", "per": "ruang", "butuh": "reports", "guna": "Bandingin cabang, jam ramai, dan untung lebih dalam."},
   {"kunci": "staff5", "nama": "Tambahan 5 staf", "tagihan": "bulan", "harga": "19000", "per": "ruang", "butuh": "staff", "guna": "Tambah lima akun karyawan."},
+  {"kunci": "outlet1", "nama": "Tambahan 1 cabang", "tagihan": "bulan", "harga": "59000", "per": "cabang", "butuh": "support", "guna": "Buka satu cabang lagi tanpa naik paket."},
   {"kunci": "brand_receipt", "nama": "Desain nota premium", "tagihan": "sekali", "harga": "49000", "per": "usaha", "butuh": "receipt", "guna": "Pasang logo, tagline, dan sosmed di nota, plus pilih desainnya."},
   {"kunci": "labels", "nama": "Cetak label lanjutan", "tagihan": "sekali", "harga": "79000", "per": "usaha", "butuh": "inventory", "guna": "Cetak label harga dan barcode sesuai ukuranmu."},
   {"kunci": "documents", "nama": "Dokumen usaha khusus", "tagihan": "sekali", "harga": "69000", "per": "usaha", "butuh": "receipt", "guna": "Penawaran, surat jalan, dan tanda terima pakai nama usahamu."},

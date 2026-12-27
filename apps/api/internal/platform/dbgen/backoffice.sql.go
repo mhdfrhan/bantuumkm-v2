@@ -71,14 +71,17 @@ func (q *Queries) AddonUsed(ctx context.Context, sku string) (AddonUsedRow, erro
 }
 
 const answerClaim = `-- name: AnswerClaim :execrows
-UPDATE hardware_claims SET status = $2, answer = $3, new_serial = $4 WHERE id = $1 AND status = 'checking'
+UPDATE hardware_claims SET status = $2, answer = $3, new_serial = $4, home_courier = $5, home_tracking = $6 WHERE id = $1 AND status = $7
 `
 
 type AnswerClaimParams struct {
-	ID        uuid.UUID
-	Status    string
-	Answer    string
-	NewSerial string
+	ID           uuid.UUID
+	Status       string
+	Answer       string
+	NewSerial    string
+	HomeCourier  string
+	HomeTracking string
+	OldStatus    string
 }
 
 func (q *Queries) AnswerClaim(ctx context.Context, arg AnswerClaimParams) (int64, error) {
@@ -87,6 +90,9 @@ func (q *Queries) AnswerClaim(ctx context.Context, arg AnswerClaimParams) (int64
 		arg.Status,
 		arg.Answer,
 		arg.NewSerial,
+		arg.HomeCourier,
+		arg.HomeTracking,
+		arg.OldStatus,
 	)
 	if err != nil {
 		return 0, err
@@ -303,6 +309,37 @@ type DropQueueParams struct {
 func (q *Queries) DropQueue(ctx context.Context, arg DropQueueParams) error {
 	_, err := q.db.Exec(ctx, dropQueue, arg.Collection, arg.Item)
 	return err
+}
+
+const dueTrials = `-- name: DueTrials :many
+SELECT o.tenant_id, o.ticket_id FROM custom_offers o WHERE o.status = 'trying' AND o.trial_until <= $1::timestamptz
+  AND NOT EXISTS (SELECT 1 FROM refund_requests r WHERE r.tenant_id = o.tenant_id AND r.invoice_id = o.deposit_invoice AND r.status IN ('asked', 'checking', 'second')) LIMIT 200
+`
+
+type DueTrialsRow struct {
+	TenantID uuid.UUID
+	TicketID uuid.UUID
+}
+
+// Masa cobanya lewat tanpa kabar. Yang lagi minta uang balik ditunggu dulu.
+func (q *Queries) DueTrials(ctx context.Context, at time.Time) ([]DueTrialsRow, error) {
+	rows, err := q.db.Query(ctx, dueTrials, at)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DueTrialsRow{}
+	for rows.Next() {
+		var i DueTrialsRow
+		if err := rows.Scan(&i.TenantID, &i.TicketID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const emailTaken = `-- name: EmailTaken :one
@@ -681,8 +718,8 @@ func (q *Queries) HoldGrant(ctx context.Context, arg HoldGrantParams) (int64, er
 }
 
 const insertAddonVersion = `-- name: InsertAddonVersion :exec
-INSERT INTO addon_versions (id, sku, version, name, billing, price, scope, unit, pack, needs, status, is_current, on_sale, participants, plans, templates)
-SELECT $1 || '-' || v.n, $1, v.n, $2, $3, $4, $5, $6, $7, $8, $9, true, $10, $11, $12, $13 FROM (SELECT coalesce(max(version), 0) + 1 AS n FROM addon_versions WHERE sku = $1) v
+INSERT INTO addon_versions (id, sku, version, name, billing, price, scope, unit, pack, needs, status, is_current, on_sale, participants, plans, templates, most, quota, refund_days)
+SELECT $1 || '-' || v.n, $1, v.n, $2, $3, $4, $5, $6, $7, $8, $9, true, $10, $11, $12, $13, $14, $15, $16 FROM (SELECT coalesce(max(version), 0) + 1 AS n FROM addon_versions WHERE sku = $1) v
 `
 
 type InsertAddonVersionParams struct {
@@ -699,6 +736,9 @@ type InsertAddonVersionParams struct {
 	Participants []uuid.UUID
 	Plans        []string
 	Templates    []string
+	Most         int32
+	Quota        *string
+	RefundDays   *int32
 }
 
 func (q *Queries) InsertAddonVersion(ctx context.Context, arg InsertAddonVersionParams) error {
@@ -716,6 +756,9 @@ func (q *Queries) InsertAddonVersion(ctx context.Context, arg InsertAddonVersion
 		arg.Participants,
 		arg.Plans,
 		arg.Templates,
+		arg.Most,
+		arg.Quota,
+		arg.RefundDays,
 	)
 	return err
 }
@@ -994,7 +1037,7 @@ func (q *Queries) InsertTeamAttempt(ctx context.Context, arg InsertTeamAttemptPa
 }
 
 const insertTeamClaim = `-- name: InsertTeamClaim :exec
-INSERT INTO hardware_claims (tenant_id, order_id, device, problem, serial) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO hardware_claims (tenant_id, order_id, device, problem, serial, kind, fault) VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type InsertTeamClaimParams struct {
@@ -1003,6 +1046,8 @@ type InsertTeamClaimParams struct {
 	Device   string
 	Problem  string
 	Serial   string
+	Kind     string
+	Fault    string
 }
 
 func (q *Queries) InsertTeamClaim(ctx context.Context, arg InsertTeamClaimParams) error {
@@ -1012,6 +1057,8 @@ func (q *Queries) InsertTeamClaim(ctx context.Context, arg InsertTeamClaimParams
 		arg.Device,
 		arg.Problem,
 		arg.Serial,
+		arg.Kind,
+		arg.Fault,
 	)
 	return err
 }
@@ -1069,8 +1116,8 @@ func (q *Queries) InsertTeamHistory(ctx context.Context, arg InsertTeamHistoryPa
 }
 
 const insertTeamInvoice = `-- name: InsertTeamInvoice :exec
-INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_at, expires_at, team_name, promo, note, due_on)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $16, $15, $17)
+INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_at, expires_at, team_name, promo, note, due_on, terms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $17, $15, $18, $16)
 `
 
 type InsertTeamInvoiceParams struct {
@@ -1089,6 +1136,7 @@ type InsertTeamInvoiceParams struct {
 	ExpiresAt  time.Time
 	TeamName   *string
 	Note       string
+	Terms      string
 	Promo      *string
 	DueOn      *money.Day
 }
@@ -1110,6 +1158,7 @@ func (q *Queries) InsertTeamInvoice(ctx context.Context, arg InsertTeamInvoicePa
 		arg.ExpiresAt,
 		arg.TeamName,
 		arg.Note,
+		arg.Terms,
 		arg.Promo,
 		arg.DueOn,
 	)
@@ -1244,8 +1293,43 @@ func (q *Queries) LastUpkeep(ctx context.Context) (LastUpkeepRow, error) {
 	return i, err
 }
 
+const lateOrders = `-- name: LateOrders :many
+SELECT o.id, o.status FROM hardware_orders o WHERE o.status = $1 AND (SELECT max(h.created_at) FROM hardware_history h WHERE h.tenant_id = o.tenant_id AND h.order_id = o.id AND h.status = o.status) <= $2::timestamptz LIMIT 200
+`
+
+type LateOrdersParams struct {
+	Status string
+	Before time.Time
+}
+
+type LateOrdersRow struct {
+	ID     uuid.UUID
+	Status string
+}
+
+// Yang pemiliknya diam. Dibaca jadwal server admin.
+func (q *Queries) LateOrders(ctx context.Context, arg LateOrdersParams) ([]LateOrdersRow, error) {
+	rows, err := q.db.Query(ctx, lateOrders, arg.Status, arg.Before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LateOrdersRow{}
+	for rows.Next() {
+		var i LateOrdersRow
+		if err := rows.Scan(&i.ID, &i.Status); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAddonRows = `-- name: ListAddonRows :many
-SELECT id, sku, version, name, billing, price, scope, unit, pack, needs, status, is_current, on_sale, created_at, participants, plans, templates FROM addon_versions WHERE is_current ORDER BY created_at, id
+SELECT id, sku, version, name, billing, price, scope, unit, pack, needs, status, is_current, on_sale, created_at, participants, plans, templates, quota, most, refund_days FROM addon_versions WHERE is_current ORDER BY created_at, id
 `
 
 func (q *Queries) ListAddonRows(ctx context.Context) ([]AddonVersion, error) {
@@ -1275,6 +1359,9 @@ func (q *Queries) ListAddonRows(ctx context.Context) ([]AddonVersion, error) {
 			&i.Participants,
 			&i.Plans,
 			&i.Templates,
+			&i.Quota,
+			&i.Most,
+			&i.RefundDays,
 		); err != nil {
 			return nil, err
 		}
@@ -1765,7 +1852,7 @@ func (q *Queries) MoveArticle(ctx context.Context, arg MoveArticleParams) error 
 }
 
 const moveOffer = `-- name: MoveOffer :execrows
-UPDATE custom_offers SET status = $3, answered_at = CASE WHEN $3 IN ('building', 'rejected') THEN coalesce(answered_at, now()) ELSE answered_at END WHERE tenant_id = $1 AND ticket_id = $2
+UPDATE custom_offers SET status = $3, answered_at = CASE WHEN $3 IN ('awaiting', 'building', 'rejected') THEN coalesce(answered_at, now()) ELSE answered_at END WHERE tenant_id = $1 AND ticket_id = $2
 `
 
 type MoveOfferParams struct {
@@ -1783,7 +1870,7 @@ func (q *Queries) MoveOffer(ctx context.Context, arg MoveOfferParams) (int64, er
 }
 
 const moveOrder = `-- name: MoveOrder :execrows
-UPDATE hardware_orders SET status = $6, serials = $3, courier = $4, tracking = $5 WHERE tenant_id = $1 AND id = $2 AND status = $7
+UPDATE hardware_orders SET status = $9, serials = $3, courier = $4, tracking = $5, supplier = $6, cost = $10, arrives_on = $11, eta = $12, track_url = $7, checks = $8 WHERE tenant_id = $1 AND id = $2 AND status = $13
 `
 
 type MoveOrderParams struct {
@@ -1792,7 +1879,13 @@ type MoveOrderParams struct {
 	Serials   []byte
 	Courier   string
 	Tracking  string
+	Supplier  string
+	TrackUrl  string
+	Checks    []byte
 	Status    string
+	Cost      *money.Rupiah
+	ArrivesOn *money.Day
+	Eta       *money.Day
 	OldStatus string
 }
 
@@ -1803,7 +1896,13 @@ func (q *Queries) MoveOrder(ctx context.Context, arg MoveOrderParams) (int64, er
 		arg.Serials,
 		arg.Courier,
 		arg.Tracking,
+		arg.Supplier,
+		arg.TrackUrl,
+		arg.Checks,
 		arg.Status,
+		arg.Cost,
+		arg.ArrivesOn,
+		arg.Eta,
 		arg.OldStatus,
 	)
 	if err != nil {
@@ -1915,7 +2014,7 @@ func (q *Queries) PhoneTaken(ctx context.Context, arg PhoneTakenParams) (bool, e
 }
 
 const priceOrder = `-- name: PriceOrder :execrows
-UPDATE hardware_orders SET status = 'quoted', total = $3, prices = $4, shipping = $5 WHERE tenant_id = $1 AND id = $2 AND status = 'requested'
+UPDATE hardware_orders SET status = 'quoted', total = $3, prices = $4, shipping = $5, eta = $6 WHERE tenant_id = $1 AND id = $2 AND status = 'requested'
 `
 
 type PriceOrderParams struct {
@@ -1924,6 +2023,7 @@ type PriceOrderParams struct {
 	Total    *money.Rupiah
 	Prices   []byte
 	Shipping money.Rupiah
+	Eta      *money.Day
 }
 
 func (q *Queries) PriceOrder(ctx context.Context, arg PriceOrderParams) (int64, error) {
@@ -1933,6 +2033,7 @@ func (q *Queries) PriceOrder(ctx context.Context, arg PriceOrderParams) (int64, 
 		arg.Total,
 		arg.Prices,
 		arg.Shipping,
+		arg.Eta,
 	)
 	if err != nil {
 		return 0, err
@@ -2183,8 +2284,8 @@ func (q *Queries) SaveDocument(ctx context.Context, arg SaveDocumentParams) erro
 }
 
 const saveOffer = `-- name: SaveOffer :exec
-INSERT INTO custom_offers (tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, note) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8)
-ON CONFLICT (tenant_id, ticket_id) DO UPDATE SET name = excluded.name, items = excluded.items, rent = excluded.rent, outlet_limit = excluded.outlet_limit, staff_limit = excluded.staff_limit, note = excluded.note
+INSERT INTO custom_offers (tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, note, flow, excludes, due_on) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $9, $10, $11)
+ON CONFLICT (tenant_id, ticket_id) DO UPDATE SET name = excluded.name, items = excluded.items, rent = excluded.rent, outlet_limit = excluded.outlet_limit, staff_limit = excluded.staff_limit, note = excluded.note, flow = excluded.flow, excludes = excluded.excludes, due_on = excluded.due_on
 `
 
 type SaveOfferParams struct {
@@ -2196,6 +2297,9 @@ type SaveOfferParams struct {
 	OutletLimit int32
 	StaffLimit  int32
 	Note        string
+	Flow        string
+	Excludes    []string
+	DueOn       *money.Day
 }
 
 func (q *Queries) SaveOffer(ctx context.Context, arg SaveOfferParams) error {
@@ -2208,6 +2312,9 @@ func (q *Queries) SaveOffer(ctx context.Context, arg SaveOfferParams) error {
 		arg.OutletLimit,
 		arg.StaffLimit,
 		arg.Note,
+		arg.Flow,
+		arg.Excludes,
+		arg.DueOn,
 	)
 	return err
 }
@@ -2276,6 +2383,30 @@ func (q *Queries) SaveTenantNote(ctx context.Context, arg SaveTenantNoteParams) 
 		arg.StaffLimit,
 	)
 	return err
+}
+
+const sendOffer = `-- name: SendOffer :execrows
+UPDATE custom_offers SET status = 'offered', prepaid = true, offered_at = now(), expires_at = $3, min_months = $4, answered_at = NULL, built = '{}', news = '', news_at = NULL WHERE tenant_id = $1 AND ticket_id = $2
+`
+
+type SendOfferParams struct {
+	TenantID  uuid.UUID
+	TicketID  uuid.UUID
+	ExpiresAt *time.Time
+	MinMonths int32
+}
+
+func (q *Queries) SendOffer(ctx context.Context, arg SendOfferParams) (int64, error) {
+	result, err := q.db.Exec(ctx, sendOffer,
+		arg.TenantID,
+		arg.TicketID,
+		arg.ExpiresAt,
+		arg.MinMonths,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const serialUsed = `-- name: SerialUsed :many
@@ -2358,6 +2489,18 @@ UPDATE backoffice.backups SET status = 'gagal', finished_at = now(), problem = '
 func (q *Queries) StopBrokenBackups(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, stopBrokenBackups)
 	return err
+}
+
+const sweepAppSessions = `-- name: SweepAppSessions :execrows
+DELETE FROM identity.app_sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days' OR last_seen_at < now() - interval '100 days'
+`
+
+func (q *Queries) SweepAppSessions(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, sweepAppSessions)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const sweepAttempts = `-- name: SweepAttempts :execrows
@@ -2458,9 +2601,9 @@ func (q *Queries) SweepTeamSessions(ctx context.Context) (int64, error) {
 }
 
 const teamActiveAddons = `-- name: TeamActiveAddons :many
-SELECT g.tenant_id, g.sku, g.business_id, g.outlet_id, v.needs FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
-WHERE v.billing <> 'service' AND g.held_at IS NULL AND EXISTS (
-  SELECT 1 FROM addon_periods p WHERE p.tenant_id = g.tenant_id AND p.grant_id = g.id AND p.revoked_at IS NULL AND p.start_at <= now() AND (p.end_at IS NULL OR p.end_at > now()))
+SELECT g.tenant_id, g.sku, g.business_id, g.outlet_id, v.needs, coalesce(v.quota, '')::text AS quota, p.pack FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
+JOIN LATERAL (SELECT x.pack FROM addon_periods x WHERE x.tenant_id = g.tenant_id AND x.grant_id = g.id AND x.revoked_at IS NULL AND x.start_at <= now() AND (x.end_at IS NULL OR x.end_at > now()) ORDER BY x.start_at DESC LIMIT 1) p ON true
+WHERE v.billing <> 'service' AND g.held_at IS NULL
 `
 
 type TeamActiveAddonsRow struct {
@@ -2469,6 +2612,8 @@ type TeamActiveAddonsRow struct {
 	BusinessID *uuid.UUID
 	OutletID   *uuid.UUID
 	Needs      string
+	Quota      string
+	Pack       int32
 }
 
 func (q *Queries) TeamActiveAddons(ctx context.Context) ([]TeamActiveAddonsRow, error) {
@@ -2486,6 +2631,8 @@ func (q *Queries) TeamActiveAddons(ctx context.Context) ([]TeamActiveAddonsRow, 
 			&i.BusinessID,
 			&i.OutletID,
 			&i.Needs,
+			&i.Quota,
+			&i.Pack,
 		); err != nil {
 			return nil, err
 		}
@@ -2688,7 +2835,7 @@ func (q *Queries) TeamGroups(ctx context.Context) ([]TeamGroupsRow, error) {
 }
 
 const teamInvoices = `-- name: TeamInvoices :many
-SELECT i.tenant_id, i.id, i.business_id, i.number, i.order_ref, i.lane, i.kind, i.request, i.lines, i.total, i.basis_id, i.status, i.method, i.created_by, i.created_at, i.expires_at, i.paid_at, i.applied_at, i.held_reason, i.pay_url, i.disputed_at, i.team_name, i.promo, i.note, i.due_on, i.closed_at, i.pay_ref, i.pay_fee, i.pay_until, i.pay_code, coalesce(p.by_name, '')::text AS paid_by, coalesce(p.note, '')::text AS paid_note, coalesce(p.provider, (SELECT r.provider FROM billing_order_refs r WHERE r.order_ref = i.pay_ref AND r.invoice_id = i.id), '')::text AS paid_via,
+SELECT i.tenant_id, i.id, i.business_id, i.number, i.order_ref, i.lane, i.kind, i.request, i.lines, i.total, i.basis_id, i.status, i.method, i.created_by, i.created_at, i.expires_at, i.paid_at, i.applied_at, i.held_reason, i.pay_url, i.disputed_at, i.team_name, i.promo, i.note, i.due_on, i.closed_at, i.pay_ref, i.pay_fee, i.pay_until, i.pay_code, i.terms, coalesce(p.by_name, '')::text AS paid_by, coalesce(p.note, '')::text AS paid_note, coalesce(p.provider, (SELECT r.provider FROM billing_order_refs r WHERE r.order_ref = i.pay_ref AND r.invoice_id = i.id), '')::text AS paid_via,
   coalesce((SELECT sum(e.amount) FROM billing_events e WHERE e.invoice_id = i.id AND e.outcome = 'extra'), 0)::rupiah AS extra,
   coalesce((SELECT sum(e.cost) FROM billing_events e WHERE e.invoice_id = i.id), 0)::rupiah AS cost, NOT EXISTS (SELECT 1 FROM billing_events e WHERE e.invoice_id = i.id AND e.cost > 0 AND NOT e.cost_exact) AS cost_exact
 FROM billing_invoices i
@@ -2746,6 +2893,7 @@ func (q *Queries) TeamInvoices(ctx context.Context, id *uuid.UUID) ([]TeamInvoic
 			&i.BillingInvoice.PayFee,
 			&i.BillingInvoice.PayUntil,
 			&i.BillingInvoice.PayCode,
+			&i.BillingInvoice.Terms,
 			&i.PaidBy,
 			&i.PaidNote,
 			&i.PaidVia,
@@ -2779,30 +2927,48 @@ func (q *Queries) TeamLockKeys(ctx context.Context, arg TeamLockKeysParams) erro
 }
 
 const teamOffers = `-- name: TeamOffers :many
-SELECT tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, created_at, answered_at, note FROM custom_offers ORDER BY created_at DESC LIMIT 2000
+SELECT o.tenant_id, o.ticket_id, o.name, o.items, o.rent, o.outlet_limit, o.staff_limit, o.status, o.created_at, o.answered_at, o.note, o.flow, o.excludes, o.due_on, o.offered_at, o.expires_at, o.min_months, o.prepaid, o.built, o.news, o.news_at, o.trial_until, o.deposit_invoice, (SELECT count(*) FROM subscriptions s WHERE s.tenant_id = o.tenant_id AND s.offer_id = o.ticket_id AND s.replaced_at IS NULL)::integer AS months FROM custom_offers o ORDER BY o.created_at DESC LIMIT 2000
 `
 
-func (q *Queries) TeamOffers(ctx context.Context) ([]CustomOffer, error) {
+type TeamOffersRow struct {
+	CustomOffer CustomOffer
+	Months      int32
+}
+
+func (q *Queries) TeamOffers(ctx context.Context) ([]TeamOffersRow, error) {
 	rows, err := q.db.Query(ctx, teamOffers)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CustomOffer{}
+	items := []TeamOffersRow{}
 	for rows.Next() {
-		var i CustomOffer
+		var i TeamOffersRow
 		if err := rows.Scan(
-			&i.TenantID,
-			&i.TicketID,
-			&i.Name,
-			&i.Items,
-			&i.Rent,
-			&i.OutletLimit,
-			&i.StaffLimit,
-			&i.Status,
-			&i.CreatedAt,
-			&i.AnsweredAt,
-			&i.Note,
+			&i.CustomOffer.TenantID,
+			&i.CustomOffer.TicketID,
+			&i.CustomOffer.Name,
+			&i.CustomOffer.Items,
+			&i.CustomOffer.Rent,
+			&i.CustomOffer.OutletLimit,
+			&i.CustomOffer.StaffLimit,
+			&i.CustomOffer.Status,
+			&i.CustomOffer.CreatedAt,
+			&i.CustomOffer.AnsweredAt,
+			&i.CustomOffer.Note,
+			&i.CustomOffer.Flow,
+			&i.CustomOffer.Excludes,
+			&i.CustomOffer.DueOn,
+			&i.CustomOffer.OfferedAt,
+			&i.CustomOffer.ExpiresAt,
+			&i.CustomOffer.MinMonths,
+			&i.CustomOffer.Prepaid,
+			&i.CustomOffer.Built,
+			&i.CustomOffer.News,
+			&i.CustomOffer.NewsAt,
+			&i.CustomOffer.TrialUntil,
+			&i.CustomOffer.DepositInvoice,
+			&i.Months,
 		); err != nil {
 			return nil, err
 		}
@@ -2815,10 +2981,11 @@ func (q *Queries) TeamOffers(ctx context.Context) ([]CustomOffer, error) {
 }
 
 const teamOrders = `-- name: TeamOrders :many
-SELECT o.tenant_id, o.id, o.business_id, o.number, o.lines, o.devices, o.sealed_address, o.note, o.total, o.status, o.courier, o.tracking, o.created_at, o.prices, o.shipping, o.serials,
+SELECT o.tenant_id, o.id, o.business_id, o.number, o.lines, o.devices, o.sealed_address, o.note, o.total, o.status, o.courier, o.tracking, o.created_at, o.prices, o.shipping, o.serials, o.supplier, o.cost, o.arrives_on, o.eta, o.track_url, o.checks,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('waktu', h.created_at, 'oleh', h.by_name, 'status', h.status, 'ket', h.note) ORDER BY h.created_at), '[]') FROM hardware_history h WHERE h.tenant_id = o.tenant_id AND h.order_id = o.id)::jsonb AS history,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('perangkat', w.device, 'sampai', w.until) ORDER BY w.device), '[]') FROM hardware_warranties w WHERE w.tenant_id = o.tenant_id AND w.order_id = o.id)::jsonb AS warranties,
-  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'waktu', c.created_at, 'perangkat', c.device, 'seri', c.serial, 'masalah', c.problem, 'status', CASE c.status WHEN 'checking' THEN 'dicek' WHEN 'repairing' THEN 'diperbaiki' WHEN 'replaced' THEN 'diganti' ELSE 'ditolak' END, 'jawaban', c.answer, 'seri_baru', c.new_serial) ORDER BY c.created_at DESC), '[]') FROM hardware_claims c WHERE c.tenant_id = o.tenant_id AND c.order_id = o.id)::jsonb AS claims,
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'waktu', c.created_at, 'perangkat', c.device, 'seri', c.serial, 'masalah', c.problem, 'status', CASE c.status WHEN 'checking' THEN 'dicek' WHEN 'remote' THEN 'jauh' WHEN 'sending' THEN 'kirim' WHEN 'repairing' THEN 'diperbaiki' WHEN 'replaced' THEN 'diganti' WHEN 'money' THEN 'uang' WHEN 'finished' THEN 'selesai' ELSE 'ditolak' END, 'jawaban', c.answer, 'seri_baru', c.new_serial,
+    'jenis', CASE c.kind WHEN 'arrival' THEN 'datang' ELSE 'garansi' END, 'rusaknya', CASE c.fault WHEN 'wrong' THEN 'salah' WHEN 'missing' THEN 'kurang' ELSE 'rusak' END, 'kurir_pergi', c.out_courier, 'resi_pergi', c.out_tracking, 'kurir_pulang', c.home_courier, 'resi_pulang', c.home_tracking, 'ulang', c.again > 0, 'catatan_ulang', c.again_note) ORDER BY c.created_at DESC), '[]') FROM hardware_claims c WHERE c.tenant_id = o.tenant_id AND c.order_id = o.id)::jsonb AS claims,
   coalesce((SELECT i.id FROM billing_invoices i WHERE i.tenant_id = o.tenant_id AND i.lane = 'hardware:' || o.id::text ORDER BY i.created_at DESC LIMIT 1), '00000000-0000-0000-0000-000000000000')::uuid AS invoice_id
 FROM hardware_orders o WHERE $1::uuid IS NULL OR o.id = $1::uuid ORDER BY o.created_at DESC, o.id LIMIT 2000
 `
@@ -2857,6 +3024,12 @@ func (q *Queries) TeamOrders(ctx context.Context, id *uuid.UUID) ([]TeamOrdersRo
 			&i.HardwareOrder.Prices,
 			&i.HardwareOrder.Shipping,
 			&i.HardwareOrder.Serials,
+			&i.HardwareOrder.Supplier,
+			&i.HardwareOrder.Cost,
+			&i.HardwareOrder.ArrivesOn,
+			&i.HardwareOrder.Eta,
+			&i.HardwareOrder.TrackUrl,
+			&i.HardwareOrder.Checks,
 			&i.History,
 			&i.Warranties,
 			&i.Claims,
@@ -3280,6 +3453,24 @@ func (q *Queries) TrashedMembers(ctx context.Context) ([]BackofficeMember, error
 	return items, nil
 }
 
+const tryOffer = `-- name: TryOffer :execrows
+UPDATE custom_offers SET status = 'trying', trial_until = $3 WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'building'
+`
+
+type TryOfferParams struct {
+	TenantID   uuid.UUID
+	TicketID   uuid.UUID
+	TrialUntil *time.Time
+}
+
+func (q *Queries) TryOffer(ctx context.Context, arg TryOfferParams) (int64, error) {
+	result, err := q.db.Exec(ctx, tryOffer, arg.TenantID, arg.TicketID, arg.TrialUntil)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateArticle = `-- name: UpdateArticle :execrows
 UPDATE backoffice.articles SET slug = $2, title = $3, summary = $4, topic = $5, cover = $9, cover_alt = $6, body = $7, minutes = $8, version = version + 1, updated_at = now() WHERE id = $1 AND version = $10 AND deleted_at IS NULL
 `
@@ -3481,4 +3672,32 @@ func (q *Queries) WaitingMail(ctx context.Context) (WaitingMailRow, error) {
 	var i WaitingMailRow
 	err := row.Scan(&i.Waiting, &i.Oldest)
 	return i, err
+}
+
+const workOffer = `-- name: WorkOffer :execrows
+UPDATE custom_offers SET built = $3, news = $4, news_at = $5, due_on = $6 WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'building'
+`
+
+type WorkOfferParams struct {
+	TenantID uuid.UUID
+	TicketID uuid.UUID
+	Built    []int32
+	News     string
+	NewsAt   *time.Time
+	DueOn    *money.Day
+}
+
+func (q *Queries) WorkOffer(ctx context.Context, arg WorkOfferParams) (int64, error) {
+	result, err := q.db.Exec(ctx, workOffer,
+		arg.TenantID,
+		arg.TicketID,
+		arg.Built,
+		arg.News,
+		arg.NewsAt,
+		arg.DueOn,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

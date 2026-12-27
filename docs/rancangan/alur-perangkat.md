@@ -1,5 +1,5 @@
 # Alur beli alat kasir
-> Status: **usulan, menunggu persetujuan pemilik**. 25 Des 2026. Daftar 16 alat dan 8 set ada di [add-on dan perangkat](tambahan-perangkat-layanan.md). Keputusannya di [rencana bisnis](rencana-bisnis.md).
+> Status: **disetujui dan dibuat 27 Des 2026**. Kalau beda, yang dipakai [rencana uang, alat, dan Khusus](rencana-uang-alat-khusus.md). Tulisan "belum" di bawah keadaan 25 Des 2026, yang masih belum cuma foto. Daftar 16 alat dan 8 set ada di [add-on dan perangkat](tambahan-perangkat-layanan.md).
 
 Janjinya: **tim BantuUMKM yang beli, nyetel, dan mastiin jalan.** Pelanggan nerima alat yang tinggal dinyalain, lengkap sama panduannya. Biayanya sekali bayar dan terpisah dari paket.
 

@@ -27,6 +27,7 @@ import { PilihBanyak, type Pilih } from '@/komponen/pilih-banyak';
 import { Untung } from '@/komponen/potongan';
 import { dariHpp, FormRincian, HargaDariModal, hitungRincian, HPP_KOSONG, kirimHpp } from '@/komponen/rincian-modal';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { useSampah } from '@/komponen/sampah';
 
 const JENIS = [{ nilai: 'barang', teks: 'Barang' }, { nilai: 'jasa', teks: 'Jasa' }, { nilai: 'paket', teks: 'Paket' }, { nilai: 'bahan', teks: 'Bahan' }] as const;
 const tanggal = (t: string) => t.split('-').reverse().join('/');
@@ -50,6 +51,8 @@ export default function Katalog() {
   const d = detail;
   /* Modalnya naik sejak harganya terakhir ditetapkan, jadi untungnya diam-diam mengecil. */
   const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: kini - Number(b.hpp.patokan) }] : []; }) : [];
+  const sampah = useSampah('Balik ke daftar', { jenis: ['barang'], kosong: 'Barang yang kamu hapus nunggu di sini, jadi masih bisa dibalikin.', onBalik: dari.ulang }, boleh('katalog'));
+  if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
       <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
@@ -66,6 +69,7 @@ export default function Katalog() {
           {arsip.length > 0 && <><Tombol gaya="polos" teks={`${arsipnya ? 'Tutup' : 'Lihat'} yang udah nggak dijual (${arsip.length})`} onTekan={() => aturArsip(!arsipnya)} />{arsipnya && <Daftar>{arsip.map(satu)}</Daftar>}</>}
         </>;
       }}</Ambil>
+      {sampah.tombol}
       <Panel buka={!!d} onBuka={() => aturDetail(null)} judul={d ? (ubah ? `Ubah ${d.nama}` : d.nama) : ''} ket={d?.kelompok ?? undefined}>
         {d && ubah && <FormBarang awal={d} semua={semua} onBeres={(b) => beres(`${b.nama} udah diubah`)} />}
         {d && !ubah && <>

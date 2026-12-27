@@ -21,7 +21,7 @@
   {"kunci":"J3","pola":"booking","nama":"Janji pakai uang muka","papan":"jadwal","muka":"Konfirmasi"},
   {"kunci":"J4","pola":"booking","nama":"Bayar lunas dulu, baru pakai","papan":"jadwal","lunas":"Konfirmasi"},
   {"kunci":"J5","pola":"booking","nama":"Dititip, terus dijemput","papan":"jadwal","lunas":"Selesai"},
-  {"kunci":"J6","pola":"booking","nama":"Paket beberapa kali datang","papan":"jadwal","lewati":["Cari slot","Tahan sementara"],"lunas":"Konfirmasi","wajib":{"khas.jatah":"Isi dulu berapa kali datangnya.","khas.sampai":"Isi dulu berlaku sampai kapan."},"isian":{"khas.jatah":"angka","khas.sampai":"tanggal"},"paket":true,"tambahan":"service_plan"},
+  {"kunci":"J6","pola":"booking","nama":"Paket beberapa kali datang","papan":"jadwal","lewati":["Cari slot","Tahan sementara"],"lunas":"Konfirmasi","wajib":{"khas.jatah":"Isi dulu berapa kali datangnya.","khas.sampai":"Isi dulu berlaku sampai kapan."},"isian":{"khas.jatah":"angka","khas.sampai":"tanggal"},"paket":true},
   {"kunci":"J7","pola":"booking","nama":"Kelas dengan jadwal tetap","papan":"jadwal","lunas":"Konfirmasi","kelas":true},
   {"kunci":"B1","pola":"repair","nama":"Dicek, disetujui, baru dikerjain","papan":"servis"},
   {"kunci":"B2","pola":"repair","nama":"Servis cepat, ditunggu","papan":"servis","lewati":["Periksa","Ajukan biaya","Disetujui","Uji"],"harga":"Perbaiki"},

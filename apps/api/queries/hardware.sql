@@ -30,7 +30,15 @@ FROM hardware_warranties w JOIN hardware_orders o ON o.tenant_id = w.tenant_id A
 WHERE w.tenant_id = $1 AND w.order_id = ANY(sqlc.arg(orders)::uuid[]) ORDER BY w.device;
 
 -- name: InsertClaim :exec
-INSERT INTO hardware_claims (tenant_id, order_id, device, problem) VALUES ($1, $2, $3, $4);
+INSERT INTO hardware_claims (tenant_id, order_id, device, problem, serial, kind, fault) VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: StepClaim :execrows
+UPDATE hardware_claims SET status = $4, out_courier = $5, out_tracking = $6, again = $7, again_note = $8 WHERE tenant_id = $1 AND order_id = $2 AND id = $3 AND status = sqlc.arg(old_status);
+
+-- name: UnreceivedOrders :many
+-- Yang sudah lama dikirim atau sudah sampai tapi pemiliknya belum menekan apa-apa.
+SELECT o.id, o.number, o.status, max(h.created_at)::timestamptz AS since FROM hardware_orders o JOIN hardware_history h ON h.tenant_id = o.tenant_id AND h.order_id = o.id AND h.status = o.status
+WHERE o.tenant_id = $1 AND o.business_id = $2 AND o.status IN ('shipped', 'received') GROUP BY o.id, o.number, o.status;
 
 -- name: ListClaims :many
-SELECT id, order_id, device, problem, status, answer, created_at FROM hardware_claims WHERE tenant_id = $1 AND order_id = ANY(sqlc.arg(orders)::uuid[]) ORDER BY created_at DESC;
+SELECT * FROM hardware_claims WHERE tenant_id = $1 AND order_id = ANY(sqlc.arg(orders)::uuid[]) ORDER BY created_at DESC;

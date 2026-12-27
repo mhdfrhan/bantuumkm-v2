@@ -58,6 +58,7 @@ const CONTOH: Record<string, BagianContoh[]> = {
   commission: [{ jenis: 'baris', judul: 'Komisi bulan ini', isi: [{ nama: 'Rina', ket: '86 layanan', kanan: 'Rp1.290.000' }, { nama: 'Doni', ket: '64 layanan', kanan: 'Rp960.000' }] }],
   advanced_stock: [{ jenis: 'baris', judul: 'Saran belanja', isi: [{ nama: 'Beras 5 kg', ket: 'Sisa 6, habis kira-kira 2 hari', kanan: 'Beli 20' }, { nama: 'Minyak goreng', ket: 'Cabang Pasar masih punya 30', kanan: 'Pindahin 10' }] }],
   labels: [{ jenis: 'baris', judul: 'Siap dicetak', isi: [{ nama: 'Beras Ramos 5 kg', ket: 'Rp78.000, barcode', kanan: '12 label' }, { nama: 'Gula 1 kg', ket: 'Rp18.000, barcode', kanan: '24 label' }] }],
+  outlet1: [{ jenis: 'baris', judul: 'Cabangmu', isi: [{ nama: 'Cabang Pasar', ket: 'Dari paketmu' }, { nama: 'Cabang Kampus', ket: 'Dari tambahan ini', kanan: 'Baru' }] }],
   documents: [{ jenis: 'baris', judul: 'Pakai nama usahamu', isi: [{ nama: 'Penawaran', ket: 'Buat Bu Ani, 100 kaos', kanan: 'Rp6.500.000' }, { nama: 'Surat jalan', ket: 'Kiriman pertama, 60 kaos' }, { nama: 'Tanda terima', ket: 'Uang muka', kanan: 'Rp2.000.000' }] }],
 };
 /** Kosong kalau fiturnya nggak punya tampilan, misalnya bantuan tim atau tambahan jatah. */

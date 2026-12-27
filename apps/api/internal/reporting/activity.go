@@ -209,6 +209,8 @@ func (e entry) text(action string) string {
 		return "Bayar komisi " + name + " " + e.money("amount")
 	case "expense.add":
 		return "Catat pengeluaran " + e.say("description") + " " + e.money("amount")
+	case "notify.big_expense":
+		return "Ubah batas pengeluaran besar jadi " + rupiah(pick(e.After, "amount"))
 	case "expense.cancel":
 		return "Batalin pengeluaran " + e.say("description") + " " + e.money("amount") + e.because()
 	case "recurring.edit":
@@ -410,6 +412,40 @@ func (e entry) text(action string) string {
 		return "Uang tagihan " + e.say("number") + " dikembaliin " + e.money("total")
 	case "billing.disputed":
 		return "Pembayaran " + e.say("number") + " lagi diperiksa tim"
+	case "billing.extra":
+		return "Tagihan " + e.say("number") + " kebayar dua kali " + e.money("total")
+	case "billing.refund":
+		return "Sebagian uang tagihan " + e.say("number") + " mau dibalikin " + e.money("total")
+	case "billing.refund_sent":
+		return "Uang balik " + e.say("number") + " udah dikirim " + e.money("total")
+	case "billing.refund_process":
+		return "Uang balik " + e.say("number") + " harus dikirim ulang " + e.money("total")
+	case "billing.refund_cancelled":
+		return "Uang balik " + e.say("number") + " nggak jadi " + e.money("total")
+	case "billing.back_ask":
+		return "Minta uang tagihan " + e.say("number") + " dibalikin"
+	case "billing.back_cancel":
+		return "Batalin permintaan uang balik " + e.say("number")
+	case "billing.back_again":
+		return "Minta uang balik " + e.say("number") + " dicek ulang"
+	case "billing.back_target":
+		return "Ganti tujuan uang balik " + e.say("number")
+	case "billing.account":
+		return "Ganti rekening uang balik ke " + name
+	case "billing.withdraw":
+		return "Cairin saldo " + e.money("total")
+	case "billing.withdraw_cancel":
+		return "Batalin pencairan saldo " + e.money("total")
+	case "billing.withdraw_approved":
+		return "Pencairan saldo disetujui " + e.money("total")
+	case "billing.withdraw_sent":
+		return "Pencairan saldo udah dikirim " + e.money("total")
+	case "billing.withdraw_refused":
+		return "Pencairan saldo ditolak " + e.money("total")
+	case "billing.withdraw_failed":
+		return "Pencairan saldo gagal, uangnya balik ke saldo " + e.money("total")
+	case "billing.custom_start":
+		return "Paket Khusus " + name + " mulai jalan"
 	case "billing.trial_plan":
 		return "Coba paket " + name
 	case "billing.remind":
@@ -452,6 +488,12 @@ func (e entry) text(action string) string {
 		return "Batalin pesanan alat " + e.say("number")
 	case "hardware.receive":
 		return "Terima alat kasir " + e.say("number")
+	case "hardware.claim_send":
+		return "Kirim balik alat dari pesanan " + e.say("number")
+	case "hardware.claim_working":
+		return "Alat dari pesanan " + e.say("number") + " udah jalan lagi"
+	case "hardware.claim_again":
+		return "Minta laporan rusak " + e.say("number") + " dicek ulang"
 	case "hardware.test_print":
 		return "Tes cetak berhasil, garansi " + e.say("number") + " jalan"
 	case "offline.permit":

@@ -37,7 +37,14 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | PIN absen: disimpan sebagai hash, salah lima kali ditahan 15 menit | ADA | `TestClockWithPinOnly`, 24 Des 2026 |
 | Foto wajah: perlu persetujuan, terkunci di database, dibatasi ukurannya, dan cuma dilihat yang berhak | ADA | `TestClockWithPhoto`, 24 Des 2026. Bukan bukti identitas: orang masih bisa mengakali layar dengan foto orang lain, jadi pemilik perlu sesekali melihat fotonya |
 | Tidak ada yang menyetujui izin atau membetulkan jamnya sendiri | ADA | `TestLeaveAndFixes`, 24 Des 2026 |
-| Nota tanpa internet: masuk sekali, perlu izin yang terbatas, yang janggal menunggu pemilik | ADA di server | `TestOfflineNoteIsPostedOnce`, `TestOddOfflineNotesWaitForTheOwner`, `TestOfflineAfterTheDrawerIsClosed`. 29 pengaman Fase 4 sengaja dirusak di salinan, semuanya ketahuan |
+| Nota tanpa internet: masuk sekali, perlu izin yang terbatas, yang janggal menunggu pemilik | ADA | `TestOfflineNoteIsPostedOnce`, `TestOddOfflineNotesWaitForTheOwner`, `TestOfflineAfterTheDrawerIsClosed`. 29 pengaman Fase 4 sengaja dirusak di salinan, semuanya ketahuan |
+| Akun aplikasi HP: token pendek, penyegar yang dipakai dua pihak mematikan sesinya, pintu aplikasi dan browser terpisah | ADA | `TestAppSessionRotates`, `TestAppRefreshInParallel`, `TestAppDoorIsSeparate`, `TestAppSessionEnds`, 27 Des 2026 |
+| Tombol bayar langganan yang ketekan bersamaan cuma membuka satu kode bayar | ADA | `TestPayTappedTwice`, 27 Des 2026 |
+| PIN tiap orang di HP bersama: diperiksa server, salah lima kali ditahan, yang ditinggal dikunci | ADA | `TestAppPin`, `uji-sesi-hp.mjs`, 27 Des 2026 |
+| Sidik jari: tantangan sekali pakai, kunci pribadinya tidak keluar dari HP | ADA di server | `TestFingerprintLogin`, 27 Des 2026. Sensor asli belum dicoba |
+| HP hilang bisa dikeluarkan, sidik jari dan notifikasinya ikut mati | ADA | `TestRemovingALostPhone`, 27 Des 2026 |
+| Nota yang sama lewat internet dan antrean tetap satu | ADA | `TestSameNoteThroughBothDoors`, `uji-putus.mjs`, `uji-server-hp.mjs`, 27 Des 2026 |
+| Notifikasi cuma ke yang berhak, izinnya dicek lagi sebelum dikirim, isi pesannya tanpa nominal dan nama | ADA, pengirim tiruan | `TestNotifyFollowsPermissions`, `TestNotifyStaysMine`, `TestPushStopsWithAccess`, 27 Des 2026 |
 | Kerjaan sembilan kategori: harga, tahap, batas utang, jaminan, dan garansi diputuskan server | ADA | Uji contoh tiap `usaha/*.md`, 39 pengaman sengaja dirusak di salinan 25 Des 2026. Tiga sempat belum punya uji, sekarang ketahuan semua |
 | Pesanan aplikasi yang sama tidak bisa masuk dua kali, juga kalau dicatat bersamaan | ADA | `TestSameAppOrder`, `TestSameMarketplaceOrder`, 25 Des 2026 |
 | Area meja diisi server, bukan dari layar. Meja yang masih ada pesanannya tidak bisa dibuang | ADA | `TestTableAreas`, 25 Des 2026 |

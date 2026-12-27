@@ -4,10 +4,10 @@
  * Penjaga aslinya nanti server. Yang di sini supaya alur, izin, dan catatannya bisa dicoba.
  */
 import { ARTIKEL_CONTOH } from './artikel-contoh';
-import { hargaPaket, isiAwal, lengkapiPerangkat, type Isi } from './admin-awal';
+import { hargaPaket, isiAwal, KHUSUS_POLOS, KLAIM_POLOS, lengkapiPerangkat, PESANAN_POLOS, type Isi } from './admin-awal';
 import { cukup, MENU_KOLEKSI, UTAMA } from './admin-izin';
 import { alasanTetap, BISA_TAMBAH, periksaIsi } from './admin-periksa';
-import { isiPesanan, kurangStok, LANJUT, salahSeri, susunPesanan, ubahStok } from './admin-perangkat';
+import { isiPesanan, kurangStok, LANJUT, linkAman, salahSeri, susunPesanan, tanggalDepan, ubahStok } from './admin-perangkat';
 import { alasanTolak, banyaknya, beriHak, bisaBanyak, bisaPakai, jatahTambahan, lengkapi, saldoKuota, statusPunya, tarikHak, yangKurang, type Keadaan, type Minta } from './admin-tambahan';
 import { alamatArtikel, jumlahKata, lamaBaca, tautanAman } from './artikel';
 import { angkaBenar, idBaru, rapikanWa } from './hitung';
@@ -16,13 +16,16 @@ import { PENGATURAN } from './pengaturan';
 import { cariSub, modulAktif, pasangPeta, peta } from './peta';
 import { baca as bacaUsaha, HARI, ruangBaru, sekarang, susunBisnis, tulis as tulisUsaha, type Ruang } from './simpanan';
 import type { Bisnis, Galat, Hasil, Layanan } from './tipe';
-import type { Anggota, Antrean, ArtikelLengkap, BarisUsaha, Catatan, Dompet, HakAdmin, HasilSimpan, IsiKoleksi, JenisUang, Koleksi, LayananAdmin, MenuAdmin, ModulKhusus, OpsiSimpan, Pendapatan, PeranTim, PesananPerangkat, ProfilUsaha, SampahAdmin, SesiAdmin, StatusUsaha, TagihanAdmin, UsahaAdmin } from './tipe-admin';
+import { formatPanjang } from './waktu';
+import type { BukaBalik, PengajuanBalik, Anggota, Antrean, ArtikelLengkap, BarisUsaha, Catatan, Dompet, HakAdmin, HasilSimpan, IsiKoleksi, JenisUang, Koleksi, LayananAdmin, MenuAdmin, ModulKhusus, OpsiSimpan, Pendapatan, PeranTim, PesananPerangkat, ProfilUsaha, SampahAdmin, SesiAdmin, StatusUsaha, TagihanAdmin, UsahaAdmin } from './tipe-admin';
 import { langkahTim, sesiBaru, sesiKini, tiketSesudah } from './atur-usaha';
 
 const KUNCI = 'bantuumkm-admin';
+/** Isian satu baris satu hal. Baris kosongnya dibuang. */
+const perBaris = (b: string[] | undefined, maks: number, banyak: number) => (b ?? []).map((y) => rapi(y, maks)).filter(Boolean).slice(0, banyak);
 const KUNCI_SESI = 'bantuumkm-admin-sesi';
 export { KODE_CONTOH };
-type Simpan = { versi: 3; /** Isi paket 26 Des 2026 udah dipasang. */ paket26?: true; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number; sampah?: (Omit<SampahAdmin, 'bisa_buang'> & { isi: unknown })[]; artikel?: ArtikelLengkap[]; gambar?: Record<string, string> };
+type Simpan = { versi: 3; /** Isi paket 26 Des 2026 udah dipasang. */ paket26?: true; /** Uang balik dan kolom 27 Des 2026 udah dipasang. */ uang27?: true; balik?: PengajuanBalik[]; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number; sampah?: (Omit<SampahAdmin, 'bisa_buang'> & { isi: unknown })[]; artikel?: ArtikelLengkap[]; gambar?: Record<string, string> };
 /** `langkah` kode berarti sandinya sudah benar tapi kodenya belum. */
 type Sesi = { anggota: string; langkah: 'kode' | 'masuk'; mulai: number; terakhir: number; kode: number };
 
@@ -97,6 +100,24 @@ function isiPaketBaru(s: Simpan) {
   s.isi.sistem.push(...awal.sistem.filter((x) => !s.isi.sistem.some((y) => y.id === x.id)));
   s.paket26 = true;
 }
+/** Pengajuan uang balik contoh, plus kolom baru di pesanan dan modul khusus. Sekali aja. */
+function uangBaru(s: Simpan) {
+  if (s.uang27) return;
+  const awal = isiAwal(ruangContoh());
+  s.isi.sistem.push(...awal.sistem.filter((x) => !s.isi.sistem.some((y) => y.id === x.id)));
+  s.isi.tambahan = s.isi.tambahan.map((t) => lengkapi(t));
+  s.isi.tambahan.push(...awal.tambahan.filter((x) => !s.isi.tambahan.some((y) => y.id === x.id)));
+  s.isi.perangkat = s.isi.perangkat.map((p) => lengkapiPerangkat(p));
+  s.isi.khusus = s.isi.khusus.map((k) => ({ ...structuredClone(KHUSUS_POLOS), ...k }));
+  s.isi.pesanan = s.isi.pesanan.map((p) => ({ ...structuredClone(PESANAN_POLOS), ...p, klaim: p.klaim.map((k) => ({ ...KLAIM_POLOS, ...k })) }));
+  const lunas = s.isi.tagihan.filter((t) => t.dibayar && !t.lawan && Number(t.total) > 0 && t.dapat.jenis === 'paket').slice(0, 2);
+  s.balik = lunas.map((t, n) => ({
+    id: idBaru(), usaha_id: t.usaha_id, usaha: '', tagihan_id: t.id, nomor: t.nomor, judul: t.baris[0]!.nama, total: t.total, alasan: n ? 'nggak_bisa' : 'berubah', cerita: n ? 'Laporannya nggak kebuka dua hari, jadi aku nyatet di buku lagi.' : 'Ternyata tokoku belum jadi buka bulan ini.', tujuan: 'rekening', status: 'diajukan', oleh_tim: false,
+    dibuat: new Date(Date.now() - (n ? 4 : 0.5) * HARI).toISOString(), batas: '', telat: false, pegang: null, jumlah: null, potongan: '0', biarkan: false, jawaban: '', diputus: null, kedua: null, olehku: false, sendiri: false, balik_id: null, cara: '', bukti: '', dikirim: null, dibuka_ke: '', gagal: null, ulang: false, catatan_ulang: '',
+    rekening: { bank: 'BCA', akhir: n ? '4410' : '0021', siap: true, siap_pada: sekarang() }, versi: 1,
+  }));
+  s.uang27 = true;
+}
 function bacaAdmin(): Simpan {
   siapkanUsaha();
   let s: Simpan | null = null;
@@ -109,6 +130,7 @@ function bacaAdmin(): Simpan {
   }
   hargaKhususBaru(s);
   isiPaketBaru(s);
+  uangBaru(s);
   s.artikel ??= structuredClone(ARTIKEL_CONTOH);
   pasangKatalog(s.isi);
   return s;
@@ -299,7 +321,8 @@ async function simpanKoleksi<K extends Koleksi>(k: K, id: string | null, isi: Pa
   if (id === null && k === 'peran') Object.assign(baru, { bawaan: false });
   if (id === null && k === 'modul') Object.assign(baru, { buatan: true, halaman: false, hak: {}, butuh: [], layar: [], fitur: [], kelompok: 'Inti', tahap: 'P1', catatan: null });
   if (k === 'insiden') { const x = baru as unknown as IsiKoleksi['insiden']; x.mulai = (lama as typeof x | null)?.mulai ?? sekarang(); x.selesai = x.status === 'selesai' ? (lama as typeof x | null)?.selesai ?? sekarang() : null; }
-  if (k === 'khusus') { const x = baru as unknown as ModulKhusus; const dulu = lama as ModulKhusus | null; Object.assign(x, { status: dulu?.status ?? 'baru', dibuat: dulu?.dibuat ?? sekarang(), tiket: dulu ? dulu.tiket : x.tiket ?? null, nama: rapi(x.nama, 60), isi: (x.isi ?? []).map((y) => rapi(y, 80)).filter(Boolean).slice(0, 8) }); }
+  if (k === 'khusus') { const x = baru as unknown as ModulKhusus; const dulu = lama as ModulKhusus | null; Object.assign(x, { status: dulu?.status ?? 'baru', dibuat: dulu?.dibuat ?? sekarang(), tiket: dulu ? dulu.tiket : x.tiket ?? null, nama: rapi(x.nama, 60), isi: perBaris(x.isi, 80, 8), tidak_termasuk: perBaris(x.tidak_termasuk, 200, 20), alur: rapi(x.alur ?? '', 2000) }); }
+  if (k === 'perangkat') { const x = baru as unknown as IsiKoleksi['perangkat']; Object.assign(x, { uji: perBaris(x.uji, 200, 15), panduan: perBaris(x.panduan, 200, 15), macet: perBaris(x.macet, 200, 15) }); }
   if (id === null && k === 'anggota') Object.assign(baru, { terakhir: null });
   if (id === null && k === 'tiket') Object.assign(baru, { nomor: `T-${String(++s.nomor).padStart(4, '0')}`, dibuat: sekarang() });
   if (k === 'profil') { const x = baru as ProfilUsaha; x.nomor_wa = rapikanWa(x.nomor_wa) ?? x.nomor_wa; }
@@ -446,10 +469,11 @@ function bikinTiketJasa(s: Simpan, a: Anggota, usahaId: string, t: IsiKoleksi['t
   s.isi.tiket.unshift({ id: idBaru(), nomor: `T-${String(++s.nomor).padStart(4, '0')}`, usaha_id: usahaId, judul: `${t.nama} buat ${profil(usahaId)?.nama}`, kelompok: 'Jasa', tingkat: 'biasa', status: 'baru', petugas: null, dibuat: sekarang(), pesan: [{ id: idBaru(), waktu: sekarang(), dari: 'tim', oleh: a.nama, isi: `${t.guna} Jumlah ${(jumlah * t.isi).toLocaleString('id-ID')}. ${dari}.`, dalam: true }], ...(t.id === 'setup' && { sesi: sesiBaru(idBaru, jumlah, !!tagihanId, tagihanId) }) });
 }
 /** Harga dan ongkirnya udah pasti, jadi tagihannya dibikin. */
-function tagihPesanan(s: Simpan, p: PesananPerangkat, h: { baris: PesananPerangkat['baris']; total: number }, { ongkir, jatuh_tempo }: { ongkir: string; jatuh_tempo: string }, oleh: string) {
+function tagihPesanan(s: Simpan, p: PesananPerangkat, h: { baris: PesananPerangkat['baris']; total: number }, { ongkir, jatuh_tempo, perkiraan }: { ongkir: string; jatuh_tempo: string; perkiraan: string }, oleh: string) {
   const id = idBaru();
   Object.assign(p, { tagihan_id: id, baris: h.baris, ongkir, total: String(h.total) });
   s.isi.tagihan.unshift({ id, nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, usaha_id: p.usaha_id, terbit: sekarang(), jatuh_tempo, baris: [...h.baris.map((b) => ({ nama: b.jumlah > 1 ? `${b.nama} x ${b.jumlah}` : b.nama, jumlah: String(Number(b.harga) * b.jumlah) })), ...(Number(ongkir) ? [{ nama: 'Ongkir', jumlah: ongkir }] : [])], total: p.total, promo: null, dapat: { jenis: 'perangkat', pesanan: p.id }, status: 'belum', dibayar: null, batal: null, lawan: null });
+  p.perkiraan = perkiraan;
   jejak(p, 'menunggu', oleh, '');
 }
 function dompet(s: Simpan): Dompet[] {
@@ -467,6 +491,12 @@ function dompet(s: Simpan): Dompet[] {
     x.saldo += b.jumlah; x.buku.push(b);
   }
   return [...d.values()];
+}
+function salahBeli(isi: { pemasok?: string; modal?: string; datang?: string; perkiraan?: string }, dulu: string | null = null): Gagal | null {
+  if (!rapi(isi.pemasok, 80)) return salahIsi({ pemasok: 'Isi beli di mana.' });
+  if (!angkaBenar(isi.modal ?? '') || Number(isi.modal) < 1) return salahIsi({ modal: 'Isi total yang kamu bayar ke pemasoknya.' });
+  if (isi.datang !== dulu && !tanggalDepan(isi.datang)) return salahIsi({ datang: 'Pilih tanggal hari ini atau setelahnya.' });
+  return isi.perkiraan && !tanggalDepan(isi.perkiraan) ? salahIsi({ perkiraan: 'Pilih tanggal hari ini atau setelahnya.' }) : null;
 }
 async function ubahPesanan(id: string, langkah: (p: PesananPerangkat, s: Simpan, oleh: string) => string | Gagal): Promise<Hasil<PesananPerangkat>> {
   await tunggu();
@@ -515,7 +545,7 @@ function lunaskan({ s, a }: Saya, id: string, cara: string): Hasil<TagihanAdmin>
   const fitur = d.jenis === 'tambahan' ? s.isi.tambahan.find((x) => x.id === d.tambahan) : undefined;
   if (d.jenis === 'tambahan') { const tolak = fitur ? alasanTolak(keadaan(s, u), fitur, d, 'lunas') : { umum: 'Fiturnya udah dihapus. Batalin tagihannya.' }; if (tolak) return gagal('dilarang', Object.values(tolak)[0]!); }
   const pesanan = d.jenis === 'perangkat' ? s.isi.pesanan.find((x) => x.id === d.pesanan) : undefined;
-  if (d.jenis === 'perangkat') { const kurang = pesanan ? kurangStok(s.isi, isiPesanan(pesanan.baris)) : 'Pesanannya nggak ada.'; if (kurang) return gagal('dilarang', kurang); }
+  if (d.jenis === 'perangkat' && !pesanan) return gagal('dilarang', 'Pesanannya nggak ada.');
   const lama = structuredClone(t);
   const usahaLama = structuredClone(u);
   Object.assign(t, { status: 'lunas', dibayar: { waktu: sekarang(), cara: rapi(cara, 40), oleh: a.nama } });
@@ -525,7 +555,8 @@ function lunaskan({ s, a }: Saya, id: string, cara: string): Hasil<TagihanAdmin>
     const dari = u.coba || u.paket === paket ? Math.max(Date.now(), +new Date(u.berakhir)) : Date.now();
     Object.assign(u, { paket, siklus, coba: false, harga: String(Number(t.baris[0]!.jumlah)), berakhir: tambahBulan(new Date(dari), Number(siklus)).toISOString() });
   }
-  if (khusus) {
+  if (khusus?.status === 'menunggu') Object.assign(khusus, { status: 'dibuat', titipan: t.id });
+  else if (khusus) {
     const lanjut = u.coba || (u.paket === ID_KHUSUS && khusus.status === 'jalan');
     s.isi.khusus.forEach((x) => { if (x.usaha_id === u.id && x.id !== khusus.id && x.status === 'jalan') x.status = 'selesai'; });
     khusus.status = 'jalan';
@@ -535,11 +566,64 @@ function lunaskan({ s, a }: Saya, id: string, cara: string): Hasil<TagihanAdmin>
     beriHak(keadaan(s, u), fitur, d, { oleh: a.nama, tagihan: t.id, ket: t.nomor, isi: d.isi, harga: fitur.tagihan === 'jasa' ? '0' : String(Math.round(Number(t.baris[0]!.jumlah) / banyaknya(fitur, d))) });
     if (fitur.tagihan === 'jasa') bikinTiketJasa(s, a, u.id, fitur, d.jumlah, t.nomor, t.id);
   }
-  if (pesanan) { ubahStok(s.isi, isiPesanan(pesanan.baris), -1); jejak(pesanan, 'dibayar', a.nama, t.nomor); }
+  if (pesanan) { jejak(pesanan, 'dibayar', a.nama, t.nomor); }
   catat(s, a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: id, teks: `Tandai lunas ${t.nomor}`, sebelum: lama, sesudah: structuredClone(t) });
   if (!sama(usahaLama, u)) catat(s, a.nama, { menu: 'usaha', aksi: 'ubah', koleksi: 'usaha', item: u.id, teks: `Langganan ${profil(u.id)?.nama} ikut diperbarui dari ${t.nomor}`, sebelum: usahaLama, sesudah: structuredClone(u) });
   return tulisAdmin(s) ? ok(t) : PENUH();
 }
+
+const MASIH_JALAN = new Set<PengajuanBalik['status']>(['diajukan', 'dicek', 'kedua', 'disetujui']);
+/** Pengajuan yang dimulai dari tim. */
+const ajuanTim = (t: TagihanAdmin, alasan: PengajuanBalik['alasan'], cerita: string): PengajuanBalik => ({ id: idBaru(), usaha_id: t.usaha_id, usaha: '', tagihan_id: t.id, nomor: t.nomor, judul: t.baris[0]!.nama, total: t.total, alasan, cerita, tujuan: 'rekening', status: 'diajukan', oleh_tim: true, dibuat: sekarang(), batas: '', telat: false, pegang: null, jumlah: null, potongan: '0', biarkan: false, jawaban: '', diputus: null, kedua: null, olehku: false, sendiri: false, balik_id: null, cara: '', bukti: '', dikirim: null, dibuka_ke: '', gagal: null, ulang: false, catatan_ulang: '', rekening: null, versi: 1 });
+const sisaBalik = (s: Simpan, t: TagihanAdmin) => Number(t.total) + s.isi.tagihan.filter((x) => x.lawan === t.id).reduce((n, x) => n + Number(x.total), 0);
+/** Uang yang sudah masuk tidak dihapus. Dibuat catatan lawannya, dan yang dibeli ditarik kalau diminta. */
+function balikkan(s: Simpan, a: Anggota, t: TagihanAdmin, jumlah: string, alasan: string, cabut: boolean): { lawan: TagihanAdmin } | Gagal {
+  const sisa = sisaBalik(s, t);
+  if (sisa <= 0) return gagal('dilarang', 'Uangnya udah dibalikin semua.');
+  if (!angkaBenar(jumlah) || Number(jumlah) < 1 || Number(jumlah) > sisa) return salahIsi({ jumlah: `Paling banyak Rp${sisa.toLocaleString('id-ID')}.` });
+  const d = t.dapat, semua = Number(jumlah) === Number(t.total);
+  const p = d.jenis === 'perangkat' ? s.isi.pesanan.find((x) => x.id === d.pesanan) : null;
+  if (p && ['dikirim', 'diterima', 'selesai'].includes(p.status) && semua && !cabut) return salahIsi({ cabut: 'Barangnya udah dikirim. Tandai dulu kalau udah balik ke kamu.' });
+  const id = idBaru();
+  const lawan: TagihanAdmin = { ...structuredClone(t), id, nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, terbit: sekarang(), jatuh_tempo: new Date().toLocaleDateString('sv'), baris: semua ? t.baris.map((b) => ({ nama: `Dibalikin: ${b.nama}`, jumlah: String(-Number(b.jumlah)) })) : [{ nama: `Dibalikin sebagian: ${t.baris[0]!.nama}`, jumlah: `-${jumlah}` }], total: `-${jumlah}`, promo: null, dapat: { jenis: 'lain' }, dibayar: { waktu: sekarang(), cara: t.dibayar!.cara, oleh: a.nama }, batal: { waktu: sekarang(), alasan, oleh: a.nama }, lawan: t.id, bayar: null, balik: { id, status: 'proses', semua, cara: '', bukti: '', oleh: '', waktu: null } };
+  s.isi.tagihan.unshift(lawan);
+  if (cabut) s.isi.tiket.forEach((x) => x.sesi?.forEach((y) => { if (y.tagihan_id === t.id && y.status !== 'selesai') Object.assign(y, { status: 'batal', pilihan: [], versi: y.versi + 1 }); }));
+  const ditarik = cabut && d.jenis === 'tambahan' ? tarikHak(s.isi, t, a.nama) : [];
+  /* Yang diambil dari stok sendiri baru kepotong waktu disetel. */
+  if (p && semua) { if (!p.pemasok && !['menunggu', 'dibayar'].includes(p.status)) ubahStok(s.isi, isiPesanan(p.baris), 1); jejak(p, 'batal', a.nama, alasan); }
+  catat(s, a.nama, { menu: 'tagihan', aksi: 'tambah', koleksi: 'tagihan', item: id, teks: `Catat uang balik ${t.nomor} jadi ${lawan.nomor}${ditarik.length ? `, ${ditarik.join(', ')}` : ''}`, alasan, sesudah: lawan });
+  return { lawan };
+}
+function susunBalik(s: Simpan, a: Anggota, b: PengajuanBalik): PengajuanBalik {
+  const batas = new Date(+new Date(b.dibuat) + setelAngka(s, 'balik_cek_hari') * HARI);
+  return { ...b, usaha: profil(b.usaha_id)?.nama ?? '', batas: batas.toISOString(), telat: ['diajukan', 'dicek', 'kedua'].includes(b.status) && +batas < Date.now(), olehku: b.diputus?.oleh === a.nama };
+}
+/** Fakta dan usulannya dari catatan, bukan dari cerita. Versi server jauh lebih lengkap. */
+function periksaBalik(s: Simpan, b: PengajuanBalik): Pick<BukaBalik, 'usulan' | 'fakta'> {
+  const t = s.isi.tagihan.find((x) => x.id === b.tagihan_id)!, sisa = sisaBalik(s, t), hari = setelAngka(s, 'balik_hari');
+  const ke = Math.floor((+new Date(b.dibuat) - +new Date(t.dibayar!.waktu)) / HARI) + 1;
+  const pertama = !s.isi.tagihan.some((x) => x.usaha_id === t.usaha_id && x.id !== t.id && x.dibayar && !x.lawan && x.dapat.jenis === 'paket' && x.dibayar.waktu < t.dibayar!.waktu);
+  const fakta: BukaBalik['fakta'] = [{ nama: 'Dibayar', isi: `${formatPanjang(t.dibayar!.waktu)}, Rp${Number(t.total).toLocaleString('id-ID')}`, cocok: null }];
+  const jawab = (hasil: BukaBalik['usulan']['hasil'], jumlah: number) => ({ fakta, usulan: { hasil, jumlah: String(jumlah), paling_banyak: String(sisa) } });
+  if (b.alasan === 'nggak_jadi') return jawab('layak', sisa);
+  if (b.alasan !== 'berubah') return jawab('cek', 0);
+  fakta.push({ nama: 'Batas berubah pikiran', isi: `${hari} hari, diajukan hari ke-${ke}`, cocok: ke <= hari }, { nama: 'Bayar paket pertama kali', isi: pertama ? 'Ya' : 'Bukan, ini perpanjangan', cocok: pertama });
+  return ke <= hari && pertama ? jawab('layak', sisa) : jawab('tidak', 0);
+}
+async function ubahBalik(id: string, versi: number, perlu: HakAdmin, langkah: (b: PengajuanBalik, saya: Saya) => string | Gagal): Promise<Hasil<PengajuanBalik>> {
+  await tunggu();
+  const saya = izin('tagihan', perlu, perlu === 'atur');
+  if ('ok' in saya) return saya;
+  const b = saya.s.balik!.find((x) => x.id === id);
+  if (!b) return TIDAK_ADA();
+  if (b.versi !== versi) return gagal('sudah_berubah', 'Pengajuannya baru diubah orang lain. Muat ulang dulu.');
+  const h = langkah(b, saya);
+  if (typeof h !== 'string') return h;
+  b.versi += 1;
+  catat(saya.s, saya.a.nama, { menu: 'tagihan', aksi: 'ubah', item: id, teks: `${h} ${b.nomor}`, alasan: b.jawaban });
+  return tulisAdmin(saya.s) ? ok(susunBalik(saya.s, saya.a, b)) : PENUH();
+}
+const bisaLain = (s: Simpan, a: Anggota) => s.isi.anggota.some((x) => x.id !== a.id && x.aktif && cukup(s.isi.peran.find((p) => p.id === x.peran)?.hak.tagihan, 'atur'));
 
 const BUTUH_SERVER = async () => gagal('belum_siap', 'Ini baru jalan kalau adminnya udah nyambung ke server.');
 /** Tulisan orang lain cuma bisa dipegang yang boleh menerbitkan, begitu juga yang sudah terbit. */
@@ -551,23 +635,81 @@ function siapTerbit(x: ArtikelLengkap): Gagal | null {
 }
 const tautanSalah = (b: ArtikelLengkap['isi']): boolean => !!b.marks?.some((m) => m.type === 'link' && !tautanAman(m.attrs?.href ?? '')) || !!b.content?.some(tautanSalah);
 /** Yang hidupnya memang di server dijawab apa adanya, bukan dengan angka karangan. */
-const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang'> = {
+const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'daftarUangBalik' | 'bukaUangBalik' | 'ringkasUangBalik' | 'ambilUangBalik' | 'putuskanUangBalik' | 'bukaRekening' | 'daftarPencairan' | 'putuskanPencairan' | 'kirimPencairan' | 'gagalPencairan' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang'> = {
   untung: BUTUH_SERVER, aturModal: BUTUH_SERVER, caraBayar: BUTUH_SERVER, ulangUangBalik: BUTUH_SERVER, batalUangBalik: BUTUH_SERVER,
   async kirimUangBalik(id, cara, bukti) {
     await tunggu();
-    const saya = izin('tagihan', 'ubah', true);
+    const saya = izin('tagihan', 'atur', true);
     if ('ok' in saya) return saya;
     const t = saya.s.isi.tagihan.find((x) => x.balik?.id === id);
     if (!t) return TIDAK_ADA();
     if (t.balik!.status !== 'proses') return gagal('dilarang', 'Yang ini udah dikirim.');
     if (!rapi(cara, 40) || !rapi(bukti, 60)) return salahIsi({ ...(!rapi(cara, 40) && { cara: 'Isi uangnya dikirim lewat apa.' }), ...(!rapi(bukti, 60) && { bukti: 'Isi nomor bukti transfernya.' }) });
     Object.assign(t.balik!, { status: 'dikirim', cara: rapi(cara, 40), bukti: rapi(bukti, 60), oleh: saya.a.nama, waktu: sekarang() });
+    const b = saya.s.balik!.find((x) => x.balik_id === id);
+    if (b?.tujuan === 'rekening' && !b.dibuka_ke) return gagal('dilarang', 'Buka dulu nomor rekeningnya, biar kirimnya ke yang bener.');
+    if (b) Object.assign(b, { status: 'dikirim', cara: rapi(cara, 40), bukti: rapi(bukti, 60), dikirim: sekarang(), versi: b.versi + 1 });
     catat(saya.s, saya.a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: t.id, teks: `Kirim uang balik ${t.nomor}` });
     return tulisAdmin(saya.s) ? ok(t) : PENUH();
   },
   undang: BUTUH_SERVER, bukaUndangan: BUTUH_SERVER, siapkanAkun: BUTUH_SERVER, keadaanServer: BUTUH_SERVER, buatCadangan: BUTUH_SERVER, cekCadangan: BUTUH_SERVER, rawatSekarang: BUTUH_SERVER,
   async daftarCadangan() { const saya = izin('kesehatan', 'lihat'); return 'ok' in saya ? saya : ok([]); },
   async daftarPerawatan() { const saya = izin('kesehatan', 'lihat'); return 'ok' in saya ? saya : ok([]); },
+  async daftarUangBalik() {
+    await tunggu();
+    const saya = izin('tagihan', 'lihat');
+    return 'ok' in saya ? saya : ok(saya.s.balik!.map((b) => susunBalik(saya.s, saya.a, b)).toSorted((x, y) => x.dibuat.localeCompare(y.dibuat)));
+  },
+  async bukaUangBalik(id) {
+    await tunggu();
+    const saya = izin('tagihan', 'lihat');
+    if ('ok' in saya) return saya;
+    const b = saya.s.balik!.find((x) => x.id === id);
+    return b ? ok({ pengajuan: susunBalik(saya.s, saya.a, b), ...periksaBalik(saya.s, b), ada_orang_lain: bisaLain(saya.s, saya.a), batas_dua_orang: setel(saya.s, 'balik_dua_orang'), ringkasan: null, bisa_ringkas: false }) : TIDAK_ADA();
+  },
+  ringkasUangBalik: BUTUH_SERVER,
+  ambilUangBalik: (id, versi) => ubahBalik(id, versi, 'ubah', (b, { a }) => {
+    if (b.status !== 'diajukan' && b.status !== 'dicek') return gagal('dilarang', 'Pengajuannya udah diputuskan.');
+    Object.assign(b, { status: 'dicek', pegang: a.nama });
+    return 'Cek uang balik';
+  }),
+  putuskanUangBalik: (id, isi) => ubahBalik(id, isi.versi, 'atur', (b, { s, a }) => {
+    const alasan = rapi(isi.alasan, 200), besar = setelAngka(s, 'balik_dua_orang');
+    if (isi.apa === 'kembali') { if (b.status !== 'kedua') return gagal('dilarang', 'Yang bisa dibalikin cuma yang nunggu orang kedua.'); if (!alasan) return salahIsi({ alasan: 'Tulis alasannya.' }); Object.assign(b, { status: 'dicek', pegang: a.nama, diputus: null, jumlah: null }); return 'Minta dicek lagi uang balik'; }
+    if (b.status !== 'dicek' && b.status !== 'kedua') return gagal('dilarang', 'Ambil dulu pengajuannya, baru diputuskan.');
+    if (isi.apa === 'tolak') { if (!alasan) return salahIsi({ alasan: 'Tulis alasannya.' }); Object.assign(b, { status: 'ditolak', jawaban: alasan, jumlah: null, diputus: { waktu: sekarang(), oleh: a.nama } }); return 'Tolak uang balik'; }
+    if (b.status === 'kedua') { if (b.diputus?.oleh === a.nama) return gagal('dilarang', 'Kamu yang pertama menyetujui, jadi yang kedua harus orang lain.'); b.kedua = a.nama; }
+    else {
+      if (!alasan) return salahIsi({ alasan: 'Tulis alasannya.' });
+      const sisa = sisaBalik(s, s.isi.tagihan.find((x) => x.id === b.tagihan_id)!);
+      if (!angkaBenar(isi.jumlah ?? '') || Number(isi.jumlah) < 1 || Number(isi.jumlah) > sisa) return salahIsi({ jumlah: `Isi 1 sampai Rp${sisa.toLocaleString('id-ID')}.` });
+      Object.assign(b, { jumlah: isi.jumlah, potongan: isi.potongan || '0', biarkan: !isi.cabut, jawaban: alasan, diputus: { waktu: sekarang(), oleh: a.nama } });
+      if (Number(isi.jumlah) >= besar && bisaLain(s, a)) { b.status = 'kedua'; return 'Setujui uang balik, nunggu orang kedua,'; }
+      b.sendiri = Number(isi.jumlah) >= besar;
+    }
+    const h = balikkan(s, a, s.isi.tagihan.find((x) => x.id === b.tagihan_id)!, b.jumlah!, b.jawaban, !b.biarkan);
+    if ('ok' in h) return h;
+    Object.assign(b, { status: 'disetujui', balik_id: h.lawan.id });
+    return 'Setujui uang balik';
+  }),
+  async bukaRekening(id) {
+    await tunggu();
+    const saya = izin('tagihan', 'atur', true);
+    if ('ok' in saya) return saya;
+    const b = saya.s.balik!.find((x) => x.id === id);
+    if (!b) return TIDAK_ADA();
+    if (b.status !== 'disetujui') return gagal('dilarang', 'Pengajuannya belum disetujui.');
+    if (!b.rekening) return gagal('dilarang', 'Pelanggannya belum ngisi rekening.');
+    b.dibuka_ke = `${b.rekening.bank} ${b.rekening.akhir}`;
+    catat(saya.s, saya.a.nama, { menu: 'tagihan', aksi: 'buka', item: id, teks: `Buka nomor rekening ${profil(b.usaha_id)?.nama} buat uang balik ${b.nomor}` });
+    return tulisAdmin(saya.s) ? ok({ bank: b.rekening.bank, nomor: `000000${b.rekening.akhir}`, pemilik: profil(b.usaha_id)?.pemilik ?? '', jumlah: b.jumlah! }) : PENUH();
+  },
+  async daftarPencairan() {
+    await tunggu();
+    const saya = izin('tagihan', 'lihat');
+    return 'ok' in saya ? saya : ok({ daftar: [], total_saldo: '0', awas: setel(saya.s, 'saldo_awas'), nyala: setel(saya.s, 'saldo_nyala') === 'ya' });
+  },
+  putuskanPencairan: BUTUH_SERVER, kirimPencairan: BUTUH_SERVER, gagalPencairan: BUTUH_SERVER,
   async pasangUlang() { const saya = izin('tagihan', 'ubah', true); return 'ok' in saya ? saya : gagal('dilarang', 'Tagihan ini nggak lagi ditahan.'); },
   async sampah() {
     await tunggu();
@@ -905,11 +1047,12 @@ export const layananAdminContoh: LayananAdmin = {
     let potong = 0;
     if ((isi.jenis === 'paket' || isi.jenis === 'khusus') && s.isi.tagihan.some((t) => t.usaha_id === u.id && t.status === 'belum' && (t.dapat.jenis === 'paket' || t.dapat.jenis === 'khusus'))) return salahIsi({ usaha_id: 'Masih ada tagihan paket yang belum dibayar. Batalin dulu yang lama.' });
     if (isi.jenis === 'khusus') {
-      const k = s.isi.khusus.find((x) => x.id === isi.khusus && x.usaha_id === u.id && (x.status === 'siap' || x.status === 'jalan'));
+      const k = s.isi.khusus.find((x) => x.id === isi.khusus && x.usaha_id === u.id && ['menunggu', 'siap', 'jalan'].includes(x.status));
       if (!k) return salahIsi({ khusus: 'Usaha ini belum punya modul khusus yang siap.' });
       const g = cekJatah(s, u, { nama: PENGATURAN.khusus.nama, cabang: k.cabang, karyawan: k.karyawan });
       if (g) return g;
-      potong = k.status === 'jalan' && u.paket === ID_KHUSUS ? 0 : sisaPaket(s, u);
+      /* Bulan pertama dititip dulu, jadi sisa paket lamanya nanti jadi tambahan hari. */
+      potong = k.status === 'menunggu' || (k.status === 'jalan' && u.paket === ID_KHUSUS) ? 0 : sisaPaket(s, u);
       rinci = { nama: `Paket ${PENGATURAN.khusus.nama}, 1 bulan: ${k.nama}`, jumlah: Number(k.sewa) };
       dapat = { jenis: 'khusus', khusus: k.id, potong: String(potong) };
     } else if (isi.jenis === 'paket') {
@@ -967,22 +1110,53 @@ export const layananAdminContoh: LayananAdmin = {
     t.bayar = { ...t.bayar, status: 'berhasil', waktu: sekarang() };
     return lunaskan(saya, id, `${t.bayar.nama}, ${t.bayar.cara}`);
   },
-  async majukanKhusus(id, ke) {
+  async kerjakanKhusus(id, { jadi, kabar, tanggal_jadi, alasan = '' }) {
     await tunggu();
     const saya = izin('paket', 'ubah', true);
     if ('ok' in saya) return saya;
     const { s, a } = saya;
     const k = s.isi.khusus.find((x) => x.id === id);
     if (!k) return TIDAK_ADA();
-    const DARI: Record<typeof ke, ModulKhusus['status'][]> = { ditawarkan: ['baru', 'ditolak'], dibuat: ['ditawarkan'], ditolak: ['baru', 'ditawarkan'], siap: ['dibuat'] };
-    if (!DARI[ke]?.includes(k.status)) return gagal('dilarang', 'Langkahnya udah lewat. Muat ulang halamannya ya.');
-    if (ke === 'ditawarkan') { const salah = periksa(s, saya, 'khusus', { ...k, status: ke }, k); if (Object.keys(salah).length) return salahIsi(salah); }
+    if (k.status !== 'dibuat' || !k.bayar_dulu) return gagal('dilarang', 'Kemajuannya cuma bisa dicatat waktu modulnya lagi dibikin.');
+    if (jadi.some((n) => !k.isi[n])) return salahIsi({ jadi: 'Pilih dari daftar isinya.' });
+    const geser = tanggal_jadi !== k.tanggal_jadi;
+    if (geser && !tanggalDepan(tanggal_jadi)) return salahIsi({ tanggal_jadi: 'Pilih tanggal hari ini atau setelahnya.' });
+    if (geser && !rapi(alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
+    const lama = structuredClone(k), baru = rapi(kabar, 500);
+    const teks = [...(geser ? [`Tanggal jadinya geser ke ${tanggal_jadi}. ${rapi(alasan, 200)}`] : []), ...(baru && baru !== k.kabar ? [baru] : [])];
+    Object.assign(k, { jadi: [...new Set(jadi)].sort((x, y) => x - y), tanggal_jadi, ...(baru !== k.kabar && { kabar: baru, kabar_pada: sekarang() }) });
+    if (teks.length) s.isi.tiket.find((x) => x.id === k.tiket)?.pesan.push({ id: idBaru(), waktu: sekarang(), dari: 'tim', oleh: a.nama, isi: teks.join('\n') });
+    catat(s, a.nama, { menu: 'paket', aksi: 'ubah', koleksi: 'khusus', item: id, teks: `Catat kemajuan ${k.nama}, ${k.jadi.length} dari ${k.isi.length} jadi`, sebelum: lama, sesudah: structuredClone(k) });
+    return tulisAdmin(s) ? ok(k) : PENUH();
+  },
+  async majukanKhusus(id, ke, alasan = '') {
+    await tunggu();
+    const saya = izin('paket', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const { s, a } = saya;
+    const k = s.isi.khusus.find((x) => x.id === id);
+    if (!k) return TIDAK_ADA();
+    const DARI: Record<typeof ke, ModulKhusus['status'][]> = { ditawarkan: ['baru', 'ditolak'], menunggu: ['ditawarkan'], dibuat: ['ditawarkan'], dicoba: ['dibuat'], ditolak: ['baru', 'ditawarkan', 'menunggu'], siap: ['dibuat'], gagal: ['dibuat', 'dicoba', 'siap'] };
+    if (!DARI[ke]?.includes(k.status) || (['dibuat', 'siap'].includes(ke) && k.bayar_dulu) || (['menunggu', 'dicoba'].includes(ke) && !k.bayar_dulu)) return gagal('dilarang', 'Langkahnya udah lewat. Muat ulang halamannya ya.');
+    if (ke === 'ditawarkan') {
+      const salah = periksa(s, saya, 'khusus', { ...k, status: ke }, k);
+      if (!k.alur.trim()) salah.alur = 'Tulis alur kerjanya.';
+      if (!k.tidak_termasuk.length) salah.tidak_termasuk = 'Tulis minimal satu yang nggak termasuk.';
+      if (!tanggalDepan(k.tanggal_jadi)) salah.tanggal_jadi = 'Pilih tanggal hari ini atau setelahnya.';
+      if (Object.keys(salah).length) return salahIsi(salah);
+    }
+    if (ke === 'dicoba' && k.jadi.length < k.isi.length) return gagal('dilarang', `Masih ada ${k.isi.length - k.jadi.length} isi yang belum jadi. Centang semuanya dulu.`);
+    if (ke === 'gagal' && !rapi(alasan, 200)) return salahIsi({ alasan: 'Tulis alasannya.' });
     const lama = structuredClone(k);
     k.status = ke;
+    if (ke === 'ditawarkan') Object.assign(k, { bayar_dulu: true, min_bulan: setelAngka(s, 'khusus_min_bulan'), berlaku: new Date(Date.now() + setelAngka(s, 'khusus_tawar_hari') * HARI).toISOString() });
+    if (ke === 'dicoba') k.dicoba_sampai = new Date(Date.now() + setelAngka(s, 'khusus_coba_hari') * HARI).toISOString();
+    const titip = ke === 'gagal' && k.titipan ? s.isi.tagihan.find((x) => x.id === k.titipan) : null;
+    if (titip && !s.balik!.some((x) => x.tagihan_id === titip.id && MASIH_JALAN.has(x.status))) s.balik!.unshift(ajuanTim(titip, 'nggak_jadi', `Modul ${k.nama} nggak bisa dilanjutin. ${rapi(alasan, 200)}`));
     const t = s.isi.tiket.find((x) => x.id === k.tiket);
-    const bilang = { ditawarkan: `Udah kami pelajari. Tawarannya ${k.nama}, sewanya Rp${Number(k.sewa).toLocaleString('id-ID')} per bulan. Cek dan setujui dari obrolan ini ya.`, siap: 'Modulnya udah siap. Tinggal bayar bulan pertama buat mulai pakai.' }[ke as 'siap'];
+    const bilang = { ditawarkan: `Udah kami pelajari. Tawarannya ${k.nama}, sewanya Rp${Number(k.sewa).toLocaleString('id-ID')} per bulan. Cek dan setujui dari obrolan ini ya.`, siap: 'Modulnya udah siap. Tinggal bayar bulan pertama buat mulai pakai.', menunggu: 'Udah kami catat setujunya. Tinggal bayar bulan pertama, terus langsung kami bikin.', dicoba: `${k.nama} udah bisa dicoba. Kalau udah pas, tekan Udah pas. Kalau belum, ceritain yang kurang.`, gagal: `Maaf, modul ini nggak bisa kami lanjutin. ${rapi(alasan, 200)}${titip ? ' Uangmu kami balikin penuh.' : ''}` }[ke as 'siap'];
     if (t && bilang) { t.pesan.push({ id: idBaru(), waktu: sekarang(), dari: 'tim', oleh: a.nama, isi: bilang }); Object.assign(t, { status: 'tunggu', petugas: t.petugas ?? a.id }); }
-    const kata = { ditawarkan: 'Kirim tawaran', dibuat: 'Catat setuju', ditolak: 'Tutup tawaran', siap: 'Siapin' }[ke];
+    const kata = { ditawarkan: 'Kirim tawaran', dibuat: 'Catat setuju', ditolak: 'Tutup tawaran', siap: 'Siapin', menunggu: 'Catat setuju', dicoba: 'Minta dicoba', gagal: 'Nggak jadi lanjutin' }[ke];
     catat(s, a.nama, { menu: 'paket', aksi: 'ubah', koleksi: 'khusus', item: id, teks: `${kata} modul khusus ${k.nama} buat ${profil(k.usaha_id)?.nama}`.slice(0, 160), sebelum: lama, sesudah: structuredClone(k) });
     return tulisAdmin(s) ? ok(k) : PENUH();
   },
@@ -1006,20 +1180,11 @@ export const layananAdminContoh: LayananAdmin = {
       catat(s, a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: id, teks: `Batalin tagihan ${t.nomor}`, alasan, sebelum: lama, sesudah: structuredClone(t) });
       return tulisAdmin(s) ? ok(t) : PENUH();
     }
-    if (jumlah && jumlah !== t.total) return gagal('belum_siap', 'Balikin sebagian baru jalan kalau adminnya udah nyambung ke server.');
-    if (s.isi.tagihan.some((x) => x.lawan === id)) return gagal('dilarang', 'Uangnya udah pernah dibalikin.');
-    /* Uang yang sudah masuk tidak dihapus. Dibuat catatan lawannya, dan masa aktifnya diatur terpisah. */
-    const lawan: TagihanAdmin = { ...structuredClone(t), id: idBaru(), nomor: `BU-${String(++s.nomor).padStart(4, '0')}`, terbit: sekarang(), jatuh_tempo: new Date().toLocaleDateString('sv'), baris: t.baris.map((b) => ({ nama: `Dibalikin: ${b.nama}`, jumlah: String(-Number(b.jumlah)) })), total: String(-Number(t.total)), promo: null, dapat: { jenis: 'lain' }, dibayar: { waktu: sekarang(), cara: t.dibayar!.cara, oleh: a.nama }, batal, lawan: t.id, bayar: null, balik: { id: '', status: 'proses', semua: true, cara: '', bukti: '', oleh: '', waktu: null } };
-    lawan.balik!.id = lawan.id;
-    const d = t.dapat;
-    const p = d.jenis === 'perangkat' ? s.isi.pesanan.find((x) => x.id === d.pesanan) : null;
-    if (p && !['dibayar', 'disiapkan'].includes(p.status) && !cabut) return salahIsi({ cabut: 'Barangnya udah dikirim. Tandai dulu kalau udah balik ke kamu.' });
-    s.isi.tagihan.unshift(lawan);
-    if (cabut) s.isi.tiket.forEach((x) => x.sesi?.forEach((y) => { if (y.tagihan_id === t.id && y.status !== 'selesai') Object.assign(y, { status: 'batal', pilihan: [], versi: y.versi + 1 }); }));
-    const ditarik = cabut && d.jenis === 'tambahan' ? tarikHak(s.isi, t, a.nama) : [];
-    if (p) { ubahStok(s.isi, isiPesanan(p.baris), 1); jejak(p, 'batal', a.nama, batal.alasan); }
-    catat(s, a.nama, { menu: 'tagihan', aksi: 'tambah', koleksi: 'tagihan', item: lawan.id, teks: `Catat uang balik ${t.nomor} jadi ${lawan.nomor}${ditarik.length ? `, ${ditarik.join(', ')}` : ''}`, alasan, sesudah: lawan });
-    return tulisAdmin(s) ? ok(lawan) : PENUH();
+    if (!cukup(saya.p.hak.tagihan, 'atur')) return TANPA_IZIN();
+    if (s.balik!.some((x) => x.tagihan_id === id && MASIH_JALAN.has(x.status))) return gagal('dilarang', 'Tagihan ini masih punya pengajuan uang balik yang jalan. Beresin dari tab Uang balik.');
+    const h = balikkan(s, a, t, jumlah || t.total, batal.alasan, cabut);
+    if ('ok' in h) return h;
+    return tulisAdmin(s) ? ok(h.lawan) : PENUH();
   },
   async pantauTambahan() {
     await tunggu();
@@ -1124,7 +1289,7 @@ export const layananAdminContoh: LayananAdmin = {
     if (!/^\d{4}-\d\d-\d\d$/.test(isi.jatuh_tempo) || isi.jatuh_tempo < new Date().toLocaleDateString('sv')) return salahIsi({ jatuh_tempo: 'Pilih hari ini atau setelahnya.' });
     const h = susunPesanan(s.isi, isi);
     if ('salah' in h) return salahIsi(h.salah);
-    const p: PesananPerangkat = { id: idBaru(), nomor: `P-${String(++s.nomor).padStart(4, '0')}`, usaha_id: u.id, tagihan_id: '', dibuat: sekarang(), baris: [], alamat: rapi(isi.alamat, 300), ongkir: '0', total: '0', status: 'menunggu', kurir: '', resi: '', seri: [], garansi: [], klaim: [], riwayat: [] };
+    const p: PesananPerangkat = { ...structuredClone(PESANAN_POLOS), id: idBaru(), nomor: `P-${String(++s.nomor).padStart(4, '0')}`, usaha_id: u.id, tagihan_id: '', dibuat: sekarang(), baris: [], alamat: rapi(isi.alamat, 300), ongkir: '0', total: '0', status: 'menunggu', kurir: '', resi: '', seri: [], garansi: [], klaim: [], riwayat: [] };
     s.isi.pesanan.unshift(p);
     tagihPesanan(s, p, h, isi, a.nama);
     catat(s, a.nama, { menu: 'perangkat', aksi: 'tambah', koleksi: 'pesanan', item: p.id, teks: `Bikin pesanan ${p.nomor} buat ${profil(u.id)?.nama}`, sesudah: p });
@@ -1165,42 +1330,72 @@ export const layananAdminContoh: LayananAdmin = {
     return `Tolak pesanan ${p.nomor}`;
   }),
   majukanPesanan: (id, isi) => ubahPesanan(id, (p, s, oleh) => {
-    const ke = LANJUT[p.status];
+    const ke = p.status === 'dibayar' && isi.ke === 'dibeli' ? 'dibeli' : LANJUT[p.status];
     if (!ke) return gagal('dilarang', p.status === 'menunggu' ? 'Tunggu tagihannya lunas dulu.' : 'Pesanannya udah beres.');
     let ket = rapi(isi.ket, 200);
+    if (ke === 'dibeli') { const salah = salahBeli(isi); if (salah) return salah; Object.assign(p, { pemasok: rapi(isi.pemasok, 80), modal: isi.modal, datang: isi.datang, perkiraan: isi.perkiraan || p.perkiraan }); }
     if (ke === 'disiapkan') {
       const seri = (isi.seri ?? []).filter((x) => x.nomor.trim()).map((x) => ({ perangkat: x.perangkat, nomor: x.nomor.trim().toUpperCase().slice(0, 40) }));
       const salah = salahSeri(s.isi, p, seri);
       if (salah) return salahIsi({ seri: salah });
+      if (p.status === 'dibayar') { const kurang = kurangStok(s.isi, isiPesanan(p.baris)); if (kurang) return gagal('dilarang', kurang); ubahStok(s.isi, isiPesanan(p.baris), -1); }
       p.seri = seri;
+      const isinya = isiPesanan(p.baris);
+      p.uji = [...s.isi.perangkat.filter((x) => isinya[x.id]).flatMap((x) => x.uji.map((teks) => ({ perangkat: x.id, teks, beres: false }))), ...setel(s, 'alat_uji_umum').split(',').map((x) => x.trim()).filter(Boolean).map((teks) => ({ perangkat: '', teks, beres: false }))];
     }
     if (ke === 'dikirim') {
+      const belum = p.uji.filter((x) => !x.beres).length;
+      if (belum) return gagal('dilarang', `Masih ada ${belum} yang belum lulus uji. Centang semuanya dulu.`);
+      if (isi.lacak && !linkAman(isi.lacak)) return salahIsi({ lacak: 'Tempel link lacak yang depannya https://' });
       if (!rapi(isi.kurir, 40)) return salahIsi({ kurir: 'Isi kurirnya.' });
       if (!rapi(isi.resi, 60)) return salahIsi({ resi: 'Isi nomor resinya.' });
-      Object.assign(p, { kurir: rapi(isi.kurir, 40), resi: rapi(isi.resi, 60) });
+      Object.assign(p, { kurir: rapi(isi.kurir, 40), resi: rapi(isi.resi, 60), lacak: isi.lacak ?? '', perkiraan: isi.perkiraan || p.perkiraan });
       ket ||= `${p.kurir}, ${p.resi}`;
     }
-    if (ke === 'diterima') p.garansi = Object.keys(isiPesanan(p.baris)).flatMap((x) => { const n = s.isi.perangkat.find((y) => y.id === x)?.garansi_bulan ?? 0; return n ? [{ perangkat: x, sampai: tambahBulan(new Date(), n).toLocaleDateString('sv') }] : []; });
+    if (ke === 'selesai') p.garansi = Object.keys(isiPesanan(p.baris)).flatMap((x) => { const n = s.isi.perangkat.find((y) => y.id === x)?.garansi_bulan ?? 0; return n ? [{ perangkat: x, sampai: tambahBulan(new Date(), n).toLocaleDateString('sv') }] : []; });
     jejak(p, ke, oleh, ket);
-    return `${{ disiapkan: 'Siapin', dikirim: 'Kirim', diterima: 'Udah diterima', selesai: 'Beresin' }[ke as 'selesai']} pesanan ${p.nomor}`;
+    return `${{ dibeli: 'Beli ke pemasok', disiapkan: 'Siapin', dikirim: 'Kirim', diterima: 'Udah diterima', selesai: 'Beresin' }[ke as 'selesai']} pesanan ${p.nomor}`;
+  }),
+  betulinBeli: (id, isi) => ubahPesanan(id, (p) => {
+    if (!p.pemasok || p.status === 'batal') return gagal('dilarang', 'Pesanan ini nggak dibeli ke pemasok.');
+    const salah = salahBeli(isi, p.datang);
+    if (salah) return salah;
+    Object.assign(p, { pemasok: rapi(isi.pemasok, 80), modal: isi.modal, datang: isi.datang, perkiraan: isi.perkiraan || p.perkiraan });
+    return `Betulin catatan beli ${p.nomor}`;
+  }),
+  centangUji: (id, urutan, beres) => ubahPesanan(id, (p) => {
+    if (p.status !== 'disiapkan') return gagal('dilarang', 'Daftar ujinya cuma bisa dicentang waktu alatnya lagi disetel.');
+    const x = p.uji[urutan];
+    if (!x) return TIDAK_ADA();
+    x.beres = beres;
+    return `${beres ? 'Lulus uji' : 'Batal lulus uji'} ${p.nomor}: ${x.teks}`;
   }),
   klaimGaransi: (id, isi) => ubahPesanan(id, (p, s) => {
     if (p.status !== 'diterima' && p.status !== 'selesai') return gagal('dilarang', 'Barangnya belum diterima.');
-    const g = p.garansi.find((x) => x.perangkat === isi.perangkat);
-    if (!g) return salahIsi({ perangkat: 'Barang ini nggak ada garansinya.' });
-    if (g.sampai < new Date().toLocaleDateString('sv')) return salahIsi({ perangkat: 'Garansinya udah habis.' });
-    if (s.isi.perangkat.find((x) => x.id === isi.perangkat)?.berseri && !p.seri.some((x) => x.perangkat === isi.perangkat && x.nomor === isi.seri)) return salahIsi({ seri: 'Pilih nomor serinya.' });
-    if (!rapi(isi.masalah, 300)) return salahIsi({ masalah: 'Tulis masalahnya.' });
-    if (p.klaim.some((x) => x.status === 'dicek' && x.perangkat === isi.perangkat && x.seri === isi.seri)) return salahIsi({ seri: 'Yang ini masih dicek.' });
-    p.klaim.unshift({ id: idBaru(), waktu: sekarang(), perangkat: isi.perangkat, seri: isi.seri, masalah: rapi(isi.masalah, 300), status: 'dicek', jawaban: '', seri_baru: '' });
-    return `Catat klaim garansi ${p.nomor}`;
+    const jenis = isi.jenis ?? 'garansi', rusaknya = isi.rusaknya ?? 'rusak', batas = setelAngka(s, 'alat_lapor_hari');
+    if (!isiPesanan(p.baris)[isi.perangkat]) return salahIsi({ perangkat: 'Pilih alatnya.' });
+    if (jenis === 'datang') { const sampai = p.riwayat.find((x) => x.status === 'diterima'); if (!sampai || Date.now() > +new Date(sampai.waktu) + batas * HARI) return salahIsi({ jenis: `Lapor barang datang rusak paling lama ${batas} hari sejak sampai.` }); }
+    else {
+      const g = p.garansi.find((x) => x.perangkat === isi.perangkat);
+      if (!g) return salahIsi({ perangkat: 'Barang ini nggak ada garansinya.' });
+      if (g.sampai < new Date().toLocaleDateString('sv')) return salahIsi({ perangkat: 'Garansinya udah habis.' });
+    }
+    if (rusaknya !== 'kurang' && s.isi.perangkat.find((x) => x.id === isi.perangkat)?.berseri && !p.seri.some((x) => x.perangkat === isi.perangkat && x.nomor === isi.seri)) return salahIsi({ seri: 'Pilih nomor serinya.' });
+    if (rapi(isi.masalah, 300).length < 10) return salahIsi({ masalah: 'Tulis masalahnya, minimal 10 huruf.' });
+    if (p.klaim.some((x) => ['dicek', 'jauh', 'kirim'].includes(x.status) && x.perangkat === isi.perangkat && x.seri === isi.seri)) return salahIsi({ seri: 'Yang ini masih dicek.' });
+    p.klaim.unshift({ ...KLAIM_POLOS, jenis, rusaknya, id: idBaru(), waktu: sekarang(), perangkat: isi.perangkat, seri: isi.seri, masalah: rapi(isi.masalah, 300), status: 'dicek', jawaban: '', seri_baru: '' });
+    return `Catat laporan rusak ${p.nomor}`;
   }),
   jawabKlaim: (id, klaimId, isi) => ubahPesanan(id, (p, s) => {
     const k = p.klaim.find((x) => x.id === klaimId);
     if (!k) return TIDAK_ADA();
-    if (k.status !== 'dicek') return gagal('dilarang', 'Klaimnya udah dijawab.');
-    if (isi.status === 'dicek') return salahIsi({ status: 'Pilih hasilnya.' });
+    if (!['dicek', 'jauh', 'kirim'].includes(k.status)) return gagal('dilarang', 'Laporannya udah dijawab.');
+    if (isi.status === 'dicek' || isi.status === 'selesai' || isi.status === k.status || (k.status === 'kirim' && isi.status === 'jauh')) return salahIsi({ status: 'Pilih hasilnya.' });
     if (!rapi(isi.jawaban, 300)) return salahIsi({ jawaban: 'Tulis penjelasannya buat pelanggan.' });
+    const pulang = k.status === 'kirim' && ['diperbaiki', 'diganti'].includes(isi.status);
+    if (pulang && !rapi(isi.kurir_pulang, 40)) return salahIsi({ kurir_pulang: 'Isi kurirnya.' });
+    if (pulang && !rapi(isi.resi_pulang, 60)) return salahIsi({ resi_pulang: 'Isi nomor resinya.' });
+    if (isi.status === 'uang') { const t = s.isi.tagihan.find((x) => x.id === p.tagihan_id); if (t && !s.balik!.some((x) => x.tagihan_id === t.id && MASIH_JALAN.has(x.status))) s.balik!.unshift(ajuanTim(t, 'alat_rusak', k.masalah)); }
     let baru = '';
     if (isi.status === 'diganti') {
       const kurang = kurangStok(s.isi, { [k.perangkat]: 1 });
@@ -1212,8 +1407,8 @@ export const layananAdminContoh: LayananAdmin = {
       }
       ubahStok(s.isi, { [k.perangkat]: 1 }, -1);
     }
-    Object.assign(k, { status: isi.status, jawaban: rapi(isi.jawaban, 300), seri_baru: baru });
-    return `Jawab klaim garansi ${p.nomor}`;
+    Object.assign(k, { status: isi.status, jawaban: rapi(isi.jawaban, 300), seri_baru: baru, kurir_pulang: rapi(isi.kurir_pulang, 40), resi_pulang: rapi(isi.resi_pulang, 60) });
+    return `Jawab laporan rusak ${p.nomor}`;
   }),
   async pendapatan() {
     await tunggu();

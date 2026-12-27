@@ -5,6 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"bantuumkm/api/internal/billing"
+	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/settings"
 )
 
@@ -188,26 +190,71 @@ func init() {
 			id := a.id(0)
 			return func(d *Desk) (any, error) { return d.settle(id) }
 		}},
+		// Yang uangnya sudah masuk butuh hak atur, diperiksa di dalamnya.
 		"batalkanTagihan": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
 			id, why, take := a.id(0), a.text(1), a.flag(2)
 			amount := a.rupiah(3, "jumlah")
 			return func(d *Desk) (any, error) { return d.void(id, why, take, amount) }
 		}},
-		"kirimUangBalik": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+		"kirimUangBalik": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
 			id, how, proof := a.id(0), a.text(1), a.text(2)
 			return func(d *Desk) (any, error) { return d.backSent(id, how, proof) }
 		}},
-		"ulangUangBalik": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+		"ulangUangBalik": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
 			id := a.id(0)
 			return func(d *Desk) (any, error) {
-				return d.moveBack(id, "Uang balik gagal terkirim", func(tenant uuid.UUID) error { return d.money().RefundFailed(d.ctx, tenant, id) })
+				return d.moveBack(id, "Uang balik gagal terkirim", func(t billing.Team, q *dbgen.RefundRequest, tenant uuid.UUID) error {
+					return t.Bounced(d.ctx, q, tenant, id)
+				})
 			}
 		}},
-		"batalUangBalik": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+		"batalUangBalik": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
 			id := a.id(0)
 			return func(d *Desk) (any, error) {
-				return d.moveBack(id, "Nggak jadi balikin uang", func(tenant uuid.UUID) error { return d.money().RefundDropped(d.ctx, tenant, id) })
+				return d.moveBack(id, "Nggak jadi balikin uang", func(t billing.Team, q *dbgen.RefundRequest, tenant uuid.UUID) error {
+					return t.Dropped(d.ctx, q, tenant, id)
+				})
 			}
+		}},
+		"daftarUangBalik": {menu: "tagihan", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.backs(nil) } }},
+		"bukaUangBalik": {menu: "tagihan", need: "lihat", run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.openBack(id) }
+		}},
+		"ambilUangBalik": {menu: "tagihan", need: "ubah", write: true, run: func(a *args) desk {
+			id, version := a.id(0), int32(a.number(1))
+			return func(d *Desk) (any, error) { return d.takeBack(id, version) }
+		}},
+		"ringkasUangBalik": {menu: "tagihan", need: "ubah", open: func(a *args) plain {
+			id := a.id(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.sumUp(ctx, v, c, id) }
+		}},
+		"putuskanUangBalik": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
+			var in backVerdict
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.decideBack(id, in) }
+		}},
+		"bukaRekening": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.openAccount(id) }
+		}},
+		"daftarPencairan": {menu: "tagihan", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.payouts() } }},
+		"putuskanPencairan": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
+			var in payoutVerdict
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.decidePayout(id, in) }
+		}},
+		"kirimPencairan": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
+			var in sentInput
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.sendPayout(id, in) }
+		}},
+		"gagalPencairan": {menu: "tagihan", need: "atur", code: true, write: true, run: func(a *args) desk {
+			id, why, version := a.id(0), a.text(1), int32(a.number(2))
+			return func(d *Desk) (any, error) { return d.failPayout(id, why, version) }
 		}},
 		"caraBayar":  {menu: "tagihan", need: "lihat", run: func(*args) desk { return (*Desk).payWays }},
 		"pendapatan": {menu: "tagihan", need: "lihat", run: func(*args) desk { return (*Desk).income }},
@@ -223,8 +270,14 @@ func init() {
 
 		/* Fitur tambahan dan modul khusus */
 		"majukanKhusus": {menu: "paket", need: "ubah", code: true, write: true, run: func(a *args) desk {
-			id, to := a.id(0), a.text(1)
-			return func(d *Desk) (any, error) { return d.moveOffer(id, to) }
+			id, to, why := a.id(0), a.text(1), a.text(2)
+			return func(d *Desk) (any, error) { return d.moveOffer(id, to, why) }
+		}},
+		"kerjakanKhusus": {menu: "paket", need: "ubah", write: true, run: func(a *args) desk {
+			var in offerWork
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.workOffer(id, in) }
 		}},
 		"pantauTambahan": {menu: "paket|usaha", need: "lihat", run: func(*args) desk { return (*Desk).watchAddons }},
 		"pasangTambahan": {menu: "usaha", need: "ubah", code: true, write: true, run: func(a *args) desk {
@@ -287,6 +340,16 @@ func init() {
 			id := a.id(0)
 			a.into(1, &in)
 			return func(d *Desk) (any, error) { return d.advance(id, in) }
+		}},
+		"betulinBeli": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			var in supply
+			id := a.id(0)
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.fixSupply(id, in) }
+		}},
+		"centangUji": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
+			id, at, done := a.id(0), a.number(1), a.flag(2)
+			return func(d *Desk) (any, error) { return d.tick(id, at, done) }
 		}},
 		"klaimGaransi": {menu: "perangkat", need: "ubah", write: true, run: func(a *args) desk {
 			var in claimInput

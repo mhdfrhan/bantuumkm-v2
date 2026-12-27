@@ -381,6 +381,8 @@ func TestTeamMoney(t *testing.T) {
 	is(t, "usaha yang dihentikan", s.owner.client.do("GET", s.owner.space(), "").Code, 404)
 	a.no("dilarang", "hentikan", id, "Lagi")
 	got[any](a, "lanjutkan", id)
+	a.no("dilarang", "hapusUsaha", id, "Uangnya masih di kami")
+	s.sendAll(a)
 	got[any](a, "hapusUsaha", id, "Minta dihapus")
 	got[any](a, "pulihkanUsaha", id)
 	is(t, "balik lagi", s.owner.client.do("GET", s.owner.space(), "").Code, 200)
@@ -461,7 +463,7 @@ func TestTeamSettings(t *testing.T) {
 	}
 	save("tambahan", "setup", m{"nama": "Disiapin bareng", "hasil": "Satu sesi sampai 90 menit.", "harga": "160000"})
 	is(t, "hasilnya ikut", shown("Disiapin bareng")["hasil"], any("Satu sesi sampai 90 menit."))
-	service := m{"nama": "Foto menu", "guna": "Kami fotoin menunya.", "tagihan": "jasa", "harga": "200000", "per": "sesi", "butuh": []string{"support"}, "dijual": false, "rilis": "draf", "peserta": []string{}, "lingkup": "usaha", "isi": 1, "jatah": nil, "paket": []string{}, "jenis": []string{}, "peran": []string{"pemilik"}, "letak": "Bantuan", "hasil": "Sepuluh foto.", "berhenti": "Selesai."}
+	service := m{"nama": "Foto menu", "guna": "Kami fotoin menunya.", "tagihan": "jasa", "harga": "200000", "per": "sesi", "butuh": []string{"support"}, "dijual": false, "rilis": "draf", "peserta": []string{}, "lingkup": "usaha", "isi": 1, "jatah": nil, "maks": 5, "paket": []string{}, "jenis": []string{}, "peran": []string{"pemilik"}, "letak": "Bantuan", "hasil": "Sepuluh foto.", "berhenti": "Selesai."}
 	a.fresh()
 	made := got[struct{ Item struct{ ID string } }](a, "simpan", "tambahan", nil, service)
 	is(t, "jasa draf disembunyikan", shown("Foto menu") == nil, true)
@@ -716,7 +718,7 @@ func TestBackupAndUpkeep(t *testing.T) {
 func TestTeamMigrationGoesBack(t *testing.T) {
 	ctx := context.Background()
 	up, down := "", ""
-	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql"} {
+	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql", "00033_flexible_addons.sql", "00034_money_back.sql", "00035_hardware_steps.sql", "00036_custom_prepaid.sql"} {
 		raw, err := os.ReadFile("../../migrations/" + name)
 		if err != nil {
 			t.Fatal(err)

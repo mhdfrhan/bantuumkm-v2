@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronRightIcon, ScanLineIcon } from 'lucide-react-native';
+import { ChevronRightIcon, ScanLineIcon, Trash2Icon } from 'lucide-react-native';
 import { alurCabang, bolehBelakangan, type Alur } from '@bantu/data/alur';
 import { layakJual } from '@bantu/data/batch';
 import { hargaBerlaku } from '@bantu/data/harga';
-import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
+import { angkaBiasa, dariRibu, keRibu, ringkasBaris } from '@bantu/data/hitung';
 import { pakaiKode } from '@bantu/data/pindai';
 import type { Barang, Kerjaan, Tahanan } from '@bantu/data/tipe';
 import { desimal } from '@/lib/format';
 import { bukaTahanan, hitungKeranjang, jumlahSah, kirimNota, rincianNota, satuanBaris, tambahSatu, useDraf, type BarisKeranjang } from '@/lib/keranjang';
-import { antrean, layanan, stokKurang } from '@/lib/layanan';
+import { antrean, cekRagu, contoh, layanan, ragu, stokKurang } from '@/lib/layanan';
 import { B, Judul, Kotak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
 import { Keadaan, Memuat } from '@/ui/daftar';
 import { Gambar } from '@/ui/gambar';
@@ -20,13 +20,16 @@ import { getar, ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Keping } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
+import { KameraKode } from '@/komponen/kamera';
 import { Bayar } from '@/komponen/bayar';
 import { BukaKasir } from '@/komponen/buka-kasir';
 import { DaftarTahanan, GulungKeranjang, IsiKeranjang, KakiKeranjang, KeranjangKosong } from '@/komponen/keranjang';
 import { Halaman, TINGGI_NAV } from '@/komponen/kerangka';
 import { PanelJumlah } from '@/komponen/papan-angka';
 import { MintaIzin } from '@/komponen/potongan';
+import { SiapPutus } from '@/komponen/siap-putus';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { DaftarSampah } from '@/komponen/sampah';
 import { gambarBarang } from '@/komponen/tema';
 
 const SEMUA = 'Semua';
@@ -57,9 +60,9 @@ function BelumBuka({ onBeres }: { onBeres: () => void }) {
 }
 
 function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => void; pesanan?: Pesanan }) {
-  const { aktif, bisnis, cabang, peran, hak } = useRuang();
+  const { aktif, bisnis, cabang, user, hak } = useRuang();
   const { tepi, rel, dua, isi: lebarIsi, aman, pendek } = useLayar();
-  const { putus } = antrean.usePakai();
+  const { putus, halangan } = antrean.usePakai();
   const router = useRouter();
   const [cari, aturCari] = useState('');
   const [kelompok, aturKelompok] = useState(SEMUA);
@@ -69,8 +72,10 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
   const [sibuk, aturSibuk] = useState(false);
   const [timbang, aturTimbang] = useState<Barang | null>(null);
   const [panel, aturPanel] = useState<'simpan' | 'izin' | 'tahanan' | 'pindai' | null>(null);
-  const draf = useDraf([bisnis.id, cabang, peran, pesanan?.ke ? `ke ${pesanan.ke.id}` : pesanan?.meja ? `meja ${pesanan.meja}` : pesanan && !pesanan.bayarDulu ? 'bungkus' : ''].filter(Boolean).join('|'), barang);
+  const draf = useDraf([bisnis.id, cabang, user, pesanan?.ke ? `ke ${pesanan.ke.id}` : pesanan?.meja ? `meja ${pesanan.meja}` : pesanan && !pesanan.bayarDulu ? 'bungkus' : ''].filter(Boolean).join('|'), barang);
   const { isi: keranjang, aturan } = draf;
+  /* Aplikasinya mati waktu notanya lagi dikirim. Isinya udah pindah ke daftar yang belum jelas, jadi nggak boleh dibayar dua kali. */
+  useEffect(() => { if (draf.nomor && ragu.baca().some((x) => x.isi.id_kirim === draf.nomor)) draf.kosongkan(); /* Cukup waktu layarnya dibuka. */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const orang = useAmbil(`kenal|${bisnis.id}|${hak('pelanggan')}`, () => layanan.pelanggan(bisnis.id));
   const petugas = useAmbil(`petugas|${cabang}`, () => layanan.petugas(cabang));
   const tahanan = useAmbil(`tahan|${cabang}`, () => layanan.tahanan(cabang));
@@ -114,6 +119,7 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
   }
   /* Batasnya diperiksa sebelum layar bayar, supaya pembeli tidak menunggu di depan uangnya. */
   async function keBayar() {
+    if (putus && halangan) { ingatkan(halangan); return; }
     const kurang = stokKurang(barang, hitung.baris);
     if (kurang) { ingatkan(kurang); return; }
     aturSibuk(true);
@@ -124,7 +130,7 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
     aturLihat(false);
     const t = tahanan.data?.isi.find((x) => x.id === draf.tahan);
     if (h.data.perlu_izin && !(t?.izin?.status === 'disetujui' && t.total === h.data.total)) aturPanel('izin');
-    else { aturBayar((n) => n + 1); aturBukaBayar(true); }
+    else { draf.siapkanNomor(); aturBayar((n) => n + 1); aturBukaBayar(true); }
   }
   async function simpanKeranjang(nama: string, alasan?: string) {
     const h = await layanan.tahan(cabang, { nama, ...kirimNotanya, diskon: kirimNotanya.diskon ?? null, pelanggan_id: aturan.pelanggan || null, asal_harga: aturan.asal || null, rincian: rincianNota(aturan), alasan });
@@ -157,6 +163,8 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
           <Cari nilai={cari} onUbah={aturCari} teks={pesanan ? 'Cari menu' : 'Cari barang'} kanan={pakaiKode(bisnis) && <TombolIkon Ikon={ScanLineIcon} label="Pindai kode barang" alas="mint" u={44} bulat onTekan={() => aturPanel('pindai')} />} />
           {!!tahanan.data?.isi.length && !pesanan?.ke && <Tekan label={`Keranjang yang disimpan, ada ${tahanan.data.isi.length}`} onTekan={() => aturPanel('tahanan')} style={{ minHeight: 52, borderRadius: 26, backgroundColor: W.putih, paddingLeft: 16, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}><B s={16}>{lewatPelayan ? 'Nunggu bayar' : 'Disimpan'}</B><Kotak tengah alas="hijau" r={13} style={{ minWidth: 26, height: 26, paddingHorizontal: 6 }}><B s={15} w="putih">{tahanan.data.isi.length}</B></Kotak></Tekan>}
         </Kotak>
+        <SiapPutus bawah={12} />
+        <BelumJelas onUbah={onUlang} />
         {kelompoknya.length > 2 && <View style={{ paddingBottom: 12 }}><Keping label="Kelompok" tepi={dua ? 0 : tepi} nyala="hijau" opsi={kelompoknya.map((k) => ({ nilai: k, teks: k }))} nilai={kelompok} onUbah={aturKelompok} /></View>}
         <FlatList
           key={kolom} data={tampil} numColumns={kolom} keyExtractor={(b) => b.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} extraData={[keranjang, langganan]}
@@ -173,21 +181,45 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
       )}
       {adaBilah && (
         <Lompat style={{ position: 'absolute', left: tepi, right: tepi, bottom: bawah - 6 }}>
-          <Tekan skala={0.98} label={`Lihat keranjang, ${keranjang.length} jenis, ${rupiah(hitung.total)}`} onTekan={() => aturLihat(true)} style={{ minHeight: 62, borderRadius: 31, backgroundColor: W.hijau, paddingLeft: 24, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Kotak isi><B w="putih" s={18}>Lihat keranjang</B><T s={15} w="putih">{keranjang.length} jenis barang</T></Kotak><T x s={22} w="putih" angka>{rupiah(hitung.total)}</T><ChevronRightIcon size={22} color={W.putih} /></Tekan>
+          <Tekan skala={0.98} label={`Lihat keranjang, ${keranjang.length} jenis, ${rupiah(hitung.total)}`} onTekan={() => aturLihat(true)} style={{ minHeight: 62, borderRadius: 31, backgroundColor: W.hijau, paddingLeft: 24, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Kotak isi><B w="putih" s={18}>Keranjang</B><T s={15} w="putih">{keranjang.length} jenis barang</T></Kotak><T x s={22} w="putih" angka>{rupiah(hitung.total)}</T><ChevronRightIcon size={22} color={W.putih} /></Tekan>
         </Lompat>
       )}
       <Panel buka={lihat && !dua} onBuka={aturLihat} judul="Keranjang" kaki={keranjang.length ? kaki() : undefined}>{keranjang.length ? isinya : <KeranjangKosong />}</Panel>
       <PanelJumlah barang={timbang} aturan={aturan} kelompok={langganan} onBuka={() => aturTimbang(null)} onSimpan={(h) => { masukin(timbang!, h.satuan, h.jumlah, h.senilai); aturTimbang(null); }} />
       <Panel buka={panel === 'pindai'} onBuka={() => aturPanel(null)} judul="Pindai kode barang"><Pindai barang={jualan} onKetemu={(b, s) => { masukin(b, s); aturPanel(null); kabari(`${b.nama} masuk keranjang`); }} /></Panel>
-      <Panel buka={panel === 'tahanan'} onBuka={() => aturPanel(null)} judul={lewatPelayan ? 'Yang nunggu dibayar' : 'Keranjang yang disimpan'}><DaftarTahanan isi={tahanan.data?.isi ?? []} onBuka={bukaLagi} onHapus={async (t) => { const h = await layanan.hapusTahanan(cabang, t.id); if (h.ok) { if (t.id === draf.tahan) draf.ganti(keranjang, aturan, null); tahanan.ulang(); kabari('Keranjangnya dihapus'); } else ingatkan(h.galat.pesan); }} /></Panel>
+      <Panel buka={panel === 'tahanan'} onBuka={() => aturPanel(null)} judul={lewatPelayan ? 'Yang nunggu dibayar' : 'Keranjang yang disimpan'}><DaftarTahanan isi={tahanan.data?.isi ?? []} onBuka={bukaLagi} onHapus={async (t) => { const h = await layanan.hapusTahanan(cabang, t.id); if (h.ok) { if (t.id === draf.tahan) draf.ganti(keranjang, aturan, null); tahanan.ulang(); kabari('Keranjangnya dihapus'); } else ingatkan(h.galat.pesan); }} /><SampahKeranjang onBalik={tahanan.ulang} /></Panel>
       <Panel buka={panel === 'simpan'} onBuka={() => aturPanel(null)} judul={lewatPelayan ? 'Kirim ke kasir' : 'Simpan dulu'} ket={lewatPelayan ? 'Muncul di tombol Nunggu bayar. Barangnya diserahin setelah dibayar, ya.' : 'Layani pembeli lain. Keranjangnya nggak hilang dan stoknya belum berkurang.'}>
         <Formulir tombol={lewatPelayan ? 'Kirim' : 'Simpan'} kirim={(d) => simpanKeranjang(d('nama'))} onBeres={() => kabari(lewatPelayan ? 'Udah masuk ke kasir' : 'Keranjangnya disimpan')}>{() => <Isian label="Punya siapa?" name="nama" opsional maks={40} contoh="Misalnya: Bu Wati" />}</Formulir>
       </Panel>
       <Panel buka={panel === 'izin'} onBuka={() => aturPanel(null)} judul="Harga ini perlu persetujuan" ket={`Total ${rupiah(hitung.total)}. Begitu disetujui, keranjangnya muncul di tombol Disimpan.`}>
         <MintaIzin onKirim={async (alasan) => { const h = await simpanKeranjang(pelanggan.find((p) => p.id === aturan.pelanggan)?.nama ?? '', alasan); return h.ok ? null : Object.values(h.galat.isian)[0] ?? h.galat.pesan; }} />
       </Panel>
-      {bayar > 0 && <Bayar key={bayar} meja={pesanan?.meja} cara={pesanan?.cara} buka={bukaBayar} onBuka={aturBukaBayar} nota={{ ...kirimNotanya, sales: aturan.sales || null, tahan_id: draf.tahan, rincian: rincianNota(aturan) }} total={hitung.total} pelanggan={pelanggan} onTerjual={() => { draf.kosongkan(); onUlang(); }} onSelesai={() => { tahanan.ulang(); orang.ulang(); pesanan?.onBeres(); }} />}
+      {bayar > 0 && <BayarTetap key={bayar} id={draf.nomor} ringkas={ringkasBaris(hitung.baris)} meja={pesanan?.meja} cara={pesanan?.cara} buka={bukaBayar} onBuka={aturBukaBayar} nota={{ ...kirimNotanya, sales: aturan.sales || null, tahan_id: draf.tahan, rincian: rincianNota(aturan) }} total={hitung.total} pelanggan={pelanggan} onTerjual={() => { draf.kosongkan(); onUlang(); }} onSelesai={() => { tahanan.ulang(); orang.ulang(); pesanan?.onBeres(); }} />}
     </View>
+  );
+}
+function SampahKeranjang({ onBalik }: { onBalik: () => void }) {
+  const [buka, aturBuka] = useState(false);
+  return buka ? <View style={{ gap: 10 }}><B>Yang dihapus</B><DaftarSampah jenis={['tahanan']} kosong="Keranjang yang dihapus nunggu di sini." onBalik={onBalik} /></View> : <Tombol gaya="polos" Ikon={Trash2Icon} teks="Lihat yang dihapus" onTekan={() => aturBuka(true)} />;
+}
+/** Nomornya dipegang selama panelnya kebuka, karena keranjangnya udah kosong duluan begitu notanya masuk. */
+function BayarTetap({ id, ...isi }: { id?: string } & Omit<Parameters<typeof Bayar>[0], 'idKirim'>) {
+  const [idKirim] = useState(id);
+  return idKirim ? <Bayar idKirim={idKirim} {...isi} /> : null;
+}
+/** Nota yang jawabannya hilang di jalan. Dikirim ulang dengan nomor yang sama, jadi nggak mungkin dobel. */
+function BelumJelas({ onUbah }: { onUbah: () => void }) {
+  const { user, cabang } = useRuang();
+  const isi = ragu.usePakai().filter((x) => x.user === user && x.cabang === cabang);
+  const [sibuk, aturSibuk] = useState(false);
+  if (!isi.length) return null;
+  const nunggu = isi.filter((x) => !x.ditolak);
+  const cek = async () => { aturSibuk(true); const h = await cekRagu(); aturSibuk(false); if (h.masuk) { kabari(`${h.masuk} nota udah kecatat`); onUbah(); } else if (h.sisa) ingatkan('Belum ada jawaban dari server. Nanti dicek lagi sendiri.'); };
+  return (
+    <Kotak alas="peach" r={24} p={16} gap={12} style={{ marginBottom: 12 }}>
+      {nunggu.length > 0 && <Kotak baris antara lipat gap={10}><Kotak isi><B>{nunggu.length} nota belum jelas kecatat</B><T s={16}>{nunggu.map((x) => rupiah(Number(x.total))).join(', ')}. Jangan dicatat ulang dulu.</T></Kotak><Tombol gaya="putih" mati={sibuk} teks={sibuk ? 'Lagi dicek' : 'Cek lagi'} onTekan={() => void cek()} /></Kotak>}
+      {isi.filter((x) => x.ditolak).map((x) => <Kotak key={x.isi.id_kirim} gap={10}><View><B>{x.ringkas}, {rupiah(Number(x.total))} nggak kecatat</B><T s={16}>{x.ditolak} Kalau barangnya udah diserahin, catat lagi dari awal.</T></View><Tombol gaya="putih" teks="Oke, ngerti" luar={{ alignSelf: 'flex-start' }} onTekan={() => ragu.buang(x.isi.id_kirim)} /></Kotak>)}
+    </Kotak>
   );
 }
 function KartuBarang({ b, n, lebar, banyak, satuan, langganan, asal, onTekan }: { b: Barang; n: number; lebar: number; banyak: number; satuan?: BarisKeranjang; langganan?: string | null; asal: string; onTekan: () => void }) {
@@ -211,14 +243,14 @@ function KartuBarang({ b, n, lebar, banyak, satuan, langganan, asal, onTekan }: 
     </Naik>
   );
 }
-/** Kameranya belum disambungkan di versi percobaan, jadi kodenya diketik. Pemindai yang dicolok ke HP juga mengetik ke kolom ini. */
+/** Kamera, atau diketik. Pemindai yang dicolok ke HP juga mengetik ke kolom ini. */
 function Pindai({ barang, onKetemu }: { barang: Barang[]; onKetemu: (b: Barang, satuan: string) => void }) {
   const berkode = barang.flatMap((b) => b.satuan.filter((s) => s.kode).map((s) => ({ b, s })));
   return (
     <>
-      <Kotak alas="krem" r={16} px={18} py={13}><T>Kameranya belum nyala di versi percobaan. Ketik kodenya, atau pakai pemindai yang dicolok ke HP.</T></Kotak>
+      <KameraKode onKode={(kode) => { const x = berkode.find(({ s }) => s.kode === kode); if (x) { getar('beres'); onKetemu(x.b, x.s.id); } else ingatkan('Kode ini belum ada di daftar barangmu.'); return !!x; }} />
       <Formulir<{ b: Barang; s: string }> tombol="Cari" onBeres={({ b, s }) => onKetemu(b, s)} kirim={async (d) => { const x = berkode.find(({ s }) => s.kode === d('kode')); return x ? { ok: true, data: { b: x.b, s: x.s.id } } : { ok: false, galat: { kode: 'tidak_ada', pesan: '', request_id: '', isian: { kode: d('kode') ? 'Kode ini belum ada di daftar barangmu.' : 'Kodenya belum diisi.' } } }; }}>{(salah) => <Isian label="Kode barang" name="kode" jenis="angka" maks={40} salah={salah.kode} />}</Formulir>
-      {berkode.length > 0 ? <View style={{ gap: 8 }}><B>Atau coba salah satu kode yang ada</B>{berkode.slice(0, 6).map(({ b, s }) => <Tekan key={s.id} skala={0.98} onTekan={() => onKetemu(b, s.id)} style={{ minHeight: 52, borderRadius: 16, backgroundColor: W.abu, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}><B style={{ flex: 1 }}>{b.nama}, {s.nama}</B><T s={16} w="sekunder">{s.kode}</T></Tekan>)}</View>
+      {berkode.length > 0 ? contoh && <View style={{ gap: 8 }}><B>Atau coba salah satu kode yang ada</B>{berkode.slice(0, 6).map(({ b, s }) => <Tekan key={s.id} skala={0.98} onTekan={() => onKetemu(b, s.id)} style={{ minHeight: 52, borderRadius: 16, backgroundColor: W.abu, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}><B style={{ flex: 1 }}>{b.nama}, {s.nama}</B><T s={16} w="sekunder">{s.kode}</T></Tekan>)}</View>
         : <T w="sekunder">Belum ada barang yang punya kode. Kodenya bisa diisi di menu Barang.</T>}
     </>
   );

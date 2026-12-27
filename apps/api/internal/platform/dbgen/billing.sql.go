@@ -36,7 +36,7 @@ func (q *Queries) AddCredit(ctx context.Context, arg AddCreditParams) error {
 }
 
 const answerOffer = `-- name: AnswerOffer :execrows
-UPDATE custom_offers SET status = $3, answered_at = now() WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'offered'
+UPDATE custom_offers SET status = $3, answered_at = now() WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'offered' AND (expires_at IS NULL OR expires_at > now())
 `
 
 type AnswerOfferParams struct {
@@ -239,6 +239,24 @@ func (q *Queries) DisputeInvoice(ctx context.Context, arg DisputeInvoiceParams) 
 	return err
 }
 
+const failOffer = `-- name: FailOffer :execrows
+UPDATE custom_offers SET status = 'failed' WHERE tenant_id = $1 AND deposit_invoice = $2 AND status IN ('building', 'trying')
+`
+
+type FailOfferParams struct {
+	TenantID       uuid.UUID
+	DepositInvoice *uuid.UUID
+}
+
+// Uang titipannya balik semua, jadi modulnya nggak dilanjutin.
+func (q *Queries) FailOffer(ctx context.Context, arg FailOfferParams) (int64, error) {
+	result, err := q.db.Exec(ctx, failOffer, arg.TenantID, arg.DepositInvoice)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findBillingRef = `-- name: FindBillingRef :one
 SELECT tenant_id, invoice_id, coalesce(provider, '')::text AS provider, fee, cost FROM billing_order_refs WHERE order_ref = $1
 `
@@ -265,7 +283,7 @@ func (q *Queries) FindBillingRef(ctx context.Context, orderRef string) (FindBill
 }
 
 const findInvoice = `-- name: FindInvoice :one
-SELECT tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, status, method, created_by, created_at, expires_at, paid_at, applied_at, held_reason, pay_url, disputed_at, team_name, promo, note, due_on, closed_at, pay_ref, pay_fee, pay_until, pay_code FROM billing_invoices WHERE tenant_id = $1 AND id = $2
+SELECT tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, status, method, created_by, created_at, expires_at, paid_at, applied_at, held_reason, pay_url, disputed_at, team_name, promo, note, due_on, closed_at, pay_ref, pay_fee, pay_until, pay_code, terms FROM billing_invoices WHERE tenant_id = $1 AND id = $2
 `
 
 type FindInvoiceParams struct {
@@ -307,12 +325,13 @@ func (q *Queries) FindInvoice(ctx context.Context, arg FindInvoiceParams) (Billi
 		&i.PayFee,
 		&i.PayUntil,
 		&i.PayCode,
+		&i.Terms,
 	)
 	return i, err
 }
 
 const findOffer = `-- name: FindOffer :one
-SELECT tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, created_at, answered_at, note FROM custom_offers WHERE tenant_id = $1 AND ticket_id = $2
+SELECT tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, created_at, answered_at, note, flow, excludes, due_on, offered_at, expires_at, min_months, prepaid, built, news, news_at, trial_until, deposit_invoice FROM custom_offers WHERE tenant_id = $1 AND ticket_id = $2
 `
 
 type FindOfferParams struct {
@@ -335,12 +354,24 @@ func (q *Queries) FindOffer(ctx context.Context, arg FindOfferParams) (CustomOff
 		&i.CreatedAt,
 		&i.AnsweredAt,
 		&i.Note,
+		&i.Flow,
+		&i.Excludes,
+		&i.DueOn,
+		&i.OfferedAt,
+		&i.ExpiresAt,
+		&i.MinMonths,
+		&i.Prepaid,
+		&i.Built,
+		&i.News,
+		&i.NewsAt,
+		&i.TrialUntil,
+		&i.DepositInvoice,
 	)
 	return i, err
 }
 
 const findOpenInvoice = `-- name: FindOpenInvoice :one
-SELECT tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, status, method, created_by, created_at, expires_at, paid_at, applied_at, held_reason, pay_url, disputed_at, team_name, promo, note, due_on, closed_at, pay_ref, pay_fee, pay_until, pay_code FROM billing_invoices WHERE tenant_id = $1 AND lane = $2 AND status IN ('pending', 'review')
+SELECT tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, status, method, created_by, created_at, expires_at, paid_at, applied_at, held_reason, pay_url, disputed_at, team_name, promo, note, due_on, closed_at, pay_ref, pay_fee, pay_until, pay_code, terms FROM billing_invoices WHERE tenant_id = $1 AND lane = $2 AND status IN ('pending', 'review')
 `
 
 type FindOpenInvoiceParams struct {
@@ -382,6 +413,7 @@ func (q *Queries) FindOpenInvoice(ctx context.Context, arg FindOpenInvoiceParams
 		&i.PayFee,
 		&i.PayUntil,
 		&i.PayCode,
+		&i.Terms,
 	)
 	return i, err
 }
@@ -468,8 +500,27 @@ func (q *Queries) HasNewerInvoice(ctx context.Context, arg HasNewerInvoiceParams
 	return exists, err
 }
 
+const holdDeposit = `-- name: HoldDeposit :execrows
+UPDATE custom_offers SET status = 'building', deposit_invoice = $3 WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'awaiting'
+`
+
+type HoldDepositParams struct {
+	TenantID       uuid.UUID
+	TicketID       uuid.UUID
+	DepositInvoice *uuid.UUID
+}
+
+// Uang bulan pertamanya masuk, jadi modulnya mulai dibikin.
+func (q *Queries) HoldDeposit(ctx context.Context, arg HoldDepositParams) (int64, error) {
+	result, err := q.db.Exec(ctx, holdDeposit, arg.TenantID, arg.TicketID, arg.DepositInvoice)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertAddonPeriod = `-- name: InsertAddonPeriod :exec
-INSERT INTO addon_periods (tenant_id, grant_id, invoice_id, start_at, end_at) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO addon_periods (tenant_id, grant_id, invoice_id, start_at, end_at, pack) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertAddonPeriodParams struct {
@@ -478,6 +529,7 @@ type InsertAddonPeriodParams struct {
 	InvoiceID uuid.UUID
 	StartAt   time.Time
 	EndAt     *time.Time
+	Pack      int32
 }
 
 func (q *Queries) InsertAddonPeriod(ctx context.Context, arg InsertAddonPeriodParams) error {
@@ -487,6 +539,7 @@ func (q *Queries) InsertAddonPeriod(ctx context.Context, arg InsertAddonPeriodPa
 		arg.InvoiceID,
 		arg.StartAt,
 		arg.EndAt,
+		arg.Pack,
 	)
 	return err
 }
@@ -594,8 +647,8 @@ func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error 
 }
 
 const insertInvoice = `-- name: InsertInvoice :exec
-INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_by, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_by, created_at, expires_at, terms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 `
 
 type InsertInvoiceParams struct {
@@ -613,6 +666,7 @@ type InsertInvoiceParams struct {
 	CreatedBy  *uuid.UUID
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
+	Terms      string
 }
 
 func (q *Queries) InsertInvoice(ctx context.Context, arg InsertInvoiceParams) error {
@@ -631,6 +685,7 @@ func (q *Queries) InsertInvoice(ctx context.Context, arg InsertInvoiceParams) er
 		arg.CreatedBy,
 		arg.CreatedAt,
 		arg.ExpiresAt,
+		arg.Terms,
 	)
 	return err
 }
@@ -801,7 +856,7 @@ func (q *Queries) LaterPeriods(ctx context.Context, arg LaterPeriodsParams) ([]L
 }
 
 const listAddonVersions = `-- name: ListAddonVersions :many
-SELECT id, sku, name, billing, price, scope, unit, pack, needs, status, on_sale, participants, plans, templates FROM addon_versions WHERE is_current ORDER BY sku
+SELECT id, sku, name, billing, price, scope, unit, pack, needs, status, on_sale, participants, plans, templates, quota, most, refund_days FROM addon_versions WHERE is_current ORDER BY sku
 `
 
 type ListAddonVersionsRow struct {
@@ -819,6 +874,9 @@ type ListAddonVersionsRow struct {
 	Participants []uuid.UUID
 	Plans        []string
 	Templates    []string
+	Quota        *string
+	Most         int32
+	RefundDays   *int32
 }
 
 func (q *Queries) ListAddonVersions(ctx context.Context) ([]ListAddonVersionsRow, error) {
@@ -845,6 +903,9 @@ func (q *Queries) ListAddonVersions(ctx context.Context) ([]ListAddonVersionsRow
 			&i.Participants,
 			&i.Plans,
 			&i.Templates,
+			&i.Quota,
+			&i.Most,
+			&i.RefundDays,
 		); err != nil {
 			return nil, err
 		}
@@ -858,7 +919,8 @@ func (q *Queries) ListAddonVersions(ctx context.Context) ([]ListAddonVersionsRow
 
 const listGrants = `-- name: ListGrants :many
 SELECT g.id, g.sku, g.business_id, g.outlet_id, g.quantity, g.many, g.bought_at, g.anchor_day, g.remind, (g.held_at IS NOT NULL)::boolean AS held,
-  count(p.invoice_id)::integer AS periods, coalesce(max(p.end_at), 'epoch')::timestamptz AS end_at
+  count(p.invoice_id)::integer AS periods, coalesce(max(p.end_at), 'epoch')::timestamptz AS end_at,
+  coalesce(max(p.pack) FILTER (WHERE p.start_at <= now() AND (p.end_at IS NULL OR p.end_at > now())), 1)::integer AS pack
 FROM addon_grants g LEFT JOIN addon_periods p ON p.tenant_id = g.tenant_id AND p.grant_id = g.id AND p.revoked_at IS NULL
 WHERE g.tenant_id = $1 AND (g.business_id IS NULL OR g.business_id = $2::uuid)
 GROUP BY g.tenant_id, g.id ORDER BY g.bought_at DESC, g.id
@@ -882,6 +944,7 @@ type ListGrantsRow struct {
 	Held       bool
 	Periods    int32
 	EndAt      time.Time
+	Pack       int32
 }
 
 func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListGrantsRow, error) {
@@ -906,6 +969,7 @@ func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListG
 			&i.Held,
 			&i.Periods,
 			&i.EndAt,
+			&i.Pack,
 		); err != nil {
 			return nil, err
 		}
@@ -918,7 +982,7 @@ func (q *Queries) ListGrants(ctx context.Context, arg ListGrantsParams) ([]ListG
 }
 
 const listInvoices = `-- name: ListInvoices :many
-SELECT tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, status, method, created_by, created_at, expires_at, paid_at, applied_at, held_reason, pay_url, disputed_at, team_name, promo, note, due_on, closed_at, pay_ref, pay_fee, pay_until, pay_code FROM billing_invoices WHERE tenant_id = $1 AND (business_id = $2 OR lane = 'plan') ORDER BY created_at DESC, id LIMIT 200
+SELECT tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, status, method, created_by, created_at, expires_at, paid_at, applied_at, held_reason, pay_url, disputed_at, team_name, promo, note, due_on, closed_at, pay_ref, pay_fee, pay_until, pay_code, terms FROM billing_invoices WHERE tenant_id = $1 AND (business_id = $2 OR lane = 'plan') ORDER BY created_at DESC, id LIMIT 200
 `
 
 type ListInvoicesParams struct {
@@ -966,6 +1030,7 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]B
 			&i.PayFee,
 			&i.PayUntil,
 			&i.PayCode,
+			&i.Terms,
 		); err != nil {
 			return nil, err
 		}
@@ -1165,22 +1230,40 @@ func (q *Queries) OpenOrderRef(ctx context.Context, arg OpenOrderRefParams) (int
 }
 
 const openPayPage = `-- name: OpenPayPage :execrows
-UPDATE billing_invoices SET pay_ref = $3, pay_url = NULL, pay_code = NULL, pay_until = NULL WHERE tenant_id = $1 AND id = $2 AND status = 'pending'
+UPDATE billing_invoices SET pay_ref = $3, pay_url = NULL, pay_code = NULL, pay_until = NULL WHERE tenant_id = $1 AND id = $2 AND status = 'pending' AND pay_ref IS NOT DISTINCT FROM $4
 `
 
 type OpenPayPageParams struct {
 	TenantID uuid.UUID
 	ID       uuid.UUID
 	PayRef   *string
+	OldRef   *string
 }
 
 // Nomornya dicatat sebelum penyedia bayar dihubungi, jadi kabar secepat apa pun selalu ketemu tagihannya.
+// Nomor lamanya harus masih sama. Dari dua ketukan bersamaan cuma satu yang boleh membuka kode.
 func (q *Queries) OpenPayPage(ctx context.Context, arg OpenPayPageParams) (int64, error) {
-	result, err := q.db.Exec(ctx, openPayPage, arg.TenantID, arg.ID, arg.PayRef)
+	result, err := q.db.Exec(ctx, openPayPage,
+		arg.TenantID,
+		arg.ID,
+		arg.PayRef,
+		arg.OldRef,
+	)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const orderRefOpening = `-- name: OrderRefOpening :one
+SELECT coalesce(opened_at > now() - interval '5 seconds', false)::boolean AS opening FROM billing_order_refs WHERE order_ref = $1
+`
+
+func (q *Queries) OrderRefOpening(ctx context.Context, orderRef string) (bool, error) {
+	row := q.db.QueryRow(ctx, orderRefOpening, orderRef)
+	var opening bool
+	err := row.Scan(&opening)
+	return opening, err
 }
 
 const paidThrough = `-- name: PaidThrough :one

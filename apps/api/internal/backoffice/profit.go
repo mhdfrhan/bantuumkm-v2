@@ -218,7 +218,7 @@ type order struct {
 }
 
 func (d *Desk) parts(x Invoice, billings map[string]string, orders map[uuid.UUID]order, book costBook) (out []part, shipping money.Rupiah) {
-	at, rest := x.Paid.At, x.Total
+	at, rest := x.earned, x.Total
 	switch g := x.Gets; g.Kind {
 	case "paket":
 		months := max(x.months, 1)
@@ -249,6 +249,21 @@ func (d *Desk) parts(x Invoice, billings map[string]string, orders map[uuid.UUID
 			rest -= amount
 			kind, item := o.which(l)
 			out = append(out, part{"perangkat", kind, item, l.Qty, amount, book.of(l.Items, l.Qty, at)})
+		}
+		if o.Cost != nil {
+			// Modal aslinya satu angka buat semua barang, jadi dibagi menurut harganya. Sisa pembulatan masuk ke yang terakhir.
+			var all, spent money.Rupiah
+			for _, p := range out {
+				all += p.amount
+			}
+			for i := range out {
+				share := *o.Cost - spent
+				if i < len(out)-1 && all > 0 {
+					share = money.Rupiah(int64(*o.Cost)/int64(all)*int64(out[i].amount) + int64(*o.Cost)%int64(all)*int64(out[i].amount)/int64(all))
+				}
+				spent += share
+				out[i].cost = &share
+			}
 		}
 	default:
 		out = append(out, part{"lain", "lain", x.ID, 1, rest, book.when("lain", x.ID, at)})
@@ -378,11 +393,11 @@ func (d *Desk) profit(months int) (any, error) {
 	shipped := map[string]money.Rupiah{}
 	slices.Reverse(invoices) // dari yang paling lama, jadi uang balik selalu sesudah tagihannya
 	for _, x := range invoices {
-		if x.Paid == nil || x.Against != nil {
+		if x.Paid == nil || x.Against != nil || x.Deposit || x.earned.IsZero() {
 			continue
 		}
 		parts, shipping := d.parts(x, billings, orders, book)
-		if x.Gets.Kind == "lain" && inside(x.Paid.At) {
+		if x.Gets.Kind == "lain" && inside(x.earned) {
 			name := x.Number
 			if len(x.Lines) > 0 {
 				name = x.Lines[0].Name
@@ -401,10 +416,10 @@ func (d *Desk) profit(months int) (any, error) {
 			out.Goods = append(out.Goods, g)
 		}
 		for _, p := range parts {
-			record(x.Paid.At, p)
+			record(x.earned, p)
 		}
 		sold[x.ID], shipped[x.ID] = parts, shipping
-		if inside(x.Paid.At) {
+		if inside(x.earned) {
 			out.Shipping += shipping
 			if x.Provider != nil && x.Provider.Fee > 0 {
 				out.Fees.add(x.Provider.Name, x.Total, x.Provider.Fee)
@@ -479,7 +494,11 @@ func orZero(c *money.Rupiah) *money.Rupiah { return cmp.Or(c, new(money.Rupiah))
 
 func (d *Desk) returnedGoods(orders map[uuid.UUID]order, invoices []Invoice, invoice string) bool {
 	i := slices.IndexFunc(invoices, func(x Invoice) bool { return x.ID == invoice })
-	return i >= 0 && invoices[i].Gets.Order != nil && orders[*invoices[i].Gets.Order].Status == "batal"
+	if i < 0 || invoices[i].Gets.Order == nil {
+		return false
+	}
+	o := orders[*invoices[i].Gets.Order]
+	return o.Status == "batal" && (o.Supplier == "" || o.sent())
 }
 
 type costInput struct {

@@ -120,6 +120,14 @@ Prasyarat online berarti tersedia koneksi. customers, staff, reports, receipt da
 - Hasil: Tambah kapasitas tanpa memberi hak otomatis.
 - Bila berhenti atau habis: Pilih staf aktif sebelum turun kuota, jangan hapus riwayat.
 
+### Tambahan 1 cabang · outlet1
+
+**Rp59.000 / cabang** · Prasyarat: support. Paling banyak 2, bisa diganti dari admin (keputusan pemilik 27 Des 2026).
+
+- Pengguna: Pemilik menambah jatah satu cabang.
+- Hasil: Tambah kapasitas cabang di paket mana pun.
+- Bila berhenti atau habis: Cabang paling baru cuma bisa dilihat, datanya tetap utuh.
+
 ## Lisensi satu kali
 
 ### Desain nota premium · brand_receipt

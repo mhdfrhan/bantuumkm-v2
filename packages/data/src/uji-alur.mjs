@@ -12,28 +12,10 @@ const kode = (h) => (h.ok ? 'ok' : h.galat.kode);
 const JAM = 3600000;
 const nanti = (jam) => new Date(Date.now() + jam * JAM).toISOString();
 const daftar = (sub, alur, cabang = 1) => { wa += 1; return L.daftar({ usaha: { nama_usaha: `Uji ${sub}`, subkategori: sub, modul_tambahan: [], kota: null, jumlah_cabang: cabang, jumlah_karyawan: 1, alur }, pengajuan: null, nama: 'Uji', nomor_wa: `08123457${String(wa).padStart(4, '0')}`, email: null, kata_sandi: 'kunci-uji-lokal', setuju_syarat: true }); };
-/** Beli Paket kunjungan sebulan, sama seperti pemilik lewat layarnya. */
-async function beliPaket(b) {
-  const m = { kunci: 'service_plan', cabang: [], jumlah: 1, perpanjang: false };
-  const t = await L.tawarTambahan(b, m);
-  if (!t.ok) return t;
-  const h = await L.mulaiBayar(b, { id_kirim: 'paket', tagih: t.data.total, untuk: { jenis: 'tambahan', ...m } });
-  if (h.ok) contoh.kabarBayar(b, h.data.id, 'settlement');
-  return h;
-}
 async function buat(sub, alur, cabang) {
-  const paket = alur?.includes('J6');
-  if (paket) cek(kode(await daftar(sub, alur, cabang)) === 'isian_salah', 'fitur tambahan kepilih waktu daftar');
-  const h = await daftar(sub, paket ? alurSub(sub).slice(0, 1).map((a) => a.kunci) : alur, cabang);
+  const h = await daftar(sub, alur, cabang);
   if (!h.ok) throw new Error(`${sub}: ${JSON.stringify(h.galat)}`);
-  let b = h.data.bisnis[0];
-  if (paket) {
-    cek(kode(await L.aturAlur(b.id, null, alur)) === 'perlu_tambahan', `${sub}: dipilih sebelum dibeli`);
-    const beli = await beliPaket(b.id);
-    const g = await L.aturAlur(b.id, null, alur);
-    if (!g.ok) throw new Error(`${sub}: ${JSON.stringify([beli.galat, g.galat])}`);
-    b = g.data;
-  }
+  const b = h.data.bisnis[0];
   const c = b.cabang[0].id; await L.bukaShift(c, '100000');
   const x = await L.tambahBarang(c, { jenis: 'barang', nama: 'Barang uji', satuan_dasar: 'pcs', harga: '10000', stok: '10' });
   if (!x.ok) throw new Error(`${sub}: ${JSON.stringify(x.galat)}`);
@@ -205,7 +187,7 @@ cek(kode(await daftar('kafe', ['M1', 'K1'])) === 'isian_salah' && kode(await daf
 }
 
 for (const [t, n, isi] of [[35000, '3', 'Rp35000 ini buat 3 kali datang, jadi sekali datang Rp11666.'], [35000, '', 'semua kedatangan'], [0, '3', 'semua kedatangan'], [35000, 'x', 'semua kedatangan']]) cek(jelasPaket(t, n, (x) => `Rp${x}`).includes(isi), `penjelasan paket ${t} ${n}`);
-// Paket beberapa kali datang: lunas dulu, sekali datang sekali kepotong, dan yang lama tetap dilayani walau fiturnya berhenti.
+// Paket beberapa kali datang: lunas dulu, sekali datang sekali kepotong.
 {
   const u = await buat('salon', ['J2', 'J6']);
   const a = cariAlur('J6');
@@ -226,10 +208,6 @@ for (const [t, n, isi] of [[35000, '3', 'Rp35000 ini buat 3 kali datang, jadi se
   cek(satu.ok && satu.data.mulai === null && satu.data.hadir.length === 1, `datang pertama ${kode(satu)}`);
   cek(kode(await L.absen(u.c, k.id, hari(0))) === 'sudah_absen' && kode(await L.absen(u.c, k.id, hari(1))) !== 'ok', 'datang kehitung dua kali');
   cek(kode(await L.majukan(u.c, k.id, 'Selesai')) === 'masih_jalan', 'ditutup selagi jatahnya masih ada');
-  const milik = (await L.tambahanUsaha(u.b.id)).data.punya.find((p) => p.kunci === 'service_plan');
-  const asli = Date.now; Date.now = () => asli() + 40 * 24 * JAM;
-  cek(kode(await L.tambahKerjaan(u.c, 'jadwal', isi({}, { 'khas.sampai': hari(30) }))) !== 'ok' && milik.sampai < new Date(Date.now()).toISOString(), 'paket baru kejual padahal fiturnya berhenti');
-  Date.now = asli;
   await L.absen(u.c, k.id, hari(-1)); const habis = await L.absen(u.c, k.id, hari(-2));
   cek(habis.data?.tahap === 'Selesai' && kode(await L.absen(u.c, k.id, hari(-3))) === 'jatah_habis', `habis ${kode(habis)} ${habis.data?.tahap}`);
   cek((await lapor(u.b, u.c)).jual === '20000', 'paket yang habis nggak kehitung');

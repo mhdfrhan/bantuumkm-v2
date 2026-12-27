@@ -363,6 +363,11 @@ func TestEveryRouteIsClosed(t *testing.T) {
 	routes := []struct{ method, path, body string }{
 		{"PATCH", "", `{"name":"X","receipt_address":"","receipt_phone":"","receipt_footer":"","expected_version":1}`},
 		{"GET", "/logo", ""},
+		{"GET", "/notifications", ""},
+		{"GET", "/notifications/unread", ""},
+		{"POST", "/notifications/read", `{"until":"2099-01-01T00:00:00Z"}`},
+		{"GET", "/notification-settings", ""},
+		{"PUT", "/notification-settings", `{"muted":["stok_menipis"],"big_expense":"1"}`},
 		{"GET", "/payslips", ""},
 		{"PUT", "/logo", `{"jpeg":"eA=="}`},
 		{"DELETE", "/logo", ""},
@@ -430,6 +435,13 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"GET", "/billing/payments/{record}", ""},
 		{"POST", "/billing/payments/{record}/cancel", ""},
 		{"POST", "/billing/payments/{record}/page", ""},
+		{"POST", "/billing/payments/{record}/balance", `{"expected_total":"69000"}`},
+		{"GET", "/billing/refunds", ""},
+		{"POST", "/billing/refunds", `{"payment_id":"{record}","reason":"changed","story":"","target":"bank"}`},
+		{"POST", "/billing/refunds/{record}/steps", `{"action":"cancel","version":1}`},
+		{"PUT", "/billing/account", `{"bank":"BCA","number":"1234567890","holder":"X","password":"warung-kopi-senja-7"}`},
+		{"POST", "/billing/withdrawals", `{"amount":"10000","password":"warung-kopi-senja-7"}`},
+		{"POST", "/billing/withdrawals/{record}/cancel", ""},
 		{"PUT", "/billing/trial-plan", `{"plan":"maju"}`},
 		{"PUT", "/billing/addons/{record}/reminder", `{"enabled":true}`},
 		{"GET", "/support/tickets", ""},
@@ -442,6 +454,8 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"POST", "/hardware/orders", `{"bundles":{"ringkas":1},"items":{},"address":"Jalan Mawar 10","note":"","sure":false}`},
 		{"POST", "/hardware/orders/{record}/actions", `{"action":"cancel"}`},
 		{"POST", "/hardware/orders/{record}/claims", `{"device":"hp","problem":"Mati total sejak kemarin"}`},
+		{"POST", "/support/tickets/{record}/offer-steps", `{"action":"fits"}`},
+		{"POST", "/hardware/orders/{record}/claims/{record}/steps", `{"action":"working"}`},
 		{"GET", "/notices", ""},
 	}
 	for _, x := range []struct{ method, path, body string }{
@@ -600,7 +614,8 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		// Pelanggan dan Sampah dipakai bersama satu usaha, jadi kasir cabang mana pun memang boleh membukanya.
 		// Kabar buat karyawan sengaja kosong, bukan ditolak. Isinya diperiksa di TestWhoMayPay.
 		// Slip gaji cuma mengembalikan milik sendiri. Isinya diperiksa di TestPayroll.
-		if !strings.HasPrefix(r.path, "/customers") && r.path != "/trash" && r.path != "/notices" && r.path != "/payslips" {
+		// Notifikasi juga cuma milik sendiri. Isinya diperiksa di TestNotifyStaysMine.
+		if !strings.HasPrefix(r.path, "/customers") && !strings.HasPrefix(r.path, "/notifications") && r.path != "/notification-settings" && r.path != "/trash" && r.path != "/notices" && r.path != "/payslips" {
 			if w := send(k.client, o.tenant, o.business); w.Code != 403 && w.Code != 404 {
 				t.Errorf("%s dari kasir: %d %s", name, w.Code, w.Body)
 			}

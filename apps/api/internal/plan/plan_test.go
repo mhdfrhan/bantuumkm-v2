@@ -95,7 +95,7 @@ func TestAssemble(t *testing.T) {
 	row := func(plan string, from, to int) Period {
 		return Period{Kind: "paid", Plan: plan, Name: plan, StaffLimit: 3, StartAt: at.AddDate(0, 0, from), EndAt: at.AddDate(0, 0, to)}
 	}
-	c := Assemble([]Period{row("mulai", -10, 20), row("mulai", 20, 50), row("tumbuh", 50, 80), row("tumbuh", 80, 110)}, []dbgen.ListActiveAddonsRow{{Sku: StaffAddon}, {Sku: StaffAddon}}, plans, at)
+	c := Assemble([]Period{row("mulai", -10, 20), row("mulai", 20, 50), row("tumbuh", 50, 80), row("tumbuh", 80, 110)}, []dbgen.ListActiveAddonsRow{{Sku: "staff5", Quota: "staff", Pack: 5}, {Sku: "staff5", Quota: "staff", Pack: 5}}, plans, at)
 	first, last := c.Next()
 	if !c.EndAt.Equal(at.AddDate(0, 0, 50)) || c.StaffLimit != 13 || first == nil || !first.StartAt.Equal(c.EndAt) || !last.EndAt.Equal(at.AddDate(0, 0, 110)) {
 		t.Error(c.EndAt, c.StaffLimit, first, last)

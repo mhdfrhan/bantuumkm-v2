@@ -12,6 +12,7 @@ import (
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/workspace"
@@ -391,7 +392,31 @@ func (w *work) insert(ctx context.Context, prefix string) (err error) {
 	}
 	w.repaid = false
 	w.moves = append(w.moves, dbgen.InsertOrderStagesParams{TenantID: p.Tenant, OrderID: o.ID, Stage: o.Stage, ActorID: p.Me()})
-	return nil
+	if o.MadeFor != nil {
+		return nil // Bikinan buat pesanan yang sudah dikabari.
+	}
+	title := "Pesanan baru"
+	if o.Customer != "" {
+		title += " dari " + o.Customer
+	}
+	return notify.Tell(ctx, p, notify.Event{Kind: notify.NewOrder, Key: o.ID.String(), Title: title, Summary: "Nomor " + o.Number + ", dicatat " + p.Actor.Name, Module: o.Module, Details: w.told()})
+}
+
+func (w *work) told() []notify.Detail {
+	o, until := &w.o, ""
+	if o.EndsAt != nil {
+		until = o.EndsAt.In(w.p.Zone()).Format("02/01/2006, jam 15.04")
+	}
+	return []notify.Detail{{Label: "Nomornya", Value: o.Number}, {Label: "Pelanggan", Value: o.Customer}, {Label: "Isinya", Value: o.Title}, {Label: "Selesai sebelum", Value: until}, {Label: "Dicatat oleh", Value: w.p.Actor.Name}}
+}
+
+// tellWorker mengabari petugas yang baru ditunjuk. Yang mengambil kerjaannya sendiri tidak perlu dikabari.
+func (w *work) tellWorker(ctx context.Context) error {
+	o := &w.o
+	if o.AssigneeID == nil || (w.was != nil && *w.was == *o.AssigneeID) || o.ClosedAt != nil || o.CancelledAt != nil {
+		return nil
+	}
+	return notify.Tell(ctx, w.p, notify.Event{Kind: notify.YourOrder, Key: fmt.Sprintf("%s:%s:%d", o.ID, *o.AssigneeID, o.Version), Member: o.AssigneeID, Title: "Ada tugas baru buatmu", Summary: "Nomor " + o.Number + ", dikasih " + w.p.Actor.Name, Module: o.Module, Details: w.told()})
 }
 
 // keep menyimpan bagian kategorinya: kursi kelas, ruangan, unit yang dipesan, tahap bayar, atau versi biayanya.

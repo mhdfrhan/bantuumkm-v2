@@ -1,5 +1,5 @@
 # Rencana bisnis sebelum Fase 8
-> Status: **usulan, menunggu persetujuan pemilik**. Diperbarui 26 Des 2026. Dari fitur barunya baru **Poin pelanggan** yang jadi. Harga pihak luar diambil hari itu dan harus dicek lagi sebelum kontrak.
+> Status: **disetujui pemilik 27 Des 2026**. Yang dibuat dan angkanya ada di [rencana uang, alat, dan Khusus](rencana-uang-alat-khusus.md). Harga pihak luar diambil 26 Des 2026 dan harus dicek lagi sebelum kontrak.
 
 | Dokumen | Isinya |
 |---|---|
@@ -74,7 +74,7 @@ Dicoba langsung ke server uji, 25 Des 2026.
 | Kasih gratis | **Jalan**, muncul di pelanggan dan admin |
 | Tambah jasa baru | Jalan di server, tapi lihat celah 3 |
 
-Dari 24 fitur, **5 bisa dijual**: Paket kunjungan, Tambahan 5 karyawan, Nota premium, Bantuan atur usaha, Pindah data. Sisanya 19 masih draf dan pelanggan lihat "Segera".
+Dari 25 fitur, **5 bisa dijual**: Tambahan 1 cabang, Tambahan 5 karyawan, Nota premium, Bantuan atur usaha, Pindah data. Paket kunjungan masuk semua paket sejak 27 Des 2026. Sisanya masih draf atau masuk paket.
 
 ### Celah yang ketemu
 Dicek ulang ke kode dan ujinya, 26 Des 2026.
@@ -86,8 +86,8 @@ Dicek ulang ke kode dan ujinya, 26 Des 2026.
 | 3 | Jasa baru nggak muncul di halaman beli | **Beres**, masuk "Dibantu tim kami" |
 | 4 | Uang balik langsung dibilang sudah dikembalikan | **Beres**, "dikirim" cuma kalau ada nomor bukti |
 | 5 | Kuota WA dijual Rp35.000, modalnya sekitar Rp39.588 | Masih draf, jadi belum bisa dibeli. Harganya nunggu keputusan |
-| 6 | Alat: nggak ada tahap beli ke pemasok, daftar uji, panduan, dan link lacak | Belum. [Rinciannya](alur-perangkat.md) |
-| 7 | Syarat belum membahas uang balik, garansi, dan fitur tambahan | Belum |
+| 6 | Alat: nggak ada tahap beli ke pemasok, daftar uji, panduan, dan link lacak | **Beres** 27 Des 2026. Foto di laporan rusak nunggu tempat simpan berkas |
+| 7 | Syarat belum membahas uang balik, garansi, dan fitur tambahan | **Beres** 27 Des 2026, masih rancangan sampai dibaca orang hukum |
 | 8 | Biaya QRIS dibebankan ke pelanggan BantuUMKM | **Beres** 26 Des 2026, ditanggung BantuUMKM. [BI](https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/mdr-qris.aspx) menulis biayanya ditanggung pedagang dan nggak boleh dibebankan ke pembeli. Pedagangnya di sini BantuUMKM |
 | 9 | Aplikasi HP belum menandai fitur yang belum dijual sebagai "Segera", dan masih menyarankannya | Belum. Aplikasinya masih data contoh, wajib sebelum tersambung di Fase 8 |
 
@@ -100,7 +100,7 @@ Besarnya kerjaan dibanding satu sama lain, bukan hitungan hari.
 |---|---|---|
 | **Udah jadi** | Poin pelanggan, Cetak label, Komisi, Slip gaji, Layar dapur, Dokumen usaha, Pesan dari meja, Booking online, Stok lanjutan, Bantuan atur usaha, Paket kunjungan, Tambahan 5 karyawan, Nota premium | Aturannya di [rencana fitur](rencana-fitur-sebelum-fase-8.md) |
 | **Dijual tapi alurnya kurang** | Pindah data | Sedang: kirim berkas, pratinjau, setujui, batalkan. Butuh tempat simpan berkas |
-| **Tinggal harga** | Tambahan 1 cabang | Kecil. Nunggu Rp59.000 per bulan disetujui |
+| **Baru jadi** | Tambahan 1 cabang | Rp59.000 per bulan, paling banyak 2, bisa diatur dari admin |
 | **Bisa, tapi cek biaya dulu** | Asisten pesan AI | Kecil: AI-nya udah nyambung. Biaya dan izin pakai resmi NVIDIA belum jelas |
 | **Nunggu pihak luar** | Pembayaran otomatis | Besar: akun Midtrans usaha, kunci terkunci, kabar lunas, bayar dobel |
 | | Kurir terhubung | Besar: akun Biteship usaha. Apa tiap usaha boleh pakai akun sendiri lewat kita belum ditulis |
@@ -117,7 +117,7 @@ Arahan pemilik 26 Des 2026: yang cocok masuk paket, cuma yang modalnya mahal ata
 
 | Ke mana | Fitur |
 |---|---|
-| **Semua paket** | Poin pelanggan, Cetak label stiker A4 (**jadi**). Diusulkan juga: Paket kunjungan |
+| **Semua paket** | Poin pelanggan, Cetak label stiker A4, Paket kunjungan (**semuanya jadi**) |
 | **Tumbuh** | Komisi, Layar dapur, Slip gaji, Dokumen usaha, Pesan dari meja, Booking online (**semuanya jadi**) |
 | **Maju** | Stok lanjutan (**jadi**). Laporan lanjutan dan Ringkasan AI isinya udah ada di sini |
 | **Tetap dijual terpisah** | Pembayaran otomatis, Kurir, WA otomatis, Asisten pesan AI, Toko online, Timbangan, Tambahan karyawan, Tambahan cabang, Nota premium, dua jasa |
@@ -171,10 +171,12 @@ Pemilik memutuskan 26 Des 2026: fitur yang bisa langsung dibuat dikerjakan **seb
 4. Layar dapur dan Pesan dari meja.
 5. Dokumen, Stok lanjutan, Booking online.
 6. Sambil jalan, pemilik daftar ke Midtrans, Meta, dan Biteship karena nunggunya lama.
-7. Alat kasir, paket Khusus, Saldo, dan Syarat sesuai keputusan di bawah, lalu Fase 8 dan 9.
+7. Alat kasir, paket Khusus, uang balik, Saldo, dan Syarat (**jadi** 27 Des 2026, lihat [rencana uang, alat, dan Khusus](rencana-uang-alat-khusus.md)), lalu Fase 8 dan 9.
 
-## 7. Yang perlu kamu putuskan
-| # | Pertanyaan | Saranku |
+## 7. Yang udah diputuskan
+Pemilik menyetujui semua saran di bawah pada 27 Des 2026.
+
+| # | Pertanyaan | Keputusannya |
 |---|---|---|
 | 1 | Pembayaran otomatis gimana? | **Diputuskan pemilik 26 Des 2026: DOKU dan Midtrans.** Tahan jualnya sampai terbukti namanya muncul |
 | 2 | Akun kurir punya siapa? | Punya usahanya |
@@ -187,9 +189,9 @@ Pemilik memutuskan 26 Des 2026: fitur yang bisa langsung dibuat dikerjakan **seb
 | 9 | Alat: numpuk stok atau pesan dulu? | Pesan dulu, mulai Set Ringkas dan Set Toko |
 | 10 | Fitur yang bisa langsung dibuat, sebelum atau sesudah Fase 8? | **Diputuskan pemilik 26 Des 2026: sebelum** |
 | 11 | Biaya QRIS langganan siapa yang nanggung? | **Diputuskan 26 Des 2026: BantuUMKM.** Di bawah Rp100.000 potongannya 0%, di atasnya 0,7%. Biaya SumoPod dicek terpisah |
-| 12 | Fitur baru mana yang diambil? | Tambahan 1 cabang dan Slip gaji |
+| 12 | Fitur baru mana yang diambil? | Tambahan 1 cabang dan Slip gaji. Dua-duanya jadi |
 | 13 | Absensi pindah ke Mulai? | **Diputuskan 26 Des 2026: tetap di Tumbuh.** Usul awalnya pindah, karena Qasir udah memasukkannya di paket termurah. Ini **mengubah** arahan 24 Des 2026 |
-| 14 | Paket kunjungan, Pesan dari meja, dan Booking online masuk paket? | Meja dan Booking udah masuk Tumbuh. Paket kunjungan sekarang masih dijual Rp29.000 |
+| 14 | Paket kunjungan, Pesan dari meja, dan Booking online masuk paket? | Meja dan Booking di Tumbuh. Paket kunjungan di semua paket |
 
 ## 8. Yang belum bisa kupastikan
 - Nama yang tampil di QRIS otomatis dari akun Midtrans, dan apakah perorangan mendapatkannya.

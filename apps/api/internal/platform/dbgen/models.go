@@ -36,6 +36,7 @@ type AddonPeriod struct {
 	StartAt   time.Time
 	EndAt     *time.Time
 	RevokedAt *time.Time
+	Pack      int32
 }
 
 type AddonVersion struct {
@@ -56,6 +57,9 @@ type AddonVersion struct {
 	Participants []uuid.UUID
 	Plans        []string
 	Templates    []string
+	Quota        *string
+	Most         int32
+	RefundDays   *int32
 }
 
 type AiUsage struct {
@@ -321,6 +325,21 @@ type BackofficeUpkeep struct {
 	Result     []byte
 }
 
+type Balance struct {
+	TenantID uuid.UUID
+	Amount   money.Rupiah
+}
+
+type BalanceEntry struct {
+	ID        int64
+	TenantID  uuid.UUID
+	Kind      string
+	Amount    money.Rupiah
+	Ref       uuid.UUID
+	Note      string
+	CreatedAt time.Time
+}
+
 type BillingEvent struct {
 	ID             int64
 	Provider       string
@@ -369,6 +388,7 @@ type BillingInvoice struct {
 	PayFee     *money.Rupiah
 	PayUntil   *time.Time
 	PayCode    *string
+	Terms      string
 }
 
 type BillingOrderRef struct {
@@ -632,17 +652,29 @@ type CreditWallet struct {
 }
 
 type CustomOffer struct {
-	TenantID    uuid.UUID
-	TicketID    uuid.UUID
-	Name        string
-	Items       []string
-	Rent        money.Rupiah
-	OutletLimit int32
-	StaffLimit  int32
-	Status      string
-	CreatedAt   time.Time
-	AnsweredAt  *time.Time
-	Note        string
+	TenantID       uuid.UUID
+	TicketID       uuid.UUID
+	Name           string
+	Items          []string
+	Rent           money.Rupiah
+	OutletLimit    int32
+	StaffLimit     int32
+	Status         string
+	CreatedAt      time.Time
+	AnsweredAt     *time.Time
+	Note           string
+	Flow           string
+	Excludes       []string
+	DueOn          *money.Day
+	OfferedAt      *time.Time
+	ExpiresAt      *time.Time
+	MinMonths      int32
+	Prepaid        bool
+	Built          []int32
+	News           string
+	NewsAt         *time.Time
+	TrialUntil     *time.Time
+	DepositInvoice *uuid.UUID
 }
 
 type Customer struct {
@@ -711,16 +743,24 @@ type Expense struct {
 }
 
 type HardwareClaim struct {
-	TenantID  uuid.UUID
-	OrderID   uuid.UUID
-	ID        uuid.UUID
-	Device    string
-	Problem   string
-	Status    string
-	Answer    string
-	CreatedAt time.Time
-	Serial    string
-	NewSerial string
+	TenantID     uuid.UUID
+	OrderID      uuid.UUID
+	ID           uuid.UUID
+	Device       string
+	Problem      string
+	Status       string
+	Answer       string
+	CreatedAt    time.Time
+	Serial       string
+	NewSerial    string
+	Kind         string
+	Fault        string
+	OutCourier   string
+	OutTracking  string
+	HomeCourier  string
+	HomeTracking string
+	Again        int16
+	AgainNote    string
 }
 
 type HardwareHistory struct {
@@ -749,6 +789,12 @@ type HardwareOrder struct {
 	Prices        []byte
 	Shipping      money.Rupiah
 	Serials       []byte
+	Supplier      string
+	Cost          *money.Rupiah
+	ArrivesOn     *money.Day
+	Eta           *money.Day
+	TrackUrl      string
+	Checks        []byte
 }
 
 type HardwareWarranty struct {
@@ -788,6 +834,46 @@ type IdempotencyKey struct {
 	RequestHash []byte
 	Result      []byte
 	CreatedAt   time.Time
+}
+
+type IdentityAppChallenge struct {
+	ID        uuid.UUID
+	KeyID     uuid.UUID
+	Nonce     []byte
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+}
+
+type IdentityAppKey struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	DeviceHash []byte
+	Platform   string
+	DeviceName string
+	PublicKey  []byte
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	RevokedAt  *time.Time
+}
+
+type IdentityAppSession struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	DeviceHash  []byte
+	Platform    string
+	DeviceName  string
+	Salt        []byte
+	Generation  int32
+	Settled     bool
+	AccessUntil time.Time
+	Remember    bool
+	PinHash     []byte
+	LockedAt    *time.Time
+	CreatedAt   time.Time
+	LastSeenAt  time.Time
+	ExpiresAt   time.Time
+	RevokedAt   *time.Time
+	RevokedFor  *string
 }
 
 type IdentityBackupCode struct {
@@ -858,6 +944,32 @@ type IdentityMailOutbox struct {
 	SentAt        *time.Time
 }
 
+type IdentityPushDevice struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	DeviceHash  []byte
+	Platform    string
+	TokenHash   []byte
+	SealedToken []byte
+	CreatedAt   time.Time
+	UsedAt      time.Time
+}
+
+type IdentityPushOutbox struct {
+	ID             int64
+	TenantID       uuid.UUID
+	NotificationID uuid.UUID
+	UserID         uuid.UUID
+	DeviceID       uuid.UUID
+	Kind           string
+	CreatedAt      time.Time
+	NextAt         time.Time
+	Attempts       int16
+	State          string
+	Why            *string
+	DoneAt         *time.Time
+}
+
 type IdentityReceiptLink struct {
 	CodeHash   []byte
 	TenantID   uuid.UUID
@@ -901,6 +1013,11 @@ type IdentitySignup struct {
 	UserID    uuid.UUID
 	TenantID  uuid.UUID
 	CreatedAt time.Time
+}
+
+type IdentitySweep struct {
+	TenantID uuid.UUID
+	NextAt   time.Time
 }
 
 type IdentityTableLink struct {
@@ -955,6 +1072,50 @@ type Membership struct {
 	DeletedAt     *time.Time
 	DeletedBy     *uuid.UUID
 	PurgedAt      *time.Time
+}
+
+type Notification struct {
+	TenantID   uuid.UUID
+	BusinessID *uuid.UUID
+	OutletID   *uuid.UUID
+	ID         uuid.UUID
+	Kind       string
+	EventKey   string
+	Title      string
+	Summary    string
+	Details    []byte
+	Module     *string
+	CreatedAt  time.Time
+}
+
+type NotificationRecipient struct {
+	TenantID       uuid.UUID
+	NotificationID uuid.UUID
+	UserID         uuid.UUID
+	CreatedAt      time.Time
+	ReadAt         *time.Time
+}
+
+type NotificationRule struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	BigExpense money.Rupiah
+}
+
+type NotificationSetting struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	UserID     uuid.UUID
+	Kind       string
+}
+
+type NotificationTold struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	Kind       string
+	ObjectID   uuid.UUID
+	ToldAt     time.Time
 }
 
 type OfflinePermit struct {
@@ -1137,6 +1298,16 @@ type Payment struct {
 	SaleID   uuid.UUID
 	Method   string
 	Amount   money.Rupiah
+}
+
+type PayoutAccount struct {
+	TenantID  uuid.UUID
+	Bank      string
+	Last4     string
+	Sealed    []byte
+	ReadyAt   time.Time
+	ChangedBy uuid.UUID
+	ChangedAt time.Time
 }
 
 type Payslip struct {
@@ -1382,6 +1553,39 @@ type RecurringCost struct {
 	DeletedAt   *time.Time
 	DeletedBy   *uuid.UUID
 	PurgedAt    *time.Time
+}
+
+type RefundRequest struct {
+	TenantID    uuid.UUID
+	ID          uuid.UUID
+	BusinessID  uuid.UUID
+	InvoiceID   uuid.UUID
+	ByTeam      bool
+	Reason      string
+	Story       string
+	Target      string
+	Status      string
+	CreatedAt   time.Time
+	TakenBy     *uuid.UUID
+	TakenName   string
+	Amount      *money.Rupiah
+	Keep        bool
+	Fee         money.Rupiah
+	Answer      string
+	DecidedBy   *uuid.UUID
+	DecidedName string
+	DecidedAt   *time.Time
+	SecondBy    *uuid.UUID
+	SecondName  string
+	Alone       bool
+	RefundID    *uuid.UUID
+	SentTo      string
+	FailedAt    *time.Time
+	Again       int16
+	AgainNote   string
+	Summary     []byte
+	SummaryAt   *time.Time
+	Version     int32
 }
 
 type ReorderRule struct {
@@ -1744,4 +1948,27 @@ type Tenant struct {
 	Name      string
 	Status    string
 	CreatedAt time.Time
+}
+
+type Withdrawal struct {
+	TenantID    uuid.UUID
+	ID          uuid.UUID
+	Amount      money.Rupiah
+	Status      string
+	Bank        string
+	Last4       string
+	Sealed      []byte
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	DecidedBy   *uuid.UUID
+	DecidedName string
+	DecidedAt   *time.Time
+	SentBy      *uuid.UUID
+	SentName    string
+	SentAt      *time.Time
+	Alone       bool
+	Method      string
+	Proof       string
+	Answer      string
+	Version     int32
 }

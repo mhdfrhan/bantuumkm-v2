@@ -1,5 +1,5 @@
 # Serah terima untuk chat baru
-Diperbarui 26 Des 2026. Baca ini dulu, sebelum menyentuh apa pun. Ini ringkasan. Kalau beda dengan pesan terbaru pemilik, pesan pemilik yang menang.
+Diperbarui 27 Des 2026. Baca ini dulu, sebelum menyentuh apa pun. Ini ringkasan. Kalau beda dengan pesan terbaru pemilik, pesan pemilik yang menang.
 
 ## 1. Ini aplikasi apa
 BantuUMKM adalah aplikasi langganan untuk usaha kecil di Indonesia: kasir, stok, kas, pesanan, jadwal, karyawan, dan laporan. Ada 10 kategori dan 57 jenis usaha, masing-masing punya alur dan layar sendiri.
@@ -31,26 +31,30 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 | 7 | Admin tersambung penuh, artikel, cadangan | Selesai |
 | Sesudah 7 | SumoPod dan Midtrans mode uji, hitungan untung di admin, autentikator UMKM dihapus | Selesai 25 Des 2026 |
 | Sesudah 7 | Perbaikan tampilan, laporan detail, Excel, tanya AI, dan tabel isi paket (bagian 9) | Kode selesai dan lolos uji server 26 Des 2026, tampilan menunggu dicek pemilik |
-| Sebelum 8 | Sebelas fitur yang bisa dibuat sendiri, daftarnya di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md) | Selesai 26 Des 2026. Tinggal Tambahan 1 cabang, nunggu harga |
-| **8** | **Aplikasi HP disambungkan ke server** | **DITAHAN pemilik** |
+| Sebelum 8 | Sebelas fitur yang bisa dibuat sendiri, daftarnya di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md) | Selesai 26 Des 2026 |
+| Sebelum 8 | Tambahan yang bisa diatur, uang balik, alat kasir, Paket Khusus, Syarat: [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md) | Selesai 27 Des 2026 |
+| **8** | **Aplikasi HP disambungkan ke server** | Kode selesai 27 Des 2026. HP, printer, dan iPhone asli belum |
 | 9 | Layanan luar: webhook, kunci asli, email, WA, kurir, Cloudflare R2 | Belum, paling akhir |
 | 10 | Siap rilis | Belum |
 
-Uji terakhir 26 Des 2026: 173 uji integrasi server, uji unit Go, 30 uji data, cek tipe, dan uji penerjemah layar ke server sungguhan lulus. Simulasi 12 jenis pembayaran di sandbox dua penyedia terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM. Ulangi begitu kuncinya ada.
+Uji terakhir 27 Des 2026: 205 uji integrasi server, uji unit Go, 33 uji data, kasir HP lawan server asli, cek tipe, dan uji penerjemah layar ke server sungguhan lulus, kecuali bikin cadangan yang tempatnya tidak dipasang di server uji. Simulasi semua pembayaran lulus dengan penyedia tiruan. Di sandbox SumoPod dan Midtrans asli terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM dan alur uang balik baru. Ulangi begitu kuncinya ada.
 
-**Git:** sebelas fitur sebelum Fase 8 (migrasi 00021 sampai 00032) sudah di GitHub `main`, 26 Des 2026. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
+**Git:** sampai migrasi 00032 sudah di GitHub `main`, 26 Des 2026. Pekerjaan 27 Des 2026 (migrasi 00033 sampai 00038, termasuk Fase 8) **belum di-commit** waktu catatan ini ditulis. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
 
-Yang belum: aplikasi HP masih data contoh dan belum lancar di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
+Yang belum: aplikasi HP belum dicoba di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
 
 ## 4. Yang dikerjakan berikutnya
-**Jangan mulai Fase 8 sebelum pemilik bilang.** Fitur yang nggak butuh pihak luar sudah jadi semua, kecuali Tambahan 1 cabang. Yang butuh pihak luar tetap mati, cara menyambungnya di [EXTERNAL_SETUP](EXTERNAL_SETUP.md). Pemilik minta diingatkan:
+**Jangan mulai Fase 9 sebelum pemilik bilang.** Fitur yang nggak butuh pihak luar sudah jadi semua. Yang butuh pihak luar tetap mati, cara menyambungnya di [EXTERNAL_SETUP](EXTERNAL_SETUP.md). Pemilik minta diingatkan:
 
-1. Keputusan yang belum dijawab di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7. Bahas satu-satu dengan bahasa gampang.
-2. Modal tiap jualan, diisi di admin, Tagihan, tab Untung. Kuota WA kemungkinan rugi di harga sekarang.
+1. Syarat dan Saldo dibaca orang hukum, dan alamat usaha BantuUMKM diisi di Syarat. Saldo mati sampai itu beres.
+2. Modal tiap jualan, diisi di admin, Tagihan, tab Untung. Harga dan pemasok alat diisi di admin, Perangkat, sekarang kosong.
 3. Matikan "Charge fee to customer" di akun SumoPod. Selama nyala, QRIS SumoPod ditolak server.
-4. Harga Tambahan 1 cabang (usul Rp59.000 per bulan), dan Paket kunjungan tetap dijual atau masuk paket.
+4. Peran yang mengurus uang balik diberi hak **atur** di Tagihan. Peran Keuangan bawaan cuma bisa mengecek.
 
-Sesudah itu: bangun hasil keputusannya, lalu Fase 8, 9, 10. Di Fase 8 jangan lupa notifikasi, sidik jari, Sampah, simpan tanpa internet yang terenkripsi, kamera absen, printer Bluetooth (dua yang terakhir butuh izin memasang paket), penjaga harga naik saat bayar, dan QR panjang.
+5. Coba aplikasi di HP Android dan printer asli: Bluetooth, sidik jari, kamera, dan internet putus. iPhone butuh Mac dan akun Apple.
+6. Bon pelanggan mau diberi tanggal jatuh tempo atau tidak. Tanpa itu kabar "Bon jatuh tempo" tidak jalan.
+
+Sesudah itu Fase 9 dan 10.
 
 ## 5. Aturan dari pemilik
 Rinciannya di [ARAHAN_PEMILIK](ARAHAN_PEMILIK.md).
@@ -95,7 +99,8 @@ Panduan lengkapnya di [DESIGN.md](../DESIGN.md): warna, huruf, sudut, jarak, kom
 - Tidak boleh ada yang merugikan UMKM, pelanggan, atau BantuUMKM. Hitungan pakai bilangan bulat, dihitung server.
 - Harga, biaya, dan total harus terlihat sebelum bayar. Pelanggan tidak boleh ditagih lebih dari yang dia lihat.
 - Sudah bayar lalu browser ditutup harus tetap tercatat. Bayar dobel tidak menambah masa, uang keduanya dibalikin.
-- SumoPod menambahkan biayanya sendiri, jangan ditambah lagi. Midtrans kita yang menambahkan. Penyedianya dipilih di admin ([0015](../decisions/0015-dua-penyedia-bayar.md)).
+- Biaya penyedia bayar ditanggung BantuUMKM, tidak ditambahkan ke pelanggan ([0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md)). Penyedianya dipilih di admin ([0015](../decisions/0015-dua-penyedia-bayar.md)).
+- Uang balik selalu dicek tim dulu. AI cuma meringkas ([0021](../decisions/0021-uang-balik-dicek-tim.md)).
 
 ### Keamanan
 - Ketat di server, admin, dan pembayaran. Ikuti [SECURITY_CHECKLIST](SECURITY_CHECKLIST.md) dan [04-keamanan](../blueprint-v2/docs/04-keamanan.md).
@@ -119,7 +124,8 @@ Panduan lengkapnya di [DESIGN.md](../DESIGN.md): warna, huruf, sudut, jarak, kom
 - Uji data: tiap `packages/data/src/uji-*.mjs` dijalankan dengan `node`. Yang bernama `server` atau `bayar-semua` butuh server hidup.
 - Server, dari `apps/api`: `gofmt -l internal cmd`, `go vet ./...`, `go test ./...`. Uji integrasi memakai `-tags integration` dan PostgreSQL percobaan.
 - Berkas hasil generate jangan diedit tangan. Ubah `contracts/openapi.yaml` atau `apps/api/queries`, lalu generate ulang.
-- Alat bantu dan kunci uji sesi lama ada di `C:/Users/PREDATOR/AppData/Local/Temp/claude/s/138484947301/scratchpad`. Itu folder sementara, bisa hilang. Kalau hilang, buat ulang. Isi berkas `.env` dan `env*.sh` di sana jangan ditampilkan.
+- Alat bantu sesi terakhir ada di `C:/Users/PREDATOR/AppData/Local/Temp/claude/s/947267373801/scratchpad`. Itu folder sementara, bisa hilang. Kalau hilang, buat ulang. Isi berkas `.env` dan `*env*.sh` di sana jangan ditampilkan.
+- Aplikasi HP yang sudah lama menyala bisa memegang peta usaha lama dan macet di `halaman`. Nyalakan ulang, bukan diperbaiki kodenya.
 
 ## 8. Peta teknis
 Pelajari bagian ini sebelum mengubah kode. Kalau beda dengan kodenya, kode yang benar, lalu betulkan catatan ini.
@@ -179,7 +185,7 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 ### Excel
 - `packages/data/src/excel.ts` menulis berkas xlsx sendiri, tanpa paket luar: tabel berfilter, judul beku, jumlah yang ikut filter, batang di sel, dan grafik. Isian orang selalu ditulis sebagai teks, jadi `=Rina` tidak jadi rumus.
 - Dipakai di laporan detail dan rekap absensi, cuma Maju. Tombolnya `TombolUnduh` di dashboard, pilihannya turun lewat `MenuTurun`. Halaman dashboard lain yang nanti punya unduhan ikut memakai tombol ini. Unduhan di admin tim masih CSV.
-- Di aplikasi HP asli belum bisa, menunggu paket penyimpan berkas yang disetujui pemilik di Fase 8.
+- Di aplikasi HP lewat `TombolUnduh` di `apps/mobile/src/komponen/tombol-unduh.tsx`, disimpan lalu dibuka menu bagikan.
 - Excel absensi dan CSV disusun di browser dari data yang memang sudah dilihat pemakainya. Yang dijaga server adalah data laporan detailnya.
 
 ### Tanya AI
@@ -209,9 +215,17 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 - `ai-lokal` memakai port yang sama dengan API, jadi jangan dinyalakan bersamaan. Vercel tetap memakai jawaban tiruan.
 - Repo GitHub-nya publik, jadi dokumen dan kode bisa dibaca siapa saja.
 
+### Aplikasi HP
+- Alasannya di [0022](../decisions/0022-akun-aplikasi-hp.md) dan [0023](../decisions/0023-jualan-tanpa-internet-di-hp.md). Rencananya di [rencana Fase 8](../rancangan/rencana-fase-8-aplikasi.md).
+- Pintu data `apps/mobile/src/lib/layanan.ts`, akun `packages/data/src/sesi-hp.ts`, antrean `packages/data/src/putus.ts`, printer dan foto di modul sendiri `apps/mobile/modules/alat-kasir`.
+- Folder `apps/mobile/android` dan `ios` dibuat ulang lewat `expo prebuild` dan tidak ikut Git. Yang diubah `app.json` dan `modules`, bukan folder itu.
+- **Hasil build aplikasi, termasuk versi web, memakai server.** Versi web buat peragaan butuh `EXPO_PUBLIC_SUMBER=contoh`. Aplikasi HP rilis menolak alamat yang bukan `https`.
+- Membangun APK di Windows: jalur berkas di `node_modules/.pnpm` lewat dari 260 huruf dan C++-nya gagal. Salin `apps/mobile`, `packages`, dan `contracts` ke folder pendek, lalu `pnpm install --offline --frozen-lockfile --config.node-linker=hoisted`, baru `gradlew :app:assembleRelease`. Emulator dimatikan dulu, memorinya nggak cukup buat dua-duanya. Di Linux atau layanan build Expo nggak perlu begini.
+- Uji kasirnya: `PERINTAH_SERVER=<api.exe> ALAMAT_UJI=http://127.0.0.1:18080 node uji/uji-server-hp.mjs` dari `apps/mobile`, dengan database percobaan. Ujinya menyalakan dan membunuh servernya sendiri.
+
 ### Notifikasi
 - Rencana lengkap, tabel per peran, dan pembagian fasenya di [notifikasi](../rancangan/notifikasi.md). N1 dan N2 di Fase 8, FCM asli (N3) di Fase 9.
-- Halaman `/notifikasi`, lonceng, dan ajakan setelah masuk sudah ada di dashboard dan aplikasi HP, **semuanya data contoh**. Belum ada yang dikirim. Di mode server ketiganya sengaja tidak tampil.
+- Halaman `/notifikasi`, lonceng, dan pilihannya lewat server sejak 27 Des 2026 (`internal/notify`, migrasi 00038). **Belum ada yang sampai ke layar HP**, pengirimnya masih tiruan sampai Firebase dipasang.
 - Siapa dapat apa ada di `packages/data/src/notifikasi.ts`, dihitung dari izin menu. Uji: `node src/uji-notifikasi.mjs` di `packages/data`.
 
 ### Isi paket
@@ -229,7 +243,7 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 - Bantuan atur usaha tidak punya langkah izin, karena keputusan pemilik 23 Des 2026.
 - Tombol fitur yang ada di paket tertentu memakai `TombolFitur`, jadi yang terkunci otomatis menampilkan contoh dan ajakan naik paket.
 - Uji penerjemah layar (`uji-server-*.mjs`) jangan dijalankan barengan dari satu komputer, kena pembatas kecepatan.
-- Server yang lagi jalan perlu dinyalakan ulang supaya migrasi 00021 sampai 00032 masuk. Begitu juga 3001, 3002, dan 3003.
+- Server yang lagi jalan perlu dinyalakan ulang supaya migrasi 00021 sampai 00038 masuk. Begitu juga 3001, 3002, dan 3003.
 
 ### Yang belum dibuktikan dari perubahan ini
 - SumoPod dan Midtrans asli sesudah biaya pindah ke BantuUMKM. Yang diuji baru kabar tiruan.

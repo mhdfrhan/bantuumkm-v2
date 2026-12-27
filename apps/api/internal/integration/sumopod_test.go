@@ -252,6 +252,13 @@ func TestMoneyGoesBack(t *testing.T) {
 	is(t, "pelanggan lihat prosesnya", string(mine()[0].Status), "process")
 	a.no("isian_salah", "kirimUangBalik", half.Balik.ID, "Transfer BCA", " ")
 	a.no("isian_salah", "kirimUangBalik", half.Balik.ID, "", "123")
+	a.no("dilarang", "kirimUangBalik", half.Balik.ID, "Transfer BCA", "TRF-001") // nomornya belum dibuka
+	s.account("1234567890")
+	open := func(refund string) {
+		t.Helper()
+		got[any](a, "bukaRekening", scalar[string](t, `SELECT id::text FROM refund_requests WHERE refund_id = $1`, refund))
+	}
+	open(half.Balik.ID)
 	sent := got[backRow](a, "kirimUangBalik", half.Balik.ID, "Transfer BCA", "TRF-001")
 	is(t, "terkirim", sent.Balik.Status+" "+sent.Balik.Bukti, "dikirim TRF-001")
 	if text := last(); !strings.Contains(text, "udah kami kirim lewat Transfer BCA") || !strings.Contains(text, "TRF-001") {
@@ -260,6 +267,7 @@ func TestMoneyGoesBack(t *testing.T) {
 	a.no("dilarang", "kirimUangBalik", half.Balik.ID, "Transfer BCA", "TRF-002")
 	a.no("dilarang", "batalUangBalik", half.Balik.ID)
 	is(t, "balik lagi", got[backRow](a, "ulangUangBalik", half.Balik.ID).Balik.Status, "proses")
+	open(half.Balik.ID)
 	got[any](a, "kirimUangBalik", half.Balik.ID, "Transfer BRI", "TRF-003")
 	is(t, "bukti buat pelanggan", mine()[0].Proof, "TRF-003")
 	is(t, "buktinya juga di rincian satu tagihan", s.payment(p.Id).Refunds[0].Proof, "TRF-003")

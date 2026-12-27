@@ -6,7 +6,7 @@ import { cariModul } from '@bantu/data/peta';
 import type { Periode, Ringkasan } from '@bantu/data/tipe';
 import { jamKe } from '@bantu/data/waktu';
 import { formatHari, formatHariPanjang, formatJam, formatTanggal } from '@/lib/format';
-import { layanan } from '@/lib/layanan';
+import { contoh, layanan } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, Petak, T, Tekan } from '@/ui/dasar';
 import { Kartu } from '@/ui/daftar';
 import { Gambar, type NamaGambar } from '@/ui/gambar';
@@ -84,7 +84,7 @@ function Isi({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeri
       {kosong && <LangkahAwal />}
       {tren ? <DuaKolom kiri={tren} kanan={<>{angkanya}{dicek}</>} /> : <>{angkanya}{dicek}</>}
       {urusan.length > 0 && <KabarTim />}
-      <T s={15} w="sekunder" style={{ paddingHorizontal: 8 }}>Masih uji coba. Semua catatanmu cuma tersimpan di HP ini. Diperbarui {formatJam(r.diperbarui)}.</T>
+      <T s={15} w="sekunder" style={{ paddingHorizontal: 8 }}>{contoh ? 'Masih uji coba. Semua catatanmu cuma tersimpan di HP ini. ' : ''}Diperbarui {formatJam(r.diperbarui)}.</T>
     </>
   );
 }

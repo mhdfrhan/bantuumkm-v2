@@ -1,10 +1,10 @@
 import { Slipku } from './gaji';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { ChevronDownIcon, CircleHelpIcon, CloudOffIcon, CreditCardIcon, LockIcon, LogOutIcon, MenuIcon, RefreshCwIcon, SettingsIcon, UserRoundIcon, type LucideIcon } from 'lucide-react-native';
-import { antrean, kirimAntrean, layanan } from '@/lib/layanan';
+import { antrean, cekRagu, kirimAntrean } from '@/lib/layanan';
 import { B, Judul, Kotak, Petak, T, Tekan } from '@/ui/dasar';
 import { LEPAS, Naik, Samping } from '@/ui/gerak';
 import { DaftarPilih } from '@/ui/isian';
@@ -13,9 +13,10 @@ import { Panel } from '@/ui/panel';
 import { LEBAR_REL, useLayar, W } from '@/ui/warna';
 import { ikonModul } from './ikon';
 import { KabarLangganan } from './kabar-langganan';
-import { useKunci } from './kunci-layar';
-import { AjakNotifikasi, Lonceng } from './notifikasi';
-import { useMenuKini, useModulKini, useRuang, type MenuItem } from './ruang';
+import { BISA_GANTI, useKunci } from './kunci-layar';
+import { Akunku } from './akunku';
+import { AjakNotifikasi, Lonceng, PenerimaNotif } from './notifikasi';
+import { keluarAkun, useMenuKini, useModulKini, useRuang, type MenuItem } from './ruang';
 
 const SEMUA_CABANG = new Set(['ringkasan', 'laporan']);
 const TANPA_CABANG = new Set(['pelanggan', 'karyawan', 'cabang', 'fitur', 'tambahan', 'paket', 'alat', 'bantuan', 'absensi', 'pengaturan', 'perangkat', 'notifikasi']);
@@ -25,7 +26,9 @@ export const TINGGI_NAV = 74;
 export function Kerangka({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { bisnis, menu, sisanya, urusan, sesi, cabangId, cabang, satuCabang, aturCabang } = useRuang();
-  const { rel, aman, tepi, pendek } = useLayar();
+  const { rel, aman, tepi, pendek, lebar } = useLayar();
+  const kirim = antrean.usePakai();
+  const sesak = lebar < 400 && (kirim.putus || kirim.isi.length > 0);
   const kini = useModulKini();
   const layar = useMenuKini();
   const [lainnya, bukaLainnya] = useState(false);
@@ -56,7 +59,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
   const bisaPindah = !satuCabang && !TANPA_CABANG.has(kini);
   const pilihan = [...(SEMUA_CABANG.has(kini) ? [{ nilai: '', teks: 'Semua cabang' }] : []), ...bisnis.cabang.map((c) => ({ nilai: c.id, teks: c.istirahat ? `${c.nama}, lagi istirahat` : c.nama }))];
   const avatar = <Tekan label="Akun dan petugas" onTekan={() => bukaAkun(true)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: W.hijau, alignItems: 'center', justifyContent: 'center' }}><T x s={18} w="putih">{sesi.pengguna.nama.slice(0, 1).toUpperCase()}</T></Tekan>;
-  const petakMenu = (isi: MenuItem[]) => <Petak kolom={2} gap={10}>{isi.map((m, n) => { const I = ikonModul(m.modul, m.bagian); return <Naik key={m.kunci} n={n} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(m)} keadaan={{ selected: m.kunci === layar?.kunci }} style={{ flex: 1, minHeight: 96, borderRadius: 22, padding: 15, justifyContent: 'space-between', gap: 10, backgroundColor: m.kunci === layar?.kunci ? W.mint : W.abu }}><I size={24} color={W.teks} strokeWidth={2.2} /><B>{m.label}</B></Tekan></Naik>; })}</Petak>;
+  const petakMenu = (isi: MenuItem[]) => <Petak kolom={2} gap={10}>{isi.map((m, n) => { const I = ikonModul(m.modul, m.bagian); return <Naik key={m.kunci} n={n} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(m)} keadaan={{ selected: m.kunci === layar?.kunci }} style={{ flex: 1, minHeight: 96, borderRadius: 22, padding: 15, justifyContent: 'space-between', gap: 10, backgroundColor: m.kunci === layar?.kunci ? W.mint : W.abu }}><I size={24} color={W.teks} strokeWidth={2.2} /><B maxFontSizeMultiplier={1.15}>{m.label}</B></Tekan></Naik>; })}</Petak>;
   /* Susunannya selalu sama di semua ukuran, jadi memutar HP tidak mengosongkan keranjang. */
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: W.abu, paddingTop: aman.top }}>
@@ -73,8 +76,9 @@ export function Kerangka({ children }: { children: ReactNode }) {
       <View style={{ flex: 1, minWidth: 0, paddingRight: rel ? aman.right : 0 }}>
         <Kotak baris gap={12} style={{ paddingHorizontal: tepi, paddingTop: pendek ? 8 : 12, paddingBottom: pendek ? 8 : 12 }}>
           <Samping key={label} style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
-            <Tekan mati={!bisaPindah} skala={0.98} onTekan={() => bukaCabang(true)} label={bisaPindah ? `${judul}. Cabang ${tempat}, tekan buat ganti` : judul} style={{ minHeight: 46, opacity: 1 }}>
-              <Judul s={pendek ? 21 : rel ? 30 : 26} numberOfLines={1}>{judul}</Judul>
+            <Tekan mati={!bisaPindah} skala={0.98} luar={{ maxWidth: '100%' }} onTekan={() => bukaCabang(true)} label={bisaPindah ? `${judul}. Cabang ${tempat}, tekan buat ganti` : judul} style={{ minHeight: 46, opacity: 1 }}>
+              {/* Judul panjang di HP kecil turun ke baris kedua, bukan nabrak lonceng. */}
+              <Judul s={pendek ? 21 : rel ? 30 : sesak && lebar < 340 ? 18 : sesak || judul.length > 14 ? 21 : 26} numberOfLines={rel || !judul.includes(' ') ? 1 : 2}>{judul}</Judul>
               <Kotak baris gap={3}><T s={15} w="sekunder" numberOfLines={1} style={{ flexShrink: 1 }}>{sesi.pengguna.nama}{TANPA_CABANG.has(kini) || tempat === bisnis.nama ? '' : bisaPindah ? ' di ' : `, ${tempat}`}{bisaPindah && <B>{tempat}</B>}</T>{bisaPindah && <ChevronDownIcon size={17} color={W.teks} strokeWidth={2.6} />}</Kotak>
             </Tekan>
           </Samping>
@@ -91,7 +95,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
         {urusan.length > 0 && <><T w="sekunder" style={{ paddingTop: 8 }}>Urusan sama BantuUMKM</T>{petakMenu(urusan)}</>}
       </Panel>
       <Panel buka={pilihCabang} onBuka={bukaCabang} judul="Lagi di cabang mana?"><DaftarPilih opsi={pilihan} nilai={bernama ?? ''} onPilih={(id) => { aturCabang(id || null); bukaCabang(false); }} /></Panel>
-      <AjakNotifikasi />
+      <AjakNotifikasi /><PenerimaNotif />
       <PanelAkun buka={akun} onBuka={bukaAkun} />
     </View>
   );
@@ -129,11 +133,12 @@ function StatusKirim() {
   const router = useRouter();
   const { putus, isi } = antrean.usePakai();
   const { kecil } = useLayar();
-  const { bisnis, peran } = useRuang();
+  const { user } = useRuang();
   /* Begitu nyambung lagi, nota milik petugas ini dikirim sendiri. Yang ditolak server menunggu dicek dulu. */
-  const giliran = !putus && isi.some((x) => x.bisnis === bisnis.id && x.peran === peran && x.status !== 'periksa');
+  const giliran = !putus && isi.some((x) => x.user === user && x.status !== 'periksa');
+  useEffect(() => { if (!putus) void cekRagu().then((h) => { if (h.masuk) kabari(`${h.masuk} nota yang tadi belum jelas udah kecatat`); }); }, [putus, user]);
   useEffect(() => {
-    if (giliran) void kirimAntrean().then((h) => { if (h.periksa) ingatkan(`${h.periksa} nota perlu dicek`); else if (h.terkirim) kabari(`${h.terkirim} nota udah terkirim`); });
+    if (giliran) void kirimAntrean().then((h) => { if (h.periksa) ingatkan(`${h.periksa} nota perlu dicek`); else if (h.dicek) ingatkan(`${h.dicek} nota nunggu dicek pemilik`); else if (h.terkirim) kabari(`${h.terkirim} nota udah terkirim`); });
   }, [giliran]);
   if (!putus && !isi.length) return null;
   const perlu = isi.some((x) => x.status === 'periksa');
@@ -146,25 +151,28 @@ function PanelAkun({ buka, onBuka }: { buka: boolean; onBuka: (b: boolean) => vo
   const { kunciLayar, gantiPetugas } = useKunci();
   const router = useRouter();
   const pilih = (Ikon: LucideIcon, teks: string, ket: string, jalan: () => void) => <Tekan skala={0.98} onTekan={() => { onBuka(false); jalan(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, borderRadius: 20, backgroundColor: W.abu, paddingHorizontal: 16, paddingVertical: 10 }}><Ikon size={22} color={W.teks} strokeWidth={2.2} /><Kotak isi><B>{teks}</B>{!!ket && <T s={16} w="sekunder">{ket}</T>}</Kotak></Tekan>;
-  const keluar = async () => { const h = await layanan.keluar(); if (h.ok) router.replace('/masuk'); else ingatkan(h.galat.pesan); };
   return (
     <Panel buka={buka} onBuka={onBuka} judul={sesi.pengguna.nama} ket={sesi.penugasan[0]!.jabatan}>
       <View style={{ gap: 8 }}>
-        {pilih(UserRoundIcon, 'Ganti petugas', 'Buat gantian jaga di HP yang sama', gantiPetugas)}
-        {pilih(LockIcon, 'Kunci layar', 'Kebuka lagi pakai PIN', kunciLayar)}
+        {BISA_GANTI && pilih(UserRoundIcon, 'Ganti petugas', 'Buat gantian jaga di HP yang sama', gantiPetugas)}
+        {BISA_GANTI && pilih(LockIcon, 'Kunci layar', 'Kebuka lagi pakai PIN', kunciLayar)}
         {hak('pengaturan') && pilih(SettingsIcon, 'Pengaturan usaha', '', () => router.replace('/pengaturan' as never))}
         {urusan.length > 0 && <>{pilih(CreditCardIcon, 'Paket dan tagihan', '', () => router.replace('/paket' as never))}{pilih(CircleHelpIcon, 'Bantuan', '', () => router.replace('/bantuan' as never))}</>}
-        {pilih(LogOutIcon, "Keluar", "Balik ke halaman masuk", () => void keluar())}
+        {pilih(LogOutIcon, "Keluar", "Balik ke halaman masuk", () => void keluarAkun(router))}
         {buka && <Slipku />}
+        {buka && !hak('pengaturan') && <Kotak alas="abu" r={22} p={16}><Akunku tanpaKeluar /></Kotak>}
       </View>
     </Panel>
   );
 }
 
+/** Yang selalu ada di paling bawah halaman, misalnya tombol Sampah di papan kerja. */
+export const KakiHalaman = createContext<ReactNode>(null);
 /** Isi halaman yang bisa digulir. Ruang untuk menu bawah sudah dihitung. */
 export function Halaman({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { tepi, rel, aman } = useLayar();
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingHorizontal: tepi, paddingTop: 2, gap: 14, paddingBottom: rel ? aman.bottom + 24 : Math.max(aman.bottom, 10) + TINGGI_NAV + 22, width: '100%', maxWidth: 1240, alignSelf: 'center' }, style]}>{children}</ScrollView>;
+  const kaki = use(KakiHalaman);
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingHorizontal: tepi, paddingTop: 2, gap: 14, paddingBottom: rel ? aman.bottom + 24 : Math.max(aman.bottom, 10) + TINGGI_NAV + 22, width: '100%', maxWidth: 1240, alignSelf: 'center' }, style]}>{children}{kaki}</ScrollView>;
 }
 /** Dua kolom di layar lebar, satu kolom di HP. Bagian kiri lebih lebar. */
 export function DuaKolom({ kiri, kanan }: { kiri: ReactNode; kanan: ReactNode }) {

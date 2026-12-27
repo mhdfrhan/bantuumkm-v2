@@ -6,6 +6,7 @@
  */
 import { daftarHari, jamDitawarkan, jamSah, penuh, type Rentang } from './booking';
 import { alurBaru, alurCabang, alurKasir, alurSemuaCabang, alurSub, berpaket, bolehBelakangan, cariAlur, modulAlur, rapikanAlur, syaratAlur, tahapKerja, tertahan, tetangga } from './alur';
+import type { LihatNotif } from './notifikasi';
 import { notifikasiContoh } from './notifikasi-contoh';
 import { ambilBatch, batchnya, layakJual, lewatTanggal, ubahBatch } from './batch';
 import { jawabCerita } from './cerita';
@@ -28,13 +29,15 @@ import { bagianJaminan, hitungWadah, isiTerkunci, sisaBaris, sisaDiambil, sisaDi
 import { hariIniTeks, hariMinggu, pukul, sehari, tanggalKe } from './waktu';
 import { awalHari, baca, bukaContoh, cabangKosong, HARI, hapusSemua, ruangBaru, sekarang, susunBisnis, tulis, ulangiContoh, type Buangan, type IsiCabang, type Ruang, type Simpanan } from './simpanan';
 import { alatNggakCocok, cariAlat, cariSet, pecahAlat } from './alat';
+import { ISI_ALAT } from './alat-isi';
+import { alasanBisa, bisaMintaBalik, lagiJalan, rekeningSiap, salahCair, TANPA_CERITA } from './uang-balik';
 import { geserBulan } from './admin-tambahan';
 import { KATA_PIN, pinGampang, hitungTelat, keWaktu, lupaPulang, tanggalDi } from './absensi';
-import { jatahPaket, kelebihan, KHUSUS, tawarkanKhusus, tawarkanPaket, terkunci } from './langganan';
+import { jatahPaket, kelebihan, KHUSUS, sisaNilai, tawarkanKhusus, tawarkanPaket, terkunci } from './langganan';
 import { bacaKabar, bolehPindah, JAM_BERLAKU, kodeHidup, ongkosBayar, type KabarBayar } from './pembayaran';
 import { KELOMPOK_BANTUAN, PENGATURAN } from './pengaturan';
 import { bisaDitambah, cocokBuat, katalogTambahan, masihJalan, tawarkan } from './tambahan';
-import type { KeadaanBooking, BookingCabang, KabarBooking, PesananMeja, KodeMeja, OrangGaji, SlipGaji, SaranBeli, GerakKomisi, IsiAturanKomisi, KerjaanKomisi, OrangKomisi, GerakPoin, LaporanDetail, PeriodePanjang, Absen, Bantuan, Pembayaran, UntukBayar, PaketKu, PesananAlat, PratinjauJenis, MintaTambahan, TambahanKu, Kelas, Barang, BarisNota, Batch, Belanja, BiayaRutin, Bisnis, Cabang, CaraBayar, Galat, Hasil, JenisSampah, Karyawan, Kerjaan, KirimBarang, KirimRetur, Layanan, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Periode, Pindahan, PilihBarang, Potongan, Permintaan, Shift, Tahanan, Transaksi, NotaPublik, JenisDokumen, Dokumen, DokumenPublik } from './tipe';
+import type { HasilPutus, UangBalikKu, KeadaanBooking, BookingCabang, KabarBooking, PesananMeja, KodeMeja, OrangGaji, SlipGaji, SaranBeli, GerakKomisi, IsiAturanKomisi, KerjaanKomisi, OrangKomisi, GerakPoin, LaporanDetail, PeriodePanjang, Absen, Bantuan, Pembayaran, UntukBayar, PaketKu, PesananAlat, PratinjauJenis, MintaTambahan, TambahanKu, Kelas, Barang, BarisNota, Batch, Belanja, BiayaRutin, Bisnis, Cabang, CaraBayar, Galat, Hasil, JenisSampah, Karyawan, Kerjaan, KirimBarang, KirimRetur, Layanan, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Periode, Pindahan, PilihBarang, Potongan, Permintaan, Shift, Tahanan, Transaksi, NotaPublik, JenisDokumen, Dokumen, DokumenPublik } from './tipe';
 import type { AturSesi } from './tipe-admin';
 import { LANGKAH_ATUR, langkahPelanggan, langkahTim, sesiBaru, sesiKini, tiketSesudah } from './atur-usaha';
 
@@ -1005,7 +1008,12 @@ const kerjaTerbuka = (i: Izin) => Object.values(i.r.cabang).flatMap((d) => d.ker
 function hitungKhusus(i: Izin, tiketId: string): ReturnType<typeof tawarkanPaket> | Gagal {
   const t = i.r.bantuan?.find((x) => x.id === tiketId);
   const k = t?.tawaran;
-  if (!t || !k || !['siap', 'jalan'].includes(k.status)) return gagal('dilarang', 'Modulnya belum siap, jadi belum perlu dibayar.');
+  if (!t || !k || !['menunggu', 'siap', 'jalan'].includes(k.status)) return gagal('dilarang', 'Modulnya belum siap, jadi belum perlu dibayar.');
+  if (k.status === 'menunggu') {
+    if (k.berlaku && Date.now() > +new Date(k.berlaku)) return gagal('dilarang', 'Tawarannya udah lewat waktunya. Minta yang baru di obrolan ini, ya.');
+    /* Masanya baru dihitung waktu modulnya jalan, jadi langganan yang sekarang nggak berubah. */
+    return { ok: true, langganan: i.r.sesi.langganan, tawaran: { baris: [{ judul: `Paket ${KHUSUS}, bulan pertama`, ket: k.nama, jumlah: k.sewa }], total: k.sewa, mulai: sekarang(), sampai: sekarang(), langsung: true, berlaku: new Date(Date.now() + 15 * 60000).toISOString(), titipan: true } };
+  }
   return tawarkanKhusus({ nama: k.nama, sewa: k.sewa, cabang: k.cabang, karyawan: k.karyawan, tiket: t.id }, i.r.sesi.langganan, jumlahPakai(i), i.r.tambahanku?.punya ?? []);
 }
 /** Hitung ulang dari server, bukan dari angka yang dikirim layar. */
@@ -1023,6 +1031,10 @@ function rincianBayar(i: Izin, u: UntukBayar): { baris: Pembayaran['baris']; tot
 /** Kode contoh, nggak bisa dibayar beneran. */
 const kodeBaru = (p: Pembayaran) => Object.assign(p, { ...ongkosBayar(p.total), kode_bayar: `CONTOH-${p.nomor}-${idBaru()}`, kode_sampai: p.berlaku });
 const segarkanBayar = (r: Ruang) => r.pembayaran?.forEach((p) => { if (p.status === 'menunggu' && Date.now() >= +new Date(p.berlaku)) p.status = 'lewat'; });
+const uangKu = (r: Ruang): UangBalikKu => (r.balik ??= { daftar: [], rekening: null, saldo: '0', gerak: [], cair: [] });
+function geserSaldo(u: UangBalikKu, jenis: UangBalikKu['gerak'][number]['jenis'], jumlah: number, ket: string) { u.saldo = String(Number(u.saldo) + jumlah); u.gerak.unshift({ jenis, jumlah: String(jumlah), ket, waktu: sekarang() }); }
+const ALAT_KOSONG = { ongkir: '0', datang: null, perkiraan: null, lacak: '', seri: [] as PesananAlat['seri'], uji: [] as PesananAlat['uji'] };
+const KHUSUS_KOSONG = { alur: '', tidak_termasuk: [] as string[], tanggal_jadi: null, berlaku: null, lewat: false, min_bulan: 0, bayar_dulu: true, jadi: [] as number[], kabar: '', kabar_pada: null, dicoba_sampai: null, titipan: null };
 /** Yang dibeli dipasang di sini, dan cuma dipanggil setelah uangnya benar-benar masuk. */
 function pasangBelian(i: Izin, b: Pembayaran): Gagal | null {
   const u = b.untuk;
@@ -1040,7 +1052,8 @@ function pasangBelian(i: Izin, b: Pembayaran): Gagal | null {
     if ('galat' in h) return h;
     if (!h.ok) return isianSalah(h.isian);
     i.r.sesi.langganan = h.langganan;
-    i.r.bantuan!.find((x) => x.id === u.tiket)!.tawaran!.status = 'jalan';
+    const k = i.r.bantuan!.find((x) => x.id === u.tiket)!.tawaran!;
+    if (k.status === 'menunggu') Object.assign(k, { status: 'dibuat', titipan: b.id }); else k.status = 'jalan';
   } else {
     const h = tawar(i, u);
     if (!h.ok) return isianSalah(h.isian);
@@ -1052,7 +1065,7 @@ function pasangBelian(i: Izin, b: Pembayaran): Gagal | null {
       const lama = x.lama && milik.punya.find((p) => p.id === x.lama!.id);
       const saldo = t.tagihan === 'kredit' ? (lama?.saldo ?? 0) + t.isi * banyak : null;
       if (lama) Object.assign(lama, { sampai: x.sampai, saldo, perpanjang, ...(lama.sampai && !masihJalan(lama) && { dibeli: waktu }) });
-      else milik.punya.unshift({ id: idBaru(), kunci: t.kunci, cabang_id: x.cabang_id, dibeli: waktu, sampai: x.sampai, perpanjang, saldo, jumlah: banyak } satisfies TambahanKu);
+      else milik.punya.unshift({ id: idBaru(), kunci: t.kunci, cabang_id: x.cabang_id, dibeli: waktu, sampai: x.sampai, perpanjang, saldo, jumlah: banyak, isi: t.isi } satisfies TambahanKu);
     }
     if (t.kunci === 'setup') {
       const x = tiketBaru(i, 'Jasa', t.nama, 'Udah dibayar. Pilih tiga waktu yang cocok di sini, nanti tim kami ambil salah satunya.');
@@ -3212,10 +3225,129 @@ export const layananContoh: Layanan = {
     const t = i.r.bantuan?.find((x) => x.id === tiketId);
     if (!t?.tawaran) return TIDAK_ADA();
     if (t.tawaran.status !== 'ditawarkan') return gagal('dilarang', 'Tawarannya udah dijawab.');
-    t.tawaran.status = setuju ? 'dibuat' : 'ditolak'; t.status = 'proses';
+    if (setuju && t.tawaran.berlaku && Date.now() > +new Date(t.tawaran.berlaku)) return gagal('dilarang', 'Tawarannya udah lewat waktunya. Minta yang baru di obrolan ini, ya.');
+    t.tawaran.status = setuju ? 'menunggu' : 'ditolak'; t.status = 'proses';
     t.pesan.push({ id: idBaru(), waktu: sekarang(), dari: 'pelanggan', oleh: i.r.sesi.pengguna.nama, isi: setuju ? `Setuju. ${t.tawaran.nama}, sewanya Rp${Number(t.tawaran.sewa).toLocaleString('id-ID')} per bulan.` : 'Belum cocok sama tawarannya.' });
     catat(i, `${setuju ? 'Setuju' : 'Nolak'} tawaran ${KHUSUS} ${t.tawaran.nama}`);
     return simpan(i.s, t);
+  },
+  async langkahKhusus(bisnisId, tiketId, { apa, catatan = '' }) {
+    await tunggu(250);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    const t = i.r.bantuan?.find((x) => x.id === tiketId), k = t?.tawaran;
+    if (!t || !k) return TIDAK_ADA();
+    const isi = (teks: string) => t.pesan.push({ id: idBaru(), waktu: sekarang(), dari: 'pelanggan', oleh: i.r.sesi.pengguna.nama, isi: teks });
+    if (k.status !== (apa === 'batal' ? 'menunggu' : 'dicoba')) return gagal('dilarang', 'Langkah ini udah nggak bisa dipakai. Muat ulang dulu, ya.');
+    if (apa === 'batal') {
+      if (i.r.pembayaran?.some((x) => x.untuk.jenis === 'khusus' && x.status === 'menunggu')) return gagal('dilarang', 'Tagihannya masih kebuka. Batalin dulu tagihannya, baru tawarannya.');
+      k.status = 'ditolak'; isi('Nggak jadi dulu.');
+    } else if (apa === 'belum_pas') {
+      if (rapi(catatan, 500).length < 10) return isianSalah({ catatan: 'Tulis apa yang belum pas, minimal 10 huruf.' });
+      k.status = 'dibuat'; k.dicoba_sampai = null; t.status = 'proses'; isi(`Belum pas. ${rapi(catatan, 500)}`);
+    } else {
+      if (i.r.balik?.daftar.some((x) => x.pembayaran === k.titipan && lagiJalan(x))) return gagal('dilarang', 'Kamu lagi ngajuin uang balik buat modul ini. Batalin dulu pengajuannya kalau mau lanjut.');
+      const l = i.r.sesi.langganan, sisa = l.status === 'aktif' && l.paket !== KHUSUS ? Math.ceil((sisaNilai(l) * 30) / Math.max(1, Number(k.sewa))) : 0;
+      const mulai = l.status === 'coba' ? new Date(l.berakhir) : new Date();
+      const sampai = new Date(+geserBulan(mulai, 1, mulai.getDate()) + sisa * HARI).toISOString();
+      i.r.sesi.langganan = { paket: KHUSUS, status: 'aktif', berakhir: sampai, nilai: { harga: k.sewa, mulai: mulai.toISOString() }, khusus: { nama: k.nama, sewa: k.sewa, cabang: k.cabang, karyawan: k.karyawan, tiket: t.id } };
+      k.status = 'jalan'; t.status = 'selesai'; isi('Udah pas.');
+    }
+    return simpan(i.s, t);
+  },
+  async uangBalik(bisnisId) {
+    await tunggu(180);
+    const i = izin('fitur', false, { bisnisId });
+    return pemilikAja(i) ? ok(uangKu(i.r)) : TANPA_IZIN();
+  },
+  async mintaBalik(bisnisId, { pembayaran, alasan, cerita, tujuan }) {
+    await tunggu(350);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    const p = i.r.pembayaran?.find((x) => x.id === pembayaran), u = uangKu(i.r);
+    if (!p) return TIDAK_ADA();
+    if (!alasanBisa(p).includes(alasan)) return isianSalah({ alasan: 'Pilih alasannya.' });
+    if (!TANPA_CERITA.includes(alasan) && rapi(cerita, 1000).length < 10) return isianSalah({ cerita: 'Ceritain dulu masalahnya, minimal 10 huruf.' });
+    if (tujuan === 'saldo' && !PENGATURAN.saldo.nyala) return isianSalah({ tujuan: 'Saldo belum dibuka. Pilih rekening dulu, ya.' });
+    if (u.daftar.some((x) => x.pembayaran === p.id && lagiJalan(x))) return gagal('dilarang', 'Tagihan ini masih punya pengajuan yang jalan. Tunggu itu beres dulu, ya.');
+    if (!bisaMintaBalik(p, u.daftar)) return gagal('dilarang', 'Nggak ada uang yang bisa dibalikin dari tagihan ini.');
+    if (u.daftar.some((x) => x.pembayaran === p.id && x.alasan === alasan && x.status === 'ditolak')) return gagal('dilarang', 'Alasan ini udah pernah kami jawab. Kalau ada yang kelewat, minta cek ulang dari pengajuan yang lama.');
+    u.daftar.unshift({ id: idBaru(), pembayaran: p.id, nomor: p.nomor, judul: p.judul, alasan, cerita: rapi(cerita, 1000), tujuan, status: 'diajukan', oleh_tim: false, dibuat: sekarang(), jumlah: null, potongan: '0', biarkan: false, jawaban: '', cara: '', bukti: '', dikirim: null, terkunci: false, gagal: null, bisa_ulang: false, catatan_ulang: '', versi: 1 });
+    catat(i, `Ngajuin uang balik ${p.nomor}`);
+    return simpan(i.s, u);
+  },
+  async langkahBalik(bisnisId, id, { apa, catatan = '', tujuan, versi }) {
+    await tunggu(250);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    const u = uangKu(i.r), b = u.daftar.find((x) => x.id === id);
+    if (!b) return TIDAK_ADA();
+    if (b.versi !== versi) return gagal('berubah', 'Datanya baru diubah orang lain. Muat ulang dulu.');
+    if (apa === 'batal') { if (!lagiJalan(b) || b.status === 'disetujui') return gagal('dilarang', 'Pengajuan ini udah nggak bisa dibatalin.'); b.status = 'dibatalin'; }
+    else if (apa === 'ulang') {
+      if (!b.bisa_ulang) return gagal('dilarang', 'Cek ulangnya cuma bisa sekali.');
+      if (rapi(catatan, 500).length < 10) return isianSalah({ catatan: 'Tulis apa yang kelewat, minimal 10 huruf.' });
+      Object.assign(b, { status: 'diajukan', bisa_ulang: false, catatan_ulang: rapi(catatan, 500) });
+    } else {
+      if (!lagiJalan(b) || b.terkunci) return gagal('dilarang', 'Uangnya udah mulai dikirim, jadi tujuannya nggak bisa diganti.');
+      if (!tujuan || (tujuan === 'saldo' && !PENGATURAN.saldo.nyala)) return isianSalah({ tujuan: 'Saldo belum dibuka. Pilih rekening dulu, ya.' });
+      b.tujuan = tujuan;
+    }
+    b.versi += 1;
+    return simpan(i.s, u);
+  },
+  async aturRekening(bisnisId, { bank, nomor, pemilik, kata_sandi }) {
+    await tunggu(300);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    const angka = nomor.replace(/[ .-]/g, '');
+    const salah = { ...(rapi(bank, 40).length < 2 && { bank: 'Pilih banknya.' }), ...(!/^\d{6,20}$/.test(angka) && { nomor: 'Isi angkanya aja, 6 sampai 20 angka.' }), ...(!rapi(pemilik, 80) && { pemilik: 'Isi nama yang tertulis di rekeningnya.' }), ...(kata_sandi.length < 8 && { kata_sandi: 'Kata sandinya belum cocok.' }) };
+    if (adaSalah(salah)) return isianSalah(salah);
+    const u = uangKu(i.r);
+    /* Nomor lengkapnya sengaja nggak disimpan di browser. */
+    u.rekening = { bank: rapi(bank, 40), akhir: angka.slice(-4), siap: new Date(Date.now() + (u.rekening ? PENGATURAN.saldo.rekeningJam * 3600000 : 0)).toISOString() };
+    catat(i, `Atur rekening buat terima uang, ${u.rekening.bank} ${u.rekening.akhir}`);
+    return simpan(i.s, u);
+  },
+  async cairkan(bisnisId, { jumlah, kata_sandi, id_kirim }) {
+    await tunggu(350);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    const u = uangKu(i.r);
+    if (u.cair.some((x) => x.id === id_kirim)) return ok(u);
+    const salah = salahCair(jumlah, u.saldo);
+    if (salah) return isianSalah({ jumlah: salah });
+    if (kata_sandi.length < 8) return isianSalah({ kata_sandi: 'Kata sandinya belum cocok.' });
+    if (!u.rekening) return gagal('dilarang', 'Isi rekeningnya dulu, ya.');
+    if (!rekeningSiap(u.rekening)) return gagal('dilarang', 'Rekeningnya baru diganti. Demi keamanan, tunggu sebentar, ya.');
+    if (u.cair.some((x) => x.status === 'diminta' || x.status === 'disetujui')) return gagal('dilarang', 'Masih ada pencairan yang jalan. Tunggu itu beres dulu, ya.');
+    u.cair.unshift({ id: id_kirim, jumlah, status: 'diminta', bank: u.rekening.bank, akhir: u.rekening.akhir, dibuat: sekarang(), dikirim: null, cara: '', bukti: '', jawaban: '' });
+    geserSaldo(u, 'cair', -Number(jumlah), `Ke ${u.rekening.bank} ${u.rekening.akhir}`);
+    return simpan(i.s, u);
+  },
+  async batalCair(bisnisId, id) {
+    await tunggu(250);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    const u = uangKu(i.r), c = u.cair.find((x) => x.id === id);
+    if (!c) return TIDAK_ADA();
+    if (c.status !== 'diminta') return gagal('dilarang', 'Yang ini udah nggak bisa dibatalin.');
+    c.status = 'dibatalin'; geserSaldo(u, 'balik', Number(c.jumlah), 'Pencairannya dibatalin');
+    return simpan(i.s, u);
+  },
+  async bayarSaldo(bisnisId, id, tagih) {
+    await tunggu(300);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    segarkanBayar(i.r);
+    const p = i.r.pembayaran?.find((x) => x.id === id), u = uangKu(i.r);
+    if (!p) return TIDAK_ADA();
+    if (p.status !== 'menunggu') return gagal('dilarang', 'Tagihan ini udah nggak bisa dibayar. Muat ulang halamannya, ya.');
+    if (tagih !== p.total) return gagal('harga_berubah', 'Harganya barusan berubah. Cek lagi totalnya, ya.');
+    if (Number(u.saldo) < Number(p.total)) return gagal('dilarang', 'Saldonya belum cukup buat tagihan ini.');
+    geserSaldo(u, 'bayar', -Number(p.total), p.nomor);
+    const b = terimaKabar(i.s, i.r, id, { transaction_status: 'settlement', gross_amount: p.total, payment_type: 'saldo' });
+    return b ? simpan(i.s, b) : TIDAK_ADA();
   },
   async tawarKhusus(bisnisId, tiketId) {
     await tunggu(120);
@@ -3244,7 +3376,7 @@ export const layananContoh: Layanan = {
     const beda = alatNggakCocok(pecah)[0];
     if (beda && !isi.yakin) return isianSalah({ yakin: `${beda.nama} cuma jalan sama ${beda.cocok.map((c) => cariAlat(c)?.nama ?? c).join(' atau ')}.` });
     if (rapi(isi.alamat, 300).length < 10) return isianSalah({ alamat: 'Tulis alamat lengkapnya, ya.' });
-    const p: PesananAlat = { id: isi.id_kirim, nomor: `P-${String(semua.length + 1).padStart(4, '0')}`, dibuat: sekarang(), baris: baris.map(([nama, jumlah]) => ({ nama: nama!, jumlah })), isi: pecah, alamat: rapi(isi.alamat, 300), catatan: rapi(isi.catatan, 300), total: null, status: 'diminta', kurir: '', resi: '', garansi: [], klaim: [], riwayat: [{ waktu: sekarang(), status: 'diminta' }] };
+    const p: PesananAlat = { id: isi.id_kirim, nomor: `P-${String(semua.length + 1).padStart(4, '0')}`, dibuat: sekarang(), ...ALAT_KOSONG, baris: baris.map(([nama, jumlah]) => ({ nama: nama!, jumlah, harga: '0' })), isi: pecah, alamat: rapi(isi.alamat, 300), catatan: rapi(isi.catatan, 300), total: null, status: 'diminta', kurir: '', resi: '', garansi: [], klaim: [], riwayat: [{ waktu: sekarang(), status: 'diminta' }] };
     semua.unshift(p);
     catat(i, `Pesan alat kasir ${p.nomor}`);
     return simpan(i.s, p);
@@ -3264,17 +3396,37 @@ export const layananContoh: Layanan = {
     catat(i, `Pesanan alat ${p.nomor} ${jadi}`);
     return simpan(i.s, p);
   },
+  async langkahLapor(bisnisId, id, klaimId, { apa, kurir = '', resi = '', catatan = '' }) {
+    await tunggu(300);
+    const i = izin('fitur', true, { bisnisId });
+    if (!pembeli(i)) return TANPA_IZIN();
+    const p = i.r.pesananAlat?.find((x) => x.id === id), k = p?.klaim.find((x) => x.id === klaimId);
+    if (!p || !k) return TIDAK_ADA();
+    const boleh = { kirim: ['kirim'], jalan: ['jauh', 'diperbaiki', 'diganti'], ulang: ['ditolak'] }[apa] as string[] | undefined;
+    if (!boleh?.includes(k.status) || (apa === 'ulang' && !k.bisa_ulang)) return gagal('dilarang', apa === 'ulang' ? 'Cek ulangnya cuma bisa sekali.' : 'Langkah ini udah nggak bisa dipakai. Muat ulang dulu, ya.');
+    if (apa === 'kirim') {
+      const salah = { ...(!rapi(kurir, 40) && { kurir: 'Isi kurirnya.' }), ...(!rapi(resi, 60) && { resi: 'Isi nomor resinya.' }) };
+      if (adaSalah(salah)) return isianSalah(salah);
+      Object.assign(k, { kurir_pergi: rapi(kurir, 40), resi_pergi: rapi(resi, 60) });
+    } else if (apa === 'jalan') k.status = 'selesai';
+    else { if (rapi(catatan, 500).length < 10) return isianSalah({ catatan: 'Tulis apa yang kelewat, minimal 10 huruf.' }); Object.assign(k, { status: 'dicek', bisa_ulang: false }); }
+    return simpan(i.s, p);
+  },
   async klaimAlat(bisnisId, id, isi) {
     await tunggu(300);
     const i = izin('fitur', true, { bisnisId });
     if (!pembeli(i)) return TANPA_IZIN();
     const p = i.r.pesananAlat?.find((x) => x.id === id);
     if (!p) return TIDAK_ADA();
-    const g = p.garansi.find((x) => x.alat === isi.alat);
-    if (!g || g.sampai < hariIniTeks()) return isianSalah({ alat: 'Garansinya nggak ada atau udah habis.' });
-    if (p.klaim.some((x) => x.alat === isi.alat && x.status === 'dicek')) return isianSalah({ alat: 'Yang ini lagi dicek tim.' });
+    const { jenis = 'garansi', rusaknya = 'rusak', seri = '' } = isi;
+    if (jenis === 'datang') {
+      const sampai = p.riwayat.find((x) => x.status === 'diterima');
+      if (!sampai || Date.now() > +new Date(sampai.waktu) + PENGATURAN.alat.laporHari * HARI) return isianSalah({ jenis: `Laporan barang datang paling lama ${PENGATURAN.alat.laporHari} hari sejak sampai.` });
+      if (!p.isi[isi.alat]) return isianSalah({ alat: 'Pilih alatnya.' });
+    } else { const g = p.garansi.find((x) => x.alat === isi.alat); if (!g || g.sampai < hariIniTeks()) return isianSalah({ alat: 'Garansinya nggak ada atau udah habis.' }); }
+    if (p.klaim.some((x) => x.alat === isi.alat && !['ditolak', 'selesai', 'uang'].includes(x.status))) return isianSalah({ alat: 'Yang ini lagi dicek tim.' });
     if (rapi(isi.masalah, 500).length < 10) return isianSalah({ masalah: 'Ceritain rusaknya kayak gimana.' });
-    p.klaim.unshift({ id: idBaru(), waktu: sekarang(), alat: isi.alat, masalah: rapi(isi.masalah, 500), status: 'dicek', jawaban: '' });
+    p.klaim.unshift({ id: idBaru(), waktu: sekarang(), alat: isi.alat, masalah: rapi(isi.masalah, 500), seri, seri_baru: '', jenis, rusaknya, status: 'dicek', jawaban: '', kurir_pergi: '', resi_pergi: '', kurir_pulang: '', resi_pulang: '', bisa_ulang: false });
     return simpan(i.s, p);
   },
   async undang(bisnisId, karyawanId) {
@@ -4094,7 +4246,61 @@ export const layananContoh: Layanan = {
     catat(i, `Hapus permanen ${jenis} ${x.nama}`);
     return simpan(i.s, null);
   },
+  async notifikasi(bisnisId, pilihan) {
+    const n = notifKu(bisnisId);
+    if (!n) return TANPA_IZIN();
+    return ok({ isi: pilihan?.belum ? n.isi.filter((x) => !x.dibaca) : n.isi, belum: n.isi.filter((x) => !x.dibaca).length, lanjut: null });
+  },
+  async notifBelum(bisnisId) { const n = notifKu(bisnisId); return n ? ok(n.isi.filter((x) => !x.dibaca).length) : TANPA_IZIN(); },
+  async bacaNotif(bisnisId, { id, sampai }) {
+    const n = notifKu(bisnisId);
+    if (!n) return TANPA_IZIN();
+    notifikasiContoh.tandai(n.isi.filter((x) => id?.includes(x.id) || (sampai && x.waktu <= sampai)).map((x) => x.id));
+    return ok(notifKu(bisnisId)!.isi.filter((x) => !x.dibaca).length);
+  },
+  async aturanNotif(bisnisId) {
+    const n = notifKu(bisnisId);
+    if (!n) return TANPA_IZIN();
+    const mati = notifikasiContoh.mati(n.siapa);
+    return ok({ isi: notifikasiContoh.jenis(n.lihat).map((j) => ({ kunci: j.kunci, nama: j.nama, nyala: !mati.includes(j.kunci) })), perangkat_ini: false, kiriman: false, biaya_besar: n.lihat.peran === PEMILIK ? notifikasiContoh.batas() : null });
+  },
+  async aturNotif(bisnisId, isi) {
+    const n = notifKu(bisnisId);
+    if (!n || (isi.biaya_besar !== undefined && n.lihat.peran !== PEMILIK)) return TANPA_IZIN();
+    if (isi.biaya_besar !== undefined && !/^[1-9]\d{0,11}$/.test(isi.biaya_besar)) return isianSalah({ biaya_besar: 'Isi angkanya dulu, ya.' });
+    notifikasiContoh.atur(n.siapa, isi.mati, isi.biaya_besar);
+    return layananContoh.aturanNotif(bisnisId);
+  },
+  async daftarkanPerangkat() { return ok(null); },
+  async cabutPerangkat() { return ok(null); },
+  async cariNotif() { return gagal('tidak_ada', 'Notifikasinya udah nggak ada.'); },
+  async hpMasuk() { return ok([]); },
+  async keluarkanHp() { return ok(null); },
+  async izinPutus(cabangId) {
+    const i = izin('kasir', true, { cabangId });
+    if (!i) return TANPA_IZIN();
+    const s = i.d.shift;
+    return s && !s.ditutup ? ok({ id: idBaru(), kunci: idBaru(), shift_id: s.id, terbit: sekarang(), habis: new Date(Date.now() + 8 * 3600000).toISOString(), maks_nota: 100, maks_total: '5000000' }) : gagal('shift_tutup', 'Kasirnya belum dibuka.');
+  },
+  async kirimPutus(cabangId, { isi }) {
+    const s = await layananContoh.sesi();
+    if (!s.ok) return s;
+    const jadi: HasilPutus[] = [];
+    for (const n of isi) {
+      const h = await layananContoh.jual(cabangId, { isi: n.baris.map((x) => ({ barang_id: x.barang_id, satuan_id: x.satuan_id, jumlah: x.jumlah })), cara_bayar: 'tunai', diterima: n.diterima, tagih: n.total, id_kirim: n.id, putus: { waktu: n.waktu, oleh: s.data.pengguna.nama } });
+      jadi.push({ id: n.id, status: h.ok ? 'masuk' : 'bentrok', nomor: h.ok ? h.data.nomor : null, kode: h.ok ? null : h.galat.kode, pesan: h.ok ? null : h.galat.pesan });
+    }
+    return ok(jadi);
+  },
 };
+function notifKu(bisnisId: string) {
+  const i = izin('ringkasan', false, { bisnisId });
+  if (!i) return null;
+  const aktif = new Set<string>(aktifDi(i.r));
+  const lihat: LihatNotif = { peran: i.peran.id, papan: cariPola(i.bisnis.pola).papan ?? null, hak: (m) => (aktif.has(m) ? i.peran.hak[m] ?? null : null) };
+  const siapa = `${bisnisId}|${i.peran.id}`, mati = notifikasiContoh.mati(siapa);
+  return { siapa, lihat, isi: notifikasiContoh.daftar(siapa, i.bisnis.cabang.find((c) => !i.tugas || c.id === i.tugas)?.nama ?? i.bisnis.nama, lihat).filter((x) => !mati.includes(x.jenis)) };
+}
 let emailBaru = '';
 type Isi<T> = T extends unknown ? Omit<T, 'dihapus' | 'oleh'> : never;
 const keluarkan = (i: Izin, jenis: JenisSampah, id: string) => { i.r.sampah = i.r.sampah?.filter((x) => x.jenis !== jenis || x.id !== id); };
@@ -4188,7 +4394,6 @@ function aturOrang(bisnisId: string, id: string, cabangId?: string): { i: Izin; 
 /* Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
 export const KODE_CONTOH = '123456';
 export const contoh = {
-  notifikasi: notifikasiContoh,
   usaha: USAHA_CONTOH.map((u) => ({ kunci: u.kunci, nama: u.nama, subkategori: u.subkategori })),
   buka: bukaContoh,
   aturJeda(kali: number) { kaliTunggu = kali; },
@@ -4212,9 +4417,9 @@ export const contoh = {
     const bilang = (isi: string) => t.pesan.push({ id: idBaru(), waktu: sekarang(), dari: 'tim', oleh: 'Contoh', isi });
     if (!t.tawaran || t.tawaran.status === 'ditolak') {
       const b = r.sesi.bisnis[0]!;
-      t.tawaran = { nama: t.judul, isi: ['Alur sesuai ceritamu', 'Ikut kehitung di kas dan laporan'], sewa: String(PENGATURAN.khusus.dari), cabang: Math.max(1, b.cabang.filter((c) => !c.istirahat).length), karyawan: Math.max(3, r.karyawan.filter((k) => k.aktif).length), status: 'ditawarkan' };
+      t.tawaran = { ...KHUSUS_KOSONG, alur: 'Pelanggan datang, dicatat, dikerjain, terus dibayar.', tidak_termasuk: ['Alat atau barang apa pun'], tanggal_jadi: new Date(Date.now() + 21 * HARI).toLocaleDateString('sv'), berlaku: new Date(Date.now() + PENGATURAN.khusus.tawarHari * HARI).toISOString(), min_bulan: PENGATURAN.khusus.minBulan, nama: t.judul, isi: ['Alur sesuai ceritamu', 'Ikut kehitung di kas dan laporan'], sewa: String(PENGATURAN.khusus.dari), cabang: Math.max(1, b.cabang.filter((c) => !c.istirahat).length), karyawan: Math.max(3, r.karyawan.filter((k) => k.aktif).length), status: 'ditawarkan' };
       t.status = 'tunggu'; bilang('Udah kami pelajari. Ini tawarannya, cek dulu ya.');
-    } else if (t.tawaran.status === 'dibuat') { t.tawaran.status = 'siap'; t.status = 'tunggu'; bilang('Modulnya udah siap. Tinggal bayar bulan pertama buat mulai pakai.'); } else return null;
+    } else if (t.tawaran.status === 'dibuat') { Object.assign(t.tawaran, { status: 'dicoba', jadi: t.tawaran.isi.map((_, n) => n), kabar: 'Semuanya udah jadi, tinggal kamu coba.', kabar_pada: sekarang(), dicoba_sampai: new Date(Date.now() + PENGATURAN.khusus.cobaHari * HARI).toISOString() }); t.status = 'tunggu'; bilang('Modulnya udah bisa dicoba. Kabarin kalau udah pas, ya.'); } else return null;
     return tulis(s) ? t : null;
   },
   /** Pura-pura tim BantuUMKM ngambil jadwalnya, terus ngejalanin sesinya. Di versi jadi, ini datang dari admin. */
@@ -4231,15 +4436,38 @@ export const contoh = {
     }
     return tulis(s) ? t : null;
   },
+  /** Pura-pura tim BantuUMKM ngecek uang balik atau pencairan, terus ngirim. Di versi jadi, ini datang dari admin. */
+  majukanBalik(bisnisId: string, id: string, tolak = false): UangBalikKu | null {
+    const s = baca(); const r = Object.values(s.ruang).find((x) => x.sesi.bisnis.some((b) => b.id === bisnisId));
+    const u = r?.balik, b = u?.daftar.find((x) => x.id === id), c = u?.cair.find((x) => x.id === id), p = r?.pembayaran?.find((x) => x.id === b?.pembayaran);
+    if (c && u) {
+      if (c.status === 'diminta') c.status = tolak ? 'ditolak' : 'disetujui'; else if (c.status === 'disetujui') Object.assign(c, { status: 'dikirim', dikirim: sekarang(), cara: `Transfer ${c.bank}`, bukti: 'CONTOH-CAIR' }); else return null;
+      if (c.status === 'ditolak') geserSaldo(u, 'balik', Number(c.jumlah), 'Pencairannya nggak disetujui');
+    } else if (b && u && p) {
+      if (b.status === 'diajukan') b.status = 'dicek';
+      else if (b.status === 'dicek' && tolak) Object.assign(b, { status: 'ditolak', jawaban: 'Udah lewat batas harinya.', bisa_ulang: !b.catatan_ulang });
+      else if (b.status === 'dicek') { b.status = 'disetujui'; b.jumlah = p.total; p.balik = [{ jumlah: p.total, status: 'proses', cara: '', bukti: '', dibuat: sekarang(), dikirim: null }]; }
+      else if (b.status === 'disetujui' && (b.tujuan === 'saldo' || rekeningSiap(u.rekening))) {
+        const kirim = b.tujuan === 'saldo' ? { cara: 'Saldo', bukti: b.nomor } : { cara: `Transfer ${u.rekening!.bank}`, bukti: 'CONTOH-BALIK' };
+        Object.assign(b, { status: 'dikirim', dikirim: sekarang(), ...kirim }); p.status = 'dikembalikan'; Object.assign(p.balik![0]!, { status: 'dikirim', dikirim: sekarang(), ...kirim });
+        if (b.tujuan === 'saldo') geserSaldo(u, 'masuk', Number(b.jumlah), b.nomor);
+      } else return null;
+      b.versi += 1;
+    } else return null;
+    return tulis(s) ? u! : null;
+  },
   /** Pura-pura tim BantuUMKM udah ngerjain langkah berikutnya. Di versi jadi, ini datang dari admin. */
   majukanAlat(bisnisId: string, id: string): PesananAlat | null {
     const s = baca(); const p = Object.values(s.ruang).find((r) => r.sesi.bisnis.some((b) => b.id === bisnisId))?.pesananAlat?.find((x) => x.id === id);
     if (p?.status === 'menunggu' && p.total) return null;
-    const maju: Partial<Record<PesananAlat['status'], PesananAlat['status']>> = { diminta: 'menunggu', menunggu: 'dibayar', dibayar: 'disiapkan', disiapkan: 'dikirim' };
+    const maju: Partial<Record<PesananAlat['status'], PesananAlat['status']>> = { diminta: 'menunggu', menunggu: 'dibayar', dibayar: 'dibeli', dibeli: 'disiapkan', disiapkan: 'dikirim' };
     const lanjut = p && maju[p.status];
     if (!p || !lanjut) return null;
     p.status = lanjut; p.riwayat.push({ waktu: sekarang(), status: lanjut });
-    if (lanjut === 'dikirim') Object.assign(p, { kurir: 'Kurir contoh', resi: 'CONTOH-0001' });
+    const hari = (n: number) => new Date(Date.now() + n * HARI).toLocaleDateString('sv');
+    if (lanjut === 'dibeli') Object.assign(p, { datang: hari(3), perkiraan: hari(7) });
+    if (lanjut === 'disiapkan') p.uji = Object.keys(p.isi).flatMap((k) => (ISI_ALAT[k]?.uji ?? []).map((teks, n) => ({ alat: k, teks, beres: n === 0 })));
+    if (lanjut === 'dikirim') { p.uji.forEach((x) => { x.beres = true; }); Object.assign(p, { kurir: 'Kurir contoh', resi: 'CONTOH-0001' }); }
     return tulis(s) ? p : null;
   },
 };

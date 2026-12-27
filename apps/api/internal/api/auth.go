@@ -3,6 +3,8 @@ package api
 import (
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
@@ -13,10 +15,21 @@ import (
 
 // entered memasang cookie dan mengirim token CSRF sesi yang baru.
 func entered(w http.ResponseWriter, r *http.Request, g identity.Granted, err error) {
-	if err == nil {
-		setCookies(w, g)
+	respond(w, r, err, granted(w, g))
+}
+
+// granted memilih jalannya: browser dapat cookie, aplikasi HP dapat token di badan jawaban. Tidak pernah dua-duanya.
+func granted(w http.ResponseWriter, g identity.Granted) (out LoginResult) {
+	if g.App != nil {
+		device := string(g.Device)
+		out.App, out.DeviceToken = ptr(appTokens(g.App)), &device
+		return out
 	}
-	respond(w, r, err, LoginResult{CsrfToken: g.Session.CSRF()})
+	if g.Session != "" {
+		setCookies(w, g)
+		out.CsrfToken = g.Session.CSRF()
+	}
+	return out
 }
 
 func (s server) Login(w http.ResponseWriter, r *http.Request) {
@@ -62,6 +75,17 @@ func (s server) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s server) Logout(w http.ResponseWriter, r *http.Request) {
+	if u := currentUser(r); u.App != uuid.Nil {
+		s.done(w, r, s.identity.LogoutApp(r.Context(), u))
+		return
+	}
+	if d := token(r, deviceCookie); d != "" {
+		// Browser ini berhenti dikirimi sebelum sesinya mati.
+		if err := s.notify.Unregister(r.Context(), currentUser(r).ID, d.Hash()); err != nil {
+			unavailable(w, r, err)
+			return
+		}
+	}
 	err := s.identity.Logout(r.Context(), sessionToken(r))
 	if err == nil {
 		http.SetCookie(w, cookie(cookieName, "", -1))
@@ -94,7 +118,7 @@ func (s server) ConfirmRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g, err := s.identity.ResetPassword(r.Context(), in.Email, in.RequestId, in.Code, in.Password, s.browser(r, nil))
-	if err == nil {
+	if err == nil && !fromApp(r) {
 		setCookies(w, g)
 		http.SetCookie(w, cookie(cookieName, "", -1))
 	}
@@ -121,7 +145,10 @@ func (s server) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
 func (s server) GetMe(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	a, err := s.identity.Account(r.Context(), u)
-	out := Me{CsrfToken: sessionToken(r).CSRF(), Memberships: []Membership{}}
+	out := Me{Memberships: []Membership{}}
+	if u.App == uuid.Nil {
+		out.CsrfToken = sessionToken(r).CSRF()
+	}
 	out.User.Id, out.User.Name, out.User.Phone = u.ID, a.Name, a.Phone
 	out.User.Email, out.User.EmailVerified = a.Email, a.EmailVerified
 	if err == nil {
@@ -164,8 +191,7 @@ func (s server) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g, joined, err := s.staff.Accept(r.Context(), in.Code, in.Password, s.browser(r, in.Remember))
-	if err == nil {
-		setCookies(w, g)
-	}
-	respond(w, r, err, LoginResult{CsrfToken: g.Session.CSRF(), TenantId: &joined})
+	out := granted(w, g)
+	out.TenantId = &joined
+	respond(w, r, err, out)
 }

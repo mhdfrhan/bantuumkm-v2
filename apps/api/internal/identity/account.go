@@ -10,8 +10,8 @@ import (
 	"bantuumkm/api/internal/platform/problem"
 )
 
-// confirmPassword memastikan yang memegang sesi memang pemilik akunnya sebelum mengganti cara mengamankan akun.
-func (s Service) confirmPassword(ctx context.Context, user uuid.UUID, password string, b Browser) (dbgen.FindUserRow, error) {
+// ConfirmPassword memastikan yang memegang sesi memang pemilik akunnya, sebelum mengganti cara mengamankan akun atau mengurus uangnya.
+func (s Service) ConfirmPassword(ctx context.Context, user uuid.UUID, password string, b Browser) (dbgen.FindUserRow, error) {
 	var u dbgen.FindUserRow
 	err := s.DB.AsUser(ctx, user, func(q *dbgen.Queries) (err error) { u, err = q.FindUser(ctx, user); return err })
 	if err != nil {

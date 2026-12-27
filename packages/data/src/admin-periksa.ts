@@ -86,7 +86,7 @@ const ATURAN: { [K in Koleksi]?: (x: IsiKoleksi[K], k: Konteks, s: Salah) => voi
     if (!bulat(x.cabang, 1, 500)) s.cabang = 'Isi 1 sampai 500.';
     if (!bulat(x.karyawan, 0, 5000)) s.karyawan = 'Isi 0 sampai 5000.';
     if (dulu && dulu.usaha_id !== x.usaha_id) s.usaha_id = 'Usahanya nggak bisa diganti.';
-    if (dulu && !['baru', 'ditolak'].includes(dulu.status) && (['nama', 'sewa', 'cabang', 'karyawan', 'isi'] as const).some((n) => JSON.stringify(dulu[n]) !== JSON.stringify(x[n]))) s.umum = 'Tawarannya udah dikirim, jadi isinya dikunci. Bikin tawaran baru kalau ada yang berubah.';
+    if (dulu && !['baru', 'ditolak'].includes(dulu.status) && (['nama', 'sewa', 'cabang', 'karyawan', 'isi', 'alur', 'tidak_termasuk', 'tanggal_jadi'] as const).some((n) => JSON.stringify(dulu[n]) !== JSON.stringify(x[n]))) s.umum = 'Tawarannya udah dikirim, jadi isinya dikunci. Bikin tawaran baru kalau ada yang berubah.';
   },
   tambahan(x, { isi, lama }, s) {
     const dulu = lama as IsiKoleksi['tambahan'] | null;
@@ -97,7 +97,11 @@ const ATURAN: { [K in Koleksi]?: (x: IsiKoleksi[K], k: Konteks, s: Salah) => voi
     if (x.dijual && (x.rilis === 'draf' || x.rilis === 'henti')) s.dijual = x.rilis === 'draf' ? 'Masih draf, jadi belum bisa dijual.' : 'Udah berhenti, jadi nggak bisa dijual.';
     if (x.rilis === 'uji' && !x.peserta.length) s.peserta = 'Pilih minimal satu usaha peserta.';
     if ((x.tagihan === 'kredit' || x.tagihan === 'jasa') && x.lingkup === 'cabang') s.lingkup = 'Kredit dan jasa dipakai satu usaha, bukan per cabang.';
-    if (x.jatah && (x.tagihan === 'kredit' || x.tagihan === 'jasa' || x.lingkup === 'cabang')) s.jatah = 'Tambah jatah cuma buat yang bulanan atau sekali beli, dan berlaku satu usaha.';
+    if (x.jatah && (x.tagihan !== 'bulan' || x.lingkup !== 'ruang')) s.jatah = 'Tambahan jatah dibayar tiap bulan dan berlaku buat semua usaha pemiliknya.';
+    else if (x.jatah && x.isi > 1000) s.isi = 'Isi 1 sampai 1.000.';
+    if (!bulat(x.maks, 1, 100)) s.maks = 'Isi 1 sampai 100.';
+    if (x.balik_hari !== null && !bulat(x.balik_hari, 0, 60)) s.balik_hari = 'Isi 0 sampai 60 hari, atau kosongin.';
+    if (dulu && dulu.jatah !== x.jatah) s.jatah = 'Jatahnya cuma bisa dipilih waktu bikin baru.';
     if (x.butuh.includes(x.id) || x.butuh.some((b) => !KEMAMPUAN[b] && !isi.tambahan.some((t) => t.id === b))) s.butuh = 'Ada syarat yang nggak ada.';
     else if (melingkar(isi.tambahan, x)) s.butuh = 'Syaratnya muter: fitur itu juga butuh fitur ini.';
     if (x.paket.some((p) => !isi.paket.some((y) => y.id === p))) s.paket = 'Ada paket yang udah dihapus.';
@@ -107,7 +111,6 @@ const ATURAN: { [K in Koleksi]?: (x: IsiKoleksi[K], k: Konteks, s: Salah) => voi
       if (x.rilis === 'draf' && dulu.rilis !== 'draf') s.rilis = `Masih dipakai ${dipakai} usaha. Pilih Berhenti aja.`;
       if (dulu.tagihan !== x.tagihan) s.tagihan = 'Udah ada yang punya, jadi cara bayarnya nggak bisa diganti. Bikin fitur baru aja.';
       if (dulu.lingkup !== x.lingkup) s.lingkup = 'Udah ada yang punya, jadi berlakunya nggak bisa diganti.';
-      if (dulu.jatah !== x.jatah) s.jatah = 'Udah ada yang punya, jadi ini nggak bisa diganti.';
     }
   },
   punya(x, { isi }, s) { if (!x.lepas && !isi.tambahan.find((t) => t.id === x.tambahan)?.jatah && isi.punya.some((p) => p.id !== x.id && !p.lepas && p.usaha_id === x.usaha_id && p.tambahan === x.tambahan && p.cabang_id === x.cabang_id)) s.umum = 'Usaha ini udah dapat lagi setelahnya, jadi nggak perlu dibalikin.'; },
@@ -142,6 +145,7 @@ const ATURAN: { [K in Koleksi]?: (x: IsiKoleksi[K], k: Konteks, s: Salah) => voi
     if (x.jenis === 'saklar' && !['ya', 'tidak'].includes(x.nilai)) s.nilai = 'Pilih nyala atau mati.';
     if (x.jenis === 'pilih' && !x.opsi?.some((o) => o.nilai === x.nilai)) s.nilai = 'Pilih salah satu.';
     if (x.jenis === 'teks' && x.nilai.length > (x.maks ?? 200)) s.nilai = `Maksimal ${x.maks} huruf.`;
+    if (x.id === 'syarat_versi' && !/^\d{4}-\d{2}-\d{2}$/.test(x.nilai)) s.nilai = 'Tulis seperti 2026-12-27.';
     if (x.id === 'aplikasi_min' && !/^\d+\.\d+\.\d+$/.test(x.nilai)) s.nilai = 'Tulis seperti 1.0.0.';
   },
   sambungan(x, _k, s) { if (x.status !== 'mati' && !x.penyedia.trim()) s.penyedia = 'Pilih penyedianya dulu.'; if (x.status !== 'mati' && !x.kunci_diganti) s.status = 'Pasang kuncinya dulu.'; },

@@ -290,7 +290,7 @@ func TestCashierCannotLeaveOutlet(t *testing.T) {
 // SEC02: langsung ke database dengan akun server dan satu koneksi yang dipakai bergantian.
 func TestRowSecurity(t *testing.T) {
 	ctx := context.Background()
-	tables := []string{"tenants", "memberships", "businesses", "outlets", "roles", "role_modules", "role_specials", "role_assignments", "audit_events", "idempotency_keys", "outlet_devices", "enabled_modules", "subscriptions", "billing_invoices", "addon_grants", "addon_periods", "credit_wallets", "credit_entries", "support_tickets", "support_messages", "custom_offers", "hardware_orders", "hardware_history", "hardware_warranties", "hardware_claims"}
+	tables := []string{"tenants", "memberships", "businesses", "outlets", "roles", "role_modules", "role_specials", "role_assignments", "audit_events", "idempotency_keys", "outlet_devices", "enabled_modules", "subscriptions", "billing_invoices", "addon_grants", "addon_periods", "credit_wallets", "credit_entries", "support_tickets", "support_messages", "custom_offers", "hardware_orders", "hardware_history", "hardware_warranties", "hardware_claims", "notifications", "notification_recipients", "notification_settings", "notification_rules", "notification_told"}
 	scope := func(tx pgx.Tx, tenant string) {
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, tenant); err != nil {
 			t.Fatal(err)

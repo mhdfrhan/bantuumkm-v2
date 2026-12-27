@@ -53,7 +53,7 @@ export function KertasCetak({ isi, kertas }: { isi: IsiStruk; kertas: LebarKerta
           <View onLayout={(e) => ukur(e.nativeEvent.layout.width)}>{l > 0 && susunStruk(isi, kertas).map((b, i) => <Text key={i} maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: u, lineHeight: u * (b.tinggi ? 2.1 : 1.45), fontWeight: b.tebal ? '700' : '400', color: W.teks, textAlign: 'center' }}>{(b.tengah ? b.teks.padStart((KOLOM[kertas] + b.teks.length) >> 1) : b.teks).padEnd(KOLOM[kertas], '\u00a0').replace(/ /g, '\u00a0')}</Text>)}</View>
         </View>
       </Kotak>
-      <T s={16} w="sekunder">Ini contoh hasilnya di kertas {kertas} mm. Printernya belum disambungin, jadi belum ada kertas yang keluar.</T>
+      <T s={16} w="sekunder">Ini contoh hasilnya di kertas {kertas} mm. Belum ada kertas yang keluar.</T>
     </View>
   );
 }

@@ -44,6 +44,8 @@ type Browser struct {
 	IP              netip.Addr
 	RequestID       string
 	Remember        bool
+	App             *App   // terisi kalau yang mengirim aplikasi HP
+	Agent           string // User-Agent browser, cuma dipakai buat menebak nama perangkatnya
 }
 
 // Granted berisi cookie yang harus dipasang. Yang kosong tidak perlu diubah.
@@ -51,11 +53,14 @@ type Browser struct {
 type Granted struct {
 	Session, Device Token
 	Remember        bool
+	App             *AppTokens
 }
 
+// User yang masuk. App terisi nomor sesi kalau dari aplikasi HP.
 type User struct {
 	ID   uuid.UUID
 	Name string
+	App  uuid.UUID
 }
 
 func (s Service) event(ctx context.Context, q *dbgen.Queries, user uuid.UUID, name string, b Browser) error {
@@ -107,6 +112,9 @@ func (s Service) verify(ctx context.Context, phone, password string, b Browser) 
 
 // open membuat sesi baru dan mematikan sesi lama di browser itu, jadi token yang pernah bocor sebelum masuk tidak berguna.
 func (s Service) open(ctx context.Context, q *dbgen.Queries, user uuid.UUID, b Browser) (Granted, error) {
+	if b.App != nil {
+		return s.openApp(ctx, q, user, b)
+	}
 	if b.Session != "" {
 		if _, err := q.RevokeSession(ctx, b.Session.Hash()); err != nil {
 			return Granted{}, err
@@ -116,7 +124,7 @@ func (s Service) open(ctx context.Context, q *dbgen.Queries, user uuid.UUID, b B
 	if g.Device == "" {
 		g.Device = NewToken()
 	}
-	if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.Hash(), UserID: user}); err != nil {
+	if err := s.meet(ctx, q, user, g.Device, b); err != nil {
 		return Granted{}, err
 	}
 	return g, q.InsertSession(ctx, dbgen.InsertSessionParams{TokenHash: g.Session.Hash(), UserID: user, Remember: b.Remember})
@@ -268,7 +276,7 @@ func (s Service) Authenticate(ctx context.Context, t Token) (User, error) {
 		if err != nil {
 			return err
 		}
-		u = User{r.UserID, r.DisplayName}
+		u = User{ID: r.UserID, Name: r.DisplayName}
 		if r.NeedsTouch {
 			return q.TouchSession(ctx, t.Hash())
 		}

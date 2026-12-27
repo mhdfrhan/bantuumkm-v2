@@ -3,7 +3,7 @@
 
 Dibuat otomatis dari [peta-usaha.json](../../contracts/peta-usaha.json) oleh [peta-usaha.mjs](../../contracts/peta-usaha.mjs). Ubah JSON-nya, lalu jalankan ulang. Kategori, jenis usaha, alur, menu, dan fitur tambahan dicocokkan otomatis dengan [data v2](../blueprint-v2/data/README.md). Status: 2026-12-23, belum diuji ke pemilik usaha.
 
-Isi: **10 kategori, 57 subkategori, 10 pola kerja, 24 menu, 30 fitur di dalam menu, 24 fitur tambahan, 7 peran.**
+Isi: **10 kategori, 57 subkategori, 10 pola kerja, 24 menu, 30 fitur di dalam menu, 25 fitur tambahan, 7 peran.**
 
 ## Cara kerjanya
 1. Pemilik memilih **jenis usaha**, misalnya Laundry kiloan.
@@ -405,6 +405,7 @@ Harga usulan v2, pembeliannya belum dibuka.
 | Paket kunjungan | Paket sekian kali datang, sisanya kecatat. | Rp29.000 bulan | usaha | customers |
 | Analisis lanjutan | Bandingin cabang, jam ramai, dan untung lebih dalam. | Rp35.000 bulan | ruang | reports |
 | Tambahan 5 staf | Tambah lima akun karyawan. | Rp19.000 bulan | ruang | staff |
+| Tambahan 1 cabang | Buka satu cabang lagi tanpa naik paket. | Rp59.000 bulan | cabang | support |
 | Desain nota premium | Pasang logo, tagline, dan sosmed di nota, plus pilih desainnya. | Rp49.000 sekali | usaha | receipt |
 | Cetak label lanjutan | Cetak label harga dan barcode sesuai ukuranmu. | Rp79.000 sekali | usaha | inventory |
 | Dokumen usaha khusus | Penawaran, surat jalan, dan tanda terima pakai nama usahamu. | Rp69.000 sekali | usaha | receipt |

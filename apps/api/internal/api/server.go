@@ -17,6 +17,7 @@ import (
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/inventory"
 	"bantuumkm/api/internal/modules/industry"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/orders"
 	"bantuumkm/api/internal/payroll"
 	"bantuumkm/api/internal/platform/config"
@@ -55,6 +56,7 @@ type server struct {
 	payroll                   payroll.Service
 	billing                   billing.Service
 	support                   support.Service
+	notify                    notify.Service
 	hardware                  hardware.Service
 	industries                *industry.Set
 	perIP, perUser, perTenant *limit.Limiter

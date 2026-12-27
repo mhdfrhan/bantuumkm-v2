@@ -23,7 +23,7 @@ import (
 
 /* Tagihan */
 
-var gatewayNames = map[string]string{"sumopod": "SumoPod", "midtrans": "Midtrans", "fake": "Simulasi"}
+var gatewayNames = map[string]string{"sumopod": "SumoPod", "midtrans": "Midtrans", "fake": "Simulasi", "saldo": "Saldo"}
 
 // payWays selalu memuat dua pilihannya, juga yang kuncinya belum terpasang, supaya jelas apa yang kurang.
 func (d *Desk) payWays() (any, error) {
@@ -71,6 +71,14 @@ func (d *Desk) invoices(id *uuid.UUID) ([]Invoice, error) {
 			backs[x.InvoiceID] = append(backs[x.InvoiceID], x)
 		}
 	}
+	asks := map[uuid.UUID]*AskRef{}
+	waiting, err := d.WaitingRequests(d.ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range waiting {
+		asks[w.InvoiceID] = &AskRef{w.ID, backStatus[w.Status]}
+	}
 	packs := map[string]int{}
 	addons, err := d.ListAddonRows(d.ctx)
 	if err != nil {
@@ -82,7 +90,11 @@ func (d *Desk) invoices(id *uuid.UUID) ([]Invoice, error) {
 	out := make([]Invoice, 0, len(rows))
 	for _, r := range rows {
 		i := r.BillingInvoice
-		x := Invoice{ID: i.ID.String(), Number: i.Number, Tenant: i.TenantID, Issued: i.CreatedAt, Due: i.ExpiresAt.Add(-time.Second).In(jakarta).Format(time.DateOnly), Total: i.Total, Income: i.Total, Promo: i.Promo, Status: "belum", Lines: []InvoiceLine{}}
+		x := Invoice{ID: i.ID.String(), Number: i.Number, Tenant: i.TenantID, Issued: i.CreatedAt, Due: i.ExpiresAt.Add(-time.Second).In(jakarta).Format(time.DateOnly), Total: i.Total, Income: i.Total, Promo: i.Promo, Status: "belum", Lines: []InvoiceLine{}, Ask: asks[i.ID]}
+		held := billing.Deposit(i)
+		if x.Deposit = held && i.Status == "paid"; held {
+			x.Income = 0
+		}
 		if i.DueOn != nil {
 			x.Due = string(*i.DueOn)
 		}
@@ -128,6 +140,9 @@ func (d *Desk) invoices(id *uuid.UUID) ([]Invoice, error) {
 		}
 		if i.PaidAt != nil {
 			x.Status, x.Paid = "lunas", &Paid{At: *i.PaidAt, How: r.PaidNote, By: r.PaidBy}
+			if x.earned = *i.PaidAt; i.Kind == "custom" && i.AppliedAt != nil {
+				x.earned = *i.AppliedAt
+			}
 			if !byHand {
 				x.Paid.How, x.Paid.By = strings.TrimSuffix(x.Provider.Name+", "+x.Provider.Method, ", "), x.Provider.Name
 			}
@@ -147,7 +162,9 @@ func (d *Desk) invoices(id *uuid.UUID) ([]Invoice, error) {
 		mine := []Invoice{}
 		for n, back := range backs[i.ID] {
 			b := returned(x, back, n)
-			b.Income = -(max(gone+back.Amount-r.Extra, 0) - max(gone-r.Extra, 0))
+			if b.Income = -(max(gone+back.Amount-r.Extra, 0) - max(gone-r.Extra, 0)); held {
+				b.Income = 0 // Titipannya belum pernah jadi pemasukan.
+			}
 			gone += back.Amount
 			mine = append(mine, b)
 		}
@@ -167,7 +184,7 @@ func returned(x Invoice, b dbgen.BillingRefund, n int) Invoice {
 	if n > 0 {
 		suffix += strconv.Itoa(n + 1)
 	}
-	out := Invoice{ID: b.ID.String(), Number: x.Number + suffix, Tenant: x.Tenant, Issued: b.CreatedAt, Due: b.CreatedAt.In(jakarta).Format(time.DateOnly), Total: -b.Amount, Gets: Gets{Kind: "lain"}, Status: "lunas",
+	out := Invoice{ID: b.ID.String(), Number: x.Number + suffix, Tenant: x.Tenant, Issued: b.CreatedAt, Due: b.CreatedAt.In(jakarta).Format(time.DateOnly), Total: -b.Amount, Gets: Gets{Kind: "lain"}, Status: "lunas", earned: b.CreatedAt,
 		Paid: &Paid{b.CreatedAt, "Dibalikin", b.TeamName}, Void: &Voided{b.CreatedAt, b.Reason, b.TeamName}, Against: &x.ID, Lines: []InvoiceLine{},
 		Return: &Return{ID: b.ID, Status: map[string]string{"process": "proses", "sent": "dikirim"}[b.Status], Whole: b.Whole, Method: b.Method, Proof: b.Proof, By: b.SentBy, At: b.SentAt}}
 	if b.Amount != x.Total {
@@ -371,7 +388,7 @@ func (d *Desk) void(id uuid.UUID, why string, take bool, amount money.Rupiah) (a
 			// Ditutup juga di penyedia bayar, supaya tidak ada uang masuk ke tagihan yang sudah batal.
 			d.after = append(d.after, func(ctx context.Context) { d.svc.billing().Shut(ctx, tenant, id, "") })
 			if x.Gets.Order != nil {
-				return d.cancelOrder(*x.Gets.Order, why)
+				return d.cancelOrder(*x.Gets.Order, 0, why)
 			}
 			return nil
 		})
@@ -379,24 +396,36 @@ func (d *Desk) void(id uuid.UUID, why string, take bool, amount money.Rupiah) (a
 	if was.Status == "batal" {
 		return nil, forbid("Yang ini udah nggak bisa dibatalin.")
 	}
-	whole := amount == 0 || amount == was.Left
-	if was.Gets.Order != nil && whole {
-		o, err := d.order(*was.Gets.Order)
-		if err != nil {
-			return nil, err
-		}
-		if slices.Contains([]string{"dikirim", "diterima", "selesai"}, o.Status) && !take {
-			return nil, wrong("cabut", "Barangnya udah dikirim. Tandai dulu kalau udah balik ke kamu.")
-		}
+	// Mulai dari sini uangnya sudah masuk, jadi jalannya sama dengan pengajuan pelanggan.
+	if !d.can("tagihan", "atur") {
+		return nil, noAccess
+	}
+	if amount > was.Left && was.Left > 0 {
+		return nil, wrong("jumlah", "Paling banyak "+was.Left.Text()+".")
+	}
+	open, err := d.money().OpenOn(d.ctx, was.Tenant, id)
+	if err != nil {
+		return nil, err
+	}
+	if open != nil {
+		return nil, forbid("Tagihan ini masih punya pengajuan uang balik yang jalan. Beresin dari tab Uang balik.")
 	}
 	x, err := d.charge(id, why, func(x Invoice) string { return "Balikin uang " + x.Number }, func(tenant uuid.UUID, x Invoice) error {
-		if err := d.money().Refund(d.ctx, tenant, id, billing.Back{Amount: amount, Why: why, Keep: !take && x.Gets.Order == nil}); err != nil {
+		reason := "other"
+		if x.Extra > 0 && amount > 0 && amount <= x.Extra {
+			reason = "double"
+		} else if x.Held != nil {
+			reason = "held"
+		}
+		q, err := d.money().Begin(d.ctx, tenant, id, reason, why)
+		if err != nil {
 			return err
 		}
-		if x.Gets.Order != nil && x.Held == nil && whole && x.Status == "lunas" {
-			return d.cancelOrder(*x.Gets.Order, why)
+		d.hold(&q)
+		if err = d.money().Save(d.ctx, &q); err != nil {
+			return err
 		}
-		return nil
+		return d.approve(&q, amount, 0, why, take)
 	})
 	if err != nil {
 		return nil, err
@@ -405,6 +434,9 @@ func (d *Desk) void(id uuid.UUID, why string, take bool, amount money.Rupiah) (a
 	if err != nil {
 		return nil, err
 	}
+	if now, ok := x.(Invoice); ok && now.Ask != nil {
+		return now, nil // Jumlahnya besar, jadi masih menunggu orang kedua.
+	}
 	if i := slices.IndexFunc(rows, func(r Invoice) bool { return r.Against != nil }); i >= 0 {
 		return rows[i], nil
 	}
@@ -412,7 +444,7 @@ func (d *Desk) void(id uuid.UUID, why string, take bool, amount money.Rupiah) (a
 }
 
 // moveBack menjalankan satu langkah uang balik: terkirim, gagal terkirim, atau tidak jadi.
-func (d *Desk) moveBack(id uuid.UUID, text string, fn func(tenant uuid.UUID) error) (any, error) {
+func (d *Desk) moveBack(id uuid.UUID, text string, fn func(billing.Team, *dbgen.RefundRequest, uuid.UUID) error) (any, error) {
 	at, err := d.FindRefundInvoice(d.ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, noThing
@@ -436,7 +468,11 @@ func (d *Desk) moveBack(id uuid.UUID, text string, fn func(tenant uuid.UUID) err
 	if was.Return == nil {
 		return nil, forbid("Uang balik ini udah dibatalin.")
 	}
-	if err = fn(at.TenantID); err != nil {
+	q, err := d.money().RequestOf(d.ctx, at.TenantID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = fn(d.money(), q, at.TenantID); err != nil {
 		return nil, err
 	}
 	now, err := find()
@@ -453,13 +489,25 @@ func (d *Desk) moveBack(id uuid.UUID, text string, fn func(tenant uuid.UUID) err
 }
 
 func (d *Desk) backSent(id uuid.UUID, how, proof string) (any, error) {
-	if how = cut(how, 40); how == "" {
-		return nil, wrong("cara", "Isi uangnya dikirim lewat apa.")
-	}
-	if proof = cut(proof, 60); proof == "" {
-		return nil, wrong("bukti", "Isi nomor bukti transfernya.")
-	}
-	return d.moveBack(id, "Kirim uang balik", func(tenant uuid.UUID) error { return d.money().RefundSent(d.ctx, tenant, id, how, proof) })
+	how, proof = cut(how, 40), cut(proof, 60)
+	return d.moveBack(id, "Kirim uang balik", func(t billing.Team, q *dbgen.RefundRequest, tenant uuid.UUID) error {
+		// Yang ke Saldo tidak butuh bukti transfer, karena uangnya tidak keluar lewat bank.
+		if q == nil || q.Target == "bank" {
+			if err := sentRight(how, proof); err != nil {
+				return err
+			}
+		}
+		if q != nil {
+			deciders := []uuid.UUID{*q.DecidedBy}
+			if q.SecondBy != nil {
+				deciders = append(deciders, *q.SecondBy)
+			}
+			if err := d.maySend(*q.Amount, deciders); err != nil {
+				return err
+			}
+		}
+		return t.Send(d.ctx, q, tenant, id, how, proof)
+	})
 }
 
 // checkPay bertanya ke penyedia bayar. Bertanyanya di luar transaksi, jadi penyedia yang lambat tidak menahan orang tim yang lain.
@@ -506,19 +554,101 @@ func (s *Service) checkPay(ctx context.Context, v *Visit, c call, id uuid.UUID) 
 
 /* Modul khusus */
 
-func (d *Desk) moveOffer(id uuid.UUID, to string) (any, error) {
-	all, err := d.offers()
+type offerWork struct {
+	Built []int32 `json:"jadi"`
+	News  string  `json:"kabar"`
+	Due   string  `json:"tanggal_jadi"`
+	Why   string  `json:"alasan"`
+}
+
+// workOffer mencatat isi mana yang sudah jadi. Tanggalnya boleh digeser asal alasannya sampai ke pelanggan.
+func (d *Desk) workOffer(id uuid.UUID, in offerWork) (any, error) {
+	k, err := d.offer(id)
 	if err != nil {
 		return nil, err
 	}
+	if k.Status != "dibuat" || !k.Prepaid {
+		return nil, forbid("Kemajuannya cuma bisa dicatat waktu modulnya lagi dibikin.")
+	}
+	was := k
+	slices.Sort(in.Built)
+	in.Built = slices.Compact(in.Built)
+	for _, n := range in.Built {
+		if n < 0 || int(n) >= len(k.Items) {
+			return nil, badArgs
+		}
+	}
+	k.Built = append([]int32{}, in.Built...)
+	told := []string{}
+	if in.Due != orDay(k.Due) {
+		at, m := d.ahead(in.Due)
+		if m != "" {
+			return nil, wrong("tanggal_jadi", m)
+		}
+		if err = needReason(in.Why); err != nil {
+			return nil, err
+		}
+		k.Due = &at
+		told = append(told, "Tanggal jadinya geser ke "+string(at)+". "+cut(in.Why, 200))
+	}
+	if news := cut(in.News, 500); news != k.News {
+		k.News, k.NewsAt = news, &d.now
+		if news != "" {
+			told = append(told, news)
+		}
+	}
+	if n, err := d.WorkOffer(d.ctx, dbgen.WorkOfferParams{TenantID: k.Tenant, TicketID: id, Built: k.Built, News: k.News, NewsAt: k.NewsAt, DueOn: k.Due}); err != nil || n != 1 {
+		return nil, errors.Join(err, noThing)
+	}
+	if len(told) > 0 {
+		if err = d.InsertTeamMessage(d.ctx, dbgen.InsertTeamMessageParams{TenantID: k.Tenant, TicketID: id, AuthorName: d.me.Name, Body: strings.Join(told, "\n")}); err != nil {
+			return nil, err
+		}
+	}
+	_, err = d.log(line{menu: "paket", collection: "khusus", item: id.String(), action: "ubah", text: "Catat kemajuan modul khusus " + k.Name, reason: in.Why, before: was, after: k})
+	return k, err
+}
+
+func (d *Desk) offer(id uuid.UUID) (Offer, error) {
+	all, err := d.offers()
+	if err != nil {
+		return Offer{}, err
+	}
 	i := slices.IndexFunc(all, func(o Offer) bool { return o.ID == id })
 	if i < 0 {
-		return nil, noThing
+		return Offer{}, noThing
 	}
-	k := all[i]
-	from := map[string][]string{"ditawarkan": {"baru", "ditolak"}, "dibuat": {"ditawarkan"}, "ditolak": {"baru", "ditawarkan"}, "siap": {"dibuat"}}
-	if !slices.Contains(from[to], k.Status) {
+	return all[i], nil
+}
+
+func (d *Desk) moveOffer(id uuid.UUID, to, why string) (any, error) {
+	k, err := d.offer(id)
+	if err != nil {
+		return nil, err
+	}
+	from := map[string][]string{"ditawarkan": {"baru", "ditolak"}, "menunggu": {"ditawarkan"}, "dibuat": {"ditawarkan"}, "dicoba": {"dibuat"}, "ditolak": {"baru", "ditawarkan", "menunggu"}, "siap": {"dibuat"}, "gagal": {"dibuat", "dicoba", "siap"}}
+	switch {
+	case to == "ditawarkan" && k.Late:
+	case !slices.Contains(from[to], k.Status), (to == "dibuat" || to == "siap") && k.Prepaid, (to == "menunggu" || to == "dicoba") && !k.Prepaid:
 		return nil, forbid("Langkahnya udah lewat. Muat ulang halamannya ya.")
+	case to == "menunggu" && k.Late:
+		return nil, forbid("Tawarannya udah lewat waktunya. Kirim lagi dulu.")
+	case to == "dicoba" && len(k.Built) < len(k.Items):
+		return nil, forbid(fmt.Sprintf("Masih ada %d isi yang belum jadi. Centang semuanya dulu.", len(k.Items)-len(k.Built)))
+	}
+	if to == "ditolak" && k.Status == "menunggu" {
+		open, err := d.invoices(nil)
+		if err != nil {
+			return nil, err
+		}
+		if slices.ContainsFunc(open, func(x Invoice) bool { return x.Status == "belum" && x.Gets.Offer != nil && *x.Gets.Offer == id }) {
+			return nil, forbid("Tagihannya masih kebuka. Batalin dulu tagihannya dari halaman Tagihan.")
+		}
+	}
+	if to == "gagal" {
+		if err = needReason(why); err != nil {
+			return nil, err
+		}
 	}
 	tickets, err := d.tickets(&id)
 	if err != nil || len(tickets) != 1 {
@@ -535,10 +665,27 @@ func (d *Desk) moveOffer(id uuid.UUID, to string) (any, error) {
 		if least := money.Rupiah(d.set.Int("khusus_dari")); k.Rent < least {
 			f["sewa"] = "Paling sedikit " + rupiahText(least) + " per bulan."
 		}
+		// Yang tidak ditulis di sini nanti jadi rebutan, jadi semuanya wajib jelas sebelum ditawarkan.
+		f.must("alur", k.Flow)
+		if len(k.Excludes) == 0 {
+			f["tidak_termasuk"] = "Tulis minimal satu yang nggak termasuk."
+		}
+		if _, m := d.ahead(orDay(k.Due)); m != "" {
+			f["tanggal_jadi"] = m
+		}
 		if err = wrongs(f); err != nil {
 			return nil, err
 		}
-		note = "Udah kami pelajari. Tawarannya " + k.Name + ", sewanya " + rupiahText(k.Rent) + " per bulan. Cek dan setujui dari obrolan ini ya."
+		note = "Udah kami pelajari. Tawarannya " + k.Name + ", sewanya " + rupiahText(k.Rent) + " per bulan. Cek dan setujui dari obrolan ini ya. Berlaku " + d.set.Text("khusus_tawar_hari") + " hari."
+	case "menunggu":
+		note = "Udah kami catat setujunya. Tinggal bayar bulan pertama, terus langsung kami bikin."
+	case "dicoba":
+		note = k.Name + " udah bisa dicoba " + d.set.Text("khusus_coba_hari") + " hari. Kalau udah pas, tekan Udah pas. Kalau belum, ceritain yang kurang."
+	case "gagal":
+		note = "Maaf, modul ini nggak bisa kami lanjutin. " + cut(why, 200)
+		if k.Deposit != nil {
+			note += " Uangmu kami balikin penuh. Cek rekeningmu di halaman Uang balik, ya."
+		}
 	case "siap":
 		note = "Modulnya udah siap. Tinggal bayar bulan pertama buat mulai pakai."
 	case "ditolak":
@@ -546,13 +693,37 @@ func (d *Desk) moveOffer(id uuid.UUID, to string) (any, error) {
 	}
 	// Permintaan yang belum pernah ditawar belum punya baris tawaran, jadi cukup obrolannya yang ditutup.
 	if len(k.Items) > 0 {
-		if n, err := d.MoveOffer(d.ctx, dbgen.MoveOfferParams{TenantID: k.Tenant, TicketID: id, Status: reversed(offerStatus, to)}); err != nil || n != 1 {
+		var n int64
+		switch to {
+		case "ditawarkan":
+			until := d.now.Add(d.set.Days("khusus_tawar_hari"))
+			k.Expires, k.Prepaid, k.Least, k.Late = &until, true, d.set.Int("khusus_min_bulan"), false
+			n, err = d.SendOffer(d.ctx, dbgen.SendOfferParams{TenantID: k.Tenant, TicketID: id, ExpiresAt: &until, MinMonths: int32(k.Least)})
+		case "dicoba":
+			until := d.now.Add(d.set.Days("khusus_coba_hari"))
+			k.Trial = &until
+			n, err = d.TryOffer(d.ctx, dbgen.TryOfferParams{TenantID: k.Tenant, TicketID: id, TrialUntil: &until})
+		default:
+			n, err = d.MoveOffer(d.ctx, dbgen.MoveOfferParams{TenantID: k.Tenant, TicketID: id, Status: reversed(offerStatus, to)})
+		}
+		if err != nil || n != 1 {
 			return nil, errors.Join(err, noThing)
+		}
+		if to == "gagal" && k.Deposit != nil {
+			open, err := d.money().OpenOn(d.ctx, k.Tenant, *k.Deposit)
+			if err != nil {
+				return nil, err
+			}
+			if open == nil {
+				if _, err = d.money().Begin(d.ctx, k.Tenant, *k.Deposit, "undelivered", cut("Modul "+k.Name+" nggak bisa dilanjutin. "+why, 500)); err != nil {
+					return nil, err
+				}
+			}
 		}
 	}
 	if note != "" {
 		status := "waiting"
-		if to == "ditolak" {
+		if to == "ditolak" || to == "gagal" {
 			status = "done"
 		}
 		who := t.Assignee
@@ -569,8 +740,8 @@ func (d *Desk) moveOffer(id uuid.UUID, to string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	word := map[string]string{"ditawarkan": "Kirim tawaran", "dibuat": "Catat setuju", "ditolak": "Tutup tawaran", "siap": "Siapin"}[to]
-	_, err = d.log(line{menu: "paket", collection: "khusus", item: id.String(), action: "ubah", text: word + " modul khusus " + k.Name + " buat " + b.Name, before: was, after: k})
+	word := map[string]string{"ditawarkan": "Kirim tawaran", "dibuat": "Catat setuju", "ditolak": "Tutup tawaran", "siap": "Siapin", "menunggu": "Catat setuju", "dicoba": "Minta dicoba", "gagal": "Nggak bisa dilanjutin"}[to]
+	_, err = d.log(line{menu: "paket", collection: "khusus", item: id.String(), action: "ubah", text: word + " modul khusus " + k.Name + " buat " + b.Name, reason: why, before: was, after: k})
 	return k, err
 }
 
@@ -981,6 +1152,10 @@ type Income struct {
 	Credits []Left       `json:"kuota_sisa"`
 	Tickets int          `json:"tiket_30_hari"`
 	Outlets int          `json:"cabang"`
+	// Held adalah isi Saldo semua pelanggan. Itu utang, jadi tidak pernah dijumlah ke pemasukan.
+	Held money.Rupiah `json:"saldo"`
+	// Deposits adalah uang Paket Khusus yang modulnya belum jalan.
+	Deposits money.Rupiah `json:"titipan"`
 }
 
 func (d *Desk) income() (any, error) {
@@ -1070,10 +1245,16 @@ func (d *Desk) income() (any, error) {
 		if x.Against != nil {
 			kind = kinds[*x.Against]
 		}
-		month := x.Paid.At.In(jakarta).Format("2006-01")
+		if x.Deposit {
+			out.Deposits += x.Left
+		}
+		month := x.earned.In(jakarta).Format("2006-01")
 		if i := slices.IndexFunc(out.Months, func(m MonthMoney) bool { return m.Month == month }); i >= 0 {
 			out.Months[i].Money[kind] += x.Income
 		}
+	}
+	if out.Held, err = d.BalanceTotal(d.ctx); err != nil {
+		return nil, err
 	}
 	tickets, err := d.tickets(nil)
 	for _, t := range tickets {

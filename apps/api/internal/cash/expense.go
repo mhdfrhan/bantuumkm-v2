@@ -10,6 +10,7 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/workspace"
@@ -98,7 +99,15 @@ func Spend(ctx context.Context, p *workspace.Place, x dbgen.InsertExpenseParams)
 			}
 		}
 	}
-	return x.ID, p.Log(ctx, "expense.add", x.ID, nil, map[string]any{"description": x.Description, "amount": x.Amount, "method": x.Method})
+	if err := p.Log(ctx, "expense.add", x.ID, nil, map[string]any{"description": x.Description, "amount": x.Amount, "method": x.Method}); err != nil {
+		return x.ID, err
+	}
+	big, err := p.FindBigExpense(ctx, dbgen.FindBigExpenseParams{TenantID: p.Tenant, BusinessID: p.Business.ID})
+	if err != nil || x.Amount < big {
+		return x.ID, err
+	}
+	return x.ID, notify.Tell(ctx, p, notify.Event{Kind: notify.BigExpense, Key: x.ID.String(), Title: "Pengeluaran " + x.Amount.Text() + " dicatat", Summary: "Buat " + x.Description + ", dicatat " + p.Actor.Name, Module: "pengeluaran",
+		Details: []notify.Detail{{Label: "Buat apa", Value: x.Description}, {Label: "Jumlah", Value: x.Amount.Text()}, {Label: "Dicatat oleh", Value: p.Actor.Name}}})
 }
 
 // unslip membatalkan slip gajinya, jadi bulan itu bisa dibayar lagi. Komisinya dibalikin unpay.

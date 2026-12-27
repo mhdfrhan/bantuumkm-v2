@@ -153,7 +153,7 @@ func (s server) overview(o billing.Overview) (out Billing, err error) {
 		if g.Periods == 0 {
 			continue // Uangnya sudah dikembalikan.
 		}
-		x := AddonGrant{Id: g.ID, Sku: g.Sku, OutletId: g.OutletID, BoughtAt: g.BoughtAt, Remind: g.Remind, Quantity: g.Quantity}
+		x := AddonGrant{Id: g.ID, Sku: g.Sku, OutletId: g.OutletID, BoughtAt: g.BoughtAt, Remind: g.Remind, Quantity: g.Quantity, Pack: g.Pack}
 		if g.EndAt.Unix() > 0 {
 			x.Until = &g.EndAt
 		}
@@ -176,7 +176,7 @@ func (s server) QuoteBilling(w http.ResponseWriter, r *http.Request, tenantId Te
 		return
 	}
 	q, err := s.billing.Quote(r.Context(), s.caller(r), tenantId, businessId, wanted(in))
-	out := BillingQuote{Lines: billLines(q.Lines), Total: q.Total, Payable: q.Payable, StartAt: q.Start, Until: q.Until, Direct: q.Direct, NextAt: q.Next, NextAmount: q.NextAmount, ValidUntil: q.ValidUntil}
+	out := BillingQuote{Lines: billLines(q.Lines), Total: q.Total, Payable: q.Payable, StartAt: q.Start, Until: q.Until, Direct: q.Direct, NextAt: q.Next, NextAmount: q.NextAmount, ValidUntil: q.ValidUntil, Deposit: q.Deposit}
 	respond(w, r, err, out)
 }
 
@@ -241,7 +241,10 @@ func ticket(t support.Ticket) Ticket {
 		out.Messages = append(out.Messages, TicketMessage{Id: m.ID, CreatedAt: m.CreatedAt, Sender: TicketMessageSender(sender), Name: m.AuthorName, Body: m.Body})
 	}
 	if k := t.Offer; k != nil {
-		out.Offer = &CustomOffer{Name: k.Name, Items: list(k.Items), Rent: k.Rent, OutletLimit: k.OutletLimit, StaffLimit: k.StaffLimit, Status: CustomOfferStatus(k.Status)}
+		out.Offer = &CustomOffer{Name: k.Name, Items: list(k.Items), Rent: k.Rent, OutletLimit: k.OutletLimit, StaffLimit: k.StaffLimit, Status: CustomOfferStatus(k.Status),
+			Flow: k.Flow, Excludes: list(k.Excludes), DueOn: k.DueOn, ExpiresAt: k.ExpiresAt, Expired: (k.Status == "offered" || k.Status == "awaiting") && k.ExpiresAt != nil && !k.ExpiresAt.After(time.Now()),
+			MinMonths: k.MinMonths, Prepaid: k.Prepaid, Built: []int32{}, News: k.News, NewsAt: k.NewsAt, TrialUntil: k.TrialUntil, DepositId: k.DepositInvoice}
+		out.Offer.Built = append(out.Offer.Built, k.Built...)
 	}
 	if len(t.Setups) > 0 {
 		all := []SetupSession{}
@@ -294,6 +297,15 @@ func (s server) AnswerOffer(w http.ResponseWriter, r *http.Request, tenantId Ten
 	respond(w, r, err, ticket(t))
 }
 
+func (s server) StepOffer(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, ticketId TicketId) {
+	var in StepOfferRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	t, err := s.billing.StepOffer(r.Context(), s.caller(r), tenantId, businessId, ticketId, in.Action, or(in.Note))
+	respond(w, r, err, ticket(t))
+}
+
 func (s server) ChangeSetup(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, ticketId TicketId) {
 	var in ChangeSetupRequest
 	if !decode(w, r, &in) {
@@ -322,14 +334,29 @@ func (s server) ListNotices(w http.ResponseWriter, r *http.Request, tenantId Ten
 func hardwareOrder(o hardware.Order) HardwareOrder {
 	out := HardwareOrder{Id: o.ID, Number: o.Number, CreatedAt: o.CreatedAt, Lines: []HardwareLine{}, Devices: o.Devices, Address: o.Address, Note: o.Note, Total: o.Total, Status: HardwareOrderStatus(o.Status), Courier: o.Courier, Tracking: o.Tracking,
 		Warranties: []HardwareWarranty{}, Claims: []HardwareClaim{}, History: []HardwareStep{}}
-	for _, l := range o.Lines {
-		out.Lines = append(out.Lines, HardwareLine{Name: l.Name, Qty: l.Qty})
+	for _, l := range o.Prices {
+		price := l.Price.String()
+		out.Lines = append(out.Lines, HardwareLine{Name: l.Name, Qty: l.Qty, Price: &price})
+	}
+	if len(o.Prices) == 0 {
+		for _, l := range o.Lines {
+			out.Lines = append(out.Lines, HardwareLine{Name: l.Name, Qty: l.Qty})
+		}
+	}
+	out.Shipping, out.ArrivesOn, out.Eta, out.TrackUrl = o.Shipping, o.ArrivesOn, o.Eta, o.TrackUrl
+	out.Serials, out.Checks = []HardwareSerial{}, []HardwareCheck{}
+	for _, x := range o.Serials {
+		out.Serials = append(out.Serials, HardwareSerial{Device: x.Device, Number: x.Number})
+	}
+	for _, x := range o.Checks {
+		out.Checks = append(out.Checks, HardwareCheck{Device: x.Device, Text: x.Text, Done: x.Done})
 	}
 	for _, x := range o.Warranties {
 		out.Warranties = append(out.Warranties, HardwareWarranty{Device: x.Device, Until: x.Until})
 	}
 	for _, x := range o.Claims {
-		out.Claims = append(out.Claims, HardwareClaim{Id: x.ID, CreatedAt: x.CreatedAt, Device: x.Device, Problem: x.Problem, Status: HardwareClaimStatus(x.Status), Answer: x.Answer})
+		out.Claims = append(out.Claims, HardwareClaim{Id: x.ID, CreatedAt: x.CreatedAt, Device: x.Device, Serial: x.Serial, NewSerial: x.NewSerial, Kind: HardwareClaimKind(x.Kind), Fault: HardwareClaimFault(x.Fault), Problem: x.Problem, Status: HardwareClaimStatus(x.Status), Answer: x.Answer,
+			OutCourier: x.OutCourier, OutTracking: x.OutTracking, HomeCourier: x.HomeCourier, HomeTracking: x.HomeTracking, CanAgain: x.Status == "rejected" && x.Again == 0})
 	}
 	for _, x := range o.History {
 		out.History = append(out.History, HardwareStep{At: x.CreatedAt, Status: x.Status})
@@ -369,7 +396,16 @@ func (s server) ClaimHardware(w http.ResponseWriter, r *http.Request, tenantId T
 	if !decode(w, r, &in) {
 		return
 	}
-	o, err := s.hardware.Claim(r.Context(), s.caller(r), tenantId, businessId, orderId, in.Device, in.Problem)
+	o, err := s.hardware.Claim(r.Context(), s.caller(r), tenantId, businessId, orderId, hardware.Report{Device: in.Device, Serial: or(in.Serial), Kind: or(in.Kind), Fault: or(in.Fault), Problem: in.Problem})
+	respond(w, r, err, hardwareOrder(o))
+}
+
+func (s server) StepHardwareClaim(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, orderId OrderId, claimId ClaimId) {
+	var in StepClaimRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	o, err := s.hardware.StepClaim(r.Context(), s.caller(r), tenantId, businessId, orderId, claimId, hardware.ClaimStep{Action: in.Action, Courier: or(in.Courier), Tracking: or(in.Tracking), Note: or(in.Note)})
 	respond(w, r, err, hardwareOrder(o))
 }
 

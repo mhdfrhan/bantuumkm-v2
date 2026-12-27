@@ -1,0 +1,378 @@
+package notify
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/plan"
+	"bantuumkm/api/internal/platform/db"
+	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/secret"
+	"bantuumkm/api/internal/workspace"
+)
+
+const (
+	every      = 5 * time.Minute // tiap ruang usaha diperiksa sesering ini
+	batchSize  = 50
+	keepDays   = 90
+	summaryAt  = 20 // jam ringkasan di zona cabang
+	planWarns  = 3 * 24 * time.Hour
+	maxNamed   = 5
+	timeLayout = "15.04"
+)
+
+// Service mengantar notifikasi dan mencari kejadian yang datangnya dari waktu, misalnya kasir yang lupa ditutup.
+type Service struct {
+	DB   *db.DB
+	Box  *secret.Box
+	Send Sender // kosong berarti penyedianya belum dipasang, jadi yang ada cuma riwayat
+	Now  func() time.Time
+}
+
+func (s Service) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+func (s Service) Watch(ctx context.Context) {
+	t := time.NewTicker(10 * time.Second)
+	defer t.Stop()
+	for {
+		if err := s.Sweep(ctx); err != nil && ctx.Err() == nil {
+			slog.ErrorContext(ctx, "kejadian dari waktu belum bisa diperiksa", "error", err)
+		}
+		if err := s.Deliver(ctx); err != nil && ctx.Err() == nil {
+			slog.ErrorContext(ctx, "antrean notifikasi belum bisa dikirim", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// Sweep memeriksa ruang usaha yang sudah gilirannya. Satu yang gagal tidak menahan yang lain.
+func (s Service) Sweep(ctx context.Context) error {
+	for ctx.Err() == nil {
+		var due []uuid.UUID
+		if err := s.DB.Identity(ctx, func(q *dbgen.Queries) (err error) {
+			due, err = q.ClaimSweeps(ctx, dbgen.ClaimSweepsParams{Seconds: int32(every.Seconds()), Size: batchSize})
+			return err
+		}); err != nil {
+			return err
+		}
+		for _, t := range due {
+			if err := s.SweepTenant(ctx, t, s.now()); err != nil && ctx.Err() == nil {
+				slog.ErrorContext(ctx, "ruang usaha ini belum selesai diperiksa", "tenant", t, "error", err)
+			}
+		}
+		if len(due) < batchSize {
+			break
+		}
+	}
+	return ctx.Err()
+}
+
+// SweepTenant memeriksa satu ruang usaha. Tiap usaha punya transaksinya sendiri supaya tidak memegang database lama-lama.
+func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Time) error {
+	var ids []uuid.UUID
+	if err := workspace.Behind(ctx, s.DB, tenant, func(ctx context.Context, w *workspace.Space) error {
+		rows, err := w.ListBusinesses(ctx, tenant)
+		if err != nil || len(rows) == 0 {
+			return err
+		}
+		for _, r := range rows {
+			ids = append(ids, r.ID)
+		}
+		if _, err := w.ForgetNotifications(ctx, dbgen.ForgetNotificationsParams{TenantID: tenant, Days: keepDays}); err != nil {
+			return err
+		}
+		if err := w.ForgetTold(ctx, tenant); err != nil {
+			return err
+		}
+		return planEnding(ctx, w, now)
+	}); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := workspace.Behind(ctx, s.DB, tenant, func(ctx context.Context, w *workspace.Space) error { return business(ctx, w, id, now) }); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func planEnding(ctx context.Context, w *workspace.Space, now time.Time) error {
+	// Yang sudah bayar paket berikutnya tidak ditakut-takuti.
+	end := w.Plan.Periods[len(w.Plan.Periods)-1].EndAt
+	left := end.Sub(now)
+	if (w.Plan.Status != plan.Trial && w.Plan.Status != plan.Active) || left <= 0 || left > planWarns {
+		return nil
+	}
+	all, err := people(ctx, w.Queries, w.Tenant)
+	if err != nil {
+		return err
+	}
+	users := []uuid.UUID{}
+	for _, a := range all {
+		if a.Owner() {
+			users = append(users, a.UserID)
+		}
+	}
+	days := int((left + 24*time.Hour - 1) / (24 * time.Hour))
+	name, after := "Paketmu", fmt.Sprintf("Masih bisa nyatet %d hari, setelah itu cuma bisa dilihat", int(plan.Grace().Hours()/24))
+	if w.Plan.Status == plan.Trial {
+		name, after = "Masa cobamu", "Datamu tetap ada, tapi cuma bisa dilihat"
+	}
+	return write(ctx, w.Queries, w.Tenant, nil, nil, users, Event{Kind: PlanEnding, Key: end.UTC().Format(time.RFC3339), Title: fmt.Sprintf("%s habis %d hari lagi", name, days), Summary: "Perpanjang biar bisa tetap nyatet",
+		Module: "paket", Details: []Detail{{Label: "Sisa waktu", Value: fmt.Sprintf("%d hari", days)}, {Label: "Kalau lewat", Value: after}}})
+}
+
+func business(ctx context.Context, w *workspace.Space, id uuid.UUID, now time.Time) error {
+	b, err := w.Alive(ctx, id)
+	if errors.Is(err, access.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	answers, err := w.ListTeamAnswers(ctx, dbgen.ListTeamAnswersParams{TenantID: w.Tenant, BusinessID: id})
+	if err != nil {
+		return err
+	}
+	for _, a := range answers {
+		if err := tell(ctx, w, b, nil, uuid.Nil, Event{Kind: HelpAnswer, Key: a.ID.String(), Title: "Pertanyaanmu udah dijawab", Summary: "Soal " + a.Title, Module: "bantuan", Details: []Detail{{Label: "Soal", Value: a.Title}, {Label: "Dijawab oleh", Value: "Tim BantuUMKM"}}}); err != nil {
+			return err
+		}
+	}
+	outlets, err := w.ListOutlets(ctx, w.Tenant)
+	if err != nil {
+		return err
+	}
+	for _, o := range outlets {
+		if o.BusinessID != id {
+			continue
+		}
+		zone, err := time.LoadLocation(o.Timezone)
+		if err != nil {
+			zone = time.UTC
+		}
+		x := sweep{w: w, b: b, o: o, now: now.In(zone)}
+		// Satu pemeriksaan yang gagal tidak membuang hasil yang lain.
+		for _, f := range []struct {
+			kind string
+			run  func(context.Context) error
+		}{{ShiftOpen, x.shifts}, {LowStock, x.stock}, {LateOrder, x.late}, {LatePurchase, x.purchases}, {DayDone, x.summary}} {
+			if err := safely(ctx, w.Tx(), f.kind, func() error { return f.run(ctx) }); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+type sweep struct {
+	w   *workspace.Space
+	b   workspace.Business
+	o   dbgen.ListOutletsRow
+	now time.Time
+}
+
+func (x sweep) on(module string) bool { return slices.Contains(x.b.Active, module) }
+
+func (x sweep) tell(ctx context.Context, e Event) error {
+	return tell(ctx, x.w, x.b, &x.o.ID, uuid.Nil, e)
+}
+
+func (x sweep) shifts(ctx context.Context) error {
+	if !x.on("kas") {
+		return nil
+	}
+	rows, err := x.w.ListLongShifts(ctx, dbgen.ListLongShiftsParams{TenantID: x.w.Tenant, OutletID: x.o.ID})
+	for _, r := range rows {
+		if err := x.tell(ctx, Event{Kind: ShiftOpen, Key: r.ID.String(), Member: &r.OpenedBy, Title: "Kasirmu belum ditutup", Summary: "Udah kebuka lebih dari 12 jam", Module: "kas",
+			Details: []Detail{{Label: "Dibuka", Value: r.OpenedAt.In(x.now.Location()).Format("02/01/2006, " + timeLayout)}, {Label: "Yang perlu dilakuin", Value: "Hitung uang di laci, lalu tutup kasir"}}}); err != nil {
+			return err
+		}
+	}
+	return err
+}
+
+// fresh menyisakan yang belum pernah dikabari dan menandainya.
+func (x sweep) fresh(ctx context.Context, kind string, ids []uuid.UUID) (map[uuid.UUID]bool, error) {
+	out := map[uuid.UUID]bool{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := x.w.TellOnce(ctx, dbgen.TellOnceParams{TenantID: x.w.Tenant, BusinessID: x.b.ID, OutletID: x.o.ID, Kind: kind, Objects: ids})
+	for _, id := range rows {
+		out[id] = true
+	}
+	return out, err
+}
+
+func more(names []string) string {
+	if n := len(names) - maxNamed; n > 0 {
+		return strings.Join(names[:maxNamed], ", ") + fmt.Sprintf(", dan %d lagi", n)
+	}
+	return strings.Join(names, ", ")
+}
+
+func (x sweep) stock(ctx context.Context) error {
+	if !x.on("stok") {
+		return nil
+	}
+	if err := x.w.ForgetRestocked(ctx, dbgen.ForgetRestockedParams{TenantID: x.w.Tenant, OutletID: x.o.ID}); err != nil {
+		return err
+	}
+	rows, err := x.w.ListLowAll(ctx, dbgen.ListLowAllParams{TenantID: x.w.Tenant, OutletID: x.o.ID})
+	if err != nil {
+		return err
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	fresh, err := x.fresh(ctx, LowStock, ids)
+	if err != nil || len(fresh) == 0 {
+		return err
+	}
+	names, least := []string{}, ""
+	for _, r := range rows {
+		if fresh[r.ID] {
+			names = append(names, r.Name)
+			if least == "" {
+				least = fmt.Sprintf("%s, sisa %s %s", r.Name, r.Quantity.Text(), r.BaseUnit)
+			}
+		}
+	}
+	title := fmt.Sprintf("%d barang mau habis", len(names))
+	if len(names) == 1 {
+		title = names[0] + " mau habis"
+	}
+	return x.tell(ctx, Event{Kind: LowStock, Key: uuid.NewString(), Title: title, Summary: "Udah di bawah batas yang kamu pasang", Module: "stok",
+		Details: []Detail{{Label: "Barangnya", Value: more(names)}, {Label: "Paling sedikit", Value: least}}})
+}
+
+func (x sweep) late(ctx context.Context) error {
+	boards, _ := x.b.Boards(access.Grant{Owner: true})
+	if len(boards) == 0 {
+		return nil
+	}
+	rows, err := x.w.ListOverdue(ctx, dbgen.ListOverdueParams{TenantID: x.w.Tenant, OutletID: x.o.ID, Modules: boards})
+	if err != nil {
+		return err
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	fresh, err := x.fresh(ctx, LateOrder, ids)
+	if err != nil {
+		return err
+	}
+	for _, m := range boards {
+		numbers, oldest := []string{}, time.Time{}
+		for _, r := range rows {
+			if r.Module == m && fresh[r.ID] {
+				if numbers = append(numbers, r.Number); oldest.IsZero() {
+					oldest = r.EndsAt
+				}
+			}
+		}
+		if len(numbers) == 0 {
+			continue
+		}
+		title := fmt.Sprintf("%d pesanan lewat waktunya", len(numbers))
+		if len(numbers) == 1 {
+			title = "Pesanan " + numbers[0] + " lewat waktunya"
+		}
+		if err := x.tell(ctx, Event{Kind: LateOrder, Key: uuid.NewString(), Title: title, Summary: "Paling lama telat " + span(x.now.Sub(oldest)), Module: m,
+			Details: []Detail{{Label: "Nomornya", Value: more(numbers)}, {Label: "Paling lama", Value: "Telat " + span(x.now.Sub(oldest))}}}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func span(d time.Duration) string {
+	switch {
+	case d >= 24*time.Hour:
+		return fmt.Sprintf("%d hari", int(d.Hours()/24))
+	case d >= time.Hour:
+		return fmt.Sprintf("%d jam", int(d.Hours()))
+	}
+	return fmt.Sprintf("%d menit", max(int(d.Minutes()), 1))
+}
+
+func (x sweep) purchases(ctx context.Context) error {
+	if !x.on("pembelian") {
+		return nil
+	}
+	rows, err := x.w.ListLatePurchases(ctx, dbgen.ListLatePurchasesParams{TenantID: x.w.Tenant, OutletID: x.o.ID, Timezone: x.o.Timezone})
+	if err != nil {
+		return err
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	fresh, err := x.fresh(ctx, LatePurchase, ids)
+	if err != nil || len(fresh) == 0 {
+		return err
+	}
+	from, day := []string{}, money.Day("")
+	for _, r := range rows {
+		if fresh[r.ID] {
+			if day == "" {
+				day = r.ExpectedOn
+			}
+			if !slices.Contains(from, r.Supplier) {
+				from = append(from, r.Supplier)
+			}
+		}
+	}
+	title := "Belanjaan belum datang"
+	if len(fresh) > 1 {
+		title = fmt.Sprintf("%d belanjaan belum datang", len(fresh))
+	}
+	return x.tell(ctx, Event{Kind: LatePurchase, Key: uuid.NewString(), Title: title, Summary: "Dari " + more(from), Module: "pembelian",
+		Details: []Detail{{Label: "Pemasok", Value: more(from)}, {Label: "Perkiraan datang", Value: DayText(day)}, {Label: "Dihitung dari", Value: "Berapa hari sampai di Rencana belanja"}}})
+}
+
+func (x sweep) summary(ctx context.Context) error {
+	if x.now.Hour() < summaryAt || !x.on("laporan") {
+		return nil
+	}
+	key := x.o.ID.String() + ":" + x.now.Format(time.DateOnly)
+	told, err := x.w.ToldToday(ctx, dbgen.ToldTodayParams{TenantID: x.w.Tenant, EventKey: DayDone + ":" + key})
+	if err != nil || told {
+		return err
+	}
+	d, err := x.w.DaySummary(ctx, dbgen.DaySummaryParams{TenantID: x.w.Tenant, OutletID: x.o.ID, Timezone: x.o.Timezone})
+	if err != nil || d.Notes == 0 {
+		return err // Yang tidak jualan hari ini tidak perlu diganggu.
+	}
+	diff := "Sama dengan kemarin"
+	switch n := d.Notes - d.Before; {
+	case n > 0:
+		diff = fmt.Sprintf("Naik %d nota", n)
+	case n < 0:
+		diff = fmt.Sprintf("Turun %d nota", -n)
+	}
+	return x.tell(ctx, Event{Kind: DayDone, Key: key, Title: "Ringkasan jualan hari ini", Summary: fmt.Sprintf("%d nota sampai jam %s", d.Notes, x.now.Format(timeLayout)), Module: "laporan", Details: []Detail{
+		{Label: "Jumlah nota", Value: fmt.Sprint(d.Notes)}, {Label: "Dibanding kemarin", Value: diff}, {Label: "Paling ramai", Value: fmt.Sprintf("Jam %d sampai %d", d.Busiest, d.Busiest+1)},
+		{Label: "Uang masuk", Value: d.Income.Text(), Needs: access.Revenue}}})
+}

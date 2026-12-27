@@ -291,7 +291,7 @@ func (q *Queries) ListAnnouncements(ctx context.Context, groupID string) ([]List
 }
 
 const listOffers = `-- name: ListOffers :many
-SELECT tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, created_at, answered_at, note FROM custom_offers WHERE tenant_id = $1 AND ticket_id = ANY($2::uuid[])
+SELECT tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, created_at, answered_at, note, flow, excludes, due_on, offered_at, expires_at, min_months, prepaid, built, news, news_at, trial_until, deposit_invoice FROM custom_offers WHERE tenant_id = $1 AND ticket_id = ANY($2::uuid[])
 `
 
 type ListOffersParams struct {
@@ -320,6 +320,18 @@ func (q *Queries) ListOffers(ctx context.Context, arg ListOffersParams) ([]Custo
 			&i.CreatedAt,
 			&i.AnsweredAt,
 			&i.Note,
+			&i.Flow,
+			&i.Excludes,
+			&i.DueOn,
+			&i.OfferedAt,
+			&i.ExpiresAt,
+			&i.MinMonths,
+			&i.Prepaid,
+			&i.Built,
+			&i.News,
+			&i.NewsAt,
+			&i.TrialUntil,
+			&i.DepositInvoice,
 		); err != nil {
 			return nil, err
 		}
@@ -550,6 +562,60 @@ func (q *Queries) TouchTicket(ctx context.Context, arg TouchTicketParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const waitingOffers = `-- name: WaitingOffers :many
+SELECT o.tenant_id, o.ticket_id, o.name, o.items, o.rent, o.outlet_limit, o.staff_limit, o.status, o.created_at, o.answered_at, o.note, o.flow, o.excludes, o.due_on, o.offered_at, o.expires_at, o.min_months, o.prepaid, o.built, o.news, o.news_at, o.trial_until, o.deposit_invoice FROM custom_offers o JOIN support_tickets t ON t.tenant_id = o.tenant_id AND t.id = o.ticket_id
+WHERE o.tenant_id = $1 AND t.business_id = $2 AND o.prepaid AND (o.status = 'trying' OR (o.status IN ('offered', 'awaiting') AND o.expires_at > now()))
+`
+
+type WaitingOffersParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+}
+
+func (q *Queries) WaitingOffers(ctx context.Context, arg WaitingOffersParams) ([]CustomOffer, error) {
+	rows, err := q.db.Query(ctx, waitingOffers, arg.TenantID, arg.BusinessID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CustomOffer{}
+	for rows.Next() {
+		var i CustomOffer
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.TicketID,
+			&i.Name,
+			&i.Items,
+			&i.Rent,
+			&i.OutletLimit,
+			&i.StaffLimit,
+			&i.Status,
+			&i.CreatedAt,
+			&i.AnsweredAt,
+			&i.Note,
+			&i.Flow,
+			&i.Excludes,
+			&i.DueOn,
+			&i.OfferedAt,
+			&i.ExpiresAt,
+			&i.MinMonths,
+			&i.Prepaid,
+			&i.Built,
+			&i.News,
+			&i.NewsAt,
+			&i.TrialUntil,
+			&i.DepositInvoice,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const waitingSetups = `-- name: WaitingSetups :many

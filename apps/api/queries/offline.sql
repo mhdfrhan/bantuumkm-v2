@@ -16,7 +16,7 @@ SELECT count(*) AS notes, coalesce(sum(total), 0)::rupiah AS total, coalesce(max
 FROM offline_sales WHERE tenant_id = $1 AND permit_id = $2;
 
 -- name: FindOfflineSale :one
-SELECT f.id, f.permit_id, f.sequence, f.sold_at, f.received_at, f.content, f.content_hash, f.summary, f.total, f.status, f.held_code, f.held_reason, f.decision_note, s.number, p.member_id, p.shift_id, p.issued_at, p.expires_at
+SELECT f.id, f.permit_id, f.sequence, f.sold_at, f.received_at, f.content, f.content_hash, f.summary, f.total, f.status, f.held_code, f.held_reason, f.decision_note, f.sale_id, s.number, p.member_id, p.shift_id, p.issued_at, p.expires_at
 FROM offline_sales f JOIN offline_permits p ON p.tenant_id = f.tenant_id AND p.id = f.permit_id LEFT JOIN sales s ON s.tenant_id = f.tenant_id AND s.id = f.sale_id
 WHERE f.tenant_id = $1 AND f.id = $2 AND f.outlet_id = $3;
 
@@ -34,3 +34,8 @@ WHERE f.tenant_id = $1 AND f.outlet_id = $2 AND f.status = 'review' ORDER BY f.s
 
 -- name: DecideOfflineSale :execrows
 UPDATE offline_sales SET status = $3, sale_id = $4, decided_by = $5, decision_note = $6 WHERE tenant_id = $1 AND id = $2 AND status = 'review';
+
+-- name: FindSoldTwice :one
+-- Nota biasa yang nomor kirimnya sama dengan nota tanpa internet ini.
+SELECT s.id, s.number, s.total, s.actor_id, s.outlet_id FROM idempotency_keys k JOIN sales s ON s.tenant_id = k.tenant_id AND s.id = (k.result ->> 'ID')::uuid
+WHERE k.tenant_id = $1 AND k.operation = 'sale.sell' AND k.key = $2;

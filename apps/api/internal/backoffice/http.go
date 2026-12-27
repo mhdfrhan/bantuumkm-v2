@@ -303,6 +303,7 @@ func (web Web) assist(w http.ResponseWriter, r *http.Request) {
 // Prepare membaca pengaturan sebelum melayani siapa pun.
 func (s *Service) Prepare(ctx context.Context) error {
 	d := &Desk{svc: s, ctx: ctx, now: s.Now()}
+	s.sums = limit.New(1.0/60, 3)
 	return s.DB.Team(ctx, func(tx pgx.Tx, q *dbgen.Queries) error {
 		d.tx, d.Queries = tx, q
 		err := d.reload()

@@ -220,10 +220,10 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Menghambat produksi:** Ya
 
 ## D15 · Notifikasi HP dan web
-- **Alasan ditunda:** Riwayatnya harus ada di server dulu, dan aplikasi HP baru punya akun asli di Fase 8
+- **Alasan ditunda:** Butuh akun Firebase milik pemilik. Riwayat, izin, dan pendaftaran HP sudah di server, 27 Des 2026
 - **Status:** DEFERRED. Rencananya di [notifikasi](../rancangan/notifikasi.md)
-- **Sudah siap:** Halaman riwayat, lonceng, dan ajakan dengan data contoh, serta aturan siapa dapat apa
-- **Belum tersedia:** Server, token perangkat, pengirim, service worker, PWA, pencabutan
+- **Sudah siap:** Riwayat, lonceng, pilihan per jenis, antrean kirim, pendaftaran dan pencabutan HP di server, dengan pengirim tiruan
+- **Belum tersedia:** Pengirim FCM asli, service worker, PWA
 - **Bergantung pada:** T05
 - **Penyedia:** Firebase (FCM), pilihan pemilik 26 Des 2026
 - **Variabel lingkungan:** `PUSH_CREDENTIALS_FILE`
@@ -236,8 +236,8 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 ## D16 · Printer, scanner, laci, timbangan
 - **Alasan ditunda:** Harus diuji di alat asli
 - **Status:** DEFERRED
-- **Sudah siap:** Daftar 16 perangkat dan 8 set
-- **Belum tersedia:** Adapter, uji tiap model, pemasok
+- **Sudah siap:** Daftar 16 perangkat dan 8 set, dan cetak ke printer Bluetooth dari aplikasi HP
+- **Belum tersedia:** Uji di printer asli, laci dan timbangan, pemasok
 - **Bergantung pada:** T05
 - **Penyedia:** Belum dipilih
 - **Variabel lingkungan:** ·
@@ -252,15 +252,21 @@ Disetujui pemilik untuk dibuat belakangan, 25 Des 2026. Kodenya tidak ditawarkan
 - **J8 dan R6:** tagihan tiap bulan, pengingat, dan berhenti langganan.
 - **G5 dan P4:** stok yang dibawa sales atau dititip di warung, setoran, dan sisa yang balik.
 - **P3:** bahan milik pelanggan yang tidak boleh terhitung sebagai stok sendiri.
-- **J6** (paket beberapa kali) bukan bagian ini. Sudah jadi di T07-M, dan sejak Fase 6 bisa dibeli lewat server sebagai fitur Paket kunjungan.
+- **J6** (paket beberapa kali) bukan bagian ini. Sudah jadi di T07-M, dan sejak 27 Des 2026 masuk semua paket sebagai Paket kunjungan.
 
 ## Ditunda dari FE-04
 Biaya layanan, ongkir, pajak, pembulatan tunai, promo beli dua gratis satu, foto barang dan foto bukti, penagihan paket nyata. Tidak menghambat uji coba tampilan, perlu diputuskan sebelum production.
 
 ## Ditunda dari Fase 6
 - ~~Logo usaha di nota.~~ Selesai 25 Des 2026 tanpa D10, disimpan kecil di database. Lihat [0013](../decisions/0013-nota-digital.md).
-- **Gaya nota, logo di kertas, dan pasang logo dari aplikasi HP:** Fase 8, bareng aplikasi disambungkan ke server.
+- ~~Logo di kertas dan pasang logo dari aplikasi HP.~~ Selesai 27 Des 2026, belum dicoba di printer asli.
 - **Tagihan otomatis:** Fase 9, bareng Midtrans asli. Sekarang cuma pengingat.
+
+## Ditunda dari T06-Q (27 Des 2026)
+- **Foto laporan alat rusak dan foto paket:** Fase 9, nunggu tempat simpan berkas (R2). Sementara diminta lewat obrolan Bantuan.
+- **Uang balik otomatis lewat penyedia bayar:** Fase 9, nunggu akun asli. Sementara dikirim manual dan nomor buktinya dicatat.
+- **Kabar uang balik, alat, dan Khusus ke WA, email, dan HP:** Fase 8 dan 9. Sekarang kelihatan di layarnya masing-masing.
+- **Saldo:** kodenya jadi, bawaannya mati sampai dicek orang hukum. Menghambat produksi: tidak, uang balik tetap bisa ke rekening.
 
 ## Format pengingat
 ~~~text

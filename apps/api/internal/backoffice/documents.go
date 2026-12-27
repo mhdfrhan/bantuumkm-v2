@@ -245,9 +245,9 @@ var open = map[string][]string{
 	"kategori": {"nama", "keterangan", "tampil"}, "jenis": {"nama", "khas", "harga_per", "kata_kunci", "disarankan", "tampil"},
 	"pola": {"nama", "menu_utama", "tanya", "jabatan"}, "modul": {"nama", "guna", "nyala", "hanya"},
 	"paket": {"nama", "harga", "cabang", "karyawan", "dijual"}, "fitur_paket": {"nama", "guna", "paket"},
-	"khusus":    {"usaha_id", "tiket", "nama", "isi", "sewa", "cabang", "karyawan", "catatan"},
-	"tambahan":  {"nama", "guna", "tagihan", "harga", "per", "rilis", "dijual", "peserta", "lingkup", "isi", "jatah", "butuh", "paket", "jenis", "peran", "letak", "hasil", "berhenti"},
-	"perangkat": {"nama", "guna", "harga", "stok", "dijual", "cocok", "garansi_bulan", "berseri"}, "set": {"nama", "untuk", "isi", "harga", "pola", "dijual"},
+	"khusus":    {"usaha_id", "tiket", "nama", "isi", "sewa", "cabang", "karyawan", "catatan", "alur", "tidak_termasuk", "tanggal_jadi"},
+	"tambahan":  {"nama", "guna", "tagihan", "harga", "per", "rilis", "dijual", "peserta", "lingkup", "isi", "jatah", "maks", "balik_hari", "butuh", "paket", "jenis", "peran", "letak", "hasil", "berhenti"},
+	"perangkat": {"nama", "guna", "harga", "stok", "dijual", "cocok", "garansi_bulan", "berseri", "pemasok", "sertifikat", "uji", "panduan", "macet", "minta"}, "set": {"nama", "untuk", "isi", "harga", "pola", "dijual", "minta"},
 	"promo": {"nama", "jenis", "nilai", "paket", "mulai", "selesai", "jatah", "nyala"}, "tulisan": {"nilai"}, "tanya": {"halaman", "kelompok", "tanya", "jawab"},
 	"pengumuman": {"judul", "isi", "nada", "untuk", "mulai", "selesai", "nyala"}, "pesan": {"subjek", "isi", "nyala"}, "sistem": {"nilai"},
 	"sambungan": {"penyedia", "status"}, "insiden": {"judul", "tingkat", "status", "kabar"}, "peran": {"nama", "keterangan", "hak", "khusus"}, "anggota": {"nama", "email", "peran", "aktif"},
@@ -537,18 +537,7 @@ func connectionKey(change settings.Object) (string, error) {
 }
 
 // another menjawab apakah masih ada orang lain yang bisa menyetujui.
-func (d *Desk) another(menu, level string) (bool, error) {
-	rows, err := d.ListMembers(d.ctx)
-	if err != nil {
-		return false, err
-	}
-	for _, m := range rows {
-		if r, ok := d.findRole(m.RoleID); ok && m.ID != d.me.ID && m.Active && m.ReadyAt != nil && r.can(menu, level) {
-			return true, nil
-		}
-	}
-	return false, nil
-}
+func (d *Desk) another(menu, level string) (bool, error) { return d.others(menu, level, d.me.ID) }
 
 func (d *Desk) remove(collection, id, reason string) (any, error) {
 	s, ok := shelves[collection]

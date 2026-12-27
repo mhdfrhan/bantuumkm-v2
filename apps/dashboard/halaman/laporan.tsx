@@ -13,7 +13,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { untungLaporan as untung } from '@bantu/data/harga';
 import type { FiturPaket } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
-import { excelLaporan, PERIODE_PANJANG } from '@bantu/data/laporan-detail';
+import { excelLaporan, tabelLaporan, PERIODE_PANJANG } from '@bantu/data/laporan-detail';
 import type { Laporan, PeriodePanjang } from '@bantu/data/tipe';
 import { PanelNaikPaket } from '@/komponen/beli-paket';
 import { TombolUnduh } from '@/komponen/tombol-unduh';
@@ -24,10 +24,6 @@ import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { Detail, DetailTerkunci } from './laporan-detail';
 
 const BENTUK = [{ nilai: 'biasa', teks: 'Biasa' }, { nilai: 'detail', teks: 'Detail' }] as const;
-function unduh(l: Laporan, nama: string) {
-  const baris = [['Hasil jualan', l.jual], ...(l.modal === null ? [] : [['Modalnya belum diisi', l.tanpa_modal], ['Modal barang', l.modal], ['Barang rusak atau hilang', l.susut ?? '0'], ['Upah yang udah masuk modal', l.upah_ganda ?? '0'], ['Perkiraan untung', String(untung(l))]]), ['Pengeluaran', l.pengeluaran], ['Diskon yang dikasih', l.diskon], ['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], [], ['Cabang', 'Jualan', 'Pengeluaran'], ...l.cabang.map((c) => [c.nama, c.jual, c.pengeluaran]), [], ['Karyawan', 'Nota', 'Jualan', 'Diskon'], ...l.karyawan.map((k) => [k.nama, String(k.nota), k.jual, k.diskon]), ...(l.sales.length ? [[], ['Sales', 'Selisih harga', 'Haknya', 'Nunggu dibayar'], ...l.sales.map((s) => [s.nama, s.selisih, s.cair, s.nunggu])] : []), [], ['Terlaris', 'Jumlah', 'Satuan', 'Total'], ...l.terlaris.map((t) => [t.nama, t.jumlah, t.satuan, t.total])];
-  unduhTabel(baris, nama);
-}
 export const Rinci = ({ judul, isi }: { judul: string; isi: { nama: string; nilai: string; ket: string }[] }) => { const atas = Math.max(...isi.map((x) => Number(x.nilai)), 1); return <section className="order-1 animate-naik rounded-[2rem] bg-white p-7 sm:p-9 xl:order-none"><h2 className="text-2xl font-extrabold tracking-[-0.035em]">{judul}</h2><ul className="mt-5 grid gap-5">{isi.map((x, n) => <li key={`${n}${x.nama}`} className="grid gap-2"><span className="flex items-baseline justify-between gap-4"><span><b>{x.nama}</b><span className="block text-base text-sekunder">{x.ket}</span></span><b className="tabular-nums">{rupiah(Number(x.nilai))}</b></span><Batang bagian={Math.max(Number(x.nilai), 0) / atas} n={n} /></li>)}</ul></section>; };
 /** Perbandingan cabang ada di paket Maju. Di paket lain, pemilik lihat ajakannya dan daftar biasa tetap ada. */
 function BandingCabang({ l, onUlang }: { l: Laporan; onUlang: () => void }) {
@@ -56,7 +52,7 @@ export default function LaporanUsaha() {
   const detail = bentuk === 'detail';
   /* 90 hari cuma ada di laporan detail. */
   const periode = !detail && dipilih === 'kuartal' ? 'bulan' : dipilih;
-  const ambil = async () => { const h = await layanan.laporan(bisnis.id, cabangId, periode === 'kuartal' ? 'bulan' : periode); if (!h.ok) return ingatkan(h.galat.pesan); unduh(h.data, `laporan-${periode === 'kuartal' ? 'bulan' : periode}.csv`); kabari('Laporannya diunduh'); };
+  const ambil = async () => { const h = await layanan.laporan(bisnis.id, cabangId, periode === 'kuartal' ? 'bulan' : periode); if (!h.ok) return ingatkan(h.galat.pesan); unduhTabel(tabelLaporan(h.data), `laporan-${periode === 'kuartal' ? 'bulan' : periode}.csv`); kabari('Laporannya diunduh'); };
   const excel = async () => {
     const h = await layanan.laporanDetail(bisnis.id, cabangId, periode);
     if (!h.ok) return ingatkan(h.galat.pesan);

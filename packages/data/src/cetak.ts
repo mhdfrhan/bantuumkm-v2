@@ -43,9 +43,28 @@ export function susunStruk(isi: IsiStruk, kertas: LebarKertas): BarisCetak[] {
     ...(isi.kaki?.length ? [{ teks: '' }, ...isi.kaki.flatMap((k) => tengah(k))] : []),
   ];
 }
+/** Ukuran logo di kertas, dalam titik. Lebarnya wajib kelipatan 8. */
+export const LOGO_CETAK = { lebar: 192, tinggi: 128 } as const;
+/**
+ * Gambar abu-abu jadi titik hitam putih. Sisa terang gelapnya disebar ke titik sebelahnya, jadi logo berwarna tetap kebaca di printer yang cuma punya hitam.
+ * Baris putih di bawah dibuang supaya kertasnya nggak kebuang. Kosong kalau gambarnya putih semua atau ukurannya nggak cocok.
+ */
+export function logoCetak(abu: Uint8Array, lebar: number): Uint8Array {
+  const tinggi = abu.length / lebar, bita = lebar / 8;
+  if (!Number.isInteger(tinggi) || !Number.isInteger(bita) || tinggi < 1 || tinggi > 400 || bita > 72) return new Uint8Array();
+  const n = Float32Array.from(abu), titik = new Uint8Array(bita * tinggi);
+  let akhir = 0;
+  for (let y = 0; y < tinggi; y += 1) for (let x = 0; x < lebar; x += 1) {
+    const i = y * lebar + x, hitam = n[i]! < 128, sisa = n[i]! - (hitam ? 0 : 255);
+    if (hitam) { titik[y * bita + (x >> 3)]! |= 0x80 >> (x & 7); akhir = y + 1; }
+    const sebar = (dx: number, dy: number, k: number) => { const p = x + dx; if (p >= 0 && p < lebar && y + dy < tinggi) n[i + dy * lebar + dx]! += sisa * k / 16; };
+    sebar(1, 0, 7); sebar(-1, 1, 3); sebar(0, 1, 5); sebar(1, 1, 1);
+  }
+  return akhir ? Uint8Array.from([0x1d, 0x76, 0x30, 0, bita, 0, akhir & 255, akhir >> 8, ...titik.subarray(0, bita * akhir)]) : new Uint8Array();
+}
 /** Byte yang dikirim ke printer. Printer 58 mm biasanya disobek tangan, jadi pemotong kertas cuma dipanggil di 80 mm. */
-export function keEscPos(baris: BarisCetak[], kertas: LebarKertas): Uint8Array {
+export function keEscPos(baris: BarisCetak[], kertas: LebarKertas, logo?: Uint8Array | null): Uint8Array {
   const ESC = 0x1b, GS = 0x1d, LF = 0x0a;
   const isi = baris.flatMap((b) => [ESC, 0x61, b.tengah ? 1 : 0, ESC, 0x45, b.tebal ? 1 : 0, GS, 0x21, b.tinggi ? 1 : 0, ...[...b.teks].map((h) => h.charCodeAt(0)), LF]);
-  return Uint8Array.from([ESC, 0x40, ...isi, ESC, 0x61, 0, ESC, 0x45, 0, GS, 0x21, 0, ESC, 0x64, 4, ...(kertas === '80' ? [GS, 0x56, 0x42, 0] : [])]);
+  return Uint8Array.from([ESC, 0x40, ...(logo?.length ? [ESC, 0x61, 1, ...logo, LF] : []), ...isi, ESC, 0x61, 0, ESC, 0x45, 0, GS, 0x21, 0, ESC, 0x64, 4, ...(kertas === '80' ? [GS, 0x56, 0x42, 0] : [])]);
 }

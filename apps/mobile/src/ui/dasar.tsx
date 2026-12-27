@@ -1,5 +1,5 @@
 import { Children, createContext, use, useState, type ReactNode } from 'react';
-import { Pressable, Text, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
+import { Platform, Pressable, Text, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { LucideIcon } from 'lucide-react-native';
 import { Angka, rupiah } from './gerak';
@@ -14,6 +14,8 @@ export const Kotak = ({ alas, r, p, px, py, gap, baris, antara, tengah, isi, lip
 /* Teks. b tebal, x paling tebal untuk judul dan angka. Teks di dalam teks ikut ukuran induknya. */
 const DiDalam = createContext(false);
 type Teks = TextProps & { s?: number; b?: boolean; x?: boolean; w?: Warna; rata?: TextStyle['textAlign']; angka?: boolean };
+/** Android memotong ekor huruf g dan y di baris yang rapat. Kotaknya ditambah lalu ditarik lagi, jadi jaraknya tetap. */
+const EKOR = Platform.OS === 'android';
 export function T({ s, b, x, w, rata, angka, style, ...sisa }: Teks) {
   const dalam = use(DiDalam);
   const u = s ?? (dalam ? undefined : 17);
@@ -22,6 +24,7 @@ export function T({ s, b, x, w, rata, angka, style, ...sisa }: Teks) {
       <Text maxFontSizeMultiplier={1.35} {...sisa} style={[
         { fontFamily: x ? HURUF.x : b ? HURUF.b : dalam && !u ? undefined : HURUF.m },
         u !== undefined && { fontSize: u, lineHeight: Math.round(u * (u >= 34 ? 1.14 : u >= 22 ? 1.22 : 1.42)), letterSpacing: x ? -u * (u >= 34 ? 0.045 : 0.032) : 0 },
+        EKOR && !dalam && u !== undefined && u >= 22 && { paddingBottom: Math.ceil(u * 0.14), marginBottom: -Math.ceil(u * 0.14) },
         (w || !dalam) && { color: W[w ?? 'teks'] }, rata && { textAlign: rata }, angka && !x && { fontVariant: ['tabular-nums'] }, style,
       ]} />
     </DiDalam>

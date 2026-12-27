@@ -182,7 +182,7 @@ func (p *Place) Writable() error {
 		return problem.Rule("OUTLET_RESTING", "Cabang ini lagi diistirahatin. Buka lagi dulu di menu Cabang.")
 	}
 	if p.Outlet.Kind == "branch" && p.Outlet.Ahead >= int64(p.Plan.OutletLimit) {
-		return problem.Rule("OUTLET_PAUSED", fmt.Sprintf("Paket %s cuma buat %d cabang, jadi cabang ini belum bisa nyatet. Pemilik bisa istirahatin cabang lain atau naik paket.", p.Plan.Name, p.Plan.OutletLimit))
+		return problem.Rule("OUTLET_PAUSED", fmt.Sprintf("Paket %s cuma buat %d cabang, jadi cabang ini belum bisa nyatet. Pemilik bisa istirahatin cabang lain, nambah jatah cabang, atau naik paket.", p.Plan.Name, p.Plan.OutletLimit))
 	}
 	return nil
 }

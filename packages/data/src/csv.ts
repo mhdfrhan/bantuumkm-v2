@@ -21,3 +21,6 @@ export function bacaUang(t: string): string {
   const n = t.replace(/^rp\.?/i, '').replace(/\s/g, '').replace(/[.,]00?$/, '');
   return /^\d+$/.test(n) ? n : /^\d{1,3}([.,]\d{3})+$/.test(n) ? n.replace(/[.,]/g, '') : t;
 }
+/** Teks yang diawali tanda rumus diberi kutip supaya tidak dijalankan aplikasi tabel. */
+const sel = (n: string) => `"${(/^[=+\-@\t\r]/.test(n) ? `'${n}` : n).replaceAll('"', '""')}"`;
+export const tulisCsv = (baris: string[][]) => `\uFEFF${baris.map((b) => b.map(sel).join(',')).join('\r\n')}`;

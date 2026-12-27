@@ -1,11 +1,11 @@
 import { angkaBiasa } from '@bantu/data/hitung';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
-import { DownloadIcon, Share2Icon } from 'lucide-react-native';
+import { View } from 'react-native';
+import { Share2Icon } from 'lucide-react-native';
 import { untungLaporan as untung } from '@bantu/data/harga';
 import type { FiturPaket } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
-import { excelLaporan, PERIODE_PANJANG } from '@bantu/data/laporan-detail';
+import { excelLaporan, PERIODE_PANJANG, tabelLaporan } from '@bantu/data/laporan-detail';
 import type { Laporan, Periode, PeriodePanjang } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
@@ -20,7 +20,8 @@ import { PanelNaikPaket } from '@/komponen/beli-paket';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { bagikan } from '@/komponen/struk-nota';
-import { unduhExcel } from '@/lib/unduh';
+import { TombolUnduh } from '@/komponen/tombol-unduh';
+import { unduhCsv, unduhExcel } from '@/lib/unduh';
 import { Detail, DetailTerkunci } from './laporan-detail';
 
 const BENTUK = [{ nilai: 'biasa', teks: 'Biasa' }, { nilai: 'detail', teks: 'Detail' }] as const;
@@ -61,19 +62,20 @@ export default function LaporanUsaha() {
   const tempat = bisnis.cabang.find((c) => c.id === cabangId)?.nama ?? 'Semua cabang';
   const excel = async () => {
     const h = await layanan.laporanDetail(bisnis.id, cabangId, dipilih);
-    if (!h.ok) return ingatkan(h.galat.pesan);
-    unduhExcel(excelLaporan(h.data, { usaha: bisnis.nama, tempat, periode: dipilih }), `laporan-${dipilih}.xlsx`); kabari('Excel-nya diunduh');
+    if (!h.ok) { ingatkan(h.galat.pesan); return null; }
+    return unduhExcel(excelLaporan(h.data, { usaha: bisnis.nama, tempat, periode: dipilih }), `laporan-${dipilih}.xlsx`);
   };
+  const csv = async () => { const h = await layanan.laporan(bisnis.id, cabangId, periode); if (!h.ok) { ingatkan(h.galat.pesan); return null; } return unduhCsv(tabelLaporan(h.data), `laporan-${periode}.csv`); };
   const dari = useAmbil(`laporan|${bisnis.id}|${cabangId}|${periode}`, () => layanan.laporan(bisnis.id, cabangId, periode));
   const luas = lebar >= 820;
   const kirim = (l: Laporan) => void bagikan('Laporan usaha', tulis(l, bisnis.nama, tempat, periode));
   return (
     <Halaman>
-      <View style={{ flexDirection: lebar >= 560 ? 'row' : 'column', gap: 10, justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: lebar >= 560 ? 'row' : 'column', flexWrap: lebar >= 560 ? 'wrap' : 'nowrap', gap: 10, justifyContent: 'space-between' }}>
         {(!kunci || peran === PEMILIK) && <Pilihan tanpaLabel label="Bentuk laporan" alas="putih" opsi={BENTUK} nilai={bentuk} onUbah={aturBentuk} style={lebar >= 560 && { width: 200 }} />}
         {(!detail || !kunci) && <Pilihan tanpaLabel label="Periode" alas="putih" opsi={detail ? PERIODE_PANJANG : PERIODE_PANJANG.slice(0, 3)} nilai={detail ? dipilih : periode} onUbah={aturPeriode} style={lebar >= 560 && { width: detail ? 420 : 340 }} />}
-        {khusus('unduh') && detail && !kunci && Platform.OS === 'web' && <Tombol gaya="putih" Ikon={DownloadIcon} teks="Excel" onTekan={() => void excel()} />}
-        {khusus('unduh') && !detail && dari.data && <Tombol gaya="putih" Ikon={Share2Icon} teks="Bagikan" onTekan={() => kirim(dari.data!)} />}
+        {khusus('unduh') && (!detail || !kunci) && <Kotak baris lipat gap={10}><TombolUnduh onCsv={csv} ketCsv={detail && dipilih === 'kuartal' ? 'Angkanya aja, 30 hari terakhir.' : undefined} onExcel={excel} />
+          {!detail && dari.data && <Tombol gaya="putih" Ikon={Share2Icon} teks="Bagikan" onTekan={() => kirim(dari.data!)} />}</Kotak>}
       </View>
       {detail ? kunci ? <DetailTerkunci kunci={kunci} /> : <Detail periode={dipilih} /> : <Ambil dari={dari}>{(l) => {
         const [jual, keluar, belum, ganda, sisa] = [Number(l.jual), Number(l.pengeluaran), Number(l.tanpa_modal), Number(l.upah_ganda ?? 0), untung(l)];

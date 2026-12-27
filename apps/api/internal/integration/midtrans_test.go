@@ -148,6 +148,27 @@ func useMidtrans(t *testing.T, b both) (*office, *member) {
 	return o, a
 }
 
+// Tombol bayar yang ketekan dua kali: satu tagihan, satu kode bayar, dan dua-duanya dapat kode yang sama, bukan pesan galat.
+func TestPayTappedTwice(t *testing.T) {
+	b := newBoth(t)
+	useMidtrans(t, b)
+	for range 4 {
+		s := newShop(t, "kelontong", 1)
+		c := s.client
+		c.on, c.key = b.on, uuid.NewString()
+		before := b.mid.created
+		codes := map[string]bool{}
+		for _, w := range together(6, func(int) *httptest.ResponseRecorder {
+			return s.as(c, "POST", "~/billing/payments", m{"request": wantPlan("mulai", 1), "expected_total": "69000"})
+		}) {
+			p := read[contract.BillingPayment](t, w)
+			codes[p.Id.String()+*p.PayUrl] = true
+		}
+		is(t, "satu tagihan dan satu kode", len(codes), 1)
+		is(t, "kode yang dibuka di penyedia", b.mid.created-before, 1)
+	}
+}
+
 // Pilihan di admin cuma berlaku buat kode baru. Yang sudah terbuka tetap selesai di penyedia asalnya.
 func TestSwitchGateway(t *testing.T) {
 	b := newBoth(t)

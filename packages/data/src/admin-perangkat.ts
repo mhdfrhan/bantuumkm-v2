@@ -2,7 +2,10 @@
 import type { Isi } from './admin-awal';
 import type { KirimPesanan, PesananPerangkat, PerangkatAdmin, SetPerangkat, StatusPesanan } from './tipe-admin';
 
-export const LANJUT: Partial<Record<StatusPesanan, StatusPesanan>> = { dibayar: 'disiapkan', disiapkan: 'dikirim', dikirim: 'diterima', diterima: 'selesai' };
+export const LANJUT: Partial<Record<StatusPesanan, StatusPesanan>> = { dibayar: 'disiapkan', dibeli: 'disiapkan', disiapkan: 'dikirim', dikirim: 'diterima', diterima: 'selesai' };
+export const tanggalDepan = (t: string | null | undefined) => !!t && /^\d{4}-\d\d-\d\d$/.test(t) && t >= new Date().toLocaleDateString('sv');
+/** Cuma link https ke alamat yang wajar. */
+export const linkAman = (t: string) => { try { const u = new URL(t); return u.protocol === 'https:' && u.hostname.includes('.') && !u.username && t.length <= 300; } catch { return false; } };
 const cari = (isi: Isi, id: string) => isi.perangkat.find((p) => p.id === id);
 /** null kalau ada isinya yang belum punya harga. */
 export function hargaSet(perangkat: PerangkatAdmin[], s: Pick<SetPerangkat, 'harga' | 'isi'>): number | null {
@@ -42,6 +45,7 @@ export function susunPesanan(isi: Isi, k: KirimPesanan): { baris: PesananPerangk
   const beda = nggakCocok(isi.perangkat, semua)[0];
   if (beda && !k.yakin) return salah('yakin', `${beda.nama} cuma jalan sama ${beda.cocok.map((c) => cari(isi, c)?.nama ?? c).join(' atau ')}, yang nggak ada di pesanan ini.`);
   if (k.alamat.trim().length < 10) return salah('alamat', 'Tulis alamat lengkapnya.');
+  if (!tanggalDepan(k.perkiraan)) return salah('perkiraan', 'Pilih tanggal hari ini atau setelahnya.');
   if (!/^\d{1,9}$/.test(k.ongkir)) return salah('ongkir', 'Isi pakai angka. Kalau gratis, isi 0.');
   return { baris, total: baris.reduce((n, b) => n + Number(b.harga) * b.jumlah, 0) + Number(k.ongkir) };
 }

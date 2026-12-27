@@ -241,6 +241,18 @@
     "default_released": false
   },
   {
+    "id": "outlet1",
+    "scope": "tenant",
+    "quantity": 1,
+    "permission": "outlets.manage",
+    "roles": [
+      "owner"
+    ],
+    "ui": "Cabang > Tambah jatah",
+    "phase": "P3",
+    "default_released": false
+  },
+  {
     "id": "brand_receipt",
     "scope": "business",
     "quantity": 1,

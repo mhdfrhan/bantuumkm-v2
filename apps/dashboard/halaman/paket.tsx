@@ -5,6 +5,7 @@ import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
+import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { rp } from '@bantu/data/tambahan';
 import { cn } from '@bantu/ui/lib/utils';
@@ -20,9 +21,19 @@ import { BeliPaket } from '@/komponen/beli-paket';
 import { BeliKhusus } from '@/komponen/khusus';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { UangBalikKuBagian } from '@/komponen/uang-balik';
 
-/** Paket dan tagihan. Yang bayar cuma pemilik. */
-export default function Paket() {
+/** Paket, tagihan, dan uang balik. Yang bayar cuma pemilik. */
+export default function PaketDanTagihan() {
+  const [tab, aturTab] = useState<'paket' | 'balik'>('paket');
+  return (
+    <div className="grid gap-5">
+      <Pilihan nama="bagian_paket" label="Bagian" labelTersembunyi alas="putih" opsi={[{ nilai: 'paket', teks: 'Paket dan tagihan' }, { nilai: 'balik', teks: 'Uang balik' }]} nilai={tab} onUbah={aturTab} className="grid-cols-2 sm:grid-cols-[repeat(2,auto)] sm:justify-start" kelasOpsi="sm:px-8" />
+      {tab === 'paket' ? <Paket /> : <UangBalikKuBagian onLihatBayar={() => aturTab('paket')} />}
+    </div>
+  );
+}
+function Paket() {
   const { bisnis, muatUlang } = useRuang();
   const dari = useAmbil('paket', async () => {
     const [p, b] = await Promise.all([layanan.paketKu(bisnis.id), layanan.pembayaran(bisnis.id)]);
@@ -47,7 +58,7 @@ export default function Paket() {
           <h2 className="px-2 pt-5 text-2xl font-extrabold tracking-[-0.035em]">Riwayat bayar</h2>
           {d.bayar.length ? <Daftar>{d.bayar.map((b, n) => <Baris key={b.id} n={Math.min(n, 12)} judul={b.judul} ket={`${b.nomor}, ${formatPanjang(b.dibuat)}`} kanan={<><b>{rupiah(Number(b.total))}</b><Lencana nada={NADA_BAYAR[b.status]}>{kataStatus(b)}</Lencana></>} onTekan={() => aturLihat(b)} />)}</Daftar> : <p className="rounded-[2rem] bg-white p-7 text-sekunder">Belum ada. Tiap pembayaranmu nanti kecatat di sini.</p>}
           <Panel buka={!!beli} onBuka={() => { aturBeli(null); dari.ulang(); }} judul={beli === d.langganan.paket && d.langganan.status === 'aktif' ? `Perpanjang ${beli}` : `Paket ${beli ?? ''}`}>{beli === KHUSUS && d.langganan.khusus ? <BeliKhusus tiket={d.langganan.khusus.tiket} onBeres={() => void beres('Paket Khusus udah diperpanjang')} /> : beli && <BeliPaket key={beli} paket={beli} onBeres={() => void beres(`Paket ${beli} udah dibayar`)} />}</Panel>
-          <Panel buka={!!lihat} onBuka={() => { aturLihat(null); dari.ulang(); }} judul={lihat?.judul ?? ''}>{lihat && <BayarTagihan key={lihat.id} awal={lihat} onLunas={() => void beres('Beres')} />}</Panel>
+          <Panel buka={!!lihat} onBuka={() => { aturLihat(null); dari.ulang(); }} judul={lihat?.judul ?? ''}>{lihat && <BayarTagihan key={lihat.id} awal={lihat} onUbah={dari.ulang} onLunas={() => void beres('Beres')} />}</Panel>
         </div>
       );
     }}</Ambil>

@@ -177,7 +177,7 @@ func (d *Desk) keepProfile(_ string, was, x *Profile) error {
 var (
 	ticketStatus  = map[string]string{"new": "baru", "working": "proses", "waiting": "tunggu", "done": "selesai"}
 	requestStatus = map[string]string{"new": "baru", "accepted": "dibuat", "declined": "ditolak"}
-	offerStatus   = map[string]string{"draft": "baru", "offered": "ditawarkan", "building": "dibuat", "ready": "siap", "running": "jalan", "rejected": "ditolak"}
+	offerStatus   = map[string]string{"draft": "baru", "offered": "ditawarkan", "awaiting": "menunggu", "building": "dibuat", "trying": "dicoba", "ready": "siap", "running": "jalan", "rejected": "ditolak", "failed": "gagal"}
 )
 
 func reversed(m map[string]string, want string) string {
@@ -343,8 +343,11 @@ func (d *Desk) offers() ([]Offer, error) {
 		return nil, err
 	}
 	out := make([]Offer, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, Offer{ID: r.TicketID, Tenant: r.TenantID, Ticket: &r.TicketID, Name: r.Name, Items: r.Items, Rent: r.Rent, Outlets: int(r.OutletLimit), Staff: int(r.StaffLimit), Status: offerStatus[r.Status], Created: r.CreatedAt, Note: r.Note})
+	for _, row := range rows {
+		r := row.CustomOffer
+		out = append(out, Offer{ID: r.TicketID, Tenant: r.TenantID, Ticket: &r.TicketID, Name: r.Name, Items: r.Items, Rent: r.Rent, Outlets: int(r.OutletLimit), Staff: int(r.StaffLimit), Status: offerStatus[r.Status], Created: r.CreatedAt, Note: r.Note,
+			Flow: r.Flow, Excludes: append([]string{}, r.Excludes...), Due: r.DueOn, Expires: r.ExpiresAt, Late: (r.Status == "offered" || r.Status == "awaiting") && r.ExpiresAt != nil && !r.ExpiresAt.After(d.now), Least: int(r.MinMonths), Prepaid: r.Prepaid,
+			Built: append([]int32{}, r.Built...), News: r.News, NewsAt: r.NewsAt, Trial: r.TrialUntil, Deposit: r.DepositInvoice, Months: int(row.Months)})
 	}
 	tickets, err := d.tickets(nil)
 	if err != nil {
@@ -352,7 +355,7 @@ func (d *Desk) offers() ([]Offer, error) {
 	}
 	for _, t := range tickets {
 		if t.Group == customTopic && t.Status != "selesai" && !slices.ContainsFunc(out, func(o Offer) bool { return o.ID == t.ID }) {
-			out = append(out, Offer{ID: t.ID, Tenant: *t.Tenant, Ticket: &t.ID, Name: t.Title, Items: []string{}, Outlets: 1, Staff: 5, Status: "baru", Created: t.Created})
+			out = append(out, Offer{ID: t.ID, Tenant: *t.Tenant, Ticket: &t.ID, Name: t.Title, Items: []string{}, Excludes: []string{}, Built: []int32{}, Outlets: 1, Staff: 5, Status: "baru", Created: t.Created})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b Offer) int { return b.Created.Compare(a.Created) })
@@ -361,8 +364,25 @@ func (d *Desk) offers() ([]Offer, error) {
 
 func checkOffer(d *Desk, was, x *Offer, f faults) error {
 	f.must("nama", x.Name)
+	x.Items, x.Excludes = tidyLines(x.Items), tidyLines(x.Excludes)
 	if len(x.Items) == 0 {
 		f["isi"] = "Tulis minimal satu isinya."
+	}
+	for k, list := range map[string][]string{"isi": x.Items, "tidak_termasuk": x.Excludes} {
+		if len(list) > 20 || slices.ContainsFunc(list, func(t string) bool { return len([]rune(t)) > 200 }) {
+			f[k] = "Paling banyak 20 baris, tiap baris 200 huruf."
+		}
+	}
+	if len([]rune(x.Flow)) > 2000 {
+		f["alur"] = "Paling panjang 2000 huruf."
+	}
+	if x.Due != nil && *x.Due == "" {
+		x.Due = nil
+	}
+	if x.Due != nil && (was == nil || was.Due == nil || *was.Due != *x.Due) {
+		if _, m := d.ahead(string(*x.Due)); m != "" {
+			f["tanggal_jadi"] = m
+		}
 	}
 	if !within(x.Outlets, 1, 500) {
 		f["cabang"] = "Isi 1 sampai 500."
@@ -381,7 +401,7 @@ func checkOffer(d *Desk, was, x *Offer, f faults) error {
 	if was != nil && was.Tenant != x.Tenant {
 		f["usaha_id"] = "Usahanya nggak bisa diganti."
 	}
-	if was != nil && !slices.Contains([]string{"baru", "ditolak"}, was.Status) && (was.Name != x.Name || was.Rent != x.Rent || was.Outlets != x.Outlets || was.Staff != x.Staff || !slices.Equal(was.Items, x.Items)) {
+	if was != nil && !was.open() && (was.Name != x.Name || was.Rent != x.Rent || was.Outlets != x.Outlets || was.Staff != x.Staff || !slices.Equal(was.Items, x.Items) || was.Flow != x.Flow || !slices.Equal(was.Excludes, x.Excludes) || orDay(was.Due) != orDay(x.Due)) {
 		f["umum"] = "Tawarannya udah dikirim, jadi isinya dikunci. Bikin tawaran baru kalau ada yang berubah."
 	}
 	if was == nil && x.Ticket != nil {
@@ -396,6 +416,16 @@ func checkOffer(d *Desk, was, x *Offer, f faults) error {
 	return nil
 }
 
+// open berarti isinya masih boleh diganti: belum dikirim, ditolak, atau tawarannya sudah lewat tanpa dibayar.
+func (o Offer) open() bool { return o.Status == "baru" || o.Status == "ditolak" || o.Late }
+
+func orDay(d *money.Day) string {
+	if d == nil {
+		return ""
+	}
+	return string(*d)
+}
+
 func (d *Desk) keepOffer(_ string, _, x *Offer) error {
 	if x.Ticket == nil {
 		if err := d.newTicket(x.Tenant, x.ID, customTopic, "Modul khusus: "+x.Name); err != nil {
@@ -404,7 +434,7 @@ func (d *Desk) keepOffer(_ string, _, x *Offer) error {
 		x.Ticket = &x.ID
 	}
 	x.ID = *x.Ticket
-	return d.SaveOffer(d.ctx, dbgen.SaveOfferParams{TenantID: x.Tenant, TicketID: x.ID, Name: x.Name, Items: x.Items, Rent: x.Rent, OutletLimit: int32(x.Outlets), StaffLimit: int32(x.Staff), Note: x.Note})
+	return d.SaveOffer(d.ctx, dbgen.SaveOfferParams{TenantID: x.Tenant, TicketID: x.ID, Name: x.Name, Items: x.Items, Rent: x.Rent, OutletLimit: int32(x.Outlets), StaffLimit: int32(x.Staff), Note: x.Note, Flow: x.Flow, Excludes: x.Excludes, DueOn: x.Due})
 }
 
 /* Paket */
@@ -540,7 +570,8 @@ var (
 	addonScope   = map[string]string{"business": "usaha", "outlet": "cabang", "tenant": "ruang"}
 	addonStatus  = map[string]string{"draft": "draf", "test": "uji", "public": "umum", "stopped": "henti"}
 	// built adalah fitur tambahan yang cara kerjanya sudah jadi di aplikasi. Jasa dikerjakan orang, jadi tidak perlu ada di sini.
-	built = []string{"service_plan", plan.StaffAddon, "brand_receipt"}
+	built      = []string{"brand_receipt"}
+	addonQuota = map[string]string{"staff": "karyawan", "outlet": "cabang"}
 )
 
 // addons menggabungkan harga dan aturan jualnya dari database dengan penjelasannya dari katalog.
@@ -559,6 +590,15 @@ func (d *Desk) addons() ([]Addon, error) {
 		x.Name, x.Billing, x.Price, x.Unit, x.Pack = r.Name, addonBilling[r.Billing], r.Price, r.Unit, int(r.Pack)
 		x.Release, x.OnSale, x.Testers, x.Scope = addonStatus[r.Status], r.OnSale && (r.Status == "public" || r.Status == "test"), r.Participants, addonScope[r.Scope]
 		x.Needs, x.Plans, x.Templates = strings.Split(r.Needs, ","), r.Plans, r.Templates
+		x.Quota, x.Most, x.Refund = nil, int(r.Most), nil
+		if r.Quota != nil {
+			q := addonQuota[*r.Quota]
+			x.Quota = &q
+		}
+		if r.RefundDays != nil {
+			n := int(*r.RefundDays)
+			x.Refund = &n
+		}
 		out = append(out, x)
 	}
 	return out, nil
@@ -590,10 +630,27 @@ func checkAddon(d *Desk, was, x *Addon, f faults) error {
 			f[k] = "Pilih salah satu."
 		}
 	}
-	ready := x.Billing == "jasa" || slices.Contains(built, x.ID)
+	if !within(x.Most, 1, 100) {
+		f["maks"] = "Isi 1 sampai 100."
+	}
+	if x.Refund != nil && !within(*x.Refund, 0, 60) {
+		f["balik_hari"] = "Isi 0 sampai 60 hari, atau kosongin."
+	}
+	if x.Quota != nil {
+		switch {
+		case reversed(addonQuota, *x.Quota) == "":
+			f["jatah"] = "Pilih karyawan atau cabang."
+		case x.Billing != "bulan" || x.Scope != "ruang":
+			f["jatah"] = "Tambahan jatah dibayar tiap bulan dan berlaku buat semua usaha pemiliknya."
+		case x.Pack > 1000:
+			f["isi"] = "Isi 1 sampai 1.000."
+		}
+	}
+	// Menambah jatah sudah dikerjakan server buat semua fitur, jadi tim bisa bikin yang baru sendiri.
+	ready := x.Billing == "jasa" || x.Quota != nil || slices.Contains(built, x.ID)
 	switch {
-	case was == nil && x.Billing != "jasa":
-		f["tagihan"] = "Yang bisa ditambah dari sini cuma jasa. Fitur lain perlu dibuat dulu di aplikasinya."
+	case was == nil && x.Billing != "jasa" && x.Quota == nil:
+		f["tagihan"] = "Yang bisa ditambah dari sini cuma jasa dan tambahan jatah. Fitur lain perlu dibuat dulu di aplikasinya."
 	case !ready && (x.Release == "uji" || x.Release == "umum"):
 		f["rilis"] = "Cara kerjanya belum jadi di aplikasi, jadi belum bisa dibuka."
 	case x.OnSale && x.Release == "draf":
@@ -607,8 +664,8 @@ func checkAddon(d *Desk, was, x *Addon, f faults) error {
 	if (x.Billing == "kredit" || x.Billing == "jasa") && x.Scope == "cabang" {
 		f["lingkup"] = "Kredit dan jasa dipakai satu usaha, bukan per cabang."
 	}
-	if was != nil && !sameText(was.Quota, x.Quota) || was == nil && x.Quota != nil {
-		f["jatah"] = "Yang nambah jatah cuma Tambahan 5 staf."
+	if was != nil && !sameText(was.Quota, x.Quota) {
+		f["jatah"] = "Jatahnya cuma bisa dipilih waktu bikin baru."
 	}
 	switch {
 	case len(x.Needs) != 1:
@@ -646,9 +703,6 @@ func checkAddon(d *Desk, was, x *Addon, f faults) error {
 			f["lingkup"] = "Udah ada yang pakai, jadi berlakunya nggak bisa diganti."
 		}
 	}
-	if x.ID == plan.StaffAddon && was.Pack != x.Pack {
-		f["isi"] = "Jumlahnya selalu 5 karyawan."
-	}
 	return nil
 }
 
@@ -678,15 +732,29 @@ func (d *Desk) keepAddon(id string, was, x *Addon) error {
 		raw, bad := json.Marshal(was)
 		return errors.Join(err, bad, d.bury("tambahan", id, raw))
 	}
-	if was == nil && !strings.HasPrefix(id, "jasa_") {
-		id = "jasa_" + strings.ReplaceAll(id, "-", "")[:12]
+	if was == nil && !strings.HasPrefix(id, "jasa_") && !strings.HasPrefix(id, "jatah_") {
+		kind := "jasa_"
+		if x.Quota != nil {
+			kind = "jatah_"
+		}
+		id = kind + strings.ReplaceAll(id, "-", "")[:12]
 		x.ID = id
+	}
+	var quota *string
+	if x.Quota != nil {
+		q := reversed(addonQuota, *x.Quota)
+		quota = &q
+	}
+	var refund *int32
+	if x.Refund != nil {
+		n := int32(*x.Refund)
+		refund = &n
 	}
 	if _, err := d.RetireAddon(d.ctx, id); err != nil {
 		return err
 	}
 	if err := d.InsertAddonVersion(d.ctx, dbgen.InsertAddonVersionParams{Sku: id, Name: x.Name, Billing: reversed(addonBilling, x.Billing), Price: x.Price, Scope: reversed(addonScope, x.Scope), Unit: x.Unit, Pack: int32(x.Pack), Needs: x.Needs[0],
-		Status: reversed(addonStatus, x.Release), OnSale: x.OnSale, Participants: x.Testers, Plans: x.Plans, Templates: x.Templates}); err != nil {
+		Status: reversed(addonStatus, x.Release), OnSale: x.OnSale, Participants: x.Testers, Plans: x.Plans, Templates: x.Templates, Most: int32(x.Most), Quota: quota, RefundDays: refund}); err != nil {
 		return err
 	}
 	return d.store("tambahan", id, x)
@@ -1025,6 +1093,9 @@ func checkSetting(d *Desk, _, x *Setting, f faults) error {
 			f["nilai"] = fmt.Sprintf("Maksimal %d huruf.", most)
 		}
 	}
+	if _, err := time.Parse(time.DateOnly, x.Value); x.ID == "syarat_versi" && err != nil {
+		f["nilai"] = "Tulis seperti 2026-12-27."
+	}
 	if x.ID == "aplikasi_min" && !version.MatchString(x.Value) {
 		f["nilai"] = "Tulis seperti 1.0.0."
 	}
@@ -1096,6 +1167,16 @@ func checkPromo(d *Desk, was, x *Promo, f faults) error {
 
 func deviceKey(x *Device) (string, string) { return x.ID, x.Name }
 
+func tidyLines(list []string) []string {
+	out := []string{}
+	for _, t := range list {
+		if t = strings.Join(strings.Fields(t), " "); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 func checkDevice(d *Desk, _, x *Device, f faults) error {
 	all := settings.Items[Device](d.set, "perangkat")
 	f.must("nama", x.Name)
@@ -1114,6 +1195,17 @@ func checkDevice(d *Desk, _, x *Device, f faults) error {
 	}
 	if !within(x.Warranty, 0, 120) {
 		f["garansi_bulan"] = "Isi 0 sampai 120 bulan."
+	}
+	if len([]rune(x.Supplier)) > 80 {
+		f["pemasok"] = "Paling panjang 80 huruf."
+	}
+	if len([]rune(x.Permit)) > 60 {
+		f["sertifikat"] = "Paling panjang 60 huruf."
+	}
+	for k, list := range map[string]*[]string{"uji": &x.Tests, "panduan": &x.Guide, "macet": &x.Fixes} {
+		if *list = tidyLines(*list); len(*list) > 15 || slices.ContainsFunc(*list, func(t string) bool { return len([]rune(t)) > 200 }) {
+			f[k] = "Paling banyak 15 baris, tiap baris 200 huruf."
+		}
 	}
 	for _, c := range x.Fits {
 		if c == x.ID || !has(all, func(y *Device) string { return y.ID }, c) {

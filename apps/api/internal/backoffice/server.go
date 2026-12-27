@@ -361,6 +361,7 @@ var sweeps = []struct {
 	run  func(*dbgen.Queries, context.Context) (int64, error)
 }{
 	{"Sesi pelanggan yang udah lama mati", (*dbgen.Queries).SweepSessions},
+	{"Sesi aplikasi HP yang udah lama mati", (*dbgen.Queries).SweepAppSessions},
 	{"Catatan percobaan masuk", (*dbgen.Queries).SweepAttempts},
 	{"Kode email yang kedaluwarsa", (*dbgen.Queries).SweepCodes},
 	{"Sesi tim yang udah mati", (*dbgen.Queries).SweepTeamSessions},
@@ -464,7 +465,7 @@ func (s *Service) Watch(ctx context.Context) {
 }
 
 func (s *Service) tick(ctx context.Context) error {
-	if err := s.installDue(ctx); err != nil {
+	if err := errors.Join(s.installDue(ctx), s.QuietOrders(ctx), s.QuietOffers(ctx)); err != nil {
 		return err
 	}
 	set, now := settings.Now(), s.Now()
@@ -498,6 +499,53 @@ func (s *Service) tick(ctx context.Context) error {
 	if set.On("rawat_auto") && now.Sub(turn) < 3*time.Hour && (!kept.Any || kept.At.Before(turn)) {
 		_, err := s.maintain(ctx, true, set.On("rawat_tutup"), "Sistem")
 		return err
+	}
+	return nil
+}
+
+// QuietOrders memajukan pesanan alat yang pemiliknya diam: dianggap sampai, lalu garansinya mulai.
+func (s *Service) QuietOrders(ctx context.Context) error {
+	for _, w := range []struct{ from, days string }{{"shipped", "alat_sampai_hari"}, {"received", "alat_garansi_hari"}} {
+		var rows []dbgen.LateOrdersRow
+		if err := s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) (err error) {
+			rows, err = q.LateOrders(ctx, dbgen.LateOrdersParams{Status: w.from, Before: s.Now().Add(-settings.Now().Days(w.days))})
+			return err
+		}); err != nil {
+			return err
+		}
+		for _, r := range rows {
+			d := &Desk{svc: s, ctx: ctx, now: s.Now(), request: "jadwal", me: dbgen.BackofficeMember{Name: "Sistem"}}
+			if err := s.DB.Team(ctx, func(tx pgx.Tx, q *dbgen.Queries) error {
+				d.tx, d.Queries = tx, q
+				if err := errors.Join(q.LockTeam(ctx), d.reload()); err != nil {
+					return err
+				}
+				return d.quiet(r.ID, orderStatus[w.from])
+			}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// QuietOffers memulai Paket Khusus yang masa cobanya lewat tanpa kabar.
+func (s *Service) QuietOffers(ctx context.Context) error {
+	var rows []dbgen.DueTrialsRow
+	if err := s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) (err error) { rows, err = q.DueTrials(ctx, s.Now()); return err }); err != nil {
+		return err
+	}
+	for _, r := range rows {
+		d := &Desk{svc: s, ctx: ctx, now: s.Now(), request: "jadwal", me: dbgen.BackofficeMember{Name: "Sistem"}}
+		if err := s.DB.Team(ctx, func(tx pgx.Tx, q *dbgen.Queries) error {
+			d.tx, d.Queries = tx, q
+			if err := errors.Join(q.LockTeam(ctx), d.reload()); err != nil {
+				return err
+			}
+			return d.money().StartOffer(ctx, r.TenantID, r.TicketID)
+		}); err != nil {
+			return err
+		}
 	}
 	return nil
 }

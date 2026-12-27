@@ -20,6 +20,7 @@ import (
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/idempotency"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/product"
 	"bantuumkm/api/internal/stock"
@@ -31,10 +32,16 @@ type sold struct {
 	Change money.Rupiah
 }
 
+// sellKey dipakai bareng nota tanpa internet, jadi satu nomor cuma bisa jadi satu nota lewat jalur mana pun.
+const sellKey = "sale.sell"
+
 // Sell mencatat satu penjualan utuh: nota, uang, stok, dan utangnya. Salah satu gagal berarti semuanya batal.
 func (s Service) Sell(ctx context.Context, c workspace.Caller, at workspace.At, key uuid.UUID, in contract.SellRequest) (out contract.SaleResult, err error) {
 	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Write(access.SalesCreate), func(ctx context.Context, p *workspace.Place) error {
-		done, err := workspace.Once(ctx, p, "sale.sell", key, in, func() (sold, error) { return s.sell(ctx, p, in, nil) })
+		done, err := workspace.Once(ctx, p, sellKey, key, in, func() (sold, error) { return s.sell(ctx, p, in, nil) })
+		if errors.Is(err, idempotency.ErrMismatch) {
+			done, err = soldOffline(ctx, p, key, err)
+		}
 		if err != nil {
 			return err
 		}

@@ -18,6 +18,7 @@ import (
 	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
@@ -204,7 +205,11 @@ func (s Service) refund(ctx context.Context, p *workspace.Place, id uuid.UUID, i
 			return id, err
 		}
 	}
-	return r.ID, p.Log(ctx, "sale.refund", id, nil, map[string]any{"number": sale.Number, "as": r.Number, "total": total, "reason": reason, "sellable": in.Sellable})
+	if err := p.Log(ctx, "sale.refund", id, nil, map[string]any{"number": sale.Number, "as": r.Number, "total": total, "reason": reason, "sellable": in.Sellable}); err != nil {
+		return id, err
+	}
+	return r.ID, notify.Tell(ctx, p, notify.Event{Kind: notify.Returned, Key: r.ID.String(), Title: "Ada barang dikembaliin", Summary: "Nota " + sale.Number + ", dicatat " + p.Actor.Name, Module: "transaksi", Details: []notify.Detail{
+		{Label: "Nota", Value: sale.Number}, {Label: "Dicatat oleh", Value: p.Actor.Name}, {Label: "Uang kembali", Value: out.Text()}, {Label: "Alasan", Value: reason}}})
 }
 
 func settle(ctx context.Context, p *workspace.Place, sale, by uuid.UUID, amount money.Rupiah) error {

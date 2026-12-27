@@ -67,7 +67,12 @@ func TestLeftover(t *testing.T) {
 }
 
 func addon(sku, billing, scope, needs string, price money.Rupiah, pack int32) dbgen.ListAddonVersionsRow {
-	return dbgen.ListAddonVersionsRow{Sku: sku, Name: sku, Billing: billing, Price: price, Scope: scope, Unit: "usaha", Pack: pack, Needs: needs, Status: "public", OnSale: true}
+	var quota *string
+	if sku == "staff5" {
+		q := "staff"
+		quota = &q
+	}
+	return dbgen.ListAddonVersionsRow{Quota: quota, Most: 10, Sku: sku, Name: sku, Billing: billing, Price: price, Scope: scope, Unit: "usaha", Pack: pack, Needs: needs, Status: "public", OnSale: true}
 }
 
 // room membuat keadaan rekaan: paket yang dicoba, dan katalog dengan harga asli.

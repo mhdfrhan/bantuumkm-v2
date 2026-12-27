@@ -1,9 +1,9 @@
 # Backlog
-Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implementasi/04-aturan-agent.md), dipecah supaya sekali kerja selesai. Status: NOT_STARTED, UI_ONLY, MOCK_IMPLEMENTED, BACKEND_ONLY, PARTIAL, IMPLEMENTED, TESTED, DEFERRED, BLOCKED.
+Diperbarui 27 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implementasi/04-aturan-agent.md), dipecah supaya sekali kerja selesai. Status: NOT_STARTED, UI_ONLY, MOCK_IMPLEMENTED, BACKEND_ONLY, PARTIAL, IMPLEMENTED, TESTED, DEFERRED, BLOCKED.
 
-**Berikutnya, 26 Des 2026:** fitur yang bisa dibuat tanpa pihak luar. Poin pelanggan TESTED. Lalu Komisi, Cetak label, Layar dapur, Dokumen, Stok lanjutan, Slip gaji, Tambahan cabang.
+**Berikutnya:** Fase 9 (layanan luar: T08, T09, T10) di [PETA_SERVER](PETA_SERVER.md), **menunggu aba-aba pemilik**. Fase 8 selesai 27 Des 2026, sisanya tinggal uji di HP, printer, dan iPhone asli. T06-P dan T06-Q selesai 27 Des 2026.
 
-**Sebelumnya:** pemilik minta alur bisnisnya dibahas dulu, 25 Des 2026. [Rencana bisnis](../rancangan/rencana-bisnis.md) menunggu persetujuannya. Sesudah itu Fase 8 (aplikasi HP, T05 dan MOB-03) di [PETA_SERVER](PETA_SERVER.md). Fase 7 (admin, ADM-01) selesai 25 Des 2026.
+**Sebelumnya:** [rencana bisnis](../rancangan/rencana-bisnis.md) disetujui 27 Des 2026.
 
 ## Ringkasan
 | ID | Tugas | Fase | Prioritas | Status | Menunggu |
@@ -31,7 +31,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | T03-D | Retur | P1 | Tinggi | TESTED | T03-C |
 | T03-E | Diskon, ganti harga, dan rincian HPP | P1 | Sedang | TESTED | T03-C |
 | T04 | Dashboard, karyawan, cabang, laporan | P2 | Tinggi | TESTED | T03-C, T01-C |
-| T05 | Android offline dan printer | P2 | Tinggi | PARTIAL | T04 |
+| T05 | Android offline dan printer | P2 | Tinggi | IMPLEMENTED | HP dan printer asli |
 | T07-A | Kafe | P2 | Sedang | TESTED | T03, T06 |
 | T07-B | Laundry | P2 | Sedang | TESTED | T03, T06 |
 | T07-C | Reservasi | P2 | Sedang | TESTED | T03 |
@@ -53,7 +53,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | ADM-03 | Fitur tambahan, perangkat, dan pendapatan di admin | P0 | Tinggi | TESTED | Lewat server di ADM-01 |
 | MOB-01 | Kerangka aplikasi dan alur Toko dengan data contoh | P0 | Tinggi | MOCK_IMPLEMENTED | FE-06 |
 | MOB-02 | Alur sembilan jenis usaha lain di aplikasi | P0 | Tinggi | MOCK_IMPLEMENTED | MOB-01 |
-| MOB-03 | Sambungan printer thermal Bluetooth | P2 | Tinggi | NOT_STARTED | MOB-01, izin pemilik, printer asli |
+| MOB-03 | Sambungan printer thermal Bluetooth | P2 | Tinggi | IMPLEMENTED | Printer asli |
 | T08 | Pembayaran pedagang (sandbox) | P4 | Sedang | DEFERRED | T03, T06, pilihan penyedia |
 | T09 | Pengiriman | P4 | Rendah | DEFERRED | T06, T07 |
 | T10 | Kuota, AI, dan WhatsApp | P4 | Rendah | DEFERRED | T06, T09 |
@@ -168,7 +168,7 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### MOB-03 · Sambungan printer thermal Bluetooth
 - **Deskripsi:** Kirim struk ESC/POS dari `packages/data/src/cetak.ts` ke printer. Acuan pemilik: Codeshop CMT-58 (RPP02N) dan Iware C58BT-PRO, kertas 58 mm, 384 titik.
-- **Prioritas:** Tinggi · **Status:** NOT_STARTED · **Bergantung pada:** MOB-01
+- **Prioritas:** Tinggi · **Status:** IMPLEMENTED, belum dicoba di printer asli · **Bergantung pada:** MOB-01
 - **Lingkup:** apps/mobile
 - **Diterima bila:** Kedua printer mencetak struk utuh, printer mati memberi pesan yang jelas, dan cetak ulang tidak membuat nota baru.
 - **Risiko:** Spek CMT-58 tidak menyebut ESC/POS. Butuh kode native, jadi tidak jalan di Expo Go
@@ -386,11 +386,19 @@ Diperbarui 24 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 
 ### T06-P · Fitur sendiri sebelum Fase 8
 - **Deskripsi:** Sebelas fitur di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md), ditambah Tambahan 1 cabang.
-- **Prioritas:** Tinggi · **Status:** TESTED, kecuali Tambahan 1 cabang yang menunggu harga · **Bergantung pada:** T06, T07
+- **Prioritas:** Tinggi · **Status:** TESTED · **Bergantung pada:** T06, T07
 - **Lingkup:** internal/commission, payroll, orders, purchasing, support, billing
 - **Diterima bila:** Uji server dan tampilannya lolos, dan hitungan web, aplikasi, admin, serta server sama.
 - **Risiko:** Halaman tanpa akun dibanjiri, komisi atau gaji terbayar dua kali
 - **Uji:** Uji integrasi tiap fitur dan `uji-*.mjs`
+
+### T06-Q · Tambahan yang bisa diatur, uang balik, alat kasir, dan Khusus
+- **Deskripsi:** Semua isi [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md).
+- **Prioritas:** Tinggi · **Status:** TESTED di server dan data contoh. Foto laporan, refund otomatis, dan kabar keluar DEFERRED ke Fase 9 · **Bergantung pada:** T06, ADM-01
+- **Lingkup:** internal/billing, backoffice, hardware, ai, layar dashboard, aplikasi, admin, web
+- **Diterima bila:** Uang balik tidak bisa keluar tanpa keputusan orang, jumlahnya tidak bisa lewat dari yang dibayar, dan yang sudah dibeli tidak berubah waktu admin mengganti isinya.
+- **Risiko:** Uang terkirim dua kali, rekening bocor
+- **Uji:** `refunds_test`, `hardware_test`, `custom_test`, `flexible_addon_test`, `uji-paket.mjs`, `uji-admin.mjs`, `uji-bayar-semua.mjs`
 
 ## P4
 

@@ -170,9 +170,9 @@ WHERE s.replaced_at IS NULL AND s.start_at >= (SELECT max(x.start_at) FROM subsc
 ORDER BY s.tenant_id, s.start_at;
 
 -- name: TeamActiveAddons :many
-SELECT g.tenant_id, g.sku, g.business_id, g.outlet_id, v.needs FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
-WHERE v.billing <> 'service' AND g.held_at IS NULL AND EXISTS (
-  SELECT 1 FROM addon_periods p WHERE p.tenant_id = g.tenant_id AND p.grant_id = g.id AND p.revoked_at IS NULL AND p.start_at <= now() AND (p.end_at IS NULL OR p.end_at > now()));
+SELECT g.tenant_id, g.sku, g.business_id, g.outlet_id, v.needs, coalesce(v.quota, '')::text AS quota, p.pack FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
+JOIN LATERAL (SELECT x.pack FROM addon_periods x WHERE x.tenant_id = g.tenant_id AND x.grant_id = g.id AND x.revoked_at IS NULL AND x.start_at <= now() AND (x.end_at IS NULL OR x.end_at > now()) ORDER BY x.start_at DESC LIMIT 1) p ON true
+WHERE v.billing <> 'service' AND g.held_at IS NULL;
 
 -- name: TeamGrants :many
 SELECT g.tenant_id, g.id, g.sku, g.business_id, g.outlet_id, g.bought_at, g.anchor_day, g.held_at, g.held_reason, coalesce(o.name, '')::text AS outlet_name,
@@ -231,8 +231,8 @@ SELECT tenant_id, invoice_id FROM billing_refunds WHERE id = $1;
 SELECT tenant_id FROM billing_invoices WHERE id = $1;
 
 -- name: InsertTeamInvoice :exec
-INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_at, expires_at, team_name, promo, note, due_on)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, sqlc.narg(promo), $15, sqlc.narg(due_on));
+INSERT INTO billing_invoices (tenant_id, id, business_id, number, order_ref, lane, kind, request, lines, total, basis_id, created_at, expires_at, team_name, promo, note, due_on, terms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, sqlc.narg(promo), $15, sqlc.narg(due_on), $16);
 
 -- name: CountPromo :one
 SELECT count(*) FROM billing_invoices WHERE promo = sqlc.arg(promo)::text AND status NOT IN ('cancelled', 'failed', 'refunded') AND (status <> 'pending' OR expires_at > now());
@@ -270,8 +270,8 @@ SELECT * FROM addon_versions WHERE is_current ORDER BY created_at, id;
 UPDATE addon_versions SET is_current = false WHERE sku = $1 AND is_current;
 
 -- name: InsertAddonVersion :exec
-INSERT INTO addon_versions (id, sku, version, name, billing, price, scope, unit, pack, needs, status, is_current, on_sale, participants, plans, templates)
-SELECT $1 || '-' || v.n, $1, v.n, $2, $3, $4, $5, $6, $7, $8, $9, true, $10, $11, $12, $13 FROM (SELECT coalesce(max(version), 0) + 1 AS n FROM addon_versions WHERE sku = $1) v;
+INSERT INTO addon_versions (id, sku, version, name, billing, price, scope, unit, pack, needs, status, is_current, on_sale, participants, plans, templates, most, quota, refund_days)
+SELECT $1 || '-' || v.n, $1, v.n, $2, $3, $4, $5, $6, $7, $8, $9, true, $10, $11, $12, $13, $14, sqlc.narg(quota), sqlc.narg(refund_days) FROM (SELECT coalesce(max(version), 0) + 1 AS n FROM addon_versions WHERE sku = $1) v;
 
 -- name: TeamAnnouncements :many
 SELECT * FROM announcements ORDER BY starts_at DESC, id;
@@ -308,20 +308,35 @@ UPDATE support_tickets SET title = $3, category = $4, status = $5, important = $
 INSERT INTO support_messages (tenant_id, ticket_id, sender, author_name, body, internal) VALUES ($1, $2, 'team', $3, $4, $5);
 
 -- name: TeamOffers :many
-SELECT * FROM custom_offers ORDER BY created_at DESC LIMIT 2000;
+SELECT sqlc.embed(o), (SELECT count(*) FROM subscriptions s WHERE s.tenant_id = o.tenant_id AND s.offer_id = o.ticket_id AND s.replaced_at IS NULL)::integer AS months FROM custom_offers o ORDER BY o.created_at DESC LIMIT 2000;
 
 -- name: SaveOffer :exec
-INSERT INTO custom_offers (tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, note) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8)
-ON CONFLICT (tenant_id, ticket_id) DO UPDATE SET name = excluded.name, items = excluded.items, rent = excluded.rent, outlet_limit = excluded.outlet_limit, staff_limit = excluded.staff_limit, note = excluded.note;
+INSERT INTO custom_offers (tenant_id, ticket_id, name, items, rent, outlet_limit, staff_limit, status, note, flow, excludes, due_on) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $9, $10, $11)
+ON CONFLICT (tenant_id, ticket_id) DO UPDATE SET name = excluded.name, items = excluded.items, rent = excluded.rent, outlet_limit = excluded.outlet_limit, staff_limit = excluded.staff_limit, note = excluded.note, flow = excluded.flow, excludes = excluded.excludes, due_on = excluded.due_on;
+
+-- name: SendOffer :execrows
+UPDATE custom_offers SET status = 'offered', prepaid = true, offered_at = now(), expires_at = $3, min_months = $4, answered_at = NULL, built = '{}', news = '', news_at = NULL WHERE tenant_id = $1 AND ticket_id = $2;
+
+-- name: WorkOffer :execrows
+UPDATE custom_offers SET built = $3, news = $4, news_at = $5, due_on = $6 WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'building';
+
+-- name: TryOffer :execrows
+UPDATE custom_offers SET status = 'trying', trial_until = $3 WHERE tenant_id = $1 AND ticket_id = $2 AND status = 'building';
+
+-- name: DueTrials :many
+-- Masa cobanya lewat tanpa kabar. Yang lagi minta uang balik ditunggu dulu.
+SELECT o.tenant_id, o.ticket_id FROM custom_offers o WHERE o.status = 'trying' AND o.trial_until <= sqlc.arg(at)::timestamptz
+  AND NOT EXISTS (SELECT 1 FROM refund_requests r WHERE r.tenant_id = o.tenant_id AND r.invoice_id = o.deposit_invoice AND r.status IN ('asked', 'checking', 'second')) LIMIT 200;
 
 -- name: MoveOffer :execrows
-UPDATE custom_offers SET status = $3, answered_at = CASE WHEN $3 IN ('building', 'rejected') THEN coalesce(answered_at, now()) ELSE answered_at END WHERE tenant_id = $1 AND ticket_id = $2;
+UPDATE custom_offers SET status = $3, answered_at = CASE WHEN $3 IN ('awaiting', 'building', 'rejected') THEN coalesce(answered_at, now()) ELSE answered_at END WHERE tenant_id = $1 AND ticket_id = $2;
 
 -- name: TeamOrders :many
 SELECT sqlc.embed(o),
   (SELECT coalesce(jsonb_agg(jsonb_build_object('waktu', h.created_at, 'oleh', h.by_name, 'status', h.status, 'ket', h.note) ORDER BY h.created_at), '[]') FROM hardware_history h WHERE h.tenant_id = o.tenant_id AND h.order_id = o.id)::jsonb AS history,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('perangkat', w.device, 'sampai', w.until) ORDER BY w.device), '[]') FROM hardware_warranties w WHERE w.tenant_id = o.tenant_id AND w.order_id = o.id)::jsonb AS warranties,
-  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'waktu', c.created_at, 'perangkat', c.device, 'seri', c.serial, 'masalah', c.problem, 'status', CASE c.status WHEN 'checking' THEN 'dicek' WHEN 'repairing' THEN 'diperbaiki' WHEN 'replaced' THEN 'diganti' ELSE 'ditolak' END, 'jawaban', c.answer, 'seri_baru', c.new_serial) ORDER BY c.created_at DESC), '[]') FROM hardware_claims c WHERE c.tenant_id = o.tenant_id AND c.order_id = o.id)::jsonb AS claims,
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'waktu', c.created_at, 'perangkat', c.device, 'seri', c.serial, 'masalah', c.problem, 'status', CASE c.status WHEN 'checking' THEN 'dicek' WHEN 'remote' THEN 'jauh' WHEN 'sending' THEN 'kirim' WHEN 'repairing' THEN 'diperbaiki' WHEN 'replaced' THEN 'diganti' WHEN 'money' THEN 'uang' WHEN 'finished' THEN 'selesai' ELSE 'ditolak' END, 'jawaban', c.answer, 'seri_baru', c.new_serial,
+    'jenis', CASE c.kind WHEN 'arrival' THEN 'datang' ELSE 'garansi' END, 'rusaknya', CASE c.fault WHEN 'wrong' THEN 'salah' WHEN 'missing' THEN 'kurang' ELSE 'rusak' END, 'kurir_pergi', c.out_courier, 'resi_pergi', c.out_tracking, 'kurir_pulang', c.home_courier, 'resi_pulang', c.home_tracking, 'ulang', c.again > 0, 'catatan_ulang', c.again_note) ORDER BY c.created_at DESC), '[]') FROM hardware_claims c WHERE c.tenant_id = o.tenant_id AND c.order_id = o.id)::jsonb AS claims,
   coalesce((SELECT i.id FROM billing_invoices i WHERE i.tenant_id = o.tenant_id AND i.lane = 'hardware:' || o.id::text ORDER BY i.created_at DESC LIMIT 1), '00000000-0000-0000-0000-000000000000')::uuid AS invoice_id
 FROM hardware_orders o WHERE sqlc.narg(id)::uuid IS NULL OR o.id = sqlc.narg(id)::uuid ORDER BY o.created_at DESC, o.id LIMIT 2000;
 
@@ -329,19 +344,23 @@ FROM hardware_orders o WHERE sqlc.narg(id)::uuid IS NULL OR o.id = sqlc.narg(id)
 INSERT INTO hardware_orders (tenant_id, id, business_id, number, lines, devices, sealed_address, note) VALUES ($1, $2, $3, $4, $5, $6, $7, '');
 
 -- name: PriceOrder :execrows
-UPDATE hardware_orders SET status = 'quoted', total = $3, prices = $4, shipping = $5 WHERE tenant_id = $1 AND id = $2 AND status = 'requested';
+UPDATE hardware_orders SET status = 'quoted', total = $3, prices = $4, shipping = $5, eta = $6 WHERE tenant_id = $1 AND id = $2 AND status = 'requested';
 
 -- name: MoveOrder :execrows
-UPDATE hardware_orders SET status = sqlc.arg(status), serials = $3, courier = $4, tracking = $5 WHERE tenant_id = $1 AND id = $2 AND status = sqlc.arg(old_status);
+UPDATE hardware_orders SET status = sqlc.arg(status), serials = $3, courier = $4, tracking = $5, supplier = $6, cost = sqlc.narg(cost), arrives_on = sqlc.narg(arrives_on), eta = sqlc.narg(eta), track_url = $7, checks = $8 WHERE tenant_id = $1 AND id = $2 AND status = sqlc.arg(old_status);
 
 -- name: InsertTeamHistory :exec
 INSERT INTO hardware_history (tenant_id, order_id, status, by_name, note) VALUES ($1, $2, $3, $4, $5);
 
 -- name: InsertTeamClaim :exec
-INSERT INTO hardware_claims (tenant_id, order_id, device, problem, serial) VALUES ($1, $2, $3, $4, $5);
+INSERT INTO hardware_claims (tenant_id, order_id, device, problem, serial, kind, fault) VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: LateOrders :many
+-- Yang pemiliknya diam. Dibaca jadwal server admin.
+SELECT o.id, o.status FROM hardware_orders o WHERE o.status = sqlc.arg(status) AND (SELECT max(h.created_at) FROM hardware_history h WHERE h.tenant_id = o.tenant_id AND h.order_id = o.id AND h.status = o.status) <= sqlc.arg(before)::timestamptz LIMIT 200;
 
 -- name: AnswerClaim :execrows
-UPDATE hardware_claims SET status = $2, answer = $3, new_serial = $4 WHERE id = $1 AND status = 'checking';
+UPDATE hardware_claims SET status = $2, answer = $3, new_serial = $4, home_courier = $5, home_tracking = $6 WHERE id = $1 AND status = sqlc.arg(old_status);
 
 -- name: SerialUsed :many
 SELECT o.id, o.number FROM hardware_orders o WHERE o.status <> 'cancelled' AND EXISTS (SELECT 1 FROM jsonb_array_elements(o.serials) s WHERE s ->> 'nomor' = ANY(sqlc.arg(serials)::text[]));
@@ -444,6 +463,9 @@ SELECT * FROM backoffice.upkeep ORDER BY at DESC LIMIT 100;
 
 -- name: SweepSessions :execrows
 DELETE FROM identity.sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days' OR last_seen_at < now() - interval '100 days';
+
+-- name: SweepAppSessions :execrows
+DELETE FROM identity.app_sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days' OR last_seen_at < now() - interval '100 days';
 
 -- name: SweepAttempts :execrows
 DELETE FROM identity.login_attempts WHERE attempted_at < now() - interval '30 days';

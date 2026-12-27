@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PlusIcon } from 'lucide-react';
 import { angkaSaja, Bilah, Cari } from '@bantu/ui/components/alat';
@@ -19,18 +20,19 @@ import { Ambil, useAdmin, useAmbil, useKoleksi, usePilihan } from '@/komponen/ru
 import { BagianPendapatan } from './pendapatan';
 import { PilihFitur, type NilaiFitur } from './tambahan/bagian';
 import { perluCek, StatusTagihan, telat } from './tagihan-bagian';
+import { BagianPencairan, BagianUangBalik } from './uang-balik';
 import { BagianUntung } from './untung';
 import { BagianCaraBayar } from './cara-bayar';
 import { SIKLUS } from './usaha/status';
 
-const BAGIAN = [{ kunci: 'daftar', nama: 'Tagihan' }, { kunci: 'pendapatan', nama: 'Pendapatan' }, { kunci: 'untung', nama: 'Untung' }, { kunci: 'cara', nama: 'Cara bayar' }];
+const BAGIAN = [{ kunci: 'daftar', nama: 'Tagihan' }, { kunci: 'balik', nama: 'Uang balik' }, { kunci: 'pencairan', nama: 'Pencairan' }, { kunci: 'pendapatan', nama: 'Pendapatan' }, { kunci: 'untung', nama: 'Untung' }, { kunci: 'cara', nama: 'Cara bayar' }];
 export function HalamanTagihan() {
   const kini = useBagian(BAGIAN);
   return (
     <>
       <Judul ket="Uang dari pelanggan BantuUMKM. Uang jualan mereka nggak pernah masuk ke sini.">Tagihan</Judul>
       <Bagian semua={BAGIAN} kini={kini} />
-      {kini === 'daftar' ? <DaftarTagihan /> : kini === 'untung' ? <BagianUntung /> : kini === 'cara' ? <BagianCaraBayar /> : <BagianPendapatan />}
+      {kini === 'daftar' ? <DaftarTagihan /> : kini === 'balik' ? <BagianUangBalik /> : kini === 'pencairan' ? <BagianPencairan /> : kini === 'untung' ? <BagianUntung /> : kini === 'cara' ? <BagianCaraBayar /> : <BagianPendapatan />}
     </>
   );
 }
@@ -73,6 +75,8 @@ function Isi({ t, nama, balik: sudah, onBuka, onBeres }: { t: TagihanAdmin; nama
   const [cabut, aturCabut] = useState(true);
   const [barang, aturBarang] = useState(false);
   const bisa = boleh('tagihan', 'ubah');
+  /* Uang keluar cuma boleh diurus yang punya izin atur. */
+  const atur = boleh('tagihan', 'atur');
   const lunas = t.status === 'lunas';
   const lebih = Number(t.lebih ?? 0);
   const sisa = Number(t.sisa ?? (sudah.length ? 0 : t.total));
@@ -90,11 +94,13 @@ function Isi({ t, nama, balik: sudah, onBuka, onBeres }: { t: TagihanAdmin; nama
       <p className="text-sekunder">Terbit {formatPanjang(t.terbit)}. {t.lawan ? '' : t.dibayar ? `Dibayar ${kapan(t.dibayar.waktu)} lewat ${t.dibayar.cara}, dicatat ${t.dibayar.oleh}.` : `Jatuh tempo ${formatPanjang(t.jatuh_tempo)}.`}{t.batal && ` Alasannya: ${t.batal.alasan}`}</p>
       {t.ditahan && <section aria-label="Uang ditahan" className="grid gap-4 rounded-3xl bg-peach p-5"><p><b className="block">Uangnya udah masuk, tapi belum kepasang</b>{t.ditahan}</p>{bisa && <Formulir tombol="Hitung ulang dan pasang" kirim={() => layanan.pasangUlang(t.id)} onBeres={() => onBeres('Udah kepasang, pelanggannya bisa langsung pakai')}>{() => <p className="text-base">Kalau masih nggak cocok, balikin uangnya lewat tombol di bawah.</p>}</Formulir>}</section>}
       {lebih > 0 && <section aria-label="Kebayar dobel" className="rounded-3xl bg-peach p-5"><b className="block">Kebayar dobel {rupiah(lebih)}</b>Uang ini nggak dihitung jadi omset. Balikin ke pelanggannya, ya.</section>}
-      {t.balik && <UangBalik t={t} bisa={bisa} onBeres={onBeres} />}
+      {t.titipan && <p className="rounded-3xl bg-krem p-5"><b className="block">Uang titipan</b>Modulnya belum jalan, jadi belum dihitung pemasukan.</p>}
+      {t.ajuan && <Button asChild variant="secondary"><Link href={`/tagihan?bagian=balik&buka=${t.ajuan.id}`}>Lihat pengajuan uang baliknya</Link></Button>}
+      {t.balik && !t.ajuan && <UangBalik t={t} bisa={atur} onBeres={onBeres} />}
       {t.bayar && !t.lawan && <Online t={t} bisa={bisa} onBeres={() => onBeres('Uangnya udah masuk, tagihannya lunas')} />}
       {bisa && t.status === 'belum' && !batal && <Formulir tombol="Tandai udah dibayar" kirim={(d) => layanan.lunasi(t.id, d('cara'))} onBeres={() => onBeres({ khusus: 'Lunas, paket Khususnya jalan', paket: 'Lunas, langganannya ikut diperbarui', tambahan: 'Lunas, fiturnya udah dikasih', perangkat: 'Lunas, pesanannya bisa disiapin', lain: 'Udah lunas' }[t.dapat.jenis])}>{(s) => <IsianPilih label="Uangnya masuk lewat" name="cara" salah={s.cara} bantu="Cek dulu uangnya beneran udah masuk."><option>Transfer bank</option><option>QRIS</option><option>Lainnya</option></IsianPilih>}</Formulir>}
       {sudah.length > 0 && <section aria-label="Uang yang dibalikin"><h3 className="pb-1 font-bold">Uang yang dibalikin</h3><Daftar className="bg-abu">{sudah.map((x) => <Baris key={x.id} onTekan={() => onBuka(x.id)} judul={rupiah(-Number(x.total))} ket={x.nomor} kanan={<StatusTagihan t={x} />} />)}</Daftar></section>}
-      {bisa && !t.lawan && t.status !== 'batal' && (!lunas || sisa > 0) && (batal ? (
+      {(lunas ? atur && !t.ajuan : bisa) && !t.lawan && t.status !== 'batal' && (!lunas || sisa > 0) && (batal ? (
         <Formulir tombol={lunas ? 'Catat uang balik' : 'Batalin tagihan'} ragam="destructive" kirim={(d) => layanan.batalkanTagihan(t.id, d('alasan'), t.dapat.jenis === 'tambahan' || t.dapat.jenis === 'paket' || t.dapat.jenis === 'khusus' ? cabut : barang, lunas ? angkaSaja(d('jumlah')) : '')} onBeres={() => onBeres(lunas ? 'Udah dicatat. Sekarang kirim uangnya, terus isi buktinya' : 'Tagihannya batal')}>{(s) => <>
           <p className="rounded-2xl bg-krem px-5 py-4">{lunas ? 'Ini baru catatannya. Habis itu kamu transfer sendiri, lalu isi nomor buktinya. Pelanggan baru dibilang udah dikirim sesudah ada buktinya.' : `Tagihannya nggak bisa dibayar lagi.${t.dapat.jenis === 'perangkat' ? ' Pesanannya ikut batal.' : ''}`}</p>
           {lunas && <Isian label="Berapa yang dibalikin?" name="jumlah" inputMode="numeric" defaultValue={String(lebih || sisa)} salah={s.jumlah} bantu={`Paling banyak ${rupiah(sisa)}.${biaya + potong > 0 ? ` Biaya ${t.bayar!.nama} ${rupiah(biaya + potong)} nggak ikut balik.` : ''}`} />}
@@ -120,7 +126,7 @@ function UangBalik({ t, bisa, onBeres }: { t: TagihanAdmin; bisa: boolean; onBer
   return (
     <section aria-label="Uang balik" className="grid gap-4 rounded-3xl bg-krem p-5">
       <p><b className="block">Kirim {rupiah(-Number(t.total))} ke pelanggannya</b>Pelanggan udah dikabarin uangnya lagi disiapin.</p>
-      {bisa && <Formulir tombol="Udah aku kirim" kirim={(d) => layanan.kirimUangBalik(b.id, d('cara'), d('bukti'))} onBeres={() => onBeres('Pelanggannya udah dikabarin')}>{(s) => <><Isian label="Dikirim lewat" name="cara" maxLength={40} placeholder="Transfer BCA" salah={s.cara} /><Isian label="Nomor bukti" name="bukti" maxLength={60} autoComplete="off" salah={s.bukti} bantu="Dari bukti transfer. Pelanggan ikut lihat." /></>}</Formulir>}
+      {bisa && <Button asChild variant="putih"><Link href="/tagihan?bagian=balik">Buka di Uang balik</Link></Button>}
       {bisa && <TombolYakin teks="Nggak jadi dibalikin" yakin="Ya, nggak jadi" onYakin={() => pindah(() => layanan.batalUangBalik(b.id), 'Uang baliknya dibatalin')} />}
     </section>
   );
@@ -140,7 +146,7 @@ function Online({ t, bisa, onBeres }: { t: TagihanAdmin; bisa: boolean; onBeres:
 function Baru({ usaha, awal, onBeres }: { usaha: BarisUsaha[]; awal: { usaha: string; jenis: 'paket' | 'tambahan' | 'khusus'; fitur: string; punya: string | null }; onBeres: (t: TagihanAdmin) => void }) {
   const paket = usePilihan('paket');
   const tambahan = usePilihan('tambahan');
-  const khusus = usePilihan('khusus').filter((k) => k.status === 'siap' || k.status === 'jalan');
+  const khusus = usePilihan('khusus').filter((k) => k.status === 'menunggu' || k.status === 'siap' || k.status === 'jalan');
   const [jenis, aturJenis] = useState<KirimTagihan['jenis']>(awal.jenis);
   const [pilih, aturPilih] = useState(awal.usaha);
   const [fitur, aturFitur] = useState<NilaiFitur>({ tambahan: awal.fitur, cabang: [], jumlah: '1' });
@@ -153,7 +159,7 @@ function Baru({ usaha, awal, onBeres }: { usaha: BarisUsaha[]; awal: { usaha: st
       <IsianPilih label="Buat usaha" name="usaha_id" value={pilih} onChange={(e) => { aturPilih(e.target.value); aturFitur({ ...fitur, cabang: [] }); }} salah={s.usaha_id}><option value="" disabled>Pilih dulu</option>{usaha.filter((u) => u.status !== 'terhapus').map((u) => <option key={u.id} value={u.id}>{u.profil.nama}</option>)}</IsianPilih>
       <Pilihan nama="jenis" label="Tagihan apa?" nilai={jenis} onUbah={aturJenis} opsi={[{ nilai: 'paket', teks: 'Paket' }, { nilai: 'khusus', teks: 'Khusus' }, { nilai: 'tambahan', teks: 'Tambahan' }, { nilai: 'lain', teks: 'Lainnya' }]} className="grid-cols-2" />
       {jenis === 'paket' && <><IsianPilih key={`p${paket.length}`} label="Paket" name="paket" salah={s.paket}>{paket.map((p) => <option key={p.id} value={p.id}>{p.nama}, mulai {rupiah(Number(p.harga['1']))}</option>)}</IsianPilih><IsianPilih label="Buat berapa lama?" name="siklus">{SIKLUS.map((x) => <option key={x.nilai} value={x.nilai}>{x.teks}</option>)}</IsianPilih></>}
-      {jenis === 'khusus' && <div className="rounded-2xl bg-krem px-5 py-4">{punyaKhusus ? <p><b>{punyaKhusus.nama}</b> buat sebulan, {rupiah(Number(punyaKhusus.sewa))}.</p> : <p>Usaha ini belum punya modul khusus yang siap.</p>}{s.khusus && punyaKhusus && <p role="alert" className="font-bold text-bahaya">{s.khusus}</p>}</div>}
+      {jenis === 'khusus' && <div className="rounded-2xl bg-krem px-5 py-4">{punyaKhusus ? <p><b>{punyaKhusus.nama}</b> buat sebulan, {rupiah(Number(punyaKhusus.sewa))}.</p> : <p>Usaha ini belum punya modul khusus yang disetujui.</p>}{s.khusus && punyaKhusus && <p role="alert" className="font-bold text-bahaya">{s.khusus}</p>}</div>}
       {jenis === 'tambahan' && (punya ? <p className="rounded-2xl bg-krem px-5 py-4">Perpanjang <b>{tambahan.find((t) => t.id === fitur.tambahan)?.nama}</b> sebulan lagi, {rupiah(Number(tambahan.find((t) => t.id === fitur.tambahan)?.harga ?? 0))}. {s.tambahan && <span role="alert" className="font-bold text-bahaya">{s.tambahan}</span>}</p> : <PilihFitur semua={tambahan} usaha={usaha.find((u) => u.id === pilih)} nilai={fitur} onUbah={aturFitur} salah={s} />)}
       {jenis === 'lain' && <><Isian label="Buat apa?" name="nama" maxLength={80} salah={s.nama} /><Isian label="Jumlahnya" name="jumlah" inputMode="numeric" salah={s.jumlah} /></>}
       <Isian label="Jatuh tempo" name="jatuh_tempo" type="date" defaultValue={tempo} salah={s.jatuh_tempo} />

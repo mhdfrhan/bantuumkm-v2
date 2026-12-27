@@ -21,9 +21,6 @@ const (
 	CustomRole = "peran_sendiri"
 	// Custom adalah Paket Khusus. Harga dan jatahnya dari kesepakatan, bukan dari katalog.
 	Custom = "khusus"
-	// StaffAddon menambah jatah StaffBlock karyawan tiap dibeli.
-	StaffAddon = "staff5"
-	StaffBlock = 5
 )
 
 type Status string
@@ -57,6 +54,9 @@ type Period = dbgen.ListPeriodsRow
 type Addon struct {
 	SKU, Needs       string
 	Business, Outlet *uuid.UUID
+	// Quota berisi staff atau outlet kalau fitur ini menambah jatah sebanyak Pack. Isinya sebesar waktu dibayar.
+	Quota string
+	Pack  int32
 }
 
 type Current struct {
@@ -72,6 +72,21 @@ type Current struct {
 }
 
 func (c Current) Plans() []Plan { return c.plans }
+
+// Extra adalah tambahan jatah yang masih jalan, dihitung sama buat paket mana pun.
+func (c Current) Extra() Limits { return Extra(c.Addons) }
+
+func Extra(addons []Addon) (out Limits) {
+	for _, a := range addons {
+		switch a.Quota {
+		case "staff":
+			out.Staff += a.Pack
+		case "outlet":
+			out.Outlets += a.Pack
+		}
+	}
+	return out
+}
 
 // Next adalah paket lain yang sudah dibayar dan jalan setelah yang sekarang habis.
 func (c Current) Next() (first, last *Period) {
@@ -137,9 +152,9 @@ func Load(ctx context.Context, q *dbgen.Queries, tenant uuid.UUID, now time.Time
 	}
 	if own.OutletLimit != nil && own.StaffLimit != nil {
 		c.Own = &Limits{*own.OutletLimit, *own.StaffLimit}
-		// Jatah khusus cuma menambah. Fitur tambahan karyawan tetap dihitung di atasnya.
-		blocks := c.StaffLimit - periods[0].StaffLimit
-		c.OutletLimit, c.StaffLimit = max(c.OutletLimit, c.Own.Outlets), max(periods[0].StaffLimit, c.Own.Staff)+blocks
+		// Jatah khusus cuma menambah. Tambahan yang dibeli tetap dihitung di atasnya.
+		more := c.Extra()
+		c.OutletLimit, c.StaffLimit = max(periods[0].OutletLimit, c.Own.Outlets)+more.Outlets, max(periods[0].StaffLimit, c.Own.Staff)+more.Staff
 	}
 	return c, err
 }
@@ -164,11 +179,10 @@ func Assemble(periods []Period, addons []dbgen.ListActiveAddonsRow, plans []Plan
 	}
 	c.Status = StatusAt(s.Kind, c.EndAt, now)
 	for _, a := range addons {
-		c.Addons = append(c.Addons, Addon{a.Sku, a.Needs, a.BusinessID, a.OutletID})
-		if a.Sku == StaffAddon {
-			c.StaffLimit += StaffBlock
-		}
+		c.Addons = append(c.Addons, Addon{a.Sku, a.Needs, a.BusinessID, a.OutletID, a.Quota, a.Pack})
 	}
+	more := c.Extra()
+	c.OutletLimit, c.StaffLimit = c.OutletLimit+more.Outlets, c.StaffLimit+more.Staff
 	return c
 }
 

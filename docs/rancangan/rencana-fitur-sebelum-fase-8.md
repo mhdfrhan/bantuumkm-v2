@@ -27,7 +27,7 @@ Sumbernya: [alur 24 fitur](alur-fitur-tambahan.md), [mesin hak](../blueprint-v2/
 | 9 | [Pesan dari meja](#pesan-dari-meja) | Tumbuh | Jalan |
 | 10 | [Booking online](#booking-online) | Tumbuh | Jalan |
 | 11 | [Bantuan atur usaha](#bantuan-atur-usaha) | Dijual per sesi | Jalan |
-| 12 | [Tambahan 1 cabang](#tambahan-1-cabang) | Usul: Rp59.000 per bulan | Menunggu harga disetujui |
+| 12 | [Tambahan 1 cabang](#tambahan-1-cabang) | Rp59.000 per bulan, bisa diatur | Jalan, 27 Des 2026 |
 
 **Udah jadi, nggak dibuat lagi:** Paket kunjungan, Tambahan 5 karyawan, Nota premium. Laporan lanjutan dan Ringkasan AI isinya udah ada di Maju.
 **Nunggu tempat simpan berkas (Fase 9):** Pindah data, Toko online. **Nunggu alat:** Timbangan. **Ditahan:** Kuota WA, Sinkron marketplace, Asisten kirim AI.
@@ -232,7 +232,7 @@ Yang kurang: pelanggan memilih tiga waktu → tim memilih satu atau menawarkan l
 **Uji:** pelanggan mengaku jadi tim, jam ngawur, jam yang udah diambil, dua klik barengan, karyawan, usaha lain, dan sesi yang uangnya udah balik.
 
 ### Tambahan 1 cabang
-Sama seperti Tambahan 5 karyawan: beli → jatah cabang nambah → habis masanya, cabang yang paling baru ditahan dan datanya utuh. Paling banyak 2, karena tiga cabang lebih murah naik ke Tumbuh.
+Disetujui 27 Des 2026. Sama seperti Tambahan 5 karyawan: beli → jatah cabang nambah → habis masanya, cabang yang paling baru ditahan dan datanya utuh. Paling banyak 2, karena tiga cabang lebih murah naik ke Tumbuh. Harga, isi, dan batasnya diatur dari admin, lihat [rencana uang, alat, dan Khusus](rencana-uang-alat-khusus.md).
 
 ## 6. Layanan luar, disiapkan dari sekarang
 Semuanya punya tempat di Admin, Sambungan, dan statusnya **mati** sampai kuncinya dipasang dan uji cobanya lolos. Langkah daftarnya di [EXTERNAL_SETUP](../project/EXTERNAL_SETUP.md).

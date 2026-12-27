@@ -234,3 +234,56 @@ func TestOfflineAfterTheDrawerIsClosed(t *testing.T) {
 	}
 	want(t, "kebanyakan sekali kirim", k.send(c, many...), 400, "INVALID_INPUT")
 }
+
+// Jawaban server hilang, lalu kasirnya mencatat nota yang sama sebagai nota tanpa internet. Atau sebaliknya. Uangnya tetap terhitung sekali.
+func TestSameNoteThroughBothDoors(t *testing.T) {
+	k := newTill(t)
+	c := k.cashier.client
+	tea := k.add("Teh", "pcs", "5000", "100", m{"cost": "3000"})
+	online := func(c client, id uuid.UUID, quantity, received string) *httptest.ResponseRecorder {
+		c.key = id.String()
+		return k.as(c, "POST", "/sales", m{"cart": m{"lines": []m{{"product_id": tea.Id, "unit_id": tea.Units[0].Id, "quantity": quantity}}}, "method": "cash", "received": received})
+	}
+	a := k.paper(tea, "2", "5000", "10000", m{"received": "20000"})
+	first := read[contract.SaleResult](t, online(c, a["id"].(uuid.UUID), "2", "20000"))
+	is(t, "nota biasa duluan", k.results(k.send(c, a)), "posted")
+	is(t, "sekali saja", row(k.notes(), k.stock("Teh"), k.drawer()), "1 98 10000")
+	b := k.paper(tea, "1", "5000", "5000", m{"received": "6000"})
+	is(t, "nota tanpa internet duluan", k.results(k.send(c, b)), "posted")
+	second := read[contract.SaleResult](t, online(c, b["id"].(uuid.UUID), "1", "6000"))
+	is(t, "dijawab nota yang sama", row(second.Change, second.Sale.Id != first.Sale.Id), "1000 true")
+	is(t, "tetap sekali", row(k.notes(), k.stock("Teh"), k.drawer()), "2 97 15000")
+
+	// Nomor sama, uangnya beda: tidak ada yang menimpa, pemilik yang memutuskan.
+	odd := k.paper(tea, "3", "5000", "15000", nil)
+	read[contract.SaleResult](t, online(c, odd["id"].(uuid.UUID), "1", "5000"))
+	is(t, "isi beda", k.results(k.send(c, odd)), "review ALREADY_SOLD")
+	// Yang masih menunggu pemilik juga menahan nota biasanya.
+	wait := k.paper(tea, "1", "1000", "1000", nil)
+	is(t, "harga beda", k.results(k.send(c, wait)), "review PRICE_CHANGED")
+	want(t, "nota biasa selagi menunggu", online(c, wait["id"].(uuid.UUID), "1", "5000"), 409, "OFFLINE_WAITING")
+	want(t, "nomor milik kasir lain", online(k.client, b["id"].(uuid.UUID), "1", "6000"), 409, "IDEMPOTENCY_CONFLICT")
+	is(t, "sesudah semuanya", row(k.notes(), k.stock("Teh"), k.drawer()), "3 96 20000")
+
+	// Dua jalur di detik yang sama.
+	c.on = busy()
+	for range 12 {
+		x := k.paper(tea, "1", "5000", "5000", nil)
+		var wg sync.WaitGroup
+		for range 3 {
+			wg.Go(func() {
+				if w := online(c, x["id"].(uuid.UUID), "1", "5000"); w.Code != 200 && w.Code != 201 {
+					t.Error("nota biasa:", w.Code, w.Body)
+				}
+			})
+			wg.Go(func() {
+				if s := k.results(k.send(c, x)); s != "posted" {
+					t.Error("nota tanpa internet:", s)
+				}
+			})
+		}
+		wg.Wait()
+	}
+	is(t, "balapan", row(k.notes(), k.stock("Teh"), k.drawer()), "15 84 80000")
+	k.balanced()
+}

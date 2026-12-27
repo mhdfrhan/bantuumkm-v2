@@ -329,6 +329,111 @@ paths:
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarUangBalik:
+    post:
+      operationId: daftarUangBalik
+      summary: 'Semua pengajuan uang balik, yang paling lama di atas.'
+      x-isian: ''
+      x-jawaban: 'PengajuanBalik[]'
+      x-menu: 'tagihan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bukaUangBalik:
+    post:
+      operationId: bukaUangBalik
+      summary: 'Faktanya disusun server dari catatan, bukan dari cerita. Usulannya cuma usulan.'
+      x-isian: 'pengajuanId: Id'
+      x-jawaban: 'BukaBalik'
+      x-menu: 'tagihan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/ambilUangBalik:
+    post:
+      operationId: ambilUangBalik
+      summary: 'Pegang pengajuannya sebelum diputuskan.'
+      x-isian: 'pengajuanId: Id, versi: number'
+      x-jawaban: 'PengajuanBalik'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/ringkasUangBalik:
+    post:
+      operationId: ringkasUangBalik
+      summary: 'Ringkasan AI dari fakta dan ceritanya. Disimpan, dan nggak pernah memutuskan apa pun.'
+      x-isian: 'pengajuanId: Id'
+      x-jawaban: 'BukaBalik'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/putuskanUangBalik:
+    post:
+      operationId: putuskanUangBalik
+      summary: 'Di atas batas, jawabannya nunggu orang kedua.'
+      x-isian: 'pengajuanId: Id, isi: PutusanBalik'
+      x-jawaban: 'PengajuanBalik'
+      x-menu: 'tagihan'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bukaRekening:
+    post:
+      operationId: bukaRekening
+      summary: 'Nomor lengkapnya cuma dibuka buat mengirim, dan tercatat siapa yang buka. Bisa buat pengajuan atau pencairan.'
+      x-isian: 'id: Id'
+      x-jawaban: 'RekeningTerbuka'
+      x-menu: 'tagihan'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarPencairan:
+    post:
+      operationId: daftarPencairan
+      summary: 'Saldo yang mau dicairkan pelanggan, dan total semua saldo.'
+      x-isian: ''
+      x-jawaban: 'DaftarPencairan'
+      x-menu: 'tagihan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/putuskanPencairan:
+    post:
+      operationId: putuskanPencairan
+      summary: 'Ditolak berarti uangnya balik ke saldo.'
+      x-isian: 'pencairanId: Id, isi: { setuju: boolean; alasan: string; versi: number }'
+      x-jawaban: 'Pencairan'
+      x-menu: 'tagihan'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/kirimPencairan:
+    post:
+      operationId: kirimPencairan
+      summary: 'Uangnya udah ditransfer. Tanpa nomor bukti nggak bisa.'
+      x-isian: 'pencairanId: Id, isi: { cara: string; bukti: string; versi: number }'
+      x-jawaban: 'Pencairan'
+      x-menu: 'tagihan'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/gagalPencairan:
+    post:
+      operationId: gagalPencairan
+      summary: 'Transfernya balik lagi, jadi uangnya balik ke saldo.'
+      x-isian: 'pencairanId: Id, alasan: string, versi: number'
+      x-jawaban: 'Pencairan'
+      x-menu: 'tagihan'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/kirimUangBalik:
     post:
       operationId: kirimUangBalik
@@ -336,7 +441,7 @@ paths:
       x-isian: 'balikId: Id, cara: string, bukti: string'
       x-jawaban: 'TagihanAdmin'
       x-menu: 'tagihan'
-      x-hak: ubah
+      x-hak: atur
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
@@ -347,7 +452,7 @@ paths:
       x-isian: 'balikId: Id'
       x-jawaban: 'TagihanAdmin'
       x-menu: 'tagihan'
-      x-hak: ubah
+      x-hak: atur
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
@@ -358,7 +463,7 @@ paths:
       x-isian: 'balikId: Id'
       x-jawaban: 'TagihanAdmin'
       x-menu: 'tagihan'
-      x-hak: ubah
+      x-hak: atur
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
@@ -407,11 +512,21 @@ paths:
     post:
       operationId: majukanKhusus
       summary: 'Pindahin modul khusus ke langkah berikutnya. `jalan` cuma lewat pembayaran.'
-      x-isian: 'khususId: Id, ke: ''ditawarkan'' | ''dibuat'' | ''siap'' | ''ditolak'''
+      x-isian: 'khususId: Id, ke: ''ditawarkan'' | ''menunggu'' | ''dibuat'' | ''dicoba'' | ''siap'' | ''ditolak'' | ''gagal'', alasan?: string'
       x-jawaban: 'ModulKhusus'
       x-menu: 'paket'
       x-hak: ubah
       x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/kerjakanKhusus:
+    post:
+      operationId: kerjakanKhusus
+      summary: 'Centang isi yang udah jadi, tulis kabar, atau geser tanggal jadi. Geser wajib ada alasannya.'
+      x-isian: 'khususId: Id, isi: KemajuanKhusus'
+      x-jawaban: 'ModulKhusus'
+      x-menu: 'paket'
+      x-hak: ubah
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/pantauTambahan:
@@ -481,7 +596,7 @@ paths:
     post:
       operationId: hargaiPesanan
       summary: 'Kasih ongkir buat pesanan pelanggan. Tagihannya langsung jadi.'
-      x-isian: 'pesananId: Id, isi: { ongkir: Rupiah; jatuh_tempo: string; yakin?: boolean }'
+      x-isian: 'pesananId: Id, isi: { ongkir: Rupiah; jatuh_tempo: string; perkiraan: string; yakin?: boolean }'
       x-jawaban: 'PesananPerangkat'
       x-menu: 'perangkat'
       x-hak: ubah
@@ -511,7 +626,27 @@ paths:
     post:
       operationId: majukanPesanan
       summary: 'Pindah satu langkah. Nomor seri diisi saat disiapkan, kurir dan resi saat dikirim.'
-      x-isian: 'pesananId: Id, isi: { seri?: { perangkat: string; nomor: string }[]; kurir?: string; resi?: string; ket?: string }'
+      x-isian: 'pesananId: Id, isi: Partial<BeliAlat> & { ke?: ''dibeli'' | ''disiapkan''; lacak?: string; seri?: { perangkat: string; nomor: string }[]; kurir?: string; resi?: string; ket?: string }'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/betulinBeli:
+    post:
+      operationId: betulinBeli
+      summary: 'Betulin catatan beli ke pemasok tanpa pindah langkah.'
+      x-isian: 'pesananId: Id, isi: BeliAlat'
+      x-jawaban: 'PesananPerangkat'
+      x-menu: 'perangkat'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/centangUji:
+    post:
+      operationId: centangUji
+      summary: 'Centang satu daftar uji. Belum lengkap berarti belum bisa dikirim.'
+      x-isian: 'pesananId: Id, urutan: number, beres: boolean'
       x-jawaban: 'PesananPerangkat'
       x-menu: 'perangkat'
       x-hak: ubah
@@ -521,7 +656,7 @@ paths:
     post:
       operationId: klaimGaransi
       summary: 'klaimGaransi'
-      x-isian: 'pesananId: Id, isi: { perangkat: string; seri: string; masalah: string }'
+      x-isian: 'pesananId: Id, isi: { jenis?: KlaimGaransi[''jenis'']; rusaknya?: KlaimGaransi[''rusaknya'']; perangkat: string; seri: string; masalah: string }'
       x-jawaban: 'PesananPerangkat'
       x-menu: 'perangkat'
       x-hak: ubah
@@ -531,7 +666,7 @@ paths:
     post:
       operationId: jawabKlaim
       summary: 'jawabKlaim'
-      x-isian: 'pesananId: Id, klaimId: Id, isi: { status: KlaimGaransi[''status'']; jawaban: string; seri_baru: string }'
+      x-isian: 'pesananId: Id, klaimId: Id, isi: { status: KlaimGaransi[''status'']; jawaban: string; seri_baru: string; kurir_pulang?: string; resi_pulang?: string }'
       x-jawaban: 'PesananPerangkat'
       x-menu: 'perangkat'
       x-hak: ubah

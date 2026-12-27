@@ -12,7 +12,7 @@ import { pasangTanya, pasangTulisan } from './tulisan';
 export type Setelan = components['schemas']['PublicConfig'];
 type Baris = Record<string, unknown> & { id: string; hapus?: boolean };
 type Kunci = { kunci: string };
-type Bebas<T> = T extends object ? { -readonly [K in keyof T]: Bebas<T[K]> } : T extends number ? number : T extends string ? string : T;
+type Bebas<T> = T extends object ? { -readonly [K in keyof T]: Bebas<T[K]> } : T extends number ? number : T extends string ? string : T extends boolean ? boolean : T;
 
 const ASLI = structuredClone({ peta: { modul: peta.modul, pola: peta.pola, kategori: peta.kategori, tambahan: peta.tambahan, modul_pilihan: peta.modul_pilihan }, atur: PENGATURAN, alat: ALAT, set: SET_ALAT });
 /** Yang sudah ada diganti isinya, yang baru ditaruh di belakang, yang dihapus dicabut. */
@@ -52,6 +52,11 @@ export function pasangSetelan(s: Setelan | null): void {
   p.trialHari = angka('trial_hari', ASLI.atur.trialHari);
   p.tenggangHari = angka('tenggang_hari', ASLI.atur.tenggangHari);
   p.khusus.dari = angka('khusus_dari', ASLI.atur.khusus.dari);
+  Object.assign(p.khusus, { tawarHari: angka('khusus_tawar_hari', ASLI.atur.khusus.tawarHari), cobaHari: angka('khusus_coba_hari', ASLI.atur.khusus.cobaHari), minBulan: angka('khusus_min_bulan', ASLI.atur.khusus.minBulan) });
+  p.balik = { hari: angka('balik_hari', ASLI.atur.balik.hari), cekHari: angka('balik_cek_hari', ASLI.atur.balik.cekHari) };
+  p.saldo = { nyala: s.settings.saldo_nyala === 'ya', cairMin: angka('saldo_cair_min', ASLI.atur.saldo.cairMin), rekeningJam: angka('saldo_rekening_jam', ASLI.atur.saldo.rekeningJam) };
+  p.alat = { laporHari: angka('alat_lapor_hari', ASLI.atur.alat.laporHari), sampaiHari: angka('alat_sampai_hari', ASLI.atur.alat.sampaiHari), garansiHari: angka('alat_garansi_hari', ASLI.atur.alat.garansiHari) };
+  p.syaratVersi = s.settings.syarat_versi || ASLI.atur.syaratVersi;
   /* Paket yang ditambah tim ikut muncul. Urut dari yang paling murah, karena tiap paket dapat semua isi paket di bawahnya. */
   if (s.plans.length) p.paket.splice(0, p.paket.length, ...s.plans.map((a) => ({ kunci: a.id, nama: a.name, cabang: a.outlets, karyawan: a.staff, isi: `${a.outlets} cabang, sampai ${a.staff} karyawan`, harga: { 1: Number(a.price_1), 6: Number(a.price_6), 12: Number(a.price_12) }, dijual: a.on_sale })).toSorted((a, b) => a.harga[1] - b.harga[1]));
   /* Di layar fitur menunjuk nama paketnya, di server kuncinya. Yang kosong berarti ada di semua paket. */

@@ -20,6 +20,9 @@ import { BikinPin } from '@/komponen/layar-absen';
 import { Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { bagikan } from '@/komponen/struk-nota';
+import { TombolUnduh } from '@/komponen/tombol-unduh';
+import { unduhCsv, unduhExcel } from '@/lib/unduh';
+import { excelAbsensi } from '@bantu/data/laporan-detail';
 
 type Nada = 'aman' | 'tunggu' | 'penting' | 'biasa';
 const TANDA: Record<KeadaanAbsen, [string, Nada]> = { cek: ['Nunggu dicek', 'tunggu'], kerja: ['Lagi kerja', 'aman'], pulang: ['Udah pulang', 'biasa'], izin: ['Izin', 'tunggu'], sakit: ['Sakit', 'tunggu'], libur: ['Libur', 'biasa'], belum: ['Belum absen', 'penting'], lupa: ['Lupa pulang', 'penting'], kosong: ['Belum dipakai', 'biasa'] };
@@ -105,7 +108,9 @@ function Rekap({ d, bulan }: { d: IsiAbsensi; bulan: string }) {
       <Kotak baris gap={6}>{([['Masuk', r.hadir], ['Telat', r.telat], ['Izin', r.izin], ['Bolong', r.bolong]] as const).map(([t, x]) => <Kotak key={t} isi tengah alas="abu" r={18} py={9}><T x s={19}>{x}</T><T s={15}>{t}</T></Kotak>)}</Kotak>
       {r.perlu > 0 && <Catatan>{r.perlu} hari belum ada jam pulangnya, jadi belum kehitung.</Catatan>}
     </Kartu>)}</Petak>
-    {khusus('unduh') && <Tombol gaya="kedua" Ikon={Share2Icon} teks="Bagikan rekap" luar={{ alignSelf: 'flex-start' }} onTekan={() => void bagikan('Rekap absensi', teks)} />}
+    {khusus('unduh') && <Kotak baris lipat gap={8}><Tombol gaya="kedua" Ikon={Share2Icon} teks="Bagikan rekap" onTekan={() => void bagikan('Rekap absensi', teks)} />
+      <TombolUnduh teks="Unduh rekap" onCsv={() => unduhCsv([['Nama', 'Jabatan', 'Cabang', 'Masuk', 'Telat', 'Izin atau sakit', 'Bolong', 'Menit kerja'], ...isi.map((r) => [r.orang.nama, r.orang.jabatan, r.orang.cabang, String(r.hadir), String(r.telat), String(r.izin), String(r.bolong), String(r.menit)])], `absensi-${bulan}.csv`)}
+        onExcel={() => unduhExcel(excelAbsensi(bisnis.nama, namaBulan(bulan), isi.map((r) => ({ nama: r.orang.nama, jabatan: r.orang.jabatan, cabang: r.orang.cabang, hadir: r.hadir, telat: r.telat, izin: r.izin, bolong: r.bolong, menit: r.menit }))), `absensi-${bulan}.xlsx`)} /></Kotak>}
   </>;
 }
 /** Cuma pemilik yang bisa ngatur. Foto muka mati dari awal. */

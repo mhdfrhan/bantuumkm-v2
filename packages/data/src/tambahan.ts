@@ -13,31 +13,33 @@ const BIAYA_LAIN: Record<string, string> = {
   labels: 'Printer dan kertas labelnya nggak termasuk.',
   kds: 'Layar atau tabletnya nggak termasuk.',
 };
-export type TambahanJual = Omit<FiturTambahan, 'harga' | 'butuh'> & { harga: number; butuh: string[]; lingkup: 'usaha' | 'cabang' | 'ruang'; isi: number; hasil: string; berhenti: string; letak: string; jatah: boolean; biaya_lain: string | null; /** Udah dijual buat umum. */ dibuka: boolean };
+export type TambahanJual = Omit<FiturTambahan, 'harga' | 'butuh'> & { harga: number; butuh: string[]; lingkup: 'usaha' | 'cabang' | 'ruang'; isi: number; hasil: string; berhenti: string; letak: string; /** Menambah jatah paket. */ jatah: 'karyawan' | 'cabang' | null; /** Paling banyak dipunyai, atau dibeli sekaligus buat kuota dan jasa. */ maks: number; /** Batas berubah pikiran. Kosong berarti ikut aturan umum. */ balik_hari: number | null; biaya_lain: string | null; /** Udah dijual buat umum. */ dibuka: boolean };
 /** Yang diubah tim dari admin ikut nempel di fiturnya, dan selalu menang dari aturan bawaan. */
-type Tersunting = FiturTambahan & Partial<Pick<TambahanJual, 'lingkup' | 'isi' | 'hasil' | 'berhenti' | 'letak' | 'dibuka'>> & { syarat?: string[]; jatah?: string | null };
+type Tersunting = FiturTambahan & Partial<Pick<TambahanJual, 'lingkup' | 'isi' | 'hasil' | 'berhenti' | 'letak' | 'dibuka' | 'jatah' | 'maks' | 'balik_hari'>> & { syarat?: string[] };
 export const katalogTambahan = (): TambahanJual[] => (peta.tambahan as Tersunting[]).map((t) => {
   const a = lengkapi({ id: t.kunci, nama: t.nama, guna: t.guna, tagihan: t.tagihan, harga: t.harga, per: t.per, butuh: t.syarat ?? t.butuh, dijual: false });
-  return { ...t, harga: Number(t.harga), butuh: a.butuh, lingkup: t.lingkup ?? a.lingkup, isi: t.isi ?? a.isi, hasil: t.hasil ?? a.hasil, berhenti: t.berhenti ?? a.berhenti, letak: t.letak ?? a.letak, jatah: !!(t.jatah === undefined ? a.jatah : t.jatah), dibuka: !!t.dibuka, biaya_lain: BIAYA_LAIN[t.kunci] ?? null };
+  return { ...t, harga: Number(t.harga), butuh: a.butuh, lingkup: t.lingkup ?? a.lingkup, isi: t.isi ?? a.isi, hasil: t.hasil ?? a.hasil, berhenti: t.berhenti ?? a.berhenti, letak: t.letak ?? a.letak, jatah: t.jatah === undefined ? a.jatah : t.jatah, maks: t.maks ?? a.maks, balik_hari: t.balik_hari ?? null, dibuka: !!t.dibuka, biaya_lain: BIAYA_LAIN[t.kunci] ?? null };
 });
 /** Yang udah dihapus tim tetap punya nama, supaya catatan lama pemiliknya nggak rusak. */
-export const cariTambahan = (kunci: string): TambahanJual => katalogTambahan().find((t) => t.kunci === kunci) ?? { kunci, nama: 'Fitur lama', guna: '', tagihan: 'sekali', harga: 0, per: '', butuh: [], lingkup: 'usaha', isi: 1, hasil: '', berhenti: '', letak: '', jatah: false, biaya_lain: null, dibuka: false };
+export const cariTambahan = (kunci: string): TambahanJual => katalogTambahan().find((t) => t.kunci === kunci) ?? { kunci, nama: 'Fitur lama', guna: '', tagihan: 'sekali', harga: 0, per: '', butuh: [], lingkup: 'usaha', isi: 1, hasil: '', berhenti: '', letak: '', jatah: null, maks: 1, balik_hari: null, biaya_lain: null, dibuka: false };
 /** Dikelompokkan dari kebutuhannya, bukan dari cara bayarnya. */
 export const KELOMPOK_TAMBAHAN = [
   { kunci: 'jualan', nama: 'Jualan dan pembayaran', singkat: 'Jualan', gambar: 'koin', alas: 'krem', isi: ['pay_auto', 'storefront', 'multichannel', 'delivery', 'ai_dispatch'] },
   { kunci: 'pelanggan', nama: 'Bikin pelanggan balik lagi', singkat: 'Pelanggan', gambar: 'label', alas: 'peach', isi: ['wa_auto', 'wa_credits', 'ai_message', 'loyalty', 'service_plan', 'booking_online'] },
   { kunci: 'tempat', nama: 'Meja, dapur, dan timbangan', singkat: 'Tempat', gambar: 'kopi', alas: 'mint', isi: ['qr_order', 'kds', 'scale_link'] },
   { kunci: 'stok', nama: 'Stok dan label', singkat: 'Stok', gambar: 'dus', alas: 'biru', isi: ['advanced_stock', 'labels'] },
-  { kunci: 'tim', nama: 'Karyawan dan laporan', singkat: 'Tim', gambar: 'baju', alas: 'krem', isi: ['commission', 'staff5', 'reports_plus', 'ai_summary'] },
+  { kunci: 'tim', nama: 'Karyawan, cabang, dan laporan', singkat: 'Tim', gambar: 'baju', alas: 'krem', isi: ['commission', 'staff5', 'outlet1', 'reports_plus', 'ai_summary'] },
   { kunci: 'nota', nama: 'Nota dan surat', singkat: 'Nota', gambar: 'laptop', alas: 'biru', isi: ['brand_receipt', 'documents'] },
   { kunci: 'bantu', nama: 'Dibantu tim kami', singkat: 'Bantuan', gambar: 'servis', alas: 'mint', isi: ['setup', 'migration'] },
 ] as const;
-/** Jasa yang dibuat tim dari admin belum punya kelompok, jadi masuk ke "Dibantu tim kami". */
-export const kelompokTambahan = (kunci: string) => KELOMPOK_TAMBAHAN.find((k) => (k.isi as readonly string[]).includes(kunci)) ?? KELOMPOK_TAMBAHAN.at(-1)!;
+/** Buatan tim dari admin belum punya kelompok: tambahan jatah ikut Karyawan dan cabang, sisanya "Dibantu tim kami". */
+export const kelompokTambahan = (kunci: string) => KELOMPOK_TAMBAHAN.find((k) => (k.isi as readonly string[]).includes(kunci) || (k.kunci === 'tim' && kunci.startsWith('jatah_'))) ?? KELOMPOK_TAMBAHAN.at(-1)!;
 const BAWAAN = new Set<string>(KELOMPOK_TAMBAHAN.flatMap((k) => k.isi));
 /** Keputusan pemilik 26 Des 2026: kebutuhan harian yang modalnya kecil masuk paket, jadi nggak ditawarin terpisah lagi. Yang belum jadi nggak dijanjiin di mana pun. */
-export const MASUK_PAKET: ReadonlySet<string> = new Set(['loyalty', 'commission', 'kds', 'documents', 'labels', 'advanced_stock', 'reports_plus', 'ai_summary']);
+export const MASUK_PAKET: ReadonlySet<string> = new Set(['loyalty', 'commission', 'kds', 'documents', 'labels', 'advanced_stock', 'reports_plus', 'ai_summary', 'service_plan']);
 /** Buatan tim cuma muncul kalau udah bisa dibeli. Yang bawaan tetap kelihatan sebagai "Segera". */
+/** Server mengirim daftar yang udah dibuka. Yang belum ada di situ tampil sebagai Segera dan nggak disarankan. */
+export const bisaDibeli = (dijual: string[] | undefined, kunci: string) => !dijual || dijual.includes(kunci);
 export const layakTampil = (t: Pick<TambahanJual, 'kunci' | 'dibuka'>, dijual?: string[]) => !MASUK_PAKET.has(t.kunci) && (BAWAAN.has(t.kunci) || (dijual ? dijual.includes(t.kunci) : t.dibuka));
 export const perKelompok = <T extends { kunci: string }>(fitur: T[]) => KELOMPOK_TAMBAHAN.map((k) => ({ ...k, isi: fitur.filter((t) => kelompokTambahan(t.kunci).kunci === k.kunci) })).filter((k) => k.isi.length);
 
@@ -50,9 +52,15 @@ export function satuanHarga(t: Pick<TambahanJual, 'tagihan' | 'per' | 'lingkup'>
   if (t.tagihan === 'jasa') return t.per === 'sesi' ? 'sekali sesi' : `buat ${t.per.replace('1000', '1.000')}`;
   return `${t.tagihan === 'bulan' ? 'per bulan' : 'sekali bayar'}${t.lingkup === 'cabang' ? ', tiap cabang' : ''}`;
 }
+/** Satu baris yang dibaca sebelum bayar. Yang rusak karena kami tetap bisa balik, berapa pun harinya. */
+export function aturanBalik(t: Pick<TambahanJual, 'balik_hari' | 'tagihan'>): string {
+  const n = t.balik_hari ?? PENGATURAN.balik.hari;
+  return n ? `Berubah pikiran? Uangnya bisa balik sampai ${n} hari sesudah bayar, asal ${t.tagihan === 'jasa' ? 'sesinya belum dijadwalin' : 'belum dipakai'}.` : 'Nggak bisa balik uang karena berubah pikiran. Kalau rusaknya dari kami, tetap bisa.';
+}
 /** Yang bisa dibeli lebih dari satu sekaligus. */
-export const bisaDitambah = (t: Pick<TambahanJual, 'tagihan' | 'jatah'>) => t.tagihan === 'kredit' || t.tagihan === 'jasa' || t.jatah;
-export const PALING_BANYAK = 10;
+export const bisaDitambah = (t: Pick<TambahanJual, 'tagihan' | 'jatah'>) => t.tagihan === 'kredit' || t.tagihan === 'jasa' || !!t.jatah;
+/** Berapa lagi yang boleh dibeli. Batas jatah dihitung sama yang masih jalan. */
+export const sisaBeli = (t: Pick<TambahanJual, 'kunci' | 'jatah' | 'maks'>, punya: Pick<TambahanKu, 'kunci' | 'sampai'>[], kini = Date.now()) => Math.max(0, t.maks - (t.jatah ? punya.filter((p) => p.kunci === t.kunci && masihJalan(p, kini)).length : 0));
 export const masihJalan = (p: Pick<TambahanKu, 'sampai'>, kini = Date.now()) => p.sampai === null || +new Date(p.sampai) > kini;
 
 export type Sasaran = { cabang_id: string | null; lama: TambahanKu | null; sampai: string | null };
@@ -68,7 +76,8 @@ export function tawarkan(minta: MintaTambahan, { sub, cabang, punya, langganan, 
   if (kurang) return salah('kunci', `Perlu ${katalog.find((x) => x.kunci === kurang)?.nama ?? kurang} dulu, dan masih aktif.`);
   const perpanjangan = minta.punya ? punya.find((p) => p.id === minta.punya && p.kunci === t.kunci) : undefined;
   if (minta.punya && (!perpanjangan || t.tagihan !== 'bulan')) return salah('kunci', 'Yang mau diperpanjang nggak ketemu.');
-  if (!Number.isInteger(minta.jumlah) || minta.jumlah < 1 || minta.jumlah > PALING_BANYAK) return salah('jumlah', `Isi 1 sampai ${PALING_BANYAK}.`);
+  if (!Number.isInteger(minta.jumlah) || minta.jumlah < 1 || minta.jumlah > t.maks) return salah('jumlah', `Isi 1 sampai ${t.maks}.`);
+  if (t.jatah && !(perpanjangan && masihJalan(perpanjangan, +kini)) && minta.jumlah > sisaBeli(t, punya, +kini)) return salah('jumlah', `Paling banyak ${t.maks}, dan kamu udah punya ${t.maks - sisaBeli(t, punya, +kini)}. Kalau butuh lebih, naik paket atau kabarin kami.`);
   if (t.lingkup === 'cabang' && !perpanjangan && (!minta.cabang.length || new Set(minta.cabang).size !== minta.cabang.length || minta.cabang.some((c) => !cabang.some((x) => x.id === c)))) return salah('cabang', 'Pilih dulu cabangnya.');
 
   const tuju: { cabang_id: string | null; lama: TambahanKu | null }[] = perpanjangan ? [{ cabang_id: perpanjangan.cabang_id, lama: perpanjangan }]

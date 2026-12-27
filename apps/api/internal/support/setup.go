@@ -41,6 +41,11 @@ func When(t time.Time) string {
 	return fmt.Sprintf("%s %s jam %s WIB", days[t.Weekday()], t.Format("02/01"), t.Format("15.04"))
 }
 
+func Day(t time.Time) string {
+	t = t.In(jakarta)
+	return days[t.Weekday()] + " " + t.Format("02/01")
+}
+
 func whens(times []time.Time) (out string) {
 	for _, t := range times {
 		out += "\n" + When(t)
@@ -117,6 +122,11 @@ func (s Service) Setup(ctx context.Context, c workspace.Caller, tenant, business
 		if n == 0 {
 			return problem.Conflict
 		}
+		if in.Action == "refund" {
+			if err := askBack(ctx, w, x); err != nil {
+				return err
+			}
+		}
 		if err := write(ctx, w, ticket, text); err != nil {
 			return err
 		}
@@ -134,6 +144,16 @@ func (s Service) Setup(ctx context.Context, c workspace.Caller, tenant, business
 		return err
 	})
 	return out, err
+}
+
+// askBack mengajukan uang baliknya, supaya tim memutuskannya di daftar yang sama dengan pengajuan lain.
+func askBack(ctx context.Context, w *workspace.Space, x dbgen.SetupSession) error {
+	if _, err := w.OpenRefundRequest(ctx, dbgen.OpenRefundRequestParams{TenantID: x.TenantID, InvoiceID: *x.InvoiceID}); err == nil {
+		return nil // Udah ada yang jalan. Sesi yang ini ikut kebaca waktu timnya mengecek.
+	} else if !workspace.None(err) {
+		return err
+	}
+	return workspace.Changed(w.InsertRefundRequest(ctx, dbgen.InsertRefundRequestParams{TenantID: x.TenantID, ID: uuid.New(), BusinessID: x.BusinessID, InvoiceID: *x.InvoiceID, Reason: "undelivered", Story: fmt.Sprintf("Timnya nggak datang ke sesi %d.", x.Number), Target: "bank"}))
 }
 
 // customerStep mengubah x sesuai langkahnya. Jawabannya: status obrolan sesudahnya, perlu didahulukan atau tidak, dan tulisan di obrolan.
@@ -191,7 +211,7 @@ func customerStep(x *dbgen.SetupSession, in Step, now time.Time) (ticket string,
 			return no("Sesi ini gratis, jadi nggak ada uang yang dibalikin.")
 		}
 		x.RefundAt = &now
-		return "working", true, "Timnya nggak datang. Aku minta uangnya dibalikin.", nil
+		return "working", true, "Timnya nggak datang. Aku minta uangnya dibalikin. Pengajuannya bisa dilihat di halaman Uang balik.", nil
 	case "done":
 		if x.Status != "checking" {
 			return no(passed)

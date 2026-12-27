@@ -101,7 +101,7 @@ func (q *Queries) FindOfflinePermit(ctx context.Context, arg FindOfflinePermitPa
 }
 
 const findOfflineSale = `-- name: FindOfflineSale :one
-SELECT f.id, f.permit_id, f.sequence, f.sold_at, f.received_at, f.content, f.content_hash, f.summary, f.total, f.status, f.held_code, f.held_reason, f.decision_note, s.number, p.member_id, p.shift_id, p.issued_at, p.expires_at
+SELECT f.id, f.permit_id, f.sequence, f.sold_at, f.received_at, f.content, f.content_hash, f.summary, f.total, f.status, f.held_code, f.held_reason, f.decision_note, f.sale_id, s.number, p.member_id, p.shift_id, p.issued_at, p.expires_at
 FROM offline_sales f JOIN offline_permits p ON p.tenant_id = f.tenant_id AND p.id = f.permit_id LEFT JOIN sales s ON s.tenant_id = f.tenant_id AND s.id = f.sale_id
 WHERE f.tenant_id = $1 AND f.id = $2 AND f.outlet_id = $3
 `
@@ -126,6 +126,7 @@ type FindOfflineSaleRow struct {
 	HeldCode     *string
 	HeldReason   *string
 	DecisionNote *string
+	SaleID       *uuid.UUID
 	Number       *string
 	MemberID     uuid.UUID
 	ShiftID      uuid.UUID
@@ -150,11 +151,44 @@ func (q *Queries) FindOfflineSale(ctx context.Context, arg FindOfflineSaleParams
 		&i.HeldCode,
 		&i.HeldReason,
 		&i.DecisionNote,
+		&i.SaleID,
 		&i.Number,
 		&i.MemberID,
 		&i.ShiftID,
 		&i.IssuedAt,
 		&i.ExpiresAt,
+	)
+	return i, err
+}
+
+const findSoldTwice = `-- name: FindSoldTwice :one
+SELECT s.id, s.number, s.total, s.actor_id, s.outlet_id FROM idempotency_keys k JOIN sales s ON s.tenant_id = k.tenant_id AND s.id = (k.result ->> 'ID')::uuid
+WHERE k.tenant_id = $1 AND k.operation = 'sale.sell' AND k.key = $2
+`
+
+type FindSoldTwiceParams struct {
+	TenantID uuid.UUID
+	Key      uuid.UUID
+}
+
+type FindSoldTwiceRow struct {
+	ID       uuid.UUID
+	Number   string
+	Total    money.Rupiah
+	ActorID  uuid.UUID
+	OutletID uuid.UUID
+}
+
+// Nota biasa yang nomor kirimnya sama dengan nota tanpa internet ini.
+func (q *Queries) FindSoldTwice(ctx context.Context, arg FindSoldTwiceParams) (FindSoldTwiceRow, error) {
+	row := q.db.QueryRow(ctx, findSoldTwice, arg.TenantID, arg.Key)
+	var i FindSoldTwiceRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.Total,
+		&i.ActorID,
+		&i.OutletID,
 	)
 	return i, err
 }

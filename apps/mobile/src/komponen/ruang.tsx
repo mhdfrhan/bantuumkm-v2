@@ -7,11 +7,14 @@ import { cariModul, cariPola, peta } from '@bantu/data/peta';
 import { PEMILIK } from '@bantu/data/peran';
 import type { Bisnis, Galat, Hak, Hasil, IzinKhusus, ModulEfektif, Pola, Sesi } from '@bantu/data/tipe';
 import { pakaiZona } from '@bantu/data/waktu';
-import { antrean, layanan } from '@/lib/layanan';
+import { antrean, DARI_SERVER, layanan, lepasTempat, pakaiTempat } from '@/lib/layanan';
+import { kait } from '@/lib/sumber';
 import { Tombol } from '@/ui/dasar';
 import { Gagal, Keadaan, Memuat } from '@/ui/daftar';
 import { Denyut } from '@/ui/gerak';
 import { Logo } from '@/ui/gambar';
+import { ingatkan } from '@/ui/kabar';
+import { LayarPetugas } from './kunci-layar';
 
 /** Satu modul bisa punya beberapa layar, misalnya cucian yang diproses dan yang siap diambil. */
 export type MenuItem = { kunci: string; modul: string; label: string; bagian: string | null; tahap?: string[] };
@@ -23,6 +26,7 @@ type Ruang = {
   cabangId: string | null; cabang: string; /** Karyawan terkunci di cabang tugasnya. */ satuCabang: boolean; aturCabang: (id: string | null) => void;
   hak: (kunci: string) => Hak | null; boleh: (kunci: string) => boolean; aktif: (kunci: string) => boolean; khusus: (izin: IzinKhusus) => boolean; batasDiskon: number; menu: MenuItem[]; sisanya: MenuItem[]; /** Paket, fitur tambahan, alat, dan bantuan. Kosong kalau bukan pemilik. */ urusan: MenuItem[];
   /** Terisi kalau fiturnya belum kebuka di paket sekarang. */ kunciPaket: (kunci: string) => FiturPaket | null; muatUlang: () => Promise<void>;
+  /** Pemilik catatan di HP ini: antrean dan draf keranjang dipisah per orang. */ user: string; /** Naik kalau server bilang datanya udah diubah orang lain, jadi semua daftar diambil lagi. */ generasi: number;
 };
 const Konteks = createContext<Ruang | null>(null);
 export const useRuang = () => use(Konteks)!;
@@ -47,16 +51,34 @@ export function PenyediaRuang({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [isi, aturIsi] = useState<{ sesi: Sesi; modul: ModulEfektif[] } | null>(null);
   const [pilihan, aturCabang] = useState<string | null>(null);
-  const [galat, aturGalat] = useState<string | null>(null);
+  const [galat, aturGalat] = useState<Galat | null>(null);
+  const [generasi, aturGenerasi] = useState(0);
+  const pernah = useRef(false);
   const muatUlang = useCallback(async () => {
     aturGalat(null);
     lupakan();
     const s = await layanan.sesi();
-    if (!s.ok) { router.replace('/masuk'); return; }
-    const m = await layanan.modul(s.data.bisnis[0]!.id, null);
-    if (m.ok) aturIsi({ sesi: s.data, modul: m.data }); else aturGalat(m.galat.pesan);
+    const m = s.ok ? await layanan.modul(s.data.bisnis[0]!.id, null) : s;
+    if (s.ok && m.ok) { pernah.current = true; aturIsi({ sesi: s.data, modul: m.data }); return; }
+    if (m.ok) return;
+    const { kode } = m.galat;
+    if (kode === 'belum_masuk') { aturIsi(null); pernah.current = false; router.replace('/masuk'); }
+    else if (kode === 'terkunci') { aturIsi(null); pernah.current = false; aturGalat(m.galat); }
+    /* Koneksinya putus sebentar. Yang lagi dikerjain di layar jangan ikut hilang. */
+    else if (pernah.current && kode !== 'tanpa_usaha') ingatkan(m.galat.pesan);
+    else aturGalat(m.galat);
   }, [router]);
   useEffect(() => { void muatUlang(); return lupakan; }, [muatUlang]);
+  /* Nyambung lagi. Yang tadi kebuka dari simpanan diganti yang terbaru: izin, harga, dan fiturnya bisa udah berubah. */
+  const { putus } = antrean.usePakai();
+  const tadiPutus = useRef(putus);
+  useEffect(() => { if (tadiPutus.current && !putus) void muatUlang(); tadiPutus.current = putus; }, [putus, muatUlang]);
+  useEffect(() => {
+    kait.belumMasuk = () => { ingatkan('Masuk lagi dulu, ya'); router.replace('/masuk'); };
+    kait.terkunci = () => void muatUlang();
+    kait.berubah = () => { aturGenerasi((n) => n + 1); void muatUlang(); };
+    return () => { delete kait.belumMasuk; delete kait.terkunci; delete kait.berubah; };
+  }, [router, muatUlang]);
 
   const ruang = useMemo<Ruang | null>(() => {
     if (!isi) return null;
@@ -72,11 +94,23 @@ export function PenyediaRuang({ children }: { children: ReactNode }) {
     const sisanya = [...modul.filter((m) => cariModul(m.kunci)!.halaman && !menu.some((x) => x.modul === m.kunci)).map((m) => item(m.kunci, cariModul(m.kunci)!.nama))
       .sort((a, b) => Number(peta.modul_inti.includes(a.modul)) - Number(peta.modul_inti.includes(b.modul))), PERANGKAT];
     const urusan = tugas.peran === PEMILIK ? URUSAN : [];
-    return { zona, sesi, bisnis, pola, peran: tugas.peran, modul, cabangId, cabang: cabangId ?? (bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).id, satuCabang: tugas.cabang_id !== null || bisnis.cabang.length < 2, aturCabang, hak, boleh: (k) => { const h = hak(k); return h !== null && h !== 'lihat'; }, aktif: (k) => modul.some((m) => m.kunci === k), khusus: (k) => tugas.khusus.includes(k), batasDiskon: tugas.batas_diskon ?? 0, menu, sisanya, urusan, kunciPaket: (k) => terkunci(sesi.langganan.paket, k, bisnis.subkategori), muatUlang };
-  }, [isi, pilihan, muatUlang]);
-  if (galat) return <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}><Gagal pesan={galat} onUlang={muatUlang} /></View>;
+    return { zona, sesi, bisnis, pola, peran: tugas.peran, modul, cabangId, cabang: cabangId ?? (bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).id, satuCabang: tugas.cabang_id !== null || bisnis.cabang.length < 2, aturCabang, hak, boleh: (k) => { const h = hak(k); return h !== null && h !== 'lihat'; }, aktif: (k) => modul.some((m) => m.kunci === k), khusus: (k) => tugas.khusus.includes(k), batasDiskon: tugas.batas_diskon ?? 0, menu, sisanya, urusan, kunciPaket: (k) => terkunci(sesi.langganan.paket, k, bisnis.subkategori), muatUlang, generasi, user: DARI_SERVER ? sesi.pengguna.id : `${sesi.pengguna.id}-${tugas.peran}` };
+  }, [isi, pilihan, muatUlang, generasi]);
+  const { cabang, user } = ruang ?? {};
+  /* Database cabang ini dibuka, antreannya dikirim, dan izin jualan tanpa internetnya diperbarui. */
+  useEffect(() => { if (ruang && isi && cabang && user) void pakaiTempat(isi, ruang.bisnis, cabang, { user, nama: isi.sesi.pengguna.nama }, ruang.boleh('kasir')); /* Cukup waktu tempat atau orangnya ganti. */ }, [isi, cabang, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => lepasTempat, []);
+  if (galat?.kode === 'terkunci') return <LayarPetugas onBeres={muatUlang} />;
+  if (galat?.kode === 'tanpa_usaha') return <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}><Keadaan gambar="toko" judul="Belum ada usaha yang bisa dibuka" tindakan={<View style={{ gap: 8 }}><Tombol teks="Cek lagi" onTekan={() => void muatUlang()} /><Tombol gaya="kedua" teks="Keluar" onTekan={() => void keluarAkun(router)} /></View>}>{galat.pesan}</Keadaan></View>;
+  if (galat) return <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}><Gagal pesan={galat.pesan} onUlang={muatUlang} /></View>;
   if (!ruang) return <View accessibilityLabel="Lagi buka usahamu" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Denyut><Logo t={40} /></Denyut></View>;
   return <Konteks value={ruang}><Fragment key={ruang.zona}>{children}</Fragment></Konteks>;
+}
+
+/** Kalau server belum ngejawab, jangan bilang udah keluar. Orang lain bisa makai HP yang sama. */
+export async function keluarAkun(router: { replace: (alamat: never) => void }) {
+  const h = await layanan.keluar();
+  if (h.ok) { lepasTempat(); lupakan(); router.replace('/masuk' as never); } else ingatkan(h.galat.kode === 'masih_antre' ? h.galat.pesan : `Belum keluar. ${h.galat.pesan}`);
 }
 
 /**
@@ -102,7 +136,7 @@ export function useAmbil<T>(nama: string, ambil: () => Promise<Hasil<T>>): Ambil
   const [putaran, putar] = useState(0);
   /* Begitu internetnya putus atau nyambung lagi, isinya diambil ulang. */
   const { putus } = antrean.usePakai();
-  const kunci = `${ruang?.bisnis.id}|${ruang?.peran}|${ruang?.sesi.pengguna.nama}|${putus}|${nama}`;
+  const kunci = `${ruang?.bisnis.id}|${ruang?.peran}|${ruang?.user}|${nama}`;
   const h = isi?.kunci === kunci ? isi.hasil : (ingatan.get(kunci) as Hasil<T> | undefined) ?? null;
   const terakhir = useRef(h);
   const fungsi = useRef(ambil);
@@ -114,12 +148,14 @@ export function useAmbil<T>(nama: string, ambil: () => Promise<Hasil<T>>): Ambil
       .then((hasil) => {
         if (!hidup) return;
         const lama = terakhir.current;
+        /* Internetnya putus. Yang udah kebuka jangan hilang, apalagi kalau lagi nerima uang. Tandanya ada di atas layar. */
+        if (lama?.ok && !hasil.ok && (hasil.galat.kode === 'jaringan' || hasil.galat.kode === 'tanpa_internet')) return;
         /* Isinya masih sama, jadi layarnya nggak perlu digambar ulang. */
         if (lama?.ok && hasil.ok && sama(lama.data, hasil.data)) return ingat(kunci, lama);
         ingat(kunci, hasil); terakhir.current = hasil; atur({ kunci, hasil });
       });
     return () => { hidup = false; };
-  }, [kunci, putaran]);
+  }, [kunci, putaran, ruang?.generasi, putus]);
   const ulang = useCallback(() => putar((n) => n + 1), []);
   return {
     data: h?.ok ? h.data : null, galat: h && !h.ok ? h.galat : null, ulang,
@@ -138,7 +174,8 @@ export function Ambil<T>({ dari, children }: { dari: Ambilan<T>; children: (data
   if (dari.data !== null) return children(dari.data);
   if (!dari.galat) return <Memuat />;
   if (dari.galat.kode === 'tidak_diizinkan') return <TanpaIzin />;
-  if (dari.galat.kode === 'tanpa_internet') return <Keadaan gambar="laptop" judul="Lagi nggak ada internet" tindakan={boleh('kasir') ? <Tombol teks="Lanjut jualan" onTekan={() => router.replace('/kasir' as never)} /> : undefined}>{dari.galat.pesan}</Keadaan>;
+  if (dari.galat.kode === 'belum_siap') return <Keadaan gambar="servis" judul="Bagian ini lagi disiapin">Belum bisa dipakai dulu, ya. Yang lain tetap jalan kayak biasa.</Keadaan>;
+  if (dari.galat.kode === 'tanpa_internet' || dari.galat.kode === 'jaringan') return <Keadaan gambar="laptop" judul="Lagi nggak ada internet" tindakan={boleh('kasir') ? <Tombol teks="Lanjut jualan" onTekan={() => router.replace('/kasir' as never)} /> : undefined}>{dari.galat.pesan}</Keadaan>;
   return <Gagal pesan={dari.galat.pesan} onUlang={dari.ulang} />;
 }
 export const TanpaIzin = () => <Keadaan gambar="label" judul="Bagian ini bukan buat peranmu">Kalau memang perlu, minta izin ke pemilik usaha, ya.</Keadaan>;

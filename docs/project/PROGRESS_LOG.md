@@ -1,6 +1,28 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 27 Des 2026 — Fase 8, aplikasi HP
+- **Status:** IMPLEMENTED. Terbukti di emulator Android dengan versi rilis. HP asli, printer asli, dan iPhone belum. Belum di-commit.
+- **Pekerjaan yang selesai:** akun aplikasi ([0022](../decisions/0022-akun-aplikasi-hp.md)), jualan tanpa internet ([0023](../decisions/0023-jualan-tanpa-internet-di-hp.md)), semua layar lewat server, notifikasi di server, PIN, sidik jari, daftar HP, Sampah, kamera, printer, logo di kertas, Excel dan CSV, dan pengingat "HP ini belum siap jualan tanpa internet". Migrasi 00037 dan 00038.
+- **Dicoba di emulator Android 16, versi rilis lewat HTTPS:** masuk, dua nota lewat internet, server dibunuh, satu nota tanpa internet, aplikasi ditutup paksa, satu nota lagi, server hidup lagi. Hasilnya empat nota, tidak ada yang dobel, laci Rp126.500 dan stok cocok di server. Isi berkas di HP acak, tidak ada nama barang, nomor, atau sandi. PIN, sidik jari yang benar dan yang salah, kamera pindai, logo dari galeri, izin printer, dan huruf 200%.
+- **Bug yang ketemu di emulator dan dibetulkan:** tombol dan status sidik jari baru berubah sesudah halamannya dibuka ulang (TD-49), angka 0 ketutup di layar pendek, "Seperempat" dan ekor huruf g dan y kepotong, dan tombol sidik jari menempel ke tombol Masuk.
+- **Bug bayar langganan yang ikut ketemu:** tombol bayar yang ketekan bersamaan bisa membuka dua sampai tiga kode QRIS buat satu tagihan. Sekarang yang belakangan menunggu kode yang pertama. Uji `TestPayTappedTwice` gagal sebelum dibetulkan dan lulus sesudahnya. Tidak ada migrasi.
+- **Bug sebelum emulator:** versi aplikasi 0.1.0 ditolak server, aplikasi yang dibuka tanpa internet tidak pulih sesudah nyambung, judul nabrak lonceng di HP kecil, dan tombol Bagikan keluar layar di tablet.
+- **Testing:** 205 uji integrasi server lulus (`TestFloodStaysWithItsSender` dijalankan sendirian), uji unit Go dan vet, 33 berkas uji data, cek tipe enam paket. Layar lawan server asli: toko 222 cek, kerja sepuluh jenis usaha dan alurnya, paket 82, admin 148, semua pembayaran 129, kasir HP 114 sampai 115 cek diulang lima kali. Yang dipakai penyedia bayar tiruan, bukan sandbox asli. Tiga situs dan aplikasi versi web (server dan contoh) berhasil dibangun.
+- **Belum dilihat di browser:** layar dashboard yang berubah, yaitu notifikasi, HP yang masuk di menu akun, unduh laporan, dan bantuan. Server 3001 menjawab 500 karena proses pembantunya gagal menyala (0xC0000142), perlu dinyalakan ulang pemilik. Cek tipe dan hasil build-nya lulus.
+- **Belum bisa dibuktikan di sini:** kode Swift (butuh Mac), printer dan kamera absen asli, kabar yang sampai ke layar HP (Firebase, Fase 9), dan `go test -race`.
+- **Perlu keputusan pemilik:** bon pelanggan belum punya tanggal jatuh tempo, jadi kabar "Bon jatuh tempo" belum bisa jalan.
+- **Rollback:** kembalikan commit Fase 8. Migrasi 00037 dan 00038 punya jalan mundur, tapi semua HP harus masuk ulang dan riwayat notifikasinya hilang. Catatan uang tidak tersentuh. Nota yang masih menunggu di HP harus dikirim dulu.
+
+## 27 Des 2026 — Tambahan yang bisa diatur, uang balik, alat kasir, dan Paket Khusus
+- **Status:** TESTED di server, data contoh, dan browser. Aplikasi HP masih data contoh sampai Fase 8. Belum di-commit.
+- **Pekerjaan yang selesai:** Semua isi [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md): Tambahan 1 cabang, isi dan batas tiap tambahan dari admin, Paket kunjungan di semua paket, pengajuan uang balik sampai terkirim, rekening, Saldo (mati), pencairan, beli alat ke pemasok, daftar tes, lacak, lapor rusak, titipan Paket Khusus, ringkasan AI, dan 14 bab Syarat.
+- **Perubahan database/API:** Migrasi 00033 sampai 00036. Jalur barunya di `contracts/openapi.yaml`. Mundurnya lewat bagian Down, ditolak kalau sudah ada catatan uang.
+- **Keamanan:** [0021](../decisions/0021-uang-balik-dicek-tim.md). Server pelanggan tidak bisa menulis persetujuan atau jumlah. Memutuskan dan mengirim butuh hak atur dan kode, jadi **peran Keuangan bawaan sekarang tidak bisa mengirim uang balik**. Rekening terkunci dan tidak dikirim ke AI.
+- **Testing:** 184 uji integrasi, uji unit Go, AI asli buat ringkasan 6 dari 6, 31 uji data contoh, cek tipe enam paket, dan penerjemah layar ke server: bayar 82, semua pembayaran 129 dengan penyedia tiruan, toko 222, makanan 40, admin 145 dari 146.
+- **Yang ketemu dan dibetulkan waktu membuka layar:** usulan jumlah masih tampil sesudah disetujui, baris kosong ikut tersimpan di "Nggak termasuk", tagihan tidak bisa dibuat buat tawaran yang nunggu dibayar, dan pilihan bank di aplikasi HP langsung terisi BCA.
+- **Kendala tersisa:** sandbox SumoPod dan Midtrans asli belum diulang karena kuncinya tidak ada di `.env`. Foto laporan nunggu tempat simpan berkas. `-race`, HP asli, dan printer belum dicoba.
+
 ## 26 Des 2026 — Sebelas fitur sebelum Fase 8, dan biaya QRIS ditanggung BantuUMKM
 - **Status:** TESTED di server, data contoh, dan browser. Aplikasi HP masih data contoh sampai Fase 8.
 - **Pekerjaan yang selesai:** Poin yang bebas diatur, biaya QRIS dan untung bersih di admin, Komisi, Cetak label, Layar dapur, Dokumen usaha, Rencana beli, Slip gaji, Pesan dari meja, Booking online, dan sesi Bantuan atur usaha. Rencananya ditulis dulu di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md).

@@ -63,12 +63,8 @@ func (d *Desk) standings(id *uuid.UUID) ([]standing, error) {
 	for _, p := range periods {
 		spans[p.TenantID] = append(spans[p.TenantID], p)
 	}
-	blocks := map[uuid.UUID]int{}
 	for _, a := range addons {
-		bought[a.TenantID] = append(bought[a.TenantID], plan.Addon{SKU: a.Sku, Needs: a.Needs, Business: a.BusinessID, Outlet: a.OutletID})
-		if a.Sku == plan.StaffAddon {
-			blocks[a.TenantID] += plan.StaffBlock
-		}
+		bought[a.TenantID] = append(bought[a.TenantID], plan.Addon{SKU: a.Sku, Needs: a.Needs, Business: a.BusinessID, Outlet: a.OutletID, Quota: a.Quota, Pack: a.Pack})
 	}
 	out := make([]standing, 0, len(rows))
 	for _, r := range rows {
@@ -97,7 +93,8 @@ func (d *Desk) standings(id *uuid.UUID) ([]standing, error) {
 			s.Limits = &Limits{int(*r.OutletLimit), int(*r.StaffLimit)}
 			s.Quota = Limits{max(s.Quota.Outlets, s.Limits.Outlets), max(s.Quota.Staff, s.Limits.Staff)}
 		}
-		s.Quota.Staff += blocks[r.ID]
+		more := s.cur.Extra()
+		s.Quota.Outlets, s.Quota.Staff = s.Quota.Outlets+int(more.Outlets), s.Quota.Staff+int(more.Staff)
 		s.Profile = Profile{r.ID, r.Name, r.Owner, r.Phone, r.Email, r.TemplateID}
 		s.Status = statusName[s.cur.Status]
 		if s.Stopped != nil {
@@ -252,6 +249,11 @@ func (d *Desk) removeTenant(id uuid.UUID, why string) (any, error) {
 		if s.Removed != nil {
 			return forbid("Usahanya udah di Sampah.")
 		}
+		if owed, err := d.MoneyOwed(d.ctx, id); err != nil {
+			return err
+		} else if owed {
+			return forbid("Masih ada uang usaha ini di kami: saldo, pencairan, atau uang balik yang jalan. Beresin dulu.")
+		}
 		return d.mark(s, s.Stopped, &d.now)
 	})
 }
@@ -266,7 +268,7 @@ func (d *Desk) restoreTenant(id uuid.UUID) (any, error) {
 }
 
 func (d *Desk) cutOwner(tenant, owner uuid.UUID) error {
-	return errors.Join(d.RevokeUserSessions(d.ctx, owner), d.TenantSessionsCut(d.ctx, tenant))
+	return errors.Join(d.RevokeUserSessions(d.ctx, owner), d.EndUserKeys(d.ctx, owner), d.TenantSessionsCut(d.ctx, tenant))
 }
 
 // helpAccount mengeluarkan pemilik dari semua perangkat, misalnya waktu HP-nya hilang.
@@ -418,7 +420,7 @@ func (d *Desk) home() (any, error) {
 		}
 		month := d.now.In(jakarta).Format("2006-01")
 		for _, t := range invoices {
-			if t.Paid != nil && t.Paid.At.In(jakarta).Format("2006-01") == month {
+			if t.Paid != nil && t.earned.In(jakarta).Format("2006-01") == month {
 				out.Month += t.Income
 			}
 			id, link := t.ID, "/tagihan?buka="+t.ID
@@ -442,6 +444,32 @@ func (d *Desk) home() (any, error) {
 			}
 		}
 	}
+	if see("tagihan") {
+		backs, err := d.backs(nil)
+		if err != nil {
+			return nil, err
+		}
+		for _, x := range backs {
+			if note, ok := map[string]string{"diajukan": "belum dicek", "dicek": "lagi dicek", "kedua": "nunggu orang kedua"}[x.Status]; ok {
+				if x.Late {
+					note += ", lewat dari janji"
+				}
+				add("u"+x.ID.String(), x.TenantName+" minta uang balik", x.Number+", "+note, x.Late || x.Status != "dicek", "/tagihan?bagian=balik&buka="+x.ID.String())
+			}
+		}
+		pays, err := d.payouts()
+		if err != nil {
+			return nil, err
+		}
+		for _, x := range pays.Rows {
+			if note, ok := map[string]string{"diminta": "belum disetujui", "disetujui": "belum dikirim"}[x.Status]; ok {
+				add("c"+x.ID.String(), x.TenantName+" mau cairin Saldo", x.Amount.Text()+", "+note, true, "/tagihan?bagian=pencairan&buka="+x.ID.String())
+			}
+		}
+		if pays.Held > 0 && pays.Held >= pays.Warn {
+			add("saldo", "Total Saldo pelanggan udah "+pays.Held.Text(), "Tanyain dulu izinnya ke orang hukum sebelum nambah", true, "/tagihan?bagian=pencairan")
+		}
+	}
 	if see("paket") {
 		offers, err := d.offers()
 		if err != nil {
@@ -452,7 +480,8 @@ func (d *Desk) home() (any, error) {
 			if x.Status == "baru" {
 				add("k"+x.ID.String(), names[x.Tenant]+" minta modul khusus", "Nunggu tawaran", true, link)
 			} else if x.Status == "dibuat" {
-				add("k"+x.ID.String(), "Modul "+x.Name+" lagi dibikin", names[x.Tenant], false, link)
+				late := x.Due != nil && string(*x.Due) < d.today()
+				add("k"+x.ID.String(), "Modul "+x.Name+map[bool]string{true: " lewat tanggal jadi", false: " lagi dibikin"}[late], names[x.Tenant], late, link)
 			}
 		}
 		queue, err := d.ListQueue(d.ctx)
@@ -485,13 +514,20 @@ func (d *Desk) home() (any, error) {
 			case "diminta":
 				add(id, names[x.Tenant]+" pesan perangkat", "Nunggu harga dan ongkir", true, link)
 			case "dibayar":
-				add(id, "Pesanan "+x.Number+" nunggu disiapin", names[x.Tenant], true, link)
+				add(id, "Pesanan "+x.Number+" nunggu dibeli atau disiapin", names[x.Tenant], true, link)
+			case "dibeli":
+				if x.Arrives != nil && string(*x.Arrives) < d.today() {
+					add(id, "Barang pesanan "+x.Number+" harusnya udah datang", names[x.Tenant]+", dari "+x.Supplier, true, link)
+				}
 			case "disiapkan":
 				add(id, "Pesanan "+x.Number+" nunggu dikirim", names[x.Tenant], false, link)
 			}
 			for _, k := range x.Claims {
-				if k.Status == "dicek" {
-					add(k.ID.String(), "Klaim garansi "+x.Number, k.Problem, true, link)
+				switch {
+				case k.Status == "dicek":
+					add(k.ID.String(), "Laporan rusak "+x.Number, k.Problem, true, link)
+				case k.Status == "kirim" && k.OutCode != "":
+					add(k.ID.String(), "Barang rusak "+x.Number+" dikirim balik", k.OutBy+", "+k.OutCode, false, link)
 				}
 			}
 		}

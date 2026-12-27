@@ -58,7 +58,9 @@ UPDATE identity.sessions SET last_seen_at = now() WHERE token_hash = $1 AND revo
 UPDATE identity.sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL RETURNING remember;
 
 -- name: RevokeUserSessions :exec
-UPDATE identity.sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL;
+WITH app AS (UPDATE identity.app_sessions SET revoked_at = now(), revoked_for = 'cut' WHERE app_sessions.user_id = $1 AND revoked_at IS NULL),
+  push AS (DELETE FROM identity.push_devices WHERE push_devices.user_id = $1)
+UPDATE identity.sessions SET revoked_at = now() WHERE sessions.user_id = $1 AND revoked_at IS NULL;
 
 -- name: FindKnownDevice :one
 SELECT EXISTS (SELECT 1 FROM identity.known_devices d JOIN identity.users u ON u.id = d.user_id

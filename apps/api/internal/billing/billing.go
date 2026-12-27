@@ -22,6 +22,7 @@ import (
 	"bantuumkm/api/internal/platform/idempotency"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/platform/secret"
+	"bantuumkm/api/internal/settings"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -31,6 +32,8 @@ type Service struct {
 	Pay Gateways
 	// HardwareNote merangkum isi pesanan alat kasir buat baris tagihannya.
 	HardwareNote func(dbgen.HardwareOrder) string
+	// Box mengunci nomor rekening tujuan uang balik.
+	Box *secret.Box
 }
 
 var (
@@ -109,6 +112,8 @@ type Quote struct {
 	Next       *time.Time
 	NextAmount money.Rupiah
 	ValidUntil time.Time
+	// Deposit berarti bulannya baru dihitung waktu modulnya jalan.
+	Deposit bool
 }
 
 func (s Service) Quote(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, r Request) (out Quote, err error) {
@@ -121,7 +126,7 @@ func (s Service) Quote(ctx context.Context, c workspace.Caller, tenant, business
 		if err != nil {
 			return err
 		}
-		out = Quote{Lines: o.lines, Total: o.total, Start: o.start, Until: o.until, Direct: o.direct, Next: o.next, ValidUntil: st.now.Add(quoteFor)}
+		out = Quote{Lines: o.lines, Total: o.total, Start: o.start, Until: o.until, Direct: o.direct, Next: o.next, Deposit: o.deposit, ValidUntil: st.now.Add(quoteFor)}
 		out.Payable = s.Payable(o.total)
 		if o.next != nil {
 			out.NextAmount = o.lines[0].Amount
@@ -180,7 +185,7 @@ func (s Service) Start(ctx context.Context, c workspace.Caller, tenant, business
 			}
 			in := dbgen.InsertInvoiceParams{
 				TenantID: tenant, ID: uuid.New(), BusinessID: business, Number: "BU" + st.now.In(st.zone).Format("060102") + "-" + secret.Code(6), OrderRef: "BU-" + uuid.NewString(),
-				Lane: r.lane(), Kind: r.Kind, Request: request, Lines: lines, Total: o.total, BasisID: o.basis, CreatedBy: &c.User, CreatedAt: st.now, ExpiresAt: st.now.Add(invoiceFor),
+				Lane: r.lane(), Kind: r.Kind, Request: request, Lines: lines, Total: o.total, BasisID: o.basis, CreatedBy: &c.User, CreatedAt: st.now, ExpiresAt: st.now.Add(invoiceFor), Terms: settings.Now().Text("syarat_versi"),
 			}
 			err = db.AsBilling(ctx, w.Tx(), func() error {
 				if open {
@@ -230,6 +235,15 @@ func (s Service) page(ctx context.Context, user, tenant uuid.UUID, i dbgen.Billi
 	if i.PayUrl != nil && i.PayUntil != nil && time.Until(*i.PayUntil) > pageLeft {
 		return i, nil
 	}
+	gate := s.Pay.Now()
+	// Kodenya mungkin lagi dibuka ketukan yang lain. Ditunggu, supaya satu tagihan tidak punya dua kode yang bisa dibayar.
+	if i.PayRef != nil && i.PayUrl == nil && !paperless(gate) {
+		var open bool
+		var err error
+		if i, open, err = s.opened(ctx, user, tenant, i.ID); err != nil || open {
+			return i, err
+		}
+	}
 	// Sebelum dibukakan kode baru, dipastikan dulu kode yang lama belum dibayar.
 	if i.PayRef != nil && s.Ask(ctx, tenant, i.ID) {
 		if err := s.DB.InTenantTx(ctx, user, tenant, func(_ pgx.Tx, q *dbgen.Queries) (err error) {
@@ -239,7 +253,6 @@ func (s Service) page(ctx context.Context, user, tenant uuid.UUID, i dbgen.Billi
 			return i, err
 		}
 	}
-	gate := s.Pay.Now()
 	cost, err := gate.Cost(i.Total)
 	if err != nil {
 		return i, err
@@ -263,19 +276,29 @@ func (s Service) page(ctx context.Context, user, tenant uuid.UUID, i dbgen.Billi
 		if err := workspace.Changed(q.OpenOrderRef(ctx, dbgen.OpenOrderRefParams{Provider: gate.Name(), Cost: cost, Watched: gate.Watched(), OrderRef: ref})); err != nil {
 			return err
 		}
-		n, err := q.OpenPayPage(ctx, dbgen.OpenPayPageParams{TenantID: tenant, ID: i.ID, PayRef: &ref})
-		if err == nil && n == 0 {
-			return notPayable // Keburu dibayar atau dibatalkan dari layar lain.
+		n, err := q.OpenPayPage(ctx, dbgen.OpenPayPageParams{TenantID: tenant, ID: i.ID, PayRef: &ref, OldRef: i.PayRef})
+		return workspace.Changed(n, err)
+	}); errors.Is(err, problem.Conflict) {
+		// Keduluan ketukan lain, atau keburu dibayar atau dibatalkan dari layar lain.
+		now, open, err := s.opened(ctx, user, tenant, i.ID)
+		if err != nil {
+			return i, err
 		}
-		return err
-	}); err != nil {
+		if now.Status != "pending" {
+			return i, notPayable
+		}
+		if open || paperless(gate) {
+			return now, nil
+		}
+		return i, notOpened
+	} else if err != nil {
 		return i, err
 	}
 	p, err := gate.Open(ctx, Bill{Ref: ref, Number: i.Number, Total: i.Total, Until: i.ExpiresAt})
 	if err != nil {
 		// Tagihannya tetap ada. Menekan bayar lagi memakai tagihan yang sama.
 		slog.ErrorContext(ctx, "halaman bayar belum terbuka", "invoice", i.ID, "error", err)
-		return i, problem.New(http.StatusServiceUnavailable, "PAYMENT_DOWN", "Halaman bayarnya belum kebuka. Tagihanmu udah kesimpan, coba tekan lagi sebentar.")
+		return i, notOpened
 	}
 	if p.URL == "" {
 		return i, nil
@@ -297,6 +320,37 @@ func (s Service) page(ctx context.Context, user, tenant uuid.UUID, i dbgen.Billi
 	}
 	return i, nil
 }
+
+// paperless: penyedia tiruan tidak punya halaman bayar, jadi tidak ada yang perlu ditunggu.
+func paperless(g Gateway) bool { _, ok := g.(Fake); return ok }
+
+// opened menunggu kode yang lagi dibuka permintaan lain, paling lama lima detik sejak dibuka. true berarti tagihannya sudah punya kode atau sudah tidak menunggu bayaran.
+func (s Service) opened(ctx context.Context, user, tenant, id uuid.UUID) (i dbgen.BillingInvoice, done bool, err error) {
+	for {
+		var opening bool
+		if err = s.DB.InTenantTx(ctx, user, tenant, func(tx pgx.Tx, q *dbgen.Queries) (err error) {
+			if i, err = q.FindInvoice(ctx, dbgen.FindInvoiceParams{TenantID: tenant, ID: id}); err != nil || i.PayRef == nil {
+				return err
+			}
+			return db.AsBilling(ctx, tx, func() (err error) {
+				opening, err = q.OrderRefOpening(ctx, *i.PayRef)
+				return err
+			})
+		}); err != nil {
+			return i, false, err
+		}
+		if done = i.Status != "pending" || i.PayUrl != nil; done || !opening || paperless(s.Pay.Now()) {
+			return i, done, nil
+		}
+		select {
+		case <-ctx.Done():
+			return i, false, ctx.Err()
+		case <-time.After(150 * time.Millisecond):
+		}
+	}
+}
+
+var notOpened = problem.New(http.StatusServiceUnavailable, "PAYMENT_DOWN", "Halaman bayarnya belum kebuka. Tagihanmu udah kesimpan, coba tekan lagi sebentar.")
 
 var notPayable = problem.Rule("NOT_ALLOWED", "Tagihan ini udah nggak bisa dibayar. Muat ulang halamannya, ya.")
 

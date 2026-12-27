@@ -1,6 +1,7 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { alurModul } from '@bantu/data/peta';
-import { Halaman } from '@/komponen/kerangka';
+import { Halaman, KakiHalaman } from '@/komponen/kerangka';
+import { useSampah } from '@/komponen/sampah';
 import { TanpaIzin, useMenuKini, useRuang } from '@/komponen/ruang';
 import { Keadaan } from '@/ui/daftar';
 
@@ -42,6 +43,12 @@ const HALAMAN: Record<string, ComponentType> = { ringkasan: Beranda, kasir: Kasi
 const URUSAN: Record<string, ComponentType> = { paket: Paket, tambahan: Tambahan, alat: Alat, bantuan: Bantuan };
 /* Tiap pola kerja punya layarnya sendiri. Modul `pesanan` dipakai dua pola dengan cara kerja yang beda. */
 const KERJA: Record<string, ComponentType<{ bagian: string | null }>> = { dapur: Dapur, pekerjaan: Pengerjaan, jadwal: Jadwal, servis: Servis, sewa: Sewa, produksi: Produksi, proyek: Proyek, 'wholesale|pesanan': Grosir, 'digital|pesanan': Digital };
+/** Pesanan yang dihapus nunggu di Sampah. Tombolnya di bawah papan supaya nggak ganggu yang lagi kerja. */
+function DenganSampah({ modul, children }: { modul: string; children: ReactNode }) {
+  const { boleh, hak } = useRuang();
+  const sampah = useSampah('Balik ke papan', { jenis: modul === 'jadwal' ? ['kerjaan', 'kelas'] : ['kerjaan'], kosong: 'Pesanan yang dihapus nunggu di sini, jadi masih bisa dibalikin.' }, boleh(modul) && hak(modul) !== 'sendiri');
+  return sampah.layar ?? <KakiHalaman value={sampah.tombol}>{children}</KakiHalaman>;
+}
 export function HalamanModul({ modul }: { modul: string }) {
   const { hak, bisnis, cabang, urusan } = useRuang();
   const kini = useMenuKini();
@@ -55,7 +62,7 @@ export function HalamanModul({ modul }: { modul: string }) {
   if (alurModul(bisnis.pola, modul)) {
     const K = KERJA[`${bisnis.pola}|${modul}`] ?? KERJA[modul];
     const layar = `${kunci}|${kini?.kunci}`;
-    return K ? <K key={layar} bagian={kini?.bagian ?? null} /> : <Papan key={layar} modul={modul} tahapSaja={kini?.tahap} />;
+    return <DenganSampah key={layar} modul={modul}>{K ? <K bagian={kini?.bagian ?? null} /> : <Papan modul={modul} tahapSaja={kini?.tahap} />}</DenganSampah>;
   }
   return <Halaman><Keadaan gambar="dus" judul="Belum ada di aplikasi">Sementara buka lewat web dulu, ya.</Keadaan></Halaman>;
 }

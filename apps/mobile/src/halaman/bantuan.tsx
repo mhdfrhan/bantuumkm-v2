@@ -6,7 +6,7 @@ import { sesiKini } from '@bantu/data/atur-usaha';
 import { rp } from '@bantu/data/tambahan';
 import type { Bantuan } from '@bantu/data/tipe';
 import { kapan } from '@/lib/format';
-import { layanan } from '@/lib/layanan';
+import { contoh, layanan } from '@/lib/layanan';
 import { Judul, Kotak, Petak, T, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Kartu, Keadaan, Lencana } from '@/ui/daftar';
 import { Formulir, Isian, IsianPilih } from '@/ui/isian';
@@ -60,7 +60,7 @@ function Obrolan({ t, onUbah }: { t: Bantuan; onUbah: () => void }) {
     <View style={{ gap: 10 }}>{t.pesan.map((p) => <Kotak key={p.id} alas={p.dari === 'tim' ? 'abu' : 'mint'} r={22} px={18} py={13} style={{ maxWidth: '88%', alignSelf: p.dari === 'tim' ? 'flex-start' : 'flex-end' }}><T>{p.isi}</T><T s={15} w="sekunder" style={{ paddingTop: 3 }}>{p.dari === 'tim' ? (p.oleh === 'BantuUMKM' ? 'Tim BantuUMKM' : `${p.oleh}, tim BantuUMKM`) : 'Kamu'}, {kapan(p.waktu)}</T></Kotak>)}</View>
     {t.kelompok === 'Modul khusus' && <TawaranModul t={t} onUbah={onUbah} />}
     <SesiAturUsaha t={t} onUbah={onUbah} />
-    {!t.sesi && t.kelompok !== 'Modul khusus' && t.pesan.every((p) => p.dari === 'pelanggan') && <Catatan>Masih versi percobaan, jadi belum ada yang balas.</Catatan>}
+    {!!contoh && !t.sesi && t.kelompok !== 'Modul khusus' && t.pesan.every((p) => p.dari === 'pelanggan') && <Catatan>Masih versi percobaan, jadi belum ada yang balas.</Catatan>}
     <Formulir<Bantuan> key={t.pesan.length} tombol="Kirim balasan" kirim={(d) => layanan.balasBantuan(bisnis.id, t.id, d('isi'))} onBeres={onUbah}>{(salah) => <Isian panjang label={t.status === 'selesai' ? 'Masih ada masalah?' : 'Balas'} name="isi" maks={2000} salah={salah.isi} />}</Formulir>
     {t.status !== 'selesai' && !sesiKini(t.sesi) && <Tombol gaya="kedua" teks="Udah beres" onTekan={() => void tutup()} />}
   </>;

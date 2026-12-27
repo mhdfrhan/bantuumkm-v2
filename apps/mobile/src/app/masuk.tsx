@@ -1,29 +1,48 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { FingerprintIcon } from 'lucide-react-native';
 import { cariPola, cariSub } from '@bantu/data/peta';
 import { RuangAkun } from '@/komponen/akun';
 import { temaPola } from '@/komponen/tema';
-import { contoh, layanan } from '@/lib/layanan';
-import { B, Judul, Kotak, T, Tautan, Tekan } from '@/ui/dasar';
+import { contoh, layanan, type contoh as Percobaan } from '@/lib/layanan';
+import { useOrang } from '@/lib/orang';
+import { masukSidik, useSidik } from '@/lib/sidik';
+import { LayarPetugas } from '@/komponen/kunci-layar';
+import { B, Judul, Kotak, T, Tautan, Tekan, Tombol } from '@/ui/dasar';
 import { Gambar } from '@/ui/gambar';
 import { Formulir, GalatUmum, Isian, IsianSandi } from '@/ui/isian';
 import { W } from '@/ui/warna';
 
 export default function Masuk() {
   const router = useRouter();
+  /* Yang udah pernah masuk di HP ini cukup pakai PIN-nya. */
+  const dikenal = useOrang().filter((x) => x.pin).length;
+  const [pin, aturPin] = useState(false);
+  if (pin) return <LayarPetugas memilih onBatal={() => aturPin(false)} onBeres={() => router.replace('/ringkasan')} />;
   return (
     <RuangAkun judul="Halo lagi!" ket="Masuk buat lanjut ngurus usahamu." gambar={['toko', 'koin', 'label']} alas="terang">
       <Formulir tombol="Masuk" kirim={(d) => layanan.masuk(d('wa'), d('sandi'))} onBeres={() => router.replace('/ringkasan')}>
         {() => <><Isian label="Nomor WA" name="wa" jenis="tel" isiOtomatis="tel" contoh="0812 0000 0000" /><IsianSandi label="Kata sandi" name="sandi" /></>}
       </Formulir>
+      {dikenal > 0 && <Tombol gaya="kedua" luar={{ marginTop: 12 }} teks="Masuk pakai PIN" onTekan={() => aturPin(true)} />}
+      <PakaiSidik />
       <Kotak baris antara lipat style={{ columnGap: 24, paddingTop: 10 }}><Tautan teks="Lupa kata sandi?" onTekan={() => router.push('/lupa-sandi')} /><Tautan teks="Belum punya akun? Daftar" onTekan={() => router.push('/daftar')} /><Tautan teks="Punya undangan kerja?" onTekan={() => router.push('/undangan' as never)} /></Kotak>
-      <CobaCepat />
+      {!!contoh && <CobaCepat contoh={contoh} />}
     </RuangAkun>
   );
 }
+function PakaiSidik() {
+  const router = useRouter();
+  const [galat, aturGalat] = useState<string | null>(null);
+  const [sibuk, aturSibuk] = useState(false);
+  const daftar = useSidik();
+  if (!daftar.length) return null;
+  const masuk = async (user: string) => { aturSibuk(true); aturGalat(null); const h = await masukSidik(user); aturSibuk(false); if (h.ok) router.replace('/ringkasan'); else aturGalat(h.galat.pesan); };
+  return <View style={{ gap: 12, marginTop: 12 }}>{daftar.map((x) => <Tombol key={x.user} gaya="kedua" Ikon={FingerprintIcon} mati={sibuk} teks={daftar.length > 1 ? `Sidik jari ${x.nama}` : 'Pakai sidik jari'} onTekan={() => void masuk(x.user)} />)}<GalatUmum pesan={galat} /></View>;
+}
 /** Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
-function CobaCepat() {
+function CobaCepat({ contoh }: { contoh: NonNullable<typeof Percobaan> }) {
   const router = useRouter();
   const [galat, aturGalat] = useState<string | null>(null);
   return (

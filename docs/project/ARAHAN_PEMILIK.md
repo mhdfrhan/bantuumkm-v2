@@ -89,7 +89,7 @@ Situs publik, dashboard, admin, dan kasir dipisah. `apps/web`, `apps/dashboard`,
 ## Kasir, harga, dan pendapatan
 - Kasir punya diskon, ganti harga, beli ¼ atau ½ kg, rincian HPP, dan harga sales. Rancangannya di [kasir dan untung](../rancangan/kasir-dan-untung.md).
 - Pemilik bebas menentukan siapa yang melihat modal dan untung, termasuk kasir. Selama belum dinyalakan, server tidak mengirim modal.
-- Pendapatan juga dari add-on dan perangkat ([0002](../decisions/0002-addon-dan-perangkat.md)). Daftar dan harga add-on mengikuti [24 SKU v2](../blueprint-v2/bisnis/01-addon.md). Perangkat dan setnya masih memakai [bahan rancangan](../rancangan/tambahan-perangkat-layanan.md).
+- Pendapatan juga dari add-on dan perangkat ([0002](../decisions/0002-addon-dan-perangkat.md)). Daftar dan harga add-on mengikuti [25 SKU v2](../blueprint-v2/bisnis/01-addon.md). Perangkat dan setnya masih memakai [bahan rancangan](../rancangan/tambahan-perangkat-layanan.md).
 - Penyedia pengiriman, WA, dan pembayaran pedagang diriset di akhir. Pembayaran langganan sudah dipilih, lihat bagian bawah.
 
 ### Tambahan database untuk kebutuhan ini
@@ -152,9 +152,9 @@ Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhi
 - Aplikasi punya menu beli fitur tambahan. Halaman publik menampilkan semua fitur tambahan yang direncanakan.
 - Modul khusus dijual sebagai **paket Khusus**, terpisah dari Mulai, Tumbuh, dan Maju. Tidak perlu membeli paket lain dulu. Disewakan per bulan, bukan beli putus.
 - Harganya mulai dari Rp250.000 per bulan dan bisa lebih, sesuai fitur yang dibutuhkan. Kalimatnya singkat, ramah, dan jelas, tanpa rentang harga. Sumbernya `PENGATURAN.khusus`.
-- Alurnya: pelanggan cerita, tim mengirim tawaran, pelanggan setuju, tim membuat, pelanggan membayar bulan pertama setelah modulnya siap, lalu perpanjang tiap bulan.
+- Alurnya: pelanggan cerita, tim mengirim tawaran, pelanggan setuju dan membayar bulan pertama, tim membuat, pelanggan mencoba, lalu masanya jalan dan diperpanjang tiap bulan. Ini mengubah arahan awal yang membayar sesudah siap.
 - Usaha lain yang alurnya sama boleh menyewa modul itu.
-- Belum diputuskan: siapa pemilik modulnya dan lama sewa paling pendek.
+- Modulnya punya BantuUMKM, datanya punya pelanggan. Sewanya paling sebentar 6 bulan. Diputuskan 27 Des 2026.
 
 ## Pembayaran langganan (24 Des 2026)
 - Pelanggan membayar BantuUMKM lewat **SumoPod atau Midtrans**, dipilih dari admin. Keduanya jalan di mode uji.
@@ -201,7 +201,15 @@ Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhi
 - Usaha pelanggan harus tetap kelihatan profesional. Pembayaran otomatis tidak boleh membuat pembeli melihat nama yang salah. Kalau tidak bisa, fiturnya boleh dihapus.
 - Tiap akun punya tempat menyimpan uang balik yang bisa dicairkan.
 - Alat dibeli dan disetel tim BantuUMKM, dipastikan jalan, dan ada panduannya. Statusnya diperbarui admin dan kelihatan di dashboard pelanggan.
-- Penjabarannya di [rencana bisnis](../rancangan/rencana-bisnis.md). **Masih usulan**, belum disetujui.
+- Penjabarannya di [rencana bisnis](../rancangan/rencana-bisnis.md). **Disetujui** 27 Des 2026.
+
+## Tambahan, uang balik, alat, dan Khusus (27 Des 2026)
+- Semua saran di rencana bisnis disetujui. Rencana rincinya [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md), dibuat dulu sebelum kode.
+- **Semua fitur bisa diatur dari admin**, terutama fitur tambahan. Contohnya harga Tambahan 1 cabang (sekarang Rp59.000 per bulan).
+- Alurnya jelas dari awal sampai akhir: lihat, beli, lacak, dikirim, dipakai, kalau error, dan uang balik.
+- **Uang balik wajib dicek admin sebelum cair.** Ada pelacakannya, dan admin menilai pantas atau tidak. AI boleh meringkas, orang yang memutuskan.
+- Paket Khusus: bulan pertama dibayar waktu setuju, balik penuh kalau kami gagal, paling sedikit 6 bulan. Modul punya BantuUMKM, data punya pelanggan.
+- Kurir dan WA memakai akun usahanya sendiri. Kuota WA tidak dijual.
 
 ## Harga, paket, dan penyedia bayar (26 Des 2026)
 - Jangan terlalu kapitalis, sesuaikan dengan kantong UMKM. Fitur yang cocok masuk paket. Yang dijual terpisah cuma yang modalnya mahal atau tidak cocok buat semua. Jangan memaksa langganan semua fitur.

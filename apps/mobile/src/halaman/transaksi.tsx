@@ -47,7 +47,7 @@ function BarisNota({ t, n, depan, tanda, ket, onTekan, ringkas }: { ringkas?: bo
 }
 const hariNota = (w: string) => kapan(w).replace(/ [^ ]*$/, '');
 export default function RiwayatTransaksi() {
-  const { cabang, bisnis, peran, aktif, hak } = useRuang();
+  const { cabang, bisnis, user, aktif, hak } = useRuang();
   const tampilan = useTampilan('transaksi');
   const { tepi } = useLayar();
   const { isi: antre } = antrean.usePakai();
@@ -59,7 +59,7 @@ export default function RiwayatTransaksi() {
   const [detail, aturDetail] = useState<Transaksi | null>(null);
   const jalan = shift && !shift.ditutup ? shift : null;
   const cocok = (t: Transaksi) => (cara === 'semua' || bagianBayar(t).some((b) => b.cara === cara)) && `${t.nomor} ${t.ringkas}`.toLowerCase().includes(cari.trim().toLowerCase()) && (waktu === 'semua' || !jalan || t.waktu >= jalan.dibuka);
-  const nunggu = antre.filter((x) => x.bisnis === bisnis.id && x.cabang === cabang && x.peran === peran).map((x) => ({ t: keTransaksi(x), periksa: x.status === 'periksa' })).filter((x) => cocok(x.t));
+  const nunggu = antre.filter((x) => x.bisnis === bisnis.id && x.cabang === cabang && x.user === user).map((x) => ({ t: keTransaksi(x), periksa: x.status === 'periksa' })).filter((x) => cocok(x.t));
   return (
     <Halaman>
       <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nota" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{jalan && hak('kas') && <PilihKecil label="Tampilkan" style={{ flexBasis: 128, flexGrow: 1 }} opsi={WAKTU} nilai={waktu} onUbah={aturWaktu} />}</Kotak>

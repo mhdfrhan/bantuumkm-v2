@@ -10,6 +10,10 @@ SELECT ticket_id, id, created_at, sender, author_name, body FROM support_message
 -- name: ListOffers :many
 SELECT * FROM custom_offers WHERE tenant_id = $1 AND ticket_id = ANY(sqlc.arg(tickets)::uuid[]);
 
+-- name: WaitingOffers :many
+SELECT o.* FROM custom_offers o JOIN support_tickets t ON t.tenant_id = o.tenant_id AND t.id = o.ticket_id
+WHERE o.tenant_id = $1 AND t.business_id = $2 AND o.prepaid AND (o.status = 'trying' OR (o.status IN ('offered', 'awaiting') AND o.expires_at > now()));
+
 -- name: CountTickets :one
 SELECT count(*) FROM support_tickets WHERE tenant_id = $1;
 

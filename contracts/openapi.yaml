@@ -12,6 +12,7 @@ servers:
   - url: http://localhost:8080
 security:
   - session: []
+  - app: []
 paths:
   /v1/auth/register:
     post:
@@ -66,6 +67,216 @@ paths:
         '204': { description: Sesi dimatikan }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/refresh:
+    post:
+      operationId: refreshAppSession
+      summary: Putar token aplikasi HP. Sesi yang terkunci butuh PIN orangnya
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: Token baru. Yang lama tidak berlaku lagi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppTokens' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/lock:
+    post:
+      operationId: lockAppSession
+      summary: Kunci sesi HP ini waktu petugas berganti. Cuma kebuka lagi dengan PIN
+      responses:
+        '204': { description: Terkunci }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/pin:
+    put:
+      operationId: setAppPin
+      summary: Bikin atau ganti PIN orang ini di HP ini
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppPinRequest' }
+      responses:
+        '204': { description: Tersimpan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/key:
+    put:
+      operationId: addAppKey
+      summary: Nyalakan masuk pakai sidik jari di HP ini
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppKeyRequest' }
+      responses:
+        '200':
+          description: Kunci publiknya tersimpan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Created' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: removeAppKey
+      summary: Matikan masuk pakai sidik jari di HP ini
+      responses:
+        '204': { description: Dimatikan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/key/challenge:
+    post:
+      operationId: challengeAppKey
+      summary: Minta tantangan buat ditandatangani. Jawabannya sama walau kuncinya tidak ada
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppChallengeRequest' }
+      responses:
+        '200':
+          description: Berlaku 2 menit, sekali pakai
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppChallenge' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/key/login:
+    post:
+      operationId: loginWithAppKey
+      summary: Masuk dengan tanda tangan dari HP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppKeyLogin' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/push-device:
+    put:
+      operationId: registerPushDevice
+      summary: Daftarkan perangkat yang lagi dipakai buat menerima notifikasi. Token yang dulu punya orang lain pindah ke orang ini
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushDeviceRequest' }
+            example: { token: "token-dari-penyedia-notifikasi" }
+      responses:
+        '204': { description: Terdaftar }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: removePushDevice
+      summary: Perangkat ini berhenti menerima notifikasi
+      responses:
+        '204': { description: Dicabut }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/notifications/{notificationId}:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: findMyNotification
+      summary: Cari usaha dan cabang dari satu notifikasi yang ditekan di HP
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPlace' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/devices:
+    get:
+      operationId: listAppDevices
+      summary: HP yang masuk ke akun ini
+      responses:
+        '200':
+          description: Yang terakhir dipakai di atas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppDeviceList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/devices/{deviceId}:
+    parameters:
+      - { name: deviceId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: removeAppDevice
+      summary: Keluarkan satu HP. Sesi dan sidik jarinya mati bersamaan
+      responses:
+        '204': { description: Dikeluarkan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
   /v1/auth/recovery:
@@ -1233,6 +1444,176 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/billing/payments/{paymentId}/balance:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/PaymentId' }
+    post:
+      operationId: payWithBalance
+      summary: Lunasi tagihan dari Saldo. Cuma bisa kalau saldonya cukup buat seluruhnya
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BalancePaymentRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingPayment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/billing/refunds:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    get:
+      operationId: listReturns
+      summary: Pengajuan uang balik, rekening tujuan, dan isi Saldo. Khusus pemilik
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoneyReturns' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: askReturn
+      summary: Ajukan uang balik. Jumlahnya dihitung server dan diputuskan tim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AskReturnRequest' }
+      responses:
+        '201':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoneyReturns' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/billing/refunds/{returnId}/steps:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/ReturnId' }
+    post:
+      operationId: stepReturn
+      summary: Batalkan, minta cek ulang sekali, atau ganti tujuannya
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StepReturnRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoneyReturns' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/billing/account:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    put:
+      operationId: setPayoutAccount
+      summary: Isi atau ganti rekening tujuan. Butuh kata sandi, dan yang diganti baru bisa dipakai sesudah masa tunggunya
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PayoutAccountRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoneyReturns' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/billing/withdrawals:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    post:
+      operationId: withdrawBalance
+      summary: Cairkan Saldo. Uangnya langsung ditahan sampai diputuskan tim
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WithdrawRequest' }
+      responses:
+        '201':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoneyReturns' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/billing/withdrawals/{withdrawalId}/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/WithdrawalId' }
+    post:
+      operationId: cancelWithdrawal
+      summary: Batalkan pencairan yang belum diputuskan
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoneyReturns' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/tenants/{tenantId}/businesses/{businessId}/billing/trial-plan:
     parameters:
       - { $ref: '#/components/parameters/TenantId' }
@@ -1433,6 +1814,33 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/support/tickets/{ticketId}/offer-steps:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/TicketId' }
+    post:
+      operationId: stepOffer
+      summary: Bilang modulnya udah pas, belum pas, atau batal sebelum bayar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StepOfferRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/tenants/{tenantId}/businesses/{businessId}/hardware/orders:
     parameters:
       - { $ref: '#/components/parameters/TenantId' }
@@ -1529,6 +1937,34 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/hardware/orders/{orderId}/claims/{claimId}/steps:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OrderId' }
+      - { $ref: '#/components/parameters/ClaimId' }
+    post:
+      operationId: stepHardwareClaim
+      summary: Isi resi barang yang dikirim balik, bilang udah jalan, atau minta cek ulang sekali
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StepClaimRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HardwareOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/tenants/{tenantId}/businesses/{businessId}/notices:
     parameters:
       - { $ref: '#/components/parameters/TenantId' }
@@ -1542,6 +1978,110 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/NoticeList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/notifications:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    get:
+      operationId: listNotifications
+      summary: Riwayat notifikasi orang yang masuk. Cuma punyanya sendiri, dan izinnya dicek lagi
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, maxLength: 64 } }
+        - { name: unread, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/notifications/unread:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    get:
+      operationId: countUnreadNotifications
+      summary: Jumlah yang belum dibaca, buat lonceng
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnreadCount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/notifications/read:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    post:
+      operationId: readNotifications
+      summary: Tandai udah dibaca, satu per satu atau semua sampai waktu tertentu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReadNotificationsRequest' }
+            example: { until: "2026-12-27T10:00:00Z" }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnreadCount' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/notification-settings:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    get:
+      operationId: getNotificationSettings
+      summary: Jenis yang bisa sampai ke orang ini, dan mana yang kirimannya dimatikan
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    put:
+      operationId: setNotificationSettings
+      summary: Pilih jenis yang dikirim. Riwayatnya tetap masuk. Batas pengeluaran besar cuma bisa diubah pemilik
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationSettingsRequest' }
+            example: { muted: [kerja_baru] }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -5208,6 +5748,7 @@ paths:
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-bantu_session }
+    app: { type: http, scheme: bearer, description: Token akses aplikasi HP. Wajib bersama X-Bantu-App dan tanpa Origin maupun cookie }
   parameters:
     TenantId: { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
     BusinessId: { name: businessId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -5218,6 +5759,9 @@ components:
     RequestId: { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
     StaffId: { name: staffId, in: path, required: true, schema: { type: string, format: uuid } }
     PaymentId: { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+    ClaimId: { name: claimId, in: path, required: true, schema: { type: string, format: uuid } }
+    ReturnId: { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+    WithdrawalId: { name: withdrawalId, in: path, required: true, schema: { type: string, format: uuid } }
     GrantId: { name: grantId, in: path, required: true, schema: { type: string, format: uuid } }
     TicketId: { name: ticketId, in: path, required: true, schema: { type: string, format: uuid } }
     TrashId: { name: trashId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -5269,6 +5813,143 @@ components:
       properties:
         csrf_token: { type: string }
         tenant_id: { type: string, format: uuid, description: Cuma diisi waktu menerima undangan. Usaha yang baru dimasuki. }
+        app: { $ref: '#/components/schemas/AppTokens' }
+        device_token: { type: string, description: Tanda kenal HP ini. Cuma diisi untuk aplikasi HP }
+    AppTokens:
+      type: object
+      description: Cuma untuk aplikasi HP. Disimpan di penyimpanan aman, tidak pernah di cookie
+      required: [session_id, access_token, refresh_token, access_until]
+      properties:
+        session_id: { type: string, format: uuid }
+        access_token: { type: string }
+        refresh_token: { type: string }
+        access_until: { type: string, format: date-time }
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string, maxLength: 120 }
+        pin: { type: string, maxLength: 6 }
+    AppPinRequest:
+      type: object
+      additionalProperties: false
+      required: [pin]
+      properties:
+        pin: { type: string, maxLength: 6 }
+        password: { type: string, maxLength: 512, description: Wajib kalau PIN-nya sudah pernah dibuat }
+    AppKeyRequest:
+      type: object
+      additionalProperties: false
+      required: [public_key, password]
+      properties:
+        public_key: { type: string, maxLength: 64, description: Kunci publik Ed25519 dalam base64url }
+        password: { type: string, maxLength: 512 }
+    AppChallengeRequest:
+      type: object
+      additionalProperties: false
+      required: [key_id]
+      properties:
+        key_id: { type: string, format: uuid }
+    AppChallenge:
+      type: object
+      required: [challenge_id, nonce]
+      properties:
+        challenge_id: { type: string, format: uuid }
+        nonce: { type: string }
+    AppKeyLogin:
+      type: object
+      additionalProperties: false
+      required: [key_id, challenge_id, signature]
+      properties:
+        key_id: { type: string, format: uuid }
+        challenge_id: { type: string, format: uuid }
+        signature: { type: string, maxLength: 100 }
+    NotificationItem:
+      type: object
+      required: [id, kind, title, summary, created_at, read, important, reason, details]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        created_at: { type: string, format: date-time }
+        read: { type: boolean }
+        important: { type: boolean }
+        reason: { type: string, description: Kenapa orang ini dapat }
+        outlet_id: { type: string, format: uuid }
+        outlet: { type: string }
+        module: { type: string, description: Menu yang dibuka dari tombolnya. Dipilih dari daftar tetap di layar }
+        details: { type: array, items: { $ref: '#/components/schemas/NotificationDetail' } }
+    NotificationDetail:
+      type: object
+      required: [label, value]
+      properties: { label: { type: string }, value: { type: string } }
+    NotificationPage:
+      type: object
+      required: [items, unread]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/NotificationItem' } }
+        unread: { type: integer, format: int64 }
+        next: { type: string }
+    UnreadCount:
+      type: object
+      required: [unread]
+      properties: { unread: { type: integer, format: int64 } }
+    ReadNotificationsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+        until: { type: string, format: date-time }
+    NotificationChoice:
+      type: object
+      required: [kind, name, on]
+      properties: { kind: { type: string }, name: { type: string }, on: { type: boolean } }
+    NotificationSettings:
+      type: object
+      required: [items, this_device, delivery]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/NotificationChoice' } }
+        this_device: { type: boolean, description: Perangkat ini sudah terdaftar }
+        delivery: { type: boolean, description: Benar kalau penyedia kirimannya sudah dipasang di server }
+        big_expense: { $ref: '#/components/schemas/Rupiah' }
+    NotificationSettingsRequest:
+      type: object
+      additionalProperties: false
+      required: [muted]
+      properties:
+        muted: { type: array, maxItems: 40, items: { type: string, maxLength: 30 } }
+        big_expense: { type: string, maxLength: 20 }
+    NotificationPlace:
+      type: object
+      required: [tenant_id]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        business_id: { type: string, format: uuid }
+        outlet_id: { type: string, format: uuid }
+        module: { type: string }
+    PushDeviceRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties: { token: { type: string, minLength: 8, maxLength: 4096 } }
+    AppDevice:
+      type: object
+      required: [id, platform, name, last_seen_at, signed_in, fingerprint, current]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { type: string, enum: [android, ios] }
+        name: { type: string }
+        last_seen_at: { type: string, format: date-time }
+        signed_in: { type: boolean }
+        fingerprint: { type: boolean }
+        current: { type: boolean }
+    AppDeviceList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AppDevice' } }
     RegisterRequest:
       type: object
       additionalProperties: false
@@ -5829,7 +6510,7 @@ components:
         amount: { $ref: '#/components/schemas/Rupiah' }
     BillingQuote:
       type: object
-      required: [lines, total, fee, payable, start_at, until, direct, next_at, next_amount, valid_until]
+      required: [deposit, lines, total, fee, payable, start_at, until, direct, next_at, next_amount, valid_until]
       properties:
         lines: { type: array, items: { $ref: '#/components/schemas/BillingLine' } }
         total: { $ref: '#/components/schemas/Rupiah' }
@@ -5838,6 +6519,7 @@ components:
         payable: { type: boolean, description: false berarti totalnya di luar batas penyedia bayar }
         start_at: { type: string, format: date-time }
         until: { type: string, format: date-time, nullable: true }
+        deposit: { type: boolean, description: Bulannya baru dihitung waktu modulnya jalan }
         direct: { type: boolean, description: false berarti jalan setelah masa sekarang habis }
         next_at: { type: string, format: date-time, nullable: true }
         next_amount: { $ref: '#/components/schemas/Rupiah' }
@@ -5881,6 +6563,111 @@ components:
         proof: { type: string }
         created_at: { type: string, format: date-time }
         sent_at: { type: string, format: date-time, nullable: true }
+    BalancePaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_total]
+      properties:
+        expected_total: { $ref: '#/components/schemas/Rupiah' }
+    AskReturnRequest:
+      type: object
+      additionalProperties: false
+      required: [payment_id, reason, story, target]
+      properties:
+        payment_id: { type: string, format: uuid }
+        reason: { type: string, enum: [double, held, changed, cancel_order, damaged, broken, undelivered, other] }
+        story: { type: string, maxLength: 1000 }
+        target: { type: string, enum: [bank, balance] }
+    StepReturnRequest:
+      type: object
+      additionalProperties: false
+      required: [action, version]
+      properties:
+        action: { type: string, enum: [cancel, again, target] }
+        note: { type: string, maxLength: 500 }
+        target: { type: string, enum: [bank, balance] }
+        version: { type: integer, format: int32 }
+    PayoutAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [bank, number, holder, password]
+      properties:
+        bank: { type: string, maxLength: 40 }
+        number: { type: string, maxLength: 30 }
+        holder: { type: string, maxLength: 80 }
+        password: { type: string, maxLength: 512 }
+    WithdrawRequest:
+      type: object
+      additionalProperties: false
+      required: [amount, password]
+      properties:
+        amount: { $ref: '#/components/schemas/Rupiah' }
+        password: { type: string, maxLength: 512 }
+    MoneyReturns:
+      type: object
+      required: [items, account, balance, entries, withdrawals]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/MoneyReturn' } }
+        account: { $ref: '#/components/schemas/PayoutAccount' }
+        balance: { $ref: '#/components/schemas/Rupiah' }
+        entries: { type: array, items: { $ref: '#/components/schemas/BalanceEntry' } }
+        withdrawals: { type: array, items: { $ref: '#/components/schemas/Withdrawal' } }
+    MoneyReturn:
+      type: object
+      required: [id, payment_id, number, title, reason, story, target, status, by_team, created_at, amount, keep, answer, method, proof, sent_at, locked, failed_at, fee, can_again, again_note, version]
+      properties:
+        id: { type: string, format: uuid }
+        payment_id: { type: string, format: uuid }
+        number: { type: string }
+        title: { type: string }
+        reason: { type: string }
+        story: { type: string }
+        target: { type: string, enum: [bank, balance] }
+        status: { type: string, enum: [asked, checking, approved, sent, refused, cancelled] }
+        by_team: { type: boolean }
+        created_at: { type: string, format: date-time }
+        amount: { type: string, nullable: true, description: Baru terisi sesudah disetujui }
+        keep: { type: boolean, description: Yang dibeli tetap bisa dipakai }
+        answer: { type: string }
+        method: { type: string }
+        proof: { type: string }
+        sent_at: { type: string, format: date-time, nullable: true }
+        locked: { type: boolean, description: Uangnya mulai dikirim, jadi tujuannya tidak bisa diganti }
+        failed_at: { type: string, format: date-time, nullable: true }
+        fee: { $ref: '#/components/schemas/Rupiah' }
+        can_again: { type: boolean }
+        again_note: { type: string }
+        version: { type: integer, format: int32 }
+    PayoutAccount:
+      type: object
+      nullable: true
+      required: [bank, last4, ready_at]
+      properties:
+        bank: { type: string }
+        last4: { type: string }
+        ready_at: { type: string, format: date-time }
+    BalanceEntry:
+      type: object
+      required: [kind, amount, note, created_at]
+      properties:
+        kind: { type: string, enum: [refund, pay, withdraw, back] }
+        amount: { $ref: '#/components/schemas/Rupiah' }
+        note: { type: string }
+        created_at: { type: string, format: date-time }
+    Withdrawal:
+      type: object
+      required: [id, amount, status, bank, last4, created_at, sent_at, method, proof, answer]
+      properties:
+        id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Rupiah' }
+        status: { type: string, enum: [asked, approved, sent, refused, failed, cancelled] }
+        bank: { type: string }
+        last4: { type: string }
+        created_at: { type: string, format: date-time }
+        sent_at: { type: string, format: date-time, nullable: true }
+        method: { type: string }
+        proof: { type: string }
+        answer: { type: string }
     BillingPaymentList:
       type: object
       required: [items]
@@ -5912,7 +6699,7 @@ components:
         ticket_id: { type: string, format: uuid }
     AddonGrant:
       type: object
-      required: [id, sku, outlet_id, bought_at, until, remind, quantity]
+      required: [id, sku, outlet_id, bought_at, until, remind, quantity, pack]
       properties:
         id: { type: string, format: uuid }
         sku: { type: string }
@@ -5921,6 +6708,7 @@ components:
         until: { type: string, format: date-time, nullable: true }
         remind: { type: boolean }
         quantity: { type: integer, format: int32 }
+        pack: { type: integer, format: int32, description: Isi tiap satuannya waktu dibayar }
     CreditBalance:
       type: object
       required: [sku, balance]
@@ -5963,16 +6751,35 @@ components:
         sender: { type: string, enum: [customer, team] }
         name: { type: string }
         body: { type: string }
+    StepOfferRequest:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { type: string, maxLength: 20, description: 'fits, unfit, atau cancel' }
+        note: { type: string, maxLength: 500 }
     CustomOffer:
       type: object
-      required: [name, items, rent, outlet_limit, staff_limit, status]
+      required: [name, items, rent, outlet_limit, staff_limit, status, flow, excludes, expired, min_months, prepaid, built, news]
       properties:
+        flow: { type: string, description: Alur kerjanya }
+        excludes: { type: array, description: Yang nggak termasuk, items: { type: string } }
+        due_on: { $ref: '#/components/schemas/Day' }
+        expires_at: { type: string, format: date-time }
+        expired: { type: boolean }
+        min_months: { type: integer, format: int32 }
+        prepaid: { type: boolean, description: Bulan pertama dibayar waktu setuju }
+        built: { type: array, description: Nomor urut isi yang udah jadi, items: { type: integer, format: int32 } }
+        news: { type: string }
+        news_at: { type: string, format: date-time }
+        trial_until: { type: string, format: date-time }
+        deposit_id: { type: string, format: uuid }
         name: { type: string }
         items: { type: array, items: { type: string } }
         rent: { $ref: '#/components/schemas/Rupiah' }
         outlet_limit: { type: integer, format: int32 }
         staff_limit: { type: integer, format: int32 }
-        status: { type: string, enum: [offered, building, ready, running, rejected] }
+        status: { type: string, enum: [offered, awaiting, building, trying, ready, running, rejected, failed] }
     Ticket:
       type: object
       required: [id, number, title, category, status, urgent, created_at, messages]
@@ -6035,13 +6842,39 @@ components:
       required: [device, problem]
       properties:
         device: { type: string, maxLength: 40 }
+        serial: { type: string, maxLength: 40 }
+        kind: { type: string, maxLength: 20, description: 'arrival buat yang datang rusak, warranty buat garansi. Kosong berarti garansi' }
+        fault: { type: string, maxLength: 20, description: 'broken, wrong, atau missing' }
         problem: { type: string, maxLength: 500 }
+    StepClaimRequest:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { type: string, maxLength: 20, description: 'send, working, atau again' }
+        courier: { type: string, maxLength: 40 }
+        tracking: { type: string, maxLength: 60 }
+        note: { type: string, maxLength: 500 }
+    HardwareSerial:
+      type: object
+      required: [device, number]
+      properties:
+        device: { type: string }
+        number: { type: string }
+    HardwareCheck:
+      type: object
+      required: [device, text, done]
+      properties:
+        device: { type: string, description: Kosong berarti berlaku buat seluruh pesanan }
+        text: { type: string }
+        done: { type: boolean }
     HardwareLine:
       type: object
       required: [name, qty]
       properties:
         name: { type: string }
         qty: { type: integer }
+        price: { type: string, description: Harga satuannya. Baru terisi sesudah dihargai tim }
     HardwareStep:
       type: object
       required: [at, status]
@@ -6056,17 +6889,26 @@ components:
         until: { $ref: '#/components/schemas/Day' }
     HardwareClaim:
       type: object
-      required: [id, created_at, device, problem, status, answer]
+      required: [id, created_at, device, serial, new_serial, kind, fault, problem, status, answer, out_courier, out_tracking, home_courier, home_tracking, can_again]
       properties:
         id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         device: { type: string }
         problem: { type: string }
-        status: { type: string, enum: [checking, repairing, replaced, rejected] }
+        serial: { type: string }
+        new_serial: { type: string }
+        kind: { type: string, enum: [arrival, warranty] }
+        fault: { type: string, enum: [broken, wrong, missing] }
+        status: { type: string, enum: [checking, remote, sending, repairing, replaced, money, rejected, finished] }
         answer: { type: string }
+        out_courier: { type: string }
+        out_tracking: { type: string }
+        home_courier: { type: string }
+        home_tracking: { type: string }
+        can_again: { type: boolean }
     HardwareOrder:
       type: object
-      required: [id, number, created_at, lines, devices, address, note, status, courier, tracking, warranties, claims, history]
+      required: [id, number, created_at, lines, devices, address, note, status, courier, tracking, track_url, shipping, serials, checks, warranties, claims, history]
       properties:
         id: { type: string, format: uuid }
         number: { type: string }
@@ -6075,9 +6917,15 @@ components:
         devices: { type: object, additionalProperties: { type: integer } }
         address: { type: string }
         note: { type: string }
-        status: { type: string, enum: [requested, quoted, paid, preparing, shipped, received, done, cancelled] }
+        status: { type: string, enum: [requested, quoted, paid, ordered, preparing, shipped, received, done, cancelled] }
         courier: { type: string }
         tracking: { type: string }
+        track_url: { type: string }
+        shipping: { $ref: '#/components/schemas/Rupiah' }
+        arrives_on: { $ref: '#/components/schemas/Day' }
+        eta: { $ref: '#/components/schemas/Day' }
+        serials: { type: array, items: { $ref: '#/components/schemas/HardwareSerial' } }
+        checks: { type: array, items: { $ref: '#/components/schemas/HardwareCheck' } }
         warranties: { type: array, items: { $ref: '#/components/schemas/HardwareWarranty' } }
         claims: { type: array, items: { $ref: '#/components/schemas/HardwareClaim' } }
         history: { type: array, items: { $ref: '#/components/schemas/HardwareStep' } }
