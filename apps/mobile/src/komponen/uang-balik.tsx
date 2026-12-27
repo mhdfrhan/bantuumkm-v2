@@ -91,7 +91,7 @@ function FormRekening({ r, onBeres }: { r: RekeningKu | null; onBeres: () => voi
   return (
     <Formulir<UangBalikKu> tombol="Simpan rekening" onBeres={onBeres} kirim={(d) => layanan.aturRekening(bisnis.id, { bank: d('bank'), nomor: d('nomor'), pemilik: d('pemilik'), kata_sandi: d('kata_sandi') })}>
       {(salah) => <>
-        <IsianPilih label="Bank atau dompet" name="bank" awal={r?.bank} salah={salah.bank} opsi={[...(r ? [] : [{ nilai: '', teks: 'Pilih dulu' }]), ...BANK.map((x) => ({ nilai: x, teks: x }))]} />
+        <IsianPilih label="Bank atau dompet" name="bank" awal={r?.bank ?? ''} salah={salah.bank} opsi={BANK} teksCari="Cari nama atau kode bank" />
         <Isian label="Nomornya" name="nomor" jenis="angka" maks={30} salah={salah.nomor} />
         <Isian label="Nama pemiliknya" name="pemilik" maks={80} bantu="Persis kayak yang muncul di aplikasi banknya." salah={salah.pemilik} />
         <IsianSandi label="Kata sandi BantuUMKM" name="kata_sandi" bantu="Biar yang ganti beneran kamu." salah={salah.kata_sandi} />

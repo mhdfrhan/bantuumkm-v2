@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 27 Des 2026 — Daftar bank dari proyek pemilik
+- **Status:** TESTED. Sudah di GitHub `main`.
+- **Yang berubah:** pilihan bank buat uang balik dari 15 jadi 141 bank dan dompet digital, bisa dicari pakai nama, nama lama, atau kode. Isinya `contracts/bank.json`, salinan dari `list-bank-indonesia`. Sama di dashboard dan aplikasi HP.
+- **Keamanan:** server sekarang menolak nama bank di luar daftar. Sebelumnya tulisan apa saja diterima. Rekening yang sudah tersimpan tidak berubah, dan tidak ada migrasi.
+- **Testing:** lima uji uang balik lawan PostgreSQL, uji daftar server sama dengan kontrak, empat berkas uji data, cek tipe, dan isian rekening di dashboard dan versi web aplikasi HP. Di HP asli belum.
+- **Keputusan pemilik:** tanpa logo, cukup nama banknya. Sebagian logonya berlisensi nonkomersial (CC BY-NC) dan asalnya tidak tercatat satu per satu.
+- **Cara membatalkan:** balikin perubahan ini. Nama bank yang tersimpan tetap terbaca.
+
 ## 27 Des 2026 — Fase 8, aplikasi HP
 - **Status:** IMPLEMENTED. Terbukti di emulator Android dengan versi rilis. HP asli, printer asli, dan iPhone belum. Sudah di GitHub `main`.
 - **Pekerjaan yang selesai:** akun aplikasi ([0022](../decisions/0022-akun-aplikasi-hp.md)), jualan tanpa internet ([0023](../decisions/0023-jualan-tanpa-internet-di-hp.md)), semua layar lewat server, notifikasi di server, PIN, sidik jari, daftar HP, Sampah, kamera, printer, logo di kertas, Excel dan CSV, dan pengingat "HP ini belum siap jualan tanpa internet". Migrasi 00037 dan 00038.

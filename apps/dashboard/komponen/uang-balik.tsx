@@ -4,6 +4,7 @@ import { CheckIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPanjang, IsianPilih, IsianSandi } from '@bantu/ui/components/isian';
+import { IsianCari } from '@bantu/ui/components/isian-cari';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
@@ -101,7 +102,7 @@ function FormRekening({ r, onBeres }: { r: RekeningKu | null; onBeres: () => voi
   return (
     <Formulir<UangBalikKu> tombol="Simpan rekening" onBeres={onBeres} kirim={(d) => layanan.aturRekening(bisnis.id, { bank: d('bank'), nomor: d('nomor'), pemilik: d('pemilik'), kata_sandi: d('kata_sandi') })}>
       {(salah) => <>
-        <IsianPilih label="Bank atau dompet" name="bank" defaultValue={r?.bank ?? ''} salah={salah.bank}><option value="" disabled>Pilih dulu</option>{BANK.map((x) => <option key={x}>{x}</option>)}</IsianPilih>
+        <IsianCari label="Bank atau dompet" name="bank" awal={r?.bank} opsi={BANK} teksCari="Cari nama atau kode bank" salah={salah.bank} />
         <Isian label="Nomornya" name="nomor" inputMode="numeric" autoComplete="off" maxLength={30} salah={salah.nomor} />
         <Isian label="Nama pemiliknya" name="pemilik" autoComplete="off" maxLength={80} bantu="Persis kayak yang muncul di aplikasi banknya." salah={salah.pemilik} />
         <IsianSandi label="Kata sandi BantuUMKM" name="kata_sandi" autoComplete="current-password" bantu="Biar yang ganti beneran kamu." salah={salah.kata_sandi} />

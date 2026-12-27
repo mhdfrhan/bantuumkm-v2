@@ -1,4 +1,5 @@
 /** Kata-kata dan pilihan uang balik, sama di dashboard, aplikasi, dan admin. Jumlah dan keputusannya selalu dari server. */
+import daftar from '../../../contracts/bank.json' with { type: 'json' };
 import { PENGATURAN } from './pengaturan';
 import { aturanBalik, cariTambahan, rp } from './tambahan';
 import type { AlasanBalik, CairSaldo, Pembayaran, PermintaanBalik, RekeningKu, UntukBayar } from './tipe';
@@ -9,7 +10,8 @@ export const ALASAN_BALIK: Record<AlasanBalik, string> = {
 };
 /** Yang tanpa cerita pun udah jelas dari catatannya. */
 export const TANPA_CERITA: AlasanBalik[] = ['dobel', 'ditahan', 'berubah'];
-export const BANK = ['BCA', 'BRI', 'Mandiri', 'BNI', 'BSI', 'CIMB Niaga', 'Permata', 'Danamon', 'BTN', 'SeaBank', 'Bank Jago', 'GoPay', 'OVO', 'DANA', 'ShopeePay'];
+/** Isi pilihan bank. Yang paling sering dipakai di atas, dan bisa dicari dari nama resmi, nama lama, atau kodenya. */
+export const BANK = (daftar as { nama: string; kode: string; resmi: string; lain?: string }[]).map((b) => ({ nilai: b.nama, teks: b.nama, cari: `${b.resmi} ${b.lain ?? ''} ${b.kode}` }));
 
 /** Alasan yang masuk akal buat tagihan ini. Server memeriksa lagi. */
 export function alasanBisa(p: Pick<Pembayaran, 'untuk' | 'status'>): AlasanBalik[] {

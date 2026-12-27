@@ -30,7 +30,7 @@ import { hariIniTeks, hariMinggu, pukul, sehari, tanggalKe } from './waktu';
 import { awalHari, baca, bukaContoh, cabangKosong, HARI, hapusSemua, ruangBaru, sekarang, susunBisnis, tulis, ulangiContoh, type Buangan, type IsiCabang, type Ruang, type Simpanan } from './simpanan';
 import { alatNggakCocok, cariAlat, cariSet, pecahAlat } from './alat';
 import { ISI_ALAT } from './alat-isi';
-import { alasanBisa, bisaMintaBalik, lagiJalan, rekeningSiap, salahCair, TANPA_CERITA } from './uang-balik';
+import { alasanBisa, BANK, bisaMintaBalik, lagiJalan, rekeningSiap, salahCair, TANPA_CERITA } from './uang-balik';
 import { geserBulan } from './admin-tambahan';
 import { KATA_PIN, pinGampang, hitungTelat, keWaktu, lupaPulang, tanggalDi } from './absensi';
 import { jatahPaket, kelebihan, KHUSUS, sisaNilai, tawarkanKhusus, tawarkanPaket, terkunci } from './langganan';
@@ -3301,11 +3301,11 @@ export const layananContoh: Layanan = {
     const i = izin('fitur', true, { bisnisId });
     if (!pembeli(i)) return TANPA_IZIN();
     const angka = nomor.replace(/[ .-]/g, '');
-    const salah = { ...(rapi(bank, 40).length < 2 && { bank: 'Pilih banknya.' }), ...(!/^\d{6,20}$/.test(angka) && { nomor: 'Isi angkanya aja, 6 sampai 20 angka.' }), ...(!rapi(pemilik, 80) && { pemilik: 'Isi nama yang tertulis di rekeningnya.' }), ...(kata_sandi.length < 8 && { kata_sandi: 'Kata sandinya belum cocok.' }) };
+    const salah = { ...(!BANK.some((b) => b.nilai === bank) && { bank: 'Pilih banknya dari daftar.' }), ...(!/^\d{6,20}$/.test(angka) && { nomor: 'Isi angkanya aja, 6 sampai 20 angka.' }), ...(!rapi(pemilik, 80) && { pemilik: 'Isi nama yang tertulis di rekeningnya.' }), ...(kata_sandi.length < 8 && { kata_sandi: 'Kata sandinya belum cocok.' }) };
     if (adaSalah(salah)) return isianSalah(salah);
     const u = uangKu(i.r);
     /* Nomor lengkapnya sengaja nggak disimpan di browser. */
-    u.rekening = { bank: rapi(bank, 40), akhir: angka.slice(-4), siap: new Date(Date.now() + (u.rekening ? PENGATURAN.saldo.rekeningJam * 3600000 : 0)).toISOString() };
+    u.rekening = { bank, akhir: angka.slice(-4), siap: new Date(Date.now() + (u.rekening ? PENGATURAN.saldo.rekeningJam * 3600000 : 0)).toISOString() };
     catat(i, `Atur rekening buat terima uang, ${u.rekening.bank} ${u.rekening.akhir}`);
     return simpan(i.s, u);
   },

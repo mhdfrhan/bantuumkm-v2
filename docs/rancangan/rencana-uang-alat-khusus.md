@@ -132,6 +132,14 @@ Server menyusun faktanya dari catatan, bukan dari cerita. Usulannya **layak**, *
 ### Rekening
 Satu rekening per akun: bank, nomor, nama pemilik. Isi dan ganti butuh **kata sandi**. Disimpan terkunci, yang tampil cuma 4 angka terakhir. Ganti rekening nunggu 24 jam sebelum bisa dipakai kirim. Admin membuka nomor lengkapnya cuma waktu mau kirim, butuh kode, dan tercatat.
 
+**Daftar bank (27 Des 2026).** Isinya dari proyek pemilik, [list-bank-indonesia](https://github.com/mhdfrhan/list-bank-indonesia): bank dan dompet digital.
+1. Datanya **disalin** ke `contracts/bank.json`, bukan diambil dari API tiap dibuka. Isian uang nggak boleh ikut mati kalau alamat luar gangguan, dan server perlu daftarnya buat memeriksa.
+2. Yang disimpan tetap nama banknya. Nama yang lama tetap sama, jadi rekening yang udah diisi nggak berubah.
+3. Unit syariah (UUS) ditulis "Syariah" dan tetap terpisah. Bank Indonesia nggak ikut, karena bukan bank buat nasabah.
+4. Server **menolak** nama yang nggak ada di daftar.
+5. Memilihnya pakai pencarian: nama pendek, nama resmi, atau kode bank. Yang paling sering dipakai di atas. Sama di dashboard dan aplikasi HP.
+6. **Tanpa logo**, keputusan pemilik 27 Des 2026. Sebagian berlisensi CC BY-NC (nggak boleh buat komersial) dan asalnya nggak tercatat satu per satu.
+
 ### Kalau error
 | Kejadian | Yang terjadi |
 |---|---|

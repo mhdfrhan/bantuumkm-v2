@@ -5049,6 +5049,7 @@ export interface components {
             version: number;
         };
         PayoutAccountRequest: {
+            /** @description Nama dari contracts/bank.json. Yang di luar daftar ditolak. */
             bank: string;
             number: string;
             holder: string;

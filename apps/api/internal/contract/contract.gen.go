@@ -4844,6 +4844,7 @@ type PayoutAccount struct {
 
 // PayoutAccountRequest defines model for PayoutAccountRequest.
 type PayoutAccountRequest struct {
+	// Bank Nama dari contracts/bank.json. Yang di luar daftar ditolak.
 	Bank     string `json:"bank"`
 	Holder   string `json:"holder"`
 	Number   string `json:"number"`

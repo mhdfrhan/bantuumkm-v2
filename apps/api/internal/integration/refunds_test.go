@@ -177,6 +177,10 @@ func TestRefundRequests(t *testing.T) {
 	a.no("dilarang", "kirimUangBalik", back, "Transfer BCA", "TRF-1")
 	a.no("dilarang", "bukaRekening", id)
 	want(t, "sandi salah", s.do("PUT", "~/billing/account", m{"bank": "BCA", "number": "1234567890", "holder": "Bu Uji", "password": "bukan sandinya"}), 400, "INVALID_INPUT")
+	for _, bank := range []string{"", "Bank Karangan", "bca", "BCA ", "BANK INDONESIA", "BCA\n0000"} {
+		want(t, "bank di luar daftar", s.do("PUT", "~/billing/account", m{"bank": bank, "number": "1234567890", "holder": "Bu Uji", "password": goodPass}), 400, "INVALID_INPUT")
+	}
+	is(t, "yang ditolak nggak tersimpan", scalar[int](t, `SELECT count(*) FROM payout_accounts WHERE tenant_id = $1`, s.tenant), 0)
 	want(t, "nomor ngawur", s.do("PUT", "~/billing/account", m{"bank": "BCA", "number": "12ab", "holder": "Bu Uji", "password": goodPass}), 400, "INVALID_INPUT")
 	s.account("1234-567-890")
 	is(t, "cuma empat angka", s.returns().Account.Last4, "7890")

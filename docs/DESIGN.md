@@ -118,6 +118,7 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 |---|---|
 | Tombol | `Tombol`, `TombolTautan`, `Button`. Gaya: `default` hijau, `secondary` mint, `putih` dan `terang` di alas hijau, `destructive` hapus permanen |
 | Isian | `Isian`, `IsianPanjang`, `IsianPilih`, `IsianSandi`, `IsianPin`. Label di atas, pesan salah di bawah kolomnya |
+| Pilih satu dari daftar panjang, misalnya bank | `IsianCari`, ada pencariannya. Di aplikasi HP cukup `IsianPilih` |
 | Pilih satu dari beberapa | `Pilihan` |
 | Centang, saklar | `Centang`, `Switch` |
 | Pilih satu tindakan dari tombol, misalnya unduh | `MenuTurun`. Menu yang isinya lebih bebas: `DropdownMenu`. Isian kecil yang menempel ke tombol: `Popover` |

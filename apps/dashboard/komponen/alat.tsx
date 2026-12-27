@@ -31,7 +31,7 @@ export function Formulir<T>({ kirim, onBeres, tombol, children }: { kirim: (d: (
     aturSalah(h.galat.isian);
     const awal = Object.keys(h.galat.isian)[0];
     if (!awal) { aturUmum(h.galat.pesan); return; }
-    form.querySelector<HTMLElement>(`[name="${awal}"]`)?.focus();
+    form.querySelector<HTMLElement>(`[data-kolom="${awal}"], [name="${awal}"]:not([type="hidden"])`)?.focus();
     /* Isian yang ditolak bisa jadi nggak punya kolom di layar ini. Alasannya tetap harus kebaca. */
     /* Isinya kadang kode, misalnya nama fitur tambahan. Yang itu pakai kalimat umumnya. */
     const alasan = h.galat.isian[awal]!.includes(' ') ? h.galat.isian[awal]! : h.galat.pesan;

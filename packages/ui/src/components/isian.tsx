@@ -3,11 +3,11 @@ import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { cn } from '@bantu/ui/lib/utils';
 
-const KOLOM = 'block min-h-[60px] w-full rounded-[20px] border-2 border-tepi-isian bg-white px-5 py-3.5 transition-colors placeholder:text-sekunder focus:border-hijau aria-invalid:border-bahaya';
+export const KOLOM = 'block min-h-[60px] w-full rounded-[20px] border-2 border-tepi-isian bg-white px-5 py-3.5 transition-colors placeholder:text-sekunder focus:border-hijau aria-invalid:border-bahaya';
 
-type Umum = { label: string; salah?: string; bantu?: ReactNode; opsional?: boolean; className?: string };
+export type Umum = { label: string; salah?: string; bantu?: ReactNode; opsional?: boolean; className?: string };
 
-function Bingkai({ id, label, salah, bantu, opsional, className, children }: Umum & { id: string; children: ReactNode }) {
+export function Bingkai({ id, label, salah, bantu, opsional, className, children }: Umum & { id: string; children: ReactNode }) {
   return (
     <div className={cn(opsional && '@container', className)}>
       <label htmlFor={id} className="mb-2 block font-bold">
@@ -21,7 +21,7 @@ function Bingkai({ id, label, salah, bantu, opsional, className, children }: Umu
     </div>
   );
 }
-const acuan = (id: string, bantu: ReactNode, salah?: string) => ({
+export const acuan = (id: string, bantu: ReactNode, salah?: string) => ({
   id, 'aria-invalid': salah ? true : undefined, 'aria-describedby': `${bantu ? `${id}-bantu ` : ''}${id}-salah`,
 });
 

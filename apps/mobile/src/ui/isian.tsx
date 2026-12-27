@@ -109,22 +109,27 @@ export function Cari({ nilai, onUbah, teks, kanan, alas = 'putih', style }: { ni
   );
 }
 
-export type Opsi<X extends string = string> = { nilai: X; teks: string; ket?: string };
+export type Opsi<X extends string = string> = { nilai: X; teks: string; ket?: string; /** Kata lain yang ikut dicocokkan waktu dicari. */ cari?: string };
+/** Daftar panjang dibuka sebagian dulu, biar panelnya tetap ringan di HP murah. */
+const AWAL = 30;
 /** Daftar pilihan di dalam panel, dengan pencarian kalau isinya banyak. */
-export function DaftarPilih<X extends string>({ opsi, nilai, onPilih }: { opsi: readonly Opsi<X>[]; nilai: X; onPilih: (n: X) => void }) {
+export function DaftarPilih<X extends string>({ opsi, nilai, onPilih, teksCari = 'Cari' }: { opsi: readonly Opsi<X>[]; nilai: X; onPilih: (n: X) => void; teksCari?: string }) {
   const [cari, aturCari] = useState('');
-  const k = cari.trim().toLowerCase();
-  const tampil = k ? opsi.filter((o) => o.teks.toLowerCase().includes(k)) : opsi;
+  const [semua, aturSemua] = useState(false);
+  const kata = cari.toLowerCase().split(/\s+/).filter(Boolean);
+  const cocok = kata.length ? opsi.filter((o) => { const t = `${o.teks} ${o.cari ?? ''}`.toLowerCase(); return kata.every((k) => t.includes(k)); }) : opsi;
+  const tampil = semua || cocok.length <= AWAL + 10 ? cocok : cocok.slice(0, AWAL);
   return (
     <View style={{ gap: 8 }}>
-      {opsi.length > 9 && <Cari nilai={cari} onUbah={aturCari} teks="Cari" alas="abu" style={{ flexGrow: 0, flexBasis: 52 }} />}
+      {opsi.length > 9 && <Cari nilai={cari} onUbah={aturCari} teks={teksCari} alas="abu" style={{ flexGrow: 0, flexBasis: 52 }} />}
       {tampil.map((o) => <Tekan key={o.nilai} skala={0.98} peran="radio" keadaan={{ checked: o.nilai === nilai }} onTekan={() => onPilih(o.nilai)} style={{ minHeight: 54, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: o.nilai === nilai ? W.mint : W.abu, flexDirection: 'row', alignItems: 'center', gap: 12 }}><Kotak isi><B>{o.teks}</B>{o.ket && <T s={16} w="sekunder">{o.ket}</T>}</Kotak>{o.nilai === nilai && <CheckIcon size={22} color={W.hijau} strokeWidth={3} />}</Tekan>)}
+      {tampil.length < cocok.length && <Tombol gaya="kedua" teks={`Lihat ${cocok.length - tampil.length} lagi`} onTekan={() => aturSemua(true)} />}
       {!tampil.length && <T w="sekunder" rata="center" style={{ paddingVertical: 18 }}>Nggak ketemu. Coba kata lain, ya.</T>}
     </View>
   );
 }
 type Pilih<X extends string> = { opsi: readonly Opsi<X>[]; nilai?: X; awal?: X; onUbah?: (n: X) => void; name?: string };
-export function IsianPilih<X extends string>({ opsi, nilai, awal, onUbah, name, ...u }: Umum & Pilih<X>) {
+export function IsianPilih<X extends string>({ opsi, nilai, awal, onUbah, name, teksCari, ...u }: Umum & Pilih<X> & { teksCari?: string }) {
   const [dalam, atur] = useState<X>((awal ?? opsi[0]?.nilai ?? '') as X);
   const [buka, aturBuka] = useState(false);
   const isi = nilai ?? dalam;
@@ -134,7 +139,7 @@ export function IsianPilih<X extends string>({ opsi, nilai, awal, onUbah, name, 
       <Tekan skala={0.98} onTekan={() => aturBuka(true)} label={`${u.label}, ${opsi.find((o) => o.nilai === isi)?.teks ?? 'belum dipilih'}`} style={[KOLOM, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 }, !!u.salah && { borderColor: W.bahaya }]}>
         <T style={{ flex: 1 }} w={opsi.some((o) => o.nilai === isi) ? 'teks' : 'sekunder'}>{opsi.find((o) => o.nilai === isi)?.teks ?? 'Pilih dulu'}</T><ChevronDownIcon size={20} color={W.sekunder} />
       </Tekan>
-      <Panel buka={buka} onBuka={aturBuka} judul={u.label}><DaftarPilih opsi={opsi} nilai={isi} onPilih={(n) => { atur(n); onUbah?.(n); aturBuka(false); }} /></Panel>
+      <Panel buka={buka} onBuka={aturBuka} judul={u.label}><DaftarPilih opsi={opsi} nilai={isi} teksCari={teksCari} onPilih={(n) => { atur(n); onUbah?.(n); aturBuka(false); }} /></Panel>
     </Bingkai>
   );
 }

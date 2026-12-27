@@ -174,3 +174,4 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 - [ ] Dua orang mengubah data yang sama bersamaan, dan internet putus di tengah jalan.
 - [ ] Kebijakan privasi dan syarat menjelaskan bahwa tim BantuUMKM bisa membuka data usaha untuk membantu.
 - [ ] Formulir modul khusus benar-benar terkirim ke tim.
+- [ ] Daftar bank di `contracts/bank.json` dicocokkan lagi dengan tabel terbaru Bank Indonesia. Kalau diubah, salin juga ke `apps/api/internal/billing/`.

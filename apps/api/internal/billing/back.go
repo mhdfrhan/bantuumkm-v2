@@ -237,12 +237,8 @@ var (
 // SetAccount menyimpan rekening tujuannya. Kata sandinya sudah diperiksa pemanggilnya.
 func (s Service) SetAccount(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, bank, number, holder string) (Returns, error) {
 	return s.back(ctx, c, tenant, business, func(ctx context.Context, w *workspace.Space) error {
-		bank, m := workspace.Text(bank, 40, "Pilih banknya.", "Paling panjang 40 huruf.")
-		if m == "" && len(bank) < 2 {
-			m = "Pilih banknya."
-		}
-		if m != "" {
-			return problem.Field("bank", m)
+		if !banks[bank] {
+			return problem.Field("bank", "Pilih banknya dari daftar.")
 		}
 		if number = spacings.ReplaceAllString(number, ""); !digits.MatchString(number) {
 			return problem.Field("number", "Isi angkanya aja, 6 sampai 20 angka.")
