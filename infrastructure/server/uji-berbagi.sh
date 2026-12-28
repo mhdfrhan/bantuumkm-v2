@@ -39,12 +39,16 @@ CADDY
 cat > /etc/systemd/system/caddy.service <<'UNIT'
 [Service]
 User=caddy
+Restart=on-failure
+RestartSec=2
 ExecStart=/usr/local/bin/caddy run --config /etc/caddy/Caddyfile
 ExecReload=/usr/local/bin/caddy reload --config /etc/caddy/Caddyfile --force
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 ProtectSystem=full
 PrivateTmp=true
 UNIT
+# Port 443 di mesin GitHub kadang sudah terpakai. Pemakainya dicatat supaya sebabnya ketahuan.
+echo "pemakai port 443: $(ss -Htanp '( sport = :443 )' | tr -s ' ' | head -5 | tr '\n' '|')"
 systemctl daemon-reload; systemctl start caddy
 for _ in $(seq 30); do [ "$(tetangga)" = "halo tetangga" ] && break; sleep 1; done
 sama "tetangga hidup" "$(tetangga)" "halo tetangga"
