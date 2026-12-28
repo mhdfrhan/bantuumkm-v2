@@ -3260,6 +3260,7 @@ export const layananContoh: Layanan = {
     const p = i.r.pembayaran?.find((x) => x.id === id);
     return p ? simpan(i.s, p) : TIDAK_ADA();
   },
+  async simulasiBayar(bisnisId, id, lunas) { contoh.kabarBayar(bisnisId, id, lunas ? 'settlement' : 'deny'); return layananContoh.cekBayar(bisnisId, id); },
   async bukaBayar(bisnisId, id) {
     await tunggu(300);
     const i = izin('fitur', true, { bisnisId });

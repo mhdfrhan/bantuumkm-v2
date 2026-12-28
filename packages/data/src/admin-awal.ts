@@ -167,7 +167,7 @@ export function isiAwal(ruang: Ruang[]): Isi {
     promo: [],
     tulisan: structuredClone(TULISAN),
     tanya: structuredClone(TANYA_AWAL),
-    pengumuman: [], pesan: pesan(), sistem: setelan(),
+    poster: [], pengumuman: [], pesan: pesan(), sistem: setelan(),
     sambungan: tambahanIsi.layanan.map((l) => ({ id: l.kunci, nama: l.nama, guna: l.guna, calon: l.calon, cadangan: l.cadangan, penyedia: '', status: 'mati', kunci_diganti: null })),
     insiden: [], peran: structuredClone(PERAN_TIM), anggota: structuredClone(ANGGOTA_CONTOH),
   };

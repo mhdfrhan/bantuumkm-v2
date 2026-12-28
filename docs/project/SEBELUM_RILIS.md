@@ -18,6 +18,15 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 | Harga add-on dan perangkat | Sengaja kosong di [24](../rancangan/tambahan-perangkat-layanan.md) | Harga setelah biaya penyedia dan pemasok dicek |
 | Selisih harga sales | Tiga pilihan sudah dirancang di [22](../rancangan/kasir-dan-untung.md) | Pilihan bawaannya |
 
+## Menutup masa uji
+Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-masa-uji.md).
+- [ ] Hapus semua data yang didaftarkan orang selama masa uji. Tanya pemilik dulu. Server menolak menyala dengan penyedia bayar asli selama tagihan simulasinya masih ada.
+- [ ] Kosongkan `MASA_UJI` di rahasia server, lalu pasang penyedia bayar asli.
+- [ ] Matikan poster "Masa uji" di admin, Tulisan, Poster.
+- [ ] Tutup Saldo lagi sampai dicek orang hukum.
+- [ ] Ganti kunci NVIDIA. Pendaftaran sekarang terbuka, jadi jatahnya bisa dipakai siapa saja yang mendaftar.
+- [ ] Buat ulang `server.gen.ts` dengan `openapi-typescript`, menunggu izin memasangnya. `simulated` dan `posters` masih ditulis tangan di `packages/data`.
+
 ## Celah fitur tambahan dan alat
 Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../rancangan/rencana-bisnis.md#4-hasil-cek-admin). Belum dibenahi, menunggu persetujuan pemilik.
 - [x] Harga dan nama fitur yang diubah admin ikut berubah di daftar fitur dashboard dan halaman Fitur tambahan di situs. Yang ditagih sudah benar.

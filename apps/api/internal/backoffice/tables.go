@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/identity"
@@ -63,6 +65,7 @@ func init() {
 		"set":         document("set", func(x *Bundle) string { return x.ID }, checkBundle),
 		"promo":       document("promo", func(x *Promo) string { return x.ID }, checkPromo),
 		"tulisan":     document("tulisan", func(x *Text) string { return x.ID }, checkText),
+		"poster":      document("poster", func(x *settings.Poster) string { return x.ID }, checkPoster),
 		"tanya":       document("tanya", func(x *Faq) string { return x.ID }, checkFaq),
 		"pesan":       document("pesan", func(x *AutoMessage) string { return x.ID }, checkAuto),
 		"sistem":      document("sistem", func(x *Setting) string { return x.ID }, checkSetting),
@@ -762,13 +765,7 @@ func (d *Desk) keepAddon(id string, was, x *Addon) error {
 
 /* Pengumuman */
 
-var jakarta = func() *time.Location {
-	z, err := time.LoadLocation("Asia/Jakarta")
-	if err != nil {
-		panic(err)
-	}
-	return z
-}()
+var jakarta = settings.Jakarta
 
 // today adalah tanggal di kantor BantuUMKM. Jatuh tempo dan promo memakai tanggal ini.
 func (d *Desk) today() string { return d.now.In(jakarta).Format(time.DateOnly) }
@@ -1026,6 +1023,43 @@ func checkText(_ *Desk, _, x *Text, f faults) error {
 		f["nilai"] = fmt.Sprintf("Kepanjangan, maksimal %d huruf.", x.Max)
 	}
 	return nil
+}
+
+func checkPoster(d *Desk, _, x *settings.Poster, f faults) error {
+	f.must("nama", x.Name)
+	f.must("teks", x.Alt)
+	if x.Place != "situs" && x.Place != "dashboard" && x.Place != "dua" {
+		f["tampil"] = "Pilih salah satu."
+	}
+	if x.Link != "" {
+		if u, err := url.Parse(x.Link); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || len(x.Link) > 500 {
+			f["tautan"] = "Alamatnya harus diawali https://, atau kosongin aja."
+		} else {
+			x.Link = u.String()
+		}
+	}
+	from, bad := time.Parse(time.DateOnly, x.From)
+	if bad != nil {
+		f["mulai"] = "Pilih tanggalnya."
+	}
+	if x.Until != "" {
+		if until, err := time.Parse(time.DateOnly, x.Until); err != nil {
+			f["selesai"] = "Pilih tanggalnya, atau kosongin aja."
+		} else if bad == nil && until.Before(from) {
+			f["selesai"] = "Harus setelah tanggal mulai."
+		}
+	}
+	id, err := uuid.Parse(x.Image)
+	if err == nil {
+		_, err = d.FindImage(d.ctx, id)
+		x.Image = id.String()
+	} else {
+		err = pgx.ErrNoRows
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		f["gambar"], err = "Pilih gambarnya dulu.", nil
+	}
+	return err
 }
 
 func checkFaq(_ *Desk, _, x *Faq, f faults) error {

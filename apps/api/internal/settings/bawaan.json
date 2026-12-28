@@ -1,7 +1,7 @@
 {
 "menu": ["usaha","tiket","jenis","paket","perangkat","tagihan","tulisan","artikel","sistem","tim","catatan","kesehatan"],
-"menu_koleksi": {"usaha":"usaha","profil":"usaha","tiket":"tiket","pengajuan":"jenis","kategori":"jenis","jenis":"jenis","pola":"jenis","modul":"jenis","paket":"paket","fitur_paket":"paket","khusus":"paket","tambahan":"paket","perangkat":"perangkat","set":"perangkat","pesanan":"perangkat","promo":"paket","punya":"usaha","kuota":"usaha","tagihan":"tagihan","tulisan":"tulisan","tanya":"tulisan","pengumuman":"tulisan","pesan":"tulisan","sistem":"sistem","sambungan":"sistem","peran":"tim","anggota":"tim","insiden":"kesehatan"},
-"bisa_tambah": ["khusus","tiket","pengajuan","kategori","jenis","pola","modul","paket","tambahan","perangkat","set","promo","tanya","pengumuman","insiden","peran","anggota"],
+"menu_koleksi": {"usaha":"usaha","profil":"usaha","tiket":"tiket","pengajuan":"jenis","kategori":"jenis","jenis":"jenis","pola":"jenis","modul":"jenis","paket":"paket","fitur_paket":"paket","khusus":"paket","tambahan":"paket","perangkat":"perangkat","set":"perangkat","pesanan":"perangkat","promo":"paket","punya":"usaha","kuota":"usaha","tagihan":"tagihan","tulisan":"tulisan","tanya":"tulisan","poster":"tulisan","pengumuman":"tulisan","pesan":"tulisan","sistem":"sistem","sambungan":"sistem","peran":"tim","anggota":"tim","insiden":"kesehatan"},
+"bisa_tambah": ["khusus","tiket","pengajuan","kategori","jenis","pola","modul","paket","tambahan","perangkat","set","promo","tanya","poster","pengumuman","insiden","peran","anggota"],
 "isi": {
 "fitur_paket": [
   {"id":"absensi","nama":"Absensi karyawan","guna":"Jam masuk, pulang, izin, dan rekap sebulan.","paket":"tumbuh"},
@@ -254,6 +254,7 @@
   {"id":"tmal5ml","halaman":"Bantuan","kelompok":"Akun","tanya":"Lupa kata sandi?","jawab":"Ketuk Lupa kata sandi di halaman masuk. Nanti kodenya dikirim ke email kamu, jadi isi emailmu waktu daftar ya."},
   {"id":"t140rct2","halaman":"Bantuan","kelompok":"Akun","tanya":"Ada yang minta kode masukku. Boleh dikasih?","jawab":"Jangan, ya. Kami nggak pernah minta kode masuk atau kata sandi kamu."}
 ],
+"poster": [],
 "pesan": [
   {"id":"kode_sandi","nama":"Kode lupa sandi","lewat":"email","subjek":"Kode ganti kata sandi","isi":"Kode kamu {kode}. Berlaku {menit} menit. Jangan kasih ke siapa pun, termasuk ke tim BantuUMKM.","wajib":["{kode}","{menit}"],"nyala":true},
   {"id":"coba_habis","nama":"Masa coba hampir habis","lewat":"email","subjek":"Masa cobamu tinggal {hari} hari","isi":"Halo {nama}, masa coba {usaha} selesai {tanggal}. Pilih paket supaya bisa lanjut jualan.","wajib":["{tanggal}"],"nyala":true},

@@ -199,6 +199,20 @@ alamat_tim() {
   bilang "Admin sekarang cuma bisa dibuka dari $*"
 }
 
+# Simulasi bayar, pendaftaran, Saldo, dan poster. Dimatikan dengan mengosongkan MASA_UJI, lalu pasang.
+masa_uji() {
+  butuh_rahasia
+  local kini
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  [ -z "$(nilai PAYMENT_PROVIDER)" ] || gagal "Penyedia bayar asli sudah terpasang, jadi masa uji tidak bisa dinyalakan"
+  kunci
+  if grep -q '^MASA_UJI=' "$RAHASIA"; then sed -i 's/^MASA_UJI=.*/MASA_UJI=ya/' "$RAHASIA"; else echo 'MASA_UJI=ya' >> "$RAHASIA"; fi
+  nyalakan "$kini" || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
+  VERSI=$kini dc run --rm --no-deps -T api-admin admin masa-uji
+  bilang "Masa uji nyala"
+}
+
 kembali() {
   butuh_rahasia
   kunci
@@ -251,6 +265,7 @@ case ${1:-} in
   periksa) periksa ;;
   kembali) shift; kembali "$@" ;;
   alamat-tim) shift; alamat_tim "$@" ;;
+  masa-uji) masa_uji ;;
   cadangkan) butuh_rahasia; [ -n "$(versi_kini)" ] || gagal "Belum ada yang terpasang"; cadangkan ;;
   daftar-cadangan) butuh_rahasia; VERSI=$(versi_kini) kerja --entrypoint ls restore -lh /cadangan ;;
   pulihkan) shift; pulihkan "$@" ;;
@@ -270,6 +285,7 @@ Pakai: ./bantu.sh <perintah>
   daftar-cadangan                         lihat cadangan di server
   pulihkan <berkas>                       pulihkan ke database baru
   admin-pertama <email> <nama>            tautan buat Admin Utama pertama
+  masa-uji                                simulasi bayar, pendaftaran dibuka, dan poster masa uji
   status, log [layanan]                   lihat keadaannya
 DAFTAR
     ;;

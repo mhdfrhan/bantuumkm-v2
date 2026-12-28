@@ -109,6 +109,10 @@ echo bbb222 > "$T/versi"; echo 'image inspect' > "$T/rusak"; : > "$T/log"; b pas
 mulai; b siapkan produksi contoh.id asal; cek "pilihan asing" "$kode" 1
 siap; for x in 0.0.0.0/0 10.0.0.0/8 ::/0 2001:db8::/32 private_ranges 'x;reboot' '1.2.3.4#e'; do b alamat-tim "$x"; cek "alamat tim ditolak: $x" "$kode" 1; cek "tetap yang lama: $x" "$(isi ALAMAT_TIM)" 203.0.113.7; done
 b alamat-tim 203.0.113.8 2001:db8:1::/64; cek "dua alamat" "$(isi ALAMAT_TIM)" "203.0.113.8 2001:db8:1::/64"; cek "izinnya tetap" "$kode" 0
+siap; b masa-uji; cek "masa uji sebelum dipasang" "$kode" 1
+b pasang; sed -i '/^MASA_UJI=/d' "$T/rumah/rahasia.env"; b masa-uji; cek "masa uji" "$kode" 0; cek "MASA_UJI terisi" "$(isi MASA_UJI)" ya; ada "perintah masa uji" 'run.*admin masa-uji' "$(cat "$T/log")"
+b masa-uji; cek "masa uji diulang" "$(grep -c '^MASA_UJI=' "$T/rumah/rahasia.env")" 1; cek "izin rahasia tetap" "$kode" 0
+siap; b pasang; sed -i 's/^PAYMENT_PROVIDER=.*/PAYMENT_PROVIDER=midtrans/' "$T/rumah/rahasia.env"; b masa-uji; cek "masa uji dengan penyedia asli" "$kode" 1; cek "MASA_UJI tetap kosong" "$(isi MASA_UJI)" ""
 }
 case $1 in 5) bagian5; bagian5b ;; [1-7]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 7"; exit 1 ;; esac
 echo "bagian $1: $lolos lolos, $salah salah"; [ $salah = 0 ]

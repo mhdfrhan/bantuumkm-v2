@@ -68,6 +68,29 @@ func TestFakePaymentStaysLocal(t *testing.T) {
 		}
 	}
 
+	// Masa uji membuka simulasi di server yang dipakai orang, tapi tidak pernah bersama penyedia asli.
+	t.Setenv("MASA_UJI", "ya")
+	c, err := try("fake", "", "0.0.0.0:8080", "https://app.contoh.id", "10.0.0.0/8")
+	if err != nil || len(c.Payments) != 1 || !c.Payments[0].Test || len(c.Payments[0].Keys[0]) < 32 {
+		t.Fatal("masa uji:", err)
+	}
+	if again, _ := try("fake", "", "0.0.0.0:8080", "https://app.contoh.id", ""); again.Payments[0].Keys[0] == c.Payments[0].Keys[0] {
+		t.Error("kunci simulasinya bisa ditebak")
+	}
+	if c, err := try("", "", "0.0.0.0:8080", "https://app.contoh.id", ""); err != nil || len(c.Payments) != 1 {
+		t.Error("MASA_UJI saja harus cukup:", err)
+	}
+	for _, provider := range []string{"sumopod", "midtrans", "fake,midtrans", "midtrans,fake"} {
+		if _, err := try(provider, key, "0.0.0.0:8080", "https://app.contoh.id", ""); err == nil {
+			t.Errorf("masa uji diterima dengan %q", provider)
+		}
+	}
+	t.Setenv("MASA_UJI", "true")
+	if _, err := try("fake", key, "0.0.0.0:8080", "https://app.contoh.id", ""); err == nil {
+		t.Error("MASA_UJI selain ya diterima")
+	}
+	t.Setenv("MASA_UJI", "")
+
 	// SumoPod: mode uji ikut aturan yang sama, dan kuncinya tidak pernah muncul di pesan kesalahan.
 	secret, token := "whsec_"+base64.StdEncoding.EncodeToString([]byte(strings.Repeat("s", 24))), strings.Repeat("t", 40)
 	const here, away, trial = "http://localhost:3001", "https://app.contoh.id", "https://app.percobaan.contoh.id"

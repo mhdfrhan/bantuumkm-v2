@@ -60,10 +60,11 @@ function keMinta(r: S['BillingRequest']): UntukBayar {
     default: return { jenis: 'tambahan', kunci: r.addon ?? '', cabang: r.outlets ?? [], jumlah: r.count ?? 1, perpanjang: r.remind ?? false, punya: r.grant_id ?? null };
   }
 }
-const kePembayaran = (p: S['BillingPayment']): Pembayaran => ({
+/** `simulated` ditulis di sini sampai server.gen.ts dibuat ulang dari contracts/openapi.yaml. */
+const kePembayaran = (p: S['BillingPayment'] & { simulated?: boolean }): Pembayaran => ({
   id: p.id, nomor: p.number, dibuat: p.created_at, berlaku: p.expires_at, judul: p.lines[0]?.title ?? p.number, baris: keBaris(p.lines), total: p.total,
   /* Uangnya masuk tapi lagi diperiksa tim, jadi belum boleh dibilang beres. */ status: p.held ? 'dicek' : BAYAR[p.status],
-  cara: p.method, dibayar: p.paid_at, untuk: keMinta(p.request), alamat_bayar: p.pay_url,
+  cara: p.method, dibayar: p.paid_at, untuk: keMinta(p.request), alamat_bayar: p.pay_url, simulasi: !!p.simulated,
   biaya: p.fee, bisa_bayar: p.payable, kode_bayar: p.pay_code, kode_sampai: p.pay_until,
   balik: p.refunds.map((b) => ({ jumlah: b.amount, status: b.status === 'sent' ? 'dikirim' : 'proses', cara: b.method, bukti: b.proof, dibuat: b.created_at, dikirim: b.sent_at })),
 });
@@ -130,6 +131,7 @@ export function buatBayar({ minta, di }: Pinjam) {
     mulaiBayar: async (bisnis, { untuk, id_kirim, tagih }) => ubah(await minta<S['BillingPayment']>('POST', uang(bisnis, '/payments'), { isi: { request: dariMinta(untuk), expected_total: tagih } satisfies S['StartPaymentRequest'], kunci: id_kirim }), kePembayaran),
     cekBayar: async (bisnis, id) => ubah(await minta<S['BillingPayment']>('GET', uang(bisnis, `/payments/${e(id)}`)), kePembayaran),
     bukaBayar: async (bisnis, id) => ubah(await minta<S['BillingPayment']>('POST', uang(bisnis, `/payments/${e(id)}/page`)), kePembayaran),
+    simulasiBayar: async (bisnis, id, lunas) => ubah(await minta<S['BillingPayment']>('POST', uang(bisnis, `/payments/${e(id)}/simulate`), { isi: { result: lunas ? 'paid' : 'failed' } }), kePembayaran),
     tawarAlat: async (bisnis, id) => ubah(await tawar(bisnis, { jenis: 'alat', pesanan: id }), keTawaranPaket),
     batalBayar: async (bisnis, id) => ubah(await minta<S['BillingPayment']>('POST', uang(bisnis, `/payments/${e(id)}/cancel`)), kePembayaran),
 

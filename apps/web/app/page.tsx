@@ -1,6 +1,8 @@
 import { tulisan } from '@bantu/data/tulisan';
 import { Gambar } from '@bantu/ui/components/gambar';
+import { Poster } from '@bantu/ui/components/poster';
 import { TombolTautan } from '@bantu/ui/components/tombol';
+import { posterDi } from '@bantu/data/setelan';
 import { CobaKasir } from '@/komponen/coba-kasir';
 import { Barisan, LabelAyun } from '@/komponen/hiasan-depan';
 import { Judul } from '@/komponen/judul';
@@ -20,9 +22,10 @@ import { tanyaDepan } from '@/isi/tanya';
 const jeda = (d: string) => ({ '--d': d }) as React.CSSProperties;
 
 export default async function Depan() {
-  const [, artikel] = await Promise.all([siapkan(), daftarArtikel()]);
+  const [setelan, artikel] = await Promise.all([siapkan(), daftarArtikel()]);
   return (
     <>
+      <Poster semua={posterDi(setelan, 'site')} />
       <section className="pembuka" aria-labelledby="judul-utama">
         <Judul tingkat="h1" id="judul-utama" className="judul--utama" teks={tulisan('depan.judul')} />
         <p className="pembuka__ringkas masuk" style={jeda('520ms')}>{tulisan('depan.ringkas')}</p>

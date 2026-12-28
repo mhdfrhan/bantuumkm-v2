@@ -157,6 +157,8 @@ export interface DaftarPencairan { daftar: Pencairan[]; /** Uang pelanggan yang 
 
 export interface Tulisan { id: string; halaman: string; nama: string; nilai: string; maks: number }
 export interface TanyaAdmin { id: string; halaman: string; kelompok: string; tanya: string; jawab: string }
+/** Gambar yang muncul di depan situs atau dashboard. `selesai` kosong berarti tampil sampai dimatikan. */
+export interface PosterAdmin { id: string; nama: string; gambar: Id; /** Isi gambarnya, buat pembaca layar. */ teks: string; tampil: 'situs' | 'dashboard' | 'dua'; tautan: string; mulai: string; selesai: string; nyala: boolean }
 export interface Pengumuman { id: Id; judul: string; isi: string; nada: 'biasa' | 'penting'; untuk: string[]; mulai: string; selesai: string; nyala: boolean }
 export interface PesanOtomatis { id: string; nama: string; lewat: 'email' | 'wa'; subjek: string; isi: string; wajib: string[]; nyala: boolean }
 
@@ -166,7 +168,7 @@ export interface Insiden { id: Id; judul: string; tingkat: 'ringan' | 'sedang' |
 
 export interface IsiKoleksi {
   usaha: UsahaAdmin; khusus: ModulKhusus; fitur_paket: FiturPaketAdmin; profil: ProfilUsaha; tiket: Tiket; pengajuan: Pengajuan; kategori: KategoriAdmin; jenis: JenisAdmin; pola: PolaAdmin; modul: ModulAdmin;
-  paket: PaketAdmin; tambahan: TambahanAdmin; punya: PunyaTambahan; kuota: BukuKuota; perangkat: PerangkatAdmin; set: SetPerangkat; pesanan: PesananPerangkat; promo: Promo; tagihan: TagihanAdmin; tulisan: Tulisan; tanya: TanyaAdmin; pengumuman: Pengumuman; pesan: PesanOtomatis;
+  paket: PaketAdmin; tambahan: TambahanAdmin; punya: PunyaTambahan; kuota: BukuKuota; perangkat: PerangkatAdmin; set: SetPerangkat; pesanan: PesananPerangkat; promo: Promo; tagihan: TagihanAdmin; tulisan: Tulisan; tanya: TanyaAdmin; poster: PosterAdmin; pengumuman: Pengumuman; pesan: PesanOtomatis;
   sistem: Setelan; sambungan: Sambungan; insiden: Insiden; peran: PeranTim; anggota: Anggota;
 }
 export type Koleksi = keyof IsiKoleksi;
@@ -327,6 +329,7 @@ export interface LayananAdmin {
   simpanArtikel(artikelId: Id | null, isi: KirimArtikel): Promise<Hasil<ArtikelLengkap>>;
   /** kirim: minta dicek. tarik: balik jadi draf dan hilang dari situs. */
   aturArtikel(artikelId: Id, apa: 'kirim' | 'terbit' | 'tarik' | 'hapus' | 'pulihkan' | 'buang'): Promise<Hasil<null>>;
+  unggahPoster(jpeg: string): Promise<Hasil<{ id: Id; lebar: number; tinggi: number }>>;
   unggahGambar(jpeg: string): Promise<Hasil<{ id: Id; lebar: number; tinggi: number }>>;
   keadaanServer(): Promise<Hasil<KeadaanServer>>;
   daftarCadangan(): Promise<Hasil<Cadangan[]>>;

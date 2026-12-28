@@ -1,20 +1,24 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ImageIcon } from 'lucide-react';
+import { Button } from '@bantu/ui/components/button';
 import { formatPanjang } from '@bantu/data/waktu';
 import { Lencana } from '@bantu/ui/components/daftar';
-import type { Pengumuman, PesanOtomatis, TanyaAdmin, Tulisan } from '@bantu/data/tipe-admin';
+import type { Pengumuman, PesanOtomatis, PosterAdmin, TanyaAdmin, Tulisan } from '@bantu/data/tipe-admin';
 import { Bagian, Judul, useBagian } from '@/komponen/alat';
 import { KelolaKoleksi, type Kolom } from '@/komponen/koleksi';
-import { usePilihan } from '@/komponen/ruang';
+import { siapkanGambar } from '@/komponen/gambar';
+import { alamatGambar, layanan } from '@/komponen/layanan';
+import { useAdmin, usePilihan } from '@/komponen/ruang';
 
-const BAGIAN = [{ kunci: 'situs', nama: 'Tulisan situs' }, { kunci: 'tanya', nama: 'Tanya jawab' }, { kunci: 'pengumuman', nama: 'Pengumuman' }, { kunci: 'pesan', nama: 'Pesan otomatis' }];
+const BAGIAN = [{ kunci: 'situs', nama: 'Tulisan situs' }, { kunci: 'tanya', nama: 'Tanya jawab' }, { kunci: 'poster', nama: 'Poster' }, { kunci: 'pengumuman', nama: 'Pengumuman' }, { kunci: 'pesan', nama: 'Pesan otomatis' }];
 export function HalamanTulisan() {
   const kini = useBagian(BAGIAN);
   return (
     <>
       <Judul ket="Semua kata yang dilihat orang bisa kamu ganti dari sini.">Tulisan</Judul>
       <Bagian semua={BAGIAN} kini={kini} />
-      {kini === 'situs' && <Situs />}{kini === 'tanya' && <Tanya />}{kini === 'pengumuman' && <SemuaPengumuman />}{kini === 'pesan' && <Pesan />}
+      {kini === 'situs' && <Situs />}{kini === 'tanya' && <Tanya />}{kini === 'poster' && <SemuaPoster />}{kini === 'pengumuman' && <SemuaPengumuman />}{kini === 'pesan' && <Pesan />}
     </>
   );
 }
@@ -28,6 +32,46 @@ function Tanya() {
   const halaman = [...new Set(usePilihan('tanya').map((t) => t.halaman))].map((h) => ({ nilai: h, teks: h }));
   const kolom: Kolom<TanyaAdmin>[] = [{ n: 'halaman', label: 'Muncul di', jenis: 'pilih', opsi: halaman, kosong: 'Pilih dulu' }, { n: 'kelompok', label: 'Kelompok', jenis: 'teks', maks: 40 }, { n: 'tanya', label: 'Pertanyaan', jenis: 'teks', maks: 120 }, { n: 'jawab', label: 'Jawaban', jenis: 'panjang', maks: 600 }];
   return <KelolaKoleksi koleksi="tanya" tambah="Tambah pertanyaan" kosong={{ halaman: '', kelompok: '', tanya: '', jawab: '' }} kolom={() => kolom} cari={(t) => `${t.tanya} ${t.jawab}`} kelompok={(t) => (t.kelompok && t.kelompok !== t.halaman ? `${t.halaman}, ${t.kelompok}` : t.halaman)} tabel={[{ judul: 'Pertanyaan', isi: (t) => t.tanya, lebar: 'w-2/5' }, { judul: 'Jawabannya', isi: (t) => <span className="line-clamp-2">{t.jawab}</span> }]} />;
+}
+const TEMPAT = [{ nilai: 'situs', teks: 'Halaman depan situs' }, { nilai: 'dashboard', teks: 'Dashboard pelanggan' }, { nilai: 'dua', teks: 'Dua-duanya' }];
+/** Gambar tampil utuh, sama seperti yang dilihat orang. */
+function PilihGambar({ nilai, onUbah, salah }: { nilai: string; onUbah: (id: string) => void; salah?: string }) {
+  const { jalankan } = useAdmin();
+  const berkas = useRef<HTMLInputElement>(null);
+  const [sibuk, aturSibuk] = useState(false);
+  const [gagal, aturGagal] = useState('');
+  async function unggah(f: File) {
+    aturSibuk(true); aturGagal('');
+    const jpeg = await siapkanGambar(f);
+    const h = jpeg ? await jalankan(() => layanan.unggahPoster(jpeg)) : null;
+    aturSibuk(false);
+    if (h?.ok) onUbah(h.data.id); else aturGagal(h ? h.galat.isian.gambar ?? h.galat.pesan : 'Gambarnya nggak bisa dibuka. Coba pakai JPG atau PNG.');
+  }
+  return (
+    <div>
+      <p className="font-bold">Gambar posternya</p>
+      <p className="pt-1 text-base text-sekunder">Paling pas 1080 x 1350. Tulisannya dibikin besar, soalnya di HP tampilnya kecil.</p>
+      <button type="button" name="gambar" disabled={sibuk} onClick={() => berkas.current?.click()} className="mt-3 grid min-h-48 w-full place-items-center overflow-hidden rounded-3xl bg-abu p-4 text-sekunder transition-[scale] ease-pegas active:scale-98">{nilai && !sibuk ? <img src={alamatGambar(nilai)} alt="Poster yang dipilih" className="max-h-96 w-auto max-w-full rounded-2xl" /> : <span className="grid justify-items-center gap-1 font-bold"><ImageIcon className="size-7" aria-hidden />{sibuk ? 'Lagi diunggah' : 'Pilih gambar'}</span>}</button>
+      <input ref={berkas} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void unggah(f); }} />
+      {nilai && !sibuk && <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => berkas.current?.click()}>Ganti gambar</Button>}
+      <p role="alert" className="font-bold text-bahaya not-empty:pt-2">{gagal || salah}</p>
+    </div>
+  );
+}
+function SemuaPoster() {
+  const [kini] = useState(() => new Date().toLocaleDateString('sv'));
+  const kolom: Kolom<PosterAdmin>[] = [
+    { n: 'gambar', gambar: (x, ubah, salah) => <PilihGambar nilai={x.gambar} onUbah={(gambar) => ubah({ gambar })} salah={salah.gambar} /> },
+    { n: 'nama', label: 'Nama poster', jenis: 'teks', maks: 80, bantu: 'Cuma dilihat tim.' },
+    { n: 'teks', label: 'Tulisan di gambarnya', jenis: 'panjang', maks: 200, bantu: 'Dibacain ke orang yang nggak bisa lihat gambar.' },
+    { n: 'tampil', label: 'Tampil di mana?', jenis: 'pilih', opsi: TEMPAT },
+    { n: 'tautan', label: 'Tautan', jenis: 'teks', opsional: true, maks: 500, bantu: 'Kebuka kalau gambarnya ditekan. Kosongin kalau nggak perlu.' },
+    { n: 'mulai', label: 'Mulai tampil', jenis: 'tanggal' }, { n: 'selesai', label: 'Sampai', jenis: 'tanggal', bantu: 'Kosongin kalau mau tampil terus sampai kamu matiin.' }, { n: 'nyala', label: 'Tampilin', jenis: 'saklar' },
+  ];
+  return <KelolaKoleksi koleksi="poster" tambah="Pasang poster" keadaan="Poster muncul begitu orang buka situs atau dashboard." kosong={{ nama: '', gambar: '', teks: '', tampil: 'dua', tautan: '', mulai: kini, selesai: '', nyala: true }} kolom={() => kolom} cari={(p) => p.nama} baris={(p) => {
+    const tampil = p.nyala && p.mulai <= kini && (!p.selesai || p.selesai >= kini);
+    return { judul: p.nama, ket: `${TEMPAT.find((t) => t.nilai === p.tampil)?.teks}, ${p.selesai ? `sampai ${formatPanjang(p.selesai)}` : 'sampai dimatiin'}`, depan: <img src={alamatGambar(p.gambar)} alt="" className="h-16 w-13 shrink-0 rounded-xl bg-abu object-cover" />, kanan: <Lencana nada={tampil ? 'aman' : 'biasa'}>{!p.nyala ? 'Mati' : p.mulai > kini ? 'Belum mulai' : tampil ? 'Tampil' : 'Udah lewat'}</Lencana> };
+  }} />;
 }
 function SemuaPengumuman() {
   const kategori = usePilihan('kategori');

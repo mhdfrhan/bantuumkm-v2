@@ -49,8 +49,12 @@ func run() error {
 			return q.InsertSample(ctx, dbgen.InsertSampleParams{Server: "api", Data: raw})
 		})
 	})
+	pay := billing.NewGateways(cfg)
+	if err = billing.NoLeftovers(ctx, d, pay); err != nil {
+		return err
+	}
 	// Kabar bayar yang hilang waktu server ini mati tetap ketemu.
-	go billing.Service{DB: d, Pay: billing.NewGateways(cfg)}.Watch(ctx)
+	go billing.Service{DB: d, Pay: pay}.Watch(ctx)
 	// Pengirim aslinya dipasang di Fase 9. Sampai itu, riwayatnya jalan dan antreannya dibuang tanpa dikirim ke mana pun.
 	rooms := industry.NewSet(d.MaxConns(), all.Modules)
 	go notify.Service{DB: d, Box: cfg.Box, Months: orders.Service{DB: d, Rooms: rooms, Box: cfg.Box}.BillMonths}.Watch(ctx)

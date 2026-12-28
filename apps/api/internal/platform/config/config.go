@@ -2,6 +2,7 @@
 package config
 
 import (
+	"crypto/rand"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -147,12 +148,23 @@ const (
 	midtransLive = "https://api.midtrans.com"
 )
 
-// loadPayment cuma mengizinkan penyedia tiruan di komputer sendiri, dan mode uji di sana atau di server percobaan. Kalau lolos ke server asli, orang bisa melunasi tagihan tanpa uang.
+// loadPayment cuma mengizinkan penyedia tiruan di komputer sendiri atau selama MASA_UJI, dan mode uji di sana atau di server percobaan. Kalau terbawa ke penyedia asli, orang bisa melunasi tagihan tanpa uang.
 func (c *Config) loadPayment() error {
 	names := split(os.Getenv("PAYMENT_PROVIDER"))
 	c.PaymentBack = env("PAYMENT_BACK_URL")
 	if u, err := url.Parse(c.PaymentBack); c.PaymentBack != "" && (err != nil || u.User != nil || !c.AllowedOrigins[u.Scheme+"://"+u.Host]) {
 		return errors.New("PAYMENT_BACK_URL harus halaman dashboard yang ada di ALLOWED_ORIGINS")
+	}
+	// MASA_UJI membuka simulasi bayar di server yang dipakai orang, sebelum penyedia aslinya dipasang.
+	testing := env("MASA_UJI") == "ya"
+	if v := env("MASA_UJI"); v != "" && !testing {
+		return errors.New("MASA_UJI cuma boleh ya atau kosong")
+	}
+	if testing {
+		if len(names) > 0 && !slices.Equal(names, []string{"fake"}) {
+			return errors.New("MASA_UJI=ya tidak bisa bersama penyedia bayar asli. Kosongkan salah satunya")
+		}
+		names = []string{"fake"}
 	}
 	for _, name := range names {
 		p, err := Payment{Name: name}, error(nil)
@@ -161,7 +173,13 @@ func (c *Config) loadPayment() error {
 			if len(names) > 1 {
 				return errors.New("PAYMENT_PROVIDER=fake tidak bisa digabung dengan yang lain")
 			}
-			if p.Keys = []string{env("PAYMENT_SIGNATURE_KEY")}; len(p.Keys[0]) < 32 {
+			p.Keys, p.Test = []string{env("PAYMENT_SIGNATURE_KEY")}, true
+			if testing {
+				// Kabarnya cuma dibuat server ini sendiri, jadi kuncinya dibuat baru tiap menyala dan tidak pernah disimpan.
+				p.Keys[0] = rand.Text() + rand.Text()
+				break
+			}
+			if len(p.Keys[0]) < 32 {
 				return errors.New("PAYMENT_SIGNATURE_KEY minimal 32 huruf")
 			}
 			err = c.onlyHere("PAYMENT_PROVIDER=fake")

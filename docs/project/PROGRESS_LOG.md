@@ -1,6 +1,15 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 28 Des 2026 — Masa uji: pendaftaran, simulasi bayar, dan poster
+- **Permintaan pemilik:** semua fitur bisa dicoba, pembayaran tidak disambungkan dulu, dan ada poster yang diatur dari admin. [Rencananya](../rancangan/rencana-masa-uji.md).
+- **Simulasi bayar:** tombol lunas dan gagal di dashboard dan aplikasi HP, lewat pintu yang sama dengan kabar bayar asli. Cuma pemilik usaha, cuma tagihannya sendiri.
+- **Poster:** admin, Tulisan, Poster. Tampil di situs, dashboard, atau dua-duanya, dengan tanggal dan tautan yang boleh kosong. Migrasi 00051.
+- **Perubahan perilaku:** `MASA_UJI=ya` membuka simulasi di server asli. Tidak bisa bersama penyedia asli, dan penyedia asli tidak mau menyala selama tagihan simulasi masih ada.
+- **Bukti:** uji bobol simulasi, poster, dan masa uji lolos di PostgreSQL sementara, begitu juga uji semua jalur tertutup. Di server lengkap di laptop: poster di 360, bayar gagal, beli fitur sampai lunas, dan unggah poster dari admin.
+- **Belum dibuktikan:** aplikasi HP dengan server masa uji. Dua puluh satu fitur tambahan tetap "Segera", dan email serta WA otomatis belum punya penyedia.
+- **Membatalkan:** kosongkan `MASA_UJI`, matikan poster, dan tutup pendaftaran dari admin.
+
 ## 28 Des 2026 — Online, dan usaha contoh di halaman masuk
 - **Status:** `bantuumkm.id` terbuka buat umum, versi `bcb02e2ba1ed`. Pendaftaran dan pembayaran masih tertutup. AI menyala memakai kunci uji, yang wajib diganti sebelum pendaftaran dibuka.
 - **Usaha contoh:** sepuluh usaha contoh dan semua jenis usaha bisa dibuka dari halaman masuk tanpa mendaftar, di alamat yang sama. Yang diubah pengunjung cuma tersimpan di perangkatnya. [Rencananya](../rancangan/rencana-mode-coba.md).

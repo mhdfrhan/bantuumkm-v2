@@ -108,6 +108,18 @@ sama "alamat tim baru diterima" "$(lewat 203.0.113.8 https://admin.$D/masuk)" 20
 sama "alamat tim IPv6 diterima" "$(lewat 2001:db8:1::5 https://admin.$D/masuk)" 200
 sama "IPv6 lain ditolak" "$(lewat 2001:db8:2::5 https://admin.$D/masuk)" 502
 
+echo "== Masa uji"
+isi_config() { curl -sk -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" https://api.$D/v1/config | python3 -c "import json,sys; c=json.load(sys.stdin); print(c['settings']['daftar_buka'], len(c['posters']))"; }
+sama "awalnya tertutup" "$(isi_config)" "tidak 0"
+bantuumkm admin-pertama uji@uji.test "Orang Uji" > /dev/null
+bantuumkm masa-uji
+sleep 12
+sama "pendaftaran dibuka dan poster terpasang" "$(isi_config)" "ya 1"
+GAMBAR=$(curl -sk -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" https://api.$D/v1/config | python3 -c "import json,sys; print(json.load(sys.stdin)['posters'][0]['image'])")
+sama "gambar poster terbuka" "$(lewat $LUAR https://api.$D/v1/article-images/$GAMBAR)" 200
+sama "dashboard boleh memuat gambar poster" "$(kepala "https://app.$D/masuk" | grep -io "img-src [^;]*" | grep -c "https://api.$D")" 1
+sama "usaha contoh tetap tidak memuat dari luar" "$(kepala -H 'Cookie: contoh=1' "https://app.$D/masuk?buka=kafe" | grep -io "img-src [^;]*" | grep -c "https://api.$D" || true)" 0
+
 echo "== Tetangga mencoba masuk"
 t() { sudo -u tetangga "$@" > /dev/null 2>&1 && echo tembus || echo ditolak; }
 sama "membuka pintu dalam" "$(t curl -s -m 5 --unix-socket /srv/bantuumkm/situs.sock -H "X-Forwarded-For: 203.0.113.8" http://admin.$D/masuk)" ditolak

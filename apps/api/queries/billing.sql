@@ -29,6 +29,9 @@ INSERT INTO billing_order_refs (order_ref, tenant_id, invoice_id) VALUES ($1, $2
 -- name: FindBillingRef :one
 SELECT tenant_id, invoice_id, coalesce(provider, '')::text AS provider, fee, cost FROM billing_order_refs WHERE order_ref = $1;
 
+-- name: SimulatedBills :one
+SELECT EXISTS (SELECT 1 FROM billing_order_refs WHERE provider = 'fake')::boolean;
+
 -- name: OpenOrderRef :execrows
 -- Dicatat sebelum penyedia bayar dihubungi. Nomor yang sudah punya penyedia tidak dipakai lagi.
 UPDATE billing_order_refs SET provider = sqlc.arg(provider)::text, cost = sqlc.arg(cost)::rupiah, opened_at = now(), next_check = CASE WHEN sqlc.arg(watched)::boolean THEN now() + interval '1 minute' END

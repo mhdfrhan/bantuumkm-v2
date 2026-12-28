@@ -90,7 +90,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
   const { bisnis } = useRuang();
   const [p, atur] = useState(awal);
   /* Kode yang masih hidup dari tagihan yang baru dibikin langsung tampil. Selain itu rinciannya dulu. */
-  const [tampil, aturTampil] = useState(() => kodeHidup(awal) && !!onUlang);
+  const [tampil, aturTampil] = useState(() => (!!awal.simulasi || kodeHidup(awal)) && !!onUlang);
   const [sibuk, aturSibuk] = useState(false);
   const [galat, aturGalat] = useState<string | null>(null);
   const terima = (x: Pembayaran) => { onUbah?.(); if (x.status === 'lunas' && p.status !== 'lunas') getar('beres'); atur(x); };
@@ -110,8 +110,8 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     if (h.ok && (h.data.status !== p.status || h.data.kode_bayar !== p.kode_bayar)) terima(h.data);
   });
   useEffect(() => tanyaMelar(() => void tanya(), 4000, 30000, kait.siaga), []);
-  /* Khusus versi percobaan: pura-pura jadi penyedia bayar yang ngirim kabar. */
-  const simulasi = (status: 'settlement' | 'deny') => { contoh?.kabarBayar(bisnis.id, p.id, status); return jalan(() => layanan.cekBayar(bisnis.id, p.id)); };
+  /* Khusus data contoh dan masa uji: pura-pura jadi penyedia bayar yang ngirim kabar. */
+  const simulasi = (lunas: boolean) => jalan(() => layanan.simulasiBayar(bisnis.id, p.id, lunas));
   const halaman = alamatAman(p.alamat_bayar);
   const kepala = <Kotak baris antara lipat gap={10}><T w="sekunder">{p.nomor}</T><Lencana nada={NADA_BAYAR[p.status]} teks={kataStatus(p)} /></Kotak>;
   const rinci = <RincianBayar isi={p} label={p.dibayar ? 'Udah dibayar' : 'Total bayar'} />;
@@ -142,11 +142,11 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     {saldo}{batal}
   </>;
   return <>
-    {p.kode_bayar && muatQr(p.kode_bayar) ? <KartuQris key={p.kode_bayar} p={p} sibuk={sibuk} onBaru={() => void buka()} />
+    {p.simulasi ? null : p.kode_bayar && muatQr(p.kode_bayar) ? <KartuQris key={p.kode_bayar} p={p} sibuk={sibuk} onBaru={() => void buka()} />
       : halaman ? <Kotak alas="krem" r={24} p={18} gap={12}><T>Kode QRIS-nya dibuka di halaman penyedia bayar kami. Habis bayar, balik ke sini.</T><Tombol teks="Buka halaman bayar" onTekan={() => bukaAlamat(halaman)} /></Kotak>
         : <Kotak alas="krem" r={24} p={18} gap={12}><T>Kode bayarnya udah nggak berlaku. Tagihanmu tetap aman.</T><Tombol mati={sibuk} teks="Bikin kode baru" onTekan={() => void buka()} /></Kotak>}
     {kepala}{rinci}{saldo}
-    {!!contoh && <Kotak alas="krem" r={24} p={18} gap={12}><View><B>Masih simulasi</B><T>Kode ini cuma contoh, jadi nggak ada uang yang kepotong.</T></View><Kotak baris lipat gap={8}><Tombol gaya="terang" mati={sibuk} teks="Anggap udah dibayar" onTekan={() => void simulasi('settlement')} /><Tombol gaya="putih" mati={sibuk} teks="Anggap gagal" onTekan={() => void simulasi('deny')} /></Kotak></Kotak>}
+    {(!!contoh || !!p.simulasi) && <Kotak alas="krem" r={24} p={18} gap={12}><View><B>Masih simulasi</B><T>{p.simulasi ? 'Belum tersambung ke pembayaran asli, jadi nggak ada uang yang kepotong. Mau dianggap gimana?' : 'Kode ini cuma contoh, jadi nggak ada uang yang kepotong.'}</T></View><Kotak baris lipat gap={8}><Tombol gaya="terang" mati={sibuk} teks="Anggap udah dibayar" onTekan={() => void simulasi(true)} /><Tombol gaya="putih" mati={sibuk} teks="Anggap gagal" onTekan={() => void simulasi(false)} /></Kotak></Kotak>}
     <GalatUmum pesan={galat} />
     <Kotak baris lipat gap={8}><Tombol gaya="kedua" mati={sibuk} teks="Cek status" onTekan={() => void cek()} />{!!p.kode_bayar && halaman && <Tombol gaya="polos" teks="Nggak bisa dipindai?" onTekan={() => bukaAlamat(halaman)} />}{batal}</Kotak>
   </>;

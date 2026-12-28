@@ -1541,6 +1541,17 @@ func (q *Queries) SettleInvoice(ctx context.Context, arg SettleInvoiceParams) (i
 	return result.RowsAffected(), nil
 }
 
+const simulatedBills = `-- name: SimulatedBills :one
+SELECT EXISTS (SELECT 1 FROM billing_order_refs WHERE provider = 'fake')::boolean
+`
+
+func (q *Queries) SimulatedBills(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, simulatedBills)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const stopCheck = `-- name: StopCheck :exec
 UPDATE billing_order_refs SET next_check = NULL WHERE order_ref = $1
 `

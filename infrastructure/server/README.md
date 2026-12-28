@@ -41,6 +41,7 @@ Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Serv
 | Mau apa | Perintah |
 |---|---|
 | Perbarui | `sudo git pull` lalu `sudo ./bantu.sh pasang` |
+| Nyalakan masa uji | `sudo ./bantu.sh masa-uji`: simulasi bayar, pendaftaran dibuka, dan poster |
 | Cek dari luar | `sudo ./bantu.sh periksa` |
 | Balik ke versi sebelumnya | `sudo ./bantu.sh kembali` |
 | Cadangkan sekarang | `sudo ./bantu.sh cadangkan` |

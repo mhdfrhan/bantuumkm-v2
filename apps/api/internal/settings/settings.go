@@ -269,6 +269,35 @@ func (s *Snapshot) Removed(collections ...string) map[string][]string {
 	return out
 }
 
+// Jakarta adalah jam kantor BantuUMKM. Tanggal mulai dan selesai di admin memakai jam ini.
+var Jakarta = func() *time.Location {
+	z, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		panic(err)
+	}
+	return z
+}()
+
+// Poster adalah gambar yang muncul di depan situs atau dashboard. Image nomor gambar yang diunggah tim.
+type Poster struct {
+	ID    string `json:"id"`
+	Name  string `json:"nama"`
+	Image string `json:"gambar"`
+	Alt   string `json:"teks"`
+	Place string `json:"tampil"`
+	Link  string `json:"tautan"`
+	From  string `json:"mulai"`
+	Until string `json:"selesai"`
+	On    bool   `json:"nyala"`
+}
+
+// Posters adalah yang tampil di tanggal itu, dari yang terbaru. Database juga cuma memberi yang lagi tampil ke server pelanggan.
+func (s *Snapshot) Posters(day string) []Poster {
+	out := Items[Poster](s, "poster")
+	slices.Reverse(out)
+	return slices.DeleteFunc(out, func(p Poster) bool { return !p.On || p.From > day || (p.Until != "" && p.Until < day) })
+}
+
 var (
 	reading sync.Mutex
 	// Fresh adalah umur paling lama pengaturan di ingatan. Uji mengosongkannya supaya perubahan langsung terbaca.

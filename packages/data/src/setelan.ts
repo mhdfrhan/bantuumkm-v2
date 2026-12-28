@@ -9,7 +9,8 @@ import type { components } from './server.gen';
 import { sembunyikanJenis } from './sembunyi';
 import { pasangTanya, pasangTulisan } from './tulisan';
 
-export type Setelan = components['schemas']['PublicConfig'];
+/** `posters` ditulis di sini sampai server.gen.ts dibuat ulang dari contracts/openapi.yaml. Server lama belum mengirimnya. */
+export type Setelan = components['schemas']['PublicConfig'] & { posters?: { id: string; image: string; alt: string; place: 'site' | 'dashboard' | 'both'; link: string }[] };
 type Baris = Record<string, unknown> & { id: string; hapus?: boolean };
 type Kunci = { kunci: string };
 type Bebas<T> = T extends object ? { -readonly [K in keyof T]: Bebas<T[K]> } : T extends number ? number : T extends string ? string : T extends boolean ? boolean : T;
@@ -69,6 +70,10 @@ export function pasangSetelan(s: Setelan | null): void {
   pasangTulisan(c.tulisan ?? []);
   pasangTanya(c.tanya ?? []);
 }
+
+/** Poster yang lagi tampil di satu tempat. Yang mati dan yang belum waktunya nggak pernah dikirim server. */
+export const posterDi = (s: Setelan | null, tempat: 'site' | 'dashboard') => (s?.posters ?? []).filter((p) => p.place === 'both' || p.place === tempat)
+  .map((p) => ({ id: p.id, gambar: `${ALAMAT.api}/v1/article-images/${encodeURIComponent(p.image)}`, teks: p.alt, tautan: p.link.startsWith('https://') ? p.link : '' }));
 
 let ambilan: { waktu: number; isi: Setelan | null } | null = null;
 /** Dipanggil di server Next. Kalau server datanya lagi mati, yang terakhir dipakai, dan kalau belum pernah ada, bawaannya. */

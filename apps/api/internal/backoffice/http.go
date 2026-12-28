@@ -256,7 +256,7 @@ func (web Web) picture(w http.ResponseWriter, r *http.Request) {
 	}
 	var raw []byte
 	if err = web.enter(r.Context(), web.visit(r), rule{passive: true}, func(d *Desk, _ bool) (err error) {
-		if !d.can("artikel", "lihat") {
+		if !d.can("artikel", "lihat") && !d.can("tulisan", "lihat") {
 			return noAccess
 		}
 		raw, err = d.FindImage(d.ctx, id)

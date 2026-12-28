@@ -391,6 +391,10 @@ func init() {
 			id, what := a.id(0), a.text(1)
 			return func(d *Desk) (any, error) { return nil, d.moveArticle(id, what) }
 		}},
+		"unggahPoster": {menu: "tulisan", need: "ubah", size: imageBody, run: func(a *args) desk {
+			jpeg := a.text(0)
+			return func(d *Desk) (any, error) { return d.upload(jpeg) }
+		}},
 		"unggahGambar": {menu: "artikel", need: "ubah", size: imageBody, run: func(a *args) desk {
 			jpeg := a.text(0)
 			return func(d *Desk) (any, error) { return d.upload(jpeg) }

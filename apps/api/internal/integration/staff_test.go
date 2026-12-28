@@ -436,6 +436,7 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"GET", "/billing/payments/{record}", ""},
 		{"POST", "/billing/payments/{record}/cancel", ""},
 		{"POST", "/billing/payments/{record}/page", ""},
+		{"POST", "/billing/payments/{record}/simulate", `{"result":"paid"}`},
 		{"POST", "/billing/payments/{record}/balance", `{"expected_total":"69000"}`},
 		{"GET", "/billing/refunds", ""},
 		{"POST", "/billing/refunds", `{"payment_id":"{record}","reason":"changed","story":"","target":"bank"}`},

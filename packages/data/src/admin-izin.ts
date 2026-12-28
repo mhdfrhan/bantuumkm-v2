@@ -23,7 +23,7 @@ export const IZIN_ADMIN: { kunci: IzinAdmin; nama: string; ket: string }[] = [
 ];
 export const MENU_KOLEKSI: Record<Koleksi, MenuAdmin> = {
   usaha: 'usaha', profil: 'usaha', tiket: 'tiket', pengajuan: 'jenis', kategori: 'jenis', jenis: 'jenis', pola: 'jenis', modul: 'jenis', paket: 'paket', fitur_paket: 'paket', khusus: 'paket', tambahan: 'paket', perangkat: 'perangkat', set: 'perangkat', pesanan: 'perangkat', promo: 'paket', punya: 'usaha', kuota: 'usaha',
-  tagihan: 'tagihan', tulisan: 'tulisan', tanya: 'tulisan', pengumuman: 'tulisan', pesan: 'tulisan', sistem: 'sistem', sambungan: 'sistem', peran: 'tim', anggota: 'tim', insiden: 'kesehatan',
+  tagihan: 'tagihan', tulisan: 'tulisan', tanya: 'tulisan', poster: 'tulisan', pengumuman: 'tulisan', pesan: 'tulisan', sistem: 'sistem', sambungan: 'sistem', peran: 'tim', anggota: 'tim', insiden: 'kesehatan',
 };
 const T: Record<HakAdmin, number> = { lihat: 1, ubah: 2, atur: 3 };
 export const cukup = (punya: HakAdmin | undefined, perlu: HakAdmin) => !!punya && T[punya] >= T[perlu];

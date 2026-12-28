@@ -483,8 +483,9 @@ DELETE FROM backoffice.attempts WHERE attempted_at < now() - interval '30 days';
 DELETE FROM backoffice.samples WHERE at < now() - interval '8 days';
 
 -- name: SweepImages :execrows
--- Gambar yang tidak dipakai artikel mana pun, termasuk yang di Sampah.
-DELETE FROM backoffice.images i WHERE i.created_at < now() - interval '2 days' AND NOT EXISTS (SELECT 1 FROM backoffice.articles a WHERE a.cover = i.id OR jsonb_path_exists(a.body, '$.**.src ? (@ == $id)', jsonb_build_object('id', i.id::text)));
+-- Gambar yang tidak dipakai artikel atau poster mana pun, termasuk yang di Sampah.
+DELETE FROM backoffice.images i WHERE i.created_at < now() - interval '2 days' AND NOT EXISTS (SELECT 1 FROM backoffice.articles a WHERE a.cover = i.id OR jsonb_path_exists(a.body, '$.**.src ? (@ == $id)', jsonb_build_object('id', i.id::text)))
+  AND NOT EXISTS (SELECT 1 FROM backoffice.documents d WHERE d.collection = 'poster' AND d.body ->> 'gambar' = i.id::text);
 
 -- name: SweepPhotos :execrows
 DELETE FROM attendance_photos WHERE expires_at <= now();

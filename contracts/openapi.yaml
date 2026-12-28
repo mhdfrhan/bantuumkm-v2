@@ -463,7 +463,7 @@ paths:
   /v1/article-images/{imageId}:
     get:
       operationId: getArticleImage
-      summary: Gambar di artikel yang sudah terbit
+      summary: Gambar di artikel yang sudah terbit, atau di poster yang lagi tampil
       security: []
       parameters:
         - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1489,6 +1489,34 @@ paths:
     post:
       operationId: openPaymentPage
       summary: Buka halaman bayar buat tagihan yang masih menunggu. Yang masih hidup dipakai lagi
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingPayment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/billing/payments/{paymentId}/simulate:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/PaymentId' }
+    post:
+      operationId: simulatePayment
+      summary: Anggap tagihannya dibayar atau gagal. Cuma ada di masa uji, tidak ada uang yang pindah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SimulatePaymentRequest' }
+            example: { result: paid }
       responses:
         '200':
           description: Berhasil
@@ -6335,7 +6363,7 @@ components:
         description: { type: string }
     PublicConfig:
       type: object
-      required: [settings, changes, plans, addons]
+      required: [settings, changes, plans, addons, posters]
       properties:
         settings:
           type: object
@@ -6373,6 +6401,18 @@ components:
               price: { type: string }
               on_sale: { type: boolean }
               next: { $ref: '#/components/schemas/AddonNotice' }
+        posters:
+          type: array
+          description: Yang lagi tampil hari ini, dari yang terbaru
+          items:
+            type: object
+            required: [id, image, alt, place, link]
+            properties:
+              id: { type: string }
+              image: { type: string, format: uuid }
+              alt: { type: string }
+              place: { type: string, enum: [site, dashboard, both] }
+              link: { type: string, description: Kosong berarti gambarnya tidak bisa ditekan }
     PlanNotice:
       type: object
       description: Harga yang sudah diumumkan tapi belum berlaku
@@ -6883,7 +6923,7 @@ components:
         expected_total: { $ref: '#/components/schemas/Rupiah' }
     BillingPayment:
       type: object
-      required: [id, number, created_at, expires_at, lines, total, fee, payable, status, method, paid_at, held, pay_url, pay_code, pay_until, refunds, request]
+      required: [id, number, created_at, expires_at, lines, total, fee, payable, status, method, paid_at, held, pay_url, pay_code, pay_until, refunds, simulated, request]
       properties:
         id: { type: string, format: uuid }
         number: { type: string }
@@ -6901,6 +6941,7 @@ components:
         pay_code: { type: string, nullable: true, description: Isi QRIS buat digambar di halaman sendiri. Kosong berarti cuma bisa lewat pay_url }
         pay_until: { type: string, format: date-time, nullable: true }
         payable: { type: boolean, description: false berarti totalnya di luar batas penyedia bayar }
+        simulated: { type: boolean, description: Masa uji. Dibayar lewat simulatePayment, tidak ada uang yang pindah }
         refunds: { type: array, items: { $ref: '#/components/schemas/BillingRefund' }, description: Cuma terisi di daftar tagihan }
         request: { $ref: '#/components/schemas/BillingRequest' }
     BillingRefund:
@@ -6913,6 +6954,12 @@ components:
         proof: { type: string }
         created_at: { type: string, format: date-time }
         sent_at: { type: string, format: date-time, nullable: true }
+    SimulatePaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [result]
+      properties:
+        result: { type: string, enum: [paid, failed] }
     BalancePaymentRequest:
       type: object
       additionalProperties: false

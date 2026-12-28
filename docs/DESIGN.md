@@ -148,6 +148,7 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Sedang dimuat | `Memuat`. Bentuknya mirip isi yang datang, bukan putaran |
 | Kosong, gagal | `Keadaan`, `Gagal`. Gambar 3D, sebabnya, dan langkah berikutnya |
 | Uang besar, grafik | `UangBesar`, `Tren`, `Batang` (dua ujungnya melengkung) |
+| Poster dari admin | `Poster` di `packages/ui`: gambar saja, tombol X, centang jangan tampilkan hari ini. Nggak pernah muncul di halaman kerja |
 | Unduh | `TombolUnduh`: Excel di paket Maju, CSV di semua paket |
 | Nota | `Struk`, `LembarNota` |
 | Cari dan saringan | `Cari`, `Bilah`. Pilihan detail atau ringkas nggak ditaruh di sini |

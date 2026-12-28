@@ -362,7 +362,7 @@ export interface RekeningKu { bank: string; akhir: string; /** Baru bisa dikirim
 export interface GerakSaldo { jenis: 'masuk' | 'bayar' | 'cair' | 'balik'; jumlah: Rupiah; ket: string; waktu: Waktu }
 export interface CairSaldo { id: Id; jumlah: Rupiah; status: 'diminta' | 'disetujui' | 'dikirim' | 'ditolak' | 'gagal' | 'dibatalin'; bank: string; akhir: string; dibuat: Waktu; dikirim: Waktu | null; cara: string; bukti: string; jawaban: string }
 export interface UangBalikKu { daftar: PermintaanBalik[]; rekening: RekeningKu | null; saldo: Rupiah; gerak: GerakSaldo[]; cair: CairSaldo[] }
-export interface Pembayaran extends OngkosBayar { /** Isi QRIS buat digambar di layar kita. Kosong berarti halamannya belum dibuka. */ kode_bayar?: string | null; /** Kode dan alamatnya mati lewat dari ini. Tagihannya sendiri masih bisa dibukakan yang baru. */ kode_sampai?: Waktu | null; balik?: UangBalik[]; id: Id; nomor: string; dibuat: Waktu; /** Lewat dari ini harus bikin tagihan baru. */ berlaku: Waktu; judul: string; baris: TawaranTambahan['baris']; total: Rupiah; status: StatusBayar; cara: string | null; dibayar: Waktu | null; untuk: UntukBayar; /** Halaman bayar dari penyedianya. */ alamat_bayar?: string | null }
+export interface Pembayaran extends OngkosBayar { /** Isi QRIS buat digambar di layar kita. Kosong berarti halamannya belum dibuka. */ kode_bayar?: string | null; /** Kode dan alamatnya mati lewat dari ini. Tagihannya sendiri masih bisa dibukakan yang baru. */ kode_sampai?: Waktu | null; balik?: UangBalik[]; id: Id; nomor: string; dibuat: Waktu; /** Lewat dari ini harus bikin tagihan baru. */ berlaku: Waktu; judul: string; baris: TawaranTambahan['baris']; total: Rupiah; status: StatusBayar; cara: string | null; dibayar: Waktu | null; untuk: UntukBayar; /** Halaman bayar dari penyedianya. */ alamat_bayar?: string | null; /** Masa uji: dibayar pakai tombol simulasi, nggak ada uang yang pindah. */ simulasi?: boolean }
 export interface PaketKu { langganan: Langganan; dipakai: { cabang: number; karyawan: number }; jatah: { cabang: number; karyawan: number }; tagihan: TagihanKu[]; /** false berarti pembayarannya belum dibuka. */ dibuka?: boolean }
 /** ditawarkan: nunggu pelanggan setuju. menunggu: tinggal bayar bulan pertama. dibuat: lagi dikerjain tim. dicoba: nunggu pelanggan bilang pas. siap: tawaran lama yang bayarnya di akhir. gagal: kami nggak bisa lanjutin. */
 export type StatusKhusus = 'ditawarkan' | 'menunggu' | 'dibuat' | 'dicoba' | 'siap' | 'jalan' | 'ditolak' | 'gagal';
@@ -633,6 +633,8 @@ export interface Layanan {
   cekBayar(bisnisId: Id, id: Id): Promise<Hasil<Pembayaran>>;
   /** Minta kode bayar buat tagihan yang masih menunggu. Yang masih hidup dipakai lagi. */
   bukaBayar(bisnisId: Id, id: Id): Promise<Hasil<Pembayaran>>;
+  /** Cuma jalan di masa uji dan data contoh. */
+  simulasiBayar(bisnisId: Id, id: Id, lunas: boolean): Promise<Hasil<Pembayaran>>;
   batalBayar(bisnisId: Id, id: Id): Promise<Hasil<Pembayaran>>;
   /** Satu bulan, ditulis 2026-12. Karyawan cuma dapat catatannya sendiri. */
   absensi(bisnisId: Id, bulan: string): Promise<Hasil<IsiAbsensi>>;

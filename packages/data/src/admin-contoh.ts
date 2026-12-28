@@ -255,14 +255,14 @@ const perluKode = (k: Koleksi, lama: unknown) => SELALU_KODE.has(k) || (k === 's
 const LEWAT_KHUSUS = new Set<Koleksi>(['tagihan', 'punya', 'kuota', 'pesanan']);
 const USAHA_BOLEH = new Set(['catatan', 'batas']);
 const namaItem = (x: unknown): string => { const o = x as Record<string, unknown>; return String(o.judul ?? o.nama ?? o.tanya ?? o.nama_usaha ?? o.id ?? ''); };
-const SEBUTAN: Record<Koleksi, string> = { khusus: 'modul khusus', fitur_paket: 'isi paket', usaha: 'langganan', profil: 'data usaha', tiket: 'tiket', pengajuan: 'pengajuan', kategori: 'kelompok usaha', jenis: 'jenis usaha', pola: 'cara kerja', modul: 'fitur', paket: 'paket', tambahan: 'fitur tambahan', punya: 'fitur tambahan usaha', kuota: 'kuota', perangkat: 'perangkat', set: 'set perangkat', pesanan: 'pesanan perangkat', promo: 'kode promo', tagihan: 'tagihan', tulisan: 'tulisan', tanya: 'tanya jawab', pengumuman: 'pengumuman', pesan: 'pesan otomatis', sistem: 'pengaturan', sambungan: 'sambungan', insiden: 'gangguan', peran: 'peran', anggota: 'anggota' };
+const SEBUTAN: Record<Koleksi, string> = { khusus: 'modul khusus', fitur_paket: 'isi paket', usaha: 'langganan', profil: 'data usaha', tiket: 'tiket', pengajuan: 'pengajuan', kategori: 'kelompok usaha', jenis: 'jenis usaha', pola: 'cara kerja', modul: 'fitur', paket: 'paket', tambahan: 'fitur tambahan', punya: 'fitur tambahan usaha', kuota: 'kuota', perangkat: 'perangkat', set: 'set perangkat', pesanan: 'pesanan perangkat', promo: 'kode promo', tagihan: 'tagihan', tulisan: 'tulisan', tanya: 'tanya jawab', poster: 'poster', pengumuman: 'pengumuman', pesan: 'pesan otomatis', sistem: 'pengaturan', sambungan: 'sambungan', insiden: 'gangguan', peran: 'peran', anggota: 'anggota' };
 const daftar = (s: Simpan, k: Koleksi) => s.isi[k as Exclude<Koleksi, 'profil'>] as { id: string }[];
 const ambil = (s: Simpan, k: Koleksi, id: string): unknown => (k === 'profil' ? profil(id) : daftar(s, k).find((x) => x.id === id) ?? null);
 function taruh(s: Simpan, k: Koleksi, id: string, isi: unknown): boolean {
   if (k === 'profil') return !!isi && pasangProfil(isi as ProfilUsaha);
   const d = daftar(s, k);
   const n = d.findIndex((x) => x.id === id);
-  if (!isi) { if (n >= 0) d.splice(n, 1); } else if (n >= 0) d[n] = isi as { id: string }; else if (k === 'tiket' || k === 'khusus' || k === 'insiden' || k === 'pengumuman') d.unshift(isi as { id: string }); else d.push(isi as { id: string });
+  if (!isi) { if (n >= 0) d.splice(n, 1); } else if (n >= 0) d[n] = isi as { id: string }; else if (k === 'tiket' || k === 'khusus' || k === 'insiden' || k === 'pengumuman' || k === 'poster') d.unshift(isi as { id: string }); else d.push(isi as { id: string });
   return true;
 }
 const periksa = (s: Simpan, saya: Saya, k: Koleksi, x: unknown, lama: unknown) => periksaIsi(k, x as never, { isi: s.isi, saya: { id: saya.a.id, peran: saya.p }, lama, kerjaan: kerjaanDi });
@@ -646,7 +646,7 @@ function siapTerbit(x: ArtikelLengkap): Gagal | null {
 }
 const tautanSalah = (b: ArtikelLengkap['isi']): boolean => !!b.marks?.some((m) => m.type === 'link' && !tautanAman(m.attrs?.href ?? '')) || !!b.content?.some(tautanSalah);
 /** Yang hidupnya memang di server dijawab apa adanya, bukan dengan angka karangan. */
-const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'daftarUangBalik' | 'bukaUangBalik' | 'ringkasUangBalik' | 'ambilUangBalik' | 'putuskanUangBalik' | 'bukaRekening' | 'daftarSurat' | 'tandaiSurat' | 'daftarPencairan' | 'putuskanPencairan' | 'kirimPencairan' | 'gagalPencairan' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang'> = {
+const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'daftarUangBalik' | 'bukaUangBalik' | 'ringkasUangBalik' | 'ambilUangBalik' | 'putuskanUangBalik' | 'bukaRekening' | 'daftarSurat' | 'tandaiSurat' | 'daftarPencairan' | 'putuskanPencairan' | 'kirimPencairan' | 'gagalPencairan' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahPoster' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang'> = {
   untung: BUTUH_SERVER, aturModal: BUTUH_SERVER, caraBayar: BUTUH_SERVER, ulangUangBalik: BUTUH_SERVER, batalUangBalik: BUTUH_SERVER,
   async kirimUangBalik(id, cara, bukti) {
     await tunggu();
@@ -825,14 +825,16 @@ const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'daftarUan
     catat(s, a.nama, { menu: 'artikel', aksi: apa === 'hapus' || apa === 'buang' ? 'hapus' : 'ubah', item: id, teks: `${{ kirim: 'Minta dicek: ', terbit: 'Terbitkan artikel ', tarik: 'Balikin ke draf: ', hapus: 'Buang ke Sampah: ', pulihkan: 'Balikin dari Sampah: ', buang: 'Buang artikel selamanya: ' }[apa]}${x.judul}` });
     return tulisAdmin(s) ? ok(null) : PENUH();
   },
-  async unggahGambar(jpeg) {
-    const saya = izin('artikel', 'ubah');
-    if ('ok' in saya) return saya;
-    const id = idBaru();
-    saya.s.gambar = { ...saya.s.gambar, [id]: jpeg };
-    return tulisAdmin(saya.s) ? ok({ id, lebar: 0, tinggi: 0 }) : PENUH();
-  },
+  async unggahPoster(jpeg) { return simpanGambar('tulisan', jpeg); },
+  async unggahGambar(jpeg) { return simpanGambar('artikel', jpeg); },
 };
+async function simpanGambar(menu: 'tulisan' | 'artikel', jpeg: string): Promise<Hasil<{ id: string; lebar: number; tinggi: number }>> {
+  const saya = izin(menu, 'ubah');
+  if ('ok' in saya) return saya;
+  const id = idBaru();
+  saya.s.gambar = { ...saya.s.gambar, [id]: jpeg };
+  return tulisAdmin(saya.s) ? ok({ id, lebar: 0, tinggi: 0 }) : PENUH();
+}
 /** Alamat gambar yang diunggah di versi percobaan. */
 export const gambarContoh = (id: string) => { const g = bacaAdmin().gambar?.[id]; return g ? `data:image/jpeg;base64,${g}` : ''; };
 

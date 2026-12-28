@@ -134,6 +134,16 @@ const ATURAN: { [K in Koleksi]?: (x: IsiKoleksi[K], k: Konteks, s: Salah) => voi
   },
   tulisan(x, _k, s) { wajib(s, x, ['nilai']); if (x.nilai.length > x.maks) s.nilai = `Kepanjangan, maksimal ${x.maks} huruf.`; },
   tanya(x, _k, s) { wajib(s, x, ['halaman', 'kelompok', 'tanya', 'jawab']); },
+  poster(x, _k, s) {
+    wajib(s, x, ['nama', 'teks']);
+    if (!x.gambar) s.gambar = 'Pilih gambarnya dulu.';
+    if (!['situs', 'dashboard', 'dua'].includes(x.tampil)) s.tampil = 'Pilih salah satu.';
+    let u: URL | null = null;
+    try { u = x.tautan ? new URL(x.tautan) : null; } catch { /* Ditolak di bawah. */ }
+    if (x.tautan && (u?.protocol !== 'https:' || u.username || u.password || x.tautan.length > 500)) s.tautan = 'Alamatnya harus diawali https://, atau kosongin aja.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(x.mulai)) s.mulai = 'Pilih tanggalnya.';
+    else if (x.selesai && x.selesai < x.mulai) s.selesai = 'Harus setelah tanggal mulai.';
+  },
   pengumuman(x, _k, s) { wajib(s, x, ['judul', 'isi']); tanggal(s, x); },
   pesan(x, _k, s) {
     wajib(s, x, x.lewat === 'email' ? ['subjek', 'isi'] : ['isi']);
@@ -177,7 +187,7 @@ export function periksaIsi<K extends Koleksi>(k: K, x: IsiKoleksi[K], konteks: K
 }
 
 /** Koleksi yang isinya memang boleh ditambah dan dihapus. Setelan dan tulisan tetap jumlahnya, isinya saja yang berubah. */
-export const BISA_TAMBAH = new Set<Koleksi>(['khusus', 'tiket', 'pengajuan', 'kategori', 'jenis', 'pola', 'modul', 'paket', 'tambahan', 'perangkat', 'set', 'promo', 'tanya', 'pengumuman', 'insiden', 'peran', 'anggota']);
+export const BISA_TAMBAH = new Set<Koleksi>(['khusus', 'tiket', 'pengajuan', 'kategori', 'jenis', 'pola', 'modul', 'paket', 'tambahan', 'perangkat', 'set', 'promo', 'tanya', 'poster', 'pengumuman', 'insiden', 'peran', 'anggota']);
 /** null berarti boleh dihapus. */
 export function alasanTetap(k: Koleksi, id: string, isi: Isi, jenisUsaha: string[], saya: { id: string; peran: PeranTim }): string | null {
   const n = (jumlah: number, teks: string) => (jumlah ? `Masih dipakai ${jumlah} ${teks}.` : null);

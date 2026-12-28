@@ -732,6 +732,16 @@ paths:
       x-hak: ubah
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/unggahPoster:
+    post:
+      operationId: unggahPoster
+      summary: 'unggahPoster'
+      x-isian: 'jpeg: string'
+      x-jawaban: '{ id: Id; lebar: number; tinggi: number }'
+      x-menu: 'tulisan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/unggahGambar:
     post:
       operationId: unggahGambar

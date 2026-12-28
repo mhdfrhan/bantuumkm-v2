@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -132,6 +133,27 @@ func (s server) config(ctx context.Context) ([]byte, error) {
 				out.Changes[c] = append(out.Changes[c], x)
 			}
 		}
+	}
+	out.Posters = make([]struct {
+		Alt   string                   `json:"alt"`
+		Id    string                   `json:"id"`
+		Image uuid.UUID                `json:"image"`
+		Link  string                   `json:"link"`
+		Place PublicConfigPostersPlace `json:"place"`
+	}, 0)
+	places := map[string]PublicConfigPostersPlace{"situs": "site", "dashboard": "dashboard", "dua": "both"}
+	for _, p := range set.Posters(time.Now().In(settings.Jakarta).Format(time.DateOnly)) {
+		id, err := uuid.Parse(p.Image)
+		if err != nil || places[p.Place] == "" {
+			continue
+		}
+		out.Posters = append(out.Posters, struct {
+			Alt   string                   `json:"alt"`
+			Id    string                   `json:"id"`
+			Image uuid.UUID                `json:"image"`
+			Link  string                   `json:"link"`
+			Place PublicConfigPostersPlace `json:"place"`
+		}{p.Alt, p.ID, id, p.Link, places[p.Place]})
 	}
 	for c, ids := range set.Removed(openChanges...) {
 		for _, id := range ids {

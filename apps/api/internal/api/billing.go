@@ -84,7 +84,7 @@ func (s server) payment(i dbgen.BillingInvoice, back ...dbgen.ListRefundsRow) (o
 		if i.PayUntil == nil || time.Now().Before(*i.PayUntil) {
 			out.PayUrl, out.PayCode, out.PayUntil = i.PayUrl, i.PayCode, i.PayUntil
 		}
-		out.Payable = true
+		out.Payable, out.Simulated = true, s.billing.Simulated()
 		if i.PayFee != nil && out.PayUrl != nil {
 			out.Fee = *i.PayFee
 		} else {
@@ -205,6 +205,19 @@ func (s server) GetPayment(w http.ResponseWriter, r *http.Request, tenantId Tena
 
 func (s server) OpenPaymentPage(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, paymentId PaymentId) {
 	i, err := s.billing.OpenPage(r.Context(), s.caller(r), tenantId, businessId, paymentId)
+	s.sendPayment(w, r, http.StatusOK, i, err)
+}
+
+func (s server) SimulatePayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, paymentId PaymentId) {
+	var in SimulatePaymentRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	if in.Result != "paid" && in.Result != "failed" {
+		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Isian tidak bisa dibaca.", nil)
+		return
+	}
+	i, err := s.billing.Simulate(r.Context(), s.caller(r), tenantId, businessId, paymentId, in.Result == "paid", w.Header().Get("X-Request-Id"))
 	s.sendPayment(w, r, http.StatusOK, i, err)
 }
 

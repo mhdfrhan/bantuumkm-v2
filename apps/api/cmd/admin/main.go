@@ -1,4 +1,4 @@
-// Perintah admin menjalankan server admin tim BantuUMKM. "admin buat <email> <nama>" mencetak tautan buat Admin Utama pertama.
+// Perintah admin menjalankan server admin tim BantuUMKM. "admin buat <email> <nama>" mencetak tautan buat Admin Utama pertama. "admin masa-uji" membuka pendaftaran dan memasang poster masa uji.
 package main
 
 import (
@@ -49,9 +49,16 @@ func run(args []string) error {
 	}
 	defer team.Close()
 	s := &backoffice.Service{DB: team, Box: cfg.App.Box, Pay: billing.NewGateways(cfg.App), Now: time.Now, AI: ai.NewClient(cfg.App.AIURL, cfg.App.AIKey)}
+	if len(args) == 1 && args[0] == "masa-uji" {
+		done, err := s.OpenTrial(ctx)
+		for _, x := range done {
+			fmt.Println(x)
+		}
+		return err
+	}
 	if len(args) > 0 {
 		if len(args) < 3 || args[0] != "buat" {
-			return errors.New(`pakai: admin buat <email> <nama>`)
+			return errors.New(`pakai: admin buat <email> <nama>, atau admin masa-uji`)
 		}
 		token, err := s.Found(ctx, strings.Join(args[2:], " "), args[1])
 		if err != nil {

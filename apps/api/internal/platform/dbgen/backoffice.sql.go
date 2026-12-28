@@ -2693,9 +2693,10 @@ func (q *Queries) SweepCodes(ctx context.Context) (int64, error) {
 
 const sweepImages = `-- name: SweepImages :execrows
 DELETE FROM backoffice.images i WHERE i.created_at < now() - interval '2 days' AND NOT EXISTS (SELECT 1 FROM backoffice.articles a WHERE a.cover = i.id OR jsonb_path_exists(a.body, '$.**.src ? (@ == $id)', jsonb_build_object('id', i.id::text)))
+  AND NOT EXISTS (SELECT 1 FROM backoffice.documents d WHERE d.collection = 'poster' AND d.body ->> 'gambar' = i.id::text)
 `
 
-// Gambar yang tidak dipakai artikel mana pun, termasuk yang di Sampah.
+// Gambar yang tidak dipakai artikel atau poster mana pun, termasuk yang di Sampah.
 func (q *Queries) SweepImages(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, sweepImages)
 	if err != nil {

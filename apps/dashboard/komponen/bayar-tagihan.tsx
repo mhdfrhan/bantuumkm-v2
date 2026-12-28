@@ -118,7 +118,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
   const { bisnis } = useRuang();
   const [p, atur] = useState(awal);
   /* Kode yang masih hidup dari tagihan yang baru dibikin langsung tampil. Selain itu rinciannya dulu. */
-  const [tampil, aturTampil] = useState(() => kodeHidup(awal) && !!onUlang);
+  const [tampil, aturTampil] = useState(() => (!!awal.simulasi || kodeHidup(awal)) && !!onUlang);
   const [pamit, aturPamit] = useState(false);
   const [sibuk, aturSibuk] = useState(false);
   const [galat, aturGalat] = useState<string | null>(null);
@@ -144,8 +144,8 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     if (h.ok && (h.data.status !== p.status || h.data.kode_bayar !== p.kode_bayar)) terima(h.data);
   });
   useEffect(() => tanyaMelar(() => void tanya(), 4000, 30000), []);
-  /* Khusus versi percobaan: pura-pura jadi penyedia bayar yang ngirim kabar. */
-  const simulasi = (status: 'settlement' | 'deny') => { contoh?.kabarBayar(bisnis.id, p.id, status); return jalan(() => layanan.cekBayar(bisnis.id, p.id)); };
+  /* Khusus data contoh dan masa uji: pura-pura jadi penyedia bayar yang ngirim kabar. */
+  const simulasi = (lunas: boolean) => jalan(() => layanan.simulasiBayar(bisnis.id, p.id, lunas));
   const halaman = alamatAman(p.alamat_bayar);
 
   const kepala = <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sekunder">{p.nomor}</p><Lencana nada={NADA_BAYAR[p.status]}>{kataStatus(p)}</Lencana></div>;
@@ -169,12 +169,12 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     <Button variant="ghost" disabled={sibuk} onClick={() => void jalan(() => layanan.batalBayar(bisnis.id, p.id))}>Batalin tagihan</Button>
   </>;
   else isi = <>
-    {p.kode_bayar && muatQr(p.kode_bayar) ? <KartuQris key={p.kode_bayar} p={p} sibuk={sibuk} onBaru={() => void buka()} />
+    {p.simulasi ? null : p.kode_bayar && muatQr(p.kode_bayar) ? <KartuQris key={p.kode_bayar} p={p} sibuk={sibuk} onBaru={() => void buka()} />
       : halaman ? <div className="grid gap-3 rounded-3xl bg-krem p-5"><p>Kode QRIS-nya dibuka di halaman penyedia bayar kami. Habis bayar, balik ke sini.</p><Button asChild size="lg"><a href={halaman} target="_blank" rel="noopener noreferrer">Buka halaman bayar</a></Button></div>
         : <div className="grid gap-3 rounded-3xl bg-krem p-5"><p>Kode bayarnya udah nggak berlaku. Tagihanmu tetap aman.</p><Button disabled={sibuk} onClick={() => void buka()}>Bikin kode baru</Button></div>}
     {kepala}{rinci}
     <PakaiSaldo p={p} sibuk={sibuk} onPakai={() => void jalan(() => layanan.bayarSaldo(bisnis.id, p.id, p.total))} />
-    {contoh && <div className="grid gap-3 rounded-3xl bg-krem p-5"><p><b className="block">Masih simulasi</b>Kode ini cuma contoh, jadi nggak ada uang yang kepotong.</p><div className="flex flex-wrap gap-2"><Button variant="terang" disabled={sibuk} onClick={() => void simulasi('settlement')}>Anggap udah dibayar</Button><Button variant="putih" disabled={sibuk} onClick={() => void simulasi('deny')}>Anggap gagal</Button></div></div>}
+    {(contoh || p.simulasi) && <div className="grid gap-3 rounded-3xl bg-krem p-5"><p><b className="block">Masih simulasi</b>{p.simulasi ? 'Belum tersambung ke pembayaran asli, jadi nggak ada uang yang kepotong. Mau dianggap gimana?' : 'Kode ini cuma contoh, jadi nggak ada uang yang kepotong.'}</p><div className="flex flex-wrap gap-2"><Button variant="terang" disabled={sibuk} onClick={() => void simulasi(true)}>Anggap udah dibayar</Button><Button variant="putih" disabled={sibuk} onClick={() => void simulasi(false)}>Anggap gagal</Button></div></div>}
     <GalatUmum pesan={galat} />
     <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={sibuk} onClick={() => void cek()}>Cek status</Button>{p.kode_bayar && halaman && <Button asChild variant="ghost"><a href={halaman} target="_blank" rel="noopener noreferrer">Nggak bisa dipindai?</a></Button>}<Button variant="ghost" disabled={sibuk} onClick={() => void jalan(() => layanan.batalBayar(bisnis.id, p.id))}>Batalin tagihan</Button></div>
   </>;
