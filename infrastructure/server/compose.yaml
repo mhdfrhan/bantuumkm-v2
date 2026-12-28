@@ -205,8 +205,9 @@ services:
 networks:
   # Tidak punya jalan ke internet. Cuma database dan yang membutuhkannya.
   data: { internal: true }
-  depan: { ipam: { config: [{ subnet: 172.30.10.0/24 }] } }
-  tim: { ipam: { config: [{ subnet: 172.30.11.0/24 }] } }
+  # Alamat di bawah 128 dipesan buat yang ditulis tetap, seperti Caddy. Sisanya dibagikan Docker mulai dari 128.
+  depan: { ipam: { config: [{ subnet: 172.30.10.0/24, ip_range: 172.30.10.128/25 }] } }
+  tim: { ipam: { config: [{ subnet: 172.30.11.0/24, ip_range: 172.30.11.128/25 }] } }
 
 volumes:
   data-db:

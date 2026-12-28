@@ -55,10 +55,11 @@ jobs:
         with: { node-version: 24 }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm -r typecheck
-      - run: pnpm --filter @bantu/data uji
+      # Build dulu, karena tipe halamannya dibuat Next waktu build.
       - run: pnpm --filter web --filter dashboard --filter admin build
         env: { NEXT_PUBLIC_SUMBER: server }
+      - run: pnpm -r typecheck
+      - run: pnpm --filter @bantu/data uji
 
   berkas:
     runs-on: ubuntu-24.04
