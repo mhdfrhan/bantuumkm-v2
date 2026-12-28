@@ -66,6 +66,13 @@ siapkan() {
   echo "3. Jalankan ./bantu.sh pasang"
 }
 
+# Dicek sebelum mulai, supaya tidak menunggu lama lalu gagal karena server sudah punya nginx atau sejenisnya.
+pintu_kosong() {
+  local pemakai
+  pemakai=$(ss -Hltnp | awk '$4 ~ /:(80|443)$/ {print $4, $6}')
+  [ -z "$pemakai" ] || gagal "Port 80 atau 443 sudah dipakai program lain: $pemakai"
+}
+
 nyalakan() { VERSI=$1 dc up -d --wait --wait-timeout 180 --remove-orphans; }
 
 # Nyala menurut Docker belum tentu bisa dibuka orang, jadi dicek lagi dari pintu depan.
@@ -109,6 +116,7 @@ pasang() {
   lama=$(versi_kini)
   [ -z "$(git status --porcelain)" ] || gagal "Ada berkas yang diubah di server. Yang dipasang harus sama persis dengan yang di Git"
   baru=$(git rev-parse --short=12 HEAD)
+  [ -n "$lama" ] || pintu_kosong
   bilang "Bikin versi $baru"
   local s
   # Satu per satu, supaya memori server kecil tidak habis.

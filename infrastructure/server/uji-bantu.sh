@@ -72,6 +72,7 @@ siap; b pasang; echo bbb222 > "$T/versi"; touch "$T/admin-buka"; b pasang; cek "
 siap; b pasang; touch "$T/curl-mati"; b periksa; cek "server mati bukan tertutup" "$kode" 1
 siap; b pasang; echo 'LISTEN 0 1 0.0.0.0:5432 0.0.0.0:*' | cut -d' ' -f1-5 > "$T/port"; b periksa; cek "database terbuka ketahuan" "$kode" 1
 siap; echo ' M x' > "$T/kotor"; b pasang; cek "berkas diubah di server" "$kode" 1
+siap; echo 'LISTEN 0 1 0.0.0.0:443 0.0.0.0:* users:nginx' > "$T/port"; b pasang; cek "port sudah dipakai" "$kode" 1; ada "nama pemakainya" nginx "$keluar"; cek "belum bikin apa pun" "$(grep -c build "$T/log")" 0
 siap; touch "$T/dikunci"; b pasang; cek "dua pemasangan" "$kode" 1
 
 # Percobaan
