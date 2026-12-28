@@ -23,7 +23,19 @@ Di `rahasia.env`, isi `ALAMAT_TIM` dengan alamat internet tim. Kunci bayar dan A
 
 **Pendaftaran tertutup** di server baru. Situs, harga, dan kontak tetap terbuka. Isi kontak dan alamat usaha di admin, Pengaturan. "Pendaftaran dibuka" dinyalakan di situ juga kalau semuanya sudah siap.
 
-Kalau alamat internet kantor berubah, admin tidak bisa dibuka. Ganti `ALAMAT_TIM`, lalu jalankan `pasang` lagi.
+Kalau alamat internet kantor berubah, admin tidak bisa dibuka. Jalankan `sudo ./bantu.sh alamat-tim <alamat baru>`.
+
+## Kalau servernya dipakai bersama proyek lain
+Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Server harus sudah punya Caddy, dan dinding apinya cuma menerima Cloudflare.
+
+1. Jalankan uji Pemasangan di GitHub. Hasil bagian `berbagi` berupa berkas `kemasan`.
+2. Di server, sekali saja: `sudo bash siapkan-berbagi.sh`. Sesudah itu semua perintah lewat `sudo bantuumkm`.
+3. Taruh kodenya di `/home/bantuumkm/kode`, versinya sama dengan kemasan.
+4. `sudo bantuumkm siapkan produksi <domain> berbagi`, lalu `sudo bantuumkm alamat-tim <alamat>`.
+5. `zstd -dc kemasan.tar.zst | sudo bantuumkm jalankan docker load`, lalu `sudo bantuumkm pasang`.
+6. Salin `depan.caddy` ke `/etc/caddy/bantuumkm.caddy`, impor dari `Caddyfile`, periksa dengan `caddy validate`, baru muat ulang.
+
+`sudo bantuumkm periksa` mengecek lewat pintu dalam, jadi bisa dipakai sebelum domainnya diarahkan. Perintah di tabel bawah sama saja, tinggal ganti `./bantu.sh` jadi `bantuumkm`.
 
 ## Sehari-hari
 | Mau apa | Perintah |

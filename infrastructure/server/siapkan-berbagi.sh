@@ -22,8 +22,8 @@ if ! command -v dockerd-rootless-setuptool.sh > /dev/null || ! command -v newuid
   . /etc/os-release
   grep -rqs download.docker.com /etc/apt/sources.list.d || echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" > /etc/apt/sources.list.d/docker.list
   apt-get update -q
-  # Tanpa --no-remove, apt boleh mencopot paket lain. Di sini harus gagal saja.
-  apt-get install -y -q --no-remove --no-install-recommends docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin docker-ce-rootless-extras uidmap slirp4netns dbus-user-session git curl openssl zstd
+  # Paket lain tidak boleh dicopot atau dinaikkan versinya, karena dipakai proyek lain.
+  apt-get install -y -q --no-remove --no-upgrade --no-install-recommends docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin docker-ce-rootless-extras uidmap slirp4netns dbus-user-session git curl openssl zstd
 fi
 ! systemctl is-active -q docker || { echo "GAGAL: Docker versi root menyala"; exit 1; }
 
@@ -73,7 +73,7 @@ chmod 755 /usr/local/sbin/bantuumkm
 
 echo "== Docker tanpa root"
 for _ in $(seq 20); do [ -S "/run/user/$NOMOR/bus" ] && break; sleep 0.5; done
-bantuumkm jalankan dockerd-rootless-setuptool.sh install > /dev/null
+bantuumkm jalankan dockerd-rootless-setuptool.sh install > /dev/null || { journalctl -n 40 --no-pager "_UID=$NOMOR"; echo "GAGAL: Docker tanpa root tidak mau menyala"; exit 1; }
 bantuumkm jalankan systemctl --user enable --now docker
 bantuumkm jalankan docker info --format '{{.SecurityOptions}} {{.CgroupDriver}}' | tee /dev/stderr | grep -q 'rootless.*systemd' || { echo "GAGAL: Docker tidak jalan tanpa root"; exit 1; }
 echo "Siap."

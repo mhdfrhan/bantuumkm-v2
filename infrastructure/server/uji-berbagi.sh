@@ -20,6 +20,8 @@ docker save bantu-{api,web,dashboard,admin}:"$VERSI" | zstd -q -T0 -10 -o "$KEMA
 ls -lh "$KEMASAN"
 
 echo "== Tetangga dan Caddy bersama"
+# Mesin GitHub memaksa semua akun memakai folder milik akun runner. Server biasa tidak.
+sed -i '/^XDG_/d' /etc/environment
 docker create --name ambil caddy:2.11.9-alpine > /dev/null; docker cp -q ambil:/usr/bin/caddy /usr/local/bin/caddy
 systemctl stop docker.service docker.socket containerd.service
 useradd -r -m caddy; useradd -m tetangga; mkdir -p /etc/caddy /srv/tetangga; echo "halo tetangga" > /srv/tetangga/index.html
