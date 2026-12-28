@@ -13,22 +13,40 @@ bilang() { printf '\n== %s\n' "$*"; }
 gagal() { printf '\nGAGAL: %s\n' "$*" >&2; exit 1; }
 acak() { openssl rand -hex 32; }
 nilai() { sed -n "s/^$1=//p" "$RAHASIA" | tail -n 1; }
-dc() { docker compose --env-file "$RAHASIA" "$@"; }
+berbagi() { [ "$(nilai BERBAGI)" = ya ]; }
+PINTU=${PINTU:-/srv/bantuumkm}
+export PINTU
+dc() { if berbagi; then set -- -f compose.yaml -f compose.berbagi.yaml "$@"; fi; docker compose --env-file "$RAHASIA" "$@"; }
 # Masukannya ditutup, supaya jawaban yang diketik di layar tidak termakan kontainer.
 kerja() { dc --profile kerja run --rm --no-deps -T "$@" < /dev/null; }
 versi_kini() { [ -f "$RIWAYAT" ] && tail -n 1 "$RIWAYAT" || true; }
 versi_lalu() { [ -f "$RIWAYAT" ] && tail -n 2 "$RIWAYAT" | head -n 1 || true; }
 
-butuh_rahasia() {
+butuh_berkas() {
   [ -f "$RAHASIA" ] || gagal "Belum disiapkan. Jalankan: ./bantu.sh siapkan percobaan percobaan.domainmu.id"
   [ "$(stat -c %a "$RAHASIA")" = 600 ] || gagal "$RAHASIA bisa dibaca orang lain. Perbaiki dengan: chmod 600 $RAHASIA"
+}
+
+butuh_rahasia() {
+  butuh_berkas
   local k
   for k in DOMAIN LINGKUNGAN ALAMAT_TIM NAMA_DB SECRET_KEY BACKUP_KEY SANDI_DB_PENGELOLA SANDI_DB_MIGRASI SANDI_DB_APP SANDI_DB_ADMIN SANDI_DB_CADANGAN; do
     [ -n "$(nilai "$k")" ] || gagal "$k di $RAHASIA masih kosong"
   done
   cek_alamat "$(nilai LINGKUNGAN)" "$(nilai DOMAIN)"
-  case " $(nilai ALAMAT_TIM) " in *" 0.0.0.0/"* | *"/0 "* | *" private_ranges "*) gagal "ALAMAT_TIM membuka admin buat semua orang. Isi alamat internet tim saja" ;; esac
+  cek_tim "$(nilai ALAMAT_TIM)"
   [ "$(nilai LINGKUNGAN)" = percobaan ] || [ "$(nilai SERTIFIKAT)" != internal ] || gagal "SERTIFIKAT=internal cuma buat uji pemasangan"
+}
+
+# Satu rumah atau kantor paling lebar /24 buat IPv4 dan /48 buat IPv6. Yang lebih lebar membuka admin buat orang lain.
+cek_tim() {
+  local a lebar
+  for a in $1; do
+    lebar=${a#*/}
+    if [[ $a =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$ ]]; then [ "$lebar" = "$a" ] || [ "$lebar" -ge 24 ] || gagal "ALAMAT_TIM terlalu lebar: $a"
+    elif [[ $a =~ ^[0-9a-fA-F:]*:[0-9a-fA-F:]*(/[0-9]{1,3})?$ ]]; then [ "$lebar" = "$a" ] || [ "$lebar" -ge 48 ] || gagal "ALAMAT_TIM terlalu lebar: $a"
+    else gagal "ALAMAT_TIM bukan alamat internet: $a"; fi
+  done
 }
 
 cek_alamat() {
@@ -49,12 +67,12 @@ kunci() {
 }
 
 siapkan() {
-  [ $# = 2 ] || gagal "Pakai: ./bantu.sh siapkan <percobaan|produksi> <domain>"
+  [ $# = 2 ] || { [ $# = 3 ] && [ "$3" = berbagi ]; } || gagal "Pakai: ./bantu.sh siapkan <percobaan|produksi> <domain> [berbagi]"
   cek_alamat "$1" "$2"
   [ ! -e "$RAHASIA" ] || gagal "$RAHASIA sudah ada. Tidak ditimpa, karena data lama tidak bisa dibuka tanpa kuncinya"
   mkdir -p "$RUMAH"
   local contoh
-  contoh=$(sed -e "s/^LINGKUNGAN=.*/LINGKUNGAN=$1/" -e "s/^DOMAIN=.*/DOMAIN=$2/" contoh.env)
+  contoh=$(sed -e "s/^LINGKUNGAN=.*/LINGKUNGAN=$1/" -e "s/^DOMAIN=.*/DOMAIN=$2/" -e "s/^BERBAGI=.*/BERBAGI=${3:+ya}/" contoh.env)
   local k
   for k in SANDI_DB_PENGELOLA SANDI_DB_MIGRASI SANDI_DB_APP SANDI_DB_ADMIN SANDI_DB_CADANGAN; do contoh=${contoh/"$k="/"$k=$(acak)"}; done
   for k in SECRET_KEY BACKUP_KEY; do contoh=${contoh/"$k="/"$k=$(openssl rand -base64 32)"}; done
@@ -78,16 +96,19 @@ nyalakan() { VERSI=$1 dc up -d --wait --wait-timeout 180 --remove-orphans; }
 # Nyala menurut Docker belum tentu bisa dibuka orang, jadi dicek lagi dari pintu depan.
 periksa() {
   butuh_rahasia
-  local d salah=0 kode
+  local d salah=0 kode dalam=()
   d=$(nilai DOMAIN)
+  # Di server bersama diperiksa lewat pintunya, sebagai pengunjung biasa. Jadi bisa dicek sebelum domainnya diarahkan.
+  if berbagi; then dalam=(--unix-socket "$PINTU/situs.sock" -H "X-Forwarded-For: 192.0.2.1"); fi
+  tujuan() { if berbagi; then echo "http${1#https}"; else echo "$1"; fi; }
   cek() { # nama, alamat, jawaban yang benar
-    kode=$(curl -s -o /dev/null -m 15 -w '%{http_code}' ${BANTU_CURL:-} "$2" || true)
+    kode=$(curl -s -o /dev/null -m 15 -w '%{http_code}' ${BANTU_CURL:-} "${dalam[@]}" "$(tujuan "$2")" || true)
     if [[ " $3 " == *" $kode "* ]]; then echo "  beres  $1"; else echo "  SALAH  $1 (dijawab $kode)"; salah=1; fi
   }
   # Diputus pagar beda dari server mati, alamat salah, atau sertifikat belum ada. Yang tiga itu tidak dihitung tertutup.
   tertutup() {
     local sebab=0
-    kode=$(curl -s -o /dev/null -m 15 -w '%{http_code}' ${BANTU_CURL:-} "$2") || sebab=$?
+    kode=$(curl -s -o /dev/null -m 15 -w '%{http_code}' ${BANTU_CURL:-} "${dalam[@]}" "$(tujuan "$2")") || sebab=$?
     case $kode:$sebab in 000:52 | 000:56 | 000:92 | 000:16) echo "  beres  $1 tertutup buat umum" ;; *) echo "  SALAH  $1 (dijawab $kode, curl $sebab)"; salah=1 ;; esac
   }
   if [ "$(nilai LINGKUNGAN)" = produksi ]; then
@@ -116,11 +137,16 @@ pasang() {
   lama=$(versi_kini)
   [ -z "$(git status --porcelain)" ] || gagal "Ada berkas yang diubah di server. Yang dipasang harus sama persis dengan yang di Git"
   baru=$(git rev-parse --short=12 HEAD)
-  [ -n "$lama" ] || pintu_kosong
-  bilang "Bikin versi $baru"
   local s
-  # Satu per satu, supaya memori server kecil tidak habis.
-  for s in api web dashboard admin; do VERSI=$baru dc build "$s"; done
+  if berbagi; then
+    # Membuat kemasan di sini bisa mengganggu proyek lain, jadi harus sudah dimuat dari hasil GitHub.
+    for s in api web dashboard admin; do docker image inspect "bantu-$s:$baru" > /dev/null 2>&1 || gagal "Kemasan versi $baru belum dimuat ke server"; done
+  else
+    [ -n "$lama" ] || pintu_kosong
+    bilang "Bikin versi $baru"
+    # Satu per satu, supaya memori server kecil tidak habis.
+    for s in api web dashboard admin; do VERSI=$baru dc build "$s"; done
+  fi
   VERSI=$baru dc up -d --wait db
   if [ -n "$lama" ]; then bilang "Cadangkan data dulu"; cadangkan || gagal "Cadangannya tidak jadi. Tidak ada yang diubah"; fi
   bilang "Siapkan database"
@@ -157,6 +183,18 @@ sabar() {
     [ "$n" = 6 ] || { echo "  dicoba lagi sebentar"; sleep "${BANTU_JEDA:-10}"; }
   done
   return 1
+}
+
+# Dipakai kalau alamat internet tim berubah dan admin jadi tidak bisa dibuka.
+alamat_tim() {
+  [ $# -ge 1 ] || gagal "Pakai: ./bantu.sh alamat-tim <alamat> [alamat lain]"
+  cek_tim "$*"
+  butuh_berkas
+  kunci
+  sed -i "s#^ALAMAT_TIM=.*#ALAMAT_TIM=$*#" "$RAHASIA"
+  butuh_rahasia
+  [ -z "$(versi_kini)" ] || VERSI=$(versi_kini) dc up -d --no-deps caddy
+  bilang "Admin sekarang cuma bisa dibuka dari $*"
 }
 
 kembali() {
@@ -210,6 +248,7 @@ case ${1:-} in
   pasang) pasang ;;
   periksa) periksa ;;
   kembali) shift; kembali "$@" ;;
+  alamat-tim) shift; alamat_tim "$@" ;;
   cadangkan) butuh_rahasia; [ -n "$(versi_kini)" ] || gagal "Belum ada yang terpasang"; cadangkan ;;
   daftar-cadangan) butuh_rahasia; VERSI=$(versi_kini) kerja --entrypoint ls restore -lh /cadangan ;;
   pulihkan) shift; pulihkan "$@" ;;
@@ -219,10 +258,12 @@ case ${1:-} in
   *)
     cat <<'DAFTAR'
 Pakai: ./bantu.sh <perintah>
-  siapkan <percobaan|produksi> <domain>   bikin rahasia, sekali di awal
+  siapkan <percobaan|produksi> <domain> [berbagi]
+                                          bikin rahasia, sekali di awal
   pasang                                  pasang atau perbarui dari Git
   periksa                                 cek dari pintu depan
   kembali [versi]                         balik ke versi sebelumnya
+  alamat-tim <alamat>                     ganti siapa yang bisa membuka admin
   cadangkan                               bikin cadangan sekarang
   daftar-cadangan                         lihat cadangan di server
   pulihkan <berkas>                       pulihkan ke database baru

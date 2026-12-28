@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Memasang BantuUMKM di mesin yang sudah dipakai "tetangga", lalu mencoba saling membobol. Cuma buat GitHub Actions.
+# Kemasan yang lolos di sini yang dipasang di server asli, jadi alamatnya alamat asli.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+[ "${CI:-}" = true ] && [ "$(id -u)" = 0 ] || { echo "Cuma boleh di mesin uji, sebagai root"; exit 1; }
+D=bantuumkm.id; TIM=203.0.113.7; LUAR=198.51.100.9; KEMASAN=${KEMASAN:-/tmp/kemasan.tar.zst}
+sama() { if [ "$2" = "$3" ]; then echo "  beres  $1"; else echo "  SALAH  $1: dapat '$2', harusnya '$3'"; exit 1; fi; }
+AK=(--resolve "$D:443:127.0.0.1"); for h in www app api admin api-admin; do AK+=(--resolve "$h.$D:443:127.0.0.1"); done
+# Seperti datang lewat Cloudflare: dari siapa, alamat, sisanya
+lewat() { curl -sk -o /dev/null -m 20 -w '%{http_code}' "${AK[@]}" -H "CF-Connecting-IP: $1" "${@:2}" || true; }
+tetangga() { curl -sk -m 10 --resolve tetangga.test:443:127.0.0.1 https://tetangga.test/ || true; }
+j() { bantuumkm jalankan "$@"; }
+
+echo "== Buat kemasan"
+VERSI=$(git -c safe.directory='*' rev-parse --short=12 HEAD); export VERSI
+sed -E "s/^DOMAIN=.*/DOMAIN=$D/; s/^LINGKUNGAN=.*/LINGKUNGAN=produksi/; s/^((SANDI|SECRET|BACKUP|ALAMAT)[A-Z_]*)=.*/\1=x/" contoh.env > /tmp/kosong.env
+docker compose --env-file /tmp/kosong.env build --quiet api web dashboard admin
+docker save bantu-{api,web,dashboard,admin}:"$VERSI" | zstd -q -T0 -10 -o "$KEMASAN"
+ls -lh "$KEMASAN"
+
+echo "== Tetangga dan Caddy bersama"
+docker create --name ambil caddy:2.11.9-alpine > /dev/null; docker cp -q ambil:/usr/bin/caddy /usr/local/bin/caddy
+systemctl stop docker.service docker.socket containerd.service
+useradd -r -m caddy; useradd -m tetangga; mkdir -p /etc/caddy /srv/tetangga; echo "halo tetangga" > /srv/tetangga/index.html
+systemd-run -q --unit tetangga -p User=tetangga python3 -m http.server 3000 --bind 127.0.0.1 -d /srv/tetangga
+cat > /etc/caddy/Caddyfile <<'CADDY'
+{
+	acme_ca https://127.0.0.1:1/directory
+}
+tetangga.test {
+	tls internal
+	reverse_proxy 127.0.0.1:3000
+}
+CADDY
+cat > /etc/systemd/system/caddy.service <<'UNIT'
+[Service]
+User=caddy
+ExecStart=/usr/local/bin/caddy run --config /etc/caddy/Caddyfile
+ExecReload=/usr/local/bin/caddy reload --config /etc/caddy/Caddyfile --force
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+ProtectSystem=full
+PrivateTmp=true
+UNIT
+systemctl daemon-reload; systemctl start caddy; sleep 3
+sama "tetangga hidup" "$(tetangga)" "halo tetangga"
+pid_caddy=$(systemctl show caddy -p MainPID --value); aturan=$(iptables-save | grep -v '^[#:]' | sort | sha256sum)
+
+echo "== Siapkan tempatnya, dua kali supaya terbukti aman diulang"
+bash ./siapkan-berbagi.sh
+bash ./siapkan-berbagi.sh > /dev/null
+sama "Docker versi root mati" "$(systemctl is-active docker.service || true)" inactive
+sama "aturan jaringan server tidak berubah" "$(iptables-save | grep -v '^[#:]' | sort | sha256sum)" "$aturan"
+sama "tetangga tidak terganggu" "$(tetangga)" "halo tetangga"
+
+echo "== Pasang"
+git -c safe.directory='*' clone -q --no-hardlinks ../.. /home/bantuumkm/kode; chown -R bantuumkm: /home/bantuumkm/kode
+bantuumkm siapkan produksi $D berbagi
+if bantuumkm pasang 2> /dev/null; then echo "  SALAH  jalan tanpa ALAMAT_TIM"; exit 1; fi
+bantuumkm alamat-tim $TIM
+if bantuumkm pasang; then echo "  SALAH  jalan tanpa kemasan"; exit 1; fi
+zstd -dc "$KEMASAN" | j docker load -q
+bantuumkm pasang
+
+echo "== Sambungkan ke Caddy bersama"
+install -m 644 depan.caddy /etc/caddy/bantuumkm.caddy; echo 'import /etc/caddy/bantuumkm.caddy' >> /etc/caddy/Caddyfile
+caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1
+systemctl reload caddy
+for _ in $(seq 40); do [ "$(lewat $LUAR https://$D/)" = 200 ] && break; sleep 2; done
+sama "Caddy bersama tidak dimatikan" "$(systemctl show caddy -p MainPID --value)" "$pid_caddy"
+sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"
+sama situs "$(lewat $LUAR https://$D/)" 200
+sama dashboard "$(lewat $LUAR https://app.$D/masuk)" 200
+sama API "$(lewat $LUAR https://api.$D/readyz)" 204
+sama "www dialihkan" "$(lewat $LUAR https://www.$D/harga)" 301
+sama "situs mengambil setelan lewat jaringan dalam" "$(j docker exec bantuumkm-web-1 node -e "fetch(process.env.ALAMAT_API_DALAM+'/v1/config').then(r=>console.log(r.status))")" 200
+
+echo "== Admin cuma buat tim"
+for h in admin api-admin; do
+  sama "$h buat tim" "$(lewat $TIM https://$h.$D/$([ $h = admin ] && echo masuk || echo readyz))" "$([ $h = admin ] && echo 200 || echo 204)"
+  sama "$h buat orang luar" "$(lewat $LUAR https://$h.$D/)" 502
+  sama "$h mengaku tim" "$(lewat $LUAR -H "X-Forwarded-For: $TIM" -H "X-Real-IP: $TIM" -H "Forwarded: for=$TIM" https://$h.$D/)" 502
+  sama "$h tanpa lewat Cloudflare" "$(curl -sk -o /dev/null -m 20 -w '%{http_code}' "${AK[@]}" -H "X-Forwarded-For: $TIM" https://$h.$D/ || true)" 502
+done
+bantuumkm alamat-tim 203.0.113.8 2001:db8:1::/64
+sleep 3
+sama "alamat tim lama sudah ditolak" "$(lewat $TIM https://admin.$D/masuk)" 502
+sama "alamat tim baru diterima" "$(lewat 203.0.113.8 https://admin.$D/masuk)" 200
+sama "alamat tim IPv6 diterima" "$(lewat 2001:db8:1::5 https://admin.$D/masuk)" 200
+sama "IPv6 lain ditolak" "$(lewat 2001:db8:2::5 https://admin.$D/masuk)" 502
+
+echo "== Tetangga mencoba masuk"
+t() { sudo -u tetangga "$@" > /dev/null 2>&1 && echo tembus || echo ditolak; }
+sama "membuka pintu dalam" "$(t curl -s -m 5 --unix-socket /srv/bantuumkm/situs.sock -H "X-Forwarded-For: 203.0.113.8" http://admin.$D/masuk)" ditolak
+sama "melihat folder pintu" "$(t ls /srv/bantuumkm)" ditolak
+sama "melihat rumah BantuUMKM" "$(t ls /home/bantuumkm)" ditolak
+sama "membaca rahasia" "$(t cat /home/bantuumkm/rumah/rahasia.env)" ditolak
+sama "memakai Docker BantuUMKM" "$(t curl -s -m 5 --unix-socket "/run/user/$(id -u bantuumkm)/docker.sock" http://x/info)" ditolak
+sama "Caddy bersama boleh" "$(sudo -u caddy curl -s -o /dev/null -w '%{http_code}' --unix-socket /srv/bantuumkm/situs.sock -H 'X-Forwarded-For: 192.0.2.1' http://$D/)" 200
+
+echo "== BantuUMKM mencoba keluar"
+sama "akunnya tidak punya sudo" "$(j sudo -n true > /dev/null 2>&1 && echo tembus || echo ditolak)" ditolak
+sama "tidak ada yang jalan sebagai root server" "$(for c in $(j docker ps -q); do ps -o uid= -p "$(j docker inspect -f '{{.State.Pid}}' "$c")"; done | grep -c '^ *0$' || true)" 0
+sama "tidak bisa membaca berkas root server" "$(j docker run --rm -v /etc/shadow:/x:ro alpine:3.25.1 cat /x > /dev/null 2>&1 && echo tembus || echo ditolak)" ditolak
+alamat_mesin=$(hostname -I | awk '{print $1}')
+for a in 127.0.0.1 10.0.2.2 172.30.10.1 "$alamat_mesin"; do
+  sama "tidak bisa ke tetangga lewat $a" "$(j docker exec bantuumkm-web-1 node -e "const s=require('net').connect({host:'$a',port:3000,timeout:3000});let d='tidak';s.on('connect',()=>s.write('GET / HTTP/1.0\r\n\r\n')).on('data',b=>{if(/halo tetangga/.test(b))d='tembus'}).on('timeout',()=>s.destroy()).on('error',()=>{}).on('close',()=>console.log(d))")" tidak
+done
+sama "tidak ada port yang terbuka" "$(j docker ps --format '{{.Ports}}' | grep -c -- '->' || true)" 0
+
+echo "== Pemakaian memori"
+G=/sys/fs/cgroup/user.slice/user-$(id -u bantuumkm).slice
+ukur() { echo "  $1: dipakai program $(awk '/^anon /{print int($2/1048576)}' "$G/memory.stat") MB, total $(( $(cat "$G/memory.current") / 1048576 )) MB, swap $(( $(cat "$G/memory.swap.current") / 1048576 )) MB, tertinggi $(( $(cat "$G/memory.peak") / 1048576 )) MB"; }
+ukur "diam"
+for u in https://$D/ https://$D/harga https://app.$D/masuk https://api.$D/v1/config https://$D/kontak; do for _ in $(seq 80); do echo "$u"; done; done | xargs -P 12 -I{} curl -sk -o /dev/null -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" {} || true
+ukur "sesudah 400 kunjungan"
+j docker stats --no-stream --format '  {{.Name}} {{.MemUsage}}'
+sama "tidak ada yang dihentikan karena memori" "$(awk '/^oom_kill /{print $2}' "$G/memory.events")" 0
+
+echo "== BantuUMKM menghabiskan memori"
+j docker run --rm --name rakus bantu-web:"$VERSI" node -e "const a=[];for(;;)a.push(Buffer.alloc(5e7,1))" > /dev/null 2>&1 || true
+puncak=$(( $(cat "$G/memory.peak") / 1048576 )); [ $puncak -le 1600 ] && echo "  beres  mentok di $puncak MB" || { echo "  SALAH  sampai $puncak MB"; exit 1; }
+sama "tetangga tidak terganggu" "$(tetangga)" "halo tetangga"
+
+echo "== Dihidupkan ulang"
+systemctl restart "user@$(id -u bantuumkm).service"
+for _ in $(seq 40); do [ "$(lewat $LUAR https://api.$D/readyz)" = 204 ] && [ "$(lewat $LUAR https://app.$D/masuk)" = 200 ] && break; sleep 3; done
+sama "API nyala sendiri" "$(lewat $LUAR https://api.$D/readyz)" 204
+bantuumkm periksa
+bantuumkm cadangkan
+sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"
+echo "Semua lolos."

@@ -50,6 +50,8 @@ Kuncinya di alamat, bukan sakelar. Dashboard produksi tidak bisa jalan memakai a
 **Cara membuktikan:** Docker belum ada di laptop. Yang bisa diuji di sini: program penyiap database, aturan alamat, dan alur perintahnya. Pemasangan utuh diuji di GitHub Actions sesudah pemilik mengizinkan push, lalu di server percobaan.
 
 ## B. Domain, server percobaan, dan situs
+> **Diganti 28 Des 2026.** Pemilik memilih berbagi VPS yang sudah ada, jadi urutannya mengikuti [rencana online](rencana-online.md). Tulisan di bawah disimpan sebagai rencana lama.
+
 1. Pemilik membeli domain dan satu server.
 2. Dashboard dan admin percobaan dikunci dari umum dan mesin pencari. Isinya data buatan.
 3. Situs tayang di alamat utama dengan harga dari admin, kontak asli, dan alamat usaha.

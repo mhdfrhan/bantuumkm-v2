@@ -10,7 +10,7 @@ export const alamatGambar = (id: string) => `${ALAMAT.api}/v1/article-images/${i
 
 const dariServer = (a: S['ArticleCard']): Kartu => ({ alamat: a.slug, judul: a.title, ringkas: a.summary, topik: a.topic, sampul: a.cover, sampul_teks: a.cover_alt, menit: a.minutes, penulis: a.author, terbit: a.published_at });
 const contoh = async (): Promise<ArtikelLengkap[]> => (await import('@bantu/data/artikel-contoh')).ARTIKEL_CONTOH;
-const ambil = (jalur: string) => fetch(`${ALAMAT.api}/v1/articles${jalur}`, { signal: AbortSignal.timeout(5000), next: { revalidate: 60 } });
+const ambil = (jalur: string) => fetch(`${process.env.ALAMAT_API_DALAM ?? ALAMAT.api}/v1/articles${jalur}`, { signal: AbortSignal.timeout(5000), next: { revalidate: 60 } });
 
 /** Kalau servernya lagi nggak bisa dihubungi, daftarnya kosong dan halaman lain tetap tampil. */
 export async function daftarArtikel(topik = '', halaman = 1): Promise<{ isi: Kartu[]; lagi: boolean; gagal: boolean }> {

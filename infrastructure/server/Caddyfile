@@ -2,6 +2,8 @@
 	admin off
 	servers {
 		protocols h1 h2
+		# Cuma berlaku kalau pintunya soket. Alamat pengunjung disebut Caddy server yang ada di depannya.
+		trusted_proxies_unix
 	}
 }
 
@@ -15,6 +17,20 @@
 	tls internal
 }
 
+# Di server bersama, sertifikat dipegang Caddy yang di depan.
+(sertifikat_depan) {
+	bind unix//pintu/situs.sock|0220
+}
+
+# Alamat asli pengunjung ditulis ulang di sini. Yang dikirim pengunjung di X-Forwarded-For dibuang.
+(ke) {
+	reverse_proxy {args[0]} {
+		header_up X-Forwarded-For {client_ip}
+		header_up X-Forwarded-Proto https
+		header_up X-Forwarded-Host {host}
+	}
+}
+
 (umum) {
 	import sertifikat_{$SERTIFIKAT}
 	header {
@@ -26,63 +42,62 @@
 
 # Pagar tim. Yang alamatnya tidak terdaftar langsung diputus, tanpa jawaban apa pun.
 (cuma_tim) {
-	@luar not remote_ip {$ALAMAT_TIM}
+	@luar not client_ip {$ALAMAT_TIM}
 	abort @luar
 	header X-Robots-Tag "noindex, nofollow"
 }
 
-# Produksi terbuka buat umum. Percobaan cuma buat tim, situs dan dashboard di jaringan dalam, dan kabar dari penyedia bayar.
+# Produksi terbuka buat umum. Percobaan cuma buat tim dan kabar dari penyedia bayar.
 (pagar_produksi) {
 	header X-Lingkungan produksi
 }
 (pagar_percobaan) {
 	@luar {
-		not remote_ip {$ALAMAT_TIM} 172.30.10.11 172.30.10.12
+		not client_ip {$ALAMAT_TIM}
 		not path /v1/webhooks/payments/*
 	}
 	abort @luar
 	header X-Robots-Tag "noindex, nofollow"
 }
 
-{$DOMAIN} {
+{$SKEMA}{$DOMAIN} {
 	import umum
 	import pagar_{$LINGKUNGAN}
-	reverse_proxy web:3000
+	import ke web:3000
 }
 
-www.{$DOMAIN} {
+{$SKEMA}www.{$DOMAIN} {
 	import umum
 	redir https://{$DOMAIN}{uri} permanent
 }
 
-app.{$DOMAIN} {
+{$SKEMA}app.{$DOMAIN} {
 	import umum
 	import pagar_{$LINGKUNGAN}
-	reverse_proxy dashboard:3000
+	import ke dashboard:3000
 }
 
-# Alamat asli pengunjung dikirim Caddy sendiri. Yang ditulis pengunjung di X-Forwarded-For dibuang.
 # Kabar layar dapur (text/event-stream) langsung diteruskan Caddy tanpa ditahan.
-api.{$DOMAIN} {
+{$SKEMA}api.{$DOMAIN} {
 	import umum
 	import pagar_{$LINGKUNGAN}
 	request_body {
 		max_size 2MB
 	}
-	reverse_proxy api:8080
+	import ke api:8080
 }
 
-admin.{$DOMAIN} {
+{$SKEMA}admin.{$DOMAIN} {
 	import umum
 	import cuma_tim
-	reverse_proxy admin:3000
+	import ke admin:3000
 }
 
-api-admin.{$DOMAIN} {
+{$SKEMA}api-admin.{$DOMAIN} {
 	import umum
 	import cuma_tim
 	request_body {
 		max_size 12MB
 	}
-	reverse_proxy api-admin:8081
+	import ke api-admin:8081
 }

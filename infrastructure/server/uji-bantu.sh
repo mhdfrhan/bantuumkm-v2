@@ -5,10 +5,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 # Tanpa isian semua bagian jalan bersamaan. Isi nomornya buat menjalankan satu bagian saja.
 if [ $# = 0 ]; then
   H=$(mktemp -d); trap 'rm -rf "$H"' EXIT
-  for n in 1 2 3 4 5 6; do (bash ./uji-bantu.sh $n > "$H/$n" 2>&1; echo $? > "$H/$n.kode") & done
+  for n in 1 2 3 4 5 6 7; do (bash ./uji-bantu.sh $n > "$H/$n" 2>&1; echo $? > "$H/$n.kode") & done
   wait
-  cat "$H"/[1-6]
-  [ "$(cat "$H"/*.kode | tr -d '\n')" = 000000 ]
+  cat "$H"/[1-7]
+  [ "$(cat "$H"/*.kode | tr -d '\n')" = 0000000 ]
   exit
 fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -25,7 +25,7 @@ tiru flock '[ ! -e "$T/dikunci" ]'
 tiru ss 'cat "$T/port" 2>/dev/null; exit 0'
 tiru stat 'cat "$T/izin"'
 tiru curl 'u=${!#}; if [ -e "$T/curl-mati" ]; then printf 000; exit 7; fi
-case $u in https://admin.*|https://api-admin.*) if [ -e "$T/admin-buka" ]; then printf 200; else printf 000; exit 52; fi ;; *webhooks*) printf 405 ;;
+case $u in http*://admin.*|http*://api-admin.*) if [ -e "$T/admin-buka" ]; then printf 200; else printf 000; exit 52; fi ;; *webhooks*) printf 405 ;;
  *percobaan*) printf 000; exit 92 ;; *readyz) printf 204 ;; *) printf 200 ;; esac'
 export PATH="$T/bin:$PATH"
 mulai() { rm -rf "$T/rumah" "$T/log" "$T/rusak" "$T/kotor" "$T/port" "$T/curl-mati" "$T/admin-buka" "$T/dikunci"; : > "$T/log"; echo 600 > "$T/izin"; echo aaa111 > "$T/versi"; export BANTU_RUMAH=$T/rumah; }
@@ -99,5 +99,16 @@ ada "ke database baru" 'bantuumkm_[0-9]*|.*backup pulihkan /cadangan/a.btb' "$(c
 cek "tidak menghapus apa pun" "$(grep -ciE 'drop|volume rm|down' "$T/log")" 0
 
 }
-case $1 in 5) bagian5; bagian5b ;; [1-6]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 6"; exit 1 ;; esac
+bagian7() { # Server bersama, dan siapa yang boleh membuka admin
+siap; cek "sendiri tidak berbagi" "$(isi BERBAGI)" ""
+mulai; b siapkan produksi contoh.id berbagi; cek "siapkan berbagi" "$kode" 0; cek "tercatat berbagi" "$(isi BERBAGI)" ya
+b alamat-tim 203.0.113.7; cek "alamat tim" "$(isi ALAMAT_TIM)" 203.0.113.7
+echo 'LISTEN 0 1 0.0.0.0:443 0.0.0.0:* users:caddy' > "$T/port"; b pasang; cek "port 443 milik Caddy bersama" "$kode" 0
+cek "tidak membuat kemasan di server" "$(grep -c ' build ' "$T/log")" 0; ada "memakai susunan bersama" 'compose.berbagi.yaml' "$(cat "$T/log")"
+echo bbb222 > "$T/versi"; echo 'image inspect' > "$T/rusak"; : > "$T/log"; b pasang; cek "kemasan belum dimuat" "$kode" 1; cek "database belum disentuh" "$(grep -c 'run\|up -d' "$T/log")" 0
+mulai; b siapkan produksi contoh.id asal; cek "pilihan asing" "$kode" 1
+siap; for x in 0.0.0.0/0 10.0.0.0/8 ::/0 2001:db8::/32 private_ranges 'x;reboot' '1.2.3.4#e'; do b alamat-tim "$x"; cek "alamat tim ditolak: $x" "$kode" 1; cek "tetap yang lama: $x" "$(isi ALAMAT_TIM)" 203.0.113.7; done
+b alamat-tim 203.0.113.8 2001:db8:1::/64; cek "dua alamat" "$(isi ALAMAT_TIM)" "203.0.113.8 2001:db8:1::/64"; cek "izinnya tetap" "$kode" 0
+}
+case $1 in 5) bagian5; bagian5b ;; [1-7]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 7"; exit 1 ;; esac
 echo "bagian $1: $lolos lolos, $salah salah"; [ $salah = 0 ]

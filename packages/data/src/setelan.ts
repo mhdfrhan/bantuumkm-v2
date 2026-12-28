@@ -76,7 +76,7 @@ export async function siapkanSetelan(): Promise<Setelan | null> {
   if (ambilan && Date.now() - ambilan.waktu < 15000) return ambilan.isi;
   let isi = ambilan?.isi ?? null;
   try {
-    const r = await fetch(`${ALAMAT.api}/v1/config`, { signal: AbortSignal.timeout(3000), next: { revalidate: 30 } } as RequestInit);
+    const r = await fetch(`${process.env.ALAMAT_API_DALAM ?? ALAMAT.api}/v1/config`, { signal: AbortSignal.timeout(3000), next: { revalidate: 30 } } as RequestInit);
     if (r.ok) isi = (await r.json()) as Setelan;
   } catch { /* Dicoba lagi sebentar lagi. */ }
   ambilan = { waktu: Date.now(), isi };

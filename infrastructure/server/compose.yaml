@@ -12,6 +12,8 @@ x-aman: &aman
 
 x-tampilan: &tampilan
   <<: *aman
+  # Situs dan dashboard mengambil setelan lewat jaringan dalam, tidak keluar dulu ke internet.
+  environment: { ALAMAT_API_DALAM: "http://api:8080" }
   mem_limit: 512m
   healthcheck:
     test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
@@ -167,14 +169,14 @@ services:
     image: bantu-web:${VERSI}
     tmpfs: [/tmp, "/app/apps/web/.next/cache:uid=1000,gid=1000"]
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: web } }
-    networks: { depan: { ipv4_address: 172.30.10.11 } }
+    networks: [depan]
 
   dashboard:
     <<: *tampilan
     image: bantu-dashboard:${VERSI}
     tmpfs: [/tmp, "/app/apps/dashboard/.next/cache:uid=1000,gid=1000"]
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: dashboard } }
-    networks: { depan: { ipv4_address: 172.30.10.12 } }
+    networks: [depan]
 
   admin:
     <<: *tampilan
@@ -197,8 +199,7 @@ services:
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
     mem_limit: 256m
     networks:
-      # Alamat API dibelokkan ke sini, supaya situs dan dashboard tidak keluar dulu ke internet buat mengambil setelan.
-      depan: { ipv4_address: 172.30.10.2, aliases: ["api.${DOMAIN}"] }
+      depan: { ipv4_address: 172.30.10.2 }
       tim: { ipv4_address: 172.30.11.2 }
     depends_on: [api, api-admin, web, dashboard, admin]
 
