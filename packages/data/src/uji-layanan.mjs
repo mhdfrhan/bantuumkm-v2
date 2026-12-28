@@ -12,6 +12,16 @@ const cek = (benar, teks) => { jumlah += 1; if (!benar) { salah += 1; console.lo
 const hak = Object.fromEntries(JSON.parse(readFileSync(new URL('../../../contracts/peta-usaha.json', import.meta.url))).modul.map((m) => [m.kunci, m.hak]));
 const masuk = async (usaha, peran = 'pemilik') => { contoh.buka(usaha); contoh.gantiPeran(peran); return (await L.sesi()).data; };
 const kode = (h) => (h.ok ? 'ok' : h.galat.kode);
+{ // Pilihan contoh di halaman masuk, dan jenis usaha apa pun tanpa mendaftar
+  const { USAHA_CONTOH } = await import('./contoh.ts'), { DAFTAR_CONTOH } = await import('./daftar-contoh.ts'), { semuaSub } = await import('./peta.ts');
+  cek(JSON.stringify(DAFTAR_CONTOH) === JSON.stringify(USAHA_CONTOH.map((u) => ({ kunci: u.kunci, nama: u.nama, subkategori: u.subkategori }))), 'daftar contoh beda dengan isinya');
+  const id = new Map();
+  for (const x of semuaSub) { const buka = contoh.bukaJenis(x.kunci), h = await L.sesi(); cek(buka && h.ok && h.data.bisnis[0].subkategori === x.kunci && h.data.bisnis[0].pola === x.pola, `buka jenis ${x.kunci}`); id.set(x.kunci, h.data?.bisnis[0].id); }
+  cek(new Set(id.values()).size === semuaSub.length, 'tiap jenis punya usahanya sendiri');
+  for (const x of semuaSub.slice(0, 5)) { contoh.bukaJenis(x.kunci); cek((await L.sesi()).data.bisnis[0].id === id.get(x.kunci), `dilanjutkan, bukan dibuat lagi: ${x.kunci}`); }
+  cek(contoh.bukaJenis('tidak-ada') === false, 'jenis asing ditolak');
+  contoh.hapusSemua();
+}
 
 const laundry = await masuk('laundry');
 const warung = await masuk('warung');

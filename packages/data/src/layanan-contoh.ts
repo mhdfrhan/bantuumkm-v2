@@ -11,6 +11,7 @@ import { notifikasiContoh } from './notifikasi-contoh';
 import { ambilBatch, batchnya, layakJual, lewatTanggal, ubahBatch } from './batch';
 import { jawabCerita } from './cerita';
 import { USAHA_CONTOH } from './contoh';
+import { DAFTAR_CONTOH } from './daftar-contoh';
 import { HIAS_POLOS, rapikanHias } from './nota';
 import { bulanGaji, hariSebulan, hitungGaji, namaBulan } from './gaji';
 import { cukupHari, HARI_LIHAT, KIRIM_BAWAAN, lebihnya, saranBeli, type Laju } from './rencana-beli';
@@ -25,7 +26,7 @@ import { bacaTiruan, KOSONG_AI, MAKS_TULISAN } from './isi-ai';
 import { jawabTiruan, MAKS_TANYA } from './laporan-detail';
 import { AREA_MEJA, areaCabang, areaDari, nomorDari, nomorMeja, periksaArea, semuaMeja } from './meja';
 import { jamBeririsan, JATAH, jatahKelas, paketHangus, pesertaKelas, SAMPAI, sesiBerikut } from './kelas';
-import { alurModul, cariModul, cariPola, cariSub, modulAktif, peta } from './peta';
+import { alurModul, cariModul, cariPola, cariSub, modulAktif, peta, semuaSub } from './peta';
 import { bagianJaminan, hitungWadah, isiTerkunci, sisaBaris, sisaDiambil, sisaDiLuar, sisaTerpakai } from './sebagian';
 import { hariIniTeks, hariMinggu, pukul, sehari, tanggalKe } from './waktu';
 import { awalHari, baca, type Buangan, bukaContoh, cabangKosong, hapusSemua, HARI, type IsiCabang, KUNCI, type Ruang, ruangBaru, sekarang, type Simpanan, susunBisnis, tulis, ulangiContoh } from './simpanan';
@@ -4722,8 +4723,23 @@ function aturOrang(bisnisId: string, id: string, cabangId?: string): { i: Izin; 
 /* Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
 export const KODE_CONTOH = '123456';
 export const contoh = {
-  usaha: USAHA_CONTOH.map((u) => ({ kunci: u.kunci, nama: u.nama, subkategori: u.subkategori })),
+  usaha: DAFTAR_CONTOH,
   buka: bukaContoh,
+  /** Usaha kosong dari jenis apa pun, tanpa mendaftar. Yang sudah pernah dibuka dilanjutkan, bukan dibuat lagi. false berarti browser menolak menyimpan atau jenisnya tidak ada. */
+  bukaJenis(kunci: string): boolean {
+    const sub = cariSub(kunci);
+    if (!sub) return false;
+    const s = baca();
+    const wa = `+628120000${String(semuaSub.findIndex((x) => x.kunci === kunci)).padStart(4, '0')}`;
+    let r = Object.values(s.ruang).find((x) => !x.contoh && x.sesi.pengguna.nomor_wa === wa && x.sesi.bisnis[0]!.subkategori === kunci);
+    if (!r) {
+      const b = susunBisnis(0, `Contoh ${sub.nama}`, kunci, [`Contoh ${sub.nama}`]);
+      r = ruangBaru('Pemilik Contoh', wa, null, b, [...sub.modul_tambahan]);
+      s.ruang[b.id] = r;
+    }
+    s.aktif = r.sesi.bisnis[0]!.id; s.peran = PEMILIK; delete s.orang;
+    return tulis(s);
+  },
   aturJeda(kali: number) { kaliTunggu = kali; },
   /** Kunci usaha contoh yang sedang dibuka, atau null kalau ini usaha hasil daftar sendiri. */
   dibuka: () => { const s = baca(); return (s.aktif && s.ruang[s.aktif]?.contoh) || null; },

@@ -15,7 +15,8 @@ import { temaPola } from '@/komponen/tema';
 import type { Pengajuan } from './pendaftaran';
 
 const ALAS = ['bg-mint', 'bg-krem', 'bg-peach', 'bg-biru'];
-export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<string> | null; onPilih: (sub: string) => void; onAjukan: (p: Pengajuan) => void }) {
+/** Tanpa onAjukan, pilihannya cuma jenis yang sudah ada. */
+export function PilihUsaha({ dibuka, judul = 'Usahamu yang mana?', onPilih, onAjukan }: { dibuka: ReadonlySet<string> | null; judul?: string; onPilih: (sub: string) => void; onAjukan?: (p: Pengajuan) => void }) {
   const [cari, aturCari] = useState('');
   const [kategori, aturKategori] = useState<string | null>(null);
   const [ajukan, aturAjukan] = useState(false);
@@ -29,7 +30,7 @@ export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<
   return (
     <>
       <div className="mx-auto w-full max-w-2xl text-center">
-        <h1 className="animate-naik text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.06] font-extrabold tracking-[-0.045em]">Usahamu yang mana?</h1>
+        <h1 className="animate-naik text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.06] font-extrabold tracking-[-0.045em]">{judul}</h1>
         <div className="relative mt-6 animate-naik" style={urut(1)}>
           <SearchIcon className="absolute top-1/2 left-5 size-6 -translate-y-1/2 text-sekunder" aria-hidden />
           <input type="search" aria-label="Cari jenis usaha" value={cari} onChange={(e) => aturCari(e.target.value)} placeholder="Cari, misalnya: ayam geprek" className="min-h-[64px] w-full rounded-full border-2 border-tepi-isian bg-white pr-5 pl-14 text-lg placeholder:text-sekunder focus:border-hijau" />
@@ -42,7 +43,7 @@ export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<
             <li key={x.kunci} className="animate-naik" style={urut(n / 2)}>
               <button type="button" onClick={() => aturKategori(x.kunci)} className={cn('group flex h-full min-h-44 w-full flex-col justify-between gap-3 rounded-[2rem] p-5 text-left transition-[scale] duration-200 ease-pegas active:scale-96', ALAS[(n + Math.floor(n / 4)) % 4])}>
                 <Gambar nama={temaPola(x.kunci).gambar} kecil className="size-20 object-contain transition-transform duration-300 ease-pegas group-hover:-rotate-6 group-hover:scale-112" />
-                <span><b className="block text-lg leading-tight">{x.nama}</b><span className="text-base text-[#38524a]">{x.subkategori.length} jenis</span></span>
+                <span><b className="block text-lg leading-tight max-[400px]:text-base">{x.nama}</b><span className="text-base text-[#38524a]">{x.subkategori.length} jenis</span></span>
               </button>
             </li>
           ))}
@@ -62,10 +63,10 @@ export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<
           {!daftar.length && <p className="py-6 text-center text-lg">Belum ketemu. Coba kata lain, ya.</p>}
         </div>
       )}
-      {isiSetelan('ajukan_jenis') !== 'tidak' && <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-center">
+      {onAjukan && isiSetelan('ajukan_jenis') !== 'tidak' && <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-center">
         <p className="text-lg">Nggak ada yang cocok?</p><Button variant="secondary" onClick={() => aturAjukan(true)}>Ajukan usahamu</Button>
       </div>}
-      <Panel buka={ajukan} onBuka={aturAjukan} tengah judul="Ajukan jenis usaha" ket="Tim kami bakal cek. Sambil nunggu, kamu udah bisa pakai menu yang paling mirip."><Ajukan awal={cari} onKirim={onAjukan} /></Panel>
+      {onAjukan && <Panel buka={ajukan} onBuka={aturAjukan} tengah judul="Ajukan jenis usaha" ket="Tim kami bakal cek. Sambil nunggu, kamu udah bisa pakai menu yang paling mirip."><Ajukan awal={cari} onKirim={onAjukan} /></Panel>}
     </>
   );
 }

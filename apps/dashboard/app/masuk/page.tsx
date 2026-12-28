@@ -38,8 +38,7 @@ export default function Masuk() {
           <Link href="/daftar" className="inline-flex min-h-11 items-center underline underline-offset-4">Belum punya akun? Daftar</Link>
         </div>
       </form>
-      {!contoh && ALAMAT.coba && <p className="mt-4 border-t-2 border-garis pt-5 text-sekunder">Mau lihat-lihat dulu? <a href={ALAMAT.coba} className="inline-flex min-h-11 items-center font-bold text-teks underline underline-offset-4">Coba usaha contoh</a></p>}
-      {contoh && <CobaCepat alat={contoh} className="mt-6 border-t-2 border-garis pt-6" />}
+      {(contoh || ALAMAT.coba) && <CobaCepat alat={contoh} className="mt-6 border-t-2 border-garis pt-6" />}
     </RuangAkun>
   );
 }

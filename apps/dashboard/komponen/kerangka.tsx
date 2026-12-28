@@ -92,13 +92,13 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
             </div>
           )}
         </header>
-        {MODE_COBA && <p className="mb-4 rounded-3xl bg-krem px-5 py-3.5 text-base"><b>Ini mode coba.</b> Isinya karangan, dan yang kamu ubah cuma tersimpan di perangkat ini.</p>}
+        {MODE_COBA && <p className="mb-4 rounded-3xl bg-krem px-5 py-3.5 text-base"><b>Ini usaha contoh.</b> Isinya karangan, dan yang kamu ubah cuma tersimpan di perangkat ini.</p>}
         <main id="isi" ref={isi} tabIndex={-1} className="outline-none">{kini !== 'paket' && <KabarLangganan />}{children}</main>
       </div>
       <nav ref={bawah} aria-label="Menu ponsel" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-[1.75rem] bg-white p-1.5 shadow-[0_6px_28px_rgb(16_38_29/0.16)] lg:hidden">
         <Penanda />
-        {depan.map((m) => <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative max-[350px]:text-xs grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold transition-colors duration-200', m.kunci === idKini && 'text-white')}><Ikon modul={m.modul} className="size-6" /><span className="max-w-full px-0.5 max-[350px]:px-0 text-center leading-[1.05]">{m.label}</span></Link>)}
-        <button type="button" onClick={() => bukaLainnya(true)} className="max-[350px]:text-xs relative grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold"><MenuIcon className="size-6" aria-hidden />Lainnya</button>
+        {depan.map((m) => <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative max-[380px]:text-xs grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold transition-colors duration-200', m.kunci === idKini && 'text-white')}><Ikon modul={m.modul} className="size-6" /><span className="max-w-full px-0.5 max-[350px]:px-0 text-center leading-[1.05]">{m.label}</span></Link>)}
+        <button type="button" onClick={() => bukaLainnya(true)} className="max-[380px]:text-xs relative grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold"><MenuIcon className="size-6" aria-hidden />Lainnya</button>
       </nav>
       <AjakNotifikasi />
       <Panel buka={akunku} onBuka={bukaAkunku} judul="Akunku"><div><Akunku /></div></Panel>
@@ -120,7 +120,7 @@ function LihatSebagai({ alat: contoh }: { alat: NonNullable<typeof import('./lay
         <UserRoundIcon className="size-5" aria-hidden /><span className="sr-only">Lihat sebagai</span><span className="max-sm:sr-only">{sesi.penugasan[0]!.jabatan}</span><ChevronDownIcon className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(340px,calc(100vw-2rem))]">
-        <DropdownMenuLabel className="px-3 py-2 text-base font-medium text-sekunder">Coba lihat dari sisi peran lain. Khusus mode coba.</DropdownMenuLabel>
+        <DropdownMenuLabel className="px-3 py-2 text-base font-medium text-sekunder">Coba lihat dari sisi peran lain. Khusus usaha contoh.</DropdownMenuLabel>
         {contoh.daftarPeran().map((p) => <DropdownMenuItem key={p.id} onSelect={() => ganti(p.id)}><span className="grid flex-1 leading-snug">{p.nama}<span className="text-[0.9375rem] font-medium text-sekunder">{p.keterangan}</span></span>{p.id === peran && <CheckIcon strokeWidth={3} aria-label="Dipakai sekarang" />}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
