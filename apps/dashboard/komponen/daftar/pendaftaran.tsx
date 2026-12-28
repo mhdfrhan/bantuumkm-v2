@@ -89,7 +89,7 @@ export function Pendaftaran() {
 function Tutup() {
   return (
     <div className="my-auto py-6">
-      <Keadaan gambar="toko" judul="Pendaftarannya lagi ditutup" tindakan={<div className="flex flex-wrap justify-center gap-3"><Button asChild><Link href="/masuk">Masuk</Link></Button><Button asChild variant="secondary"><a href={ALAMAT.coba || `${ALAMAT.web}/kontak`}>{ALAMAT.coba ? 'Coba usaha contoh' : 'Hubungi kami'}</a></Button></div>}>Udah punya akun? Masuk aja seperti biasa. Mau tahu kapan dibuka? <a href={`${ALAMAT.web}/kontak`} className="underline underline-offset-4">Tanya ke kami</a>.</Keadaan>
+      <Keadaan gambar="toko" judul="Pendaftarannya lagi ditutup" tindakan={<div className="flex flex-wrap justify-center gap-3"><Button asChild><Link href="/masuk">Masuk</Link></Button><Button asChild variant="secondary"><a href={ALAMAT.contoh ? '/masuk#contoh' : `${ALAMAT.web}/kontak`}>{ALAMAT.contoh ? 'Coba usaha contoh' : 'Hubungi kami'}</a></Button></div>}>Udah punya akun? Masuk aja seperti biasa. Mau tahu kapan dibuka? <a href={`${ALAMAT.web}/kontak`} className="underline underline-offset-4">Tanya ke kami</a>.</Keadaan>
     </div>
   );
 }

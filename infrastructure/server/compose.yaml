@@ -28,7 +28,7 @@ x-alamat: &alamat
   NEXT_PUBLIC_ALAMAT_ADMIN: https://admin.${DOMAIN}
   NEXT_PUBLIC_ALAMAT_API: https://api.${DOMAIN}
   NEXT_PUBLIC_ALAMAT_API_ADMIN: https://api-admin.${DOMAIN}
-  NEXT_PUBLIC_ALAMAT_COBA: https://coba.${DOMAIN}
+  NEXT_PUBLIC_ALAMAT_CONTOH: https://app.${DOMAIN}/contoh
 
 x-api-env: &api-env
   DATABASE_URL: postgres://bantu_app:${SANDI_DB_APP:?}@db:5432/${NAMA_DB:?}?sslmode=disable&pool_max_conns=20
@@ -186,14 +186,14 @@ services:
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: admin } }
     networks: [tim]
 
-  # Mode coba dengan usaha contoh. Datanya di browser pengunjung, jadi layanan ini tidak tersambung ke mana pun.
-  coba:
+  # Usaha contoh di alamat dashboard. Datanya di browser pengunjung, jadi layanan ini tidak tersambung ke mana pun.
+  contoh:
     <<: *tampilan
-    image: bantu-coba:${VERSI}
+    image: bantu-contoh:${VERSI}
     environment: {}
     tmpfs: [/tmp, "/app/apps/dashboard/.next/cache:uid=1000,gid=1000"]
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: dashboard, SUMBER: contoh } }
-    networks: [coba]
+    networks: [contoh]
 
   caddy:
     <<: *aman
@@ -211,13 +211,13 @@ services:
     networks:
       depan: { ipv4_address: 172.30.10.2 }
       tim: { ipv4_address: 172.30.11.2 }
-      coba: {}
-    depends_on: [api, api-admin, web, dashboard, admin, coba]
+      contoh: {}
+    depends_on: [api, api-admin, web, dashboard, admin, contoh]
 
 networks:
   # Tidak punya jalan ke internet. Cuma database dan yang membutuhkannya.
   data: { internal: true }
-  coba: { internal: true }
+  contoh: { internal: true }
   # Alamat di bawah 128 dipesan buat yang ditulis tetap, seperti Caddy. Sisanya dibagikan Docker mulai dari 128.
   depan: { ipam: { config: [{ subnet: 172.30.10.0/24, ip_range: 172.30.10.128/25 }] } }
   tim: { ipam: { config: [{ subnet: 172.30.11.0/24, ip_range: 172.30.11.128/25 }] } }

@@ -73,15 +73,34 @@
 {$SKEMA}app.{$DOMAIN} {
 	import umum
 	import pagar_{$LINGKUNGAN}
-	import ke dashboard:3000
-}
 
-# Usaha contoh buat pengunjung. Tidak punya jalan ke API dan database.
-{$SKEMA}coba.{$DOMAIN} {
-	import umum
-	import pagar_{$LINGKUNGAN}
-	header X-Robots-Tag "noindex, nofollow"
-	import ke coba:3000
+	# Usaha contoh memakai alamat yang sama. Penanda di browser menentukan versi mana yang dibuka, dan hilang waktu browsernya ditutup.
+	handle /contoh/keluar {
+		header Set-Cookie "contoh=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+		header Cache-Control no-store
+		redir * /masuk#contoh 302
+	}
+	handle /contoh {
+		header Set-Cookie "contoh=1; Path=/; Secure; HttpOnly; SameSite=Lax"
+		header Cache-Control no-store
+		redir * /masuk?{query} 302
+	}
+	# Undangan, daftar, dan lupa sandi selalu ke yang asli, walau orangnya lagi melihat usaha contoh.
+	@contoh {
+		header_regexp Cookie "(^|; *)contoh=1(;|$)"
+		not path /undangan* /daftar* /lupa-sandi*
+	}
+	handle @contoh {
+		header X-Bantu-Contoh ya
+		import ke contoh:3000
+	}
+	handle {
+		@asli {
+			header_regexp Cookie "(^|; *)contoh=1(;|$)"
+		}
+		header @asli Set-Cookie "contoh=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+		import ke dashboard:3000
+	}
 }
 
 # Kabar layar dapur (text/event-stream) langsung diteruskan Caddy tanpa ditahan.

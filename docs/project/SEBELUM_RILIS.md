@@ -66,8 +66,8 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Notifikasi: riwayat, lonceng, dan ajakan masih data contoh. Tidak ada yang dikirim sampai N1 sampai N3 di [notifikasi](../rancangan/notifikasi.md) selesai, termasuk uji di HP asli.
 - [ ] `apps/api/cmd/ai-lokal` cuma buat laptop. Jangan ikut dipasang di server.
 - [ ] `layananContoh` diganti `layananServer` di dashboard. Akun, karyawan, peran, cabang, fitur, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server. Layar kerja semua kategori, paket, fitur tambahan, alat kasir, dan bantuan juga sudah, 25 Des 2026.
-- [ ] Mode coba di aplikasi HP. Di web sudah ada di alamat `coba` ([rencananya](../rancangan/rencana-mode-coba.md)).
-- [ ] Jangan pernah merilis dashboard asli (`app`) dengan `NEXT_PUBLIC_SUMBER=contoh`. Itu cuma buat alamat `coba`. Versi server terbukti tidak membawa data contoh dan tombol coba cepat, 24 Des 2026.
+- [ ] Usaha contoh di aplikasi HP. Di web sudah ada di halaman masuk ([rencananya](../rancangan/rencana-mode-coba.md)).
+- [ ] Jangan pernah memasang kemasan `dashboard` dengan `NEXT_PUBLIC_SUMBER=contoh`. Itu cuma buat kemasan `contoh`. Versi server terbukti tidak membawa data contoh dan tombol coba cepat, 24 Des 2026.
 - [x] Server baru **mulai dengan pendaftaran tertutup**, 28 Des 2026. Dijaga `TestSignupStartsClosed`
 - [ ] **Buka pendaftaran** di admin, Pengaturan, "Pendaftaran dibuka", sesudah bagian D [rencana Fase 9](../rancangan/rencana-fase-9.md) selesai. Semua jenis usaha berstatus uji coba, jadi yang belum siap dipakai umum disembunyikan dulu
 - [ ] Isi otomatis (T07-L): `NVIDIA_API_KEY` baru dipasang di server, lalu diuji dengan tulisan asli orang warung. Catat ketepatan dan lamanya. Kunci lama yang pernah dikirim lewat chat dicabut.

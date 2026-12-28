@@ -30,7 +30,7 @@ export default async function Depan() {
           <TombolTautan {...ajakan(tulisan('depan.tombol'))} size="lg" />
           <TombolTautan teks={tulisan('depan.tombol2')} href="#jenis-usaha" size="lg" variant="outline" />
         </div>
-        <p className="pembuka__status masuk" style={jeda('760ms')}>{daftarDibuka() ? <>{tulisan('depan.status')}{ALAMAT.coba && <> <a href={ALAMAT.coba} className="font-bold underline underline-offset-4">Coba usaha contoh</a></>}</> : ALAMAT.coba ? 'Pendaftarannya belum dibuka, tapi usaha contohnya udah bisa kamu coba.' : 'Pendaftarannya belum dibuka. Harga dan isinya udah bisa kamu lihat.'}</p>
+        <p className="pembuka__status masuk" style={jeda('760ms')}>{daftarDibuka() ? <>{tulisan('depan.status')}{ALAMAT.contoh && <> <a href={`${ALAMAT.dashboard}/masuk#contoh`} className="font-bold underline underline-offset-4">Coba usaha contoh</a></>}</> : ALAMAT.contoh ? 'Pendaftarannya belum dibuka, tapi usaha contohnya udah bisa kamu coba.' : 'Pendaftarannya belum dibuka. Harga dan isinya udah bisa kamu lihat.'}</p>
         <Panggung />
       </section>
 

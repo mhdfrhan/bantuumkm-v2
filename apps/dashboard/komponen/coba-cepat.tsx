@@ -13,9 +13,9 @@ import { temaPola } from './tema';
 
 export const GAGAL_SIMPAN = 'Browsermu nggak ngizinin nyimpen data, jadi usaha contohnya belum bisa dibuka. Coba matiin mode penyamaran.';
 /**
- * Pemilih usaha contoh. Dashboard asli tidak membawa data contohnya, jadi di sana (`alat` kosong) pilihannya dibuka di alamat mode coba.
+ * Pemilih usaha contoh. Dashboard asli tidak membawa data contohnya, jadi di sana (`alat` kosong) pilihannya dibuka lewat versi data contoh di alamat yang sama.
  */
-export function CobaCepat({ alat: contoh, lebar = false, onJenis, className }: { alat: typeof alatContoh; lebar?: boolean; /** Di data contoh, dipakai buat membuka semua jenis usaha di halaman yang sama. */ onJenis?: () => void; className?: string }) {
+export function CobaCepat({ alat: contoh, lebar = false, className }: { alat: typeof alatContoh; lebar?: boolean; className?: string }) {
   const router = useRouter();
   const [semua, aturSemua] = useState(false);
   const [galat, aturGalat] = useState<string | null>(null);
@@ -35,12 +35,11 @@ export function CobaCepat({ alat: contoh, lebar = false, onJenis, className }: {
               <span className="grid min-w-0 leading-snug"><b className="text-base">{u.nama}</b><span className="text-[0.9375rem] text-sekunder">{cariPola(pola).nama}</span></span>
             </>
           );
-          return <li key={u.kunci}>{contoh ? <button type="button" onClick={() => buka(u.kunci)} className={kelas}>{isi}</button> : <a href={`${ALAMAT.coba}/masuk?buka=${u.kunci}`} className={kelas}>{isi}</a>}</li>;
+          return <li key={u.kunci}>{contoh ? <button type="button" onClick={() => buka(u.kunci)} className={kelas}>{isi}</button> : <a href={`${ALAMAT.contoh}?buka=${u.kunci}`} className={kelas}>{isi}</a>}</li>;
         })}
       </ul>
       {!semua && !lebar && <Button type="button" variant="secondary" className="mt-3 w-full" onClick={() => aturSemua(true)}>Lihat semua contoh</Button>}
-      {onJenis && <Button type="button" variant="secondary" className="mt-3 max-sm:w-full" onClick={onJenis}>Pilih jenis usaha lain</Button>}
-      {!contoh && <Button asChild variant="secondary" className="mt-3 w-full"><a href={`${ALAMAT.coba}/masuk?jenis=semua`}>Pilih jenis usaha lain</a></Button>}
+      {!contoh && <Button asChild variant="secondary" className="mt-3 w-full"><a href={`${ALAMAT.contoh}?jenis=semua`}>Pilih jenis usaha lain</a></Button>}
       <GalatUmum pesan={galat} />
     </section>
   );

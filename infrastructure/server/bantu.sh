@@ -8,7 +8,7 @@ RUMAH=${BANTU_RUMAH:-/etc/bantuumkm}
 RAHASIA=$RUMAH/rahasia.env
 # Satu baris per pemasangan yang berhasil, yang terbaru paling bawah.
 RIWAYAT=$RUMAH/versi.txt
-KEMASAN="api web dashboard admin coba"
+KEMASAN="api web dashboard admin contoh"
 
 bilang() { printf '\n== %s\n' "$*"; }
 gagal() { printf '\nGAGAL: %s\n' "$*" >&2; exit 1; }
@@ -115,13 +115,12 @@ periksa() {
   if [ "$(nilai LINGKUNGAN)" = produksi ]; then
     cek "situs" "https://$d/" "200"
     cek "dashboard" "https://app.$d/masuk" "200"
-    cek "mode coba" "https://coba.$d/masuk" "200"
+    cek "usaha contoh" "https://app.$d/contoh?buka=warung" "302"
     cek "API dan database" "https://api.$d/readyz" "204"
     cek "daftar harga" "https://api.$d/v1/config" "200"
   else
     # Server sendiri bukan alamat tim, jadi percobaan memang harus menolaknya.
     tertutup "situs percobaan" "https://$d/"
-    tertutup "mode coba percobaan" "https://coba.$d/masuk"
     tertutup "API percobaan" "https://api.$d/readyz"
     cek "kabar bayar bisa masuk" "https://api.$d/v1/webhooks/payments/tidak-ada" "404 405"
   fi

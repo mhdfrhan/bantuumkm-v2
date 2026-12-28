@@ -7,8 +7,8 @@ import type { Layanan } from '@bantu/data/tipe';
 
 /** Ditentukan waktu build di next.config.ts. */
 export const DARI_SERVER = process.env.NEXT_PUBLIC_SUMBER === 'server';
-/** Mode coba buat pengunjung: data contoh yang ditayangkan di alamat sendiri, terpisah dari dashboard asli. */
-export const MODE_COBA = !DARI_SERVER && process.env.NODE_ENV === 'production';
+/** Usaha contoh buat pengunjung, ditayangkan di alamat yang sama. Caddy yang memilih versi mana yang dibuka. */
+export const MODE_CONTOH = !DARI_SERVER && process.env.NODE_ENV === 'production';
 /** Data contoh dengan AI asli, cuma waktu dijalankan di laptop bareng apps/api/cmd/ai-lokal. */
 const AI_LOKAL = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_AI_LOKAL === '1';
 export const AI_ASLI = DARI_SERVER || AI_LOKAL;

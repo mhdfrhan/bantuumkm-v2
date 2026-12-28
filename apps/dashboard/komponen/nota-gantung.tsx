@@ -4,10 +4,11 @@ import { Button } from '@bantu/ui/components/button';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { rupiah } from '@bantu/ui/gerak';
 import { buatNotaGantung, type NotaGantung } from '@bantu/data/nota-gantung';
-import { layanan } from './layanan';
+import { layanan, MODE_CONTOH } from './layanan';
 import { useRuang } from './ruang';
 
-const KUNCI = 'bantuumkm-nota-gantung', KOSONG: NotaGantung[] = [];
+/* Usaha contoh ada di alamat yang sama, jadi catatannya dipisah dari usaha asli. */
+const KUNCI = MODE_CONTOH ? 'bantuumkm-contoh-nota-gantung' : 'bantuumkm-nota-gantung', KOSONG: NotaGantung[] = [];
 const pendengar = new Set<() => void>();
 let teks: string | null = null, isi = KOSONG;
 function baca(): NotaGantung[] {
