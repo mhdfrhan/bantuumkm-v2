@@ -117,6 +117,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Alamat admin dibatasi jaringannya, misalnya lewat VPN atau daftar IP. Akun, sesi, umur kode, dan kunci layarnya sudah sendiri, 25 Des 2026.
 - [ ] Buat Admin Utama pertama dengan `go run ./cmd/admin buat <email> <nama>`, dan pastikan minimal dua orang punya peran itu supaya tidak terkunci di luar.
 - [ ] Coba pulihkan cadangan ke database kosong di server asli dengan `cmd/backup`, lalu catat lamanya. Memulihkan sengaja tidak punya tombol di admin.
+- [ ] Pindah ke server sendiri waktu pengguna mulai banyak, atau sebelum menerima uang pelanggan. Sekarang berbagi dengan dua proyek lain ([0026](../decisions/0026-berbagi-server.md)).
 - [ ] Cadangan disalin ke Cloudflare R2. Sebelum itu, server rusak berarti cadangannya ikut hilang.
 - [ ] Ganti tulisan “Sekarang masih versi percobaan ya” di admin, menu Tulisan, Kabar di bawah tombol.
 - [ ] Tulis artikel asli. Tiga artikel contoh cuma ada di mode contoh.

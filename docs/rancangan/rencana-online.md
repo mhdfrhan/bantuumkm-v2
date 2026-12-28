@@ -1,5 +1,5 @@
 # Rencana online: domain, server, sampai situs tayang
-> 28 Des 2026. **Rencana, belum ada yang diubah di server.** Bagian B dari [rencana Fase 9](rencana-fase-9.md). Alamat IP dan nama proyek lain di server sengaja tidak ditulis, karena repo ini publik.
+> 28 Des 2026. **Langkah 1 dan 3 sampai 7 selesai: BantuUMKM sudah jalan di server, tinggal domainnya diarahkan.** Bagian B dari [rencana Fase 9](rencana-fase-9.md). Alamat IP dan nama proyek lain di server sengaja tidak ditulis, karena repo ini publik.
 
 Keputusan pemilik 28 Des 2026: BantuUMKM memakai VPS yang sudah ada, bersama dua proyek lain, dan harus terisolasi. Domainnya `bantuumkm.id`.
 
@@ -13,7 +13,7 @@ Dicek 28 Des 2026, cuma melihat.
 | Proyek lain | Dua. Masing-masing punya akun dan batas memori sendiri |
 | Port 80 dan 443 | Dipegang Caddy milik server, dipakai bersama |
 | Dinding api | Port situs cuma menerima Cloudflare. SSH cuma menerima kunci |
-| Docker | Belum ada |
+| Docker | Belum ada waktu dicek. Sekarang ada, tanpa root, khusus BantuUMKM |
 
 ## Susunannya
 ```
@@ -35,7 +35,7 @@ Pengunjung -> Cloudflare -> Caddy server -> pintu khusus -> Caddy BantuUMKM -> s
 
 **Yang tetap dipakai bersama:** mesin, disk, inti Linux, internet, dan Caddy di depan. Kalau servernya mati, ketiganya mati. Kalau inti Linux dibobol, isolasinya ikut tembus. Pemisahan penuh cuma bisa dengan VPS sendiri, jadi ini ditinjau lagi sebelum menerima uang pelanggan.
 
-**Memorinya pas-pasan.** Jumlah batas dua proyek lain 2,7 GB, tapi puncak yang pernah tercatat sekitar 0,7 GB. Kebutuhan BantuUMKM belum diukur, jadi diukur di GitHub dulu. Kalau lewat dari 1,6 GB, pemasangan ditunda.
+**Memorinya pas-pasan.** Jumlah batas dua proyek lain 2,7 GB, tapi puncak yang pernah tercatat sekitar 0,7 GB. BantuUMKM memakai 301 MB di server sesudah dipasang, dan 343 MB sesudah 400 kunjungan di mesin uji. Belum diukur dengan banyak pengguna sungguhan.
 
 ## Domain
 | Alamat | Buat |
@@ -67,6 +67,8 @@ Domain dipindah ke Cloudflare, karena dinding api server cuma menerima Cloudflar
 | 10 | Periksa dari luar: admin ditolak, pendaftaran tertutup, nyala lagi sesudah layanannya dihidupkan ulang | Agent | Semua lolos |
 | 11 | Cadangan ke Cloudflare R2 | Keduanya | Pernah dipulihkan |
 | 12 | Kirim [pesan ke Midtrans dan DOKU](draf-pesan-partner.md) | Pemilik | Terkirim |
+
+**Hasil 28 Des 2026:** versi `ed2f801324ec` terpasang, [uji saling membobolnya lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52271096810), dan layanan dua proyek lain tidak pernah mati. Sertifikat aslinya baru bisa didapat sesudah langkah 2 dan 8. Cadangan setelan Caddy ada di `/root/cadangan-sebelum-bantuumkm`.
 
 Kalau langkah 4 atau 7 membuat proyek lain bermasalah, langsung dibalikkan: berkas Caddy dicabut dan dimuat ulang, layanan BantuUMKM dimatikan.
 

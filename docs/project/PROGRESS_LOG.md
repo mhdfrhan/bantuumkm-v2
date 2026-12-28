@@ -1,6 +1,15 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 28 Des 2026 — BantuUMKM terpasang di server bersama
+- **Status:** jalan di server pemilik, belum bisa dibuka umum karena domainnya belum diarahkan. Kodenya di cabang `server-berbagi`, belum di `main`.
+- **Tujuan:** online dulu tanpa membeli server lagi, tapi terisolasi dari dua proyek lain. Keputusannya di [0026](../decisions/0026-berbagi-server.md), langkahnya di [rencana online](../rancangan/rencana-online.md).
+- **Yang dibuat:** `siapkan-berbagi.sh`, `compose.berbagi.yaml`, `depan.caddy`, perintah `alamat-tim`, dan uji `berbagi` di GitHub.
+- **Bukti:** [uji saling membobol lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52271096810): akun lain ditolak dari pintu, folder, rahasia, dan Docker BantuUMKM. BantuUMKM tidak bisa ke layanan proyek lain. Di server asli, layanan proyek lain tidak pernah mati, dan BantuUMKM memakai 301 MB.
+- **Ketemu waktu dicoba:** batas memori bertahap membuat semuanya merayap tanpa henti waktu memori habis. Sekarang yang rakus langsung dihentikan.
+- **Belum dibuktikan:** domain, sertifikat asli, alamat pengunjung lewat Cloudflare asli, kabar layar dapur lewat Cloudflare, uji beban, dan nyala lagi sesudah servernya dihidupkan ulang.
+- **Membatalkan:** cabut baris impor `bantuumkm.caddy`, muat ulang Caddy, lalu matikan layanan akun `bantuumkm`.
+
 ## 28 Des 2026 — Pendaftaran tertutup sejak server dipasang
 - **Status:** TESTED di komputer pengembang. Di GitHub `main`.
 - **Sebelumnya:** sakelar "Pendaftaran dibuka" sudah ada di admin dan sudah ditegakkan server, tapi bawaannya terbuka. Server baru langsung menerima siapa saja, dan cerita AI tetap jalan walau pendaftaran ditutup.
