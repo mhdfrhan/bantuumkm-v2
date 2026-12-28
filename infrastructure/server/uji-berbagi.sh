@@ -45,7 +45,8 @@ AmbientCapabilities=CAP_NET_BIND_SERVICE
 ProtectSystem=full
 PrivateTmp=true
 UNIT
-systemctl daemon-reload; systemctl start caddy; sleep 3
+systemctl daemon-reload; systemctl start caddy
+for _ in $(seq 30); do [ "$(tetangga)" = "halo tetangga" ] && break; sleep 1; done
 sama "tetangga hidup" "$(tetangga)" "halo tetangga"
 pid_caddy=$(systemctl show caddy -p MainPID --value); aturan=$(iptables-save | grep -v '^[#:]' | sort | sha256sum)
 
