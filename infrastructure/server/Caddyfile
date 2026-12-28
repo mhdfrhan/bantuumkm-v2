@@ -72,34 +72,37 @@
 
 {$SKEMA}app.{$DOMAIN} {
 	import umum
-	import pagar_{$LINGKUNGAN}
+	# route menjaga urutannya. Tanpa ini handle dibaca duluan, dan pagarnya terlewat.
+	route {
+		import pagar_{$LINGKUNGAN}
 
-	# Usaha contoh memakai alamat yang sama. Penanda di browser menentukan versi mana yang dibuka, dan hilang waktu browsernya ditutup.
-	handle /contoh/keluar {
-		header Set-Cookie "contoh=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
-		header Cache-Control no-store
-		redir * /masuk#contoh 302
-	}
-	handle /contoh {
-		header Set-Cookie "contoh=1; Path=/; Secure; HttpOnly; SameSite=Lax"
-		header Cache-Control no-store
-		redir * /masuk?{query} 302
-	}
-	# Undangan, daftar, dan lupa sandi selalu ke yang asli, walau orangnya lagi melihat usaha contoh.
-	@contoh {
-		header_regexp Cookie "(^|; *)contoh=1(;|$)"
-		not path /undangan* /daftar* /lupa-sandi*
-	}
-	handle @contoh {
-		header X-Bantu-Contoh ya
-		import ke contoh:3000
-	}
-	handle {
-		@asli {
-			header_regexp Cookie "(^|; *)contoh=1(;|$)"
+		# Usaha contoh memakai alamat yang sama. Penanda di browser menentukan versi mana yang dibuka, dan hilang waktu browsernya ditutup.
+		handle /contoh/keluar {
+			header Set-Cookie "contoh=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+			header Cache-Control no-store
+			redir * /masuk#contoh 302
 		}
-		header @asli Set-Cookie "contoh=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
-		import ke dashboard:3000
+		handle /contoh {
+			header Set-Cookie "contoh=1; Path=/; Secure; HttpOnly; SameSite=Lax"
+			header Cache-Control no-store
+			redir * /masuk?{query} 302
+		}
+		# Undangan, daftar, dan lupa sandi selalu ke yang asli, walau orangnya lagi melihat usaha contoh.
+		@contoh {
+			header_regexp Cookie "(^|; *)contoh=1(;|$)"
+			not path /undangan* /daftar* /lupa-sandi*
+		}
+		handle @contoh {
+			header X-Bantu-Contoh ya
+			import ke contoh:3000
+		}
+		handle {
+			@asli {
+				header_regexp Cookie "(^|; *)contoh=1(;|$)"
+			}
+			header @asli Set-Cookie "contoh=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+			import ke dashboard:3000
+		}
 	}
 }
 
