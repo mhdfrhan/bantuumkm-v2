@@ -38,7 +38,7 @@ echo "== Batas buat semuanya sekaligus"
 mkdir -p "/etc/systemd/system/user-$NOMOR.slice.d" "/etc/systemd/system/user@$NOMOR.service.d"
 cat > "/etc/systemd/system/user-$NOMOR.slice.d/batas.conf" <<'BATAS'
 [Slice]
-MemoryHigh=1500M
+# Sengaja tanpa MemoryHigh. Itu membuat semuanya merayap tanpa henti, bukan menghentikan yang rakus.
 MemoryMax=1600M
 MemorySwapMax=512M
 CPUQuota=100%

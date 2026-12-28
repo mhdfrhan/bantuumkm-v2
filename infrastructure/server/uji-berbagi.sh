@@ -122,7 +122,7 @@ j docker stats --no-stream --format '  {{.Name}} {{.MemUsage}}'
 sama "tidak ada yang dihentikan karena memori" "$(awk '/^oom_kill /{print $2}' "$G/memory.events")" 0
 
 echo "== BantuUMKM menghabiskan memori"
-j docker run --rm --name rakus bantu-web:"$VERSI" node -e "const a=[];for(;;)a.push(Buffer.alloc(5e7,1))" > /dev/null 2>&1 || true
+timeout 90 bantuumkm jalankan docker run --rm --name rakus bantu-web:"$VERSI" node -e "const a=[];for(;;)a.push(Buffer.alloc(5e7,1))" > /dev/null 2>&1 || true
 puncak=$(( $(cat "$G/memory.peak") / 1048576 )); [ $puncak -le 1600 ] && echo "  beres  mentok di $puncak MB" || { echo "  SALAH  sampai $puncak MB"; exit 1; }
 sama "tetangga tidak terganggu" "$(tetangga)" "halo tetangga"
 
