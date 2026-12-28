@@ -27,7 +27,6 @@
 	reverse_proxy {args[0]} {
 		header_up X-Forwarded-For {client_ip}
 		header_up X-Forwarded-Proto https
-		header_up X-Forwarded-Host {host}
 	}
 }
 

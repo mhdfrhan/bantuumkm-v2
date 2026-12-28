@@ -69,7 +69,8 @@ echo "== Sambungkan ke Caddy bersama"
 install -m 644 depan.caddy /etc/caddy/bantuumkm.caddy; echo 'import /etc/caddy/bantuumkm.caddy' >> /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1
 systemctl reload caddy
-for _ in $(seq 40); do [ "$(lewat $LUAR https://$D/)" = 200 ] && break; sleep 2; done
+# Sertifikat tiap alamat jadi sendiri-sendiri. 000 berarti belum ada.
+for h in "" www. app. api. admin. api-admin.; do for _ in $(seq 40); do [ "$(lewat $LUAR "https://$h$D/")" != 000 ] && break; sleep 2; done; done
 sama "Caddy bersama tidak dimatikan" "$(systemctl show caddy -p MainPID --value)" "$pid_caddy"
 sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"
 sama situs "$(lewat $LUAR https://$D/)" 200
