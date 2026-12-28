@@ -1,5 +1,5 @@
 # 0025 · Pemasangan server
-**Tanggal:** 28 Des 2026. **Status:** berkasnya jadi, belum pernah dipasang dengan Docker sungguhan. Rencananya di [rencana Fase 9](../rancangan/rencana-fase-9.md) bagian A.
+**Tanggal:** 28 Des 2026. **Status:** dipakai. [Lolos dipasang dari nol di GitHub](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52236446676), di server sewaan belum. Rencananya di [rencana Fase 9](../rancangan/rencana-fase-9.md) bagian A.
 
 ## Pilihan
 - **Docker Compose dan Caddy di satu server**, ikut [arsitektur](../blueprint-v2/docs/05-arsitektur.md). Satu server satu lingkungan, supaya data dan kunci percobaan tidak bercampur dengan produksi.

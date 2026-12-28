@@ -1,7 +1,7 @@
 # Memasang BantuUMKM di server
 Satu server memegang satu lingkungan: percobaan atau produksi. Semua perintah lewat `./bantu.sh`. Alasannya di [keputusan 0025](../../docs/decisions/0025-pemasangan-server.md).
 
-**Belum pernah dijalankan dengan Docker sungguhan.** Uji utuhnya di `.github/workflows/pasang.yml`, jalan sesudah di-push.
+Pemasangan utuhnya diuji di GitHub tiap ada perubahan (`.github/workflows/pasang.yml`), [pertama lolos 28 Des 2026](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52236446676). Di server sewaan dengan domain dan sertifikat asli belum pernah.
 
 ## Sebelum mulai
 1. Server Ubuntu 24.04, paling kecil 2 CPU dan 4 GB. Tambahkan swap 4 GB, karena membuat dashboard butuh memori besar.

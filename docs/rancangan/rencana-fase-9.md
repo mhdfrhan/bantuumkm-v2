@@ -1,5 +1,5 @@
 # Rencana Fase 9: hosting dan layanan luar
-Tanggal: 28 Des 2026. **Status:** bagian A selesai ditulis dan diuji di laptop 28 Des 2026, pemasangan utuhnya belum pernah dijalankan. Bagian B sampai F menunggu pemilik. Belum ada yang dibeli, didaftarkan, atau dipasang.
+Tanggal: 28 Des 2026. **Status:** bagian A selesai 28 Des 2026, [pemasangan dari nol lolos di GitHub](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52236446676). Bagian B sampai F menunggu pemilik. Belum ada yang dibeli, didaftarkan, atau dipasang.
 
 Dikerjakan urut dari A. Satu bagian selesai dan teruji baru lanjut. Daftar isian tiap layanan tetap di [EXTERNAL_SETUP](../project/EXTERNAL_SETUP.md), di sini urutan dan alasannya. Konten promosi dikerjakan di sesi lain, hasilnya di `docs/promosi/`.
 

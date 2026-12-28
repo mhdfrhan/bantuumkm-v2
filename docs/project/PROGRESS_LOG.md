@@ -6,7 +6,9 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Yang dibuat:** `infrastructure/server/` (Docker Compose, Caddy, `bantu.sh`), `cmd/setup` buat menyiapkan database, uji otomatis GitHub, dan pencari kunci rahasia.
 - **Perubahan perilaku:** mode uji pembayaran sekarang juga boleh di alamat `percobaan`. Mode asli ditolak di sana.
 - **Bukti:** penyiap database lolos di PostgreSQL asli, 75 cek urutan pemasang dengan Docker tiruan, uji aturan alamat, kemasan situs dan admin dijalankan dan halamannya terbuka, dan server berhasil dibuat untuk Linux.
-- **Belum dibuktikan:** pemasangan dengan Docker dan Caddy sungguhan. Docker belum ada di laptop. Ujinya siap di `.github/workflows/pasang.yml`, jalan sesudah di-push.
+- **Bukti di Docker asli:** [dipasang dari nol di GitHub](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52236446676). Orang luar dan yang memalsukan alamat ditolak, cadangan dipulihkan, versi rusak dibatalkan sendiri, dan semua nyala lagi sesudah Docker dihidupkan ulang. 234 uji integrasi juga lolos di sana dengan `-race`.
+- **Ketemu waktu dicoba:** API sempat memakai alamat dalam milik Caddy. Jatah alamatnya sekarang dipisah. Port 443 sekali terpakai di mesin GitHub, sebabnya belum ketemu, jadi `pasang` mengecek port di awal.
+- **Belum dibuktikan:** domain dan sertifikat asli, alamat pengunjung asli di belakang Docker, kabar layar dapur lewat Caddy, dan uji beban.
 - **Membatalkan:** hapus berkasnya. Tidak ada migrasi baru dan data tidak berubah.
 
 ## 28 Des 2026 — Pembenahan sebelum Fase 9
