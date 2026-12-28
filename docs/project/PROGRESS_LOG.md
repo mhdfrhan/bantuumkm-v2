@@ -1,8 +1,16 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 28 Des 2026 — Online, dan usaha contoh di halaman masuk
+- **Status:** `bantuumkm.id` terbuka buat umum, versi `bcb02e2ba1ed`. Pendaftaran dan pembayaran masih tertutup. AI menyala memakai kunci uji, yang wajib diganti sebelum pendaftaran dibuka.
+- **Usaha contoh:** sepuluh usaha contoh dan semua jenis usaha bisa dibuka dari halaman masuk tanpa mendaftar, di alamat yang sama. Yang diubah pengunjung cuma tersimpan di perangkatnya. [Rencananya](../rancangan/rencana-mode-coba.md).
+- **Bukti:** dilihat di situs asli lebar 360, dari halaman masuk sampai usaha contoh lalu keluar lagi. Admin dan pendaftaran ditolak buat orang luar. Kunci AI dijawab penyedianya dari server.
+- **Ketemu waktu diuji:** di mode percobaan, pagar tim terlewat karena aturan usaha contoh dibaca duluan. Mode itu tidak dipakai di server asli. Dibetulkan dan ujinya sudah ada.
+- **Belum dibuktikan:** fitur AI lewat akun asli, layar dapur lewat Cloudflare, uji beban, dan nyala lagi sesudah servernya dihidupkan ulang.
+- **Membatalkan:** `sudo bantuumkm kembali`.
+
 ## 28 Des 2026 — BantuUMKM terpasang di server bersama
-- **Status:** jalan di server pemilik, belum bisa dibuka umum karena domainnya belum diarahkan. Kodenya di cabang `server-berbagi`, belum di `main`.
+- **Status:** jalan di server pemilik. Kodenya di cabang `server-berbagi`, belum di `main`.
 - **Tujuan:** online dulu tanpa membeli server lagi, tapi terisolasi dari dua proyek lain. Keputusannya di [0026](../decisions/0026-berbagi-server.md), langkahnya di [rencana online](../rancangan/rencana-online.md).
 - **Yang dibuat:** `siapkan-berbagi.sh`, `compose.berbagi.yaml`, `depan.caddy`, perintah `alamat-tim`, dan uji `berbagi` di GitHub.
 - **Bukti:** [uji saling membobol lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52271096810): akun lain ditolak dari pintu, folder, rahasia, dan Docker BantuUMKM. BantuUMKM tidak bisa ke layanan proyek lain. Di server asli, layanan proyek lain tidak pernah mati, dan BantuUMKM memakai 301 MB.

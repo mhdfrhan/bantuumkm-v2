@@ -206,6 +206,8 @@ services:
       LINGKUNGAN: ${LINGKUNGAN:?}
       ALAMAT_TIM: ${ALAMAT_TIM:?}
       SERTIFIKAT: ${SERTIFIKAT:-acme}
+      # Bukan buat Caddy. Supaya tiap versi baru membuat ulang wadahnya, dan Caddyfile yang baru ikut dibaca.
+      VERSI: ${VERSI}
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
     mem_limit: 256m
     networks:
