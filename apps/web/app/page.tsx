@@ -1,4 +1,3 @@
-import { ALAMAT } from '@bantu/data/pengaturan';
 import { tulisan } from '@bantu/data/tulisan';
 import { Gambar } from '@bantu/ui/components/gambar';
 import { TombolTautan } from '@bantu/ui/components/tombol';
@@ -14,10 +13,9 @@ import { PilihUsaha } from '@/komponen/pilih-usaha';
 import { TanyaJawab } from '@/komponen/tanya-jawab';
 import { KartuArtikel } from '@/komponen/kartu-artikel';
 import { daftarArtikel } from '@/isi/artikel';
-import { DARI_SERVER, siapkan } from '@/isi/setelan';
+import { ajakan, daftarDibuka, DARI_SERVER, siapkan } from '@/isi/setelan';
 import { tanyaDepan } from '@/isi/tanya';
 
-const DAFTAR = `${ALAMAT.dashboard}/daftar`;
 const jeda = (d: string) => ({ '--d': d }) as React.CSSProperties;
 
 export default async function Depan() {
@@ -28,10 +26,10 @@ export default async function Depan() {
         <Judul tingkat="h1" id="judul-utama" className="judul--utama" teks={tulisan('depan.judul')} />
         <p className="pembuka__ringkas masuk" style={jeda('520ms')}>{tulisan('depan.ringkas')}</p>
         <div className="pembuka__aksi masuk" style={jeda('680ms')}>
-          <TombolTautan teks={tulisan('depan.tombol')} href={DAFTAR} size="lg" />
+          <TombolTautan {...ajakan(tulisan('depan.tombol'))} size="lg" />
           <TombolTautan teks={tulisan('depan.tombol2')} href="#jenis-usaha" size="lg" variant="outline" />
         </div>
-        <p className="pembuka__status masuk" style={jeda('760ms')}>{tulisan('depan.status')}</p>
+        <p className="pembuka__status masuk" style={jeda('760ms')}>{daftarDibuka() ? tulisan('depan.status') : 'Pendaftarannya belum dibuka. Harga dan isinya udah bisa kamu lihat.'}</p>
         <Panggung />
       </section>
 
@@ -102,7 +100,7 @@ export default async function Depan() {
 
       <section className="penutup" aria-labelledby="judul-penutup">
         <Judul id="judul-penutup" teks="Kamu jualan, | kami bantu catat" />
-        <p className="penutup__aksi" data-masuk="naik"><TombolTautan teks="Coba gratis" href={DAFTAR} size="lg" /></p>
+        <p className="penutup__aksi" data-masuk="naik"><TombolTautan {...ajakan('Coba gratis')} size="lg" /></p>
         {!DARI_SERVER && <p data-masuk="naik">Masih versi percobaan, jadi datamu cuma tersimpan di browser kamu.</p>}
         <Barisan />
       </section>

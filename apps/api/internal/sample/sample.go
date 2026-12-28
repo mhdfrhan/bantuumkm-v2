@@ -43,6 +43,12 @@ func Release(ctx context.Context, conn *pgx.Conn) error {
 	return err
 }
 
+// OpenSignup membuka pendaftaran di database lokal. Bawaannya tertutup, dan di produksi cuma tim yang membukanya dari admin.
+func OpenSignup(ctx context.Context, conn *pgx.Conn) error {
+	_, err := conn.Exec(ctx, `INSERT INTO backoffice.documents (collection, id, body) VALUES ('sistem', 'daftar_buka', '{"nilai":"ya"}') ON CONFLICT (collection, id) DO NOTHING`)
+	return err
+}
+
 // Insert memakai koneksi admin supaya nomor ID-nya bisa ditentukan sendiri.
 func Insert(ctx context.Context, conn *pgx.Conn, password string) error {
 	hash, err := identity.HashPassword(ctx, password)

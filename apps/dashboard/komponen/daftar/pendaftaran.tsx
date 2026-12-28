@@ -8,8 +8,10 @@ import { urut } from '@bantu/ui/lib/urut';
 import { alurSub } from '@bantu/data/alur';
 import { ALAMAT } from '@bantu/data/pengaturan';
 import { cariSub } from '@bantu/data/peta';
+import { isiSetelan } from '@bantu/data/setelan';
 import type { IsianUsaha, KirimDaftar, Sesi } from '@bantu/data/tipe';
 import { Button } from '@bantu/ui/components/button';
+import { Keadaan } from '@bantu/ui/components/keadaan';
 import { CobaCepat } from '@/komponen/coba-cepat';
 import { contoh, AI_ASLI, layanan } from '@/komponen/layanan';
 import { Cerita } from './cerita';
@@ -72,7 +74,7 @@ export function Pendaftaran() {
         {layar !== 'siap' && <Link href="/masuk" className="ml-auto inline-flex min-h-11 shrink-0 items-center font-bold underline-offset-4 hover:underline">Masuk</Link>}
       </header>
       <main ref={isi} tabIndex={-1} key={layar} className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-5 pt-4 pb-16 outline-none sm:px-8">
-        {layar === 'mulai' && <Mulai onPilih={aturLayar} />}
+        {layar === 'mulai' && (isiSetelan('daftar_buka') === 'tidak' ? <Tutup /> : <Mulai onPilih={aturLayar} />)}
         {layar === 'cerita' && <Cerita isian={usaha} onSelesai={(i) => keCara({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 })} onManual={(i) => { aturUsaha({ ...i, jumlah_cabang: i.jumlah_cabang ?? 1 }); aturLayar('pilih'); }} />}
         {layar === 'pilih' && <PilihUsaha dibuka={dibuka} onPilih={pilih} onAjukan={(p) => { aturPengajuan(p); aturUsaha((u) => ({ ...u, subkategori: null, alur: [], modul_tambahan: [] })); aturLayar('cek'); }} />}
         {layar === 'alur' && usaha.subkategori && <PilihCara sub={usaha.subkategori} nilai={usaha.alur ?? []} onUbah={(alur) => aturUsaha((u) => ({ ...u, alur }))} onGanti={() => aturLayar('pilih')} onLanjut={() => aturLayar('cek')} />}
@@ -80,6 +82,14 @@ export function Pendaftaran() {
         {layar === 'akun' && <BuatAkun usaha={usaha} pengajuan={pengajuan} onSelesai={(s) => { aturSesi(s); aturLayar('siap'); }} />}
         {layar === 'siap' && sesi && <Siap sesi={sesi} pengajuan={pengajuan} />}
       </main>
+    </div>
+  );
+}
+
+function Tutup() {
+  return (
+    <div className="my-auto py-6">
+      <Keadaan gambar="toko" judul="Pendaftarannya lagi ditutup" tindakan={<div className="flex flex-wrap justify-center gap-3"><Button asChild><Link href="/masuk">Masuk</Link></Button><Button asChild variant="secondary"><a href={`${ALAMAT.web}/kontak`}>Hubungi kami</a></Button></div>}>Udah punya akun? Masuk aja seperti biasa. Mau tahu kapan dibuka? Tanya ke kami.</Keadaan>
     </div>
   );
 }

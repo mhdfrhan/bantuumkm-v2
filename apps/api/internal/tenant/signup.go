@@ -3,7 +3,6 @@ package tenant
 import (
 	"context"
 	"errors"
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -186,7 +185,7 @@ func (s Service) Create(ctx context.Context, q *dbgen.Queries, user, tenant uuid
 // Register menyambungkan akun baru dengan ruang usahanya.
 func (s Service) Register(ctx context.Context, id identity.Service, p identity.Person, in Signup, b identity.Browser) (identity.Granted, error) {
 	if !settings.Now().On("daftar_buka") {
-		return identity.Granted{}, problem.New(http.StatusForbidden, "SIGNUP_CLOSED", "Pendaftaran lagi ditutup sebentar. Coba lagi nanti, ya.")
+		return identity.Granted{}, problem.SignupClosed
 	}
 	in, t, wrong := s.Check(ctx, in)
 	var e *problem.Problem

@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 28 Des 2026 — Pendaftaran tertutup sejak server dipasang
+- **Status:** TESTED di komputer pengembang. Di GitHub `main`.
+- **Sebelumnya:** sakelar "Pendaftaran dibuka" sudah ada di admin dan sudah ditegakkan server, tapi bawaannya terbuka. Server baru langsung menerima siapa saja, dan cerita AI tetap jalan walau pendaftaran ditutup.
+- **Perubahan perilaku:** bawaannya sekarang tertutup, cerita AI ikut ditolak, tombol di situs jadi "Hubungi kami", dan layar daftar di dashboard dan HP memberi tahu dari awal. Masuk, undangan karyawan, dan usaha yang dibuatkan tim tidak berubah.
+- **Database lokal:** pendaftarannya ikut tertutup. Buka dari admin. Perintah `seed` di database baru sudah membukanya sendiri.
+- **Bukti:** uji bobol gagal di kode lama dan lolos sesudahnya: nomor baru, nomor lama, mengaku sudah dibuka, dan lewat pengajuan jenis usaha. 235 uji integrasi lolos. Tampilan dilihat di 360 dan 1280 dengan setelan tiruan, termasuk sesudah dibuka lagi. HP asli belum.
+- **Membatalkan:** ubah bawaan `daftar_buka` di `admin-awal.ts`, lalu tulis ulang `bawaan.json`. Tidak ada migrasi.
+
 ## 28 Des 2026 — Fase 9 bagian A: berkas pemasangan server
 - **Tujuan:** semua layanan bisa dipasang di server dengan satu perintah, dan kunci serta datanya aman. Keputusannya di [0025](../decisions/0025-pemasangan-server.md).
 - **Yang dibuat:** `infrastructure/server/` (Docker Compose, Caddy, `bantu.sh`), `cmd/setup` buat menyiapkan database, uji otomatis GitHub, dan pencari kunci rahasia.

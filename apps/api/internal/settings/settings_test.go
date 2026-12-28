@@ -12,7 +12,7 @@ func TestDefaults(t *testing.T) {
 			t.Errorf("%s = %d, seharusnya %d", id, got, want)
 		}
 	}
-	if !s.On("daftar_buka") || s.On("rawat") || s.On("tidak_ada") || s.Hidden("kelontong") || !s.Allows("kasir", "x") {
+	if s.On("daftar_buka") || s.On("rawat") || s.On("tidak_ada") || s.Hidden("kelontong") || !s.Allows("kasir", "x") {
 		t.Error("bawaan pengaturan salah")
 	}
 	for _, c := range []string{"kategori", "jenis", "pola", "modul", "tulisan", "tanya", "peran"} {

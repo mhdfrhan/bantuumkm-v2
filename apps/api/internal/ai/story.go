@@ -99,6 +99,9 @@ var storySchema = json.RawMessage(object(`"status","question","options","templat
 
 // Story membaca cerita orang yang belum punya akun. Ceritanya tidak disimpan, dan hasilnya cuma usulan isian: yang mendaftar tetap orangnya sendiri lewat jalur biasa.
 func (s Service) Story(ctx context.Context, ip string, in contract.StoryRequest) (out contract.StoryResult, err error) {
+	if !settings.Now().On("daftar_buka") {
+		return out, problem.SignupClosed
+	}
 	if n := len(in.Turns); n < 1 || n > storyMaxTurn {
 		return out, problem.Field("turns", "Ceritanya kepanjangan. Mulai lagi dari awal, ya.")
 	}

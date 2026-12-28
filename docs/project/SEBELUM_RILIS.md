@@ -48,6 +48,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] **Pengiriman:** bandingkan penyedia ongkir, resi, dan kurir instan, termasuk jangkauan kota kecil.
 - [ ] **WhatsApp resmi:** biaya per pesan, nomor milik siapa, dan apakah dipakai juga untuk OTP.
 - [ ] **Perangkat:** pemasok, uji cetak dan pindai tiap model, garansi, sertifikasi, dan harga set.
+- [ ] **Tanda daftar PSE Komdigi:** wajib, gratis, butuh NIB. Lihat [rencana partnership](../rancangan/rencana-partnership.md)
 - [ ] **Marketplace, pesan antar, peta, dan akuntansi:** cek dulu akses mitranya terbuka atau tidak.
 - [ ] **Aturan:** aliran uang pembeli, pajak add-on dan perangkat, serta isi syarat layanan ditinjau pihak yang kompeten.
 
@@ -66,7 +67,8 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] `apps/api/cmd/ai-lokal` cuma buat laptop. Jangan ikut dipasang di server.
 - [ ] `layananContoh` diganti `layananServer` di dashboard. Akun, karyawan, peran, cabang, fitur, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server. Layar kerja semua kategori, paket, fitur tambahan, alat kasir, dan bantuan juga sudah, 25 Des 2026.
 - [ ] Jangan pernah merilis dashboard dengan `NEXT_PUBLIC_SUMBER=contoh`. Versi server terbukti tidak membawa data contoh dan tombol coba cepat, 24 Des 2026.
-- [ ] Semua jenis usaha berstatus uji coba sejak migrasi 00006 dan 00008, jadi server baru **langsung menerima pendaftaran**. Jangan membuka alamatnya ke umum sebelum daftar ini beres. Kategori lain masih `draft` sampai Fase 5. `cmd/seed` cuma untuk lokal.
+- [x] Server baru **mulai dengan pendaftaran tertutup**, 28 Des 2026. Dijaga `TestSignupStartsClosed`
+- [ ] **Buka pendaftaran** di admin, Pengaturan, "Pendaftaran dibuka", sesudah bagian D [rencana Fase 9](../rancangan/rencana-fase-9.md) selesai. Semua jenis usaha berstatus uji coba, jadi yang belum siap dipakai umum disembunyikan dulu
 - [ ] Isi otomatis (T07-L): `NVIDIA_API_KEY` baru dipasang di server, lalu diuji dengan tulisan asli orang warung. Catat ketepatan dan lamanya. Kunci lama yang pernah dikirim lewat chat dicabut.
 - [ ] Batas AI disetujui pemilik: 100 kali sehari per usaha, sekitar 3.000 kali sehari untuk semuanya. Cek biaya dan ketentuan NVIDIA.
 - [ ] Kebijakan privasi menyebut tulisan isi otomatis dikirim ke NVIDIA, dan suara dikenali layanan milik browser.

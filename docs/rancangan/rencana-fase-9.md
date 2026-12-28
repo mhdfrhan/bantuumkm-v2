@@ -1,5 +1,5 @@
 # Rencana Fase 9: hosting dan layanan luar
-Tanggal: 28 Des 2026. **Status:** bagian A selesai 28 Des 2026, [pemasangan dari nol lolos di GitHub](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52236446676). Bagian B sampai F menunggu pemilik. Belum ada yang dibeli, didaftarkan, atau dipasang.
+Tanggal: 28 Des 2026. **Status:** bagian A selesai 28 Des 2026, [pemasangan dari nol lolos di GitHub](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52236446676). Bagian B: domain dan VPS sudah dibeli pemilik (kabar 28 Des 2026), belum dipasang.
 
 Dikerjakan urut dari A. Satu bagian selesai dan teruji baru lanjut. Daftar isian tiap layanan tetap di [EXTERNAL_SETUP](../project/EXTERNAL_SETUP.md), di sini urutan dan alasannya. Konten promosi dikerjakan di sesi lain, hasilnya di `docs/promosi/`.
 
@@ -57,6 +57,20 @@ Kuncinya di alamat, bukan sakelar. Dashboard produksi tidak bisa jalan memakai a
 
 **Selesai bila:** situs terbuka dari HP lain lewat HTTPS, formulir kontak masuk ke admin, dan server nyala lagi sendiri sesudah dihidupkan ulang.
 
+### Pendaftaran ditutup dulu
+**Selesai 28 Des 2026.** Disetujui pemilik di hari yang sama. Sakelarnya **sudah ada** di admin, Pengaturan, "Pendaftaran dibuka", dan server sudah menolak pendaftar kalau mati. Yang ditambah cuma celahnya:
+
+| Celah | Perbaikan |
+|---|---|
+| Server baru langsung terbuka sampai ada yang mematikannya | Bawaannya jadi tertutup. Tim yang membukanya di admin |
+| Cerita AI tetap jalan walau pendaftaran tutup, biayanya tetap keluar | Ikut ditolak sebelum AI dipanggil |
+| Situs masih menawarkan "Coba gratis" | Tombolnya jadi "Hubungi kami" ke halaman Kontak |
+| Formulir di dashboard dan HP bisa diisi sampai habis, baru ditolak | Kabarnya tampil dari layar pertama |
+
+**Yang tetap jalan:** masuk, lupa sandi, undangan karyawan, dan usaha yang dibuatkan tim dari admin.
+
+**Terbukti:** server baru menolak pendaftar tanpa disetel apa-apa, tidak ada akun yang terbentuk, AI tidak terpanggil, dan sesudah dibuka dari admin orang bisa mendaftar lagi.
+
 ### Server
 | Pilihan | 2 CPU, 4 GB | 4 CPU, 8 GB | Lokasi |
 |---|---|---|---|
@@ -82,7 +96,7 @@ Ada dua urusan yang tidak boleh dicampur:
 
 **Berkas Midtrans** menurut [halaman resminya](https://docs.midtrans.com/docs/what-are-the-legal-documents-required-for-midtrans-account-registration): perorangan KTP dan NPWP. PT atau CV memakai akta, SK Kemenkumham, KTP dan NPWP direktur, NPWP perusahaan, serta NIB.
 
-**Partnership:**
+**Partnership:** hasil lengkap dan urutannya ada di [rencana partnership](rencana-partnership.md).
 - **Midtrans** punya [Partner API](https://docs.midtrans.com/reference/partner-create-merchant-api) untuk mendaftarkan usaha dari sistem kita, perorangan juga bisa dicatat. ID partner diberi Midtrans. Syarat jadi partner tidak ditulis, jadi harus ditanya.
 - **DOKU:** [daftar jadi merchant dulu](https://developers.doku.com/partnership/introduction), lalu minta tim sales menaikkannya jadi partner. API-nya mengenal usaha perorangan, tapi syaratnya tidak ditulis.
 

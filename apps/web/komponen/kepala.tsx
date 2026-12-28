@@ -7,6 +7,7 @@ import { ALAMAT } from '@bantu/data/pengaturan';
 import { Gambar, Logo } from '@bantu/ui/components/gambar';
 import { TombolTautan } from '@bantu/ui/components/tombol';
 import { MENU } from '@/isi/menu';
+import { ajakan } from '@/isi/setelan';
 import { urut } from './judul';
 
 export function Kepala() {
@@ -63,7 +64,7 @@ export function Kepala() {
         </nav>
         <div className="atas__aksi">
           <a href={`${ALAMAT.dashboard}/masuk`}>Masuk</a>
-          <TombolTautan teks="Coba gratis" href={`${ALAMAT.dashboard}/daftar`} size="sm" className="min-h-[46px] max-[479.98px]:hidden" />
+          <TombolTautan {...ajakan('Coba gratis')} size="sm" className="min-h-[46px] max-[479.98px]:hidden" />
         </div>
         <button className="tombol-menu" type="button" aria-expanded={buka} aria-controls="menu" ref={tombol} onClick={() => { aturBuka(!buka); aturGrup(null); }}>
           <span>{buka ? 'Tutup' : 'Menu'}</span><i aria-hidden="true" />

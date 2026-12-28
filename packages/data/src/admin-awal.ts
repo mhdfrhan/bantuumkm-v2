@@ -26,7 +26,7 @@ const tgl = (hari: number) => new Date(Date.now() + hari * HARI).toLocaleDateStr
 
 const S = (id: string, kelompok: string, nama: string, keterangan: string, jenis: Setelan['jenis'], awal: string, lebih: Partial<Setelan> = {}): Setelan => ({ id, kelompok, nama, keterangan, jenis, awal, nilai: awal, ...lebih });
 const setelan = (): Setelan[] => [
-  S('daftar_buka', 'Pendaftaran', 'Pendaftaran dibuka', 'Kalau mati, halaman daftar menampilkan kabar bahwa pendaftaran lagi ditutup.', 'saklar', 'ya'),
+  S('daftar_buka', 'Pendaftaran', 'Pendaftaran dibuka', 'Kalau mati, orang baru nggak bisa daftar dan tombol di situs jadi Hubungi kami. Pelanggan lama dan undangan karyawan tetap jalan.', 'saklar', 'tidak'),
   S('trial_hari', 'Pendaftaran', 'Lama masa coba', 'Berlaku buat yang daftar setelah ini.', 'angka', String(PENGATURAN.trialHari), { min: 1, maks: 90, akhiran: 'hari' }),
   S('coba_cepat', 'Pendaftaran', 'Tombol coba cepat', 'Orang bisa lihat usaha contoh tanpa daftar. Matikan sebelum rilis.', 'saklar', 'ya'),
   S('ajukan_jenis', 'Pendaftaran', 'Boleh ajukan jenis usaha', 'Pendaftar bisa minta jenis usaha yang belum ada.', 'saklar', 'ya'),

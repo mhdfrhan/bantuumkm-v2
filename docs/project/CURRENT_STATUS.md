@@ -21,7 +21,7 @@ Diperbarui 28 Des 2026.
 | Cek | Hasil |
 |---|---|
 | Go: gofmt, vet, uji unit dan HTTP | Lulus |
-| Go: uji integrasi | Lulus, 233 uji di PostgreSQL sementara, 28 Des 2026. Satu uji (`TestFloodStaysWithItsSender`) cuma lulus kalau dijalankan sendirian, karena butuh laptop yang nggak sibuk. Pengaman yang sengaja dirusak: 44 di Fase 5, 14 di Fase 6, dan 10 di Fase 7, semuanya ketahuan |
+| Go: uji integrasi | Lulus, 235 uji di PostgreSQL sementara, 28 Des 2026. Satu uji (`TestFloodStaysWithItsSender`) cuma lulus kalau dijalankan sendirian, karena butuh laptop yang nggak sibuk. Pengaman yang sengaja dirusak: 44 di Fase 5, 14 di Fase 6, dan 10 di Fase 7, semuanya ketahuan |
 | Semua fungsi admin lewat server dari penerjemah layar, bentuk jawabannya dicocokkan dengan data contoh | 145 dari 146 cek lulus 28 Des 2026. Satu yang gagal: bikin cadangan, karena tempatnya tidak dipasang di server uji. `packages/data/src/uji-server-admin.mjs` |
 | Admin dan artikel lewat server di browser: undangan tim, masuk, semua menu utama, editor, dan bagikan artikel | Dilihat sekali di 375 dan 1280, tanpa geser mendatar di halaman yang dicek |
 | Sembilan kategori, ditambah langganan, titip jual, dan bahan titipan, lewat server dari penerjemah layar | Lulus 28 Des 2026, dua belas bagian. `packages/data/src/uji-server-kerja.mjs` |

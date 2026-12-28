@@ -31,6 +31,7 @@ import (
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/vault"
+	"bantuumkm/api/internal/sample"
 	"bantuumkm/api/internal/settings"
 	"bantuumkm/api/migrations"
 )
@@ -87,8 +88,11 @@ func newOffice(t *testing.T) *office {
 	settings.Fresh = 0
 	t.Cleanup(func() {
 		settings.Fresh = fresh
-		settings.Use(nil)
+		plainSettings()
 		if _, err := admin.Exec(ctx, `DELETE FROM backoffice.documents`); err != nil {
+			t.Error(err)
+		}
+		if err := sample.OpenSignup(ctx, admin); err != nil {
 			t.Error(err)
 		}
 	})
@@ -405,7 +409,7 @@ func TestTeamSettings(t *testing.T) {
 		t.Helper()
 		a.fresh()
 		got[any](a, "simpan", k, id, x)
-		settings.Use(nil) // Server pelanggan harus membacanya sendiri dari database.
+		plainSettings() // Server pelanggan harus membacanya sendiri dari database.
 	}
 	save("sistem", "trial_hari", m{"nilai": "21"})
 	is(t, "masa coba baru", conf().Settings["trial_hari"], "21")
@@ -414,7 +418,7 @@ func TestTeamSettings(t *testing.T) {
 	a.no("isian_salah", "simpan", "sistem", "trial_hari", m{"nilai": "9999"})
 
 	save("modul", "pelanggan", m{"nyala": false})
-	settings.Use(nil)
+	plainSettings()
 	is(t, "fitur yang dimatikan tim", s.do("GET", "~/customers", nil).Code >= 400, true)
 	raw := c.do("GET", "/v1/config", "").Body.String()
 	for _, x := range []string{"peserta", "hanya", "\"stok\"", "sesi_admin", "alarm_", "sealed"} {
@@ -423,7 +427,7 @@ func TestTeamSettings(t *testing.T) {
 		}
 	}
 	save("jenis", "kelontong", m{"tampil": false})
-	settings.Use(nil)
+	plainSettings()
 	if strings.Contains(c.do("GET", "/v1/templates", "").Body.String(), `"kelontong"`) {
 		t.Error("jenis usaha yang disembunyikan masih ditawarkan")
 	}
@@ -437,7 +441,7 @@ func TestTeamSettings(t *testing.T) {
 	is(t, "kabar bayar tetap diterima", notify(handler, billing.Notice{OrderID: "tidak-ada", GrossAmount: "1.00", Status: "settlement"}, payKey).Code, 204)
 	is(t, "situs tetap tahu", conf().Settings["rawat"], "ya")
 	save("sistem", "rawat", m{"nilai": "tidak"})
-	settings.Use(nil)
+	plainSettings()
 	is(t, "buka lagi", s.owner.client.do("GET", "/v1/me", "").Code, 200)
 
 	// Kunci layanan luar tidak pernah bisa dibaca lagi dari layar.
@@ -453,7 +457,7 @@ func TestTeamSettings(t *testing.T) {
 
 	// Yang diubah tim di fitur tambahan sampai ke pelanggan. Jasa yang masih draf tidak boleh ketahuan.
 	shown := func(name string) map[string]any {
-		settings.Use(nil)
+		plainSettings()
 		for _, x := range conf().Changes["tambahan"] {
 			if x["nama"] == name {
 				return x

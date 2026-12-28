@@ -265,7 +265,7 @@
   {"id":"perangkat_dikirim","nama":"Perangkat dikirim","lewat":"email","subjek":"Pesanan {nomor} lagi di jalan","isi":"Halo {nama}, pesanan {nomor} dikirim lewat {kurir}. Nomor resinya {resi}.","wajib":["{nomor}","{resi}"],"nyala":true}
 ],
 "sistem": [
-  {"id":"daftar_buka","kelompok":"Pendaftaran","nama":"Pendaftaran dibuka","keterangan":"Kalau mati, halaman daftar menampilkan kabar bahwa pendaftaran lagi ditutup.","jenis":"saklar","awal":"ya","nilai":"ya"},
+  {"id":"daftar_buka","kelompok":"Pendaftaran","nama":"Pendaftaran dibuka","keterangan":"Kalau mati, orang baru nggak bisa daftar dan tombol di situs jadi Hubungi kami. Pelanggan lama dan undangan karyawan tetap jalan.","jenis":"saklar","awal":"tidak","nilai":"tidak"},
   {"id":"trial_hari","kelompok":"Pendaftaran","nama":"Lama masa coba","keterangan":"Berlaku buat yang daftar setelah ini.","jenis":"angka","awal":"14","nilai":"14","min":1,"maks":90,"akhiran":"hari"},
   {"id":"coba_cepat","kelompok":"Pendaftaran","nama":"Tombol coba cepat","keterangan":"Orang bisa lihat usaha contoh tanpa daftar. Matikan sebelum rilis.","jenis":"saklar","awal":"ya","nilai":"ya"},
   {"id":"ajukan_jenis","kelompok":"Pendaftaran","nama":"Boleh ajukan jenis usaha","keterangan":"Pendaftar bisa minta jenis usaha yang belum ada.","jenis":"saklar","awal":"ya","nilai":"ya"},

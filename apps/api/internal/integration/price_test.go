@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 
 	"bantuumkm/api/internal/contract"
-	"bantuumkm/api/internal/settings"
 )
 
 // Harga yang sudah dijual naik paling cepat 30 hari sesudah diumumkan, dan yang memakai dikabari.
@@ -27,7 +26,7 @@ func TestPriceRiseNeedsNotice(t *testing.T) {
 		o.svc.Now = func() time.Time { return o.clock }
 	}
 	next := func(plan string) (price, start string) {
-		settings.Use(nil)
+		plainSettings()
 		for _, p := range read[contract.PublicConfig](t, client{ip: newIP()}.do("GET", "/v1/config", "")).Plans {
 			if p.Id == plan {
 				if p.Next == nil {

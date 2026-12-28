@@ -21,6 +21,8 @@ sudo ./bantu.sh admin-pertama <email> <nama>
 ```
 Di `rahasia.env`, isi `ALAMAT_TIM` dengan alamat internet tim. Kunci bayar dan AI diisi di situ juga, bukan lewat chat. Salin `SECRET_KEY` dan `BACKUP_KEY` ke dua tempat berbeda di luar server.
 
+**Pendaftaran tertutup** di server baru. Situs, harga, dan kontak tetap terbuka. Isi kontak dan alamat usaha di admin, Pengaturan. "Pendaftaran dibuka" dinyalakan di situ juga kalau semuanya sudah siap.
+
 Kalau alamat internet kantor berubah, admin tidak bisa dibuka. Ganti `ALAMAT_TIM`, lalu jalankan `pasang` lagi.
 
 ## Sehari-hari

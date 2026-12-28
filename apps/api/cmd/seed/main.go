@@ -31,5 +31,8 @@ func main() {
 	if err := sample.Release(ctx, conn); err != nil {
 		log.Fatal(err)
 	}
+	if err := sample.OpenSignup(ctx, conn); err != nil {
+		log.Fatal(err)
+	}
 	log.Print("dua ruang usaha rekaan siap, semua jenis usaha bisa dicoba")
 }

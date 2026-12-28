@@ -52,3 +52,6 @@ var (
 	ReadOnly  = New(http.StatusForbidden, "SUBSCRIPTION_ENDED", "Masa paketnya habis, jadi catatannya cuma bisa dilihat dan diunduh.")
 	Closing   = New(http.StatusForbidden, "BUSINESS_CLOSING", "Usahamu lagi ditutup, jadi catatannya cuma bisa dilihat dan diunduh. Berubah pikiran? Batalin di Akunku.")
 )
+
+// SignupClosed dipakai semua jalur yang cuma berguna buat pendaftar.
+var SignupClosed = New(http.StatusForbidden, "SIGNUP_CLOSED", "Pendaftaran lagi ditutup. Coba lagi nanti, ya.")

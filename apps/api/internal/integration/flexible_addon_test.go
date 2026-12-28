@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"bantuumkm/api/internal/settings"
 )
 
 // Harga, isi, dan batas tambahan jatah diatur dari admin. Yang sudah dibayar tidak pernah ikut berubah.
@@ -19,7 +17,7 @@ func TestFlexibleAddons(t *testing.T) {
 		t.Helper()
 		a.fresh()
 		got[any](a, "simpan", "tambahan", id, x)
-		settings.Use(nil)
+		plainSettings()
 	}
 	outlet := func(n int) m { return m{"kind": "addon", "addon": "outlet1", "count": n} }
 	s := newShop(t, "kelontong", 1)
@@ -39,7 +37,7 @@ func TestFlexibleAddons(t *testing.T) {
 	// Balik ke harga lama itu kenaikan per cabang, jadi dari admin pun harus diumumkan dulu. Beres-beresnya lewat database.
 	t.Cleanup(func() {
 		force(t, `UPDATE addon_versions SET price = 59000, pack = 1, most = 2 WHERE sku = 'outlet1' AND is_current`)
-		settings.Use(nil)
+		plainSettings()
 	})
 	save("outlet1", m{"harga": "70000", "isi": 2})
 	s.news(first, "settlement")

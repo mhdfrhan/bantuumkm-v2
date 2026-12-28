@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon } from 'lucide-react-native';
 import { alurSub, cariAlur, modulAlur } from '@bantu/data/alur';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import { cariModul, cariPola, cariSub, modulAktif, peta } from '@bantu/data/peta';
+import { isiSetelan } from '@bantu/data/setelan';
 import type { IsianUsaha, Sesi } from '@bantu/data/tipe';
 import { RuangAkun } from '@/komponen/akun';
 import { PilihAlur } from '@/komponen/pilih-alur';
 import { temaPola } from '@/komponen/tema';
 import { layanan } from '@/lib/layanan';
+import { pantauSetelan, segarkanSetelan } from '@/lib/setelan';
 import { B, Judul, Kotak, Petak, T, Tautan, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
 import { Gambar } from '@/ui/gambar';
 import { Batang, Lompat, Naik, Samping } from '@/ui/gerak';
@@ -24,8 +26,12 @@ const JUDUL: Record<Layar, [string, string]> = { pilih: ['Usahamu apa?', 'Menuny
 const caraSub = (sub: string | null) => alurSub(sub).filter((a) => !a.tambahan).map((a) => a.kunci);
 const SEMUA = peta.kategori.flatMap((k) => k.subkategori);
 
+const ditutup = () => isiSetelan('daftar_buka') === 'tidak';
+
 export default function Pendaftaran() {
   const router = useRouter();
+  const tutup = useSyncExternalStore(pantauSetelan, ditutup, ditutup);
+  useEffect(() => { void segarkanSetelan(); }, []);
   const [layar, aturLayar] = useState<Layar>('pilih');
   const [usaha, aturUsaha] = useState<IsianUsaha>({ nama_usaha: null, subkategori: null, modul_tambahan: [], kota: null, jumlah_cabang: 1, jumlah_karyawan: null });
   const [sesi, aturSesi] = useState<Sesi | null>(null);
@@ -53,6 +59,11 @@ export default function Pendaftaran() {
   );
   const aktif = sub ? modulAktif(sub, [...usaha.modul_tambahan, ...dariAlur]) : [];
   const cabang = usaha.jumlah_cabang ?? 1;
+  if (tutup && layar !== 'siap') return (
+    <RuangAkun alas="krem" gambar={['toko', 'koin', 'label']} judul="Pendaftarannya lagi ditutup" ket="Udah punya akun? Masuk aja seperti biasa.">
+      <Tombol u="besar" teks="Masuk" onTekan={() => router.replace('/masuk')} />
+    </RuangAkun>
+  );
   return (
     <RuangAkun key={layar} atas={atas} alas={layar === 'pilih' ? 'krem' : 'terang'} gambar={layar === 'pilih' ? ['label', 'baju', 'beras'] : ['toko', 'koin', 'beras']} judul={sesi && layar === 'siap' ? `${sesi.bisnis[0]!.nama} udah siap!` : JUDUL[layar][0]} ket={sesi && layar === 'siap' ? `Halo ${sesi.pengguna.nama}, menunya udah kami susun sesuai usahamu.` : JUDUL[layar][1]}>
       {layar === 'pilih' && (

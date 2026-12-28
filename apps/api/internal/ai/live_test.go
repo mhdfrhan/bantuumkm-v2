@@ -36,6 +36,7 @@ func text[T any](p *T) string {
 }
 
 func TestLiveStories(t *testing.T) {
+	openSignup(t)
 	s := live(t)
 	raw, err := os.ReadFile("../../../../contracts/peta-usaha.json")
 	if err != nil {

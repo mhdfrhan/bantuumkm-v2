@@ -25,7 +25,6 @@ export function PilihUsaha({ dibuka, onPilih, onAjukan }: { dibuka: ReadonlySet<
   const k = kelompok.find((x) => x.kunci === kategori);
   const hasil = kata ? semuaSub.filter((s) => boleh(s) && [s.nama, ...s.kata_kunci].some((x) => x.toLowerCase().includes(kata))) : null;
   const daftar = hasil ?? k?.subkategori ?? null;
-  if (isiSetelan('daftar_buka') === 'tidak') return <Keadaan gambar="toko" judul="Pendaftarannya lagi ditutup">Kami lagi beresin sesuatu. Coba lagi nanti, ya.</Keadaan>;
   if (dibuka?.size === 0) return <Keadaan gambar="toko" judul="Pendaftarannya belum dibuka">Lagi kami siapin. Coba lagi nanti, ya.</Keadaan>;
   return (
     <>

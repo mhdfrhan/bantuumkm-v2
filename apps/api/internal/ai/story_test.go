@@ -10,6 +10,7 @@ import (
 
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/settings"
 )
 
 func said(s ...string) (in contract.StoryRequest) {
@@ -17,6 +18,11 @@ func said(s ...string) (in contract.StoryRequest) {
 		in.Turns = append(in.Turns, contract.StoryTurn{Answer: x})
 	}
 	return in
+}
+
+func openSignup(t *testing.T) {
+	settings.Use([]settings.Edit{{Collection: "sistem", ID: "daftar_buka", Body: []byte(`{"nilai":"ya"}`)}})
+	t.Cleanup(func() { settings.Use(nil) })
 }
 
 func TestReadStory(t *testing.T) {
@@ -66,6 +72,12 @@ func TestStoryGuards(t *testing.T) {
 	defer srv.Close()
 	s := New(nil, NewClient(srv.URL, "rahasia"))
 	ctx := context.Background()
+	// Bawaannya pendaftaran tertutup, jadi AI-nya tidak boleh keluar biaya.
+	var shut *problem.Problem
+	if _, err := s.Story(ctx, "1.1.1.1", said("kedai kopi")); !errors.As(err, &shut) || shut.Code != "SIGNUP_CLOSED" || calls != 0 {
+		t.Error("cerita jalan waktu pendaftaran tutup", err, calls)
+	}
+	openSignup(t)
 	for name, in := range map[string]contract.StoryRequest{"kosong": {}, "spasi": said("  "), "kepanjangan": said(strings.Repeat("a", 501)), "kebanyakan giliran": said("a", "b", "c", "d", "e")} {
 		if _, err := s.Story(ctx, "1.1.1.1", in); err == nil || calls != 0 {
 			t.Error(name, "diterima")

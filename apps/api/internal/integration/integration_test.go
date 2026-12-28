@@ -36,6 +36,7 @@ import (
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/secret"
 	"bantuumkm/api/internal/sample"
+	"bantuumkm/api/internal/settings"
 	"bantuumkm/api/migrations"
 )
 
@@ -106,6 +107,9 @@ func start(m *testing.M) (int, error) {
 	if err = sample.Insert(ctx, admin, password); err != nil {
 		return 1, err
 	}
+	if err = sample.OpenSignup(ctx, admin); err != nil {
+		return 1, err
+	}
 	// Satu koneksi saja, supaya pemakaian ulang koneksi antar ruang usaha benar-benar terjadi.
 	appURL = as("bantu_app")
 	pool, err := pgxpool.ParseConfig(appURL)
@@ -130,7 +134,13 @@ func start(m *testing.M) (int, error) {
 		return 1, err
 	}
 	handler = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{{Name: "fake", Keys: []string{payKey}}}}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
+	plainSettings()
 	return m.Run(), nil
+}
+
+// plainSettings membuang pengaturan yang tersisa dari uji lain. Pendaftarannya dibuka, karena hampir semua uji mulai dari orang yang mendaftar.
+func plainSettings() {
+	settings.Use([]settings.Edit{{Collection: "sistem", ID: "daftar_buka", Body: []byte(`{"nilai":"ya"}`)}})
 }
 
 func as(user string) string {
