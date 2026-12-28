@@ -158,7 +158,7 @@ func (s Service) AddDocument(ctx context.Context, c workspace.Caller, at workspa
 		}
 		if in.Kind == "handover" {
 			// Serah terima cuma menyebut barangnya. Harganya sudah ada di nota.
-			body.Discount, body.Other, body.Total, row.Total = nil, nil, 0, 0
+			body.Discount, body.Other, body.Charges, body.Total, row.Total = nil, nil, nil, 0, 0
 			for i := range body.Lines {
 				body.Lines[i].Price, body.Lines[i].Value = nil, 0
 			}
@@ -186,7 +186,7 @@ func (s Service) fill(ctx context.Context, p *workspace.Place, o dbgen.ListOrder
 	if err != nil {
 		return err
 	}
-	bill := contract.PublicReceipt{Total: r.Total, Lines: []contract.ReceiptLine{}}
+	bill := contract.PublicReceipt{Total: r.Total, Charges: sales.Listed(r.Charges), Lines: []contract.ReceiptLine{}}
 	if err := sales.OrderLines(ctx, p.Queries, p.Tenant, o.ID, &bill); err != nil {
 		return err
 	}
@@ -195,7 +195,7 @@ func (s Service) fill(ctx context.Context, p *workspace.Place, o dbgen.ListOrder
 		return err
 	}
 	body.Business, body.Place, body.Phone, body.OrderNumber, body.Title, body.Signer = r.Business, r.ReceiptAddress, r.ReceiptPhone, r.Number, r.Title, own.Signer
-	body.Lines, body.Discount, body.Other, body.Total = bill.Lines, bill.Discount, bill.Other, bill.Total
+	body.Lines, body.Discount, body.Other, body.Charges, body.Total = bill.Lines, bill.Discount, bill.Other, bill.Charges, bill.Total
 	if r.Outlets > 1 {
 		body.Place = strings.TrimSuffix(r.Outlet+", "+r.ReceiptAddress, ", ")
 	}
@@ -309,7 +309,7 @@ func (s Service) publicDocument(ctx context.Context, code string, accept func(co
 	if id == uuid.Nil {
 		return out, noDocument
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, tenant, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, tenant, func(q *dbgen.Queries) error {
 		find := func() (dbgen.FindPublicDocumentRow, error) {
 			return q.FindPublicDocument(ctx, dbgen.FindPublicDocumentParams{TenantID: tenant, ID: id})
 		}

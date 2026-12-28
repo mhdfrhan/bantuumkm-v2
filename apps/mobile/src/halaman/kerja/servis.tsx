@@ -22,6 +22,7 @@ import { bagikan } from '@/komponen/struk-nota';
 import { Halaman } from '@/komponen/kerangka';
 import { Lipat } from '@/komponen/lipat';
 import { dariNota, kirimPilih, PilihBanyak, RincianBiaya, useHitungPilih, type Pilih } from '@/komponen/pilih-banyak';
+import { BiayaKerja, hargaKerja, useTagihan } from '@/komponen/biaya';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JudulBagian, PanelKerja, PanelTambah, Sepi, sisaBayar, useKembali, useKerja, type Kerja } from './dasar';
 
@@ -149,15 +150,16 @@ function Biaya({ k, barang, kerja }: { k: Kerjaan; barang: Barang[]; kerja: Kerj
   const [ongkos, aturOngkos] = useState(() => dariNota(k.barang, ada).filter(jasa));
   const [diskon, aturDiskon] = useState<Potongan | null>(() => (k.diskon ? { ...k.diskon, nilai: k.diskon.nilai.replace('.', ',') } : null));
   /* Harga yang udah disebut waktu terima barang ikut kebawa, jadi nggak balik ke nol. */
-  const [lain, aturLain] = useState(() => (Number(k.biaya_lain) ? k.biaya_lain! : !k.barang.length && Number(k.total) ? angkaSaja(k.total) : ''));
+  const [lain, aturLain] = useState(() => (Number(k.biaya_lain) ? k.biaya_lain! : !k.barang.length && hargaKerja(k) ? String(hargaKerja(k)) : ''));
   const cepat = tanpaTahap(k, 'Ajukan biaya');
   const orang = useAmbil(`kenal|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const semua = [...suku, ...ongkos];
   const h = useHitungPilih(semua, ada, diskon, orang.data?.isi.find((p) => p.nama === k.pelanggan)?.kelompok);
   const total = h.total + Number(lain || 0);
+  const tagih = useTagihan('servis', total, k);
   return (
-    <Formulir<Kerjaan> tombol={k.asal_id && !total ? 'Gratis, lanjut kerjain' : cepat ? (total ? `Setuju ${rupiah(total)}, mulai kerjain` : 'Isi dulu harganya') : total ? `Ajukan ${rupiah(total)}` : 'Ajukan'} onBeres={(x) => { kerja.taruh(x); if (cepat) void kerja.majukan(x, 'Perbaiki', 'Suku cadangnya udah keluar dari stok'); else if (x.asal_id && Number(x.total) === 0) void kerja.majukan(x, 'Disetujui', 'Garansi, jadi nggak ditagih'); else void kerja.majukan(x, 'Ajukan biaya', x.izin_harga?.status === 'menunggu' ? 'Harganya nunggu disetujui dulu' : 'Tinggal nunggu kata pelanggan'); }} kirim={(d) => layanan.ubahKerjaan(kerja.cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: semua.length ? (Number(lain) ? String(total) : '') : lain || '0', diskon: rapikanPotongan(diskon), alasan: d('alasan'), petugas: k.petugas, mulai: k.mulai, tenggat: k.tenggat, rincian: k.rincian, barang: kirimPilih(semua, ada) })}>
-      {(salah) => <>{cepat && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Bilang dulu harganya ke pelanggan. Kalau setuju, langsung kerjain.</T></Kotak>}{!!k.asal_id && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Suku cadang yang diganti tetap dicatat biar stoknya pas. Kasih diskon 100% kalau gratis.</T></Kotak>}<PilihBanyak label="Suku cadang" barang={ada.filter((b) => b.jenis !== 'jasa')} nilai={suku} onUbah={aturSuku} salah={salah.barang} baris={h.baris.slice(0, suku.length)} /><PilihBanyak label="Ongkos kerja" barang={ada.filter((b) => b.jenis === 'jasa')} nilai={ongkos} onUbah={aturOngkos} baris={h.baris.slice(suku.length)} /><RincianBiaya hitung={h} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} /></>}
+    <Formulir<Kerjaan> tombol={k.asal_id && !total ? 'Gratis, lanjut kerjain' : cepat ? (total ? `Setuju ${rupiah(tagih.tagihan)}, mulai kerjain` : 'Isi dulu harganya') : total ? `Ajukan ${rupiah(tagih.tagihan)}` : 'Ajukan'} onBeres={(x) => { kerja.taruh(x); if (cepat) void kerja.majukan(x, 'Perbaiki', 'Suku cadangnya udah keluar dari stok'); else if (x.asal_id && Number(x.total) === 0) void kerja.majukan(x, 'Disetujui', 'Garansi, jadi nggak ditagih'); else void kerja.majukan(x, 'Ajukan biaya', x.izin_harga?.status === 'menunggu' ? 'Harganya nunggu disetujui dulu' : 'Tinggal nunggu kata pelanggan'); }} kirim={(d) => layanan.ubahKerjaan(kerja.cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: semua.length ? (Number(lain) ? String(total) : '') : lain || '0', ...tagih.kirim, diskon: rapikanPotongan(diskon), alasan: d('alasan'), petugas: k.petugas, mulai: k.mulai, tenggat: k.tenggat, rincian: k.rincian, barang: kirimPilih(semua, ada) })}>
+      {(salah) => <>{cepat && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Bilang dulu harganya ke pelanggan. Kalau setuju, langsung kerjain.</T></Kotak>}{!!k.asal_id && <Kotak alas="krem" r={18} px={16} py={13}><T s={16}>Suku cadang yang diganti tetap dicatat biar stoknya pas. Kasih diskon 100% kalau gratis.</T></Kotak>}<PilihBanyak label="Suku cadang" barang={ada.filter((b) => b.jenis !== 'jasa')} nilai={suku} onUbah={aturSuku} salah={salah.barang} baris={h.baris.slice(0, suku.length)} /><PilihBanyak label="Ongkos kerja" barang={ada.filter((b) => b.jenis === 'jasa')} nilai={ongkos} onUbah={aturOngkos} baris={h.baris.slice(suku.length)} /><RincianBiaya hitung={h} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} /><BiayaKerja t={tagih} salah={salah.ongkir} /></>}
     </Formulir>
   );
 }

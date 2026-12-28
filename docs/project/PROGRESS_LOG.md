@@ -1,6 +1,25 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 28 Des 2026 — Fase 9 bagian A: berkas pemasangan server
+- **Tujuan:** semua layanan bisa dipasang di server dengan satu perintah, dan kunci serta datanya aman. Keputusannya di [0025](../decisions/0025-pemasangan-server.md).
+- **Yang dibuat:** `infrastructure/server/` (Docker Compose, Caddy, `bantu.sh`), `cmd/setup` buat menyiapkan database, uji otomatis GitHub, dan pencari kunci rahasia.
+- **Perubahan perilaku:** mode uji pembayaran sekarang juga boleh di alamat `percobaan`. Mode asli ditolak di sana.
+- **Bukti:** penyiap database lolos di PostgreSQL asli, 75 cek urutan pemasang dengan Docker tiruan, uji aturan alamat, kemasan situs dan admin dijalankan dan halamannya terbuka, dan server berhasil dibuat untuk Linux.
+- **Belum dibuktikan:** pemasangan dengan Docker dan Caddy sungguhan. Docker belum ada di laptop. Ujinya siap di `.github/workflows/pasang.yml`, jalan sesudah di-push.
+- **Membatalkan:** hapus berkasnya. Tidak ada migrasi baru dan data tidak berubah.
+
+## 28 Des 2026 — Pembenahan sebelum Fase 9
+- **Status:** TESTED di komputer pengembang. Belum di-commit. HP asli belum.
+- **Bug yang dibetulkan:** nota dobel waktu jawaban hilang, modal per gram, retur paket, dan pelayan yang tidak bisa mencatat. Waktu diuji ketemu lagi: sisa tagihan masih tampil lama sesudah dibayar kalau tahap berikutnya ditolak, riwayat aktivitas belum punya kalimat buat tujuh kejadian, dan dua berkas uji lupa penandanya sehingga `go test ./...` biasa gagal.
+- **Yang baru:** dapur dan papan kerja langsung berubah tanpa bertanya tiap 4 detik, tutup akun, pengumuman harga naik 30 hari, formulir kontak, biaya layanan, ongkir, pajak, pembulatan, beli X gratis Y, langganan bulanan, dibawa sales, titip jual, dan bahan titipan. Server, dashboard, dan aplikasi HP. Migrasi 00039 sampai 00050.
+- **Keamanan:** tiap jalur baru punya uji bobol. Peran Keuangan sekarang boleh memutuskan uang balik, yang besar tetap dua orang.
+- **Testing:** 233 uji integrasi, uji unit Go, 39 uji data, 4.800 hitungan sama dengan server. Layar lawan server asli: toko 222 cek dua jenis usaha, kerja dua belas bagian, bayar 82, semua pembayaran 123, admin 145 dari 146 (bikin cadangan gagal karena tempatnya tidak dipasang di server uji). Penyedia bayarnya tiruan. Build tiga situs, bundel Android dan iPhone.
+- **Kasir HP lawan server asli:** 115 cek lulus, termasuk server dibunuh di tengah jualan.
+- **Tombol di layar HP:** tulisan yang pecah dan tombol yang turun sendirian dirapikan di komponen bersama, atas koreksi pemilik. Dicek di lebar 360, menu utama dashboard dan aplikasi.
+- **Uji yang disesuaikan:** empat uji memakai anggapan lama (migrasi katalog masih dijual, modal tanpa pecahan, Keuangan tanpa hak atur, harga boleh langsung naik waktu beres-beres). Pengamannya tidak ada yang dilonggarkan.
+- **Cara membatalkan:** lihat [0024](../decisions/0024-pembenahan-sebelum-fase-9.md).
+
 ## 27 Des 2026 — Daftar bank dari proyek pemilik
 - **Status:** TESTED. Sudah di GitHub `main`.
 - **Yang berubah:** pilihan bank buat uang balik dari 15 jadi 141 bank dan dompet digital, bisa dicari pakai nama, nama lama, atau kode. Isinya `contracts/bank.json`, salinan dari `list-bank-indonesia`. Sama di dashboard dan aplikasi HP.

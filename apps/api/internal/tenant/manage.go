@@ -207,6 +207,9 @@ func (s Service) SetFlows(ctx context.Context, c workspace.Caller, tenant, busin
 			if err := workspace.Changed(w.SetBusinessFlows(ctx, dbgen.SetBusinessFlowsParams{TenantID: tenant, ID: business, Flows: next, ExpectedVersion: version})); err != nil {
 				return err
 			}
+			if err := keepsRunning(ctx, w, business, next); err != nil {
+				return err
+			}
 			return w.Audit(ctx, log)
 		}
 		_, o, err := findOutlet(ctx, w, business, *outlet)
@@ -216,10 +219,37 @@ func (s Service) SetFlows(ctx context.Context, c workspace.Caller, tenant, busin
 		if err := workspace.Changed(w.SetOutletFlows(ctx, dbgen.SetOutletFlowsParams{TenantID: tenant, BusinessID: business, ID: *outlet, Flows: next, ExpectedVersion: version})); err != nil {
 			return err
 		}
+		if err := keepsRunning(ctx, w, business, b.Flows); err != nil {
+			return err
+		}
 		log.Action, log.Object, log.Outlet = "outlet.flows", *outlet, outlet
 		log.Before, log.After = map[string]any{"flows": o.Flows}, map[string]any{"name": o.Name, "flows": next}
 		return w.Audit(ctx, log)
 	})
+}
+
+// keepsRunning menolak melepas cara yang masih punya langganan jalan atau barang di luar. Dibaca sesudah gantinya ditulis, jadi yang ditolak ikut batal.
+func keepsRunning(ctx context.Context, w *workspace.Space, business uuid.UUID, flows []string) error {
+	used, err := w.ListFlowsInUse(ctx, dbgen.ListFlowsInUseParams{TenantID: w.Tenant, BusinessID: business})
+	if err != nil || len(used) == 0 {
+		return err
+	}
+	outlets, err := w.ListOutlets(ctx, w.Tenant)
+	if err != nil {
+		return err
+	}
+	for _, u := range used {
+		have := flows
+		for _, o := range outlets {
+			if o.ID == u.OutletID && o.Flows != nil {
+				have = o.Flows
+			}
+		}
+		if f, _ := catalog.FindFlow(u.Flow); !slices.Contains(have, u.Flow) {
+			return problem.RuleField("STILL_USED", f.Name+" masih ada yang jalan. Beresin dulu, baru caranya dilepas.", "flows", "Masih ada yang jalan.")
+		}
+	}
+	return nil
 }
 
 // Pindah pola ditahan selama masih ada kerjaan yang belum beres, atau riwayatnya masih memakai urutan kerja yang lama. Stopped berisi fitur tambahan yang sudah dibeli tapi tidak cocok dengan jenis barunya.
@@ -239,6 +269,12 @@ func previewTemplate(ctx context.Context, w *workspace.Space, b workspace.Busine
 		if w.Plan.Owns(a.Sku, b.ID, nil, b.Template) && !w.Plan.Owns(a.Sku, b.ID, nil, t) {
 			out.Stopped = append(out.Stopped, a.Name)
 		}
+	}
+	if used, err := w.ListFlowsInUse(ctx, dbgen.ListFlowsInUseParams{TenantID: w.Tenant, BusinessID: b.ID}); err != nil {
+		return out, err
+	} else if slices.ContainsFunc(used, func(u dbgen.ListFlowsInUseRow) bool { return !slices.Contains(t.Flows(), u.Flow) }) {
+		out.Blocked = "Masih ada langganan yang jalan, atau barang yang dibawa atau dititip. Beresin dulu, ya."
+		return out, nil
 	}
 	if t.Pattern == b.Template.Pattern {
 		return out, nil
@@ -389,6 +425,14 @@ func quiet(ctx context.Context, w *workspace.Space, business, id uuid.UUID, remo
 	if err != nil {
 		return err
 	}
+	plans, err := w.CountBillPlans(ctx, dbgen.CountBillPlansParams{TenantID: w.Tenant, BusinessID: business, OutletID: &id})
+	if err != nil {
+		return err
+	}
+	carried, err := w.CountCarries(ctx, dbgen.CountCarriesParams{TenantID: w.Tenant, BusinessID: business, OutletID: &id})
+	if err != nil {
+		return err
+	}
 	n, err := w.CountShopRecords(ctx, dbgen.CountShopRecordsParams{TenantID: w.Tenant, OutletID: id})
 	switch {
 	case err != nil:
@@ -399,6 +443,10 @@ func quiet(ctx context.Context, w *workspace.Space, business, id uuid.UUID, remo
 		return problem.Rule("STILL_USED", "Masih ada kiriman stok yang belum sampai. Beresin dulu, ya.")
 	case remove && n.HasRecords:
 		return problem.Rule("HAS_HISTORY", "Cabang ini udah punya catatan, jadi nggak bisa dihapus. Istirahatin aja, ya.")
+	case plans > 0:
+		return problem.Rule("STILL_USED", "Masih ada langganan bulanan di cabang ini. Berhentiin dulu, ya.")
+	case carried > 0:
+		return problem.Rule("STILL_USED", "Masih ada barang cabang ini yang dibawa sales atau dititip. Beresin dulu, ya.")
 	case open > 0:
 		return problem.Rule("STILL_USED", "Masih ada kerjaan yang belum beres atau belum lunas di cabang ini.")
 	case n.Arriving > 0:

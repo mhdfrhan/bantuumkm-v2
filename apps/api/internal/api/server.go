@@ -11,6 +11,7 @@ import (
 	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/closing"
 	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/customer"
 	"bantuumkm/api/internal/hardware"
@@ -24,6 +25,7 @@ import (
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/limit"
+	"bantuumkm/api/internal/platform/live"
 	"bantuumkm/api/internal/product"
 	"bantuumkm/api/internal/purchasing"
 	"bantuumkm/api/internal/reporting"
@@ -40,6 +42,8 @@ type server struct {
 	ai                        ai.Service
 	cfg                       config.Config
 	db                        *db.DB
+	live                      *live.Hub
+	closing                   closing.Service
 	identity                  identity.Service
 	staff                     staff.Service
 	tenants                   tenant.Service
@@ -84,7 +88,7 @@ func (s server) ListBusinesses(w http.ResponseWriter, r *http.Request, tenantId 
 		}{o.Usage.Outlets, o.Usage.Staff}
 	}
 	for _, b := range o.Businesses {
-		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ReceiptDesign: BusinessReceiptDesign(b.Design), ReceiptIdentity: b.Identity, ReceiptLogo: b.Logo, ChosenModules: list(b.Chosen), Flows: list(b.Flows), PriceGroups: b.Groups, Sales: b.Sales, Containers: b.Containers, Points: b.Points, Outlets: []Outlet{}, Version: b.Version}
+		x := Business{Id: b.ID, Name: b.Name, TemplateId: b.TemplateID, ReceiptAddress: b.ReceiptAddress, ReceiptPhone: b.ReceiptPhone, ReceiptFooter: b.ReceiptF, ReceiptDesign: BusinessReceiptDesign(b.Design), ReceiptIdentity: b.Identity, ReceiptLogo: b.Logo, ChosenModules: list(b.Chosen), Flows: list(b.Flows), PriceGroups: b.Groups, Sales: b.Sales, Containers: b.Containers, Points: b.Points, Charges: b.Charges, Outlets: []Outlet{}, Version: b.Version}
 		for _, o := range b.Outlets {
 			x.Outlets = append(x.Outlets, outlet(o))
 		}

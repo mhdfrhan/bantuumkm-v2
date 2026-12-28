@@ -49,7 +49,7 @@ func TestAskReport(t *testing.T) {
 	cashier := s.hire(t, "Rina", s.role(t, "cashier"), s.outlets[0]).client
 	stranger := newShop(t, "kelontong", 1).client
 	fresh := func() {
-		s.client.on = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, AIURL: model.URL, AIKey: "rahasia"}, d, industry.NewSet(d.MaxConns(), all.Modules))
+		s.client.on = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, AIURL: model.URL, AIKey: "rahasia"}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
 		cashier.on, stranger.on = s.client.on, s.client.on
 	}
 	fresh()
@@ -124,7 +124,7 @@ func TestAssist(t *testing.T) {
 	cashier := s.hire(t, "Rina", s.role(t, "cashier"), s.outlets[0]).client
 	// Server baru dengan hitungan kecepatan yang baru juga.
 	fresh := func() {
-		s.client.on = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, AIURL: model.URL, AIKey: "rahasia"}, d, industry.NewSet(d.MaxConns(), all.Modules))
+		s.client.on = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, AIURL: model.URL, AIKey: "rahasia"}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
 		cashier.on = s.client.on
 	}
 	fresh()
@@ -204,7 +204,7 @@ func TestAskQuotaReturned(t *testing.T) {
 		shops[i] = newShop(t, "kelontong", 5)
 	}
 	fresh := func() {
-		on := api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, AIURL: model.URL, AIKey: "rahasia"}, d, industry.NewSet(d.MaxConns(), all.Modules))
+		on := api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, AIURL: model.URL, AIKey: "rahasia"}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
 		for i := range shops {
 			shops[i].client.on = on
 		}

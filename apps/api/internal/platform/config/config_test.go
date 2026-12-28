@@ -61,6 +61,7 @@ func TestFakePaymentStaysLocal(t *testing.T) {
 		{"fake", "pendek", "127.0.0.1:8080", "http://localhost:3001", ""}, {"fake", key, "0.0.0.0:8080", "http://localhost:3001", ""}, {"fake", key, ":8080", "http://localhost:3001", ""},
 		{"fake", key, "127.0.0.1:8080", "https://app.contoh.id", ""}, {"fake", key, "127.0.0.1:8080", "http://localhost:3001,https://app.contoh.id", ""}, {"fake", key, "127.0.0.1:8080", "http://localhost:3001", "10.0.0.0/8"},
 		{"fake,sumopod", key, "127.0.0.1:8080", "http://localhost:3001", ""}, {"xendit", key, "127.0.0.1:8080", "http://localhost:3001", ""}, {"FAKE", key, "127.0.0.1:8080", "http://localhost:3001", ""},
+		{"fake", key, "0.0.0.0:8080", "https://app.percobaan.contoh.id", ""}, {"fake", key, "127.0.0.1:8080", "https://app.percobaan.contoh.id", ""},
 	} {
 		if _, err := try(x[0], x[1], x[2], x[3], x[4]); err == nil || strings.Contains(err.Error(), key) {
 			t.Errorf("diterima: %v %v", x, err)
@@ -69,7 +70,7 @@ func TestFakePaymentStaysLocal(t *testing.T) {
 
 	// SumoPod: mode uji ikut aturan yang sama, dan kuncinya tidak pernah muncul di pesan kesalahan.
 	secret, token := "whsec_"+base64.StdEncoding.EncodeToString([]byte(strings.Repeat("s", 24))), strings.Repeat("t", 40)
-	const here, away = "http://localhost:3001", "https://app.contoh.id"
+	const here, away, trial = "http://localhost:3001", "https://app.contoh.id", "https://app.percobaan.contoh.id"
 	for _, x := range []struct {
 		mode, token, secret, listen, origins, back string
 		ok                                         bool
@@ -85,6 +86,12 @@ func TestFakePaymentStaysLocal(t *testing.T) {
 		{"live", token, key, "0.0.0.0:8080", away, "", false},
 		{"live", token, "whsec_bukan base64 yang benar!!!!!!!!", "0.0.0.0:8080", away, "", false},
 		{"live", token, secret, "0.0.0.0:8080", away, "https://jahat.example/paket", false},
+		{"sandbox", token, secret, "0.0.0.0:8080", trial, trial + "/paket", true},
+		{"live", token, secret, "0.0.0.0:8080", trial, "", false},
+		{"live", token, secret, "0.0.0.0:8080", away + "," + trial, "", false},
+		{"sandbox", token, secret, "0.0.0.0:8080", away + "," + trial, "", false},
+		{"sandbox", token, secret, "0.0.0.0:8080", "https://app.bukanpercobaan.id", "", false},
+		{"sandbox", token, secret, "0.0.0.0:8080", "https://percobaan-app.contoh.id", "", false},
 	} {
 		t.Setenv("SUMOPOD_MODE", x.mode)
 		t.Setenv("SUMOPOD_API_KEY", x.token)
@@ -115,6 +122,8 @@ func TestFakePaymentStaysLocal(t *testing.T) {
 		{"midtrans", "sandbox", server, sign, "0.0.0.0:8080", here, false},
 		{"midtrans", "sandbox", server, sign, "127.0.0.1:8080", away, false},
 		{"midtrans", "live", server, sign, "0.0.0.0:8080", away, false},
+		{"midtrans", "sandbox", server, sign, "0.0.0.0:8080", trial, true},
+		{"midtrans", "live", "Mid-server-" + strings.Repeat("a", 20), sign, "0.0.0.0:8080", trial, false},
 		{"midtrans", "", server, sign, "127.0.0.1:8080", here, false},
 		{"midtrans", "sandbox", "", sign, "127.0.0.1:8080", here, false},
 		{"midtrans", "sandbox", "SB-Mid-client-" + strings.Repeat("a", 20), sign, "127.0.0.1:8080", here, false},

@@ -14,7 +14,7 @@ import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
 import { sesiKini } from '@bantu/data/atur-usaha';
 import { KELOMPOK_BANTUAN } from '@bantu/data/pengaturan';
-import type { Tiket } from '@bantu/data/tipe-admin';
+import type { SuratSitus, Tiket } from '@bantu/data/tipe-admin';
 import { Judul, Saklar, Saring } from '@/komponen/alat';
 import { FormKoleksi } from '@/komponen/koleksi';
 import { SesiAturUsaha } from '@/komponen/sesi-atur';
@@ -29,7 +29,8 @@ export function HalamanTiket() {
   const { boleh } = useAdmin();
   const dari = useKoleksi('tiket');
   const usaha = useAmbil('usaha', () => layanan.daftarUsaha()).data ?? [];
-  const [status, aturStatus] = useState<'aktif' | 'punyaku' | Tiket['status']>('aktif');
+  const [status, aturStatus] = useState<'aktif' | 'punyaku' | 'situs' | Tiket['status']>('aktif');
+  const surat = useAmbil('surat', () => layanan.daftarSurat());
   const [teks, aturTeks] = useState('');
   const [buka, aturBuka] = useState<string | null>(useSearchParams().get('buka'));
   const [baru, aturBaru] = useState(false);
@@ -46,8 +47,8 @@ export function HalamanTiket() {
         return (
           <>
             <Bilah><Cari nilai={teks} onUbah={aturTeks} teks="Judul, nomor, atau usaha" />{boleh('tiket', 'ubah') && <Button onClick={() => aturBaru(true)}><PlusIcon />Catat keluhan</Button>}</Bilah>
-            <Saring label="Status tiket" nilai={status} onUbah={aturStatus} opsi={[{ nilai: 'aktif', teks: 'Belum selesai' }, { nilai: 'punyaku', teks: 'Punyaku' }, ...(Object.keys(STATUS) as Tiket['status'][]).map((s) => ({ nilai: s, teks: STATUS[s][0] }))]} />
-            {isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={x.judul} ket={`${nama(x.usaha_id)}, ${kapan(x.pesan.at(-1)?.waktu ?? x.dibuat)}`} kanan={<><Lencana nada={STATUS[x.status][1]}>{STATUS[x.status][0]}</Lencana>{x.status !== 'selesai' && (x.tingkat === 'penting' ? <Lencana nada="penting">Mendesak</Lencana> : duluan(x) && <Lencana nada="biasa">Didahulukan</Lencana>)}</>} />)}</Daftar> : <Keadaan gambar="kopi" judul="Nggak ada tiket">Belum ada yang perlu dibalas di sini.</Keadaan>}
+            <Saring label="Status tiket" nilai={status} onUbah={aturStatus} opsi={[{ nilai: 'aktif', teks: 'Belum selesai' }, { nilai: 'punyaku', teks: 'Punyaku' }, ...(Object.keys(STATUS) as Tiket['status'][]).map((s) => ({ nilai: s, teks: STATUS[s][0] })), { nilai: 'situs', teks: 'Dari situs' }]} />
+            {status === 'situs' ? <DariSitus dari={surat} teks={t} /> : isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={x.judul} ket={`${nama(x.usaha_id)}, ${kapan(x.pesan.at(-1)?.waktu ?? x.dibuat)}`} kanan={<><Lencana nada={STATUS[x.status][1]}>{STATUS[x.status][0]}</Lencana>{x.status !== 'selesai' && (x.tingkat === 'penting' ? <Lencana nada="penting">Mendesak</Lencana> : duluan(x) && <Lencana nada="biasa">Didahulukan</Lencana>)}</>} />)}</Daftar> : <Keadaan gambar="kopi" judul="Nggak ada tiket">Belum ada yang perlu dibalas di sini.</Keadaan>}
             <Panel buka={!!dibuka} onBuka={() => aturBuka(null)} judul={dibuka?.judul ?? 'Tiket'} ket={dibuka ? `${dibuka.nomor}, ${dibuka.kelompok}` : undefined}>{dibuka && <IsiTiket key={dibuka.id} t={dibuka} nama={nama(dibuka.usaha_id)} onUbah={dari.ulang} />}</Panel>
           </>
         );
@@ -58,6 +59,36 @@ export function HalamanTiket() {
       ]} />}</Panel>
     </>
   );
+}
+/** Isinya ditulis orang luar, jadi tampil sebagai tulisan biasa. Nomor dan tautannya sengaja nggak bisa ditekan. */
+function DariSitus({ dari, teks }: { dari: ReturnType<typeof useAmbil<SuratSitus[]>>; teks: string }) {
+  const { boleh, jalankan } = useAdmin();
+  const [buka, aturBuka] = useState<string | null>(null);
+  const [sibuk, aturSibuk] = useState(false);
+  const tandai = async (x: SuratSitus) => {
+    aturSibuk(true);
+    const h = await jalankan(() => layanan.tandaiSurat(x.id, !x.selesai));
+    aturSibuk(false);
+    if (!h.ok) return ingatkan(h.galat.pesan);
+    kabari(x.selesai ? 'Pesannya dibuka lagi' : 'Pesannya selesai');
+    aturBuka(null); dari.ulang();
+  };
+  return <Ambil dari={dari}>{(semua) => {
+    const isi = semua.filter((x) => !teks || `${x.nama} ${x.usaha ?? ''} ${x.pesan}`.toLowerCase().includes(teks));
+    const x = semua.find((y) => y.id === buka);
+    return (
+      <>
+        {isi.length ? <Daftar>{isi.map((y, n) => <Baris key={y.id} n={Math.min(n, 12)} onTekan={() => aturBuka(y.id)} judul={y.nama} ket={`${y.topik === 'modul' ? 'Modul khusus' : 'Pertanyaan'}, ${kapan(y.waktu)}`} kanan={<Lencana nada={y.selesai ? 'aman' : 'penting'}>{y.selesai ? 'Selesai' : 'Belum dibalas'}</Lencana>} />)}</Daftar> : <Keadaan gambar="label" judul={teks ? 'Nggak ketemu' : 'Belum ada pesan'}>{teks ? 'Coba kata lain.' : 'Pesan dari halaman Kontak dan Modul khusus masuk ke sini.'}</Keadaan>}
+        <Panel buka={!!x} onBuka={() => aturBuka(null)} judul={x?.nama ?? 'Pesan'} ket={x ? kapan(x.waktu) : undefined}>{x && <>
+          <dl className="grid gap-4"><div><dt className="font-semibold text-sekunder">Balas ke</dt><dd className="text-xl font-bold wrap-anywhere">{x.balas}</dd></div>{x.usaha && <div><dt className="font-semibold text-sekunder">Usahanya</dt><dd className="font-bold wrap-anywhere">{x.usaha}</dd></div>}</dl>
+          <p className="rounded-3xl bg-abu px-5 py-4 whitespace-pre-wrap wrap-anywhere">{x.pesan}</p>
+          <p className="text-sekunder">Balasannya lewat WA atau email, bukan dari sini. Kalau isinya nyuruh buka tautan atau kirim data, jangan diikuti.</p>
+          {x.selesai && <p className="text-sekunder">Diselesaikan {x.selesai.oleh}, {kapan(x.selesai.waktu)}. Dihapus sendiri 180 hari sesudahnya.</p>}
+          {boleh('tiket', 'ubah') && <Button variant={x.selesai ? 'secondary' : 'default'} disabled={sibuk} onClick={() => tandai(x)}>{x.selesai ? 'Buka lagi' : 'Tandai udah dibalas'}</Button>}
+        </>}</Panel>
+      </>
+    );
+  }}</Ambil>;
 }
 function IsiTiket({ t, nama, onUbah }: { t: Tiket; nama: string; onUbah: () => void }) {
   const { boleh, khusus, jalankan, sesi } = useAdmin();

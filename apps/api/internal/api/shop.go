@@ -46,6 +46,14 @@ func (s server) SetPoints(w http.ResponseWriter, r *http.Request, tenantId Tenan
 	s.done(w, r, s.customers.SetPoints(r.Context(), s.caller(r), tenantId, businessId, in))
 }
 
+func (s server) SetCharges(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	var in ChargeRulesRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	s.done(w, r, s.customers.SetCharges(r.Context(), s.caller(r), tenantId, businessId, in))
+}
+
 func (s server) GetPointsHeld(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
 	out, err := s.customers.PointsHeld(r.Context(), s.caller(r), tenantId, businessId)
 	respondAs(w, r, http.StatusOK, err, out)

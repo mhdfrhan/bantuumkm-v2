@@ -5,7 +5,7 @@ import { Button } from '@bantu/ui/components/button';
 import { Isian } from '@bantu/ui/components/isian';
 import { rupiah } from '@bantu/ui/gerak';
 import { hargaDariModal, hitungHpp } from '@bantu/data/harga';
-import { jumlahBenar, lebihNol } from '@bantu/data/hitung';
+import { jumlahBenar, lebihNol, uangModal } from '@bantu/data/hitung';
 import type { Barang, Hpp } from '@bantu/data/tipe';
 import { angkaSaja, desimal } from './alat';
 
@@ -50,8 +50,8 @@ export function FormRincian({ nilai, onUbah, resep, semua, satuan, id, salah }: 
       <Isian label="Susut" opsional name="susut" inputMode="decimal" autoComplete="off" placeholder="0" value={nilai.susut} onChange={(e) => onUbah({ ...nilai, susut: e.target.value.slice(0, 5) })} bantu="Dalam persen. Bagian bahan yang kebuang waktu dibikin." salah={salah.susut} />
       <div className="rounded-3xl bg-krem px-5 py-4" aria-live="polite">
         <p className="font-bold">Sekali bikin</p>
-        <dl className="py-2">{baris.map(([l, n]) => <div key={l} className="flex justify-between gap-4 py-1"><dt>{l}</dt><dd className="tabular-nums">{rupiah(n)}</dd></div>)}{!baris.length && <p className="text-sekunder">Belum ada biayanya.</p>}</dl>
-        <p className="flex items-baseline justify-between gap-4 border-t-2 border-dashed border-garis pt-3"><span>Modal tiap {satuan || 'satuan'}</span><b className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{h.total === null ? 'Belum bisa' : rupiah(h.total)}</b></p>
+        <dl className="py-2">{baris.map(([l, n]) => <div key={l} className="flex justify-between gap-4 py-1"><dt>{l}</dt><dd className="tabular-nums">{uangModal(n)}</dd></div>)}{!baris.length && <p className="text-sekunder">Belum ada biayanya.</p>}</dl>
+        <p className="flex items-baseline justify-between gap-4 border-t-2 border-dashed border-garis pt-3"><span>Modal tiap {satuan || 'satuan'}</span><b className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{h.total === null ? 'Belum bisa' : uangModal(h.total)}</b></p>
         {h.belum.length > 0 && <p className="pt-2 text-base">Modal {h.belum.join(', ')} belum diisi.</p>}
         {h.upah > 0 && <p className="pt-2 text-base text-sekunder">Upah di sini cuma perkiraan. Gaji yang beneran dibayar dicatat di Pengeluaran, dan laporan nggak ngitung dua kali.</p>}
       </div>

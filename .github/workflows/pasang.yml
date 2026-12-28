@@ -1,0 +1,21 @@
+# Memasang semuanya dari nol di mesin kosong, lalu mencoba memperbarui, membobol, mencadangkan, memulihkan, dan balik versi.
+name: Pemasangan
+on:
+  push: { branches: [main], paths: ["infrastructure/**", "apps/**", "packages/**", "contracts/**", "pnpm-lock.yaml", ".dockerignore", ".github/workflows/pasang.yml"] }
+  pull_request: { paths: ["infrastructure/**", ".dockerignore", ".github/workflows/pasang.yml"] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "pasang-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  pasang:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Pasang dan coba
+        run: sudo -E bash infrastructure/server/uji-pasang.sh
+      - name: Log kalau gagal
+        if: failure()
+        run: sudo bash infrastructure/server/bantu.sh log | tail -n 300 || true

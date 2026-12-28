@@ -48,7 +48,7 @@ Nama jabatan mengikuti jenis usaha, tetapi haknya selalu memakai salah satu pera
 | Stok barang | Atur | Atur | Lihat | Lihat | Catat | Lihat | · |
 | Belanja dan supplier | Atur | Catat | · | · | Catat | Catat | · |
 | Produksi | Atur | Atur | · | · | Catat | Lihat | Punya sendiri |
-| Dapur | Atur | Atur | Lihat | Lihat | · | · | Punya sendiri |
+| Dapur | Atur | Atur | Lihat | Catat | · | · | Punya sendiri |
 | Pekerjaan | Atur | Atur | Catat | Catat | · | Lihat | Punya sendiri |
 | Jadwal dan booking | Atur | Atur | Catat | Catat | · | · | Punya sendiri |
 | Servis | Atur | Atur | Catat | Catat | Lihat | · | Punya sendiri |

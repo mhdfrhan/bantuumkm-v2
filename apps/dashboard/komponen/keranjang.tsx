@@ -9,45 +9,49 @@ import { ingatkan } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
+import { barisTambahan, hitungTambahan, jumlahTambahan } from '@bantu/data/biaya-nota';
 import { type CaraHarga, diubahHarganya, hargaBerlaku, hitungNota, jumlahSenilai, nilaiAwal, tambahanBaris } from '@bantu/data/harga';
-import { angkaBiasa, dariRibu, kaliRupiah, keRibu } from '@bantu/data/hitung';
+import { angkaBiasa, dariRibu, kaliModal, kaliRupiah, keRibu, modalIsi } from '@bantu/data/hitung';
 import { cariKhas, khas, PESANAN_APP } from '@bantu/data/khas';
-import type { Barang, BarisNota, KirimJual, Pelanggan, Potongan, Tahanan } from '@bantu/data/tipe';
+import type { AturanNota as AturanBiaya, Barang, BarisNota, KirimJual, Pelanggan, Potongan, Tahanan, Tambahan } from '@bantu/data/tipe';
 import { angkaSaja, desimal, kapan, TombolYakin } from './alat';
+import { DaftarTambahan } from './biaya';
 import { IsianPotongan, rapikanPotongan, Untung } from './potongan';
 import { useRuang } from './ruang';
 
 export type BarisKeranjang = { barang: Barang; satuan: string; jumlah: string; catatan?: string; diskon?: Potongan | null; harga?: string; alasan?: string; senilai?: string };
 /** Yang berlaku untuk seluruh nota. `asal` adalah aplikasi pesan antar. */
-export type AturanNota = { diskon: Potongan | null; pelanggan: string; asal: string; sales: string; /** Nomor dari aplikasi pesan antar. */ app?: string };
+export type AturanNota = { diskon: Potongan | null; pelanggan: string; asal: string; sales: string; /** Nomor dari aplikasi pesan antar. */ app?: string; /** Angka polos. */ ongkir?: string };
 export const NOTA_POLOS: AturanNota = { diskon: null, pelanggan: '', asal: '', sales: '' };
-export type HitunganKeranjang = { baris: BarisNota[]; awal: number; total: number; salah: string | null };
+export type HitunganKeranjang = { baris: BarisNota[]; awal: number; /** Harga barangnya aja. */ total: number; /** Layanan, ongkir, dan pajak. Pembulatan baru dihitung waktu milih cara bayar. */ tambahan: Tambahan[]; tagihan: number; salah: string | null };
 
 export const satuanBaris = (b: BarisKeranjang) => b.barang.satuan.find((s) => s.id === b.satuan)!;
 export const jumlahSah = (n: string) => /^\d{1,6}([.,]\d{1,3})?$/.test(n) && keRibu(desimal(n)) > 0;
 const barisSah = (b: BarisKeranjang) => !!Number(b.senilai) || jumlahSah(b.jumlah);
 export const tambahSatu = (n: string, beda: number) => dariRibu(Math.max(keRibu(jumlahSah(n) ? desimal(n) : '0') + beda * 1000, 0)).replace('.', ',');
 export const kirimBaris = (isi: BarisKeranjang[]) => isi.map((b) => ({ barang_id: b.barang.id, satuan_id: b.satuan, jumlah: b.senilai ? '0' : desimal(b.jumlah), catatan: b.catatan, diskon: rapikanPotongan(b.diskon), harga: b.harga || null, alasan: b.alasan, senilai: b.senilai || null }));
-export const kirimNota = (isi: BarisKeranjang[], a: AturanNota): Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga'> => ({ isi: kirimBaris(isi), diskon: rapikanPotongan(a.diskon), pelanggan_id: a.pelanggan || null, asal_harga: a.asal || null });
+export const kirimNota = (isi: BarisKeranjang[], a: AturanNota): Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'ongkir'> => ({ isi: kirimBaris(isi), diskon: rapikanPotongan(a.diskon), pelanggan_id: a.pelanggan || null, asal_harga: a.asal || null, ...(Number(a.ongkir) > 0 && { ongkir: a.ongkir }) });
 export const rincianNota = (a: AturanNota): Record<string, string> => (a.app?.trim() ? { [PESANAN_APP]: a.app.trim() } : {});
 
 /** Angka di layar. Rumusnya sama persis dengan yang dipakai saat menyimpan, dan saat dibayar tetap dihitung ulang. */
-export function hitungKeranjang(isi: BarisKeranjang[], a: AturanNota, cara: { bertingkat: boolean; kelompok?: string | null; ramai?: CaraHarga['ramai'] }): HitunganKeranjang {
+export function hitungKeranjang(isi: BarisKeranjang[], a: AturanNota, cara: { bertingkat: boolean; kelompok?: string | null; ramai?: CaraHarga['ramai']; biaya?: AturanBiaya }): HitunganKeranjang {
   const baris = isi.map((b): BarisNota => {
     const s = satuanBaris(b);
     const toko = hargaBerlaku(b.barang, s, b.senilai || !jumlahSah(b.jumlah) ? '0' : desimal(b.jumlah), { ...cara, asal: a.asal || null });
     const harga = b.harga && b.harga !== '0' ? b.harga : toko.harga;
     const jumlah = b.senilai ? jumlahSenilai(harga, b.senilai) : jumlahSah(b.jumlah) ? desimal(b.jumlah) : '0';
     const minimal = !b.senilai && b.barang.minimum && s.faktor === '1' && jumlah !== '0' && keRibu(jumlah) < keRibu(b.barang.minimum) ? b.barang.minimum : null;
-    const modal = b.barang.modal && b.barang.modal !== '0' ? String(kaliRupiah(b.barang.modal, s.faktor)) : null;
-    return { barang_id: b.barang.id, nama: b.barang.nama, jumlah, satuan: s.nama, faktor: s.faktor, harga, total: '0', kembali: '0', modal, ...(toko.jenis !== 'jual' && { jenis_harga: toko.jenis }), ...(harga !== toko.harga && { harga_awal: toko.harga }), ...(b.senilai && { senilai: b.senilai }), ...(minimal && { ditagih: minimal }), ...(rapikanPotongan(b.diskon) && { diskon: rapikanPotongan(b.diskon)! }) };
+    const modal = b.barang.modal && b.barang.modal !== '0' ? String(modalIsi(b.barang.modal, s.faktor)) : null;
+    return { barang_id: b.barang.id, nama: b.barang.nama, jumlah, satuan: s.nama, faktor: s.faktor, harga, total: '0', kembali: '0', modal, ...(toko.jenis !== 'jual' && { jenis_harga: toko.jenis }), ...(harga !== toko.harga && { harga_awal: toko.harga }), ...(b.senilai && { senilai: b.senilai }), ...((minimal ?? (harga === toko.harga && toko.ditagih)) && { ditagih: minimal ?? toko.ditagih }), ...(rapikanPotongan(b.diskon) && { diskon: rapikanPotongan(b.diskon)! }) };
   });
   const awal = baris.reduce((t, b) => t + nilaiAwal(b), 0);
   const h = hitungNota(baris, rapikanPotongan(a.diskon));
-  if ('salah' in h) return { baris: baris.map((b) => ({ ...b, total: String(nilaiAwal(b)) })), awal, total: awal, salah: 'Diskonnya kelewat besar.' };
-  return { baris: h.baris, awal, total: h.total, salah: isi.every(barisSah) ? (isi.some((b, i) => diubahHarganya(h.baris[i]!) && !b.alasan?.trim()) ? 'Tulis alasan harganya beda.' : null) : 'Ada jumlah yang belum benar.' };
+  const tambahan = cara.biaya ? hitungTambahan('salah' in h ? awal : h.total, cara.biaya, Number(a.ongkir || 0)) : [];
+  if ('salah' in h) return { baris: baris.map((b) => ({ ...b, total: String(nilaiAwal(b)) })), awal, total: awal, tambahan, tagihan: awal + jumlahTambahan(tambahan), salah: 'Diskonnya kelewat besar.' };
+  return { baris: h.baris, awal, total: h.total, tambahan, tagihan: h.total + jumlahTambahan(tambahan), salah: isi.every(barisSah) ? (isi.some((b, i) => diubahHarganya(h.baris[i]!) && !b.alasan?.trim()) ? 'Tulis alasan harganya beda.' : null) : 'Ada jumlah yang belum benar.' };
 }
 const JENIS: Record<string, string> = { grosir: 'Harga grosir', kelompok: 'Harga langganan', aplikasi: 'Harga aplikasi', promo: 'Harga promo', ramai: 'Harga jam ramai' };
+const caraHarga = (n: BarisNota) => (n.jenis_harga === 'gratis' ? `Bayar ${angkaBiasa(n.ditagih!)}, sisanya gratis` : `${JENIS[n.jenis_harga!]} ${rupiah(Number(n.harga))}`);
 
 type Props = {
   isi: BarisKeranjang[]; hitung: HitunganKeranjang; aturan: AturanNota; /** Kosong untuk tambahan pesanan: diskonnya diatur di tagihannya. */ onAturan?: (a: AturanNota) => void; onUbah: (i: number, b: Partial<BarisKeranjang> | null) => void;
@@ -60,18 +64,18 @@ export function Keranjang({ isi, hitung, aturan, onAturan, onUbah, onBayar, onSi
   const minta = khas(bisnis.subkategori).catatan;
   const app = cariKhas(bisnis.subkategori, PESANAN_APP);
   if (!isi.length) return <div className="grid justify-items-center gap-3 py-10 text-center text-sekunder"><Gambar nama="dus" kecil className="h-24 w-auto opacity-80" /><p className="max-w-[24ch]">Masih kosong. Pilih barang dulu, ya.</p></div>;
-  const { baris, awal, total, salah } = hitung;
+  const { baris, awal, total, tambahan, tagihan, salah } = hitung;
   const lihatModal = isi.some((b) => b.barang.modal !== undefined);
-  const untung = baris.some((b) => !b.modal) ? null : baris.reduce((a, b) => a + Number(b.total) - kaliRupiah(b.modal!, b.jumlah), 0);
+  const untung = baris.some((b) => !b.modal) ? null : baris.reduce((a, b) => a + Number(b.total) - kaliModal(b.modal!, b.jumlah), 0);
   const catatan = (b: BarisKeranjang, i: number) => <input aria-label={`Catatan ${b.barang.nama}`} placeholder="Ada pesan khusus?" maxLength={80} value={b.catatan ?? ''} onChange={(e) => onUbah(i, { catatan: e.target.value })} className="h-11 w-full min-w-0 flex-1 rounded-xl bg-abu px-3.5 placeholder:text-sekunder" />;
-  const tanda = [aturan.diskon && rapikanPotongan(aturan.diskon) && 'diskon nota', aturan.pelanggan && pelanggan.find((p) => p.id === aturan.pelanggan)?.nama, aturan.asal && bisnis.kelompok_harga?.find((k) => k.id === aturan.asal)?.nama, aturan.sales && `sales ${aturan.sales}`].filter(Boolean).join(', ');
+  const tanda = [aturan.diskon && rapikanPotongan(aturan.diskon) && 'diskon nota', aturan.pelanggan && pelanggan.find((p) => p.id === aturan.pelanggan)?.nama, aturan.asal && bisnis.kelompok_harga?.find((k) => k.id === aturan.asal)?.nama, aturan.sales && `sales ${aturan.sales}`, Number(aturan.ongkir) > 0 && 'ongkir'].filter(Boolean).join(', ');
   return (
     <>
       <ul className="grid max-h-[46dvh] grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-x-hidden overflow-y-auto overscroll-contain xl:max-h-none xl:min-h-0 xl:shrink!">
         {isi.map((b, i) => {
           const n = baris[i]!;
           const beda = Number(n.total) - nilaiAwal(n);
-          const ket = [n.jenis_harga && !b.harga && `${JENIS[n.jenis_harga]} ${rupiah(Number(n.harga))}`, b.senilai && `Dapat ${angkaBiasa(n.jumlah)} ${n.satuan}`, n.ditagih && `Ditagih minimal ${angkaBiasa(n.ditagih)} ${n.satuan}`, beda < 0 && `Hemat ${rupiah(-beda)}`, tambahanBaris(n) > 0 && `Tambahan harga ${rupiah(tambahanBaris(n))}`].filter(Boolean).join(', ');
+          const ket = [n.jenis_harga && !b.harga && caraHarga(n), b.senilai && `Dapat ${angkaBiasa(n.jumlah)} ${n.satuan}`, n.ditagih && n.jenis_harga !== 'gratis' && `Ditagih minimal ${angkaBiasa(n.ditagih)} ${n.satuan}`, beda < 0 && `Hemat ${rupiah(-beda)}`, tambahanBaris(n) > 0 && `Tambahan harga ${rupiah(tambahanBaris(n))}`].filter(Boolean).join(', ');
           return (
             <li key={b.barang.id + b.satuan} className="grid animate-samping grid-cols-[minmax(0,1fr)] gap-2 border-b-2 border-abu py-3 last:border-0">
               <button type="button" onClick={() => aturAtur(i)} aria-label={`Atur harga ${b.barang.nama}`} className="flex min-h-11 items-center justify-between gap-3 rounded-xl text-left transition-[scale] duration-100 active:scale-98"><span className="min-w-0"><b className="leading-snug">{b.barang.nama}</b><SlidersHorizontalIcon className="ml-2 inline size-4 text-sekunder" aria-hidden />{ket && <span className="block text-base text-sekunder">{ket}</span>}</span><b className="whitespace-nowrap tabular-nums">{rupiah(Number(n.total))}</b></button>
@@ -94,7 +98,8 @@ export function Keranjang({ isi, hitung, aturan, onAturan, onUbah, onBayar, onSi
         {onAturan && <button type="button" onClick={() => aturNota(true)} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl bg-abu px-3.5 text-left text-base font-bold transition-[scale] active:scale-97"><TagIcon className="size-4 shrink-0" aria-hidden /><span className="truncate">{tanda ? tanda[0]!.toUpperCase() + tanda.slice(1) : 'Diskon dan pembeli'}</span></button>}
         {onSimpan && <button type="button" onClick={onSimpan} disabled={!!salah || sibuk} className="min-h-11 rounded-xl bg-abu px-3.5 text-base font-bold transition-[scale] active:scale-97 disabled:opacity-50">{teksSimpan}</button>}
       </div>
-      <div className="mt-3 flex items-baseline justify-between"><span className="text-lg">Total{total < awal && <s className="block text-base text-sekunder tabular-nums">{rupiah(awal)}</s>}</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums" aria-live="polite">{rupiah(total)}</b></div>
+      <DaftarTambahan className="mt-3" isi={tambahan.length ? [['Barangnya', total], ...barisTambahan(tambahan)] : []} />
+      <div className="mt-3 flex items-baseline justify-between"><span className="text-lg">Total{!tambahan.length && total < awal && <s className="block text-base text-sekunder tabular-nums">{rupiah(awal)}</s>}</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums" aria-live="polite">{rupiah(tagihan)}</b></div>
       {lihatModal && <p className="mt-2 flex items-baseline justify-between rounded-2xl bg-mint px-4 py-2.5 text-base"><span>Untung kotor</span><b className={cn('tabular-nums', untung !== null && untung < 0 && 'text-bahaya')}>{untung === null ? 'Modal belum lengkap' : rupiah(untung)}</b></p>}
       <div className={cn('mt-3 grid gap-2', utamaKirim && onBayar && 'grid-cols-2 [&>*]:px-3')}>
         {onBayar && <Button size="lg" variant={utamaKirim ? 'secondary' : 'default'} disabled={!!salah || sibuk || kirim?.sibuk} onClick={onBayar}>{utamaKirim ? 'Bayar sekarang' : 'Bayar'}</Button>}
@@ -150,6 +155,7 @@ function AturNota({ isi, aturan, onUbah, pelanggan, petugas, onTutup, pesanan }:
       <IsianPotongan label="Diskon semuanya" dari={sebelum} nilai={aturan.diskon} onUbah={(diskon) => onUbah({ ...aturan, diskon })} />
       {pelanggan.length > 0 && !pesanan && <IsianPilih label="Siapa yang beli?" opsional value={aturan.pelanggan} onChange={(e) => onUbah({ ...aturan, pelanggan: e.target.value })}><option value="">Pembeli umum</option>{pelanggan.map((p) => <option key={p.id} value={p.id}>{p.nama}{kelompok(p) ? `, ${kelompok(p)}` : ''}</option>)}</IsianPilih>}
       {asal.length > 0 && <IsianPilih label="Pesannya dari mana?" value={aturan.asal} onChange={(e) => onUbah({ ...aturan, asal: e.target.value })} bantu="Harga aplikasi selalu dipakai, bukan yang termurah."><option value="">Langsung di sini</option>{asal.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</IsianPilih>}
+      {(bisnis.biaya?.ongkir || Number(aturan.ongkir) > 0) && <Isian label="Ongkir" opsional inputMode="numeric" autoComplete="off" placeholder="Rp0" value={Number(aturan.ongkir) ? rupiah(Number(aturan.ongkir)) : ''} onChange={(e) => onUbah({ ...aturan, ongkir: angkaSaja(e.target.value).slice(0, 9) })} />}
       {petugas.length > 0 && !pesanan && <IsianPilih label="Dibawa sales siapa?" opsional value={aturan.sales} onChange={(e) => onUbah({ ...aturan, sales: e.target.value })} bantu="Selisih di atas harga toko dihitung buat sales ini, sesuai aturan di Pengaturan."><option value="">Bukan dari sales</option>{petugas.map((n) => <option key={n}>{n}</option>)}</IsianPilih>}
       <Button type="button" size="lg" onClick={onTutup}>Pakai</Button>
     </div>
@@ -169,5 +175,5 @@ export function DaftarTahanan({ isi, onBuka, onHapus }: { isi: Tahanan[]; onBuka
 export function bukaTahanan(t: Tahanan, barang: Barang[]): { isi: BarisKeranjang[]; aturan: AturanNota } {
   const isi = t.isi.flatMap((x): BarisKeranjang[] => { const b = barang.find((y) => y.id === x.barang_id && !y.arsip); return b?.satuan.some((s) => s.id === x.satuan_id) ? [{ barang: b, satuan: x.satuan_id, jumlah: x.senilai ? '1' : x.jumlah.replace('.', ','), catatan: x.catatan, diskon: x.diskon, harga: x.harga ?? undefined, alasan: x.alasan, senilai: x.senilai ?? undefined }] : []; });
   if (isi.length < t.isi.length) ingatkan('Ada barang yang udah nggak dijual, jadi dilewati');
-  return { isi, aturan: { diskon: t.diskon, pelanggan: t.pelanggan_id ?? '', asal: t.asal_harga ?? '', sales: '', app: t.rincian[PESANAN_APP] } };
+  return { isi, aturan: { diskon: t.diskon, pelanggan: t.pelanggan_id ?? '', asal: t.asal_harga ?? '', sales: '', app: t.rincian[PESANAN_APP], ongkir: t.ongkir } };
 }

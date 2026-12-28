@@ -1,7 +1,9 @@
 # Backlog
-Diperbarui 27 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implementasi/04-aturan-agent.md), dipecah supaya sekali kerja selesai. Status: NOT_STARTED, UI_ONLY, MOCK_IMPLEMENTED, BACKEND_ONLY, PARTIAL, IMPLEMENTED, TESTED, DEFERRED, BLOCKED.
+Diperbarui 28 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implementasi/04-aturan-agent.md), dipecah supaya sekali kerja selesai. Status: NOT_STARTED, UI_ONLY, MOCK_IMPLEMENTED, BACKEND_ONLY, PARTIAL, IMPLEMENTED, TESTED, DEFERRED, BLOCKED.
 
-**Berikutnya:** Fase 9 (layanan luar: T08, T09, T10) di [PETA_SERVER](PETA_SERVER.md), **menunggu aba-aba pemilik**. Fase 8 selesai 27 Des 2026, sisanya tinggal uji di HP, printer, dan iPhone asli. T06-P dan T06-Q selesai 27 Des 2026.
+**Berikutnya:** Fase 9 (hosting dan layanan luar: T08, T09, T10). [Rencananya](../rancangan/rencana-fase-9.md). Bagian A (berkas pemasangan) selesai ditulis 28 Des 2026, pemasangan utuhnya menunggu push. Bagian B menunggu domain dan server. Fase 8 selesai 27 Des 2026, sisanya tinggal uji di HP, printer, dan iPhone asli. T06-P dan T06-Q selesai 27 Des 2026.
+
+**Baru selesai, 28 Des 2026:** [pembenahan sebelum Fase 9](../rancangan/rencana-sebelum-fase-9.md), bagian A sampai G. TESTED, HP asli belum.
 
 **Sebelumnya:** [rencana bisnis](../rancangan/rencana-bisnis.md) disetujui 27 Des 2026.
 
@@ -21,7 +23,7 @@ Diperbarui 27 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | FE-06 | Sisa kekhasan usaha di tampilan | P0 | Tinggi | MOCK_IMPLEMENTED | FE-04 |
 | FE-07 | Paket, fitur terkunci, absensi, alur bayar, dan modul khusus | P0 | Tinggi | MOCK_IMPLEMENTED | MOB-02, ADM-03 |
 | FE-03 | Alat data dan formulir standar | P0 | Rendah | NOT_STARTED | T01-E |
-| OPS-01 | Git dan CI | P0 | Tinggi | BLOCKED | Persetujuan pemilik untuk tempat repo |
+| OPS-01 | Git dan CI | P0 | Tinggi | PARTIAL | Uji otomatis sudah ditulis, belum pernah jalan sebelum di-push |
 | OPS-02 | Lint dan E2E tampilan | P0 | Sedang | NOT_STARTED | OPS-01 |
 | OPS-03 | Singkirkan HTML lama | P0 | Rendah | BLOCKED | Persetujuan pemilik |
 | T02 | Pendaftaran dan template | P1 | Tinggi | TESTED | T01-B, FE-01 |

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { kolomAlur, type Alur } from '@bantu/data/alur';
 import { keRibu } from '@bantu/data/hitung';
+import { barisBulat, barisTambahan, hitungTambahan, jumlahTambahan, selisihBulat, TANPA_ATURAN } from '@bantu/data/biaya-nota';
 import { daftarWadah } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
 import { POIN_AWAL, poinBisa, sisaPoin, tulisPoin } from '@bantu/data/poin';
@@ -16,6 +17,7 @@ import { getar, ingatkan } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
+import { DaftarTambahan } from './biaya';
 import { useRuang } from './ruang';
 import { StrukNota } from './struk-nota';
 import { FormWadah, tulisWadah } from './wadah';
@@ -23,7 +25,7 @@ import { FormWadah, tulisWadah } from './wadah';
 const CARA = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }, { nilai: 'transfer', teks: 'Transfer' }] as const;
 type Cara = CaraBayar | 'campur';
 const pecahan = (t: number) => [...new Set([t, ...[10000, 20000, 50000, 100000].map((p) => Math.ceil(t / p) * p)])].slice(0, 4);
-type Props = { /** Nomor kirim keranjang ini. */ idKirim: string; ringkas: string; /** Meja yang sudah dipilih dari denah. */ meja?: string | null; /** Cara pesanan ini. Kosong berarti cara utama cabangnya. */ cara?: Alur; buka: boolean; onBuka: (b: boolean) => void; nota: Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'sales' | 'tahan_id' | 'rincian'>; total: number; pelanggan: Pelanggan[]; onTerjual: () => void; onSelesai: () => void };
+type Props = { /** Nomor kirim keranjang ini. */ idKirim: string; ringkas: string; /** Meja yang sudah dipilih dari denah. */ meja?: string | null; /** Cara pesanan ini. Kosong berarti cara utama cabangnya. */ cara?: Alur; buka: boolean; onBuka: (b: boolean) => void; nota: Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'sales' | 'tahan_id' | 'rincian' | 'ongkir'>; total: number; pelanggan: Pelanggan[]; onTerjual: () => void; onSelesai: () => void };
 export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: kiriman, total: semula, pelanggan, onTerjual, onSelesai }: Props) {
   const { cabang, bisnis, aktif, modul, boleh } = useRuang();
   const [wadah, aturWadah] = useState<string | null>(null);
@@ -50,7 +52,11 @@ export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: 
   const bisaPoin = putus ? 0 : poinBisa(pemilikPoin, bisnis.poin, semula);
   const poin = pakaiPoin ? bisaPoin : 0;
   const nilaiPoin = (bisnis.poin ?? POIN_AWAL).nilai;
-  const total = semula - poin * nilaiPoin;
+  const biaya = bisnis.biaya ?? TANPA_ATURAN, barangnya = semula - poin * nilaiPoin, tambahan = hitungTambahan(barangnya, biaya, Number(kiriman.ongkir || 0));
+  const pas = barangnya + jumlahTambahan(tambahan);
+  /* Cuma dibulatkan kalau seluruhnya tunai. */
+  const bulat = cara === 'tunai' ? selisihBulat(pas, biaya) : 0, total = pas + bulat;
+  const susunan: [string, number][] = poin || tambahan.length || bulat ? [['Barangnya', semula], ...(poin ? [[`Potong ${tulisPoin(poin)}`, -poin * nilaiPoin] as [string, number]] : []), ...barisTambahan([...tambahan, ...barisBulat(bulat)])] : [];
   const tunai = campur ? Number(sebagian || 0) : cara === 'tunai' ? total : 0;
   const lain = total - tunai;
   const adaNanti = cara === 'nanti' || (campur && sisanya === 'nanti');
@@ -101,7 +107,7 @@ export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: 
   const opsi: { nilai: Cara; teks: string }[] = putus ? [CARA[0]] : [...CARA, ...(bisaNanti ? [{ nilai: 'nanti' as const, teks: 'Bayar nanti' }] : []), { nilai: 'campur', teks: 'Dua cara' }];
   return (
     <Panel buka={buka} onBuka={(b) => { if (!sibuk) onBuka(b); }} judul="Bayar" kaki={<View style={{ gap: 10 }}><GalatUmum pesan={galat} /><Tombol u="besar" mati={kurang || sibuk} teks={sibuk ? 'Lagi dicatat' : cara === 'nanti' ? 'Catat bayar nanti' : cara === 'tunai' ? 'Terima uangnya' : 'Uangnya udah masuk'} onTekan={kirim} /></View>}>
-      <Kotak alas="mint" r={24} px={20} py={14}><T>Total</T><T x s={42} angka>{rupiah(total)}</T>{poin > 0 && <T>Dari {rupiah(semula)}, dipotong {tulisPoin(poin)}</T>}</Kotak>
+      <Kotak alas="mint" r={24} px={20} py={14}><T>Total</T><T x s={42} angka>{rupiah(total)}</T><DaftarTambahan isi={susunan} /></Kotak>
       {bisaPoin > 0 && <Tekan keadaan={{ selected: pakaiPoin }} onTekan={() => { getar(); aturPakaiPoin(!pakaiPoin); aturUang(''); aturSebagian(''); }} style={{ minHeight: 56, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: pakaiPoin ? W.mint : W.abu }}><Kotak isi><B>{pakaiPoin ? 'Poinnya dipakai' : `Pakai poin ${pemilikPoin!.nama}`}</B><T s={16}>Punya {tulisPoin(sisaPoin(pemilikPoin!))}</T></Kotak><B angka>-{rupiah(bisaPoin * nilaiPoin)}</B></Tekan>}
       {putus && <Kotak alas="krem" r={16} px={18} py={13}><T>Lagi tanpa internet, jadi cuma bisa terima tunai. Notanya kesimpen di HP ini dulu.</T></Kotak>}
       {kolom.map((m) => <Isian key={m.kunci} label={m.isian!.label} opsional={!alur?.wajib?.[m.kunci]} maks={160} contoh={m.isian!.contoh} jenis={m.isian!.jenis === 'nomor' || m.isian!.jenis === 'uang' ? 'angka' : m.isian!.jenis === 'angka' ? 'desimal' : 'teks'} nilai={rincian[m.kunci] ?? ''} onUbah={(t) => aturRincian((r) => ({ ...r, [m.kunci]: t }))} />)}

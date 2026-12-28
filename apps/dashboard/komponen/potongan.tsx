@@ -8,6 +8,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { bagianUntung, naikDariModal, nilaiPotongan } from '@bantu/data/harga';
 import type { Potongan } from '@bantu/data/tipe';
 import { angkaSaja, desimal } from './alat';
+import { rapiModal, uangModal } from '@bantu/data/hitung';
 
 const persen = (n: number) => `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(n / 10)}%`;
 /** Isian diskon: rupiah atau persen, lengkap dengan hasilnya. */
@@ -31,10 +32,10 @@ export const rapikanPotongan = (p: Potongan | null | undefined): Potongan | null
 /** Dua angka yang sering tertukar, selalu ditulis berdampingan. */
 export function Untung({ harga, modal, label = 'Untung per satuan' }: { harga: number; modal: number | null; label?: string }) {
   if (!modal) return <p className="rounded-2xl bg-krem px-4 py-3 text-base">Modal belum diisi, jadi untungnya belum bisa dihitung.</p>;
-  const untung = harga - modal;
+  const untung = rapiModal(harga - modal);
   return (
     <dl className={cn('grid grid-cols-3 gap-2 rounded-2xl px-4 py-3 text-[0.9375rem]', untung < 0 ? 'bg-peach' : 'bg-mint')}>
-      {([[label, rupiah(untung)], ['Naik dari modal', persen(naikDariModal(harga, modal))], ['Bagian untung', harga > 0 ? persen(bagianUntung(harga, modal)) : '0%']] as const).map(([l, n]) => <div key={l} className="min-w-0"><dt className="leading-tight">{l}</dt><dd className="pt-1 text-lg font-extrabold tracking-[-0.03em] tabular-nums">{n}</dd></div>)}
+      {([[label, uangModal(untung)], ['Naik dari modal', persen(naikDariModal(harga, modal))], ['Bagian untung', harga > 0 ? persen(bagianUntung(harga, modal)) : '0%']] as const).map(([l, n]) => <div key={l} className="min-w-0"><dt className="leading-tight">{l}</dt><dd className="pt-1 text-lg font-extrabold tracking-[-0.03em] tabular-nums">{n}</dd></div>)}
     </dl>
   );
 }

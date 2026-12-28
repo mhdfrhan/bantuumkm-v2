@@ -297,6 +297,23 @@ func (q *Queries) DropMemberCodes(ctx context.Context, memberID uuid.UUID) error
 	return err
 }
 
+const dropPriceNotice = `-- name: DropPriceNotice :execrows
+DELETE FROM price_notices WHERE kind = $1 AND item = $2
+`
+
+type DropPriceNoticeParams struct {
+	Kind string
+	Item string
+}
+
+func (q *Queries) DropPriceNotice(ctx context.Context, arg DropPriceNoticeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dropPriceNotice, arg.Kind, arg.Item)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const dropQueue = `-- name: DropQueue :exec
 DELETE FROM backoffice.queue WHERE collection = $1 AND item = $2
 `
@@ -890,6 +907,21 @@ type InsertInviteParams struct {
 
 func (q *Queries) InsertInvite(ctx context.Context, arg InsertInviteParams) error {
 	_, err := q.db.Exec(ctx, insertInvite, arg.TokenHash, arg.MemberID, arg.SealedSecret)
+	return err
+}
+
+const insertLetter = `-- name: InsertLetter :exec
+INSERT INTO backoffice.letters (id, topic, sealed) VALUES ($1, $2, $3)
+`
+
+type InsertLetterParams struct {
+	ID     uuid.UUID
+	Topic  string
+	Sealed []byte
+}
+
+func (q *Queries) InsertLetter(ctx context.Context, arg InsertLetterParams) error {
+	_, err := q.db.Exec(ctx, insertLetter, arg.ID, arg.Topic, arg.Sealed)
 	return err
 }
 
@@ -1505,6 +1537,37 @@ func (q *Queries) ListCosts(ctx context.Context) ([]BackofficeCost, error) {
 	return items, nil
 }
 
+const listLetters = `-- name: ListLetters :many
+SELECT id, topic, sealed, created_at, done_at, done_by FROM backoffice.letters WHERE ($1::uuid IS NULL OR id = $1::uuid) ORDER BY done_at IS NOT NULL, created_at DESC LIMIT 300
+`
+
+func (q *Queries) ListLetters(ctx context.Context, id *uuid.UUID) ([]BackofficeLetter, error) {
+	rows, err := q.db.Query(ctx, listLetters, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BackofficeLetter{}
+	for rows.Next() {
+		var i BackofficeLetter
+		if err := rows.Scan(
+			&i.ID,
+			&i.Topic,
+			&i.Sealed,
+			&i.CreatedAt,
+			&i.DoneAt,
+			&i.DoneBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLog = `-- name: ListLog :many
 SELECT id, at, member_id, member_name, menu, collection, item, action, body, reason, before, after, can_undo, request_id FROM backoffice.log ORDER BY at DESC, id DESC LIMIT $1
 `
@@ -1609,6 +1672,38 @@ func (q *Queries) ListPlanVersions(ctx context.Context) ([]PlanVersion, error) {
 			&i.Price12,
 			&i.OnSale,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPriceNotices = `-- name: ListPriceNotices :many
+SELECT kind, item, price_1, price_6, price_12, starts_at, announced_at FROM price_notices ORDER BY kind, item
+`
+
+func (q *Queries) ListPriceNotices(ctx context.Context) ([]PriceNotice, error) {
+	rows, err := q.db.Query(ctx, listPriceNotices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PriceNotice{}
+	for rows.Next() {
+		var i PriceNotice
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Item,
+			&i.Price1,
+			&i.Price6,
+			&i.Price12,
+			&i.StartsAt,
+			&i.AnnouncedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -2013,6 +2108,24 @@ func (q *Queries) PhoneTaken(ctx context.Context, arg PhoneTakenParams) (bool, e
 	return exists, err
 }
 
+const priceInUse = `-- name: PriceInUse :one
+SELECT (EXISTS (SELECT 1 FROM subscriptions s JOIN plan_versions p ON p.id = s.plan_version_id WHERE $1::text = 'plan' AND p.plan = $2::text AND s.replaced_at IS NULL AND s.end_at > now())
+  OR EXISTS (SELECT 1 FROM addon_grants g JOIN addon_periods x ON x.tenant_id = g.tenant_id AND x.grant_id = g.id WHERE $1::text = 'addon' AND g.sku = $2::text AND x.revoked_at IS NULL AND (x.end_at IS NULL OR x.end_at > now())))::boolean
+`
+
+type PriceInUseParams struct {
+	Kind string
+	Item string
+}
+
+// Ada yang masih memakainya, termasuk yang sudah bayar buat nanti.
+func (q *Queries) PriceInUse(ctx context.Context, arg PriceInUseParams) (bool, error) {
+	row := q.db.QueryRow(ctx, priceInUse, arg.Kind, arg.Item)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const priceOrder = `-- name: PriceOrder :execrows
 UPDATE hardware_orders SET status = 'quoted', total = $3, prices = $4, shipping = $5, eta = $6 WHERE tenant_id = $1 AND id = $2 AND status = 'requested'
 `
@@ -2163,11 +2276,16 @@ func (q *Queries) PurgeMember(ctx context.Context, id uuid.UUID) error {
 }
 
 const queueApproved = `-- name: QueueApproved :exec
-UPDATE backoffice.queue SET waits = 'waktu' WHERE id = $1
+UPDATE backoffice.queue SET waits = 'waktu', starts_at = $2::timestamptz WHERE id = $1
 `
 
-func (q *Queries) QueueApproved(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, queueApproved, id)
+type QueueApprovedParams struct {
+	ID       uuid.UUID
+	StartsAt time.Time
+}
+
+func (q *Queries) QueueApproved(ctx context.Context, arg QueueApprovedParams) error {
+	_, err := q.db.Exec(ctx, queueApproved, arg.ID, arg.StartsAt)
 	return err
 }
 
@@ -2315,6 +2433,34 @@ func (q *Queries) SaveOffer(ctx context.Context, arg SaveOfferParams) error {
 		arg.Flow,
 		arg.Excludes,
 		arg.DueOn,
+	)
+	return err
+}
+
+const savePriceNotice = `-- name: SavePriceNotice :exec
+INSERT INTO price_notices (kind, item, price_1, price_6, price_12, starts_at, announced_at) VALUES ($1, $2, $3, $6, $7, $4, $5)
+ON CONFLICT (kind, item) DO UPDATE SET price_1 = excluded.price_1, price_6 = excluded.price_6, price_12 = excluded.price_12, starts_at = excluded.starts_at, announced_at = excluded.announced_at
+`
+
+type SavePriceNoticeParams struct {
+	Kind        string
+	Item        string
+	Price1      money.Rupiah
+	StartsAt    time.Time
+	AnnouncedAt time.Time
+	Price6      *money.Rupiah
+	Price12     *money.Rupiah
+}
+
+func (q *Queries) SavePriceNotice(ctx context.Context, arg SavePriceNoticeParams) error {
+	_, err := q.db.Exec(ctx, savePriceNotice,
+		arg.Kind,
+		arg.Item,
+		arg.Price1,
+		arg.StartsAt,
+		arg.AnnouncedAt,
+		arg.Price6,
+		arg.Price12,
 	)
 	return err
 }
@@ -2481,6 +2627,24 @@ func (q *Queries) SetTenantStatus(ctx context.Context, arg SetTenantStatusParams
 	return err
 }
 
+const settleLetter = `-- name: SettleLetter :execrows
+UPDATE backoffice.letters SET done_at = CASE WHEN $2::boolean THEN now() END, done_by = CASE WHEN $2::boolean THEN $3::text END WHERE id = $1 AND (done_at IS NULL) = $2::boolean
+`
+
+type SettleLetterParams struct {
+	ID     uuid.UUID
+	Done   bool
+	ByName string
+}
+
+func (q *Queries) SettleLetter(ctx context.Context, arg SettleLetterParams) (int64, error) {
+	result, err := q.db.Exec(ctx, settleLetter, arg.ID, arg.Done, arg.ByName)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const stopBrokenBackups = `-- name: StopBrokenBackups :exec
 UPDATE backoffice.backups SET status = 'gagal', finished_at = now(), problem = 'Terputus sebelum selesai.' WHERE status = 'jalan'
 `
@@ -2534,6 +2698,43 @@ DELETE FROM backoffice.images i WHERE i.created_at < now() - interval '2 days' A
 // Gambar yang tidak dipakai artikel mana pun, termasuk yang di Sampah.
 func (q *Queries) SweepImages(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, sweepImages)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const sweepKeys = `-- name: SweepKeys :execrows
+DELETE FROM idempotency_keys WHERE created_at < now() - interval '60 days'
+`
+
+func (q *Queries) SweepKeys(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, sweepKeys)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const sweepLetters = `-- name: SweepLetters :execrows
+DELETE FROM backoffice.letters WHERE done_at < now() - interval '180 days'
+`
+
+func (q *Queries) SweepLetters(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, sweepLetters)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const sweepMail = `-- name: SweepMail :execrows
+DELETE FROM identity.mail_outbox WHERE sent_at < now() - interval '30 days' OR (sent_at IS NULL AND created_at < now() - interval '7 days')
+`
+
+// Kode di surat yang seminggu tidak terkirim sudah lama mati, jadi mengirimnya cuma membingungkan.
+func (q *Queries) SweepMail(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, sweepMail)
 	if err != nil {
 		return 0, err
 	}
@@ -3255,7 +3456,7 @@ func (q *Queries) TeamTemplateUse(ctx context.Context) ([]TeamTemplateUseRow, er
 
 const teamTenants = `-- name: TeamTenants :many
 SELECT t.id, t.created_at, b.id AS business_id, b.name, b.template_id, coalesce(o.user_id, '00000000-0000-0000-0000-000000000000')::uuid AS owner_id, coalesce(o.display_name, '')::text AS owner, coalesce(o.phone_e164, '')::text AS phone, coalesce(o.email, '')::text AS email,
-  coalesce(n.note, '')::text AS note, n.outlet_limit, n.staff_limit, n.stopped_at, coalesce(n.stop_reason, '')::text AS stop_reason, n.removed_at, n.sessions_cut_at,
+  t.closing_at, t.erased_at, coalesce(n.note, '')::text AS note, n.outlet_limit, n.staff_limit, n.stopped_at, coalesce(n.stop_reason, '')::text AS stop_reason, n.removed_at, n.sessions_cut_at,
   (SELECT count(*) FROM outlets x WHERE x.tenant_id = t.id AND x.status = 'active' AND x.kind = 'branch' AND x.resting_at IS NULL) AS outlets,
   (SELECT count(*) FROM memberships x WHERE x.tenant_id = t.id AND x.status = 'active' AND NOT EXISTS (SELECT 1 FROM role_assignments a JOIN roles r ON r.tenant_id = a.tenant_id AND r.id = a.role_id WHERE a.tenant_id = t.id AND a.membership_id = x.id AND r.is_owner)) AS staff,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nama', x.name) ORDER BY x.created_at, x.id), '[]') FROM outlets x WHERE x.tenant_id = t.id AND x.status = 'active')::jsonb AS branches,
@@ -3279,6 +3480,8 @@ type TeamTenantsRow struct {
 	Owner         string
 	Phone         string
 	Email         string
+	ClosingAt     *time.Time
+	ErasedAt      *time.Time
 	Note          string
 	OutletLimit   *int32
 	StaffLimit    *int32
@@ -3312,6 +3515,8 @@ func (q *Queries) TeamTenants(ctx context.Context, tenantID *uuid.UUID) ([]TeamT
 			&i.Owner,
 			&i.Phone,
 			&i.Email,
+			&i.ClosingAt,
+			&i.ErasedAt,
 			&i.Note,
 			&i.OutletLimit,
 			&i.StaffLimit,

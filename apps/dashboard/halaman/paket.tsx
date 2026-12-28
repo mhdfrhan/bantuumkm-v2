@@ -11,6 +11,7 @@ import { rp } from '@bantu/data/tambahan';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import Link from 'next/link';
+import { kabarHargaPaket } from '@bantu/data/harga-naik';
 import { fiturBaru, kataLangganan, KHUSUS, naikPaket, rincianPaket } from '@bantu/data/langganan';
 import { kataStatus, totalBayar } from '@bantu/data/pembayaran';
 import { paketDijual, PENGATURAN } from '@bantu/data/pengaturan';
@@ -111,10 +112,12 @@ function KartuPaket({ p, n, d, onBeli, onCoba }: { p: (typeof PENGATURAN.paket)[
   const kini = p.nama === paket;
   const beda = fiturBaru(p.nama, useRuang().bisnis.subkategori);
   const bawah = PENGATURAN.paket[PENGATURAN.paket.indexOf(p) - 1]?.nama;
+  const kabar = kabarHargaPaket(p.kunci);
   return (
     <li style={urut(n + 1)} className={cn('flex animate-naik flex-col rounded-[2rem] p-7', kini ? 'bg-mint' : 'bg-white')}>
       <p className="flex min-h-8 items-center justify-between gap-3"><b className="text-2xl font-extrabold tracking-[-0.035em]">{p.nama}</b>{kini && <Lencana nada="tunggu">{status === 'coba' ? 'Lagi dicoba' : 'Paketmu'}</Lencana>}</p>
       <p className="pt-4"><b className="block text-[1.75rem] font-extrabold tracking-[-0.05em] whitespace-nowrap xl:text-4xl">{rupiah(p.harga[1])}</b>per bulan</p>
+      {kabar && <p className="mt-4 rounded-2xl bg-krem px-5 py-4 text-base">{kabar}</p>}
       <ul className="grid gap-3 py-7">{[p.isi, ...(bawah ? [`Semua yang ada di ${bawah}`] : ['Semua menu dasar usahamu']), ...beda.map((x) => x.nama)].map((t) => <Isi key={t} teks={t} />)}</ul>
       <div className="mt-auto grid gap-2">
         <Button size="lg" variant={kini || naikPaket(paket, p.nama) ? 'default' : 'secondary'} onClick={onBeli}>{kini ? (status === 'coba' ? 'Bayar paket ini' : 'Perpanjang') : naikPaket(paket, p.nama) ? `Naik ke ${p.nama}` : `Pindah ke ${p.nama}`}</Button>

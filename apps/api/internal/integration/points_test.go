@@ -283,3 +283,45 @@ func TestPointsAnyRule(t *testing.T) {
 	ok204(t, "tidak ada yang punya, boleh turun", s.pointRule(s.client, "20000", 10, 100, 5, 0))
 	s.balanced()
 }
+
+// Kerjaan baru dapat poin sesudah beres dan lunas. Uang yang balik menarik poinnya, dan pelunasannya tidak dihitung dua kali.
+func TestPointsFromWork(t *testing.T) {
+	s, _ := newFlowShop(t, "laundry", "K1")
+	job := func(total string) contract.Order {
+		return s.order(m{"module": "pekerjaan", "customer": "Bu Sari", "title": "Cuci", "total": total})
+	}
+	sari, wati := s.customer("Bu Sari", nil), s.customer("Bu Wati", nil)
+	old := job("50000")
+	s.turnOn("poin")
+	ok204(t, "aturan", s.rules(s.client, 100, 1000, 12))
+	s.next(&old, "payments", pay("50000"))
+	finish := func(o *contract.Order) { t.Helper(); s.move(o, "Siap diambil", "Serahkan") }
+	finish(&old)
+	is(t, "yang dicatat sebelum poinnya nyala", s.points(sari.Id), int64(0))
+
+	o := job("30500")
+	s.next(&o, "payments", pay("10000"))
+	is(t, "baru uang muka", s.points(sari.Id), int64(0))
+	s.next(&o, "payments", pay("20500"))
+	is(t, "lunas tapi belum beres", s.points(sari.Id), int64(0))
+	ok204(t, "aturan baru tidak mengubah yang sudah dicatat", s.rules(s.client, 10, 1000, 12))
+	finish(&o)
+	is(t, "beres dan lunas", s.points(sari.Id), int64(3000))
+	is(t, "pelanggan lain", s.points(wati.Id), int64(0))
+	if n := scalar[int](t, `SELECT count(*) FROM point_entries WHERE tenant_id = $1 AND order_id = $2`, s.tenant, o.Id); n != 1 {
+		t.Error("catatan poinnya dobel:", n)
+	}
+
+	// Yang dibatalkan dan uangnya balik kehilangan poinnya.
+	x := job("20000")
+	s.next(&x, "payments", pay("20000"))
+	s.next(&x, "cancel", m{"reason": "Batal", "used": false, "refund_method": "cash"})
+	is(t, "batal sebelum beres", s.points(sari.Id), int64(3000))
+	other := newShop(t, "laundry", 1)
+	if err := other.asApp(`INSERT INTO point_entries (tenant_id, business_id, customer_id, order_id, kind, points) SELECT tenant_id, business_id, $2, id, 'earn', 1 FROM orders WHERE id = $1`, o.Id, sari.Id); err == nil {
+		if n := scalar[int](t, `SELECT count(*) FROM point_entries WHERE order_id = $1`, o.Id); n != 1 {
+			t.Error("usaha lain menambah poin")
+		}
+	}
+	s.balanced()
+}

@@ -8,7 +8,7 @@ Tampilan situs publik dan dashboard pemilik sudah jalan, tetapi **semua datanya 
 |---|---|---|
 | Struktur | Monorepo pnpm: `apps/web`, `apps/dashboard`, `apps/api`, `packages/ui`, `packages/data`, `contracts` | Sesuai v2, ditambah dashboard terpisah atas arahan pemilik |
 | Framework | Next.js 16.5.3, React 19.3.1, Tailwind 4, TypeScript 6.0.3, Radix/shadcn | Sesuai stack |
-| Situs publik | 11 halaman | UI jadi, formulir kontak belum terkirim |
+| Situs publik | 11 halaman | UI jadi, formulir kontak terkirim ke admin sejak 28 Des 2026 |
 | Dashboard | Daftar, masuk, lupa sandi, 14 halaman berisi, sisanya “Lagi disiapin” | UI jadi, datanya tiruan |
 | Routing | App Router. Dashboard memakai `/[modul]` dari peta usaha | Rapi, tetapi menunya belum memakai tab v2 |
 | Design system | Token warna, tombol, isian, dialog, sheet, menu, grafik, gambar 3D di `packages/ui` | Bisa dipakai ulang |

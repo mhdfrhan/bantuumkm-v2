@@ -19,6 +19,7 @@ import { GalatUmum } from '@/komponen/galat-umum';
 import { namaHari, PilihHari } from '@/komponen/hari';
 import { layanan } from '@/komponen/layanan';
 import { useHitungPilih } from '@/komponen/pilih-banyak';
+import { BiayaKerja, useTagihan } from '@/komponen/biaya';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 import { alurCabang } from '@bantu/data/alur';
 import { sisaBayar, type Kerja } from './dasar';
@@ -97,7 +98,8 @@ function Daftarkan({ kelas, onBeres }: { kelas: Kelas; onBeres: (k: Kerjaan) => 
   const b = paket.find((x) => x.id === pilih);
   const kelompok = kenal.data?.isi.find((p) => p.nama.toLowerCase() === nama.trim().toLowerCase())?.kelompok;
   const { total } = useHitungPilih(b ? [{ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: '1', total: '' }] : [], paket, null, kelompok);
-  const uangnya = boleh('kas') && total > 0 ? muka ?? (diawal ? String(total) : '') : '';
+  const tagih = useTagihan('jadwal', total, undefined, true);
+  const uangnya = boleh('kas') && total > 0 ? muka ?? (diawal ? String(tagih.tagihan) : '') : '';
   /* Nama paket seperti "8 pertemuan" langsung mengisi jatahnya. */
   const tebak = /(\d+)\s*(x|kali|pertemuan|sesi)/i.exec(b?.nama ?? '')?.[1];
   return (
@@ -108,6 +110,7 @@ function Daftarkan({ kelas, onBeres }: { kelas: Kelas; onBeres: (k: Kerjaan) => 
         <IsianPilih label="Ambil paket apa?" value={pilih} onChange={(e) => aturPilih(e.target.value)} salah={salah.barang} bantu={katalog.data && !paket.length ? 'Isi dulu paketnya di menu Barang dan layanan.' : undefined}><option value="">Belum dipilih</option>{paket.map((x) => <option key={x.id} value={x.id}>{x.nama}, {rupiah(Number(x.satuan[0]!.harga))}</option>)}</IsianPilih>
         <Isian key={pilih} label="Berapa pertemuan?" name="jatah" inputMode="numeric" defaultValue={tebak ?? '8'} bantu="Berkurang satu tiap kali muridnya hadir." salah={salah[`rincian.${JATAH}`]} />
         {total > 0 && <p className="flex items-baseline justify-between rounded-3xl bg-mint px-6 py-4"><span>Biayanya</span><b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums">{rupiah(total)}</b></p>}
+        <BiayaKerja t={tagih} />
         {boleh('kas') && total > 0 && <><Isian label="Dibayar sekarang" opsional inputMode="numeric" placeholder="Rp0" value={uangnya ? rupiah(Number(uangnya)) : ''} onChange={(e) => aturMuka(angkaSaja(e.target.value).slice(0, 11))} bantu={diawal ? 'Kursinya dikunci setelah lunas.' : 'Harus lunas sebelum pertemuan terakhir.'} salah={salah.dibayar} />{uangnya && <PilihCara nilai={cara} onUbah={aturCara} />}</>}
       </>}
     </Formulir>

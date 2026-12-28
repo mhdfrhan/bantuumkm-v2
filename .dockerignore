@@ -1,0 +1,22 @@
+# Semua ditolak dulu, lalu dibuka satu per satu, supaya .env dan berkas pribadi tidak pernah ikut terkemas.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/api
+!apps/web
+!apps/dashboard
+!apps/admin
+!apps/mobile/package.json
+!packages
+!contracts
+!infrastructure/db/roles.sql
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/*.exe
+**/*.log
+packages/ui/pembuat-gambar

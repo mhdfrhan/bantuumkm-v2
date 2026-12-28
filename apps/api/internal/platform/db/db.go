@@ -71,6 +71,19 @@ func (d *DB) InTenant(ctx context.Context, user, tenant uuid.UUID, fn func(*dbge
 	return d.InTenantTx(ctx, user, tenant, func(_ pgx.Tx, q *dbgen.Queries) error { return fn(q) })
 }
 
+// Public dipakai pintu tanpa akun: tautan nota, menu meja, booking, layar dapur, dan undangan.
+// Usaha yang dihentikan atau lagi ditutup dijawab sama dengan yang tidak ada.
+func (d *DB) Public(ctx context.Context, tenant uuid.UUID, fn func(*dbgen.Queries) error) error {
+	return d.InTenant(ctx, uuid.Nil, tenant, func(q *dbgen.Queries) error {
+		if open, err := q.TenantOpen(ctx, tenant); err != nil {
+			return err
+		} else if !open {
+			return pgx.ErrNoRows
+		}
+		return fn(q)
+	})
+}
+
 // InTenantTx sama dengan InTenant, untuk yang perlu berganti akun database di tengah transaksi.
 func (d *DB) InTenantTx(ctx context.Context, user, tenant uuid.UUID, fn func(pgx.Tx, *dbgen.Queries) error) error {
 	return d.scoped(ctx, user, tenant.String(), fn)

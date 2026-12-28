@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BanknoteIcon, CloudOffIcon, HandCoinsIcon, LandmarkIcon, QrCodeIcon, type LucideIcon } from 'lucide-react-native';
+import { jumlahTambahan, tambahanRetur } from '@bantu/data/biaya-nota';
 import { bagianBayar, nilaiRetur, uangDiterima, uangLewat } from '@bantu/data/harga';
 import { dariRibu, keRibu } from '@bantu/data/hitung';
 import type { CaraBayar, Transaksi } from '@bantu/data/tipe';
@@ -95,7 +96,8 @@ function Detail({ t, onBeres }: { t: Transaksi; onBeres: () => void }) {
   /* Yang belum berhak mengembalikan uang tetap bisa mengajukan, lalu atasannya yang memutuskan. */
   const langsung = boleh('transaksi') && hak('transaksi') !== 'sendiri';
   const [cara, aturCara] = useState<CaraUang>(() => ([...bagianBayar(t)].filter((b) => b.cara !== 'nanti').sort((a, b) => Number(b.jumlah) - Number(a.jumlah))[0]?.cara as CaraUang | undefined) ?? 'tunai');
-  const nilai = t.baris.length ? t.baris.reduce((a, b, n) => a + (/^\d{1,6}([.,]\d{1,3})?$/.test(jumlah[n]!) ? nilaiRetur(b, desimal(jumlah[n]!)) : 0), 0) : Number(t.total);
+  const ambil = jumlah.map((j) => (/^\d{1,6}([.,]\d{1,3})?$/.test(j) ? desimal(j) : '0'));
+  const nilai = t.baris.length ? t.baris.reduce((a, b, n) => a + nilaiRetur(b, ambil[n]!), 0) + jumlahTambahan(tambahanRetur(t, ambil)) : Number(t.total);
   const potong = Math.min(nilai, Number(t.utang ?? (t.cara_bayar === 'nanti' ? t.total : 0)));
   if (tukar) return <View style={{ gap: 14 }}><Kotak alas="mint" r={24} px={20} py={18}><T s={18}>Udah dicatat. Pembelinya mau tukar barang lain?</T></Kotak>{boleh('kasir') && <Tombol u="besar" teks="Pilih barang penggantinya" onTekan={() => { onBeres(); router.replace('/kasir' as never); }} />}<Tombol gaya="kedua" teks="Nggak, selesai" onTekan={onBeres} /></View>;
   if (retur) return (

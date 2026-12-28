@@ -36,7 +36,7 @@ export const PERAN_TIM: PeranTim[] = [
   { id: UTAMA, nama: 'Admin Utama', keterangan: 'Bisa semuanya, termasuk mengatur tim.', bawaan: true, hak: semuaAtur, khusus: ['data_usaha', 'unduh'] },
   { id: 'operasional', nama: 'Operasional', keterangan: 'Ngurus usaha, jenis usaha, dan paket.', bawaan: true, hak: { usaha: 'ubah', tiket: 'ubah', jenis: 'ubah', paket: 'ubah', perangkat: 'ubah', tulisan: 'ubah', sistem: 'lihat', kesehatan: 'lihat' }, khusus: ['data_usaha'] },
   { id: 'dukungan', nama: 'Dukungan', keterangan: 'Jawab tiket dan bantu pelanggan.', bawaan: true, hak: { usaha: 'lihat', tiket: 'ubah', paket: 'lihat', perangkat: 'lihat' }, khusus: ['data_usaha'] },
-  { id: 'keuangan', nama: 'Keuangan', keterangan: 'Tagihan langganan.', bawaan: true, hak: { usaha: 'lihat', paket: 'lihat', tagihan: 'ubah', perangkat: 'lihat' }, khusus: ['unduh'] },
+  { id: 'keuangan', nama: 'Keuangan', keterangan: 'Tagihan langganan dan uang balik.', bawaan: true, hak: { usaha: 'lihat', paket: 'lihat', tagihan: 'atur', perangkat: 'lihat' }, khusus: ['unduh'] },
   { id: 'konten', nama: 'Konten', keterangan: 'Tulisan, artikel, dan jenis usaha.', bawaan: true, hak: { jenis: 'ubah', tulisan: 'atur', artikel: 'atur' }, khusus: [] },
   { id: 'penulis', nama: 'Penulis', keterangan: 'Nulis artikel. Yang menerbitkan Konten atau Admin Utama.', bawaan: true, hak: { artikel: 'ubah' }, khusus: [] },
 ];

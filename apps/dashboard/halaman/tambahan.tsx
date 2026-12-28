@@ -1,4 +1,5 @@
 'use client';
+import { kabarHargaFitur } from '@bantu/data/harga-naik';
 import { useState } from 'react';
 import { MinusIcon, PlusIcon } from 'lucide-react';
 import { Centang } from '@bantu/ui/components/checkbox';
@@ -105,6 +106,7 @@ function PanelFitur({ buka, punya, dijual, onBuka, onBeres }: { dijual?: string[
     <Panel buka={!!buka} onBuka={() => onBuka(null)} judul={buka?.langkah === 'beli' ? `Beli ${t!.nama}` : t?.nama ?? ''} ket={buka?.langkah === 'lihat' ? t!.guna : undefined}>
       {t && buka.langkah === 'lihat' && <>
         <p><b className="block text-4xl font-extrabold tracking-[-0.05em]">{rupiah(t.harga)}</b>{satuanHarga(t)}</p>
+        {kabarHargaFitur(t.kunci) && <p className="rounded-2xl bg-krem px-5 py-4">{kabarHargaFitur(t.kunci)}</p>}
         {kurang && <p className="rounded-2xl bg-peach px-5 py-4">Fitur ini perlu <b>{cari(kurang).nama}</b> yang masih aktif.</p>}
         <ContohFitur kunci={t.kunci} />
         <dl className="grid gap-5">{[['Yang kamu dapat', t.hasil], ['Kalau berhenti', t.berhenti], ['Kalau batal', aturanBalik(t)], ...(t.biaya_lain ? [['Di luar harga ini', t.biaya_lain]] : [])].map(([l, n]) => <div key={l}><dt className="text-base text-sekunder">{l}</dt><dd className="font-bold">{n}</dd></div>)}</dl>

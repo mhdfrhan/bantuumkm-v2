@@ -8,6 +8,7 @@ import { rupiah } from '@/ui/gerak';
 import { Isian } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
 import { W } from '@/ui/warna';
+import { rapiModal, uangModal } from '@bantu/data/hitung';
 
 export const persen = (n: number) => `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(n / 10)}%`;
 /** Isian diskon: rupiah atau persen, lengkap dengan hasilnya. */
@@ -30,8 +31,8 @@ export function IsianPotongan({ label, dari, nilai, onUbah, salah, cepat = ['5',
 /** Dua angka yang sering tertukar, selalu ditulis berdampingan. */
 export function Untung({ harga, modal, label = 'Untung per satuan' }: { harga: number; modal: number | null; label?: string }) {
   if (!modal) return <Kotak alas="krem" r={16} px={16} py={12}><T s={16}>Modal belum diisi, jadi untungnya belum bisa dihitung.</T></Kotak>;
-  const untung = harga - modal;
-  return <Kotak baris alas={untung < 0 ? 'peach' : 'mint'} r={16} px={14} py={12} gap={10} style={{ alignItems: 'stretch' }}>{([[label, rupiah(untung)], ['Naik dari modal', persen(naikDariModal(harga, modal))], ['Bagian untung', harga > 0 ? persen(bagianUntung(harga, modal)) : '0%']] as const).map(([l, n]) => <View key={l} style={{ flex: 1, minWidth: 0, justifyContent: 'space-between', gap: 4 }}><T s={15}>{l}</T><T x s={18} angka>{n}</T></View>)}</Kotak>;
+  const untung = rapiModal(harga - modal);
+  return <Kotak baris alas={untung < 0 ? 'peach' : 'mint'} r={16} px={14} py={12} gap={10} style={{ alignItems: 'stretch' }}>{([[label, uangModal(untung)], ['Naik dari modal', persen(naikDariModal(harga, modal))], ['Bagian untung', harga > 0 ? persen(bagianUntung(harga, modal)) : '0%']] as const).map(([l, n]) => <View key={l} style={{ flex: 1, minWidth: 0, justifyContent: 'space-between', gap: 4 }}><T s={15}>{l}</T><T x s={18} angka>{n}</T></View>)}</Kotak>;
 }
 /** Diskon lewat batas: tulis alasannya, lalu atasan yang memutuskan. */
 export function MintaIzin({ onKirim, tombol = 'Minta persetujuan' }: { onKirim: (alasan: string) => Promise<string | null>; tombol?: string }) {

@@ -18,9 +18,14 @@ sql:
           - { db_type: timestamptz, nullable: true, go_type: { import: time, type: Time, pointer: true } }
           - { db_type: rupiah, go_type: bantuumkm/api/internal/money.Rupiah }
           - { db_type: rupiah, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Rupiah, pointer: true } }
+          - { db_type: unit_cost, go_type: bantuumkm/api/internal/money.Cost }
+          - { db_type: unit_cost, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Cost, pointer: true } }
           - { db_type: qty, go_type: bantuumkm/api/internal/money.Qty }
           - { db_type: qty, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Qty, pointer: true } }
           - { column: '*.businesses.receipt_identity', go_type: bantuumkm/api/internal/contract.ReceiptIdentity }
+          - { column: '*.sales.charges', go_type: bantuumkm/api/internal/money.Charges }
+          - { column: '*.orders.charges', go_type: bantuumkm/api/internal/money.Charges }
+          - { column: '*.orders.materials', go_type: { import: bantuumkm/api/internal/contract, type: OrderMaterial, slice: true } }
           - { column: '*.products.wholesale', go_type: bantuumkm/api/internal/money.Tiers }
           - { db_type: date, go_type: bantuumkm/api/internal/money.Day }
           - { db_type: date, nullable: true, go_type: { import: bantuumkm/api/internal/money, type: Day, pointer: true } }

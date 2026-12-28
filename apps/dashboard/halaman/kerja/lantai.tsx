@@ -10,14 +10,16 @@ import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { alurCabang, alurKasir, bolehBelakangan } from '@bantu/data/alur';
+import { selisihBulat, TANPA_ATURAN } from '@bantu/data/biaya-nota';
 import { hitungNota, nilaiAwal, persenPotongan, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { biasanyaTerpakai } from '@bantu/data/sebagian';
-import { areaCabang, areaDari, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
+import { areaCabang, areaDari, bolehCatatMakan, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
 import type { Kerjaan, Potongan } from '@bantu/data/tipe';
 import { Formulir, PilihCara, type CaraUang } from '@/komponen/alat';
 import { Isian } from '@bantu/ui/components/isian';
 import { layanan } from '@/komponen/layanan';
+import { tagihanBaru } from '@/komponen/biaya';
 import { Ambil, useRuang } from '@/komponen/ruang';
 import { RincianBiaya } from '@/komponen/pilih-banyak';
 import { CaraIni } from '@/komponen/pilih-alur';
@@ -39,7 +41,7 @@ type Pesan = { meja: string | null; ke?: Kerjaan };
 
 /** Layar pertama usaha makan, ngikutin caranya: denah meja kalau bayarnya di akhir, kasir dan antrean kalau bayar dulu. */
 export function Lantai() {
-  const { aktif, bisnis, cabang } = useRuang();
+  const { aktif, bisnis, boleh, cabang } = useRuang();
   const kerja = useKerja('dapur');
   const kini = useKini();
   const opsi = alurKasir(bisnis, cabang);
@@ -78,7 +80,7 @@ export function Lantai() {
           })() : (
             <>
               {luar.length > 0 && <section className="mb-5"><JudulBagian jumlah={luar.length}>Antrean sekarang</JudulBagian><ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">{luar.map((k, n) => <li key={k.id} className="w-[230px] shrink-0 snap-start"><Nomor k={k} n={n} kini={kini} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} polos /></li>)}</ul></section>}
-              {cara || !alurCabang(bisnis, cabang).length ? <Etalase key={cara?.kunci} pesanan={{ meja: null, bayarDulu: true, cara, onBeres: kerja.dari.ulang }} /> : <Etalase />}
+              {!boleh('kasir') && !(cara && bolehBelakangan(cara)) ? <p className="rounded-3xl bg-white px-6 py-5">Cara ini dibayar dulu di kasir. Pesanannya masuk ke sini begitu udah dibayar.</p> : cara || !alurCabang(bisnis, cabang).length ? <Etalase key={cara?.kunci} pesanan={{ meja: null, bayarDulu: true, cara, onBeres: kerja.dari.ulang }} /> : <Etalase />}
             </>
           )}
           <Panel buka={!!dilihat?.length} onBuka={() => aturLihat(null)} judul={lihat?.judul ?? ''}>
@@ -184,14 +186,16 @@ function Nomor({ k, n, kini, onTekan, polos, ringkas = true }: { ringkas?: boole
 }
 
 function Tagihan({ k, kerja, jalan, meja, onTambah }: { k: Kerjaan; kerja: Kerja; jalan: Kerjaan[]; meja: string | null; onTambah: () => void }) {
-  const { cabang, boleh, bisnis } = useRuang();
+  const { cabang, boleh, bisnis, hak } = useRuang();
   const [mode, aturMode] = useState<'lihat' | 'bayar' | 'pindah' | 'diskon'>('lihat');
   const [orang, aturOrang] = useState(1);
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const sisa = sisaBayar(k);
   const s = keadaan(k);
+  /* Dibulatkan cuma kalau dibayar tunai sekaligus. */
+  const pas = orang === 1 && cara === 'tunai' && !Number(k.dibayar) ? sisa + selisihBulat(sisa, bisnis.biaya ?? TANPA_ATURAN) : Math.ceil(sisa / orang);
   if (mode === 'bayar') return (
-    <Formulir key={`${orang}|${sisa}`} tombol="Uangnya udah diterima" kirim={(d) => layanan.bayarKerjaan(cabang, k.id, d('jumlah').replace(/\D/g, ''), cara)} onBeres={(h) => {
+    <Formulir key={`${orang}|${sisa}|${pas}`} tombol="Uangnya udah diterima" kirim={(d) => layanan.bayarKerjaan(cabang, k.id, d('jumlah').replace(/\D/g, ''), cara)} onBeres={(h) => {
       kerja.taruh(h);
       if (h.status_bayar !== 'lunas') { kabari(`Kecatat. Sisanya ${rupiah(sisaBayar(h))}`); aturOrang(Math.max(orang - 1, 1)); return; }
       /* Sudah diantar dan lunas berarti mejanya langsung kosong lagi. */
@@ -201,7 +205,7 @@ function Tagihan({ k, kerja, jalan, meja, onTambah }: { k: Kerjaan; kerja: Kerja
       {(salah) => <>
         <p className="rounded-3xl bg-mint px-6 py-4">Sisa tagihan<b className="block text-4xl font-extrabold tracking-[-0.05em] tabular-nums">{rupiah(sisa)}</b></p>
         <fieldset><legend className="pb-2.5 font-bold">Bayar bareng atau dibagi?</legend><div className="grid grid-cols-4 gap-2">{[1, 2, 3, 4].map((n) => <Button key={n} type="button" variant="ghost" className="bg-abu aria-pressed:bg-hijau aria-pressed:text-white" aria-pressed={orang === n} onClick={() => aturOrang(n)}>{n === 1 ? 'Semua' : `${n} orang`}</Button>)}</div></fieldset>
-        <Isian label={orang === 1 ? 'Yang dibayar' : 'Bagian orang ini'} name="jumlah" inputMode="numeric" defaultValue={String(Math.ceil(sisa / orang))} bantu={orang > 1 ? 'Terima satu-satu. Sisanya kami hitung lagi.' : undefined} salah={salah.jumlah} />
+        <Isian label={orang === 1 ? 'Yang dibayar' : 'Bagian orang ini'} name="jumlah" inputMode="numeric" defaultValue={String(pas)} bantu={pas !== Math.ceil(sisa / orang) ? 'Udah dibulatkan karena bayar tunai.' : orang > 1 ? 'Terima satu-satu. Sisanya kami hitung lagi.' : undefined} salah={salah.jumlah} />
         <PilihCara nilai={cara} onUbah={aturCara} />
       </>}
     </Formulir>
@@ -223,7 +227,7 @@ function Tagihan({ k, kerja, jalan, meja, onTambah }: { k: Kerjaan; kerja: Kerja
         {k.tahap === 'Siap disajikan' && kerja.bisaGerak && <Button size="lg" variant={sisa ? 'secondary' : 'default'} onClick={() => kerja.majukan(k, sisa ? 'Serahkan' : 'Tutup pesanan', diambil(k) ? 'Udah diambil' : 'Udah diantar')}>{diambil(k) ? 'Udah diambil' : 'Udah diantar'}</Button>}
         {!sisa && k.tahap === 'Serahkan' && kerja.bisaGerak && <Button size="lg" onClick={() => kerja.majukan(k, 'Tutup pesanan', `${namaMeja(k)} kosong lagi`)}>Kosongin mejanya</Button>}
         {sisa > 0 && k.barang.length > 0 && boleh('kasir') && <Button variant="secondary" onClick={() => aturMode('diskon')}>{k.diskon ? 'Ubah diskon' : 'Kasih diskon'}</Button>}
-        {boleh('kasir') && (sisa > 0 || k.nomor.startsWith('P')) && <Button variant="secondary" onClick={onTambah}><PlusIcon />Tambah pesanan</Button>}
+        {bolehCatatMakan(bisnis.pola, hak) && (sisa > 0 || k.nomor.startsWith('P')) && <Button variant="secondary" onClick={onTambah}><PlusIcon />Tambah pesanan</Button>}
         {meja && kerja.bisaGerak && <Button variant="secondary" onClick={() => aturMode('pindah')}>Pindah meja</Button>}
         {kerja.bisaAtur && <BatalPesanan k={k} kerja={kerja} />}
       </div>
@@ -244,7 +248,7 @@ function Diskon({ k, onBeres }: { k: Kerjaan; onBeres: (k: Kerjaan) => void }) {
   const barisnya = 'salah' in h ? k.barang : h.baris;
   const total = barisnya.reduce((a, b) => a + Number(b.total), 0);
   return (
-    <Formulir tombol={`Pakai, jadi ${rupiah(total + Number(k.biaya_lain ?? 0))}`} onBeres={onBeres} kirim={(d) => layanan.aturDiskon(cabang, k.id, { diskon: rapikanPotongan(diskon), alasan: d('alasan') })}>
+    <Formulir tombol={`Pakai, jadi ${rupiah(tagihanBaru(k, total + Number(k.biaya_lain ?? 0)))}`} onBeres={onBeres} kirim={(d) => layanan.aturDiskon(cabang, k.id, { diskon: rapikanPotongan(diskon), alasan: d('alasan') })}>
       {(salah) => <RincianBiaya cumaDiskon hitung={{ baris: barisnya, awal: barisnya.reduce((a, b) => a + nilaiAwal(b), 0), total, persen: persenPotongan(barisnya), salah: null }} diskon={diskon} onDiskon={atur} lain={k.biaya_lain ?? ''} onLain={() => {}} salah={salah} />}
     </Formulir>
   );

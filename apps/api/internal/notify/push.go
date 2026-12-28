@@ -39,8 +39,11 @@ var ErrGone = errors.New("perangkatnya sudah tidak menerima")
 
 func text(kind string, id uuid.UUID) Push {
 	p := Push{ID: id, Kind: kind, Title: "BantuUMKM", Body: "Ada yang perlu dicek di usahamu."}
-	if kind == NewDevice {
+	switch kind {
+	case NewDevice:
 		p.Body = "Akunmu masuk di perangkat baru. Cek sekarang, ya."
+	case WrongPass:
+		p.Body = "Ada yang beberapa kali salah kata sandi di akunmu. Cek sekarang, ya."
 	}
 	return p
 }

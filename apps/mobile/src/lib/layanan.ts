@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import * as percobaan from '@bantu/data/layanan-contoh';
+import { buatPusat } from '@bantu/data/pendengar';
 import { ALAMAT } from '@bantu/data/pengaturan';
 import { BATAS_JAM, buatPutus, hitungPutus, keTransaksi, kurangiStok, pakaiStok, sebabNggakBisa, stokKurang, type AntreNota, type HasilSimpan, type Kotak, type SiapaPutus } from '@bantu/data/putus';
 import { batasTunggu } from '@bantu/data/sesi-hp';
@@ -32,7 +33,7 @@ const pantau = (f: () => void) => { pendengar.add(f); return () => { pendengar.d
 export const antrean = { baca: () => keadaan, usePakai: () => useSyncExternalStore(pantau, antrean.baca, antrean.baca) };
 
 /* Tempat yang lagi dibuka */
-type Tempat = SiapaPutus & { cabangnya: string[]; perangkat: { id: string; nama: string }[]; kasir: boolean; bertingkat: boolean };
+type Tempat = SiapaPutus & { cabangnya: string[]; perangkat: { id: string; nama: string }[]; kasir: boolean; bertingkat: boolean; biaya?: Bisnis['biaya'] };
 let tempat: Tempat | null = null;
 const kotak = new Map<string, Kotak>();
 /** Dibaca waktu aplikasinya baru dibuka dan internetnya mati, sebelum tahu usahanya yang mana. */
@@ -55,7 +56,7 @@ function segarkanKeadaan(macet = keadaan.macet) {
 /** Dipanggil PenyediaRuang tiap usaha, cabang, atau orangnya berganti. */
 export async function pakaiTempat({ sesi, modul }: { sesi: Sesi; modul: ModulEfektif[] }, b: Bisnis, cabang: string, siapa: { user: string; nama: string }, kasir: boolean) {
   const bertingkat = modul.some((m) => m.kunci === 'harga_bertingkat');
-  const t: Tempat = { ...siapa, bisnis: b.id, cabang, cabangnya: b.cabang.map((c) => c.id), perangkat: b.cabang.find((c) => c.id === cabang)?.perangkat ?? [], kasir, bertingkat };
+  const t: Tempat = { ...siapa, bisnis: b.id, cabang, cabangnya: b.cabang.map((c) => c.id), perangkat: b.cabang.find((c) => c.id === cabang)?.perangkat ?? [], kasir, bertingkat, biaya: b.biaya };
   tempat = t;
   terakhir.ubah(() => ({ user: siapa.user, cabang }));
   void hp?.kenali({ cabang });
@@ -169,7 +170,7 @@ export async function jualKasir(cabang: string, isi: KirimJual & { id_kirim: str
   const diHp = async (mungkinMasuk: boolean): Promise<Hasil<Transaksi & { kembalian: string }>> => {
     const semua = await salinan('barang', [cabang, '']);
     const barang = semua?.ok ? kurangiAntrean(cabang, (semua.data as { isi: Barang[] }).isi) : [];
-    const h = mesin.jual(k, siapa, isi, barang, t.bertingkat, mungkinMasuk);
+    const h = mesin.jual(k, siapa, isi, barang, t.bertingkat, mungkinMasuk, t.biaya);
     if (h.ok) { segarkanKeadaan(null); if (!keadaan.putus) jadwalkanKirim(); return h; }
     return mungkinMasuk && h.galat.kode !== 'sudah_ada' ? galat(`Belum ada jawaban dari server, jadi belum pasti kecatat. ${h.galat.pesan}`, 'belum_pasti') : h;
   };
@@ -295,6 +296,7 @@ const TAHAN = new Set<keyof Layanan>(['keluar', 'tutupShift', 'pilihUsaha']);
 /** Satu-satunya pintu data aplikasi. */
 export const layanan = new Proxy({} as Layanan, {
   get(_, nama: keyof Layanan) {
+    if (nama === 'dengar') return asal.dengar;
     if (nama === 'jual') return (cabang: string, isi: KirimJual) => jualKasir(cabang, { ...isi, id_kirim: isi.id_kirim ?? globalThis.crypto.randomUUID() });
     return async (...args: unknown[]) => {
       if (TAHAN.has(nama)) {
@@ -313,3 +315,5 @@ export const layanan = new Proxy({} as Layanan, {
     };
   },
 }) as Layanan;
+/** Satu sambungan pendengar buat semua menu yang terbuka. */
+export const pusat = buatPusat((cabang, kabar) => layanan.dengar(cabang, kabar));

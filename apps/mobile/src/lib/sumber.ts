@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as percobaan from '@bantu/data/layanan-contoh';
 import { buatServer, type Kait } from '@bantu/data/layanan-server';
@@ -11,7 +11,7 @@ import { buatSimpanan } from './simpan';
 export const DARI_SERVER = (percobaan.layananContoh as unknown) === null;
 if (DARI_SERVER && !__DEV__ && Platform.OS !== 'web' && !ALAMAT.api.startsWith('https://')) throw new Error('EXPO_PUBLIC_ALAMAT_API harus https di aplikasi yang dibagikan.');
 /** Diisi PenyediaRuang, supaya server bisa minta masuk lagi atau minta PIN. */
-export const kait: Kait = {};
+export const kait: Kait = Platform.OS === 'web' ? {} : { siaga: { dilihat: () => AppState.currentState === 'active', pantau: (f) => { const l = AppState.addEventListener('change', f); return () => l.remove(); } } };
 /** Kosong di versi web, yang memakai cookie seperti dashboard. */
 export const hp = DARI_SERVER && Platform.OS !== 'web'
   ? buatSesiHp({ alamat: ALAMAT.api, jenis: Platform.OS === 'ios' ? 'ios' : 'android', nama: Constants.deviceName ?? 'HP', versi: Constants.expoConfig?.version ?? '0', gudang })

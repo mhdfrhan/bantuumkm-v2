@@ -288,7 +288,7 @@ func TestPushDeviceMoves(t *testing.T) {
 	is(t, "pindah, bukan dobel", scalar[string](t, `SELECT string_agg(u.phone_e164, ',') FROM identity.push_devices d JOIN identity.users u ON u.id = d.user_id WHERE d.sealed_token IS NOT NULL AND u.phone_e164 = ANY($1)`, []string{n.phone, other.phone}), other.phone)
 	is(t, "tokennya terkunci", scalar[int](t, `SELECT count(*) FROM identity.push_devices WHERE position('token-satu-hp'::bytea IN sealed_token) > 0`), 0)
 	is(t, "perangkat pemilik lama", read[contract.NotificationSettings](t, n.do("GET", "~/notification-settings", nil)).ThisDevice, false)
-	want(t, "tanpa cookie perangkat", client{ip: newIP(), csrf: n.csrf, cookie: strings.Split(n.cookie, ";")[0]}.do("PUT", "/v1/me/push-device", `{"token":"token-orang-lain"}`), 403, "FORBIDDEN")
+	want(t, "tanpa cookie perangkat", client{ip: newIP(), csrf: n.csrf, cookie: "__Host-bantu_session=" + cookieValue(n.client, "__Host-bantu_session")}.do("PUT", "/v1/me/push-device", `{"token":"token-orang-lain"}`), 403, "FORBIDDEN")
 
 	// HP yang ditinggal petugasnya berhenti menerima kabarnya.
 	p := newApp("HP Kasir").login(t, n.phone, goodPass)

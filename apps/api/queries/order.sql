@@ -2,13 +2,13 @@
 
 -- name: InsertOrder :exec
 INSERT INTO orders (tenant_id, business_id, outlet_id, id, module, number, title, customer_id, customer_name, stage, starts_at, ends_at, hold_until, assignee_id, in_class, details, sealed_details, total, extra, paid,
-  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by, flow, made_for, made_for_line)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31);
+  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by, flow, made_for, made_for_line, points_spend, points_each, charges, subscription_id, billed_month, materials)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37);
 
 -- name: SaveOrder :execrows
 UPDATE orders SET title = $4, customer_id = $5, customer_name = $6, stage = $7, starts_at = $8, ends_at = $9, hold_until = $10, assignee_id = $11, in_class = $12, details = $13, sealed_details = $14, ticks = $15, total = $16, extra = $17,
   paid = $18, discount_kind = $19, discount_value = $20, price_group_id = $21, approval = $22, approval_reason = $23, approval_by = $24, decided_by = $25, stock_in = $26, earned_from = $27, earned_until = $28, closed_at = $29,
-  cancelled_at = $30, cancelled_by = $31, cancel_reason = $32, version = version + 1
+  cancelled_at = $30, cancelled_by = $31, cancel_reason = $32, charges = $33, materials = $34, version = version + 1
 WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = sqlc.arg(expected_version) AND deleted_at IS NULL;
 
 -- name: ListOrders :many
@@ -117,12 +117,12 @@ ORDER BY o.created_at DESC, o.id DESC LIMIT 100;
 
 -- name: FindPublicOrder :one
 SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, u.name AS outlet, u.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
-  b.template_id, o.module, o.flow, o.sealed_details, o.number, o.created_at, o.title, o.total, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
+  b.template_id, o.module, o.flow, o.sealed_details, o.number, o.created_at, o.title, o.total, o.charges, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
 FROM orders o JOIN businesses b ON b.tenant_id = o.tenant_id AND b.id = o.business_id JOIN outlets u ON u.tenant_id = o.tenant_id AND u.id = o.outlet_id
 WHERE o.tenant_id = $1 AND o.id = $2 AND b.status = 'active' AND o.deleted_at IS NULL;
 
 -- name: DecideOrder :execrows
-UPDATE orders SET approval = sqlc.arg(approval)::text, decided_by = sqlc.arg(decided_by)::uuid, total = sqlc.arg(total)::rupiah, discount_kind = sqlc.narg(discount_kind)::text, discount_value = sqlc.narg(discount_value)::text, version = version + 1
+UPDATE orders SET approval = sqlc.arg(approval)::text, decided_by = sqlc.arg(decided_by)::uuid, total = sqlc.arg(total)::rupiah, charges = sqlc.arg(charges), discount_kind = sqlc.narg(discount_kind)::text, discount_value = sqlc.narg(discount_value)::text, version = version + 1
 WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = sqlc.arg(expected_version) AND approval = 'pending' AND cancelled_at IS NULL AND deleted_at IS NULL;
 
 -- name: CountSameCustomer :one

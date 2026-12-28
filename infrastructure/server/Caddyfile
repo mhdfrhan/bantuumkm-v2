@@ -1,0 +1,88 @@
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+# Sertifikat asli. Yang "internal" cuma buat uji pemasangan, browser akan menolaknya.
+(sertifikat_acme) {
+	tls {
+		issuer acme
+	}
+}
+(sertifikat_internal) {
+	tls internal
+}
+
+(umum) {
+	import sertifikat_{$SERTIFIKAT}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-X-Powered-By
+	}
+}
+
+# Pagar tim. Yang alamatnya tidak terdaftar langsung diputus, tanpa jawaban apa pun.
+(cuma_tim) {
+	@luar not remote_ip {$ALAMAT_TIM}
+	abort @luar
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+# Produksi terbuka buat umum. Percobaan cuma buat tim, situs dan dashboard di jaringan dalam, dan kabar dari penyedia bayar.
+(pagar_produksi) {
+	header X-Lingkungan produksi
+}
+(pagar_percobaan) {
+	@luar {
+		not remote_ip {$ALAMAT_TIM} 172.30.10.11 172.30.10.12
+		not path /v1/webhooks/payments/*
+	}
+	abort @luar
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+{$DOMAIN} {
+	import umum
+	import pagar_{$LINGKUNGAN}
+	reverse_proxy web:3000
+}
+
+www.{$DOMAIN} {
+	import umum
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+app.{$DOMAIN} {
+	import umum
+	import pagar_{$LINGKUNGAN}
+	reverse_proxy dashboard:3000
+}
+
+# Alamat asli pengunjung dikirim Caddy sendiri. Yang ditulis pengunjung di X-Forwarded-For dibuang.
+# Kabar layar dapur (text/event-stream) langsung diteruskan Caddy tanpa ditahan.
+api.{$DOMAIN} {
+	import umum
+	import pagar_{$LINGKUNGAN}
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy api:8080
+}
+
+admin.{$DOMAIN} {
+	import umum
+	import cuma_tim
+	reverse_proxy admin:3000
+}
+
+api-admin.{$DOMAIN} {
+	import umum
+	import cuma_tim
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy api-admin:8081
+}

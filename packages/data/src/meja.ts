@@ -1,5 +1,5 @@
 /** Area dan nomor meja. Dipakai layanan dan layar web maupun HP, supaya aturannya sama. */
-import type { AreaMeja, Bisnis, Kerjaan } from './tipe';
+import type { AreaMeja, Bisnis, Hak, Kerjaan } from './tipe';
 
 export const MAKS_MEJA = 100;
 export const MAKS_AREA = 12;
@@ -85,3 +85,11 @@ export const drafNomor = (d: DrafArea[], i: number, nomor: string) => { const me
 /** Area pertama yang belum bernama ikut dinamai, karena sekarang areanya lebih dari satu. */
 export const tambahDraf = (d: DrafArea[], nama: string): DrafArea[] => [...d.map((x) => (x.nama.trim() ? x : { ...x, nama: 'Ruang utama' })), { nama, banyak: '', nomor: '', meja: [] }];
 export const periksaDraf = (d: DrafArea[], dipakai: number[]) => ({ ...periksaArea(d, dipakai), ...Object.fromEntries(d.flatMap((x, i) => (x.nomor.trim() && !bacaNomor(x.nomor) ? [[`areas.${i}.tables`, 'Tulis kayak gini: 1-8, 12']] : []))) });
+
+/** Pelayan mencatat pesanan tanpa memegang kasir. Uangnya tetap diterima yang pegang kas. */
+export function bolehCatatMakan(pola: string, hak: (modul: string) => Hak | null): boolean {
+  const [kasir, dapur] = [hak('kasir'), hak('dapur')];
+  return pola === 'fnb' && ((kasir !== null && kasir !== 'lihat') || dapur === 'buat' || dapur === 'kelola');
+}
+/** Denah meja nempel di menu kasir, jadi pelayan yang tanpa kasir tetap bisa membukanya. */
+export const bisaBuka = (pola: string, modul: string, hak: (modul: string) => Hak | null): boolean => !!hak(modul) || (modul === 'kasir' && bolehCatatMakan(pola, hak));

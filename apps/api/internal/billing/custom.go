@@ -27,6 +27,9 @@ func Deposit(i dbgen.BillingInvoice) bool {
 // StepOffer adalah langkah pemilik sesudah menjawab tawarannya: udah pas, belum pas, atau batal sebelum bayar.
 func (s Service) StepOffer(ctx context.Context, c workspace.Caller, tenant, business, ticket uuid.UUID, action, note string) (out support.Ticket, err error) {
 	err = owner(ctx, s.DB, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
+		if w.Plan.Closing != nil {
+			return problem.Closing
+		}
 		t, err := support.One(ctx, w, business, ticket)
 		if err != nil {
 			return err

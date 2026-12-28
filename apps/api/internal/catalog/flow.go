@@ -33,7 +33,11 @@ type Flow struct {
 	Class   bool              `json:"kelas"`
 	Driver  bool              `json:"sopir"`
 	Package bool              `json:"paket"`
-	Addon   string            `json:"tambahan"` // fitur tambahan yang harus dipunya buat mencatat yang baru
+	Monthly bool              `json:"bulanan"` // dicatat sebagai langganan, bukan kerjaan satu-satu
+	Carry   string            `json:"bawa"`    // "sales" atau "warung" yang membawa barangnya, dicatat sebelum laku
+	// Entrusted berarti bahannya milik pelanggan, jadi sisanya harus dihitung sebelum pesanannya selesai.
+	Entrusted bool   `json:"titipan"`
+	Addon     string `json:"tambahan"` // fitur tambahan yang harus dipunya buat mencatat yang baru
 }
 
 var (
@@ -91,6 +95,9 @@ func FlowModules(keys []string) (out []string) {
 func (f Flow) Skips(stage string, pickup bool) bool {
 	return slices.Contains(f.Skip, stage) || (f.Pickup && pickup && (stage == "Dikirim" || stage == "Diterima"))
 }
+
+// OnBoard berarti dicatat satu-satu di papan. Langganan dan barang bawaan punya catatannya sendiri.
+func (f Flow) OnBoard() bool { return !f.Monthly && f.Carry == "" }
 
 // AtTill berarti cara jualannya dipilih di kasir. Yang lewat papan Pesanan dicatat di sana.
 func (f Flow) AtTill() bool { return f.Board == "" || f.Board == "dapur" }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BanknoteIcon, CheckIcon, ChevronRightIcon } from 'lucide-react-native';
-import { alurCabang, alurPapan, alurSub, cariAlur, type Alur } from '@bantu/data/alur';
+import { alurCabang, alurPapan, alurSub, cariAlur, diPapan, type Alur } from '@bantu/data/alur';
 import { katalogTambahan, masihJalan, rp, satuanHarga } from '@bantu/data/tambahan';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
@@ -31,7 +31,7 @@ export const Urutan = ({ alur }: { alur: Alur }) => (
 export function useCara(modul: string, awal?: string) {
   const { bisnis, cabang } = useRuang();
   const [pilih, aturCara] = useState(awal);
-  const opsi = alurPapan(bisnis, cabang, modul).filter((a) => !a.kelas && !a.langsung);
+  const opsi = alurPapan(bisnis, cabang, modul).filter((a) => diPapan(a) && !a.kelas && !a.langsung);
   return { opsi, cara: opsi.find((a) => a.kunci === pilih) ?? opsi[0], aturCara };
 }
 /** Tombol pilihan caranya. Nggak muncul kalau caranya cuma satu. `sebaris` buat di atas kasir, supaya tempatnya nggak kemakan. */

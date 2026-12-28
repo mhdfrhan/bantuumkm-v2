@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# Semua urusan server lewat sini. Jalankan ./bantu.sh tanpa apa pun buat melihat daftarnya.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+umask 077
+
+RUMAH=${BANTU_RUMAH:-/etc/bantuumkm}
+RAHASIA=$RUMAH/rahasia.env
+# Satu baris per pemasangan yang berhasil, yang terbaru paling bawah.
+RIWAYAT=$RUMAH/versi.txt
+
+bilang() { printf '\n== %s\n' "$*"; }
+gagal() { printf '\nGAGAL: %s\n' "$*" >&2; exit 1; }
+acak() { openssl rand -hex 32; }
+nilai() { sed -n "s/^$1=//p" "$RAHASIA" | tail -n 1; }
+dc() { docker compose --env-file "$RAHASIA" "$@"; }
+# Masukannya ditutup, supaya jawaban yang diketik di layar tidak termakan kontainer.
+kerja() { dc --profile kerja run --rm --no-deps -T "$@" < /dev/null; }
+versi_kini() { [ -f "$RIWAYAT" ] && tail -n 1 "$RIWAYAT" || true; }
+versi_lalu() { [ -f "$RIWAYAT" ] && tail -n 2 "$RIWAYAT" | head -n 1 || true; }
+
+butuh_rahasia() {
+  [ -f "$RAHASIA" ] || gagal "Belum disiapkan. Jalankan: ./bantu.sh siapkan percobaan percobaan.domainmu.id"
+  [ "$(stat -c %a "$RAHASIA")" = 600 ] || gagal "$RAHASIA bisa dibaca orang lain. Perbaiki dengan: chmod 600 $RAHASIA"
+  local k
+  for k in DOMAIN LINGKUNGAN ALAMAT_TIM NAMA_DB SECRET_KEY BACKUP_KEY SANDI_DB_PENGELOLA SANDI_DB_MIGRASI SANDI_DB_APP SANDI_DB_ADMIN SANDI_DB_CADANGAN; do
+    [ -n "$(nilai "$k")" ] || gagal "$k di $RAHASIA masih kosong"
+  done
+  cek_alamat "$(nilai LINGKUNGAN)" "$(nilai DOMAIN)"
+  case " $(nilai ALAMAT_TIM) " in *" 0.0.0.0/"* | *"/0 "* | *" private_ranges "*) gagal "ALAMAT_TIM membuka admin buat semua orang. Isi alamat internet tim saja" ;; esac
+  [ "$(nilai LINGKUNGAN)" = percobaan ] || [ "$(nilai SERTIFIKAT)" != internal ] || gagal "SERTIFIKAT=internal cuma buat uji pemasangan"
+}
+
+cek_alamat() {
+  [[ $2 =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || gagal "Nama domainnya belum benar: $2"
+  local coba=tidak
+  [[ .$2. != *.percobaan.* ]] || coba=ya
+  case $1 in
+    percobaan) [ $coba = ya ] || gagal "Domain percobaan harus memuat bagian 'percobaan', misalnya percobaan.$2" ;;
+    produksi) [ $coba = tidak ] || gagal "Domain produksi tidak boleh memuat bagian 'percobaan'" ;;
+    *) gagal "Lingkungannya pilih percobaan atau produksi" ;;
+  esac
+}
+
+# Dua pemasangan tidak boleh jalan bersamaan.
+kunci() {
+  exec 9>"$RUMAH/kunci"
+  flock -n 9 || gagal "Masih ada pemasangan lain yang jalan"
+}
+
+siapkan() {
+  [ $# = 2 ] || gagal "Pakai: ./bantu.sh siapkan <percobaan|produksi> <domain>"
+  cek_alamat "$1" "$2"
+  [ ! -e "$RAHASIA" ] || gagal "$RAHASIA sudah ada. Tidak ditimpa, karena data lama tidak bisa dibuka tanpa kuncinya"
+  mkdir -p "$RUMAH"
+  local contoh
+  contoh=$(sed -e "s/^LINGKUNGAN=.*/LINGKUNGAN=$1/" -e "s/^DOMAIN=.*/DOMAIN=$2/" contoh.env)
+  local k
+  for k in SANDI_DB_PENGELOLA SANDI_DB_MIGRASI SANDI_DB_APP SANDI_DB_ADMIN SANDI_DB_CADANGAN; do contoh=${contoh/"$k="/"$k=$(acak)"}; done
+  for k in SECRET_KEY BACKUP_KEY; do contoh=${contoh/"$k="/"$k=$(openssl rand -base64 32)"}; done
+  printf '%s\n' "$contoh" > "$RAHASIA"
+  chmod 600 "$RAHASIA"
+  bilang "Rahasia sudah dibuat di $RAHASIA. Isinya sengaja tidak ditampilkan."
+  echo "1. Isi ALAMAT_TIM di berkas itu dengan alamat internet tim."
+  echo "2. Salin SECRET_KEY dan BACKUP_KEY ke tempat aman di luar server ini, di dua tempat berbeda."
+  echo "3. Jalankan ./bantu.sh pasang"
+}
+
+nyalakan() { VERSI=$1 dc up -d --wait --wait-timeout 180 --remove-orphans; }
+
+# Nyala menurut Docker belum tentu bisa dibuka orang, jadi dicek lagi dari pintu depan.
+periksa() {
+  butuh_rahasia
+  local d salah=0 kode
+  d=$(nilai DOMAIN)
+  cek() { # nama, alamat, jawaban yang benar
+    kode=$(curl -s -o /dev/null -m 15 -w '%{http_code}' ${BANTU_CURL:-} "$2" || true)
+    if [[ " $3 " == *" $kode "* ]]; then echo "  beres  $1"; else echo "  SALAH  $1 (dijawab $kode)"; salah=1; fi
+  }
+  # Diputus pagar beda dari server mati, alamat salah, atau sertifikat belum ada. Yang tiga itu tidak dihitung tertutup.
+  tertutup() {
+    local sebab=0
+    kode=$(curl -s -o /dev/null -m 15 -w '%{http_code}' ${BANTU_CURL:-} "$2") || sebab=$?
+    case $kode:$sebab in 000:52 | 000:56 | 000:92 | 000:16) echo "  beres  $1 tertutup buat umum" ;; *) echo "  SALAH  $1 (dijawab $kode, curl $sebab)"; salah=1 ;; esac
+  }
+  if [ "$(nilai LINGKUNGAN)" = produksi ]; then
+    cek "situs" "https://$d/" "200"
+    cek "dashboard" "https://app.$d/masuk" "200"
+    cek "API dan database" "https://api.$d/readyz" "204"
+    cek "daftar harga" "https://api.$d/v1/config" "200"
+  else
+    # Server sendiri bukan alamat tim, jadi percobaan memang harus menolaknya.
+    tertutup "situs percobaan" "https://$d/"
+    tertutup "API percobaan" "https://api.$d/readyz"
+    cek "kabar bayar bisa masuk" "https://api.$d/v1/webhooks/payments/tidak-ada" "404 405"
+  fi
+  tertutup "admin" "https://admin.$d/"
+  tertutup "API admin" "https://api-admin.$d/readyz"
+  if ss -Hltn | awk '{print $4}' | grep -E ':(5432|8080|8081|3000)$' | grep -qv '^127\.'; then echo "  SALAH  ada layanan dalam yang terbuka ke luar"; salah=1; else echo "  beres  database dan layanan dalam tidak terbuka"; fi
+  return $salah
+}
+
+cadangkan() { VERSI=$(versi_kini) kerja backup; }
+
+pasang() {
+  butuh_rahasia
+  kunci
+  local lama baru
+  lama=$(versi_kini)
+  [ -z "$(git status --porcelain)" ] || gagal "Ada berkas yang diubah di server. Yang dipasang harus sama persis dengan yang di Git"
+  baru=$(git rev-parse --short=12 HEAD)
+  bilang "Bikin versi $baru"
+  local s
+  # Satu per satu, supaya memori server kecil tidak habis.
+  for s in api web dashboard admin; do VERSI=$baru dc build "$s"; done
+  VERSI=$baru dc up -d --wait db
+  if [ -n "$lama" ]; then bilang "Cadangkan data dulu"; cadangkan || gagal "Cadangannya tidak jadi. Tidak ada yang diubah"; fi
+  bilang "Siapkan database"
+  VERSI=$baru kerja setup || gagal "Database belum siap. Yang lama tetap jalan"
+  VERSI=$baru kerja migrate || gagal "Migrasi berhenti di tengah. Yang lama tetap jalan. Jangan diulang sebelum sebabnya ketemu"
+  bilang "Nyalakan"
+  if ! nyalakan "$baru" || ! { bilang "Periksa dari luar"; sabar; }; then
+    [ -n "$lama" ] || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
+    bilang "Tidak sehat, balik ke $lama"
+    nyalakan "$lama" || gagal "Versi $lama juga tidak mau menyala. Lihat: ./bantu.sh log"
+    gagal "Versi $baru dibatalkan, yang jalan sekarang $lama"
+  fi
+  [ "$baru" = "$lama" ] || echo "$baru" >> "$RIWAYAT"
+  buang_lama
+  bilang "Versi $baru jalan"
+}
+
+# Tiga versi terakhir disimpan supaya bisa balik. Sisanya dibuang biar disk tidak penuh.
+buang_lama() {
+  local s v simpan
+  simpan=$(tail -n 3 "$RIWAYAT")
+  for s in api web dashboard admin; do
+    for v in $(docker image ls --format '{{.Tag}}' "bantu-$s"); do
+      grep -qx -- "$v" <<< "$simpan" || docker image rm "bantu-$s:$v" > /dev/null 2>&1 || true
+    done
+  done
+}
+
+# Sertifikat pertama kali butuh beberapa detik.
+sabar() {
+  local n
+  for n in 1 2 3 4 5 6; do
+    if periksa; then return 0; fi
+    [ "$n" = 6 ] || { echo "  dicoba lagi sebentar"; sleep "${BANTU_JEDA:-10}"; }
+  done
+  return 1
+}
+
+kembali() {
+  butuh_rahasia
+  kunci
+  local kini ke
+  kini=$(versi_kini)
+  ke=${1:-$(versi_lalu)}
+  [ -n "$ke" ] && [ "$ke" != "$kini" ] || gagal "Tidak ada versi sebelumnya"
+  grep -qx -- "$ke" "$RIWAYAT" || gagal "Versi $ke belum pernah jalan di sini"
+  local s
+  for s in api web dashboard admin; do docker image inspect "bantu-$s:$ke" > /dev/null 2>&1 || gagal "Kemasan versi $ke sudah tidak ada"; done
+  bilang "Balik dari $kini ke $ke. Databasenya tetap, tidak ikut mundur"
+  if ! nyalakan "$ke"; then nyalakan "$kini" || true; gagal "Versi $ke tidak mau menyala"; fi
+  echo "$ke" >> "$RIWAYAT"
+  bilang "Versi $ke jalan"
+}
+
+pulihkan() {
+  [ $# = 1 ] && [[ $1 =~ ^[A-Za-z0-9._-]+\.btb$ ]] || gagal "Pakai: ./bantu.sh pulihkan <nama berkas>. Daftarnya: ./bantu.sh daftar-cadangan"
+  butuh_rahasia
+  kunci
+  local kini lama baru
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Pasang dulu, baru bisa memulihkan"
+  lama=$(nilai NAMA_DB)
+  baru=bantuumkm_$(date -u +%Y%m%d%H%M%S)
+  export VERSI=$kini
+  bilang "Periksa cadangannya"
+  kerja restore backup cek "/cadangan/$1" || gagal "Cadangannya rusak atau kuncinya bukan yang ini"
+  echo "Semua yang dicatat sesudah cadangan itu dibuat tidak akan ikut. Data yang sekarang tetap disimpan di database $lama."
+  local yakin
+  read -r -p "Ketik PULIHKAN buat lanjut: " yakin
+  [ "$yakin" = PULIHKAN ] || gagal "Dibatalkan. Tidak ada yang berubah"
+  bilang "Pulihkan ke database baru"
+  NAMA_DB=$baru kerja setup || gagal "Database baru belum siap. Yang lama tidak disentuh"
+  NAMA_DB=$baru kerja migrate || gagal "Migrasinya berhenti. Yang lama tidak disentuh"
+  NAMA_DB=$baru kerja restore backup pulihkan "/cadangan/$1" || gagal "Belum pulih. Yang lama tidak disentuh dan masih jalan"
+  bilang "Pindahkan layanan ke database yang pulih"
+  sed -i "s/^NAMA_DB=.*/NAMA_DB=$baru/" "$RAHASIA"
+  if ! nyalakan "$kini"; then
+    sed -i "s/^NAMA_DB=.*/NAMA_DB=$lama/" "$RAHASIA"
+    nyalakan "$kini" || true
+    gagal "Tidak mau menyala dengan data yang pulih. Dibalikkan ke data sebelumnya"
+  fi
+  bilang "Beres. Yang dipakai sekarang $baru, data sebelumnya ada di $lama"
+}
+
+case ${1:-} in
+  siapkan) shift; siapkan "$@" ;;
+  pasang) pasang ;;
+  periksa) periksa ;;
+  kembali) shift; kembali "$@" ;;
+  cadangkan) butuh_rahasia; [ -n "$(versi_kini)" ] || gagal "Belum ada yang terpasang"; cadangkan ;;
+  daftar-cadangan) butuh_rahasia; VERSI=$(versi_kini) kerja --entrypoint ls restore -lh /cadangan ;;
+  pulihkan) shift; pulihkan "$@" ;;
+  admin-pertama) shift; [ $# -ge 2 ] || gagal "Pakai: ./bantu.sh admin-pertama <email> <nama>"; butuh_rahasia; VERSI=$(versi_kini) dc run --rm --no-deps -T api-admin admin buat "$@" ;;
+  status) butuh_rahasia; echo "Versi: $(versi_kini)"; VERSI=$(versi_kini) dc ps ;;
+  log) shift; butuh_rahasia; VERSI=$(versi_kini | grep . || git rev-parse --short=12 HEAD) dc logs --tail 200 "$@" ;;
+  *)
+    cat <<'DAFTAR'
+Pakai: ./bantu.sh <perintah>
+  siapkan <percobaan|produksi> <domain>   bikin rahasia, sekali di awal
+  pasang                                  pasang atau perbarui dari Git
+  periksa                                 cek dari pintu depan
+  kembali [versi]                         balik ke versi sebelumnya
+  cadangkan                               bikin cadangan sekarang
+  daftar-cadangan                         lihat cadangan di server
+  pulihkan <berkas>                       pulihkan ke database baru
+  admin-pertama <email> <nama>            tautan buat Admin Utama pertama
+  status, log [layanan]                   lihat keadaannya
+DAFTAR
+    ;;
+esac

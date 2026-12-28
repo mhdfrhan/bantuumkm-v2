@@ -14,6 +14,7 @@ import { alurCabang } from '@bantu/data/alur';
 import type { Barang, Kerjaan } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
+import { BiayaKerja, useTagihan } from '@/komponen/biaya';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { samarkan } from '../papan';
 import { JudulBagian, lama, PanelKerja, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
@@ -47,6 +48,7 @@ function Loket({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const semuaCara = alurCabang(bisnis, cabang);
   const pakaiNomor = aktif('tujuan') && !(semuaCara.length > 0 && semuaCara.every((a) => a.kunci === 'D2'));
   const token = /token|listrik/i.test(kini);
+  const tagih = useTagihan('pesanan', b ? Number(harga(b)) : 0, undefined, true);
   if (!jual.length) return <Keadaan gambar="koin" judul="Belum ada yang dijual">Isi dulu pulsa, kuota, atau vouchernya di menu Barang dan layanan.</Keadaan>;
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1fr_400px]">
@@ -58,13 +60,14 @@ function Loket({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       <aside className="grid gap-4 xl:sticky xl:top-6">
         <section className="rounded-[2rem] bg-white p-6">
           {b ? (
-            <Formulir<Kerjaan> key={`${b.id}|${putaran}`} tombol={`Terima ${rupiah(Number(harga(b)))}`} kirim={async (d) => {
+            <Formulir<Kerjaan> key={`${b.id}|${putaran}`} tombol={`Terima ${rupiah(tagih.tagihan)}`} kirim={async (d) => {
               if (pakaiNomor && nomor.length < 6) return { ok: false, galat: { kode: 'isian_salah', pesan: 'Nomornya belum lengkap.', request_id: '', isian: {} } };
-              return layanan.tambahKerjaan(cabang, 'pesanan', { judul: '', pelanggan: d('pelanggan') || 'Pembeli', total: '', dibayar: harga(b), cara_bayar: cara, barang: [{ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: '1' }], rincian: { tujuan: nomor } });
+              return layanan.tambahKerjaan(cabang, 'pesanan', { judul: '', pelanggan: d('pelanggan') || 'Pembeli', total: '', dibayar: String(tagih.tagihan), cara_bayar: cara, barang: [{ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: '1' }], rincian: { tujuan: nomor } });
             }} onBeres={async (k) => { kerja.taruh(k); aturPilih(null); aturNomor(''); putar((n) => n + 1); await kerja.majukan(k, 'Proses', 'Uangnya diterima. Sekarang kirim lewat aplikasi pemasokmu'); }}>
               {(salah) => <>
                 <div><p className="text-sekunder">{b.nama}{pakaiNomor && ' buat'}</p>{pakaiNomor && <b className="block text-2xl leading-tight tabular-nums">{nomor ? rapiNomor(nomor) : 'Nomornya belum diisi'}</b>}<p className="pt-1 text-base">{pakaiNomor ? 'Baca ulang nomornya ke pembeli. Salah nomor nggak bisa ditarik.' : 'Kodenya dikasih setelah uangnya diterima.'}</p></div>
                 <Isian label="Nama pembeli" opsional name="pelanggan" maxLength={80} autoComplete="off" salah={salah.pelanggan ?? salah.dibayar} />
+                <BiayaKerja t={tagih} />
                 <PilihCara nilai={cara} onUbah={aturCara} />
               </>}
             </Formulir>

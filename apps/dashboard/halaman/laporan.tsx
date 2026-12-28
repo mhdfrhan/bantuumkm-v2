@@ -13,7 +13,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { untungLaporan as untung } from '@bantu/data/harga';
 import type { FiturPaket } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
-import { excelLaporan, tabelLaporan, PERIODE_PANJANG } from '@bantu/data/laporan-detail';
+import { excelLaporan, tabelLaporan, PERIODE_PANJANG, tambahanLaporan } from '@bantu/data/laporan-detail';
 import type { Laporan, PeriodePanjang } from '@bantu/data/tipe';
 import { PanelNaikPaket } from '@/komponen/beli-paket';
 import { TombolUnduh } from '@/komponen/tombol-unduh';
@@ -97,7 +97,7 @@ function Biasa({ periode }: { periode: 'hari' | 'minggu' | 'bulan' }) {
             {l.cabang.length > 1 && !l.cabang[0]!.banding && <Rinci judul="Tiap cabang" isi={l.cabang.map((c) => ({ nama: c.nama, nilai: c.jual, ket: `Keluar ${rupiah(Number(c.pengeluaran))}` }))} />}
             {l.karyawan.length > 0 && <Rinci judul="Yang melayani" isi={l.karyawan.map((k) => ({ nama: k.nama, nilai: k.jual, ket: `${angkaBiasa(String(k.nota))} nota${Number(k.diskon) ? `, diskon ${rupiah(Number(k.diskon))}` : ''}` }))} />}
             </div>
-            <div className="contents xl:grid xl:gap-4"><section className="animate-naik rounded-[2rem] bg-biru p-7 sm:p-9"><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Uangnya sendiri</h2><p className="pt-1">Bayar nanti baru dihitung waktu uangnya masuk.</p><dl className="mt-4">{([['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], ['Diskon yang dikasih', l.diskon]] as const).map(([a, b]) => <div key={a} className="flex min-h-12 items-center justify-between gap-4"><dt>{a}</dt><dd className="text-xl font-extrabold tracking-[-0.03em] tabular-nums">{rupiah(Number(b))}</dd></div>)}</dl></section>
+            <div className="contents xl:grid xl:gap-4"><section className="animate-naik rounded-[2rem] bg-biru p-7 sm:p-9"><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Uangnya sendiri</h2><p className="pt-1">Bayar nanti baru dihitung waktu uangnya masuk.</p><dl className="mt-4">{([['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], ['Diskon yang dikasih', l.diskon], ...tambahanLaporan(l)] as [string, string][]).map(([a, b]) => <div key={a} className="flex min-h-12 items-center justify-between gap-4"><dt>{a}</dt><dd className="text-xl font-extrabold tracking-[-0.03em] tabular-nums">{rupiah(Number(b))}</dd></div>)}</dl></section>
             {l.terlaris.length > 0 && <section className="animate-naik rounded-[2rem] bg-krem p-7 sm:p-9"><h2 className="text-2xl font-extrabold tracking-[-0.035em]">Yang paling laku</h2><ol className="mt-5 grid gap-5">{l.terlaris.map((t, n) => <li key={`${n}${t.nama}`} className="grid gap-2"><span className="flex items-baseline justify-between gap-4"><span><b>{t.nama}</b><span className="block text-base text-[#4a5a50]">{angkaBiasa(t.jumlah)}{/^\d/.test(t.satuan) ? ' x' : ''} {t.satuan}</span></span><b className="tabular-nums">{rupiah(Number(t.total))}</b></span><Batang bagian={Number(t.total) / atas} n={n} /></li>)}</ol></section>}
             {l.sales.length > 0 && <Rinci judul="Tambahan harga dari sales" isi={l.sales.map((s) => ({ nama: s.nama, nilai: s.selisih, ket: `Haknya ${rupiah(Number(s.cair))}${Number(s.nunggu) ? `, ${rupiah(Number(s.nunggu))} nunggu dibayar pembeli` : ''}` }))} />}
             </div>

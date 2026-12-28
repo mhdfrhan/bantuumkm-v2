@@ -93,7 +93,7 @@ func (s Service) screen(ctx context.Context, key identity.Token, c workspace.Cal
 		return nil, err
 	}
 	x := &screen{Caller: c}
-	err = s.DB.InTenant(ctx, uuid.Nil, *k.TenantID, func(q *dbgen.Queries) (err error) {
+	err = s.DB.Public(ctx, *k.TenantID, func(q *dbgen.Queries) (err error) {
 		if x.FindScreenRow, err = q.FindScreen(ctx, dbgen.FindScreenParams{TenantID: *k.TenantID, ID: *k.ScreenID}); err != nil {
 			return err
 		}
@@ -111,7 +111,7 @@ func (s Service) screen(ctx context.Context, key identity.Token, c workspace.Cal
 }
 
 func screenOpen(p *workspace.Place) error {
-	if !p.IsOwner() || !p.On(kitchen) {
+	if !p.IsOwner() || !p.On(kitchen) || p.Plan.Closing != nil {
 		return noScreen
 	}
 	if x := p.Plan.Locked(screenPlan, p.Business.Template); x != nil {

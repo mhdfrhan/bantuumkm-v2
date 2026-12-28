@@ -37,6 +37,9 @@ import { Produksi } from './kerja/produksi';
 import { Proyek } from './kerja/proyek';
 import { Servis } from './kerja/servis';
 import { Sewa } from './kerja/sewa';
+import { alurBawa } from '@bantu/data/alur';
+import { bisaBuka } from '@bantu/data/meja';
+import { DenganBawaan } from '@/komponen/bawaan';
 
 const HALAMAN: Record<string, ComponentType> = { ringkasan: Beranda, kasir: Kasir, transaksi: Transaksi, kas: Kas, stok: Stok, pembelian: Pembelian, katalog: Katalog, pelanggan: Pelanggan, pengeluaran: Pengeluaran, laporan: Laporan, karyawan: Karyawan, cabang: Cabang, fitur: Fitur, pengaturan: Pengaturan, perangkat: Perangkat, komisi: Komisi, absensi: Absensi };
 /* Cuma buat pemilik, dan nggak ikut izin menu. */
@@ -55,14 +58,16 @@ export function HalamanModul({ modul }: { modul: string }) {
   if (modul === 'notifikasi') return <Notifikasi key={bisnis.id} />;
   const U = URUSAN[modul];
   if (U) return urusan.length ? <U key={bisnis.id} /> : <Halaman><TanpaIzin /></Halaman>;
-  if (modul !== 'perangkat' && !hak(modul)) return <Halaman><TanpaIzin /></Halaman>;
+  if (modul !== 'perangkat' && !bisaBuka(bisnis.pola, modul, hak)) return <Halaman><TanpaIzin /></Halaman>;
   const kunci = `${bisnis.id}|${cabang}`;
   const H = HALAMAN[modul];
   if (H) return <H key={kunci} />;
   if (alurModul(bisnis.pola, modul)) {
     const K = KERJA[`${bisnis.pola}|${modul}`] ?? KERJA[modul];
     const layar = `${kunci}|${kini?.kunci}`;
-    return <DenganSampah key={layar} modul={modul}>{K ? <K bagian={kini?.bagian ?? null} /> : <Papan modul={modul} tahapSaja={kini?.tahap} />}</DenganSampah>;
+    const papan = K ? <K bagian={kini?.bagian ?? null} /> : <Papan modul={modul} tahapSaja={kini?.tahap} />;
+    const bawa = modul === 'pesanan' && !kini?.bagian && !kini?.tahap && alurBawa(bisnis, cabang);
+    return <DenganSampah key={layar} modul={modul}>{bawa ? <DenganBawaan>{papan}</DenganBawaan> : papan}</DenganSampah>;
   }
   return <Halaman><Keadaan gambar="dus" judul="Belum ada di aplikasi">Sementara buka lewat web dulu, ya.</Keadaan></Halaman>;
 }

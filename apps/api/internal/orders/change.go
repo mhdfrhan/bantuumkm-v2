@@ -15,6 +15,7 @@ import (
 	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
+	"bantuumkm/api/internal/sales"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -58,6 +59,9 @@ func (w *work) sold() string {
 // step maju atau mundur satu tahap. Uang, stok, dan aturan khasnya diperiksa di sini, jadi tidak ada jalan memutar.
 func (w *work) step(ctx context.Context, to string) error {
 	o := &w.o
+	if o.SubscriptionID != nil {
+		return problem.Rule("ALREADY_DONE", "Ini tagihan bulanan, jadi nggak punya tahap. Tinggal terima bayarannya.")
+	}
 	from, next := w.at(o.Stage), w.at(to)
 	if before, after := w.near(); next < 0 || from < 0 || (to != before && to != after) {
 		return problem.Field("to", "Tahapnya harus urut, satu-satu.")
@@ -294,6 +298,9 @@ func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrd
 		return id, err
 	}
 	w.o = dbgen.ListOrdersRow{ID: uuid.New(), Module: in.Module, Stage: w.path[0], CreatedAt: time.Now()}
+	if w.o.Charges, err = starting(p, in.Module, in.Delivery); err != nil {
+		return id, err
+	}
 	if err := w.pick(in.Flow, in.ClassId != nil, in.Details != nil && (*in.Details)[queue] != ""); err != nil {
 		return id, err
 	}
@@ -302,6 +309,13 @@ func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrd
 		return id, err
 	}
 	f := workspace.Form{}
+	if w.way != nil && w.way.Entrusted {
+		var given []contract.MaterialInput
+		if in.Materials != nil {
+			given = *in.Materials
+		}
+		w.o.Materials = titipan(f, given)
+	}
 	paid, method := money.Rupiah(0), ""
 	if in.Paid != nil && *in.Paid != "" {
 		if paid = f.Money("paid", *in.Paid, needNumber); paid > w.o.Total {
@@ -381,10 +395,17 @@ func (w *work) insert(ctx context.Context, prefix string) (err error) {
 	if err != nil {
 		return err
 	}
+	if o.Materials == nil {
+		o.Materials = []contract.OrderMaterial{}
+	}
 	o.TenantID, o.BusinessID, o.OutletID, o.CreatedBy, o.Version = p.Tenant, p.Business.ID, p.Outlet.ID, p.Me(), 1
-	if err := p.InsertOrder(ctx, dbgen.InsertOrderParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, ID: o.ID, Module: o.Module, Number: o.Number, Title: o.Title, CustomerID: o.CustomerID, CustomerName: o.CustomerName, Stage: o.Stage,
-		StartsAt: o.StartsAt, EndsAt: o.EndsAt, HoldUntil: o.HoldUntil, AssigneeID: o.AssigneeID, InClass: o.InClass, Details: plain, SealedDetails: sealed, Total: o.Total, Extra: o.Extra, Paid: o.Paid, DiscountKind: o.DiscountKind,
-		DiscountValue: o.DiscountValue, PriceGroupID: o.PriceGroupID, Approval: o.Approval, ApprovalReason: o.ApprovalReason, ApprovalBy: o.ApprovalBy, SaleID: o.SaleID, CreatedBy: p.Me(), Flow: o.Flow, MadeFor: o.MadeFor, MadeForLine: o.MadeForLine}); err != nil {
+	spend, each := money.Rupiah(0), int32(0)
+	if p.On(sales.Points) && o.SaleID == nil && o.Module != "produksi" {
+		spend, each = p.Business.PointsSpend, p.Business.PointsEach
+	}
+	if err := p.InsertOrder(ctx, dbgen.InsertOrderParams{PointsSpend: spend, PointsEach: each, TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, ID: o.ID, Module: o.Module, Number: o.Number, Title: o.Title, CustomerID: o.CustomerID, CustomerName: o.CustomerName, Stage: o.Stage,
+		StartsAt: o.StartsAt, EndsAt: o.EndsAt, HoldUntil: o.HoldUntil, AssigneeID: o.AssigneeID, InClass: o.InClass, Details: plain, SealedDetails: sealed, Total: o.Total, Extra: o.Extra, Charges: o.Charges, Paid: o.Paid, DiscountKind: o.DiscountKind,
+		DiscountValue: o.DiscountValue, PriceGroupID: o.PriceGroupID, Approval: o.Approval, ApprovalReason: o.ApprovalReason, ApprovalBy: o.ApprovalBy, SaleID: o.SaleID, CreatedBy: p.Me(), Flow: o.Flow, MadeFor: o.MadeFor, MadeForLine: o.MadeForLine, SubscriptionID: o.SubscriptionID, BilledMonth: o.BilledMonth, Materials: o.Materials}); err != nil {
 		return err
 	}
 	if err := w.bill.Insert(ctx, p, o.ID, 0); err != nil {
@@ -398,6 +419,9 @@ func (w *work) insert(ctx context.Context, prefix string) (err error) {
 	title := "Pesanan baru"
 	if o.Customer != "" {
 		title += " dari " + o.Customer
+	}
+	if o.SubscriptionID != nil {
+		title = "Tagihan bulanan buat " + o.Customer
 	}
 	return notify.Tell(ctx, p, notify.Event{Kind: notify.NewOrder, Key: o.ID.String(), Title: title, Summary: "Nomor " + o.Number + ", dicatat " + p.Actor.Name, Module: o.Module, Details: w.told()})
 }
@@ -449,6 +473,13 @@ func (s Service) Update(ctx context.Context, c workspace.Caller, at workspace.At
 			return err
 		}
 		was, app := o.Total, w.details[appNumber]
+		if in.Delivery != nil {
+			n, err := w.p.Delivery(in.Delivery, o.Charges.Sum(money.Delivery))
+			if err != nil {
+				return err
+			}
+			o.Charges = o.Charges.Deliver(n)
+		}
 		if err := w.fill(ctx, input{Assignee: in.AssigneeId, Class: in.ClassId, Customer: in.CustomerId, Name: in.Customer, Title: in.Title, Details: in.Details, Discount: in.Discount, Start: in.StartsAt, End: in.EndsAt, Lines: in.Lines,
 			Reason: in.Reason, Terms: in.Terms, Total: in.Total}, false); err != nil {
 			return err
@@ -617,6 +648,10 @@ func (s Service) Pay(ctx context.Context, c workspace.Caller, at workspace.At, i
 		}
 		f := workspace.Form{}
 		n, method := f.Price("amount", in.Amount, "Isi jumlahnya pakai angka."), f.Method("method", string(in.Method))
+		// Bayar tunai sekaligus boleh dibulatkan. Yang diketik kasirnya harus pas dengan angka bulatnya.
+		if d := w.p.Business.Charges().Rounded(o.Total); d != 0 && method == "cash" && o.Module == kitchen && o.Paid == 0 && o.Charges.Sum(money.Rounding) == 0 && n == o.Total+d {
+			o.Charges, o.Total = o.Charges.Round(d), n
+		}
 		if n > o.Total-o.Paid {
 			f.Wrong("amount", "Lebih dari sisa tagihannya.")
 		}
@@ -645,7 +680,8 @@ func (w *work) cancel(ctx context.Context, in contract.CancelOrderRequest) error
 	if o.CancelledAt != nil {
 		return problem.Rule("ALREADY_DONE", "Udah dibatalin sebelumnya.")
 	}
-	if o.Stage == w.last() || o.StockIn {
+	// Tagihan bulanan lahir di tahap terakhir. Yang keliru tetap bisa dibatalkan, dan bulannya tidak ditagih lagi.
+	if (o.Stage == w.last() && o.SubscriptionID == nil) || o.StockIn {
 		return problem.Rule("ALREADY_DONE", "Yang udah selesai nggak bisa dibatalin.")
 	}
 	if o.SaleID != nil {
@@ -668,10 +704,12 @@ func (w *work) cancel(ctx context.Context, in contract.CancelOrderRequest) error
 	if err := w.know(ctx); err != nil {
 		return err
 	}
-	if err := w.room(ctx, func(ctx context.Context, d industry.Desk, r industry.Room, j *industry.Job) error {
-		return d.Cancel(ctx, r, j)
-	}); err != nil {
-		return err
+	if o.SubscriptionID == nil {
+		if err := w.room(ctx, func(ctx context.Context, d industry.Desk, r industry.Room, j *industry.Job) error {
+			return d.Cancel(ctx, r, j)
+		}); err != nil {
+			return err
+		}
 	}
 	// Diskon yang masih ditahan tidak ada artinya lagi. Yang ditagih cuma biayanya.
 	if w.pending() {

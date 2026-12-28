@@ -14,6 +14,30 @@ export const kaliRupiah = (harga: Rupiah, jumlah: Desimal): number => {
   const [h, j] = [Number(harga), keRibu(jumlah)];
   return Number.isSafeInteger(h * j) || !Number.isSafeInteger(h) ? Math.round((h * j) / 1000) : Number((BigInt(h) * BigInt(j) + 500n) / 1000n);
 };
+/* Modal satu satuan boleh pecahan sampai seperseribu rupiah, misalnya gula Rp12,5 per gram. Yang dibulatkan cuma hasil akhirnya. */
+const kaliBesar = (a: number, b: number, c: number) => { const [x, y] = [BigInt(a) * BigInt(b), BigInt(c)]; return Number((x * 2n + y) / (2n * y)); };
+export const ribuModal = (modal: number | string): number => keRibu(String(modal));
+/** Modal sekian barang, sudah dibulatkan ke rupiah. */
+export const kaliModal = (modal: number | string, jumlah: Desimal): number => kaliBesar(ribuModal(modal), keRibu(jumlah), 1_000_000);
+/** Modal satuan yang isinya sekian satuan dasar. Belum dibulatkan ke rupiah. */
+export const modalIsi = (modal: number | string, isi: Desimal): number => kaliBesar(ribuModal(modal), keRibu(isi), 1000) / 1000;
+/** Modal rata-rata sesudah stok bertambah `n` senilai `nilai`. `n` dan `nilai` minus kalau barangnya dibalikin. */
+export function ratakanModal(modal: number | string, lama: number, nilai: number, n: number): number {
+  const [x, y] = [BigInt(ribuModal(modal)) * BigInt(lama) + BigInt(nilai) * 1_000_000n, BigInt(lama + n)];
+  return y <= 0n ? Number(modal) : x <= 0n ? 0 : Number((x * 2n + y) / (2n * y)) / 1000;
+}
+/** Yang ditulis di layar. Pecahannya cuma berguna di angka kecil. */
+export const rapiModal = (n: number): number => (Math.abs(n) < 1000 ? Math.round(n * 1000) / 1000 : Math.round(n));
+export const modalBenar = (n: string) => /^\d{1,12}(\.\d{1,3})?$/.test(n);
+/** Isian modal: "Rp12,5" jadi "12.5". Koma yang baru diketik ikut disimpan supaya angkanya bisa dilanjutkan. */
+export function bacaModal(teks: string): string {
+  const [bulat = '', ...pecah] = teks.replace(/\.$/, ',').replace(/[^\d,]/g, '').split(',');
+  const b = bulat.replace(/^0+(?=\d)/, '').slice(0, 11);
+  return pecah.length ? `${b || '0'}.${pecah.join('').slice(0, 3)}` : b;
+}
+export const tulisModal = (n: string): string => { if (!n) return ''; const [b = '0', p] = n.split('.'); return `Rp${b.replace(/\B(?=(\d{3})+$)/g, '.')}${p === undefined ? '' : `,${p}`}`; };
+export const uangModal = (n: number): string => `${n < 0 ? '-' : ''}${tulisModal(String(Math.abs(rapiModal(n)))) || 'Rp0'}`;
+export const kirimModal = (n: string): string => n.replace(/\.$/, '') || '0';
 /** "1250.5" jadi "1.250,5". Ditulis sendiri karena Intl berat di mesin Android dan ini dipakai di tiap baris daftar. */
 export function angkaBiasa(n: Desimal): string {
   const r = keRibu(n);

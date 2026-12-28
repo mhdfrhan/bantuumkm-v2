@@ -24,7 +24,7 @@ import { modulBlok, Utama } from './kerja/utama';
 const PERIODE = [{ nilai: 'hari', teks: 'Hari ini' }, { nilai: 'minggu', teks: '7 hari' }, { nilai: 'bulan', teks: '30 hari' }] as const;
 const LALU: Record<Periode, string> = { hari: 'Kemarin seharian', minggu: '7 hari sebelumnya', bulan: '30 hari sebelumnya' };
 const JUDUL: Record<Periode, string> = { hari: 'Paling rame jam berapa?', minggu: 'Hari mana paling laku?', bulan: 'Sebulan ini gimana?' };
-const AKSI: Record<string, [string, NamaGambar]> = { kasir: ['Mulai jualan', 'koin'], katalog: ['Tambah jualan', 'label'], stok: ['Cek stok', 'dus'], pembelian: ['Cek belanjaan', 'truk'], pelanggan: ['Cari pelanggan', 'label'], pengeluaran: ['Catat uang keluar', 'koin'], kas: ['Hitung uang laci', 'toko'], dapur: ['Lihat dapur', 'kopi'], pekerjaan: ['Terima pesanan', 'baju'], servis: ['Terima servis', 'servis'], jadwal: ['Catat jadwal', 'gunting'], sewa: ['Catat sewa', 'kamera'], pesanan: ['Terima pesanan', 'truk'], produksi: ['Mulai produksi', 'roti'], proyek: ['Lihat proyek', 'laptop'] };
+const AKSI: Record<string, [string, NamaGambar]> = { kasir: ['Mulai jualan', 'koin'], katalog: ['Tambah jualan', 'label'], stok: ['Cek stok', 'dus'], pembelian: ['Cek belanjaan', 'truk'], pelanggan: ['Cari pelanggan', 'label'], pengeluaran: ['Uang keluar', 'koin'], kas: ['Hitung laci', 'toko'], dapur: ['Lihat dapur', 'kopi'], pekerjaan: ['Terima pesanan', 'baju'], servis: ['Terima servis', 'servis'], jadwal: ['Catat jadwal', 'gunting'], sewa: ['Catat sewa', 'kamera'], pesanan: ['Terima pesanan', 'truk'], produksi: ['Mulai produksi', 'roti'], proyek: ['Lihat proyek', 'laptop'] };
 const sapa = () => { const j = jamKe(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
 const hariPendek = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
 const hariPanjang = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
@@ -65,7 +65,7 @@ function Isi({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeri
     </Naik>
   );
   const sebaris = lebar >= 600 && !luas;
-  const tombol = (k: string, n: number) => <Naik key={k} n={n + 2} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(k)} style={{ flex: 1, minHeight: luas ? 139 : 124, borderRadius: 28, padding: 16, gap: 8, justifyContent: 'space-between', backgroundColor: n ? W.putih : W.hijau }}><Gambar nama={aksinya(k)[1]} u={56} /><B s={18} w={n ? 'teks' : 'putih'}>{aksinya(k)[0]}</B></Tekan></Naik>;
+  const tombol = (k: string, n: number) => <Naik key={k} n={n + 2} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(k)} style={{ flex: 1, minHeight: luas ? 139 : 124, borderRadius: 28, padding: 16, gap: 8, justifyContent: 'space-between', backgroundColor: n ? W.putih : W.hijau }}><Gambar nama={aksinya(k)[1]} u={56} /><B s={17} w={n ? 'teks' : 'putih'}>{aksinya(k)[0]}</B></Tekan></Naik>;
   /* Kalau jumlahnya ganjil, yang utama dibikin selebar layar supaya nggak ada kotak bolong. */
   const cepat = aksi.length > 0 && (sebaris || aksi.length % 2 === 0 ? <Petak kolom={sebaris ? aksi.length : 2}>{aksi.map(tombol)}</Petak> : <View style={{ gap: 12 }}>{tombol(aksi[0]!, 0)}{aksi.length > 1 && <Petak kolom={2}>{aksi.slice(1).map((k, n) => tombol(k, n + 1))}</Petak>}</View>);
   const dicek = (

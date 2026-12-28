@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckIcon, LockIcon } from 'lucide-react-native';
+import { kabarHargaPaket } from '@bantu/data/harga-naik';
 import { fiturBaru, kataLangganan, KHUSUS, naikPaket, rincianPaket } from '@bantu/data/langganan';
 import { kataStatus, totalBayar } from '@bantu/data/pembayaran';
 import { paketDijual, PENGATURAN } from '@bantu/data/pengaturan';
@@ -113,9 +114,11 @@ function KartuPaket({ p, n, d, onBeli, onCoba }: { p: (typeof PENGATURAN.paket)[
   const { paket, status } = d.langganan;
   const kini = p.nama === paket;
   const bawah = PENGATURAN.paket[n - 1]?.nama;
+  const kabar = kabarHargaPaket(p.kunci);
   return (
     <Kartu n={n + 1} alas={kini ? 'mint' : 'putih'} style={{ flex: 1 }} judul={p.nama} kanan={kini && <Lencana nada="tunggu" teks={status === 'coba' ? 'Lagi dicoba' : 'Paketmu'} />}>
       <View><T x s={32} angka>{rupiah(p.harga[1])}</T><T>per bulan</T></View>
+      {kabar && <Kotak alas="krem" r={18} px={16} py={12}><T s={16}>{kabar}</T></Kotak>}
       <View style={{ gap: 11 }}>{[p.isi, bawah ? `Semua yang ada di ${bawah}` : 'Semua menu dasar usahamu', ...fiturBaru(p.nama, bisnis.subkategori).map((x) => x.nama)].map((t) => <Isi key={t} teks={t} />)}</View>
       <View style={{ gap: 6, marginTop: 'auto' }}>
         <Tombol u="besar" gaya={kini || naikPaket(paket, p.nama) ? 'utama' : 'kedua'} teks={kini ? (status === 'coba' ? 'Bayar paket ini' : 'Perpanjang') : naikPaket(paket, p.nama) ? `Naik ke ${p.nama}` : `Pindah ke ${p.nama}`} onTekan={onBeli} />

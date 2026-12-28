@@ -41,8 +41,10 @@ Centang berarti dapat dengan izin bawaan. Kalau pemilik mengubah izin atau membu
 | Minta izin | `izin_minta` | absensi: atur | ✓ | ✓ | | | | | |
 | Izin dijawab | `izin_dijawab` | absensi, selain pemilik | | | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Paket mau habis | `paket_habis` | cuma pemilik | ✓ | | | | | | |
+| Harga paket naik | `harga_naik` | cuma pemilik yang memakainya, sekali tiap pengumuman | ✓ | | | | | | |
 | Bantuan dibalas | `bantuan_dibalas` | cuma pemilik | ✓ | | | | | | |
 | Masuk dari perangkat baru | `masuk_baru` | akunnya sendiri | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Salah kata sandi 5 kali | `masuk_salah` | akunnya sendiri, sekali sehari | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 - "Menu kerja" berbeda tiap usaha: pesanan, dapur, jadwal, pekerjaan, dan lainnya. Diambil dari `cariPola(pola).papan`.
 - Menu yang dimatikan atau terkunci paket tidak mengirim notifikasi.

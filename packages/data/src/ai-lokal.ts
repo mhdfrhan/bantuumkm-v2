@@ -6,10 +6,12 @@ import type { JawabanAI, LaporanDetail, Layanan, PeriodePanjang } from './tipe';
 type S = components['schemas'];
 const PERIODE = { hari: 'day', minggu: 'week', bulan: 'month', kuartal: 'quarter' } as const satisfies Record<PeriodePanjang, string>;
 const jumlah = (j: LaporanDetail['total']): S['ReportSums'] => ({ sales: j.jual, notes: j.nota, spent: j.pengeluaran, without_cost: j.tanpa_modal, cost: j.modal ?? undefined, left: j.sisa ?? undefined });
+const TAMBAHAN = { layanan: 'service', ongkir: 'delivery', pajak: 'tax', bulat: 'rounding' } as const;
 const bagian = (x: { nama: string; jumlah: string; banyak: number }): S['ReportShare'] => ({ name: x.nama, amount: x.jumlah, count: x.banyak });
 const laporan = (d: LaporanDetail): S['ReportDetail'] => ({
   total: jumlah(d.total), previous: jumlah(d.sebelumnya), days: d.hari.map((h) => ({ day: h.tanggal, sales: h.jual, notes: h.nota, spent: h.pengeluaran, without_cost: '0', cost: h.modal ?? undefined })),
   products: d.barang.map((b) => ({ name: b.nama, unit: b.satuan, category: b.kelompok, quantity: b.jumlah, total: b.total, cost: b.modal ?? undefined, missing: b.modal_kurang })), products_more: d.barang_lebih,
+  charges: (d.tambahan ?? []).map((x) => ({ kind: TAMBAHAN[x.jenis], name: x.nama, amount: x.jumlah })),
   methods: d.cara.map(bagian), hours: d.jam.map((x) => ({ weekday: x.hari, hour: x.jam, notes: x.nota, sales: x.jual })), expenses: d.pengeluaran.map(bagian),
   idle: d.diam.map((x) => ({ name: x.nama, unit: x.satuan, quantity: x.jumlah, value: x.nilai ?? undefined })),
 });

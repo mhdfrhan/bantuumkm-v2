@@ -14,6 +14,7 @@ import type { HalamanBooking, JamBooking, KeadaanBooking } from '@bantu/data/tip
 import { formatHari, formatHariPanjang, formatJam, pakaiZona, tanggalKe } from '@bantu/data/waktu';
 import { Formulir } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
+import { tanyaMelar } from '@bantu/data/pendengar';
 
 const kode = () => decodeURIComponent(location.hash.slice(1));
 const SIMPAN = 'bantu-booking';
@@ -48,7 +49,7 @@ export default function Booking() {
   }, []);
   useEffect(() => { void muat().then(lihat); }, [muat, lihat]);
   const nunggu = kiriman.some((k) => k.status === 'menunggu');
-  useEffect(() => { if (!nunggu) return; const t = setInterval(() => void lihat(), 20000); return () => clearInterval(t); }, [nunggu, lihat]);
+  useEffect(() => (nunggu ? tanyaMelar(() => void lihat(), 20000, 60000) : undefined), [nunggu, lihat]);
   const jasa = isi?.layanan.find((x) => x.barang_id + x.satuan_id === pilih) ?? null;
   const muatJam = useCallback(async () => {
     if (!jasa || !hari) return;
@@ -71,7 +72,7 @@ export default function Booking() {
         {isi.hari.length ? <div role="group" aria-label="Pilih hari" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-4 [scrollbar-width:none]">{isi.hari.map((h) => <button key={h} type="button" aria-label={formatHariPanjang(h)} aria-pressed={hari === h} onClick={() => aturHari(h)} className={cn(PIL, 'shrink-0 px-5 py-2')}><span className="block text-base font-medium">{formatHari(h)}</span><span className="text-xl">{tanggalKe(h)}</span></button>)}</div> : <p className="text-sekunder">Belum ada hari yang dibuka.</p>}
         {hari && (jam ? jam.length ? <div role="group" aria-label={`Jam di ${formatHariPanjang(hari)}`} className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">{jam.map((x) => <button key={x.waktu} type="button" disabled={!x.kosong} aria-pressed={mulai === x.waktu} aria-label={`Jam ${formatJam(x.waktu)}${x.kosong ? '' : ', penuh'}`} onClick={() => { aturMulai(x.waktu); aturNomor(null); }} className={PIL}>{formatJam(x.waktu)}</button>)}</div> : <p>Nggak ada jam yang bisa dipilih di hari itu. Coba hari lain.</p> : <Memuat />)}
       </section>}
-      {jasa && dipilih && <section className="animate-naik grid gap-5 rounded-[2rem] bg-white p-6"><div><h2 className="text-2xl font-extrabold tracking-[-0.04em]">{jasa.nama}</h2><p className="pt-1">{formatHariPanjang(dipilih.waktu)}, jam {formatJam(dipilih.waktu)}, {lamanya(jasa.menit)}</p><p className="flex items-baseline justify-between gap-4 pt-3">Harganya<b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums">{rupiah(Number(dipilih.harga))}</b></p>{dipilih.harga !== jasa.harga && <p className="text-base text-sekunder">Udah termasuk tarif jam ramai.</p>}</div>
+      {jasa && dipilih && <section className="animate-naik grid gap-5 rounded-[2rem] bg-white p-6"><div><h2 className="text-2xl font-extrabold tracking-[-0.04em]">{jasa.nama}</h2><p className="pt-1">{formatHariPanjang(dipilih.waktu)}, jam {formatJam(dipilih.waktu)}, {lamanya(jasa.menit)}</p><p className="flex items-baseline justify-between gap-4 pt-3">Harganya<b className="text-3xl font-extrabold tracking-[-0.045em] tabular-nums">{rupiah(Number(dipilih.harga))}</b></p>{isi.pajak_nama && <p className="text-base">Udah termasuk {isi.pajak_nama}.</p>}{dipilih.harga !== jasa.harga && <p className="text-base text-sekunder">Udah termasuk tarif jam ramai.</p>}</div>
         {isi.aturan && <p className="rounded-3xl bg-krem px-5 py-4 whitespace-pre-line"><b className="block">Baca dulu, ya</b>{isi.aturan}</p>}
         {/* Nomor yang sama dipakai lagi kalau kirimannya gagal di jalan, jadi nggak dobel. */}
         <Formulir tombol="Kirim booking" kirim={async (d) => {

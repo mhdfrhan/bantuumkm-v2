@@ -9,7 +9,8 @@ import { pakaiZona } from '@bantu/data/waktu';
 import { PapanDapur } from '@/halaman/kerja/dapur';
 import { layanan } from '@/komponen/layanan';
 
-const TANYA = 4000;
+/** Cuma selama angkanya tampil dan nunggu dimasukin di HP pemilik. Sesudah terpasang, layarnya dikabari server. */
+const CEK_PASANG = 5000;
 const PILIHAN = 'bantu-layar-bagian';
 const bacaPilihan = (): string[] => { try { const x = JSON.parse(localStorage.getItem(PILIHAN) ?? '[]'); return Array.isArray(x) ? x.filter((n) => typeof n === 'string') : []; } catch { return []; } };
 
@@ -20,13 +21,18 @@ export default function Layar() {
   const [kode, aturKode] = useState<{ kode: string; sampai: string } | null>(null);
   const [sibuk, aturSibuk] = useState<string | null>(null);
   const [bagian, aturBagian] = useState<string[]>([]);
+  const [putus, aturPutus] = useState(false);
   const jalan = useRef(false);
+  const lagi = useRef(false);
+  const terpasang = isi !== null;
 
   const mintaKode = useCallback(async () => { const h = await layanan.mintaKodeLayar(); if (h.ok) { aturKode(h.data); aturGalat(null); } else aturGalat(h.galat); }, []);
   const ambil = useCallback(async () => {
-    if (jalan.current) return;
+    /* Ada yang berubah waktu isinya lagi diambil, jadi diambil sekali lagi sesudahnya. */
+    if (jalan.current) { lagi.current = true; return; }
     jalan.current = true;
-    const h = await layanan.isiLayar();
+    let h: Hasil<IsiLayar>;
+    do { lagi.current = false; h = await layanan.isiLayar(); } while (lagi.current);
     jalan.current = false;
     if (!h.ok) { if (h.galat.kode === 'layar_tidak_ada') aturIsi(null); aturGalat(h.galat); return; }
     aturGalat(null);
@@ -36,9 +42,13 @@ export default function Layar() {
   useEffect(() => {
     aturBagian(bacaPilihan());
     void ambil();
-    const t = setInterval(() => void ambil(), TANYA);
-    return () => clearInterval(t);
   }, [ambil]);
+  useEffect(() => (terpasang ? layanan.dengar(null, { berubah: () => void ambil(), sambung: (ya) => aturPutus(!ya) }) : undefined), [terpasang, ambil]);
+  useEffect(() => {
+    if (terpasang || !kode) return;
+    const t = setInterval(() => { if (+new Date(kode.sampai) > Date.now()) void ambil(); else { clearInterval(t); aturKode({ ...kode }); } }, CEK_PASANG);
+    return () => clearInterval(t);
+  }, [terpasang, kode, ambil]);
   /* Layarnya jangan mati sendiri selama dipajang di dapur. */
   useEffect(() => {
     let kunci: WakeLockSentinel | null = null;
@@ -77,7 +87,7 @@ export default function Layar() {
         <h1 className="text-3xl font-extrabold tracking-[-0.045em]">{isi.nama}<span className="block text-base font-medium tracking-normal text-sekunder">{isi.cabang === isi.usaha ? isi.usaha : `${isi.usaha}, ${isi.cabang}`}</span></h1>
         {isi.kelompok.length > 1 && <div role="group" aria-label="Bagian yang dibikin di sini" className="flex flex-wrap gap-2">{['', ...isi.kelompok].map((b) => <button key={b} type="button" aria-pressed={b ? dipilih.includes(b) : !dipilih.length} onClick={() => pilih(!b ? [] : dipilih.includes(b) ? dipilih.filter((x) => x !== b) : [...dipilih, b])} className="min-h-12 rounded-full bg-white px-5 font-bold transition-[background-color,color,scale] active:scale-95 aria-pressed:bg-hijau aria-pressed:text-white">{b || 'Semua'}</button>)}</div>}
       </header>
-      {galat && <p role="alert" className="mb-5 flex items-center gap-4 rounded-[2rem] bg-bahaya px-7 py-6 text-4xl font-extrabold tracking-[-0.045em] text-white"><WifiOffIcon className="size-10 shrink-0" aria-hidden /><span>{galat.kode === 'jaringan' ? 'Terputus' : 'Berhenti'}<span className="block text-lg font-medium tracking-normal">{galat.kode === 'jaringan' ? 'Pesanan baru belum tentu kelihatan. Cek internetnya.' : galat.pesan}</span></span></p>}
+      {(galat || putus) && <p role="alert" className="mb-5 flex items-center gap-4 rounded-[2rem] bg-bahaya px-7 py-6 text-4xl font-extrabold tracking-[-0.045em] text-white"><WifiOffIcon className="size-10 shrink-0" aria-hidden /><span>{!galat || galat.kode === 'jaringan' ? 'Terputus' : 'Berhenti'}<span className="block text-lg font-medium tracking-normal">{!galat || galat.kode === 'jaringan' ? 'Pesanan baru belum tentu kelihatan. Cek internetnya.' : galat.pesan}</span></span></p>}
       <PapanDapur isi={tampil} kerja={{ bisaGerak: galat === null, sibuk, antar: false, punyaku, majukan: (k, tahap, pesan) => void kirim(k, layanan.geserTiket(k.id, { tahap }), pesan), catat: (k, x) => void kirim(k, layanan.geserTiket(k.id, x)) }} />
     </main>
   );

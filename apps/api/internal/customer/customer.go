@@ -276,6 +276,16 @@ func (s Service) Delete(ctx context.Context, c workspace.Caller, tenant, busines
 		if len(x.Containers) > 0 {
 			return problem.Rule("STILL_USED", "Masih bawa wadah atau jaminannya belum balik. Beresin dulu, ya.")
 		}
+		if n, err := p.CountBillPlans(ctx, dbgen.CountBillPlansParams{TenantID: tenant, BusinessID: business, CustomerID: &id}); err != nil {
+			return err
+		} else if n > 0 {
+			return problem.Rule("STILL_USED", "Masih punya langganan bulanan. Berhentiin dulu, ya.")
+		}
+		if n, err := p.CountCarries(ctx, dbgen.CountCarriesParams{TenantID: tenant, BusinessID: business, CustomerID: &id}); err != nil {
+			return err
+		} else if n > 0 {
+			return problem.Rule("STILL_USED", "Masih ada barang yang dititip di sana. Cek dan beresin dulu, ya.")
+		}
 		if err := workspace.Changed(p.TrashCustomer(ctx, dbgen.TrashCustomerParams{TenantID: tenant, BusinessID: business, ID: id, DeletedBy: &p.User})); err != nil {
 			return err
 		}

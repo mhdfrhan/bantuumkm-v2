@@ -7,9 +7,9 @@ SELECT set_config('app.user_id', sqlc.arg(user_id)::text, true), set_config('app
 SELECT pg_advisory_xact_lock(3, hashtext(sqlc.arg(tenant_id)::uuid::text));
 
 -- name: ListMyMemberships :many
-SELECT t.id AS tenant_id, t.name AS tenant_name
+SELECT t.id AS tenant_id, t.name AS tenant_name, t.closing_at
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
-WHERE m.user_id = $1 AND m.status = 'active' AND t.status = 'active'
+WHERE m.user_id = $1 AND m.status = 'active' AND t.status = 'active' AND (t.closing_at IS NULL OR t.closing_by = m.user_id)
 ORDER BY t.name, t.id;
 
 -- name: FindActiveMembership :one
@@ -18,7 +18,7 @@ SELECT m.id, m.access_version, m.display_name,
   (SELECT count(*) FROM memberships x WHERE x.tenant_id = m.tenant_id AND x.status = 'active' AND (x.created_at, x.id) < (m.created_at, m.id)
     AND NOT EXISTS (SELECT 1 FROM role_assignments a JOIN roles r ON r.tenant_id = a.tenant_id AND r.id = a.role_id WHERE a.tenant_id = x.tenant_id AND a.membership_id = x.id AND r.is_owner)) AS ahead
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
-WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND t.status = 'active';
+WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND t.status = 'active' AND (t.closing_at IS NULL OR t.closing_by = m.user_id);
 
 -- name: ListAssignments :many
 SELECT a.business_id, a.outlet_id, r.id AS role_id, r.code, r.name, r.is_owner, r.max_discount_pct,

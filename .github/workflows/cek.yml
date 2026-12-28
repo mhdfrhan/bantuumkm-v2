@@ -1,0 +1,74 @@
+# Dijalankan tiap ada perubahan. Tidak memakai kunci rahasia apa pun, jadi aman buat kiriman dari luar.
+name: Cek
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "cek-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults: { run: { working-directory: apps/api } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: apps/api/go.mod, cache-dependency-path: apps/api/go.sum }
+      - name: Bentuk kode
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./... && go vet -tags integration ./...
+      - run: go test -race ./...
+      - name: Celah di pustaka
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
+  integrasi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { bagian: [0, 1, 2, 3] } }
+    defaults: { run: { working-directory: apps/api/internal/integration } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: apps/api/go.mod, cache-dependency-path: apps/api/go.sum }
+      - name: Uji dengan PostgreSQL asli
+        env: { TEST_EMBEDDED: "1", BAGIAN: "${{ matrix.bagian }}" }
+        run: |
+          set -euo pipefail
+          go test -c -race -tags integration -o /tmp/uji .
+          grep -hoE '^func Test[A-Za-z0-9_]+\(t ' ./*_test.go | sed -E 's/^func ([A-Za-z0-9_]+).*/\1/' | grep -v '^TestMain$' | sort > /tmp/semua
+          awk -v b="$BAGIAN" 'NR % 4 == b' /tmp/semua > /tmp/bagian
+          test -s /tmp/bagian
+          /tmp/uji -test.v -test.timeout 25m -test.run "^($(paste -sd'|' /tmp/bagian))\$" > /tmp/hasil.txt 2>&1 || { grep -E '^\s*(--- FAIL|panic|[a-z_]+_test.go:)' /tmp/hasil.txt; tail -n 40 /tmp/hasil.txt; exit 1; }
+          jalan=$(grep -cE '^--- (PASS|SKIP)' /tmp/hasil.txt); echo "$jalan dari $(wc -l < /tmp/bagian) uji"
+          test "$jalan" = "$(wc -l < /tmp/bagian)"
+
+  tampilan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm -r typecheck
+      - run: pnpm --filter @bantu/data uji
+      - run: pnpm --filter web --filter dashboard --filter admin build
+        env: { NEXT_PUBLIC_SUMBER: server }
+
+  berkas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Tidak ada kunci rahasia
+        run: python3 infrastructure/cek-rahasia.py
+      - name: Dokumen dan katalog
+        run: python3 -X utf8 docs/blueprint-v2/tools/validate.py
+      - name: Urutan perintah pemasang
+        run: bash infrastructure/server/uji-bantu.sh

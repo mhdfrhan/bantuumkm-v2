@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Menguji urutan bantu.sh dengan docker dan curl tiruan. Pemasangan sungguhannya diuji di .github/workflows/pasang.yml.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+# Tanpa isian semua bagian jalan bersamaan. Isi nomornya buat menjalankan satu bagian saja.
+if [ $# = 0 ]; then
+  H=$(mktemp -d); trap 'rm -rf "$H"' EXIT
+  for n in 1 2 3 4 5 6; do (bash ./uji-bantu.sh $n > "$H/$n" 2>&1; echo $? > "$H/$n.kode") & done
+  wait
+  cat "$H"/[1-6]
+  [ "$(cat "$H"/*.kode | tr -d '\n')" = 000000 ]
+  exit
+fi
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir "$T/bin"; export BANTU_JEDA=0 T
+lolos=0; salah=0
+cek() { if [ "$2" = "$3" ]; then lolos=$((lolos+1)); else salah=$((salah+1)); echo "SALAH $1: dapat '$2', harusnya '$3'"; fi; }
+ada() { if grep -q -- "$2" <<< "$3"; then lolos=$((lolos+1)); else salah=$((salah+1)); echo "SALAH $1: tidak ada '$2' di: $3"; fi; }
+
+tiru() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$T/bin/$1"; chmod +x "$T/bin/$1"; }
+# Mencatat tiap panggilan, dan gagal kalau panggilannya cocok dengan $T/rusak.
+tiru docker 'echo "${VERSI:-}|${NAMA_DB:-}|$*" >> "$T/log"; if [ -s "$T/rusak" ] && grep -qE -f "$T/rusak" <<< "${VERSI:-}|${NAMA_DB:-}|$*"; then exit 1; fi; exit 0'
+tiru git 'case $1 in status) cat "$T/kotor" 2>/dev/null ;; rev-parse) cat "$T/versi" ;; esac; exit 0'
+tiru flock '[ ! -e "$T/dikunci" ]'
+tiru ss 'cat "$T/port" 2>/dev/null; exit 0'
+tiru stat 'cat "$T/izin"'
+tiru curl 'u=${!#}; if [ -e "$T/curl-mati" ]; then printf 000; exit 7; fi
+case $u in https://admin.*|https://api-admin.*) if [ -e "$T/admin-buka" ]; then printf 200; else printf 000; exit 52; fi ;; *webhooks*) printf 405 ;;
+ *percobaan*) printf 000; exit 92 ;; *readyz) printf 204 ;; *) printf 200 ;; esac'
+export PATH="$T/bin:$PATH"
+mulai() { rm -rf "$T/rumah" "$T/log" "$T/rusak" "$T/kotor" "$T/port" "$T/curl-mati" "$T/admin-buka" "$T/dikunci"; : > "$T/log"; echo 600 > "$T/izin"; echo aaa111 > "$T/versi"; export BANTU_RUMAH=$T/rumah; }
+b() { keluar=$(bash ./bantu.sh "$@" 2>&1 < "${MASUK:-/dev/null}"); kode=$?; }
+isi() { sed -n "s/^$1=//p" "$T/rumah/rahasia.env"; }
+siap() { mulai; b siapkan "${1:-produksi}" "${2:-contoh.id}"; sed -i 's/^ALAMAT_TIM=.*/ALAMAT_TIM=203.0.113.7/' "$T/rumah/rahasia.env"; }
+
+bagian1() { # Rahasia
+siap; cek "siapkan" "$kode" 0
+for k in SANDI_DB_PENGELOLA SANDI_DB_MIGRASI SANDI_DB_APP SANDI_DB_ADMIN SANDI_DB_CADANGAN; do cek "panjang $k" "$(isi $k | tr -d '\n' | wc -c | tr -d ' ')" 64; done
+cek "semua sandi beda" "$(grep -E '^SANDI_DB' "$T/rumah/rahasia.env" | cut -d= -f2 | sort -u | wc -l | tr -d ' ')" 5
+cek "SECRET_KEY 32 byte" "$(isi SECRET_KEY | base64 -d | wc -c | tr -d ' ')" 32
+cek "BACKUP_KEY 32 byte" "$(isi BACKUP_KEY | base64 -d | wc -c | tr -d ' ')" 32
+if [ "$(isi SECRET_KEY)" = "$(isi BACKUP_KEY)" ]; then cek "kunci beda" sama beda; fi
+for k in SECRET_KEY BACKUP_KEY SANDI_DB_APP; do if grep -qF -- "$(isi $k)" <<< "$keluar"; then cek "$k tidak tampil" tampil diam; else lolos=$((lolos+1)); fi; done
+sebelum=$(cat "$T/rumah/rahasia.env"); b siapkan produksi contoh.id; cek "tidak menimpa" "$kode" 1; cek "isinya tetap" "$(cat "$T/rumah/rahasia.env")" "$sebelum"
+
+}
+bagian2() { # Alamat
+for x in "produksi percobaan.contoh.id" "percobaan contoh.id" "percobaan bukanpercobaan.id" "lain contoh.id" "produksi https://contoh.id" "produksi contoh" 'produksi a;b.id'; do mulai; b siapkan $x; cek "ditolak: $x" "$kode" 1; [ ! -e "$T/rumah/rahasia.env" ] || cek "tidak bikin berkas: $x" ada kosong; done
+siap; echo 644 > "$T/izin"; b pasang; cek "berkas terbuka ditolak" "$kode" 1; cek "docker belum disentuh" "$(cat "$T/log")" ""
+for x in 0.0.0.0/0 private_ranges "203.0.113.7 0.0.0.0/0"; do siap; sed -i "s#^ALAMAT_TIM=.*#ALAMAT_TIM=$x#" "$T/rumah/rahasia.env"; b pasang; cek "pagar terbuka ditolak: $x" "$kode" 1; done
+siap; sed -i 's/^ALAMAT_TIM=.*/ALAMAT_TIM=/' "$T/rumah/rahasia.env"; b pasang; cek "tanpa alamat tim" "$kode" 1
+siap; sed -i 's/^SERTIFIKAT=.*/SERTIFIKAT=internal/' "$T/rumah/rahasia.env"; b pasang; cek "sertifikat uji di produksi" "$kode" 1
+
+}
+bagian3() { # Pasang pertama, perbarui, lalu gagal di tiap langkah
+siap; b pasang; cek "pasang pertama" "$kode" 0; cek "versi tercatat" "$(cat "$T/rumah/versi.txt")" aaa111
+cek "pertama tanpa cadangan" "$(grep -c 'run.*backup' "$T/log")" 0
+echo bbb222 > "$T/versi"; : > "$T/log"; b pasang; cek "perbarui" "$kode" 0; cek "versi baru" "$(tail -n1 "$T/rumah/versi.txt")" bbb222
+urut=$(grep -oE 'build api|run .*-T (backup|setup|migrate)|up -d --wait --wait-timeout' "$T/log" | sed -E 's/run .*-T //; s/up -d.*/nyala/; s/build api/build/' | tr '\n' ' ')
+cek "urutannya" "$urut" "build backup setup migrate nyala "
+ada "cadangan memakai versi lama" '^aaa111|.*backup' "$(cat "$T/log")"
+
+# Gagal di tiap langkah
+langkah() { siap; b pasang; echo bbb222 > "$T/versi"; echo "$1" > "$T/rusak"; : > "$T/log"; b pasang; cek "gagal: $1" "$kode" 1; cek "tetap versi lama: $1" "$(tail -n1 "$T/rumah/versi.txt")" aaa111; }
+langkah 'run .*backup'; cek "cadangan gagal, migrasi tidak jalan" "$(grep -c 'migrate' "$T/log")" 0
+langkah 'run .*setup$'; cek "setup gagal, tidak dinyalakan" "$(grep -c 'wait-timeout' "$T/log")" 0
+langkah 'run .*migrate$'; cek "migrasi gagal, tidak dinyalakan" "$(grep -c 'wait-timeout' "$T/log")" 0
+langkah '^bbb222.*wait-timeout'; cek "balik sendiri" "$(grep 'wait-timeout' "$T/log" | tail -n1 | cut -d'|' -f1)" aaa111
+}
+bagian4() { # Yang ketahuan dari luar
+siap; b pasang; echo bbb222 > "$T/versi"; touch "$T/admin-buka"; b pasang; cek "admin terbuka dibatalkan" "$(tail -n1 "$T/rumah/versi.txt")" aaa111
+siap; b pasang; touch "$T/curl-mati"; b periksa; cek "server mati bukan tertutup" "$kode" 1
+siap; b pasang; echo 'LISTEN 0 1 0.0.0.0:5432 0.0.0.0:*' | cut -d' ' -f1-5 > "$T/port"; b periksa; cek "database terbuka ketahuan" "$kode" 1
+siap; echo ' M x' > "$T/kotor"; b pasang; cek "berkas diubah di server" "$kode" 1
+siap; touch "$T/dikunci"; b pasang; cek "dua pemasangan" "$kode" 1
+
+# Percobaan
+siap percobaan percobaan.contoh.id; b pasang; cek "percobaan" "$kode" 0
+
+# Balik versi
+siap; b pasang; b kembali; cek "belum ada yang lama" "$kode" 1; echo bbb222 > "$T/versi"; b pasang; b kembali; cek "kembali" "$kode" 0; cek "jadi versi lama" "$(tail -n1 "$T/rumah/versi.txt")" aaa111
+b kembali ccc333; cek "versi asing" "$kode" 1
+
+}
+bagian5() { # Pulihkan
+siap; b pasang; : > "$T/log"; b pulihkan ../rahasia.btb; cek "nama berkas nakal" "$kode" 1; cek "docker belum disentuh" "$(cat "$T/log")" ""
+MASUK=/dev/null b pulihkan a.btb; cek "tanpa ketik PULIHKAN" "$kode" 1; cek "database tetap" "$(isi NAMA_DB)" bantuumkm
+echo PULIHKAN > "$T/ya"
+}
+bagian6() { # Pulihkan gagal di tiap langkah
+echo PULIHKAN > "$T/ya"
+for r in 'restore backup cek' 'run .*setup$' 'run .*migrate$' 'backup pulihkan' '^aaa111\|\|.*wait-timeout'; do
+  siap; b pasang; echo "$r" > "$T/rusak"; MASUK=$T/ya b pulihkan a.btb; cek "pulihkan gagal: $r" "$kode" 1; cek "database tetap: $r" "$(isi NAMA_DB)" bantuumkm; done
+}
+bagian5b() {
+siap; b pasang; : > "$T/log"; MASUK=$T/ya b pulihkan a.btb; cek "pulihkan" "$kode" 0; ada "pindah database" '^bantuumkm_[0-9]\{14\}$' "$(isi NAMA_DB)"
+ada "ke database baru" 'bantuumkm_[0-9]*|.*backup pulihkan /cadangan/a.btb' "$(cat "$T/log")"
+cek "tidak menghapus apa pun" "$(grep -ciE 'drop|volume rm|down' "$T/log")" 0
+
+}
+case $1 in 5) bagian5; bagian5b ;; [1-6]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 6"; exit 1 ;; esac
+echo "bagian $1: $lolos lolos, $salah salah"; [ $salah = 0 ]

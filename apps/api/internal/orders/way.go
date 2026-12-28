@@ -68,7 +68,7 @@ func (w *work) use(way *catalog.Flow) {
 
 // pick memilih alur kerjaan baru dari alur cabangnya. Kerjaan yang sudah ada tidak pernah lewat sini.
 func (w *work) pick(key *string, class, queued bool) error {
-	all := slices.DeleteFunc(w.p.Flows(), func(f catalog.Flow) bool { return f.Board != w.o.Module || f.Class != class })
+	all := slices.DeleteFunc(w.p.Flows(), func(f catalog.Flow) bool { return f.Board != w.o.Module || f.Class != class || !f.OnBoard() })
 	// Nomor antrean di cabang yang tidak memakai antrean tidak boleh jadi jalan memutar dari syarat bayarnya.
 	queued = queued && slices.ContainsFunc(all, func(f catalog.Flow) bool { return f.WalkIn })
 	want := workspace.Str(key)
@@ -116,6 +116,9 @@ func (w *work) gate(to string) error {
 		return nil
 	}
 	o, a := w.o, w.way
+	if err := w.accounted(to); err != nil {
+		return err
+	}
 	// Barangnya ada tapi totalnya nol berarti memang didiskon habis.
 	if (to == a.Priced || to == a.Deposit || to == a.Paid) && o.Total == 0 && len(w.lines()) == 0 {
 		return problem.Rule(unpriced, "Isi dulu harganya, biar pelanggannya tahu dari awal.")

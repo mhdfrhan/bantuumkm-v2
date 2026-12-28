@@ -8,13 +8,15 @@ import { W, type Warna } from './warna';
 
 /** Pilihan satu dari beberapa, dibagi rata sesuai jumlah kolomnya. */
 export function Pilihan<X extends string>({ label, opsi, nilai, onUbah, tanpaLabel, alas = 'abu', kolom = opsi.length, style }: { label: string; opsi: readonly { nilai: X; teks: string }[]; nilai: X; onUbah: (n: X) => void; tanpaLabel?: boolean; alas?: Warna; kolom?: number; style?: StyleProp<ViewStyle> }) {
+  /* Baris terakhir selalu penuh, dan nggak ada satu pilihan yang turun sendirian kalau bisa dibagi rata. */
+  const banyak = opsi.length, petak = kolom === 3 && banyak === 4 ? 2 : Math.min(kolom, banyak), ekor = banyak % petak;
   return (
     <View style={style} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {!tanpaLabel && <B style={{ paddingBottom: 9 }}>{label}</B>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>
-        {opsi.map((o) => {
+        {opsi.map((o, n) => {
           const ya = o.nilai === nilai;
-          return <View key={o.nilai} style={{ width: `${100 / kolom}%`, padding: 4 }}><Tekan peran="radio" keadaan={{ checked: ya }} onTekan={() => onUbah(o.nilai)} style={{ minHeight: 50, borderRadius: 16, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: ya ? W.hijau : W[alas] }}><B rata="center" w={ya ? 'putih' : 'teks'}>{o.teks}</B></Tekan></View>;
+          return <View key={o.nilai} style={{ width: `${100 / (n >= banyak - ekor ? ekor : petak)}%`, padding: 4 }}><Tekan peran="radio" keadaan={{ checked: ya }} onTekan={() => onUbah(o.nilai)} style={{ minHeight: 50, borderRadius: 16, paddingHorizontal: 2, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: ya ? W.hijau : W[alas] }}><B rata="center" w={ya ? 'putih' : 'teks'}>{o.teks}</B></Tekan></View>;
         })}
       </View>
     </View>

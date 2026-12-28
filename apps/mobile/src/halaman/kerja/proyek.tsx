@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { PlusIcon } from 'lucide-react-native';
-import { tanpaTahap } from '@bantu/data/alur';
+import { alurBulanan, tanpaTahap } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { angkaSaja, kapanKecil } from '@/lib/format';
@@ -12,9 +12,10 @@ import { Batang, Naik, rupiah } from '@/ui/gerak';
 import { Cari, Formulir, Isian } from '@/ui/isian';
 import { getar, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
-import { Centang, Keping } from '@/ui/pilihan';
+import { Centang, Keping, Pilihan } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
 import { IsianUang, PilihCara, type CaraUang } from '@/komponen/alat';
+import { DaftarBulanan } from '@/komponen/bulanan';
 import { Halaman } from '@/komponen/kerangka';
 import { Lipat } from '@/komponen/lipat';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -35,11 +36,16 @@ const lunasBeres = (k: Kerjaan) => k.tahap === 'Tagih sisa' && !sisaBayar(k);
 
 export function Proyek({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('proyek');
-  const { hak } = useRuang();
+  const { hak, bisnis, cabang } = useRuang();
+  const berlangganan = bagian !== 'tugas' && bagian !== 'tagihan' && kerja.bisaAtur && !!alurBulanan(bisnis, cabang, 'proyek');
+  const [lihat, aturLihat] = useState<'proyek' | 'langganan'>('proyek');
+  /* Tagihan bulanan nggak punya tugas. Tempatnya di tab Langganan dan menu Tagihan. */
+  const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.bulanan_id);
   return (
     <Halaman>
-      <Ambil dari={kerja.dari}>{({ isi }) => { const ada = isi.filter((k) => !k.dibatalkan); return bagian === 'tugas' ? <Tugas isi={ada} kerja={kerja} /> : bagian === 'tagihan' ? <Tagihan isi={ada} kerja={kerja} /> : <Semua isi={ada} kerja={kerja} />; }}</Ambil>
-      <PanelKerja kerja={kerja} atas={(k) => (hak('pengeluaran') && !NEGO.includes(k.tahap) && !k.dibatalkan ? <BiayaNyata k={k} /> : null)} />
+      {berlangganan && <Pilihan label="Tampilkan" tanpaLabel alas="putih" opsi={[{ nilai: 'proyek', teks: 'Proyek' }, { nilai: 'langganan', teks: 'Langganan' }]} nilai={lihat} onUbah={aturLihat} style={{ maxWidth: 380 }} />}
+      <Ambil dari={kerja.dari}>{({ isi }) => { const ada = isi.filter((k) => !k.dibatalkan); return bagian === 'tugas' ? <Tugas isi={lepas(ada)} kerja={kerja} /> : bagian === 'tagihan' ? <Tagihan isi={ada} kerja={kerja} /> : berlangganan && lihat === 'langganan' ? <DaftarBulanan isi={isi} kerja={kerja} /> : <Semua isi={lepas(ada)} kerja={kerja} />; }}</Ambil>
+      <PanelKerja kerja={kerja} atas={(k) => (hak('pengeluaran') && !k.bulanan_id && !NEGO.includes(k.tahap) && !k.dibatalkan ? <BiayaNyata k={k} /> : null)} />
     </Halaman>
   );
 }

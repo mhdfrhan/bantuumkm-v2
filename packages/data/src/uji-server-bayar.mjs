@@ -26,7 +26,7 @@ cek('awal', [awal.langganan.paket, awal.langganan.status, awal.jatah, awal.dipak
 cek('coba Maju', isi('coba', await L.cobaPaket(b.id, 'Maju')).langganan.paket, 'Maju');
 cek('balik Mulai', isi('coba', await L.cobaPaket(b.id, 'Mulai')).langganan.paket, 'Mulai');
 const tb = isi('tambahan', await L.tambahanUsaha(b.id));
-cek('yang dijual', [...tb.dijual].sort(), ['brand_receipt', 'migration', 'outlet1', 'setup', 'staff5']);
+cek('yang dijual', [...tb.dijual].sort(), ['brand_receipt', 'outlet1', 'setup', 'staff5']);
 const minta = { paket: 'Mulai', lama: 1, sekarang: false };
 const t = isi('tawar', await L.tawarPaket(b.id, minta));
 cek('harganya', [t.total, t.langsung, t.baris.length], ['69000', true, 1]);

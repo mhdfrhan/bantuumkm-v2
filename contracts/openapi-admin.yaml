@@ -391,6 +391,26 @@ paths:
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarSurat:
+    post:
+      operationId: daftarSurat
+      summary: 'Pesan dari formulir situs. Isinya ditulis orang luar.'
+      x-isian: ''
+      x-jawaban: 'SuratSitus[]'
+      x-menu: 'tiket'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/tandaiSurat:
+    post:
+      operationId: tandaiSurat
+      summary: 'Menandai pesan sudah dibalas, atau membukanya lagi. Balasannya sendiri lewat WA atau email.'
+      x-isian: 'suratId: Id, selesai: boolean'
+      x-jawaban: 'SuratSitus'
+      x-menu: 'tiket'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/daftarPencairan:
     post:
       operationId: daftarPencairan

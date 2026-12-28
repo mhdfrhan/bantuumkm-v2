@@ -18,6 +18,7 @@ import { useLayar, W } from '@/ui/warna';
 import { Catatan, PilihCara, type CaraUang } from '@/komponen/alat';
 import { samarkan } from '@/komponen/kerjaan';
 import { Halaman } from '@/komponen/kerangka';
+import { BiayaKerja, useTagihan } from '@/komponen/biaya';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JudulBagian, lama, PanelKerja, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
 
@@ -80,8 +81,9 @@ function Loket({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
 function TerimaUang({ b, nomor, harga, dobel, onBeres }: { b: Barang; nomor: string; harga: string; dobel: boolean; onBeres: (k: Kerjaan) => void }) {
   const { cabang } = useRuang();
   const [cara, aturCara] = useState<CaraUang>('tunai');
+  const tagih = useTagihan('pesanan', Number(harga), undefined, true);
   return (
-    <Formulir<Kerjaan> tombol={`Terima ${rupiah(Number(harga))}`} onBeres={onBeres} kirim={(d) => layanan.tambahKerjaan(cabang, 'pesanan', { judul: '', pelanggan: d('pelanggan') || 'Pembeli', total: '', dibayar: harga, cara_bayar: cara, barang: [{ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: '1' }], rincian: { tujuan: nomor } })}>
+    <Formulir<Kerjaan> tombol={`Terima ${rupiah(tagih.tagihan)}`} onBeres={onBeres} kirim={(d) => layanan.tambahKerjaan(cabang, 'pesanan', { judul: '', pelanggan: d('pelanggan') || 'Pembeli', total: '', dibayar: String(tagih.tagihan), cara_bayar: cara, barang: [{ barang_id: b.id, satuan_id: b.satuan[0]!.id, jumlah: '1' }], rincian: { tujuan: nomor } })}>
       {(salah) => <>
         {!!nomor && <Kotak alas="krem" r={24} px={20} py={16} gap={4}><T x s={29} angka>{rapiNomor(nomor)}</T><T>Baca ulang ke pembeli. Salah nomor nggak bisa ditarik.</T></Kotak>}
         {dobel && <Catatan alas="peach">Nomor ini masih ada yang diproses dengan isi yang sama. Pastiin dulu biar nggak keisi dua kali.</Catatan>}

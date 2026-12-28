@@ -1,3 +1,4 @@
+import { barisTambahan } from './biaya-nota';
 import type { JenisDokumen, HiasNota, NotaPublik, Pelanggan, Rupiah, Transaksi } from './tipe';
 
 const rupiah = (n: number) => `Rp${String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
@@ -22,10 +23,10 @@ export function nomorOrang(semua: Pick<Pelanggan, 'id' | 'nama' | 'nomor_wa'>[],
 }
 
 /** Baris bawah nota, dari sebelum diskon sampai totalnya. Kalau dijumlah harus pas. */
-export function jumlahNota(n: Pick<NotaPublik, 'baris' | 'potongan' | 'lain' | 'poin' | 'total'>): [label: string, nilai: number][] {
+export function jumlahNota(n: Pick<NotaPublik, 'baris' | 'potongan' | 'lain' | 'tambahan' | 'poin' | 'total'>): [label: string, nilai: number][] {
   const [potongan, lain, poin, total] = [n.potongan, n.lain, n.poin, n.total].map((x: Rupiah | undefined) => Number(x ?? 0)) as [number, number, number, number];
-  const kembali = total < 0;
-  return [...(potongan || lain || (poin && !kembali) ? [['Harga barang', n.baris.reduce((a, b) => a + Number(b.nilai), 0)]] as [string, number][] : []), ...(potongan ? [['Diskon', -potongan]] as [string, number][] : []), ...(lain ? [['Biaya lain', lain]] as [string, number][] : []), ...(poin ? [[kembali ? 'Poin yang balik' : 'Bayar pakai poin', kembali ? poin : -poin]] as [string, number][] : []), [total < 0 ? 'Uang kembali' : 'Total', Math.abs(total)]];
+  const kembali = total < 0, tambahan = barisTambahan(n.tambahan);
+  return [...(potongan || lain || tambahan.length || (poin && !kembali) ? [['Harga barang', n.baris.reduce((a, b) => a + Number(b.nilai), 0)]] as [string, number][] : []), ...(potongan ? [['Diskon', -potongan]] as [string, number][] : []), ...(lain ? [['Biaya lain', lain]] as [string, number][] : []), ...(poin ? [[kembali ? 'Poin yang balik' : 'Bayar pakai poin', kembali ? poin : -poin]] as [string, number][] : []), ...tambahan.map(([nama, x]): [string, number] => [nama, kembali ? -x : x]), [total < 0 ? 'Uang kembali' : 'Total', Math.abs(total)]];
 }
 
 export const HIAS_POLOS: HiasNota = { tagline: '', instagram: '', tiktok: '', facebook: '', web: '', bentuk: 'halus' };

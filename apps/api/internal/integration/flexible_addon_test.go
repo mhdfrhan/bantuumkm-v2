@@ -36,7 +36,11 @@ func TestFlexibleAddons(t *testing.T) {
 	q := s.quote(outlet(1))
 	is(t, "harga cabang di tagihan", q.Lines[0].Amount, "59000")
 	first := s.bill(outlet(1))
-	t.Cleanup(func() { save("outlet1", m{"harga": "59000", "isi": 1, "maks": 2}) })
+	// Balik ke harga lama itu kenaikan per cabang, jadi dari admin pun harus diumumkan dulu. Beres-beresnya lewat database.
+	t.Cleanup(func() {
+		force(t, `UPDATE addon_versions SET price = 59000, pack = 1, most = 2 WHERE sku = 'outlet1' AND is_current`)
+		settings.Use(nil)
+	})
 	save("outlet1", m{"harga": "70000", "isi": 2})
 	s.news(first, "settlement")
 	is(t, "yang ditagih sebelum diganti tetap isi lama", s.billing().Plan.OutletLimit, 2)

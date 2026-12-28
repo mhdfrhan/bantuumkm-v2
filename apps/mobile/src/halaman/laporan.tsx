@@ -5,7 +5,7 @@ import { Share2Icon } from 'lucide-react-native';
 import { untungLaporan as untung } from '@bantu/data/harga';
 import type { FiturPaket } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
-import { excelLaporan, PERIODE_PANJANG, tabelLaporan } from '@bantu/data/laporan-detail';
+import { excelLaporan, PERIODE_PANJANG, tabelLaporan, tambahanLaporan } from '@bantu/data/laporan-detail';
 import type { Laporan, Periode, PeriodePanjang } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
@@ -28,7 +28,7 @@ const BENTUK = [{ nilai: 'biasa', teks: 'Biasa' }, { nilai: 'detail', teks: 'Det
 const judulSisa = (l: Laporan) => (l.modal_kurang ? 'Sisa sementara' : untung(l) >= 0 ? 'Sisa buat kamu' : 'Masih kurang');
 function tulis(l: Laporan, nama: string, tempat: string, periode: Periode) {
   const uang = (a: string, n: string | number) => `${a}: ${rupiah(Number(n))}`;
-  return [`Laporan ${nama}`, `${tempat}, ${PERIODE_PANJANG.find((p) => p.nilai === periode)!.teks.toLowerCase()}`, '', uang('Hasil jualan', l.jual), ...(l.modal === null ? [] : [...(Number(l.tanpa_modal) ? [uang('Modalnya belum diisi', l.tanpa_modal)] : []), uang('Modal barang', l.modal), ...(Number(l.susut) ? [uang('Barang rusak atau hilang', l.susut!)] : [])]), uang('Pengeluaran', l.pengeluaran), ...(l.modal === null ? [] : [uang(judulSisa(l), Math.abs(untung(l)))]), '', uang('Uang masuk', l.uang_masuk), uang('Uang keluar', l.uang_keluar), uang('Diskon', l.diskon), ...(l.terlaris.length ? ['', 'Paling laku', ...l.terlaris.map((t) => `${t.nama}, ${angkaBiasa(t.jumlah)} ${t.satuan}: ${rupiah(Number(t.total))}`)] : [])].join('\n');
+  return [`Laporan ${nama}`, `${tempat}, ${PERIODE_PANJANG.find((p) => p.nilai === periode)!.teks.toLowerCase()}`, '', uang('Hasil jualan', l.jual), ...(l.modal === null ? [] : [...(Number(l.tanpa_modal) ? [uang('Modalnya belum diisi', l.tanpa_modal)] : []), uang('Modal barang', l.modal), ...(Number(l.susut) ? [uang('Barang rusak atau hilang', l.susut!)] : [])]), uang('Pengeluaran', l.pengeluaran), ...(l.modal === null ? [] : [uang(judulSisa(l), Math.abs(untung(l)))]), '', uang('Uang masuk', l.uang_masuk), uang('Uang keluar', l.uang_keluar), uang('Diskon', l.diskon), ...tambahanLaporan(l).map(([n, x]) => uang(n, x)), ...(l.terlaris.length ? ['', 'Paling laku', ...l.terlaris.map((t) => `${t.nama}, ${angkaBiasa(t.jumlah)} ${t.satuan}: ${rupiah(Number(t.total))}`)] : [])].join('\n');
 }
 type Isi = { nama: string; nilai: string; ket: string };
 export function Daftarnya({ judul, isi, alas, n }: { judul: string; isi: Isi[]; alas?: 'krem'; n?: number }) {
@@ -91,7 +91,7 @@ export default function LaporanUsaha() {
             <T s={16} w="sekunder">{adaModal ? 'Hasil jualan dikurangi modal barang, barang rusak, dan pengeluaran yang kamu catat. Ini perkiraan, bukan buat lapor pajak.' : 'Modal dan untung cuma kelihatan buat peran yang diizinkan pemilik.'}</T>
           </Kartu>
         );
-        const uang = <Kartu n={1} alas="biru" judul="Uangnya sendiri"><T>Bayar nanti baru dihitung waktu uangnya masuk.</T><View>{([['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], ['Diskon yang dikasih', l.diskon]] as const).map(([a, b]) => <Kotak key={a} baris antara gap={12} style={{ minHeight: 46 }}><T style={{ flex: 1 }}>{a}</T><T x s={20} angka><Angka nilai={Number(b)} /></T></Kotak>)}</View></Kartu>;
+        const uang = <Kartu n={1} alas="biru" judul="Uangnya sendiri"><T>Bayar nanti baru dihitung waktu uangnya masuk.</T><View>{([['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], ['Diskon yang dikasih', l.diskon], ...tambahanLaporan(l)] as [string, string][]).map(([a, b]) => <Kotak key={a} baris antara gap={12} style={{ minHeight: 46 }}><T style={{ flex: 1 }}>{a}</T><T x s={20} angka><Angka nilai={Number(b)} /></T></Kotak>)}</View></Kartu>;
         const laris = l.terlaris.length > 0 && <Daftarnya n={2} alas="krem" judul="Yang paling laku" isi={l.terlaris.map((t) => ({ nama: t.nama, nilai: t.total, ket: `${angkaBiasa(t.jumlah)}${/^\d/.test(t.satuan) ? ' x' : ''} ${t.satuan}` }))} />;
         const orang = <>
           {l.cabang.length > 1 && <BandingCabang l={l} onUlang={dari.ulang} />}

@@ -5,7 +5,7 @@
 SELECT r.back::integer AS back, coalesce(sum(r.sales), 0)::rupiah AS sales, coalesce(sum(r.notes), 0)::bigint AS notes, coalesce(sum(r.cost), 0)::rupiah AS cost, coalesce(sum(r.labor), 0)::rupiah AS labor,
   coalesce(sum(r.missing), 0)::bigint AS missing, coalesce(sum(r.without_cost), 0)::rupiah AS without_cost, coalesce(sum(r.spent), 0)::rupiah AS spent, coalesce(sum(r.wages), 0)::rupiah AS wages, coalesce(sum(r.lost), 0)::rupiah AS lost
 FROM outlets o CROSS JOIN LATERAL (
-  SELECT (now() AT TIME ZONE o.timezone)::date - (s.created_at AT TIME ZONE o.timezone)::date AS back, s.total::numeric AS sales, (s.kind = 'sale')::integer AS notes,
+  SELECT (now() AT TIME ZONE o.timezone)::date - (s.created_at AT TIME ZONE o.timezone)::date AS back, (s.total - s.tax)::numeric AS sales, (s.kind = 'sale')::integer AS notes,
     0::numeric AS cost, 0::numeric AS labor, 0 AS missing, 0::numeric AS without_cost, 0::numeric AS spent, 0::numeric AS wages, 0::numeric AS lost
   FROM sales s WHERE s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind IN ('sale', 'return')
   UNION ALL
@@ -16,7 +16,7 @@ FROM outlets o CROSS JOIN LATERAL (
   UNION ALL
   SELECT d.back, earned_since(v.total, k.earned_from, k.earned_until, day_start(o.timezone, d.back)) - CASE WHEN d.back > 0 THEN earned_since(v.total, k.earned_from, k.earned_until, day_start(o.timezone, d.back - 1)) ELSE 0 END,
     (k.cancelled_at IS NULL AND (k.earned_from AT TIME ZONE o.timezone)::date = (now() AT TIME ZONE o.timezone)::date - d.back)::integer, 0, 0, 0, 0, 0, 0, 0
-  FROM orders k CROSS JOIN LATERAL (SELECT CASE WHEN k.cancelled_at IS NULL THEN k.total ELSE k.paid END AS total) v
+  FROM orders k CROSS JOIN LATERAL (SELECT CASE WHEN k.cancelled_at IS NULL THEN k.total - k.tax ELSE k.paid END AS total) v
   CROSS JOIN LATERAL generate_series(greatest((now() AT TIME ZONE o.timezone)::date - (least(k.earned_until, now()) AT TIME ZONE o.timezone)::date, 0),
     least((now() AT TIME ZONE o.timezone)::date - (k.earned_from AT TIME ZONE o.timezone)::date, sqlc.arg(days)::integer - 1)) AS d(back)
   WHERE k.tenant_id = o.tenant_id AND k.outlet_id = o.id AND k.earned_from <= now() AND k.earned_until >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND k.deleted_at IS NULL
@@ -66,11 +66,11 @@ WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[]) GROUP BY y.meth
 -- name: ReportHours :many
 -- weekday 1 itu Senin. Kerjaan dihitung waktu diserahkan.
 SELECT r.weekday::integer AS weekday, r.hour::integer AS hour, count(*) AS notes, sum(r.total)::rupiah AS sales FROM (
-  SELECT extract(isodow FROM s.created_at AT TIME ZONE o.timezone) AS weekday, extract(hour FROM s.created_at AT TIME ZONE o.timezone) AS hour, s.total::numeric AS total
+  SELECT extract(isodow FROM s.created_at AT TIME ZONE o.timezone) AS weekday, extract(hour FROM s.created_at AT TIME ZONE o.timezone) AS hour, (s.total - s.tax)::numeric AS total
   FROM outlets o JOIN sales s ON s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind = 'sale'
   WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
   UNION ALL
-  SELECT extract(isodow FROM k.earned_from AT TIME ZONE o.timezone), extract(hour FROM k.earned_from AT TIME ZONE o.timezone), k.total
+  SELECT extract(isodow FROM k.earned_from AT TIME ZONE o.timezone), extract(hour FROM k.earned_from AT TIME ZONE o.timezone), k.total - k.tax
   FROM outlets o JOIN orders k ON k.tenant_id = o.tenant_id AND k.outlet_id = o.id AND k.cancelled_at IS NULL AND k.deleted_at IS NULL AND k.earned_from <= now() AND k.earned_from >= day_start(o.timezone, sqlc.arg(days)::integer - 1)
   WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
 ) r GROUP BY 1, 2 ORDER BY 1, 2;
@@ -92,11 +92,11 @@ ORDER BY 4 DESC, 1 LIMIT 50;
 
 -- name: ReportCustomers :many
 SELECT c.name, count(*) FILTER (WHERE r.counted) AS notes, sum(r.total)::rupiah AS sales FROM (
-  SELECT s.customer_id, s.kind = 'sale' AS counted, s.total::numeric AS total
+  SELECT s.customer_id, s.kind = 'sale' AS counted, (s.total - s.tax)::numeric AS total
   FROM outlets o JOIN sales s ON s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind IN ('sale', 'return') AND s.customer_id IS NOT NULL
   WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
   UNION ALL
-  SELECT k.customer_id, k.cancelled_at IS NULL, earned_since(CASE WHEN k.cancelled_at IS NULL THEN k.total ELSE k.paid END, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))
+  SELECT k.customer_id, k.cancelled_at IS NULL, earned_since(CASE WHEN k.cancelled_at IS NULL THEN k.total - k.tax ELSE k.paid END, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))
   FROM outlets o JOIN orders k ON k.tenant_id = o.tenant_id AND k.outlet_id = o.id AND k.customer_id IS NOT NULL AND k.deleted_at IS NULL AND k.earned_from <= now() AND k.earned_until >= day_start(o.timezone, sqlc.arg(days)::integer - 1)
   WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
 ) r JOIN customers c ON c.tenant_id = $1 AND c.id = r.customer_id AND c.deleted_at IS NULL

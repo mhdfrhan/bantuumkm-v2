@@ -22,6 +22,7 @@ const day = 24 * time.Hour
 
 // standing adalah keadaan satu usaha sekarang: paketnya, masanya, dan fitur tambahan yang jalan.
 type standing struct {
+	erased bool
 	TenantRow
 	cur      plan.Current
 	template catalog.Template
@@ -84,6 +85,7 @@ func (d *Desk) standings(id *uuid.UUID) ([]standing, error) {
 		s.template, _ = catalog.FindTemplate(r.TemplateID)
 		s.cur = plan.Current{Status: plan.StatusAt(now.Kind, end, d.now), EndAt: end, Addons: bought[r.ID]}
 		s.ID, s.Plan, s.Trial, s.EndAt, s.Created, s.Note, s.Removed, s.SignedOf = r.ID, now.Plan, now.Kind == "trial", end, r.CreatedAt, r.Note, r.RemovedAt, r.SessionsCutAt
+		s.Closing, s.erased = r.ClosingAt, r.ErasedAt != nil
 		s.Cycle, s.Price, s.monthly = cycle(now)
 		if r.StoppedAt != nil {
 			s.Stopped = &Mark{*r.StoppedAt, r.StopReason}
@@ -262,6 +264,9 @@ func (d *Desk) restoreTenant(id uuid.UUID) (any, error) {
 	return d.changeTenant(id, nil, func(n string) string { return "Pulihin usaha " + n }, func(s standing) error {
 		if s.Removed == nil {
 			return forbid("Usahanya nggak ada di Sampah.")
+		}
+		if s.erased {
+			return forbid("Datanya udah dihapus atas permintaan pemiliknya, jadi nggak bisa dipulihin.")
 		}
 		return d.mark(s, s.Stopped, nil)
 	})

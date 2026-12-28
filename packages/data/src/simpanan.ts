@@ -5,14 +5,14 @@
 import { USAHA_CONTOH, uuid, type UsahaContoh } from './contoh';
 import { hargaBerlaku, hitungHpp, modalBarang } from './harga';
 import { awalHari, hariIniTeks } from './waktu';
-import { dariRibu, idBaru, keRibu } from './hitung';
+import { dariRibu, idBaru, keRibu, rapiModal } from './hitung';
 import { lengkapiPeran, PEMILIK, peranAwal } from './peran';
 import { cariPola, cariSub } from './peta';
 import { khas } from './khas';
 import { paketCukup, naikPaket, jatahPaket, segarkan } from './langganan';
 import { PENGATURAN } from './pengaturan';
 import { AREA_MEJA, areaCabang, areaDari, nomorDari } from './meja';
-import type { UangBalikKu, AturanBooking, MintaBooking, MintaMeja, BarisMeja, JenisGaji, SlipGaji, AturanBeli, PengajuanBeli, AturanDokumen, Dokumen, LayarDapur, AturanKomisi, GerakKomisi, GerakPoin, Absen, Bantuan, Pembayaran, PesananAlat, Batch, GerakWadah, Aktivitas, Barang, BarisNota, Belanja, BiayaRutin, Bisnis, Cabang, GerakLaci, Karyawan, Kelas, Kerjaan, KirimRetur, MutasiStok, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Pindahan, Sesi, Shift, Tahanan, Transaksi, TambahanUsaha } from './tipe';
+import type { Bawaan, Bulanan, UangBalikKu, AturanBooking, MintaBooking, MintaMeja, BarisMeja, JenisGaji, SlipGaji, AturanBeli, PengajuanBeli, AturanDokumen, Dokumen, LayarDapur, AturanKomisi, GerakKomisi, GerakPoin, Absen, Bantuan, Pembayaran, PesananAlat, Batch, GerakWadah, Aktivitas, Barang, BarisNota, Belanja, BiayaRutin, Bisnis, Cabang, GerakLaci, Karyawan, Kelas, Kerjaan, KirimRetur, MutasiStok, Pelanggan, Pemasok, Pengeluaran, PeranUsaha, Pindahan, Sesi, Shift, Tahanan, Transaksi, TambahanUsaha } from './tipe';
 
 export type IsiCabang = {
   barang: Barang[]; kerjaan: Kerjaan[]; transaksi: (Transaksi & { contoh?: boolean })[]; pengeluaran: Pengeluaran[]; belanja: Belanja[]; shift: Shift | null; shift_lama: Shift[];
@@ -20,6 +20,9 @@ export type IsiCabang = {
   riwayat: number[];
   aturanBeli?: AturanBeli[]; pengajuanBeli?: (Omit<PengajuanBeli, 'punyaku'>)[]; mutasi?: MutasiStok[]; tahan?: Tahanan[]; minta_retur?: { id: string; waktu: string; oleh: string; transaksi_id: string; isi: KirimRetur; nilai: number }[];
   laci?: GerakLaci[]; rutin?: BiayaRutin[];
+  /** `bulan` yang bakal ditagih berikutnya, dan yang udah pernah ditagih. */
+  bulanan?: (Omit<Bulanan, 'pelanggan' | 'berikutnya' | 'tagihan' | 'belum_bayar'> & { modul: string; bulan: string; ditagih: string[] })[];
+  bawaan?: (Bawaan & { harga_awal: (string | null)[] })[];
   /** Modal barang yang rusak atau hilang. Minus berarti hitungan fisiknya malah lebih. */
   susut?: { waktu: string; nilai: string }[];
   /** Batch yang keluar per nomor nota, supaya yang balik masuk ke tanggal asalnya. */
@@ -36,10 +39,10 @@ export type SimpananKomisi = {
   catatan: { id: string; waktu: string; cabang_id: string; karyawan_id: string; jenis: GerakKomisi['jenis']; jumlah: number; sumber: string | null; pengeluaran: string | null }[];
   cek: Record<string, { waktu: string; oleh: string; sisa: number }>;
 };
-export type Ruang = { contoh: string | null; poin?: (GerakPoin & { pelanggan_id: string })[]; komisi?: SimpananKomisi; booking?: Record<string, { aturan: AturanBooking; kode: string; tutup: string[]; minta: (Omit<MintaBooking, 'total_kini'> & { barang_id: string; satuan_id: string })[] }>; kodeMeja?: Record<string, string>; bukaMeja?: Record<string, boolean>; mintaMeja?: (Omit<MintaMeja, 'area' | 'total_kini' | 'baris'> & { cabang_id: string; baris: (BarisMeja & { barang_id: string; satuan_id: string })[] })[]; gaji?: Record<string, { jenis: JenisGaji; jumlah: string }>; slip?: (SlipGaji & { pengeluaran: string })[]; layar?: (LayarDapur & { cabang_id: string })[]; dokumen?: (Omit<Dokumen, 'dibagikan'> & { cabang_id: string; kerjaan_id: string; kode?: string })[]; aturanDokumen?: AturanDokumen; sampah?: Buangan[]; bantuan?: Bantuan[]; pesananAlat?: PesananAlat[]; balik?: UangBalikKu; pembayaran?: Pembayaran[]; absen?: Absen[]; pinAbsen?: Record<string, { pin: string; setuju: boolean }>; fotoAbsen?: { id: string; saat: 'masuk' | 'pulang'; isi: string }[]; logo?: string; paketDicek?: boolean; /** Nota yang pernah dibagikan ke pembeli. */ tautan?: { kode: string; cabang_id: string; jenis: 'transaksi' | 'kerjaan'; id: string }[]; sesi: Sesi; tambahan: string[]; daftarPeran: PeranUsaha[]; cabang: Record<string, IsiCabang>; pelanggan: Pelanggan[]; karyawan: Karyawan[]; pemasok?: Pemasok[]; pindahan?: Pindahan[]; aktivitas?: Aktivitas[]; wadah?: GerakWadah[]; tambahanku?: TambahanUsaha };
+export type Ruang = { contoh: string | null; /** Lagi ditutup, datanya dihapus tanggal ini. */ tutup?: string | null; poin?: (GerakPoin & { pelanggan_id: string })[]; komisi?: SimpananKomisi; booking?: Record<string, { aturan: AturanBooking; kode: string; tutup: string[]; minta: (Omit<MintaBooking, 'total_kini'> & { barang_id: string; satuan_id: string })[] }>; kodeMeja?: Record<string, string>; bukaMeja?: Record<string, boolean>; mintaMeja?: (Omit<MintaMeja, 'area' | 'total_kini' | 'baris'> & { cabang_id: string; baris: (BarisMeja & { barang_id: string; satuan_id: string })[] })[]; gaji?: Record<string, { jenis: JenisGaji; jumlah: string }>; slip?: (SlipGaji & { pengeluaran: string })[]; layar?: (LayarDapur & { cabang_id: string })[]; dokumen?: (Omit<Dokumen, 'dibagikan'> & { cabang_id: string; kerjaan_id: string; kode?: string })[]; aturanDokumen?: AturanDokumen; sampah?: Buangan[]; bantuan?: Bantuan[]; pesananAlat?: PesananAlat[]; balik?: UangBalikKu; pembayaran?: Pembayaran[]; absen?: Absen[]; pinAbsen?: Record<string, { pin: string; setuju: boolean }>; fotoAbsen?: { id: string; saat: 'masuk' | 'pulang'; isi: string }[]; logo?: string; paketDicek?: boolean; /** Nota yang pernah dibagikan ke pembeli. */ tautan?: { kode: string; cabang_id: string; jenis: 'transaksi' | 'kerjaan'; id: string }[]; sesi: Sesi; tambahan: string[]; daftarPeran: PeranUsaha[]; cabang: Record<string, IsiCabang>; pelanggan: Pelanggan[]; karyawan: Karyawan[]; pemasok?: Pemasok[]; pindahan?: Pindahan[]; aktivitas?: Aktivitas[]; wadah?: GerakWadah[]; tambahanku?: TambahanUsaha };
 export type Simpanan = { /** Tablet dapur di browser ini. */ tablet?: { kode: string; sampai: string; layar?: string }; versi: 2; aktif: string | null; peran: string; ruang: Record<string, Ruang>; /** Karyawan yang masuk lewat undangannya sendiri. */ orang?: string; /** Nama petugas BantuUMKM yang sedang membantu dari admin. */ bantuan?: string };
 
-const KUNCI = 'bantuumkm-contoh';
+export const KUNCI = 'bantuumkm-contoh';
 export const HARI = 86400000;
 export const sekarang = () => new Date().toISOString();
 export { awalHari };
@@ -124,7 +127,7 @@ function isiContoh(u: UsahaContoh, bisnis: Bisnis, n: number, c: Cabang): IsiCab
   for (const [nama, h] of Object.entries(u.hpp ?? {})) {
     const b = cari(nama);
     b.hpp = { biaya: h.biaya.map(([jenis, n, biaya]) => ({ jenis, nama: n, biaya, jumlah: '1', satuan: '' })), susut: h.susut ?? '0', hasil: '1', versi: 1, patokan: null };
-    b.hpp.patokan = String(hitungHpp(b, barang).total! - (h.naik ?? 0));
+    b.hpp.patokan = String(rapiModal(hitungHpp(b, barang).total! - (h.naik ?? 0)));
     if (b.stok === null) b.modal = String(modalBarang(b, barang));
   }
   for (const k of u.kelompok ?? []) for (const [nama, harga] of Object.entries(k.harga)) cari(nama).harga_kelompok = { ...cari(nama).harga_kelompok, [bisnis.kelompok_harga!.find((x) => x.nama === k.nama)!.id]: harga };

@@ -15,7 +15,7 @@ func TestEveryActionHasText(t *testing.T) {
 	for _, a := range []string{"billing.review", "billing.paid", "billing.failed", "billing.expired", "billing.cancelled", "billing.refunded", "billing.disputed", "billing.trial_plan", "support.agree", "support.reject", "billing.extra", "billing.refund", "billing.refund_sent", "billing.refund_process", "billing.refund_cancelled", "billing.back_ask", "billing.back_cancel", "billing.back_again", "billing.back_target", "billing.withdraw_cancel", "billing.withdraw_approved", "billing.withdraw_sent", "billing.withdraw_refused", "billing.withdraw_failed", "billing.custom_start", "hardware.claim_send", "hardware.claim_working", "hardware.claim_again", "hardware.cancel", "hardware.receive", "hardware.test_print", "team.open", "team.profile", "team.account", "team.active", "team.suspended", "team.closed"} {
 		found[a] = true
 	}
-	written := regexp.MustCompile(`(?:Action: |(?:Log|audit)\(ctx, )"([a-z]+\.[a-z]+)"`)
+	written := regexp.MustCompile(`(?:Action: |(?:Log|audit)\(ctx, )"([a-z]+\.[a-z_]*[a-z])"`)
 	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err

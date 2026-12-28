@@ -64,8 +64,11 @@ func (b *bill) redeem(n money.Rupiah) error {
 	return nil
 }
 
+// source adalah nota atau kerjaan yang membuat poinnya bergerak. Selalu salah satu.
+type source struct{ sale, order *uuid.UUID }
+
 // movePoints mengubah saldo sambil barisnya dikunci, jadi dua cabang tidak bisa memakai poin yang sama.
-func movePoints(ctx context.Context, p *workspace.Place, customer, sale uuid.UUID, kind string, n int64) error {
+func movePoints(ctx context.Context, p *workspace.Place, customer uuid.UUID, from source, kind string, n int64) error {
 	if n == 0 {
 		return nil
 	}
@@ -98,7 +101,7 @@ func movePoints(ctx context.Context, p *workspace.Place, customer, sale uuid.UUI
 	} else if next := time.Now().AddDate(0, months, 0); kind != "take" && !never && (a.ExpiresAt == nil || next.After(*a.ExpiresAt)) {
 		a.ExpiresAt = &next
 	}
-	row.Kind, row.Points, row.SaleID = kind, n, &sale
+	row.Kind, row.Points, row.SaleID, row.OrderID = kind, n, from.sale, from.order
 	if err := p.InsertPoints(ctx, row); err != nil {
 		return err
 	}
@@ -120,7 +123,42 @@ func award(ctx context.Context, p *workspace.Place, sale uuid.UUID) error {
 	if right < x.Earned {
 		kind = "take"
 	}
-	return movePoints(ctx, p, *x.CustomerID, sale, kind, right-x.Earned)
+	return movePoints(ctx, p, *x.CustomerID, source{sale: &sale}, kind, right-x.Earned)
+}
+
+// WorkPoints menyamakan poin satu kerjaan dengan uang yang benar-benar masuk. Baru dapat sesudah beres dan lunas. Aman dipanggil berkali-kali.
+func WorkPoints(ctx context.Context, p *workspace.Place, order uuid.UUID) error {
+	x, err := p.FindPointsOfOrder(ctx, dbgen.FindPointsOfOrderParams{TenantID: p.Tenant, ID: order})
+	if err != nil || x.PointsEach == 0 {
+		return err
+	}
+	given, err := p.ListPointsOfOrder(ctx, dbgen.ListPointsOfOrderParams{TenantID: p.Tenant, OrderID: order})
+	if err != nil {
+		return err
+	}
+	var right int64
+	if x.CustomerID != nil && x.Settled {
+		right = int64(x.Paid/x.PointsSpend) * int64(x.PointsEach)
+	}
+	from := source{order: &order}
+	for _, g := range given {
+		if x.CustomerID != nil && g.CustomerID == *x.CustomerID {
+			right -= g.Earned
+		} else if g.Earned > 0 {
+			// Pelanggannya diganti sesudah beres. Poinnya pindah ke yang benar.
+			if err := movePoints(ctx, p, g.CustomerID, from, "take", -g.Earned); err != nil {
+				return err
+			}
+		}
+	}
+	if right == 0 {
+		return nil
+	}
+	kind := "earn"
+	if right < 0 {
+		kind = "take"
+	}
+	return movePoints(ctx, p, *x.CustomerID, from, kind, right)
 }
 
 // paidUp dipanggil tiap uang atau isi satu nota berubah: waktu dijual, dilunasi, dan dikembalikan.
@@ -137,5 +175,5 @@ func giveBack(ctx context.Context, p *workspace.Place, customer, sale, by uuid.U
 	if err != nil {
 		return err
 	}
-	return movePoints(ctx, p, customer, by, "back", int64(x.Worth)/int64(x.PointsWorth)-x.Given)
+	return movePoints(ctx, p, customer, source{sale: &by}, "back", int64(x.Worth)/int64(x.PointsWorth)-x.Given)
 }

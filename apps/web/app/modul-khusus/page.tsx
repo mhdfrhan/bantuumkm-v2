@@ -37,7 +37,7 @@ export default function ModulKhusus() {
       <section id="cerita" className="isi dua" aria-labelledby="judul-cerita">
         <div>
           <h2 id="judul-cerita" className="mb-8!" data-masuk="naik">Ceritain alur usahamu</h2>
-          <FormKontak isian={ISIAN_MODUL} tombol="Kirim cerita" />
+          <FormKontak topik="modul" isian={ISIAN_MODUL} tombol="Kirim cerita" />
           <noscript><p>Nyalain JavaScript dulu ya, biar formulirnya bisa dipakai.</p></noscript>
         </div>
         <aside className="samping" aria-labelledby="judul-tulis" data-masuk="naik">

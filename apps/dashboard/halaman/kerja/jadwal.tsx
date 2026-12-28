@@ -10,16 +10,18 @@ import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
-import { alurCabang, berpaket, tertahan } from '@bantu/data/alur';
+import { alurBulanan, alurCabang, berpaket, tertahan } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
 import { hargaBerlaku } from '@bantu/data/harga';
 import { tambahanRamai } from '@bantu/data/kelas';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { formatHari, awalHari, jamKe, tanggalKe } from '@bantu/data/waktu';
 import { formatJam, Formulir } from '@/komponen/alat';
+import { DaftarBulanan } from '@/komponen/bulanan';
 import { PermintaanBooking } from '@/komponen/booking';
 import { layanan } from '@/komponen/layanan';
 import { dariNota, kirimPilih } from '@/komponen/pilih-banyak';
+import { hargaKerja } from '@/komponen/biaya';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { DaftarKelas } from './kelas';
 import { DaftarPaket, Datang } from './paket';
@@ -43,7 +45,7 @@ function jejer(isi: Kerjaan[]) {
   return rapi;
 }
 
-type Lihat = 'kelas' | 'kalender' | 'paket';
+type Lihat = 'kelas' | 'kalender' | 'paket' | 'langganan';
 export function Jadwal({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('jadwal');
   const { bisnis, cabang } = useRuang();
@@ -51,18 +53,18 @@ export function Jadwal({ bagian }: { bagian: string | null }) {
   const [pilih, aturLihat] = useState<Lihat | null>(null);
   /* Paket lama tetap kelihatan walau cara jualannya udah nggak dipakai. */
   const berjatah = alurCabang(bisnis, cabang).some((a) => a.paket) || !!kerja.dari.data?.isi.some(berpaket);
-  const opsi: { nilai: Lihat; teks: string }[] = [...(berkelas ? [{ nilai: 'kelas' as const, teks: 'Kelas' }] : []), { nilai: 'kalender', teks: berkelas ? 'Privat' : 'Kalender' }, ...(berjatah ? [{ nilai: 'paket' as const, teks: 'Paket' }] : [])];
+  const opsi: { nilai: Lihat; teks: string }[] = [...(berkelas ? [{ nilai: 'kelas' as const, teks: 'Kelas' }] : []), { nilai: 'kalender', teks: berkelas ? 'Privat' : 'Kalender' }, ...(berjatah ? [{ nilai: 'paket' as const, teks: 'Paket' }] : []), ...(kerja.bisaAtur && alurBulanan(bisnis, cabang, 'jadwal') ? [{ nilai: 'langganan' as const, teks: 'Langganan' }] : [])];
   const lihat = opsi.some((x) => x.nilai === pilih) ? pilih! : opsi[0]!.nilai;
   /* Peserta kelas punya layar sendiri, jadi tidak memenuhi kalender dan antrean. */
-  const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.kelas_id);
-  return <><PermintaanBooking onMasuk={kerja.dari.ulang} />{opsi.length > 1 && bagian !== 'antrean' && <Pilihan nama="lihat" label="Tampilkan" labelTersembunyi alas="putih" opsi={opsi} nilai={lihat} onUbah={aturLihat} className={cn('mb-5 w-fit', opsi.length > 2 ? 'grid-cols-3' : 'grid-cols-2')} kelasOpsi="px-6" />}
-    <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : lihat === 'paket' ? <DaftarPaket isi={isi} kerja={kerja} /> : <Kalender isi={lepas(isi)} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} /></>;
+  const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.kelas_id && !k.bulanan_id);
+  return <><PermintaanBooking onMasuk={kerja.dari.ulang} />{opsi.length > 1 && bagian !== 'antrean' && <Pilihan nama="lihat" label="Tampilkan" labelTersembunyi alas="putih" opsi={opsi} nilai={lihat} onUbah={aturLihat} className={cn('mb-5 w-fit', opsi.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : opsi.length > 2 ? 'grid-cols-3' : 'grid-cols-2')} kelasOpsi={opsi.length > 2 ? 'px-4 sm:px-6' : 'px-6'} />}
+    <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : lihat === 'paket' ? <DaftarPaket isi={isi} kerja={kerja} /> : lihat === 'langganan' ? <DaftarBulanan isi={isi} kerja={kerja} /> : <Kalender isi={lepas(isi)} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} /></>;
 }
 
 /** Datang, selesai, atau tidak datang. Selesai sekalian menerima bayarannya. */
 function Aksi({ k, kerja }: { k: Kerjaan; kerja: Kerja }) {
   if (berpaket(k)) return <Datang k={k} kerja={kerja} />;
-  if (!kerja.bisaGerak || k.dibatalkan || k.kelas_id || k.tahap === 'Selesai') return null;
+  if (!kerja.bisaGerak || k.dibatalkan || k.kelas_id || k.bulanan_id || k.tahap === 'Selesai') return null;
   const hadir = k.tahap === 'Hadir';
   /* Uangnya belum masuk, jadi janjinya belum pasti. */
   const tahan = hadir ? null : tertahan('booking', k, 'Konfirmasi');
@@ -158,7 +160,7 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const kosong = (orang.data ?? []).filter((n) => !dilayani.some((k) => k.petugas === n));
   async function mulai(k: Kerjaan, petugas: string | null) {
     const durasi = Math.max(+new Date(k.tenggat ?? kini) - +new Date(k.mulai ?? kini), 15 * 60000);
-    const h = await layanan.ubahKerjaan(cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: k.total, petugas, mulai: new Date().toISOString(), tenggat: new Date(Date.now() + durasi).toISOString(), rincian: k.rincian, barang: await barangLama(cabang, k), diskon: k.diskon ?? null });
+    const h = await layanan.ubahKerjaan(cabang, k.id, { judul: k.judul, pelanggan: k.pelanggan ?? '', total: String(hargaKerja(k)), petugas, mulai: new Date().toISOString(), tenggat: new Date(Date.now() + durasi).toISOString(), rincian: k.rincian, barang: await barangLama(cabang, k), diskon: k.diskon ?? null });
     if (!h.ok) { ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
     aturPanggil(null);
     await kerja.majukan(h.data, 'Hadir', `${k.pelanggan} dipanggil`);

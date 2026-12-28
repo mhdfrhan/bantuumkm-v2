@@ -94,7 +94,7 @@ func (s server) team(next http.Handler) http.Handler {
 
 // Yang boleh dilihat semua orang. Aturan lain, stok gudang, dan daftar usaha yang ikut coba tidak pernah keluar.
 var (
-	openSettings = []string{"daftar_buka", "trial_hari", "coba_cepat", "ajukan_jenis", "kode_menit", "diskon_kasir", "diskon_manajer", "penutup_nota", "ingat_hari", "tenggang_hari", "khusus_dari", "khusus_tawar_hari", "khusus_coba_hari", "khusus_min_bulan", "syarat_versi", "balik_hari", "balik_cek_hari", "saldo_nyala", "saldo_cair_min", "saldo_rekening_jam", "alat_lapor_hari", "alat_sampai_hari", "alat_garansi_hari", "ai_nyala", "ai_batas", "rawat", "rawat_kabar", "aplikasi_min", "kuota_tipis"}
+	openSettings = []string{"daftar_buka", "trial_hari", "coba_cepat", "ajukan_jenis", "kode_menit", "diskon_kasir", "diskon_manajer", "penutup_nota", "ingat_hari", "tenggang_hari", "khusus_dari", "khusus_tawar_hari", "khusus_coba_hari", "khusus_min_bulan", "syarat_versi", "balik_hari", "balik_cek_hari", "saldo_nyala", "saldo_cair_min", "saldo_rekening_jam", "alat_lapor_hari", "alat_sampai_hari", "alat_garansi_hari", "ai_nyala", "ai_batas", "rawat", "rawat_kabar", "aplikasi_min", "kuota_tipis", "kontak_wa", "kontak_email", "kontak_jam", "kontak_alamat"}
 	openChanges  = []string{"kategori", "jenis", "pola", "modul", "fitur_paket", "tambahan", "perangkat", "set", "tulisan", "tanya"}
 	hiddenFields = []string{"stok", "pemasok", "sertifikat", "uji", "peserta", "hanya", "catatan"}
 )
@@ -143,29 +143,43 @@ func (s server) config(ctx context.Context) ([]byte, error) {
 		if err != nil {
 			return err
 		}
+		notices, err := q.ListPriceNotices(ctx)
+		if err != nil {
+			return err
+		}
+		planNext, addonNext := map[string]*PlanNotice{}, map[string]*AddonNotice{}
+		for _, n := range notices {
+			if n.Kind == "addon" {
+				addonNext[n.Item] = &AddonNotice{Price: n.Price1.String(), StartsAt: n.StartsAt}
+			} else if n.Price6 != nil && n.Price12 != nil {
+				planNext[n.Item] = &PlanNotice{Price1: n.Price1.String(), Price6: n.Price6.String(), Price12: n.Price12.String(), StartsAt: n.StartsAt}
+			}
+		}
 		for _, p := range plans {
 			if p.Key == plan.Custom {
 				continue
 			}
 			out.Plans = append(out.Plans, struct {
-				Id      string `json:"id"`
-				Name    string `json:"name"`
-				OnSale  bool   `json:"on_sale"`
-				Outlets int    `json:"outlets"`
-				Price1  string `json:"price_1"`
-				Price12 string `json:"price_12"`
-				Price6  string `json:"price_6"`
-				Staff   int    `json:"staff"`
-			}{p.Key, p.Name, p.OnSale, int(p.OutletLimit), p.Prices[1].String(), p.Prices[12].String(), p.Prices[6].String(), int(p.StaffLimit)})
+				Id      string      `json:"id"`
+				Name    string      `json:"name"`
+				Next    *PlanNotice `json:"next,omitempty"`
+				OnSale  bool        `json:"on_sale"`
+				Outlets int         `json:"outlets"`
+				Price1  string      `json:"price_1"`
+				Price12 string      `json:"price_12"`
+				Price6  string      `json:"price_6"`
+				Staff   int         `json:"staff"`
+			}{p.Key, p.Name, planNext[p.Key], p.OnSale, int(p.OutletLimit), p.Prices[1].String(), p.Prices[12].String(), p.Prices[6].String(), int(p.StaffLimit)})
 		}
 		addons, err := q.ListAddonRows(ctx)
 		for _, a := range addons {
 			out.Addons = append(out.Addons, struct {
-				Id     string `json:"id"`
-				Name   string `json:"name"`
-				OnSale bool   `json:"on_sale"`
-				Price  string `json:"price"`
-			}{a.Sku, a.Name, a.OnSale && a.Status == "public", a.Price.String()})
+				Id     string       `json:"id"`
+				Name   string       `json:"name"`
+				Next   *AddonNotice `json:"next,omitempty"`
+				OnSale bool         `json:"on_sale"`
+				Price  string       `json:"price"`
+			}{a.Sku, a.Name, addonNext[a.Sku], a.OnSale && a.Status == "public", a.Price.String()})
 		}
 		return err
 	}); err != nil {

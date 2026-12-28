@@ -28,6 +28,7 @@ import { AturAlur } from '@/komponen/atur-alur';
 import { PilihHari } from '@/komponen/hari';
 import { contoh, layanan } from '@/komponen/layanan';
 import { Akunku } from '@/komponen/akunku';
+import { AturBiaya } from '@/komponen/biaya';
 import { AturPoin } from '@/komponen/poin';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 
@@ -91,7 +92,7 @@ export default function Pengaturan() {
   const { sesi, bisnis, peran, modul, aktif, kunciPaket, muatUlang } = useRuang();
   const [ubah, aturUbah] = useState(false);
   const [jenis, aturJenis] = useState(false);
-  const [nota, aturNota] = useState(false);
+  const [biaya, aturBiaya] = useState(false), [nota, aturNota] = useState(false);
   const [dariContoh] = useState(() => !!contoh && contoh.dibuka() !== null);
   const pemilik = peran === PEMILIK;
   const jadwal = aktif('jadwal');
@@ -109,7 +110,7 @@ export default function Pengaturan() {
       <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(2)}>
         <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Profil usaha</h2>
         <dl className="mt-3">{profil.map(([l, n]) => <div key={l} className="flex min-h-13 flex-wrap items-center justify-between gap-x-6 border-b-2 border-abu py-2 last:border-0"><dt className="text-sekunder">{l}</dt><dd className="min-w-0 font-bold break-words">{n}</dd></div>)}</dl>
-        {pemilik && <div className="mt-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => aturUbah(true)}>Ganti nama usaha</Button><Button variant="secondary" onClick={() => aturNota(true)}>Atur nota</Button><Button variant="ghost" onClick={() => aturJenis(true)}>Ganti jenis usaha</Button></div>}
+        {pemilik && <div className="mt-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => aturUbah(true)}>Ganti nama usaha</Button><Button variant="secondary" onClick={() => aturNota(true)}>Atur nota</Button><Button variant="secondary" onClick={() => aturBiaya(true)}>Biaya di nota</Button><Button variant="ghost" onClick={() => aturJenis(true)}>Ganti jenis usaha</Button></div>}
       </section>
       <section className="animate-naik rounded-[2rem] bg-white p-7 sm:p-9" style={urut(3)}>
         <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Menu yang aktif</h2><p className="pt-1 text-sekunder">Disusun dari jenis usahamu.</p>
@@ -140,6 +141,7 @@ export default function Pengaturan() {
         </Formulir>
       </Panel>
       <Panel buka={nota} onBuka={aturNota} judul="Atur nota" ket="Kepakai di nota cetak dan nota digital." luas>{nota && <AturNota onBeres={async () => { aturNota(false); await muatUlang(); }} />}</Panel>
+      <Panel buka={biaya} onBuka={aturBiaya} judul="Biaya di nota" ket="Berlaku buat nota berikutnya. Semuanya boleh dikosongin.">{biaya && <AturBiaya onBeres={async () => { aturBiaya(false); await muatUlang(); }} />}</Panel>
       <Panel buka={jenis} onBuka={aturJenis} judul="Ganti jenis usaha" ket="Catatan lamamu nggak ada yang hilang.">{jenis && <GantiJenis onBeres={async (nama) => { aturJenis(false); await muatUlang(); kabari(`Menunya udah ngikutin ${nama}`); }} />}</Panel>
     </Susun>
   );

@@ -92,7 +92,7 @@ func (s shop) settled() {
 		AND o.paid <> (SELECT coalesce(sum(total), 0) FROM sales x WHERE x.tenant_id = o.tenant_id AND x.order_id = o.id AND x.kind IN ('order_payment', 'order_refund'))`, s.tenant), 0)
 	is(s.t, "kerjaan yang totalnya beda dari barisnya", scalar[int](s.t, `SELECT count(*) FROM orders o WHERE o.tenant_id = $1 AND o.module <> 'produksi' AND o.purged_at IS NULL AND o.cancelled_at IS NULL
 		AND EXISTS (SELECT 1 FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id)
-		AND o.total <> o.extra + (SELECT sum(total) FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id)`, s.tenant), 0)
+		AND o.total <> o.extra + o.charged + (SELECT sum(total) FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id)`, s.tenant), 0)
 	is(s.t, "jejak tahap yang beda dari tahapnya", scalar[int](s.t, `SELECT count(*) FROM orders o WHERE o.tenant_id = $1
 		AND o.stage <> (SELECT stage FROM order_stages x WHERE x.tenant_id = o.tenant_id AND x.order_id = o.id ORDER BY x.id DESC LIMIT 1)`, s.tenant), 0)
 }

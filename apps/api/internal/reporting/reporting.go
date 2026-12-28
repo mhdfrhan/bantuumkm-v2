@@ -333,8 +333,21 @@ func (s Service) Report(ctx context.Context, c workspace.Caller, a Ask) (out con
 			lost, overlap := max(t.lost, 0), t.overlap()
 			out.Cost, out.Lost, out.WagesInCost = &t.cost, &lost, &overlap
 		}
+		if out.Charges, err = w.charges(ctx, at, n); err != nil {
+			return err
+		}
 		return w.people(ctx, &out, at, n)
 	})
+	return out, err
+}
+
+// charges adalah rincian layanan, ongkir, pajak, dan pembulatan yang sudah jadi penjualan.
+func (w scope) charges(ctx context.Context, at []uuid.UUID, n int32) ([]contract.ReportCharge, error) {
+	rows, err := w.ReportCharges(ctx, dbgen.ReportChargesParams{TenantID: w.Tenant, Days: n, Outlets: at})
+	out := make([]contract.ReportCharge, len(rows))
+	for i, r := range rows {
+		out[i] = contract.ReportCharge{Kind: contract.ReportChargeKind(r.Kind), Name: r.Name, Amount: r.Amount}
+	}
 	return out, err
 }
 

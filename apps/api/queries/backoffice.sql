@@ -141,7 +141,7 @@ INSERT INTO backoffice.queue (collection, item, body, title, member_id, member_n
 ON CONFLICT (collection, item) DO UPDATE SET body = excluded.body, title = excluded.title, member_id = excluded.member_id, member_name = excluded.member_name, created_at = now(), starts_at = excluded.starts_at, waits = excluded.waits;
 
 -- name: QueueApproved :exec
-UPDATE backoffice.queue SET waits = 'waktu' WHERE id = $1;
+UPDATE backoffice.queue SET waits = 'waktu', starts_at = sqlc.arg(starts_at)::timestamptz WHERE id = $1;
 
 -- name: DropQueue :exec
 DELETE FROM backoffice.queue WHERE collection = $1 AND item = $2;
@@ -149,7 +149,7 @@ DELETE FROM backoffice.queue WHERE collection = $1 AND item = $2;
 -- name: TeamTenants :many
 -- Satu ruang usaha satu baris, dari usaha pertamanya. ponytail: 5.000 terbaru, ganti ke halaman per halaman kalau pelanggannya lebih banyak dari itu.
 SELECT t.id, t.created_at, b.id AS business_id, b.name, b.template_id, coalesce(o.user_id, '00000000-0000-0000-0000-000000000000')::uuid AS owner_id, coalesce(o.display_name, '')::text AS owner, coalesce(o.phone_e164, '')::text AS phone, coalesce(o.email, '')::text AS email,
-  coalesce(n.note, '')::text AS note, n.outlet_limit, n.staff_limit, n.stopped_at, coalesce(n.stop_reason, '')::text AS stop_reason, n.removed_at, n.sessions_cut_at,
+  t.closing_at, t.erased_at, coalesce(n.note, '')::text AS note, n.outlet_limit, n.staff_limit, n.stopped_at, coalesce(n.stop_reason, '')::text AS stop_reason, n.removed_at, n.sessions_cut_at,
   (SELECT count(*) FROM outlets x WHERE x.tenant_id = t.id AND x.status = 'active' AND x.kind = 'branch' AND x.resting_at IS NULL) AS outlets,
   (SELECT count(*) FROM memberships x WHERE x.tenant_id = t.id AND x.status = 'active' AND NOT EXISTS (SELECT 1 FROM role_assignments a JOIN roles r ON r.tenant_id = a.tenant_id AND r.id = a.role_id WHERE a.tenant_id = t.id AND a.membership_id = x.id AND r.is_owner)) AS staff,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nama', x.name) ORDER BY x.created_at, x.id), '[]') FROM outlets x WHERE x.tenant_id = t.id AND x.status = 'active')::jsonb AS branches,
@@ -489,6 +489,25 @@ DELETE FROM backoffice.images i WHERE i.created_at < now() - interval '2 days' A
 -- name: SweepPhotos :execrows
 DELETE FROM attendance_photos WHERE expires_at <= now();
 
+-- name: SweepKeys :execrows
+DELETE FROM idempotency_keys WHERE created_at < now() - interval '60 days';
+
+-- name: SweepMail :execrows
+-- Kode di surat yang seminggu tidak terkirim sudah lama mati, jadi mengirimnya cuma membingungkan.
+DELETE FROM identity.mail_outbox WHERE sent_at < now() - interval '30 days' OR (sent_at IS NULL AND created_at < now() - interval '7 days');
+
+-- name: SweepLetters :execrows
+DELETE FROM backoffice.letters WHERE done_at < now() - interval '180 days';
+
+-- name: InsertLetter :exec
+INSERT INTO backoffice.letters (id, topic, sealed) VALUES ($1, $2, $3);
+
+-- name: ListLetters :many
+SELECT * FROM backoffice.letters WHERE (sqlc.narg(id)::uuid IS NULL OR id = sqlc.narg(id)::uuid) ORDER BY done_at IS NOT NULL, created_at DESC LIMIT 300;
+
+-- name: SettleLetter :execrows
+UPDATE backoffice.letters SET done_at = CASE WHEN sqlc.arg(done)::boolean THEN now() END, done_by = CASE WHEN sqlc.arg(done)::boolean THEN sqlc.arg(by_name)::text END WHERE id = $1 AND (done_at IS NULL) = sqlc.arg(done)::boolean;
+
 -- name: WaitingMail :one
 SELECT count(*) AS waiting, coalesce(min(created_at), now())::timestamptz AS oldest FROM identity.mail_outbox WHERE sent_at IS NULL;
 
@@ -513,3 +532,18 @@ SELECT * FROM backoffice.costs ORDER BY id;
 
 -- name: InsertCost :exec
 INSERT INTO backoffice.costs (kind, item, amount, note, from_start, member_id, member_name) VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: PriceInUse :one
+-- Ada yang masih memakainya, termasuk yang sudah bayar buat nanti.
+SELECT (EXISTS (SELECT 1 FROM subscriptions s JOIN plan_versions p ON p.id = s.plan_version_id WHERE sqlc.arg(kind)::text = 'plan' AND p.plan = sqlc.arg(item)::text AND s.replaced_at IS NULL AND s.end_at > now())
+  OR EXISTS (SELECT 1 FROM addon_grants g JOIN addon_periods x ON x.tenant_id = g.tenant_id AND x.grant_id = g.id WHERE sqlc.arg(kind)::text = 'addon' AND g.sku = sqlc.arg(item)::text AND x.revoked_at IS NULL AND (x.end_at IS NULL OR x.end_at > now())))::boolean;
+
+-- name: SavePriceNotice :exec
+INSERT INTO price_notices (kind, item, price_1, price_6, price_12, starts_at, announced_at) VALUES ($1, $2, $3, sqlc.narg(price_6), sqlc.narg(price_12), $4, $5)
+ON CONFLICT (kind, item) DO UPDATE SET price_1 = excluded.price_1, price_6 = excluded.price_6, price_12 = excluded.price_12, starts_at = excluded.starts_at, announced_at = excluded.announced_at;
+
+-- name: DropPriceNotice :execrows
+DELETE FROM price_notices WHERE kind = $1 AND item = $2;
+
+-- name: ListPriceNotices :many
+SELECT * FROM price_notices ORDER BY kind, item;

@@ -60,6 +60,8 @@ type Addon struct {
 }
 
 type Current struct {
+	// Closing adalah tanggal datanya dihapus. Kosong berarti usahanya tidak sedang ditutup.
+	Closing *time.Time
 	Plan
 	Status       Status
 	Start, EndAt time.Time
@@ -149,6 +151,9 @@ func Load(ctx context.Context, q *dbgen.Queries, tenant uuid.UUID, now time.Time
 	own, err := q.FindOwnLimits(ctx, tenant)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, nil
+	}
+	if own.ClosingAt != nil {
+		c.Closing, c.Status = own.ClosingAt, ReadOnly
 	}
 	if own.OutletLimit != nil && own.StaffLimit != nil {
 		c.Own = &Limits{*own.OutletLimit, *own.StaffLimit}

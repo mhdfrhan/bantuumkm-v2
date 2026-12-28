@@ -14,6 +14,7 @@ import (
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/contract"
+	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -111,6 +112,31 @@ type Business struct {
 	Chosen, Active []string
 	// Settling adalah fitur yang sebenarnya sudah mati, tapi masih dibuka karena ada hak orang yang belum dibayar. Tidak ada catatan baru yang lahir di sana.
 	Settling []string
+}
+
+// Charges adalah aturan tambahan di nota usaha ini.
+func (b Business) Charges() money.ChargeRules {
+	return money.ChargeRules{Service: int(b.ServiceRate), Tax: int(b.TaxRate), TaxName: b.TaxName, Round: money.Rupiah(b.CashRounding), Nearest: b.CashNearest}
+}
+
+// ChargeRules adalah bentuk yang sama buat layar.
+func (b Business) ChargeRules() contract.ChargeRules {
+	return contract.ChargeRules{ServiceRate: int(b.ServiceRate), TaxName: b.TaxName, TaxRate: int(b.TaxRate), Delivery: b.DeliveryOn, Rounding: int(b.CashRounding), Nearest: b.CashNearest}
+}
+
+// Delivery membaca ongkir yang diketik. Kosong berarti tidak ada. had adalah yang sudah tercatat, jadi tetap boleh walau fiturnya dimatikan.
+func (p *Place) Delivery(in *string, had money.Rupiah) (money.Rupiah, error) {
+	if in == nil || *in == "" {
+		return 0, nil
+	}
+	f := Form{}
+	n := f.Money("delivery", *in, "Isi ongkirnya pakai angka.")
+	if n > 100_000_000 {
+		f.Wrong("delivery", "Ongkirnya kegedean.")
+	} else if n > had && !p.Business.DeliveryOn {
+		f.Wrong("delivery", "Ongkir belum dinyalain di Pengaturan.")
+	}
+	return n, f.Err()
 }
 
 // FlowModules adalah fitur yang dibutuhkan alur yang dipakai sekarang, ditambah alur lama yang kerjaannya belum beres.
@@ -237,6 +263,9 @@ func (s *Space) Owner(ctx context.Context, business uuid.UUID) (Business, error)
 
 // NotEnded menahan catatan baru setelah masa paket habis. Mengurangi akses dan keluar tetap boleh, jadi tidak memakai ini.
 func (s *Space) NotEnded() error {
+	if s.Plan.Closing != nil {
+		return problem.Closing
+	}
 	if s.Plan.Status == plan.ReadOnly {
 		return problem.ReadOnly
 	}

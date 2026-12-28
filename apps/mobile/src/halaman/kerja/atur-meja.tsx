@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { PlusIcon, Trash2Icon } from 'lucide-react-native';
 import { areaCabang, drafArea, drafBanyak, drafNomor, MAKS_AREA, periksaDraf, SARAN_AREA, tambahDraf } from '@bantu/data/meja';
+import { areaAI } from '@bantu/data/isi-ai';
 import type { Hasil } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
 import { B, Kotak, T, Tombol, TombolIkon } from '@/ui/dasar';
 import { Formulir, Isian } from '@/ui/isian';
+import { PakaiAI } from '@/komponen/isi-ai';
 import { useRuang } from '@/komponen/ruang';
 
 /** Semua area diisi di satu layar dan disimpan sekali. */
@@ -20,6 +22,7 @@ export function AturMeja({ terpakai, onBeres }: { terpakai: number[]; onBeres: (
   };
   return (
     <Formulir tombol={`Simpan ${jumlah} meja`} kirim={kirim} onBeres={onBeres}>{(salah) => <>
+      <PakaiAI form="meja" onHasil={(h) => atur(areaAI(h.area))} />
       {isi.map((x, i) => (
         <Kotak key={i} alas="abu" r={24} p={14} gap={14}>
           <Kotak baris gap={8} style={{ alignItems: 'flex-end' }}>

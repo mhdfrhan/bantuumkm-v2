@@ -14,6 +14,7 @@ import (
 	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/modules/industry"
+	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/product"
@@ -28,13 +29,14 @@ const (
 )
 
 // ticket adalah pesanan dapur baru. Dapurnya langsung dapat, jadi tahap mencatatnya sudah lewat.
-func (s Service) ticket(ctx context.Context, p *workspace.Place, b *sales.Bill, details *map[string]string, way *catalog.Flow) (*work, error) {
+// Yang sudah dibayar di kasir tidak membawa tambahan, karena layanan dan pajaknya sudah ada di notanya.
+func (s Service) ticket(ctx context.Context, p *workspace.Place, b *sales.Bill, details *map[string]string, way *catalog.Flow, charges money.Charges) (*work, error) {
 	w, err := s.blank(p, kitchen)
 	if err != nil {
 		return nil, err
 	}
 	w.bill = b
-	w.o = dbgen.ListOrdersRow{ID: uuid.New(), Module: kitchen, Stage: w.path[1], Title: workspace.Cut(b.Summary(), 2000), CreatedAt: time.Now()}
+	w.o = dbgen.ListOrdersRow{ID: uuid.New(), Module: kitchen, Stage: w.path[1], Title: workspace.Cut(b.Summary(), 2000), CreatedAt: time.Now(), Charges: charges}
 	w.use(way)
 	if details != nil {
 		f := workspace.Form{}
@@ -73,7 +75,7 @@ func (s Service) Sold(ctx context.Context, p *workspace.Place, sale uuid.UUID, b
 	if _, ok := s.Rooms.Flow(p.Outlet.GroupID, kitchen); !ok || !p.On(kitchen) {
 		return nil
 	}
-	w, err := s.ticket(ctx, p, b, details, way)
+	w, err := s.ticket(ctx, p, b, details, way, money.Charges{})
 	if err != nil {
 		return err
 	}
@@ -109,8 +111,12 @@ func (s Service) Refunded(ctx context.Context, p *workspace.Place, sale uuid.UUI
 }
 
 // later membuat tiket yang dibayar belakangan.
-func (s Service) later(ctx context.Context, p *workspace.Place, b *sales.Bill, details *map[string]string, way *catalog.Flow) (id uuid.UUID, err error) {
-	w, err := s.ticket(ctx, p, b, details, way)
+func (s Service) later(ctx context.Context, p *workspace.Place, b *sales.Bill, delivery *string, details *map[string]string, way *catalog.Flow) (id uuid.UUID, err error) {
+	charges, err := starting(p, kitchen, delivery)
+	if err != nil {
+		return id, err
+	}
+	w, err := s.ticket(ctx, p, b, details, way, charges)
 	if err != nil {
 		return id, err
 	}
@@ -144,7 +150,7 @@ func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.A
 			if err := b.Check(p); err != nil {
 				return id, err
 			}
-			return s.later(ctx, p, b, in.Details, way)
+			return s.later(ctx, p, b, in.Cart.Delivery, in.Details, way)
 		})
 		if err != nil {
 			return err
@@ -157,7 +163,7 @@ func (s Service) Kitchen(ctx context.Context, c workspace.Caller, at workspace.A
 
 // AddLines menambah pesanan di meja yang sama. Yang lama tidak dipotong stoknya lagi dan dapur cukup melihat yang baru.
 func (s Service) AddLines(ctx context.Context, c workspace.Caller, at workspace.At, id, key uuid.UUID, in contract.AddOrderLinesRequest) (contract.Order, error) {
-	return s.change(ctx, c, at, id, key, "lines", in.Version, in, workspace.Write(access.SalesCreate), func(ctx context.Context, w *work) error {
+	return s.change(ctx, c, at, id, key, "lines", in.Version, in, workspace.Write(access.SalesCreate, access.OrdersCreate), func(ctx context.Context, w *work) error {
 		return w.more(ctx, in.Lines)
 	})
 }
@@ -261,6 +267,6 @@ func (s Service) toKitchen(ctx context.Context, p *workspace.Place, number int, 
 		}
 		return &r.ID, w.save(ctx)
 	}
-	id, err := s.later(ctx, p, b, details, way)
+	id, err := s.later(ctx, p, b, nil, details, way)
 	return &id, err
 }

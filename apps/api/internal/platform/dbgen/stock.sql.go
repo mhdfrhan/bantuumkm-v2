@@ -343,6 +343,41 @@ func (q *Queries) ListOriginBatches(ctx context.Context, arg ListOriginBatchesPa
 	return items, nil
 }
 
+const listSaleLineStock = `-- name: ListSaleLineStock :many
+SELECT position, product_id, quantity FROM sale_line_stock WHERE tenant_id = $1 AND sale_id = $2 ORDER BY position, product_id
+`
+
+type ListSaleLineStockParams struct {
+	TenantID uuid.UUID
+	SaleID   uuid.UUID
+}
+
+type ListSaleLineStockRow struct {
+	Position  int16
+	ProductID uuid.UUID
+	Quantity  money.Qty
+}
+
+func (q *Queries) ListSaleLineStock(ctx context.Context, arg ListSaleLineStockParams) ([]ListSaleLineStockRow, error) {
+	rows, err := q.db.Query(ctx, listSaleLineStock, arg.TenantID, arg.SaleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSaleLineStockRow{}
+	for rows.Next() {
+		var i ListSaleLineStockRow
+		if err := rows.Scan(&i.Position, &i.ProductID, &i.Quantity); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTransferBatches = `-- name: ListTransferBatches :many
 SELECT m.product_id, b.batch_id, b.code, b.expires_on, (-b.quantity)::qty AS quantity
 FROM stock_movement_batches b JOIN stock_movements m ON m.tenant_id = b.tenant_id AND m.id = b.movement_id
@@ -476,7 +511,7 @@ type LoadTransferLinesRow struct {
 	Unit       string
 	Quantity   money.Qty
 	Received   *money.Qty
-	Cost       money.Rupiah
+	Cost       money.Cost
 }
 
 func (q *Queries) LoadTransferLines(ctx context.Context, arg LoadTransferLinesParams) ([]LoadTransferLinesRow, error) {

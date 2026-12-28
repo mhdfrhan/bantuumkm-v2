@@ -75,4 +75,18 @@ const lewat = { poin: 5000, poin_sampai: new Date(Date.now() - 1000).toISOString
 cek([P.sisaPoin(lewat), P.poinBisa(lewat, undefined, 9999), P.poinBisa({ poin: 5000 }, undefined, 3000), P.poinBisa({ poin: 999 }, undefined, 3000), P.poinBisa(undefined, undefined, 3000)], [0, 0, 3000, 0, 0], 'poin yang bisa dipakai');
 cek(kode(await L.aturFitur((await buat('vehicle')).b.id, 'poin', true)) !== 'ok', true, 'usaha tanpa kasir nggak ditawarin');
 cek(katalogTambahan().filter((t) => layakTampil(t)).some((t) => ['loyalty', 'kds', 'commission'].includes(t.kunci)), false, 'yang masuk paket nggak dijual terpisah');
+// Kerjaan baru dapat poin sesudah beres dan lunas, dan ditarik kalau uangnya balik.
+{
+  const { b, c } = await buat('laundry');
+  const lama = isi(await L.tambahKerjaan(c, 'pekerjaan', { judul: 'Cuci lama', pelanggan: 'Bu Sari', total: '50000', dibayar: '50000', cara_bayar: 'tunai' }));
+  isi(await L.aturFitur(b.id, 'poin', true)); isi(await L.aturPoin(b.id, sepuluh));
+  const sari = isi(await L.tambahPelanggan(b.id, { nama: 'Bu Sari', nomor_wa: null, batas: null }));
+  const poin = async () => { const n = isi(await L.pelanggan(b.id)).isi.find((x) => x.id === sari.id).poin ?? 0; cek(isi(await L.riwayatPoin(b.id, sari.id)).isi.reduce((a, x) => a + x.poin, 0), n, 'catatan poin kerjaan'); return n; };
+  const maju = async (k) => { for (const t of ['Kerjakan', 'Periksa', 'Siap diambil', 'Serahkan']) { const h = await L.majukan(c, k.id, t); if (!h.ok) return h; } return isi(await L.kerjaan(c, 'pekerjaan')).isi.find((x) => x.id === k.id); };
+  const k = isi(await L.tambahKerjaan(c, 'pekerjaan', { judul: 'Cuci', pelanggan: 'Bu Sari', total: '30500', dibayar: '10000', cara_bayar: 'tunai' }));
+  cek(await poin(), 0, 'baru uang muka');
+  isi(await L.bayarKerjaan(c, k.id, '20500', 'tunai')); cek(await poin(), 0, 'lunas tapi belum beres');
+  await maju(k); cek(await poin(), 3000, 'beres dan lunas');
+  await maju(lama); cek(await poin(), 3000, 'yang dicatat sebelum poin nyala nggak dapat');
+}
 console.log(`${jumlah} pemeriksaan, ${salah} salah`); if (salah) process.exit(1);

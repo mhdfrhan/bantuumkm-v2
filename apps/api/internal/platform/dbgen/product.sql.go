@@ -136,9 +136,9 @@ func (q *Queries) CopyParts(ctx context.Context, arg CopyPartsParams) error {
 }
 
 const copyProducts = `-- name: CopyProducts :execrows
-INSERT INTO products (tenant_id, business_id, outlet_id, id, kind, name, category, base_unit, tracked, low_stock, min_quantity, wholesale, promo_price, promo_from, promo_until, cost,
+INSERT INTO products (tenant_id, business_id, outlet_id, id, kind, name, category, base_unit, tracked, low_stock, min_quantity, wholesale, promo_price, promo_from, promo_until, gift_buy, gift_free, gift_from, gift_until, cost,
   recipe_yield, recipe_waste, recipe_version, recipe_benchmark, created_at)
-SELECT p.tenant_id, p.business_id, $2::uuid, md5($2::uuid::text || p.id::text)::uuid, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.cost, p.recipe_yield, p.recipe_waste, p.recipe_version, p.recipe_benchmark, p.created_at
+SELECT p.tenant_id, p.business_id, $2::uuid, md5($2::uuid::text || p.id::text)::uuid, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.gift_buy, p.gift_free, p.gift_from, p.gift_until, p.cost, p.recipe_yield, p.recipe_waste, p.recipe_version, p.recipe_benchmark, p.created_at
 FROM products p WHERE p.tenant_id = $1 AND p.outlet_id = $3::uuid AND p.deleted_at IS NULL
 `
 
@@ -295,7 +295,7 @@ type FindDeletedProductRow struct {
 	OutletID uuid.UUID
 	Name     string
 	BaseUnit string
-	Cost     money.Rupiah
+	Cost     money.Cost
 }
 
 func (q *Queries) FindDeletedProduct(ctx context.Context, arg FindDeletedProductParams) (FindDeletedProductRow, error) {
@@ -413,8 +413,8 @@ func (q *Queries) InsertPriceGroup(ctx context.Context, arg InsertPriceGroupPara
 
 const insertProduct = `-- name: InsertProduct :exec
 INSERT INTO products (tenant_id, business_id, outlet_id, id, kind, name, category, base_unit, tracked, low_stock, min_quantity, wholesale, promo_price, promo_from, promo_until,
-  expires_on, cost, recipe_yield, recipe_waste, recipe_version, recipe_benchmark)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+  expires_on, cost, recipe_yield, recipe_waste, recipe_version, recipe_benchmark, gift_buy, gift_free, gift_from, gift_until)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 `
 
 type InsertProductParams struct {
@@ -434,11 +434,15 @@ type InsertProductParams struct {
 	PromoFrom       *money.Day
 	PromoUntil      *money.Day
 	ExpiresOn       *money.Day
-	Cost            money.Rupiah
+	Cost            money.Cost
 	RecipeYield     *money.Qty
 	RecipeWaste     *money.Qty
 	RecipeVersion   *int32
-	RecipeBenchmark *money.Rupiah
+	RecipeBenchmark *money.Cost
+	GiftBuy         *int16
+	GiftFree        *int16
+	GiftFrom        *money.Day
+	GiftUntil       *money.Day
 }
 
 func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) error {
@@ -464,6 +468,10 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) er
 		arg.RecipeWaste,
 		arg.RecipeVersion,
 		arg.RecipeBenchmark,
+		arg.GiftBuy,
+		arg.GiftFree,
+		arg.GiftFrom,
+		arg.GiftUntil,
 	)
 	return err
 }
@@ -753,7 +761,7 @@ WITH RECURSIVE tree (id) AS (
   UNION
   SELECT c.part_id FROM product_parts c JOIN tree ON tree.id = c.product_id WHERE c.tenant_id = $1
 )
-SELECT p.id, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.expires_on, p.cost,
+SELECT p.id, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.gift_buy, p.gift_free, p.gift_from, p.gift_until, p.expires_on, p.cost,
   p.recipe_yield, p.recipe_waste, p.recipe_version, p.recipe_benchmark, p.version, p.deleted_at, p.purged_at, coalesce(s.quantity, 0)::qty AS stock
 FROM products p JOIN tree ON tree.id = p.id LEFT JOIN stock_balances s ON s.tenant_id = p.tenant_id AND s.product_id = p.id
 WHERE p.tenant_id = $1 AND p.outlet_id = $2
@@ -778,12 +786,16 @@ type LoadProductsRow struct {
 	PromoPrice      *money.Rupiah
 	PromoFrom       *money.Day
 	PromoUntil      *money.Day
+	GiftBuy         *int16
+	GiftFree        *int16
+	GiftFrom        *money.Day
+	GiftUntil       *money.Day
 	ExpiresOn       *money.Day
-	Cost            money.Rupiah
+	Cost            money.Cost
 	RecipeYield     *money.Qty
 	RecipeWaste     *money.Qty
 	RecipeVersion   *int32
-	RecipeBenchmark *money.Rupiah
+	RecipeBenchmark *money.Cost
 	Version         int32
 	DeletedAt       *time.Time
 	PurgedAt        *time.Time
@@ -813,6 +825,10 @@ func (q *Queries) LoadProducts(ctx context.Context, arg LoadProductsParams) ([]L
 			&i.PromoPrice,
 			&i.PromoFrom,
 			&i.PromoUntil,
+			&i.GiftBuy,
+			&i.GiftFree,
+			&i.GiftFrom,
+			&i.GiftUntil,
 			&i.ExpiresOn,
 			&i.Cost,
 			&i.RecipeYield,
@@ -1034,7 +1050,7 @@ UPDATE products SET cost = $3, tracked = tracked OR $4::boolean WHERE tenant_id 
 type SetProductCostParams struct {
 	TenantID uuid.UUID
 	ID       uuid.UUID
-	Cost     money.Rupiah
+	Cost     money.Cost
 	Track    bool
 }
 
@@ -1164,8 +1180,8 @@ func (q *Queries) UpdatePriceGroup(ctx context.Context, arg UpdatePriceGroupPara
 
 const updateProduct = `-- name: UpdateProduct :execrows
 UPDATE products SET kind = $4, name = $5, category = $6, base_unit = $7, low_stock = $8, min_quantity = $9, wholesale = $10, promo_price = $11, promo_from = $12,
-  promo_until = $13, expires_on = $14, cost = $15, recipe_yield = $16, recipe_waste = $17, recipe_version = $18, recipe_benchmark = $19, version = version + 1
-WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = $20 AND deleted_at IS NULL
+  promo_until = $13, expires_on = $14, cost = $15, recipe_yield = $16, recipe_waste = $17, recipe_version = $18, recipe_benchmark = $19, gift_buy = $20, gift_free = $21, gift_from = $22, gift_until = $23, version = version + 1
+WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = $24 AND deleted_at IS NULL
 `
 
 type UpdateProductParams struct {
@@ -1183,11 +1199,15 @@ type UpdateProductParams struct {
 	PromoFrom       *money.Day
 	PromoUntil      *money.Day
 	ExpiresOn       *money.Day
-	Cost            money.Rupiah
+	Cost            money.Cost
 	RecipeYield     *money.Qty
 	RecipeWaste     *money.Qty
 	RecipeVersion   *int32
-	RecipeBenchmark *money.Rupiah
+	RecipeBenchmark *money.Cost
+	GiftBuy         *int16
+	GiftFree        *int16
+	GiftFrom        *money.Day
+	GiftUntil       *money.Day
 	ExpectedVersion int32
 }
 
@@ -1212,6 +1232,10 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (i
 		arg.RecipeWaste,
 		arg.RecipeVersion,
 		arg.RecipeBenchmark,
+		arg.GiftBuy,
+		arg.GiftFree,
+		arg.GiftFrom,
+		arg.GiftUntil,
 		arg.ExpectedVersion,
 	)
 	if err != nil {

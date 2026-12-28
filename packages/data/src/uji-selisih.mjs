@@ -4,7 +4,7 @@ const gudang = new Map();
 globalThis.setTimeout = (f) => { queueMicrotask(f); return 0; };
 globalThis.localStorage = { getItem: (k) => gudang.get(k) ?? null, setItem: (k, v) => gudang.set(k, v), removeItem: (k) => gudang.delete(k) };
 const { layananContoh: L, contoh } = await import('./layanan-contoh.ts');
-const { keRibu, dariRibu } = await import('./hitung.ts');
+const { keRibu, dariRibu, rapiModal } = await import('./hitung.ts');
 let [salah, jumlah] = [0, 0];
 const cek = (benar, teks) => { jumlah += 1; if (!benar) { salah += 1; console.log('GAGAL', teks); } };
 const kode = (h) => (h.ok ? 'ok' : h.galat.kode);
@@ -159,7 +159,7 @@ const [t1, m1] = [await stok(telur), await stok(mi)];
 const jp = (await jual([{ barang_id: paket.id, satuan_id: paket.satuan[0].id, jumlah: '2' }])).data;
 cek(keRibu(t1) - keRibu(await stok(telur)) === 2000 && keRibu(m1) - keRibu(await stok(mi)) === 4000, 'stok isi paket');
 const bt = data().cabang[c].barang.find((x) => x.nama === telur);
-cek(data().cabang[c].transaksi.find((t) => t.id === jp.id).baris[0].modal === String(Number(bt.modal) + 2 * 3050), 'modal paket');
+cek(data().cabang[c].transaksi.find((t) => t.id === jp.id).baris[0].modal === String(rapiModal(Number(bt.modal) + 2 * Number(data().cabang[c].barang.find((x) => x.nama === mi).modal))), 'modal paket');
 cek(kode(await L.ubahBarang(c, paket.id, isiBarang(paket, { isi_paket: [{ barang_id: paket.id, jumlah: '1' }] }))) === 'isian_salah', 'paket berisi dirinya sendiri');
 
 // Acak: ratusan nota dengan diskon, tawar, campur, utang, retur, dan pelunasan. Semua catatan harus tetap cocok.

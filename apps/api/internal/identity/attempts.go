@@ -34,6 +34,8 @@ var allowances = map[string]allowance{
 	"table_order": {quarter, 30, 0, 150, 0},
 	"booking":     {time.Hour, 200, 0, 20, 0},
 	"screen_code": {quarter, 0, 10, 0, 30},
+	// Akunnya kosong, jadi batas pertama dihitung dari semua kiriman situs.
+	"letter": {time.Hour, 200, 0, 5, 0},
 }
 
 // tooMany menyebut lama tunggunya supaya layar bisa memberi tahu.

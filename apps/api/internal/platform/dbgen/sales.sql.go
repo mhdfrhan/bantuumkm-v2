@@ -139,7 +139,7 @@ func (q *Queries) FindDeletedHeld(ctx context.Context, arg FindDeletedHeldParams
 
 const findPublicReceipt = `-- name: FindPublicReceipt :one
 SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, o.name AS outlet, o.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
-  s.number, s.created_at, s.kind, s.summary, s.total, s.debt, s.points
+  s.number, s.created_at, s.kind, s.summary, s.total, s.debt, s.points, s.charges
 FROM sales s JOIN businesses b ON b.tenant_id = s.tenant_id AND b.id = s.business_id JOIN outlets o ON o.tenant_id = s.tenant_id AND o.id = s.outlet_id
 WHERE s.tenant_id = $1 AND s.id = $2 AND b.status = 'active' AND s.kind <> 'deposit'
 `
@@ -165,6 +165,7 @@ type FindPublicReceiptRow struct {
 	Total          money.Rupiah
 	Debt           money.Rupiah
 	Points         money.Rupiah
+	Charges        money.Charges
 }
 
 func (q *Queries) FindPublicReceipt(ctx context.Context, arg FindPublicReceiptParams) (FindPublicReceiptRow, error) {
@@ -186,6 +187,7 @@ func (q *Queries) FindPublicReceipt(ctx context.Context, arg FindPublicReceiptPa
 		&i.Total,
 		&i.Debt,
 		&i.Points,
+		&i.Charges,
 	)
 	return i, err
 }
@@ -368,8 +370,8 @@ func (q *Queries) InsertReturnRequest(ctx context.Context, arg InsertReturnReque
 
 const insertSale = `-- name: InsertSale :exec
 INSERT INTO sales (tenant_id, business_id, outlet_id, id, number, kind, summary, total, debt, discount_kind, discount_value, customer_id, price_group_id, details, serials, origin_id, note, shift_id, actor_id, approver_id,
-  salesperson_id, sales_difference, sales_share, order_id, points_spend, points_each, points_worth, points, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, coalesce($29::timestamptz, clock_timestamp()))
+  salesperson_id, sales_difference, sales_share, order_id, points_spend, points_each, points_worth, points, charges, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, coalesce($30::timestamptz, clock_timestamp()))
 `
 
 type InsertSaleParams struct {
@@ -401,6 +403,7 @@ type InsertSaleParams struct {
 	PointsEach      int32
 	PointsWorth     int32
 	Points          money.Rupiah
+	Charges         money.Charges
 	SoldAt          *time.Time
 }
 
@@ -434,6 +437,7 @@ func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) error {
 		arg.PointsEach,
 		arg.PointsWorth,
 		arg.Points,
+		arg.Charges,
 		arg.SoldAt,
 	)
 	return err
@@ -586,7 +590,7 @@ func (q *Queries) ListReturnRequests(ctx context.Context, arg ListReturnRequests
 
 const listSales = `-- name: ListSales :many
 SELECT s.id, s.number, s.created_at, a.display_name AS actor, s.actor_id, s.kind, s.summary, s.total, s.debt, s.discount_kind, s.discount_value, s.customer_id, c.name AS customer, s.price_group_id, s.details, s.note,
-  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number, s.points,
+  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number, s.points, s.charges,
   coalesce((SELECT sum(e.points) FROM point_entries e WHERE e.tenant_id = s.tenant_id AND e.sale_id = s.id AND e.kind IN ('earn', 'take')), 0)::bigint AS earned,
   EXISTS (SELECT 1 FROM sales r WHERE r.tenant_id = s.tenant_id AND r.origin_id = s.id) AS has_returns
 FROM sales s JOIN memberships a ON a.tenant_id = s.tenant_id AND a.id = s.actor_id
@@ -639,6 +643,7 @@ type ListSalesRow struct {
 	OrderID         *uuid.UUID
 	OrderNumber     *string
 	Points          money.Rupiah
+	Charges         money.Charges
 	Earned          int64
 	HasReturns      bool
 }
@@ -687,6 +692,7 @@ func (q *Queries) ListSales(ctx context.Context, arg ListSalesParams) ([]ListSal
 			&i.OrderID,
 			&i.OrderNumber,
 			&i.Points,
+			&i.Charges,
 			&i.Earned,
 			&i.HasReturns,
 		); err != nil {
@@ -763,8 +769,8 @@ type LoadSaleLinesRow struct {
 	BilledQuantity *money.Qty
 	Total          money.Rupiah
 	Returned       money.Qty
-	Cost           *money.Rupiah
-	Labor          *money.Rupiah
+	Cost           *money.Cost
+	Labor          *money.Cost
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string

@@ -68,6 +68,15 @@ func (f Form) Money(key, s, message string) money.Rupiah {
 	return n
 }
 
+// Cost membaca modal satu satuan, boleh pakai pecahan rupiah.
+func (f Form) Cost(key, s, message string) money.Cost {
+	n, err := money.ParseCost(s)
+	if err != nil {
+		f.Wrong(key, message)
+	}
+	return n
+}
+
 func (f Form) Price(key, s, message string) money.Rupiah {
 	n := f.Money(key, s, message)
 	if n == 0 {

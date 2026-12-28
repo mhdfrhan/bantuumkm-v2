@@ -147,4 +147,29 @@ func (s server) RemoveAppDevice(w http.ResponseWriter, r *http.Request, deviceId
 	s.done(w, r, s.identity.RemoveDevice(r.Context(), currentUser(r), deviceId, s.browser(r, nil)))
 }
 
+/* Tutup akun */
+
+func (s server) GetClosing(w http.ResponseWriter, r *http.Request) {
+	out, err := s.closing.State(r.Context(), s.caller(r))
+	respond(w, r, err, out)
+}
+
+func (s server) CloseAccount(w http.ResponseWriter, r *http.Request) {
+	var in CloseRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.closing.Close(r.Context(), s.caller(r), s.browser(r, nil), in)
+	if in.TenantId == nil {
+		s.done(w, r, err)
+		return
+	}
+	respond(w, r, err, out)
+}
+
+func (s server) CancelClosing(w http.ResponseWriter, r *http.Request, tenant uuid.UUID) {
+	out, err := s.closing.Cancel(r.Context(), s.caller(r), tenant)
+	respond(w, r, err, out)
+}
+
 func ptr[T any](v T) *T { return &v }

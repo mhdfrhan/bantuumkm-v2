@@ -24,6 +24,7 @@ import { AturAlur } from '@/komponen/pilih-alur';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { AturBooking, useBisaBooking } from '@/komponen/booking';
 import { AturDokumen } from '@/komponen/dokumen';
+import { AturBiaya } from '@/komponen/biaya';
 import { AturPoin } from '@/komponen/poin';
 import { useAmbil, useRuang } from '@/komponen/ruang';
 
@@ -56,7 +57,7 @@ export default function Pengaturan() {
   const router = useRouter();
   const { isi: antre } = antrean.usePakai();
   const [ubah, aturUbah] = useState(false);
-  const [nota, aturNota] = useState(false);
+  const [biaya, aturBiaya] = useState(false), [nota, aturNota] = useState(false);
   const [jenis, aturJenis] = useState(false);
   const [dariContoh] = useState(() => !!contoh?.dibuka());
   const pemilik = peran === PEMILIK;
@@ -73,7 +74,7 @@ export default function Pengaturan() {
         kiri={<>
           {/* Karyawan tidak perlu tahu urusan paket. */}
           {pemilik && <Kartu alas={kata.nada === 'penting' ? 'peach' : 'krem'}><View><T>Paket {langganan.paket}</T><T x s={34}>{kata.judul}</T><T style={{ paddingTop: 4 }}>{kata.ket}</T></View><Kotak baris lipat gap={8}><Tombol gaya="putih" teks="Paket dan tagihan" onTekan={() => router.replace('/paket' as never)} /><Tombol gaya="putih" teks="Fitur tambahan" onTekan={() => router.replace('/tambahan' as never)} /></Kotak></Kartu>}
-          <Kartu n={1} judul="Profil usaha"><Rinci isi={profil} />{pemilik && <Kotak baris lipat gap={8}><Tombol gaya="kedua" teks="Ganti nama usaha" onTekan={() => aturUbah(true)} /><Tombol gaya="kedua" teks="Atur nota" onTekan={() => aturNota(true)} /><Tombol gaya="kedua" teks="Ganti jenis usaha" onTekan={() => aturJenis(true)} /></Kotak>}</Kartu>
+          <Kartu n={1} judul="Profil usaha"><Rinci isi={profil} />{pemilik && <Kotak baris lipat gap={8}><Tombol gaya="kedua" teks="Ganti nama usaha" onTekan={() => aturUbah(true)} /><Tombol gaya="kedua" teks="Atur nota" onTekan={() => aturNota(true)} /><Tombol gaya="kedua" teks="Biaya di nota" onTekan={() => aturBiaya(true)} /><Tombol gaya="kedua" teks="Ganti jenis usaha" onTekan={() => aturJenis(true)} /></Kotak>}</Kartu>
           {pemilik && <AturAlur />}
           {pemilik && <AturHarga />}
           {pemilik && kunciPaket('dokumen') === null && PAPAN_DOKUMEN.some((m) => aktif(m)) && <AturDokumen />}
@@ -98,6 +99,7 @@ export default function Pengaturan() {
         </Formulir>
       </Panel>
       <Panel buka={nota} onBuka={aturNota} judul="Atur nota" ket="Kepakai di nota cetak dan nota digital.">{nota && <AturNota onBeres={async () => { aturNota(false); await muatUlang(); }} />}</Panel>
+      <Panel buka={biaya} onBuka={aturBiaya} judul="Biaya di nota" ket="Berlaku buat nota berikutnya. Semuanya boleh dikosongin.">{biaya && <AturBiaya onBeres={async () => { aturBiaya(false); await muatUlang(); }} />}</Panel>
       <Panel buka={jenis} onBuka={aturJenis} judul="Ganti jenis usaha" ket="Catatan lamamu nggak ada yang hilang.">{jenis && <GantiJenis onBeres={async (nama) => { aturJenis(false); await muatUlang(); kabari(`Menunya udah ngikutin ${nama}`); }} />}</Panel>
     </Halaman>
   );

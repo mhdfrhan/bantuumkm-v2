@@ -115,6 +115,10 @@ func (w scope) products(ctx context.Context, out *contract.ReportDetail, n int32
 func (w scope) breakdown(ctx context.Context, out *contract.ReportDetail, n int32, cost bool) error {
 	at := w.where()
 	out.Methods, out.Expenses, out.Hours = []contract.ReportShare{}, []contract.ReportShare{}, []contract.ReportHour{}
+	var err error
+	if out.Charges, err = w.charges(ctx, at, n); err != nil {
+		return err
+	}
 	methods, err := w.ReportMethods(ctx, dbgen.ReportMethodsParams{TenantID: w.Tenant, Days: n, Outlets: at})
 	if err != nil {
 		return err

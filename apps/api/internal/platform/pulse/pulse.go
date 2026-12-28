@@ -100,7 +100,12 @@ func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 func (m *Meter) Watch(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start, rec := time.Now(), &recorder{ResponseWriter: w}
-		defer func() { m.add(rec.status, time.Since(start)) }()
+		defer func() {
+			// Sambungan diam memang lama, jadi tidak dihitung sebagai permintaan yang lambat.
+			if rec.Header().Get("Content-Type") != "text/event-stream" {
+				m.add(rec.status, time.Since(start))
+			}
+		}()
 		next.ServeHTTP(rec, r)
 	})
 }

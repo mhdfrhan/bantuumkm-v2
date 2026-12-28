@@ -65,6 +65,38 @@ func (s Service) SetPoints(ctx context.Context, c workspace.Caller, tenant, busi
 	})
 }
 
+// SetCharges mengatur tambahan di nota. Cuma pemilik, dan nota yang sudah jadi tidak ikut berubah.
+func (s Service) SetCharges(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, in contract.ChargeRulesRequest) error {
+	return workspace.OpenToChange(ctx, s.DB, c, tenant, func(ctx context.Context, w *workspace.Space) error {
+		b, err := w.Owner(ctx, business)
+		if err != nil {
+			return err
+		}
+		if err := w.NotEnded(); err != nil {
+			return err
+		}
+		f := workspace.Form{}
+		if in.ServiceRate < 0 || in.ServiceRate > 2000 {
+			f.Wrong("service_rate", "Isi 0 sampai 20 persen.")
+		}
+		if in.TaxRate < 0 || in.TaxRate > 1500 {
+			f.Wrong("tax_rate", "Isi 0 sampai 15 persen.")
+		}
+		name := f.Text("tax_name", in.TaxName, 30, "Isi nama pajaknya, misalnya PB1.")
+		if in.Rounding != 0 && in.Rounding != 100 && in.Rounding != 500 && in.Rounding != 1000 {
+			f.Wrong("rounding", "Pilih Rp100, Rp500, atau Rp1.000.")
+		}
+		if err := f.Err(); err != nil {
+			return err
+		}
+		if err := workspace.Changed(w.SetChargeRules(ctx, dbgen.SetChargeRulesParams{TenantID: tenant, ID: business, ServiceRate: int16(in.ServiceRate), TaxName: name, TaxRate: int16(in.TaxRate), DeliveryOn: in.Delivery, CashRounding: int16(in.Rounding), CashNearest: in.Nearest, ExpectedVersion: in.ExpectedVersion})); err != nil {
+			return err
+		}
+		return w.Audit(ctx, workspace.Change{Action: "business.charges", Object: business, Business: &business, Before: b.ChargeRules(),
+			After: contract.ChargeRules{ServiceRate: in.ServiceRate, TaxName: name, TaxRate: in.TaxRate, Delivery: in.Delivery, Rounding: in.Rounding, Nearest: in.Nearest}})
+	})
+}
+
 // PointsHeld adalah janji ke pembeli yang belum ditukar. Cuma buat pemilik.
 func (s Service) PointsHeld(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID) (out contract.PointsHeld, err error) {
 	err = workspace.Open(ctx, s.DB, c, tenant, func(ctx context.Context, w *workspace.Space) error {
@@ -90,6 +122,9 @@ func (s Service) Points(ctx context.Context, c workspace.Caller, tenant, busines
 		}
 		rows, err := p.ListPoints(ctx, dbgen.ListPointsParams{TenantID: tenant, BusinessID: business, CustomerID: id})
 		for _, r := range rows {
+			if r.Number == nil {
+				r.Number = r.OrderNumber
+			}
 			out.Items = append(out.Items, contract.PointEntry{Id: strconv.FormatInt(r.ID, 10), At: r.CreatedAt, Kind: contract.PointEntryKind(r.Kind), Points: r.Points, Number: r.Number})
 		}
 		return err

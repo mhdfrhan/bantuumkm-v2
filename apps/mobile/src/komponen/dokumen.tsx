@@ -58,7 +58,7 @@ function AksiDokumen({ k, d, onUbah }: { k: Kerjaan; d: Dokumen; onUbah: () => v
   return <View style={{ gap: 8 }}>
     <Tombol gaya="putih" teks={lihat ? 'Tutup' : 'Lihat'} onTekan={() => aturLihat(!lihat)} />
     {lihat && <IsiDokumen d={d} />}
-    <KirimNota jenis="dokumen" nota={nota} teks="Kirim atau cetak" onKirim={bagikan} />
+    <KirimNota bisaMatiin jenis="dokumen" nota={nota} teks="Kirim atau cetak" onKirim={bagikan} />
     {d.dibagikan && <TombolYakin gaya="putih" teks="Matiin tautan" yakin="Yakin? Yang udah kekirim nggak bisa dibuka lagi" onYakin={mati} />}
   </View>;
 }

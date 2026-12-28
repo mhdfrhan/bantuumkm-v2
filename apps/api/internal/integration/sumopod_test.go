@@ -72,7 +72,7 @@ func newSumo(t *testing.T) (*sumo, http.Handler, config.Config) {
 	}
 	t.Cleanup(func() { srv.Close(); d.Close() })
 	cfg := config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{{Name: "sumopod", Token: "token", Keys: []string{sumoSecret}, URL: srv.URL, Test: true}}}
-	return pay, api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules)), cfg
+	return pay, api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules), nil), cfg
 }
 
 // tell mengirim kabar seperti SumoPod. paid adalah yang dibayar pelanggan, biayanya dipotong dari situ.

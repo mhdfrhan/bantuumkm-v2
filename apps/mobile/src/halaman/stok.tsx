@@ -49,7 +49,7 @@ export default function Stok() {
     <Halaman>
       <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari barang" /></Kotak>
       <Keping label="Tampilkan" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, { nilai: 'tipis', teks: menipis ? `Mau habis (${menipis})` : 'Mau habis' }]} nilai={saring} onUbah={(n) => aturSaring(n as 'semua')} />
-      {(bisnis.cabang.length > 1 || (boleh('stok') && punya.length > 0)) && <Kotak baris gap={8} style={{ maxWidth: 420 }}>{boleh('stok') && punya.length > 0 && <Tombol penuh gaya="putih" style={{ paddingHorizontal: 12 }} Ikon={ClipboardListIcon} teks="Hitung semua" onTekan={() => aturFisik(true)} />}{bisnis.cabang.length > 1 && <Tombol penuh gaya="putih" style={{ paddingHorizontal: 12 }} Ikon={ArrowLeftRightIcon} teks="Antar cabang" onTekan={() => aturPindah(true)} />}</Kotak>}
+      {(bisnis.cabang.length > 1 || (boleh('stok') && punya.length > 0)) && <Kotak baris gap={8} style={{ maxWidth: 420 }}>{boleh('stok') && punya.length > 0 && <Tombol penuh gaya="putih" Ikon={ClipboardListIcon} teks="Hitung semua" onTekan={() => aturFisik(true)} />}{bisnis.cabang.length > 1 && <Tombol penuh gaya="putih" Ikon={ArrowLeftRightIcon} teks="Antar cabang" onTekan={() => aturPindah(true)} />}</Kotak>}
       {punya.length > 0 && <TombolFitur kunci="stok_lanjutan" teks="Rencana beli" Ikon={ShoppingBasketIcon} onBuka={() => aturRencana(true)} />}
       <Ambil dari={dari}>{() => {
         if (!punya.length) return <Keadaan gambar="dus" judul="Belum ada stok yang dihitung" tindakan={boleh('katalog') ? <Tombol teks="Tambah barang" onTekan={() => router.replace('/katalog' as never)} /> : undefined}>Isi jumlah stoknya waktu kamu nambah jualan atau bahan.</Keadaan>;

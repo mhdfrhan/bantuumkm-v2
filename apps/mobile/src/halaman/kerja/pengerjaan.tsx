@@ -26,6 +26,7 @@ import { Cara, CaraIni, useCara } from '@/komponen/pilih-alur';
 import { Halaman } from '@/komponen/kerangka';
 import { Lipat } from '@/komponen/lipat';
 import { JumlahBaris, useHitungPilih } from '@/komponen/pilih-banyak';
+import { BiayaKerja, useTagihan } from '@/komponen/biaya';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { temaPola } from '@/komponen/tema';
 import { JAM, JudulBagian, lama, PanelKerja, Sepi, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
@@ -134,17 +135,18 @@ function TerimaBarang({ kerja, onBeres }: { kerja: Kerja; onBeres: (k: Kerjaan) 
   const kelompok = kenal.data?.isi.find((p) => p.nama.toLowerCase() === punya.trim().toLowerCase())?.kelompok;
   const hitung = useHitungPilih(terpilih.map((x) => ({ barang_id: x.b.id, satuan_id: x.s.id, jumlah: pilih[x.kunci]!, total: '' })), katalog.data?.isi ?? [], null, kelompok);
   const total = hitung.total;
+  const tagih = useTagihan('pekerjaan', total);
   const pilihan = useCara('pekerjaan');
   const alur = pilihan.cara;
   /* Di cara bayar di awal, uangnya langsung diisi penuh. Tetap bisa diganti. */
   const diawal = !!alur?.lunas;
-  const uangnya = boleh('kas') && total > 0 ? muka ?? (diawal ? String(total) : '') : '';
+  const uangnya = boleh('kas') && total > 0 ? muka ?? (diawal ? String(tagih.tagihan) : '') : '';
   const isi = (k: string, n: string) => aturPilih((p) => ({ ...p, [k]: n }));
   const geser = (k: string, beda: number) => aturPilih((p) => ({ ...p, [k]: dariRibu(Math.max(keRibu(jumlahSah(p[k]!) ? desimal(p[k]!) : '0') + beda, 0)).replace('.', ',') }));
   const kolom = khas(bisnis.subkategori).isian;
   return (
-    <Formulir tombol={total > 0 ? `Terima, ${rupiah(total)}` : 'Terima'} onBeres={onBeres} kirim={(d) => layanan.tambahKerjaan(cabang, 'pekerjaan', {
-      ...(pilihan.opsi.length > 1 && { alur: alur!.kunci }), judul: '', pelanggan: d('pelanggan'), total: terpilih.length ? '' : '0', dibayar: uangnya || '0', cara_bayar: cara, barang: terpilih.map((x) => ({ barang_id: x.b.id, satuan_id: x.s.id, jumlah: desimal(pilih[x.kunci]!) || '0' })),
+    <Formulir tombol={total > 0 ? `Terima, ${rupiah(tagih.tagihan)}` : 'Terima'} onBeres={onBeres} kirim={(d) => layanan.tambahKerjaan(cabang, 'pekerjaan', {
+      ...(pilihan.opsi.length > 1 && { alur: alur!.kunci }), judul: '', pelanggan: d('pelanggan'), total: terpilih.length ? '' : '0', ...tagih.kirim, dibayar: uangnya || '0', cara_bayar: cara, barang: terpilih.map((x) => ({ barang_id: x.b.id, satuan_id: x.s.id, jumlah: desimal(pilih[x.kunci]!) || '0' })),
       tenggat: aktif('tenggat') ? new Date(Date.now() + Number(janji) * JAM).toISOString() : null, rincian: { ...bacaKhas(kolom, d), kirim: d('rincian.kirim') },
     })}>
       {(salah) => <>
@@ -174,6 +176,7 @@ function TerimaBarang({ kerja, onBeres }: { kerja: Kerja; onBeres: (k: Kerjaan) 
         {aktif('tenggat') && <Pilihan label="Selesai kapan?" opsi={JANJI} nilai={janji} onUbah={aturJanji} kolom={2} />}
         {kolom.map((m) => <IsianKhas key={m.kunci} m={m} salah={salah[`rincian.${m.kunci}`]} />)}
         {aktif('kirim') && kolomAlur(bisnis, cabang, alur, 'kirim') && <KolomFitur m={cariModul('kirim')!} wajib={!!alur?.wajib?.kirim} salah={salah['rincian.kirim']} />}
+        <BiayaKerja t={tagih} salah={salah.ongkir} />
         {boleh('kas') && total > 0 && <><IsianUang label="Dibayar sekarang" opsional nilai={uangnya} onUbah={aturMuka} bantu={diawal ? 'Di cara ini baru dikerjain setelah lunas.' : alur?.muka ? 'Uang mukanya diterima setelah pelanggan setuju juga boleh.' : alur?.kunci === 'K1' || !alur ? 'Kosongin kalau dibayar waktu ambil.' : undefined} salah={salah.dibayar} />{!!Number(uangnya) && <PilihCara nilai={cara} onUbah={aturCara} />}</>}
       </>}
     </Formulir>

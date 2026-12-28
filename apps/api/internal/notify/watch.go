@@ -36,6 +36,8 @@ type Service struct {
 	Box  *secret.Box
 	Send Sender // kosong berarti penyedianya belum dipasang, jadi yang ada cuma riwayat
 	Now  func() time.Time
+	// Months membuat tagihan langganan yang tanggalnya sudah sampai. Kosong berarti tidak ada yang ditagih otomatis.
+	Months func(ctx context.Context, tenant uuid.UUID, now time.Time) error
 }
 
 func (s Service) now() time.Time {
@@ -89,6 +91,17 @@ func (s Service) Sweep(ctx context.Context) error {
 func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Time) error {
 	var ids []uuid.UUID
 	if err := workspace.Behind(ctx, s.DB, tenant, func(ctx context.Context, w *workspace.Space) error {
+		if w.Plan.Closing != nil {
+			// Usaha yang lagi ditutup tidak dikabari apa-apa lagi. Yang 30 harinya lewat datanya dihapus, dan database memeriksanya sekali lagi.
+			if w.Plan.Closing.After(time.Now()) {
+				return nil
+			}
+			done, err := w.EraseTenant(ctx, tenant)
+			if err == nil && done {
+				slog.InfoContext(ctx, "data usaha yang ditutup sudah dihapus", "tenant", tenant)
+			}
+			return err
+		}
 		rows, err := w.ListBusinesses(ctx, tenant)
 		if err != nil || len(rows) == 0 {
 			return err
@@ -102,9 +115,14 @@ func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Tim
 		if err := w.ForgetTold(ctx, tenant); err != nil {
 			return err
 		}
-		return planEnding(ctx, w, now)
+		return errors.Join(planEnding(ctx, w, now), priceRises(ctx, w, now))
 	}); err != nil {
 		return err
+	}
+	if s.Months != nil && len(ids) > 0 {
+		if err := s.Months(ctx, tenant, now); err != nil {
+			return err
+		}
 	}
 	for _, id := range ids {
 		if err := workspace.Behind(ctx, s.DB, tenant, func(ctx context.Context, w *workspace.Space) error { return business(ctx, w, id, now) }); err != nil {
@@ -114,6 +132,79 @@ func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Tim
 	return nil
 }
 
+func ownersOf(ctx context.Context, w *workspace.Space) ([]uuid.UUID, error) {
+	all, err := people(ctx, w.Queries, w.Tenant)
+	users := []uuid.UUID{}
+	for _, a := range all {
+		if a.Owner() {
+			users = append(users, a.UserID)
+		}
+	}
+	return users, err
+}
+
+// priceRises mengabari pemilik yang memakai paket atau fitur yang harganya sudah diumumkan naik. Yang tidak memakai tidak diganggu.
+func priceRises(ctx context.Context, w *workspace.Space, now time.Time) error {
+	notices, err := w.ListPriceNotices(ctx)
+	if err != nil || len(notices) == 0 {
+		return err
+	}
+	addons, err := w.ListAddonRows(ctx)
+	if err != nil {
+		return err
+	}
+	users, err := ownersOf(ctx, w)
+	if err != nil {
+		return err
+	}
+	for _, n := range notices {
+		if !n.StartsAt.After(now) {
+			continue
+		}
+		name, details := "", []Detail(nil)
+		line := func(label string, was, next money.Rupiah) {
+			if was != next {
+				details = append(details, Detail{Label: label, Value: was.Text() + " jadi " + next.Text()})
+			}
+		}
+		if n.Kind == "plan" {
+			if !slices.ContainsFunc(w.Plan.Periods, func(p plan.Period) bool { return p.Plan == n.Item }) {
+				continue
+			}
+			for _, p := range w.Plan.Plans() {
+				if p.Key == n.Item && n.Price6 != nil && n.Price12 != nil {
+					name = "Paket " + p.Name
+					line("Sebulan", p.Prices[1], n.Price1)
+					line("6 bulan", p.Prices[6], *n.Price6)
+					line("Setahun", p.Prices[12], *n.Price12)
+				}
+			}
+		} else {
+			if !slices.ContainsFunc(w.Plan.Addons, func(a plan.Addon) bool { return a.SKU == n.Item }) {
+				continue
+			}
+			for _, a := range addons {
+				if a.Sku == n.Item {
+					name = a.Name
+					line("Harganya", a.Price, n.Price1)
+				}
+			}
+		}
+		if name == "" {
+			continue
+		}
+		day := n.StartsAt.In(jakarta).Format("02/01/2006")
+		details = append(details, Detail{Label: "Mulai", Value: day}, Detail{Label: "Yang udah dibayar", Value: "Nggak berubah sampai masanya habis"})
+		if err := write(ctx, w.Queries, w.Tenant, nil, nil, users, Event{Kind: PriceRise, Key: n.Kind + ":" + n.Item + ":" + n.AnnouncedAt.UTC().Format(time.RFC3339), Title: "Harga " + name + " berubah mulai " + day, Summary: "Yang udah kamu bayar nggak berubah",
+			Module: "paket", Details: details}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+var jakarta = time.FixedZone("WIB", 7*60*60)
+
 func planEnding(ctx context.Context, w *workspace.Space, now time.Time) error {
 	// Yang sudah bayar paket berikutnya tidak ditakut-takuti.
 	end := w.Plan.Periods[len(w.Plan.Periods)-1].EndAt
@@ -121,15 +212,9 @@ func planEnding(ctx context.Context, w *workspace.Space, now time.Time) error {
 	if (w.Plan.Status != plan.Trial && w.Plan.Status != plan.Active) || left <= 0 || left > planWarns {
 		return nil
 	}
-	all, err := people(ctx, w.Queries, w.Tenant)
+	users, err := ownersOf(ctx, w)
 	if err != nil {
 		return err
-	}
-	users := []uuid.UUID{}
-	for _, a := range all {
-		if a.Owner() {
-			users = append(users, a.UserID)
-		}
 	}
 	days := int((left + 24*time.Hour - 1) / (24 * time.Hour))
 	name, after := "Paketmu", fmt.Sprintf("Masih bisa nyatet %d hari, setelah itu cuma bisa dilihat", int(plan.Grace().Hours()/24))

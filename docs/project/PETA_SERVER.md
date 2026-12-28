@@ -89,6 +89,8 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 | 4 | reporting | `ringkasan` `laporan` `aktivitas` |
 | 4 | attendance | `absensi` `absenKerja` `aturPinAbsen` `hapusPinAbsen` `fotoAbsen` `ajukanIzin` `putuskanIzin` `betulinAbsen` `aturAbsensi` |
 | 5 | orders, dasar kerjaan yang dipakai kategori | `kerjaan` `tambahKerjaan` `ubahKerjaan` `ubahTahap` `majukan` `catatKerjaan` `bayarKerjaan` `batalkanKerjaan` `hapusKerjaan` `aturDiskon` `rencanakan` |
+| 8B | orders, tagihan bulanan dan bahan titipan | `bulanan` `tambahBulanan` `ubahBulanan` `catatBahan` |
+| 8B | sales, barang dibawa dan titip jual | `bawaan` `bawaBarang` `cekBawaan` |
 | 5 | business, alur usaha (T07-M) | `aturAlur` |
 | 5 | ai, isi otomatis (T07-L) | `isiOtomatis` |
 | 5A | fnb | `pesan` `tambahPesanan` `aturMeja` |
@@ -102,16 +104,17 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 | 7+ | billing, uang balik dan Saldo | `bukaBayar` `uangBalik` `mintaBalik` `langkahBalik` `aturRekening` `cairkan` `batalCair` `bayarSaldo` |
 | 7+ | support, Paket Khusus dan sesi | `langkahKhusus` `langkahSesi` |
 | 7+ | reporting | `laporanDetail` `tanyaLaporan` |
-| 7+ | customer, poin | `aturPoin` `poinDipegang` `riwayatPoin` |
+| 7+ | customer, poin | `aturPoin` `aturBiaya` `poinDipegang` `riwayatPoin` |
 | 7+ | product | `buatKode` |
 | 7+ | commission | `aturanKomisi` `aturKomisi` `komisi` `riwayatKomisi` `kerjaanKomisi` `bagiKomisi` `cekKomisi` `bayarKomisi` |
 | 7+ | payroll | `gajiCabang` `aturGaji` `bayarGaji` `slipku` |
 | 7+ | purchasing, rencana beli | `rencanaBeli` `aturBeli` `ajukanBeli` `setujuiBeli` `tolakBeli` |
 | 7+ | dokumen usaha | `dokumen` `buatDokumen` `bagikanDokumen` `cabutDokumen` `aturanDokumen` `aturDokumen` `dokumenPublik` `setujuiDokumen` |
-| 7+ | layar dapur | `layarDapur` `pasangLayar` `cabutLayar` `mintaKodeLayar` `isiLayar` `geserTiket` |
+| 7+ | layar dapur | `layarDapur` `pasangLayar` `cabutLayar` `mintaKodeLayar` `isiLayar` `geserTiket` `dengar` |
 | 7+ | pesan dari meja | `menuMeja` `pesanMeja` `pesananMeja` `permintaanMeja` `bukaPesanMeja` `terimaMeja` `tolakMeja` `kodeMeja` `gantiKodeMeja` |
 | 7+ | booking online | `halamanBooking` `jamBooking` `kirimBooking` `keadaanBooking` `booking` `aturBooking` `gantiTautanBooking` `terimaBooking` `tolakBooking` `tutupHari` |
 | 8 | identity, HP yang masuk | `hpMasuk` `keluarkanHp` |
+| 8+ | closing, tutup akun | `bacaTutup` `tutupAkun` `batalTutup` |
 | 8 | sales, jual tanpa internet | `izinPutus` `kirimPutus` |
 | 8 | notify | `notifikasi` `notifBelum` `bacaNotif` `aturanNotif` `aturNotif` `daftarkanPerangkat` `cabutPerangkat` `cariNotif` |
 | 9 | ai | `ceritakan` |
@@ -126,6 +129,7 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 | 7 | admin: usaha | `daftarUsaha` `buatUsaha` `pindahPaket` `perpanjang` `hentikan` `lanjutkan` `hapusUsaha` `pulihkanUsaha` `bantuAkun` `data` |
 | 7 | admin: tagihan | `terbitkan` `lunasi` `cekBayar` `batalkanTagihan` `pendapatan` `majukanKhusus` |
 | 7+ | admin: uang balik dan pencairan | `kirimUangBalik` `ulangUangBalik` `batalUangBalik` `daftarUangBalik` `bukaUangBalik` `ambilUangBalik` `ringkasUangBalik` `putuskanUangBalik` `bukaRekening` `daftarPencairan` `putuskanPencairan` `kirimPencairan` `gagalPencairan` |
+| 7+ | admin: pesan dari situs | `daftarSurat` `tandaiSurat` |
 | 7+ | admin: untung, Khusus, dan bantuan | `untung` `aturModal` `caraBayar` `kerjakanKhusus` `aturSesi` `betulinBeli` `centangUji` |
 | 7 | admin: fitur tambahan | `pantauTambahan` `pasangTambahan` `aturPunya` `koreksiKuota` `aturSaran` |
 | 7 | admin: alat kasir | `hargaiPesanan` `tolakPesanan` `bikinPesanan` `majukanPesanan` `klaimGaransi` `jawabKlaim` |

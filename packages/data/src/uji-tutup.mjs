@@ -1,0 +1,30 @@
+// Uji menutup akun di data contoh: siapa yang boleh, yang harus beres dulu, dan batalnya. Jalankan: node src/uji-tutup.mjs
+import './uji-muat.mjs';
+const gudang = new Map();
+globalThis.setTimeout = (f) => { queueMicrotask(f); return 0; };
+globalThis.localStorage = { getItem: (k) => gudang.get(k) ?? null, setItem: (k, v) => gudang.set(k, v), removeItem: (k) => gudang.delete(k) };
+const { layananContoh: L } = await import('./layanan-contoh.ts');
+let [salah, jumlah] = [0, 0];
+const cek = (teks, dapat, harap) => { jumlah += 1; const [a, b] = [JSON.stringify(dapat), JSON.stringify(harap)]; if (a !== b) { salah += 1; console.log(`GAGAL ${teks}: ${a} seharusnya ${b}`); } };
+const kode = (h) => (h.ok ? 'ok' : h.galat.kode);
+const isi = (h) => { if (!h.ok) throw new Error(JSON.stringify(h.galat)); return h.data; };
+const h = isi(await L.daftar({ usaha: { nama_usaha: 'Kopi  Senja', subkategori: 'kelontong', modul_tambahan: [], kota: null, jumlah_cabang: 1, jumlah_karyawan: 1 }, pengajuan: null, nama: 'Uji', nomor_wa: '081234509001', email: null, kata_sandi: 'rahasia-123' }));
+const b = h.bisnis[0], c = b.cabang[0].id;
+isi(await L.bukaShift(c, '0'));
+const u = isi(await L.bacaTutup())[0];
+cek('kasir buka kelihatan', [u.kasir_buka, u.hapus_pada], [1, null]);
+const tutup = (x = {}) => L.tutupAkun({ usaha_id: u.id, nama: b.nama, kata_sandi: 'rahasia-123', ...x });
+cek('kasir masih buka', kode(await tutup()), 'kasir_buka');
+isi(await L.tutupShift(c, '0', ''));
+cek('nama lain', (await tutup({ nama: 'Kopi Pagi' })).galat?.isian.nama?.startsWith('Namanya belum sama'), true);
+cek('tanpa sandi', kode(await tutup({ kata_sandi: '' })), 'isian_salah');
+cek('akunnya dulu', kode(await tutup({ usaha_id: null })), 'punya_usaha');
+cek('huruf besar kecil bebas', kode(await tutup({ nama: ' kopi senja ' })), 'ok');
+const s = isi(await L.sesi());
+cek('tanggalnya 30 hari lagi', Math.round((+new Date(s.hapus_pada) - Date.now()) / 86400000), 30);
+cek('nggak bisa nyatet', kode(await L.bukaShift(c, '0')), 'lagi_ditutup');
+cek('masih bisa lihat', kode(await L.pelanggan(b.id)), 'ok');
+cek('batal', kode(await L.batalTutup()), 'ok');
+cek('jalan lagi', [kode(await L.bukaShift(c, '0')), isi(await L.sesi()).hapus_pada], ['ok', null]);
+if (salah) { console.log(`${salah} dari ${jumlah} gagal`); process.exit(1); }
+console.log(`Lolos: ${jumlah} pemeriksaan tutup akun`);

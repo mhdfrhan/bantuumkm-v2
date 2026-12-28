@@ -369,6 +369,9 @@ var sweeps = []struct {
 	{"Catatan pantauan server", (*dbgen.Queries).SweepSamples},
 	{"Gambar artikel yang nggak dipakai", (*dbgen.Queries).SweepImages},
 	{"Foto absen yang lewat masanya", (*dbgen.Queries).SweepPhotos},
+	{"Nomor kirim yang udah lama", (*dbgen.Queries).SweepKeys},
+	{"Surat yang udah terkirim atau kedaluwarsa", (*dbgen.Queries).SweepMail},
+	{"Pesan dari situs yang udah lama selesai", (*dbgen.Queries).SweepLetters},
 }
 
 // maintain membersihkan yang sudah tidak berguna. Data usaha, uang, dan catatan tim tidak pernah disentuh.

@@ -7,9 +7,10 @@
  * 2. Satu nota satu nomor, lewat jalur mana pun. Dikirim berapa kali pun tetap satu.
  * 3. Nota cuma hilang dari HP sesudah jawaban akhir server tersimpan.
  */
+import { barisBulat, hitungTambahan, jumlahTambahan, salahOngkir, selisihBulat, TANPA_ATURAN } from './biaya-nota';
 import { hargaBerlaku, hitungNota, jumlahSenilai } from './harga';
 import { dariRibu, idBaru, kaliRupiah, keRibu, ringkasBaris } from './hitung';
-import type { Barang, BarisNota, Hasil, HasilPutus, IzinPutus, KirimJual, Layanan, NotaPutus, PilihBarang, Shift, Transaksi } from './tipe';
+import type { AturanNota, Barang, BarisNota, Hasil, HasilPutus, IzinPutus, KirimJual, Layanan, NotaPutus, PilihBarang, Shift, Transaksi } from './tipe';
 
 /** Penyimpanan di HP. `tulis` sekaligus semua atau nggak sama sekali, dan melempar galat kalau gagal. */
 export type Kotak = { baca(kunci: string): string | null; daftar(awalan: string): [string, string][]; tulis(isi: Record<string, string | null>): void };
@@ -56,12 +57,12 @@ export function hitungPutus(semua: Barang[], pilih: PilihBarang[], bertingkat: b
     if (!b || !s) return galat('Ada barang yang belum kesimpan di HP ini. Keluarin dulu dari keranjang, ya.');
     if (x.diskon || x.harga) return galat('Diskon dan ganti harga butuh internet.');
     const senilai = x.senilai && x.senilai !== '0' ? x.senilai : null;
-    const { harga, jenis } = hargaBerlaku(b, s, senilai ? '0' : x.jumlah, { bertingkat, kelompok: null, asal: null });
+    const { harga, jenis, ditagih } = hargaBerlaku(b, s, senilai ? '0' : x.jumlah, { bertingkat, kelompok: null, asal: null });
     const jumlah = senilai ? jumlahSenilai(harga, senilai) : x.jumlah;
     if (!(keRibu(jumlah) > 0) || !(Number(harga) >= 0)) return galat('Ada jumlah yang belum benar.');
     if (senilai && String(kaliRupiah(harga, jumlah)) !== senilai) return galat(`${b.nama} dibeli pas uangnya. Tanpa internet, isi beratnya aja, ya.`);
     const minimal = b.minimum && s.faktor === '1' && keRibu(jumlah) < keRibu(b.minimum) ? b.minimum : null;
-    baris.push({ barang_id: b.id, nama: b.nama, jumlah, satuan: s.nama, faktor: s.faktor, harga, total: '0', kembali: '0', modal: null, ...(jenis !== 'jual' && { jenis_harga: jenis }), ...(minimal && { ditagih: minimal }) });
+    baris.push({ barang_id: b.id, nama: b.nama, jumlah, satuan: s.nama, faktor: s.faktor, harga, total: '0', kembali: '0', modal: null, ...(jenis !== 'jual' && { jenis_harga: jenis }), ...((minimal ?? ditagih) && { ditagih: minimal ?? ditagih }) });
   }
   if (!baris.length) return galat('Keranjangnya masih kosong.');
   const h = hitungNota(baris, null);
@@ -78,7 +79,7 @@ export function sebabNggakBisa(k: KirimJual): string | null {
   return null;
 }
 /** Nota di antrean ditampilkan seperti nota biasa, tapi belum punya nomor. */
-export const keTransaksi = (n: AntreNota): Transaksi => ({ id: n.id, nomor: 'Belum terkirim', waktu: n.waktu, oleh: n.oleh, ringkas: n.ringkas, total: n.total, cara_bayar: 'tunai', jenis: 'jual', baris: n.rinci, rincian: n.rincian, pelanggan: null, kerjaan_id: null, asal: null, catatan: null, status: 'selesai' });
+export const keTransaksi = (n: AntreNota): Transaksi => ({ id: n.id, nomor: 'Belum terkirim', waktu: n.waktu, oleh: n.oleh, ringkas: n.ringkas, total: n.total, cara_bayar: 'tunai', jenis: 'jual', baris: n.rinci, rincian: n.rincian, pelanggan: null, kerjaan_id: null, asal: null, catatan: null, status: 'selesai', ...(n.tambahan?.length && { tambahan: n.tambahan }) });
 
 export function buatPutus({ kirim: layanan, jam = Date.now }: { kirim: Pick<Layanan, 'izinPutus' | 'kirimPutus'>; jam?: () => number }) {
   const nota = (k: Kotak) => k.daftar('nota:').flatMap(([, t]) => isi<AntreNota>(t) ?? []).sort((a, b) => a.waktu.localeCompare(b.waktu) || a.urut - b.urut);
@@ -124,7 +125,7 @@ export function buatPutus({ kirim: layanan, jam = Date.now }: { kirim: Pick<Laya
      * Mencatat nota di HP. `id_kirim` wajib yang sama dengan percobaan lewat internet, karena server mengenali nota dobel dari situ.
      * `yakin` dipakai kalau notanya mungkin sudah masuk lewat internet: stoknya nggak dicek lagi, supaya nggak ditolak gara-gara dirinya sendiri.
      */
-    jual(k: Kotak | null, s: SiapaPutus, kiriman: KirimJual, barang: Barang[], bertingkat: boolean, yakin = false): Hasil<Transaksi & { kembalian: string }> {
+    jual(k: Kotak | null, s: SiapaPutus, kiriman: KirimJual, barang: Barang[], bertingkat: boolean, yakin = false, biaya: AturanNota = TANPA_ATURAN): Hasil<Transaksi & { kembalian: string }> {
       if (!k) return galat(halangan(null, s.user)!);
       const id = kiriman.id_kirim ?? idBaru();
       const sudah = isi<AntreNota>(k.baca(`nota:${id}`));
@@ -134,7 +135,12 @@ export function buatPutus({ kirim: layanan, jam = Date.now }: { kirim: Pick<Laya
       if (tahan) return galat(tahan);
       const h = hitungPutus(barang, kiriman.isi, bertingkat);
       if (!h.ok) return h;
-      const { baris, total } = h.data;
+      const { baris } = h.data, ongkirSalah = salahOngkir(kiriman.ongkir, biaya.ongkir);
+      if (ongkirSalah) return galat(ongkirSalah);
+      /* Tanpa internet selalu tunai, jadi pembulatannya ikut. */
+      const tambahan = hitungTambahan(h.data.total, biaya, Number(kiriman.ongkir || 0));
+      tambahan.push(...barisBulat(selisihBulat(h.data.total + jumlahTambahan(tambahan), biaya)));
+      const total = h.data.total + jumlahTambahan(tambahan);
       if (kiriman.tagih !== undefined && kiriman.tagih !== String(total)) return galat('Harganya barusan berubah. Tutup dulu, terus cek lagi keranjangnya.', 'harga_berubah');
       if (!/^\d{1,15}$/.test(kiriman.diterima) || Number(kiriman.diterima) < total) return galat('Uangnya belum cukup.', 'uang_kurang');
       const kurang = yakin ? null : stokKurang(barang, baris);
@@ -144,8 +150,8 @@ export function buatPutus({ kirim: layanan, jam = Date.now }: { kirim: Pick<Laya
       /* Jam server, bukan jam HP. Selalu naik supaya urutan notanya nggak kebalik. */
       const waktu = new Date(Math.max(jamServer(z), +new Date(z.terbit))).toISOString();
       const n: AntreNota = {
-        id, urut: z.urut + 1, waktu, total: String(total), diterima: kiriman.diterima, izin: z.id, user: s.user, oleh: s.nama, bisnis: s.bisnis, cabang: s.cabang, ringkas: ringkasBaris(baris), rinci: baris, tahan: kiriman.tahan_id ?? null, rincian: kiriman.rincian ?? {}, status: 'antre',
-        baris: baris.map((x, i) => ({ barang_id: x.barang_id!, satuan_id: kiriman.isi[i]!.satuan_id, jumlah: x.jumlah, nama: x.nama, satuan: x.satuan, harga: x.harga })),
+        id, urut: z.urut + 1, waktu, total: String(total), diterima: kiriman.diterima, izin: z.id, user: s.user, oleh: s.nama, bisnis: s.bisnis, cabang: s.cabang, ringkas: ringkasBaris(baris), rinci: baris, tahan: kiriman.tahan_id ?? null, rincian: kiriman.rincian ?? {}, status: 'antre', ...(tambahan.length > 0 && { tambahan }),
+        baris: baris.map((x, i) => ({ barang_id: x.barang_id!, satuan_id: kiriman.isi[i]!.satuan_id, jumlah: x.jumlah, nama: x.nama, satuan: x.satuan, harga: x.harga, ...(x.jenis_harga === 'gratis' && { ditagih: x.ditagih }) })),
       };
       try { k.tulis({ [`nota:${id}`]: JSON.stringify(n), [`izin:${z.id}`]: JSON.stringify({ ...z, urut: n.urut, jumlah: z.jumlah + 1, total: z.total + total } satisfies Izin), jam: String(jam()) }); } catch { return galat('Memori HP penuh, jadi notanya belum kesimpen. Jangan serahin barangnya dulu.', 'gagal_simpan'); }
       return { ok: true, data: { ...keTransaksi(n), kembalian: String(Number(n.diterima) - total) } };

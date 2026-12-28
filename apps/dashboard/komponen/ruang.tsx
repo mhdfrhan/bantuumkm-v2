@@ -1,6 +1,7 @@
 'use client';
-import { createContext, Fragment, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, Fragment, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { WifiOffIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Logo } from '@bantu/ui/components/gambar';
 import { ingatkan } from '@bantu/ui/components/kabar';
@@ -8,11 +9,12 @@ import { Gagal, Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { ingatan, sama } from '@bantu/ui/lib/ingatan';
 import { alurCabang, menuAlur } from '@bantu/data/alur';
 import { terkunci, type FiturPaket } from '@bantu/data/langganan';
+import { bisaBuka } from '@bantu/data/meja';
 import { cariModul, cariPola, peta } from '@bantu/data/peta';
 import { PEMILIK } from '@bantu/data/peran';
 import type { Bisnis, Galat, Hak, Hasil, IzinKhusus, ModulEfektif, Pola, Sesi } from '@bantu/data/tipe';
 import { pakaiZona } from '@bantu/data/waktu';
-import { kait, layanan } from './layanan';
+import { kait, layanan, pusat } from './layanan';
 import { HALAMAN_PEMILIK } from './pemilik';
 
 /** `bagian` membuka papan yang sama tapi cuma tahap tertentu, misalnya menu Siap diambil. */
@@ -79,7 +81,7 @@ export function PenyediaRuang({ children }: { children: ReactNode }) {
     const zona = (bisnis.cabang.find((c) => c.id === cabangId) ?? bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).zona_waktu;
     pakaiZona(zona);
     const hak = (k: string) => modul.find((m) => m.kunci === k)?.hak ?? null;
-    const menu = [item('ringkasan', 'Beranda'), ...menuAlur(pola, alurCabang(bisnis, cabangId ?? (bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).id)).filter((m) => hak(m.modul)).map((m) => item(m.modul, m.label, m.tahap))];
+    const menu = [item('ringkasan', 'Beranda'), ...menuAlur(pola, alurCabang(bisnis, cabangId ?? (bisnis.cabang.find((c) => !c.istirahat) ?? bisnis.cabang[0]!).id)).filter((m) => bisaBuka(bisnis.pola, m.modul, hak)).map((m) => item(m.modul, m.label, m.tahap))];
     const sisanya = modul.filter((m) => cariModul(m.kunci)!.halaman && !menu.some((x) => x.modul === m.kunci)).map((m) => item(m.kunci, cariModul(m.kunci)!.nama))
       .sort((a, b) => Number(peta.modul_inti.includes(b.modul)) - Number(peta.modul_inti.includes(a.modul)));
     const urusan = tugas.peran === PEMILIK ? Object.entries(HALAMAN_PEMILIK).map(([k, nama]) => item(k, nama)) : [];
@@ -130,6 +132,17 @@ export function useAmbil<T>(nama: string, ambil: () => Promise<Hasil<T>>): Ambil
     },
   };
 }
+
+/** Isinya diambil ulang begitu server mengabari ada yang berubah di bagian itu. Hasilnya true kalau lagi terputus. */
+export function useKabar(bagian: string, ulang: () => void, nyala = true): boolean {
+  const { cabang } = useRuang();
+  const kini = useRef(ulang);
+  useEffect(() => { kini.current = ulang; });
+  useEffect(() => (nyala ? pusat.ikut(cabang, bagian, () => kini.current()) : undefined), [cabang, bagian, nyala]);
+  return useSyncExternalStore(pusat.pantau, () => nyala && pusat.putus(cabang), () => false);
+}
+/** Cuma tampil selama kabarnya nggak sampai. Isinya tetap diambil sekali semenit. */
+export const Terputus = () => <p role="status" className="mb-4 flex items-center gap-3 rounded-3xl bg-krem px-6 py-4"><WifiOffIcon className="size-6 shrink-0" aria-hidden /><span><b>Terputus.</b> Lagi disambungin lagi. Selama itu isinya diperbarui tiap semenit.</span></p>;
 
 /** Memilih tampilan memuat, gagal, tanpa izin, atau isinya. */
 export function Ambil<T>({ dari, children }: { dari: Ambilan<T>; children: (data: T) => ReactNode }) {

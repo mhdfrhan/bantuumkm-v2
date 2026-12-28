@@ -83,6 +83,17 @@ func (q *Queries) ClearOutletFlows(ctx context.Context, arg ClearOutletFlowsPara
 	return err
 }
 
+const closeAccount = `-- name: CloseAccount :one
+SELECT identity.close_account()::boolean
+`
+
+func (q *Queries) CloseAccount(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, closeAccount)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countOpenOutlets = `-- name: CountOpenOutlets :one
 SELECT count(*) FROM outlets WHERE tenant_id = $1 AND status = 'active' AND kind = 'branch' AND resting_at IS NULL
 `
@@ -153,8 +164,19 @@ func (q *Queries) DropLogo(ctx context.Context, arg DropLogoParams) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const eraseTenant = `-- name: EraseTenant :one
+SELECT erase_tenant($1)::boolean
+`
+
+func (q *Queries) EraseTenant(ctx context.Context, p uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, eraseTenant, p)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const findBusiness = `-- name: FindBusiness :one
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.receipt_design, b.receipt_identity, coalesce((SELECT l.tag FROM business_logos l WHERE l.tenant_id = b.tenant_id AND l.business_id = b.id), '')::text AS logo_tag, b.sales_mode, b.sales_pct, b.containers, b.points_spend, b.points_each, b.points_worth, b.points_min, b.points_months, b.version, t.group_id, t.status AS template_status, b.flows,
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.receipt_design, b.receipt_identity, coalesce((SELECT l.tag FROM business_logos l WHERE l.tenant_id = b.tenant_id AND l.business_id = b.id), '')::text AS logo_tag, b.sales_mode, b.sales_pct, b.containers, b.points_spend, b.points_each, b.points_worth, b.points_min, b.points_months, b.service_rate, b.tax_name, b.tax_rate, b.delivery_on, b.cash_rounding, b.cash_nearest, b.version, t.group_id, t.status AS template_status, b.flows,
   -- Alur cabang yang beda sendiri, dan alur lama yang kerjaannya belum beres.
   ARRAY(SELECT DISTINCT f FROM outlets o, unnest(o.flows) f WHERE o.tenant_id = b.tenant_id AND o.business_id = b.id AND o.status = 'active')::text[] AS outlet_flows,
   ARRAY(SELECT DISTINCT o.flow FROM orders o WHERE o.tenant_id = b.tenant_id AND o.business_id = b.id AND o.flow IS NOT NULL AND o.deleted_at IS NULL AND o.cancelled_at IS NULL AND (o.closed_at IS NULL OR o.paid < o.total))::text[] AS open_flows
@@ -185,6 +207,12 @@ type FindBusinessRow struct {
 	PointsWorth     int32
 	PointsMin       int32
 	PointsMonths    int16
+	ServiceRate     int16
+	TaxName         string
+	TaxRate         int16
+	DeliveryOn      bool
+	CashRounding    int16
+	CashNearest     bool
 	Version         int32
 	GroupID         string
 	TemplateStatus  string
@@ -214,6 +242,12 @@ func (q *Queries) FindBusiness(ctx context.Context, arg FindBusinessParams) (Fin
 		&i.PointsWorth,
 		&i.PointsMin,
 		&i.PointsMonths,
+		&i.ServiceRate,
+		&i.TaxName,
+		&i.TaxRate,
+		&i.DeliveryOn,
+		&i.CashRounding,
+		&i.CashNearest,
 		&i.Version,
 		&i.GroupID,
 		&i.TemplateStatus,
@@ -221,6 +255,23 @@ func (q *Queries) FindBusiness(ctx context.Context, arg FindBusinessParams) (Fin
 		&i.OutletFlows,
 		&i.OpenFlows,
 	)
+	return i, err
+}
+
+const findClosing = `-- name: FindClosing :one
+SELECT t.name, t.closing_at, (SELECT count(*) FROM cash_shifts s WHERE s.tenant_id = t.id AND s.closed_at IS NULL) AS open_tills FROM tenants t WHERE t.id = $1
+`
+
+type FindClosingRow struct {
+	Name      string
+	ClosingAt *time.Time
+	OpenTills int64
+}
+
+func (q *Queries) FindClosing(ctx context.Context, id uuid.UUID) (FindClosingRow, error) {
+	row := q.db.QueryRow(ctx, findClosing, id)
+	var i FindClosingRow
+	err := row.Scan(&i.Name, &i.ClosingAt, &i.OpenTills)
 	return i, err
 }
 
@@ -335,19 +386,20 @@ func (q *Queries) FindOutletName(ctx context.Context, arg FindOutletNameParams) 
 }
 
 const findOwnLimits = `-- name: FindOwnLimits :one
-SELECT outlet_limit, staff_limit FROM backoffice.tenant_notes WHERE tenant_id = $1
+SELECT t.closing_at, n.outlet_limit, n.staff_limit FROM tenants t LEFT JOIN backoffice.tenant_notes n ON n.tenant_id = t.id WHERE t.id = $1
 `
 
 type FindOwnLimitsRow struct {
+	ClosingAt   *time.Time
 	OutletLimit *int32
 	StaffLimit  *int32
 }
 
-// Jatah khusus dari tim. Kosong berarti ikut paketnya.
-func (q *Queries) FindOwnLimits(ctx context.Context, tenantID uuid.UUID) (FindOwnLimitsRow, error) {
-	row := q.db.QueryRow(ctx, findOwnLimits, tenantID)
+// Jatah khusus dari tim, dan tanggal usahanya dihapus kalau lagi ditutup. Jatah kosong berarti ikut paketnya.
+func (q *Queries) FindOwnLimits(ctx context.Context, id uuid.UUID) (FindOwnLimitsRow, error) {
+	row := q.db.QueryRow(ctx, findOwnLimits, id)
 	var i FindOwnLimitsRow
-	err := row.Scan(&i.OutletLimit, &i.StaffLimit)
+	err := row.Scan(&i.ClosingAt, &i.OutletLimit, &i.StaffLimit)
 	return i, err
 }
 
@@ -679,6 +731,35 @@ func (q *Queries) ListOutlets(ctx context.Context, tenantID uuid.UUID) ([]ListOu
 			&i.Version,
 			&i.Flows,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingInvoices = `-- name: ListPendingInvoices :many
+SELECT id, business_id FROM billing_invoices WHERE tenant_id = $1 AND status = 'pending' AND expires_at > now() ORDER BY created_at
+`
+
+type ListPendingInvoicesRow struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+}
+
+func (q *Queries) ListPendingInvoices(ctx context.Context, tenantID uuid.UUID) ([]ListPendingInvoicesRow, error) {
+	rows, err := q.db.Query(ctx, listPendingInvoices, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPendingInvoicesRow{}
+	for rows.Next() {
+		var i ListPendingInvoicesRow
+		if err := rows.Scan(&i.ID, &i.BusinessID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1083,6 +1164,47 @@ func (q *Queries) SetOutletSettings(ctx context.Context, arg SetOutletSettingsPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const startClosing = `-- name: StartClosing :execrows
+UPDATE tenants SET closing_at = now() + interval '30 days', closing_by = $2 WHERE id = $1 AND closing_at IS NULL
+`
+
+type StartClosingParams struct {
+	ID        uuid.UUID
+	ClosingBy *uuid.UUID
+}
+
+func (q *Queries) StartClosing(ctx context.Context, arg StartClosingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, startClosing, arg.ID, arg.ClosingBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const stopClosing = `-- name: StopClosing :execrows
+UPDATE tenants SET closing_at = NULL, closing_by = NULL WHERE id = $1 AND closing_at IS NOT NULL
+`
+
+func (q *Queries) StopClosing(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, stopClosing, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const tenantOpen = `-- name: TenantOpen :one
+SELECT (status = 'active' AND closing_at IS NULL)::boolean FROM tenants WHERE id = $1
+`
+
+// Pintu tanpa akun: nota, menu meja, booking, layar dapur, dan undangan.
+func (q *Queries) TenantOpen(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, tenantOpen, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const updateBusiness = `-- name: UpdateBusiness :execrows

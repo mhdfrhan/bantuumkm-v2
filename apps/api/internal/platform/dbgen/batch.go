@@ -18,6 +18,63 @@ var (
 	ErrBatchAlreadyClosed = errors.New("batch already closed")
 )
 
+const addCarryResult = `-- name: AddCarryResult :batchexec
+UPDATE carry_lines SET sold = sold + $4::qty, returned = returned + $5::qty, lost = lost + $6::qty WHERE tenant_id = $1 AND carry_id = $2 AND position = $3
+`
+
+type AddCarryResultBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type AddCarryResultParams struct {
+	TenantID uuid.UUID
+	CarryID  uuid.UUID
+	Position int16
+	Sold     money.Qty
+	Returned money.Qty
+	Lost     money.Qty
+}
+
+func (q *Queries) AddCarryResult(ctx context.Context, arg []AddCarryResultParams) *AddCarryResultBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.TenantID,
+			a.CarryID,
+			a.Position,
+			a.Sold,
+			a.Returned,
+			a.Lost,
+		}
+		batch.Queue(addCarryResult, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &AddCarryResultBatchResults{br, len(arg), false}
+}
+
+func (b *AddCarryResultBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *AddCarryResultBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const insertBookingServices = `-- name: InsertBookingServices :batchexec
 INSERT INTO booking_services (tenant_id, outlet_id, position, product_id, unit_id, minutes) VALUES ($1, $2, $3, $4, $5, $6)
 `
@@ -71,6 +128,69 @@ func (b *InsertBookingServicesBatchResults) Exec(f func(int, error)) {
 }
 
 func (b *InsertBookingServicesBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const insertCarryLines = `-- name: InsertCarryLines :batchexec
+INSERT INTO carry_lines (tenant_id, carry_id, position, product_id, name, unit, price, list_price, quantity) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+`
+
+type InsertCarryLinesBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertCarryLinesParams struct {
+	TenantID  uuid.UUID
+	CarryID   uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	Name      string
+	Unit      string
+	Price     money.Rupiah
+	ListPrice *money.Rupiah
+	Quantity  money.Qty
+}
+
+func (q *Queries) InsertCarryLines(ctx context.Context, arg []InsertCarryLinesParams) *InsertCarryLinesBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.TenantID,
+			a.CarryID,
+			a.Position,
+			a.ProductID,
+			a.Name,
+			a.Unit,
+			a.Price,
+			a.ListPrice,
+			a.Quantity,
+		}
+		batch.Queue(insertCarryLines, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertCarryLinesBatchResults{br, len(arg), false}
+}
+
+func (b *InsertCarryLinesBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertCarryLinesBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
@@ -225,8 +345,8 @@ type InsertOrderLinesParams struct {
 	Amount         *money.Rupiah
 	BilledQuantity *money.Qty
 	Total          money.Rupiah
-	Cost           *money.Rupiah
-	Labor          *money.Rupiah
+	Cost           *money.Cost
+	Labor          *money.Cost
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string
@@ -587,6 +707,61 @@ func (b *InsertPurchaseRequestLinesBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const insertSaleLineStock = `-- name: InsertSaleLineStock :batchexec
+INSERT INTO sale_line_stock (tenant_id, sale_id, position, product_id, quantity) VALUES ($1, $2, $3, $4, $5)
+`
+
+type InsertSaleLineStockBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertSaleLineStockParams struct {
+	TenantID  uuid.UUID
+	SaleID    uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	Quantity  money.Qty
+}
+
+func (q *Queries) InsertSaleLineStock(ctx context.Context, arg []InsertSaleLineStockParams) *InsertSaleLineStockBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.TenantID,
+			a.SaleID,
+			a.Position,
+			a.ProductID,
+			a.Quantity,
+		}
+		batch.Queue(insertSaleLineStock, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertSaleLineStockBatchResults{br, len(arg), false}
+}
+
+func (b *InsertSaleLineStockBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertSaleLineStockBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const insertSaleLines = `-- name: InsertSaleLines :batchexec
 INSERT INTO sale_lines (tenant_id, business_id, outlet_id, sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity,
   total, cost, labor, recipe_version, reason, note, points)
@@ -619,8 +794,8 @@ type InsertSaleLinesParams struct {
 	Amount         *money.Rupiah
 	BilledQuantity *money.Qty
 	Total          money.Rupiah
-	Cost           *money.Rupiah
-	Labor          *money.Rupiah
+	Cost           *money.Cost
+	Labor          *money.Cost
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string
@@ -767,7 +942,7 @@ type InsertTransferLinesParams struct {
 	Name       string
 	Unit       string
 	Quantity   money.Qty
-	Cost       money.Rupiah
+	Cost       money.Cost
 }
 
 func (q *Queries) InsertTransferLines(ctx context.Context, arg []InsertTransferLinesParams) *InsertTransferLinesBatchResults {

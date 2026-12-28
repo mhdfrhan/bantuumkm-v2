@@ -3,9 +3,10 @@
  * pratinjau di layar memakai fungsi yang sama, jadi angkanya tidak bisa beda.
  * Urutannya mengikuti docs/rancangan/kasir-dan-untung.md. Semua bilangan bulat, tidak ada float untuk uang.
  */
-import { dariRibu, kaliRupiah, keRibu } from './hitung';
+import { hitungLagi, jumlahTambahan } from './biaya-nota';
+import { dariRibu, kaliModal, kaliRupiah, keRibu, modalIsi, ribuModal } from './hitung';
 import { tambahanRamai } from './kelas';
-import type { Barang, BarisNota, Belanja, Desimal, JamRamai, JenisHarga, Kerjaan, Laporan, Potongan, Rupiah, Transaksi } from './tipe';
+import type { Barang, BarisNota, Belanja, Desimal, JamRamai, JenisHarga, Kerjaan, Laporan, Potongan, Rupiah, Tambahan, Transaksi } from './tipe';
 import { hariIniTeks } from './waktu';
 
 const jumlahkan = (n: number[]) => n.reduce((a, b) => a + b, 0);
@@ -17,14 +18,25 @@ export const kaliBagi = (a: number, b: number, c: number): number => {
 };
 
 /* Harga dasar */
-type BahanHarga = Pick<Barang, 'grosir' | 'promo' | 'harga_kelompok'>;
+type BahanHarga = Pick<Barang, 'grosir' | 'promo' | 'harga_kelompok' | 'gratis' | 'minimum'>;
 export type CaraHarga = { bertingkat: boolean; /** Kelompok pembeli, misalnya member. */ kelompok?: string | null; /** Aplikasi pesan antar. Harganya selalu dipakai walau lebih mahal. */ asal?: string | null; hariIni?: string; /** Janji yang jamnya kena tarif ramai. */ ramai?: { aturan: JamRamai[] | undefined; mulai?: string | null; tenggat?: string | null } };
 export { hariIniTeks };
 /** Harga dasar yang termurah, lalu ditambah tarif jam ramai kalau jamnya kena. */
-export function hargaBerlaku(b: BahanHarga, s: Barang['satuan'][number], jumlah: Desimal, cara: CaraHarga): { harga: Rupiah; jenis: JenisHarga } {
+export function hargaBerlaku(b: BahanHarga, s: Barang['satuan'][number], jumlah: Desimal, cara: CaraHarga): { harga: Rupiah; jenis: JenisHarga; /** Yang dibayar kalau sebagiannya gratis. */ ditagih?: Desimal } {
   const h = hargaDasar(b, s, jumlah, cara);
+  const bayar = cara.ramai || (cara.asal && b.harga_kelompok?.[cara.asal]) ? null : bayarGratis(b, s, jumlah, cara.hariIni ?? hariIniTeks());
+  if (bayar !== null && kaliRupiah(s.harga, dariRibu(bayar)) < kaliRupiah(h.harga, jumlah)) return { harga: s.harga, jenis: 'gratis', ditagih: dariRibu(bayar) };
   const lebih = cara.ramai ? tambahanRamai(Number(h.harga), cara.ramai.aturan, cara.ramai.mulai, cara.ramai.tenggat) : 0;
   return lebih > 0 ? { harga: String(Number(h.harga) + lebih), jenis: 'ramai' } : h;
+}
+/** Beli X gratis Y, dalam seperseribu satuan yang tetap dibayar. null berarti nggak ada yang gratis. Dihitung dari harga jual biasa, nggak digabung dengan harga lain. */
+function bayarGratis(b: BahanHarga, s: Barang['satuan'][number], jumlah: Desimal, hari: string): number | null {
+  const g = b.gratis;
+  if (!g || s.faktor !== '1' || hari < g.mulai || hari > g.selesai) return null;
+  if (b.minimum && keRibu(jumlah) < keRibu(b.minimum)) return null;
+  const n = keRibu(jumlah), utuh = Math.floor(n / 1000), kali = g.beli + g.gratis;
+  const gratis = Math.floor(utuh / kali) * g.gratis + Math.max(utuh % kali - g.beli, 0);
+  return gratis > 0 ? n - gratis * 1000 : null;
 }
 /** Yang termurah buat pembeli. Pengecualiannya harga aplikasi, yang selalu ikut asal pesanannya. */
 function hargaDasar(b: BahanHarga, s: Barang['satuan'][number], jumlah: Desimal, cara: CaraHarga): { harga: Rupiah; jenis: JenisHarga } {
@@ -103,26 +115,26 @@ export const uangDiterima = (t: Pick<Transaksi, 'bayar' | 'cara_bayar' | 'total'
 
 /* Modal */
 export type RincianModal = { bahan: number; kemasan: number; upah: number; lain: number; susut: number; satuBatch: number; /** null berarti ada bahan yang modalnya belum diisi. */ total: number | null; belum: string[] };
-/** HPP satu satuan dasar dari rincian. Bahan setengah jadi ikut dihitung sampai ke bawah. */
+/** HPP satu satuan dasar dari rincian, dihitung per seribu rupiah seperti di server. Bahan setengah jadi ikut dihitung sampai ke bawah. */
 export function hitungHpp(b: Pick<Barang, 'id' | 'resep' | 'hpp'>, semua: Barang[], jalur: string[] = []): RincianModal {
   const belum: string[] = [];
   const bahan = jumlahkan(b.resep.map((r) => {
     const x = semua.find((y) => y.id === r.barang_id);
     const modal = x && !jalur.includes(x.id) ? modalBarang(x, semua, [...jalur, b.id]) : null;
     if (modal === null) belum.push(x?.nama ?? 'Bahan yang udah dihapus');
-    return modal === null ? 0 : kaliRupiah(String(modal), r.jumlah);
+    return modal === null ? 0 : ribuModal(modalIsi(modal, r.jumlah));
   }));
-  const biaya = (jenis: string[]) => jumlahkan((b.hpp?.biaya ?? []).filter((x) => jenis.includes(x.jenis)).map((x) => Number(x.biaya)));
+  const biaya = (jenis: string[]) => jumlahkan((b.hpp?.biaya ?? []).filter((x) => jenis.includes(x.jenis)).map((x) => Number(x.biaya) * 1000));
   const [kemasan, upah, lain] = [biaya(['kemasan']), biaya(['upah']), biaya(['bahan', 'pihak_lain', 'lain'])];
   const susut = kaliBagi(bahan + kemasan + biaya(['bahan']), keRibu(b.hpp?.susut ?? '0'), 100000);
   const satuBatch = bahan + kemasan + upah + lain + susut;
-  return { bahan, kemasan, upah, lain, susut, satuBatch, total: belum.length ? null : kaliBagi(satuBatch, 1000, keRibu(b.hpp?.hasil ?? '1') || 1000), belum };
+  return { bahan: bahan / 1000, kemasan: kemasan / 1000, upah: upah / 1000, lain: lain / 1000, susut: susut / 1000, satuBatch: satuBatch / 1000, total: belum.length ? null : kaliBagi(satuBatch, 1000, keRibu(b.hpp?.hasil ?? '1') || 1000) / 1000, belum };
 }
 /** Modal satu satuan dasar. Yang punya rincian ikut rinciannya, kecuali stoknya sudah punya modal rata-rata sendiri. */
 export function modalBarang(b: Barang, semua: Barang[], jalur: string[] = []): number | null {
   if (b.isi_paket?.length) {
-    const isi = b.isi_paket.map((x) => { const y = semua.find((z) => z.id === x.barang_id); const m = y && !jalur.includes(y.id) ? modalBarang(y, semua, [...jalur, b.id]) : null; return m === null ? null : kaliRupiah(String(m), x.jumlah); });
-    return isi.some((x) => x === null) ? null : jumlahkan(isi as number[]);
+    const isi = b.isi_paket.map((x) => { const y = semua.find((z) => z.id === x.barang_id); const m = y && !jalur.includes(y.id) ? modalBarang(y, semua, [...jalur, b.id]) : null; return m === null ? null : ribuModal(modalIsi(m, x.jumlah)); });
+    return isi.some((x) => x === null) ? null : jumlahkan(isi as number[]) / 1000;
   }
   if (b.hpp && (b.stok === null || !Number(b.modal))) return hitungHpp(b, semua, jalur).total;
   return Number(b.modal) > 0 ? Number(b.modal) : null;
@@ -140,8 +152,8 @@ export const takaran = (b: Pick<Barang, 'resep' | 'hpp' | 'bikin'>, banyak: numb
   return b.resep.map((r) => ({ barang_id: r.barang_id, perlu: Math.round(keRibu(r.jumlah) * banyak / hasil * (100000 + susut) / 100000) }));
 };
 /** Biaya membuat sekian. null berarti ada bahan yang modalnya belum diisi. */
-export const biayaBikin = (b: Barang, banyak: number, semua: Barang[]): number | null => { const h = hitungHpp(b, semua); return h.belum.length ? null : kaliBagi(h.satuBatch, banyak, keRibu(b.hpp?.hasil ?? '1') || 1000); };
-export const upahBarang = (b: Barang): number => kaliBagi(jumlahkan((b.hpp?.biaya ?? []).filter((x) => x.jenis === 'upah').map((x) => Number(x.biaya))), 1000, keRibu(b.hpp?.hasil ?? '1') || 1000);
+export const biayaBikin = (b: Barang, banyak: number, semua: Barang[]): number | null => { const h = hitungHpp(b, semua); return h.belum.length ? null : kaliBagi(ribuModal(h.satuBatch), banyak, (keRibu(b.hpp?.hasil ?? '1') || 1000) * 1000); };
+export const upahBarang = (b: Barang): number => kaliBagi(jumlahkan((b.hpp?.biaya ?? []).filter((x) => x.jenis === 'upah').map((x) => Number(x.biaya) * 1000)), 1000, keRibu(b.hpp?.hasil ?? '1') || 1000) / 1000;
 /** Benar kalau `bahan` di dalam rincian atau isi paket akhirnya kembali ke barang itu sendiri. */
 export function memutar(id: string, isi: string[], semua: Barang[], lewat = new Set<string>()): boolean {
   return isi.some((x) => {
@@ -153,10 +165,10 @@ export function memutar(id: string, isi: string[], semua: Barang[], lewat = new 
   });
 }
 /** Per sepuluh persen, jadi 566 berarti 56,6%. Dua angka ini sering tertukar, makanya selalu tampil berdua. */
-export const naikDariModal = (harga: number, modal: number): number => kaliBagi(harga - modal, 1000, modal);
-export const bagianUntung = (harga: number, modal: number): number => kaliBagi(harga - modal, 1000, harga);
-export const hargaDariModal = (modal: number, tambah: Potongan): number => modal + (tambah.jenis === 'persen' ? kaliBagi(modal, keRibu(tambah.nilai || '0'), 100000) : Number(tambah.nilai || 0));
-export const untungBaris = (b: BarisNota): number | null => (b.modal ? Number(b.total) - kaliRupiah(b.modal, b.jumlah) : null);
+export const naikDariModal = (harga: number, modal: number): number => kaliBagi(harga * 1000 - ribuModal(modal), 1000, ribuModal(modal));
+export const bagianUntung = (harga: number, modal: number): number => kaliBagi(harga * 1000 - ribuModal(modal), 1000, harga * 1000);
+export const hargaDariModal = (modal: number, tambah: Potongan): number => Math.max(tambah.jenis === 'persen' ? kaliBagi(ribuModal(modal), 100000 + keRibu(tambah.nilai || '0'), 100000000) : 0, Math.ceil(modal + (tambah.jenis === 'persen' ? 0 : Number(tambah.nilai || 0))));
+export const untungBaris = (b: BarisNota): number | null => (b.modal ? Number(b.total) - kaliModal(b.modal, b.jumlah) : null);
 
 /** Sisa untung di Laporan. Yang modalnya kosong tidak dianggap untung, dan upah yang sudah masuk modal tidak dipotong dua kali. */
 export const untungLaporan = (l: Pick<Laporan, 'jual' | 'tanpa_modal' | 'modal' | 'pengeluaran' | 'upah_ganda' | 'susut'>): number => Number(l.jual) - Number(l.tanpa_modal) - Number(l.modal) - Number(l.pengeluaran) - Number(l.susut ?? 0) + Number(l.upah_ganda ?? 0);
@@ -164,7 +176,7 @@ export const untungLaporan = (l: Pick<Laporan, 'jual' | 'tanpa_modal' | 'modal' 
 export function hargaRugi(modal: number | null, isi: { satuan: { nama: string; faktor: Desimal; harga: Rupiah }[]; grosir?: Rupiah[]; promo?: Rupiah | null }): string[] {
   if (!modal) return [];
   return [...new Set([
-    ...isi.satuan.filter((s) => Number(s.harga) > 0 && Number(s.harga) < kaliRupiah(String(modal), s.faktor)).map((s) => `harga ${s.nama}`),
+    ...isi.satuan.filter((s) => Number(s.harga) > 0 && Number(s.harga) < modalIsi(modal, s.faktor)).map((s) => `harga ${s.nama}`),
     ...([...(isi.grosir ?? []).map((h) => ['harga grosir', h] as const), ['harga promo', isi.promo] as const]).filter(([, h]) => Number(h) > 0 && Number(h) < modal).map(([n]) => n),
   ])];
 }
@@ -174,18 +186,20 @@ export function hargaRugi(modal: number | null, isi: { satuan: { nama: string; f
 export const selisihSales = (baris: BarisNota[]): number => Math.max(jumlahkan(baris.map((b) => Number(b.total) - nilaiAwal(b))), 0);
 export const hakSales = (selisih: number, aturan: { cara: 'usaha' | 'sales' | 'bagi'; persen: number }): number => (aturan.cara === 'usaha' ? 0 : aturan.cara === 'sales' ? selisih : kaliBagi(selisih, aturan.persen, 100));
 /** Hak yang sudah boleh dibayar: ikut uang yang benar-benar masuk dan berkurang saat barangnya balik. */
-export const hakCair = (t: Pick<Transaksi, 'sales' | 'total' | 'utang' | 'baris'>): number => {
+export const hakCair = (t: Pick<Transaksi, 'sales' | 'total' | 'utang' | 'baris' | 'tambahan'>): number => {
   if (!t.sales) return 0;
-  const total = Number(t.total);
+  const total = Number(t.total) - jumlahTambahan(t.tambahan);
   const kembali = jumlahkan(t.baris.map((b) => kaliBagi(Number(b.total), keRibu(b.kembali), keRibu(b.jumlah))));
   const [bersih, dibayar] = [total - kembali, total - kembali - Number(t.utang ?? 0)];
   return bersih <= 0 || dibayar <= 0 ? 0 : kaliBagi(Number(t.sales.hak), Math.min(dibayar, bersih), total);
 };
 
-/** Kerjaan punya aturan yang sama: total selalu jumlah barisnya ditambah biaya lain. */
-export function hitungKerjaan(k: Pick<Kerjaan, 'barang' | 'diskon' | 'biaya_lain'>): { barang: BarisNota[]; total: string } | { salah: 'baris' | 'nota' } {
+/** Kerjaan punya aturan yang sama: total selalu jumlah barisnya ditambah biaya lain, lalu layanan, ongkir, dan pajak dengan persen waktu dicatat. */
+export function hitungKerjaan(k: Pick<Kerjaan, 'barang' | 'diskon' | 'biaya_lain' | 'tambahan'>): { barang: BarisNota[]; total: string; tambahan?: Tambahan[] } | { salah: 'baris' | 'nota' } {
   const h = hitungNota(k.barang, k.diskon);
-  return 'salah' in h ? h : { barang: h.baris, total: String(h.total + Number(k.biaya_lain ?? 0)) };
+  if ('salah' in h) return h;
+  const harga = h.total + Number(k.biaya_lain ?? 0), tambahan = k.tambahan && hitungLagi(k.tambahan, harga);
+  return { barang: h.baris, total: String(harga + jumlahTambahan(tambahan)), ...(tambahan && { tambahan }) };
 }
 
 /* Belanja */

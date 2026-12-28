@@ -105,6 +105,11 @@ func (s Service) verify(ctx context.Context, phone, password string, b Browser) 
 		return uuid.Nil, err
 	}
 	if !found || !match || user.Status != "active" {
+		if found && user.Status == "active" {
+			if err := s.warn(ctx, user.ID, account); err != nil {
+				return uuid.Nil, err
+			}
+		}
 		return uuid.Nil, BadCredentials
 	}
 	return user.ID, s.DB.Identity(ctx, func(q *dbgen.Queries) error { return q.MarkLoginSucceeded(ctx, attempt) })

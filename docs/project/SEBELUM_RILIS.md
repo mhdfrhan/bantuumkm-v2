@@ -31,7 +31,7 @@ Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../r
 - [ ] Label di printer label menunggu alat asli. Yang sudah jalan stiker A4 dari browser.
 - [x] Alat: tahap beli ke pemasok, daftar uji, panduan, dan link lacak. 27 Des 2026.
 - [ ] Foto di laporan alat rusak, nunggu tempat simpan berkas (Fase 9).
-- [ ] Peran yang mengurus uang balik diberi hak **atur** di Tagihan. Peran Keuangan bawaan belum punya.
+- [x] Peran Keuangan bawaan punya hak **atur** di Tagihan. Jumlah besar tetap dua orang. 28 Des 2026.
 - [ ] Alur uang balik dan titipan Khusus dicoba di sandbox SumoPod dan Midtrans asli. Baru lolos dengan penyedia tiruan.
 - [x] Syarat di situs membahas uang balik, garansi, alat, fitur tambahan, dan paket Khusus. 27 Des 2026.
 - [ ] Syarat dibaca orang hukum, dan alamat usaha BantuUMKM diisi di situ.
@@ -71,7 +71,11 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Batas AI disetujui pemilik: 100 kali sehari per usaha, sekitar 3.000 kali sehari untuk semuanya. Cek biaya dan ketentuan NVIDIA.
 - [ ] Kebijakan privasi menyebut tulisan isi otomatis dikirim ke NVIDIA, dan suara dikenali layanan milik browser.
 - [x] AI tiruan diganti sambungan server ke NVIDIA, lalu diuji dengan `contoh_cerita`. 26 Des 2026.
-- [ ] Formulir kontak benar-benar terkirim.
+- [x] Formulir kontak masuk ke admin, menu Tiket. 28 Des 2026. `SITE_ORIGINS` wajib diisi alamat situs asli.
+- [ ] Kontak asli diisi di admin, Pengaturan. Yang kosong tidak ditampilkan.
+- [ ] Proxy produksi memakai HTTP/2 dan tidak menahan SSE, supaya dapur dan papan kerja langsung berubah.
+- [ ] Masa simpan cadangan ditulis di kebijakan privasi, karena data usaha yang ditutup masih ada di cadangan sampai masanya habis.
+- [ ] Biaya nota, langganan, titip jual, dan bahan titipan dicoba di HP asli.
 - [ ] Tombol coba cepat di halaman daftar dan masuk dihapus atau dipindah ke mode demo yang terpisah dari akun asli.
 - [ ] Data di localStorage (`bantuumkm-contoh`) berhenti dipakai. Nama, nomor, dan uang pelanggan asli tidak boleh disimpan di sana. Kalimat “cuma tersimpan di browser” di situs dan dashboard ikut diganti.
 - [ ] Pilihan “Balikin data contoh” dan “Hapus semua data” di Pengaturan dihapus atau diganti alur asli.
@@ -93,7 +97,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Server menegakkan yang sekarang baru dijaga aplikasi: cabang penugasan, nomor kirim supaya nota tidak dobel, harga yang ditagih, stok, isi laci, batas utang, dan batas salah PIN.
 - [ ] Aplikasi mengirim waktu jual tanpa internet ke server. Servernya sudah menyimpannya terpisah dari waktu terkirim, 25 Des 2026.
 - [ ] Di dashboard, kalau jawaban server hilang lalu panel bayar ditutup dan dibuka lagi, nomor kirimnya baru. Nota yang sama harus tetap dikenali. Di aplikasi HP sudah beres 27 Des 2026.
-- [ ] Modal disimpan rupiah bulat per satuan dasar, jadi barang yang satuan dasarnya gram bisa meleset. Aplikasi baru mengingatkan supaya memakai kg.
+- [x] Modal disimpan sampai seperseribu rupiah per satuan dasar. 28 Des 2026.
 - [ ] Retur paket memakai isi paket sekarang. Server sudah menahan supaya yang balik tidak lebih dari yang dulu keluar, tapi bisa kurang kalau isinya diubah.
 - [ ] Batas diskon awal tiap peran (kasir 5%, manajer 20%) disetujui pemilik.
 - [x] Catatan aktivitas, persetujuan harga, retur, dan nomor seri dibaca dari server. 25 Des 2026.
@@ -128,7 +132,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] `PAYMENT_PROVIDER=fake` dan `cmd/pay` jangan ada di server asli. Server memang menolak menyala, tapi tetap dicek lagi.
 - [x] Uang yang ditahan, tiket, tawaran Khusus, dan pesanan alat bisa ditangani tim dari admin. 25 Des 2026.
 - [ ] Coba cetak nota berlogo di printer 58 dan 80 mm asli, dan buka tautan nota dari HP lain setelah domainnya jadi.
-- [ ] Baru 5 dari 25 fitur tambahan yang dijual: Tambahan 1 cabang, Tambahan 5 staf, Desain nota premium, Bantuan atur usaha, dan Migrasi katalog. Dua yang terakhir dikerjakan orang, jadi pastikan timnya siap.
+- [ ] Baru 4 dari 25 fitur tambahan yang dijual: Tambahan 1 cabang, Tambahan 5 staf, Desain nota premium, dan Bantuan atur usaha. Yang terakhir dikerjakan orang, jadi pastikan timnya siap.
 - [x] Isi paket, harga Khusus, tawaran, tiket, dan pesanan alat dari admin sampai ke pelanggan. 25 Des 2026.
 - [x] Absensi memakai jam server, bukan jam HP. 25 Des 2026.
 - [ ] Data absensi dan foto wajah dimasukkan ke kebijakan privasi.

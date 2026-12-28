@@ -10,7 +10,7 @@ import { PESANAN_APP } from '@bantu/data/khas';
 import { AREA_MEJA } from '@bantu/data/meja';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { AturLayar } from '@/komponen/layar-dapur';
-import { Ambil } from '@/komponen/ruang';
+import { Ambil, Terputus } from '@/komponen/ruang';
 import { isiKerjaan, JudulBagian, lama, useKerja, useKini, type Kerja } from './dasar';
 
 /** Pembeli atau kurir yang ambil sendiri, jadi dipanggil nomornya, bukan diantar. */
@@ -22,7 +22,7 @@ const umur = (k: Kerjaan, kini: number) => kini - +new Date(k.jejak?.Konfirmasi 
 /** Layar koki: tiket urut dari yang paling lama menunggu. Harganya sengaja tidak ada. */
 export function Dapur() {
   const kerja = useKerja('dapur');
-  return <><AturLayar /><Ambil dari={kerja.dari}>{({ isi }) => <PapanDapur isi={kerja.aktif(isi)} kerja={kerja} />}</Ambil></>;
+  return <><AturLayar />{kerja.terputus && <Terputus />}<Ambil dari={kerja.dari}>{({ isi }) => <PapanDapur isi={kerja.aktif(isi)} kerja={kerja} />}</Ambil></>;
 }
 
 /** Yang dipakai tiketnya. Tablet dapur nggak punya akun, jadi `antar` kosong dan mengantarnya tetap lewat pelayan. */

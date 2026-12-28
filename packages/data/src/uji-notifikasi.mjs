@@ -8,10 +8,10 @@ let n = 0, gagal = 0; const cek = (b, t) => { n += 1; if (!b) { gagal += 1; cons
 const dapat = (id, mati = []) => { const p = peranAwal().find((x) => x.id === id); return N.daftar(id, 'Pusat', { peran: id, papan: 'pekerjaan', hak: (k) => (mati.includes(k) ? null : p.hak[k] ?? null) }); };
 const kunci = (id, mati) => dapat(id, mati).map((x) => x.jenis).sort().join();
 const DI = {
-  pemilik: 'absen_telat,bantuan_dibalas,belanja_datang,biaya_besar,bon_tempo,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,nota_batal,paket_habis,ringkas_harian,stok_menipis',
-  manajer: 'absen_telat,belanja_datang,bon_tempo,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,nota_batal,ringkas_harian,stok_menipis',
-  kasir: 'bon_tempo,izin_dijawab,kas_belum_tutup,kerja_baru,kerja_telat,masuk_baru', pemesan: 'bon_tempo,izin_dijawab,kerja_baru,kerja_telat,masuk_baru',
-  stok: 'belanja_datang,izin_dijawab,masuk_baru,stok_menipis', keuangan: 'belanja_datang,izin_dijawab,masuk_baru,ringkas_harian', pelaksana: 'izin_dijawab,kerja_untukmu,masuk_baru',
+  pemilik: 'absen_telat,bantuan_dibalas,belanja_datang,biaya_besar,bon_tempo,harga_naik,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,masuk_salah,nota_batal,paket_habis,ringkas_harian,stok_menipis',
+  manajer: 'absen_telat,belanja_datang,bon_tempo,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,masuk_salah,nota_batal,ringkas_harian,stok_menipis',
+  kasir: 'bon_tempo,izin_dijawab,kas_belum_tutup,kerja_baru,kerja_telat,masuk_baru,masuk_salah', pemesan: 'bon_tempo,izin_dijawab,kerja_baru,kerja_telat,masuk_baru,masuk_salah',
+  stok: 'belanja_datang,izin_dijawab,masuk_baru,masuk_salah,stok_menipis', keuangan: 'belanja_datang,izin_dijawab,masuk_baru,masuk_salah,ringkas_harian', pelaksana: 'izin_dijawab,kerja_untukmu,masuk_baru,masuk_salah',
 };
 for (const [id, harap] of Object.entries(DI)) cek(kunci(id) === harap, `${id}: ${kunci(id)}`);
 cek(!kunci('manajer', ['absensi']).includes('absen') && !kunci('kasir', ['absensi']).includes('izin'), 'menu mati, notifikasinya ikut hilang');
@@ -25,7 +25,7 @@ const { layananContoh: L, contoh } = await import('./layanan-contoh.ts'); contoh
 const s = (await L.sesi()).data, b = s.bisnis[0].id;
 const awal = (await L.notifikasi(b)).data; cek(awal.belum === awal.isi.length && awal.isi.length > 3, 'daftar lewat layanan');
 cek((await L.bacaNotif(b, { id: [awal.isi[0].id] })).data === awal.belum - 1 && (await L.notifikasi(b, { belum: true })).data.isi.length === awal.belum - 1, 'baca satu');
-const atur = (await L.aturanNotif(b)).data; cek(!atur.isi.some((x) => x.kunci === 'masuk_baru') && atur.biaya_besar === '500000' && !atur.kiriman, 'kabar perangkat baru nggak bisa dimatiin');
+const atur = (await L.aturanNotif(b)).data; cek(!atur.isi.some((x) => x.kunci.startsWith('masuk_')) && atur.biaya_besar === '500000' && !atur.kiriman, 'kabar perangkat baru nggak bisa dimatiin');
 await L.aturNotif(b, { mati: ['stok_menipis'], biaya_besar: '750000' }); cek(!(await L.notifikasi(b)).data.isi.some((x) => x.jenis === 'stok_menipis') && (await L.aturanNotif(b)).data.biaya_besar === '750000', 'yang dimatiin nggak muncul');
 cek(!(await L.aturNotif(b, { mati: [], biaya_besar: '-5' })).ok, 'batas minus ditolak');
 cek((await L.bacaNotif(b, { sampai: new Date().toISOString() })).data === 0, 'baca semua');

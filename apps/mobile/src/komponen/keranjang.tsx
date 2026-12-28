@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { ChevronRightIcon, MinusIcon, PlusIcon, SlidersHorizontalIcon, TagIcon, Trash2Icon } from 'lucide-react-native';
+import { barisTambahan } from '@bantu/data/biaya-nota';
 import { nilaiAwal, tambahanBaris } from '@bantu/data/harga';
-import { angkaBiasa, dariRibu, kaliRupiah, keRibu } from '@bantu/data/hitung';
+import { angkaBiasa, dariRibu, kaliModal, kaliRupiah, keRibu } from '@bantu/data/hitung';
 import { cariKhas, khas, PESANAN_APP } from '@bantu/data/khas';
 import type { BarisNota, Pelanggan, Tahanan } from '@bantu/data/tipe';
 import { angkaSaja, desimal, kapan } from '@/lib/format';
@@ -16,11 +17,13 @@ import { Panel } from '@/ui/panel';
 import { Keping } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
 import { TombolYakin } from './alat';
+import { DaftarTambahan } from './biaya';
 import { PanelJumlah } from './papan-angka';
 import { IsianPotongan, Untung } from './potongan';
 import { useRuang } from './ruang';
 
 const JENIS: Record<string, string> = { grosir: 'Harga grosir', kelompok: 'Harga langganan', aplikasi: 'Harga aplikasi', promo: 'Harga promo', ramai: 'Harga jam ramai' };
+const caraHarga = (n: BarisNota) => (n.jenis_harga === 'gratis' ? `Bayar ${angkaBiasa(n.ditagih!)}, sisanya gratis` : `${JENIS[n.jenis_harga!]} ${rupiah(Number(n.harga))}`);
 type Ubah = (i: number, b: Partial<BarisKeranjang> | null) => void;
 
 export const KeranjangKosong = () => <Kotak tengah gap={10} py={28}><Gambar nama="dus" u={96} style={{ opacity: 0.85 }} /><T rata="center" w="sekunder" style={{ maxWidth: 220 }}>Masih kosong. Tekan barang yang mau dibeli, ya.</T></Kotak>;
@@ -35,14 +38,14 @@ export function IsiKeranjang({ isi, hitung, aturan, onAturan, onUbah, pelanggan,
   const minta = khas(bisnis.subkategori).catatan;
   const app = cariKhas(bisnis.subkategori, PESANAN_APP);
   const kelompok = pelanggan.find((p) => p.id === aturan.pelanggan)?.kelompok;
-  const tanda = [rapikanPotongan(aturan.diskon) && 'diskon nota', aturan.pelanggan && pelanggan.find((p) => p.id === aturan.pelanggan)?.nama, aturan.asal && bisnis.kelompok_harga?.find((k) => k.id === aturan.asal)?.nama, aturan.sales && `sales ${aturan.sales}`].filter(Boolean).join(', ');
+  const tanda = [rapikanPotongan(aturan.diskon) && 'diskon nota', aturan.pelanggan && pelanggan.find((p) => p.id === aturan.pelanggan)?.nama, aturan.asal && bisnis.kelompok_harga?.find((k) => k.id === aturan.asal)?.nama, aturan.sales && `sales ${aturan.sales}`, Number(aturan.ongkir) > 0 && 'ongkir'].filter(Boolean).join(', ');
   const diketik = ketik === null ? undefined : isi[ketik];
   return (
     <View style={{ gap: 4 }}>
       {isi.map((b, i) => {
         const n = baris[i]!;
         const beda = Number(n.total) - nilaiAwal(n);
-        const ket = [n.jenis_harga && !b.harga && `${JENIS[n.jenis_harga]} ${rupiah(Number(n.harga))}`, b.senilai && `Beli seharga ${rupiah(Number(b.senilai))}`, n.ditagih && `Ditagih minimal ${angkaBiasa(n.ditagih)} ${n.satuan}`, beda < 0 && `Hemat ${rupiah(-beda)}`, tambahanBaris(n) > 0 && `Tambahan harga ${rupiah(tambahanBaris(n))}`].filter(Boolean).join(', ');
+        const ket = [n.jenis_harga && !b.harga && caraHarga(n), b.senilai && `Beli seharga ${rupiah(Number(b.senilai))}`, n.ditagih && n.jenis_harga !== 'gratis' && `Ditagih minimal ${angkaBiasa(n.ditagih)} ${n.satuan}`, beda < 0 && `Hemat ${rupiah(-beda)}`, tambahanBaris(n) > 0 && `Tambahan harga ${rupiah(tambahanBaris(n))}`].filter(Boolean).join(', ');
         const satu = b.jumlah === '1' || !!b.senilai || keRibu(desimal(jumlahSah(b.jumlah) ? b.jumlah : '0')) <= 1000;
         return (
           <Samping key={b.barang.id + b.satuan} style={{ gap: 8, paddingVertical: 11, borderBottomWidth: 2, borderColor: W.abu }}>
@@ -69,15 +72,19 @@ export function IsiKeranjang({ isi, hitung, aturan, onAturan, onUbah, pelanggan,
 }
 /** Total dan tombol bayar, selalu kelihatan di bawah keranjang. */
 export function KakiKeranjang({ isi, hitung, sibuk, ringkas, onBayar, onSimpan, teksSimpan, kirim }: { teksSimpan?: string; isi: BarisKeranjang[]; hitung: HitunganKeranjang; sibuk: boolean; /** Untuk layar yang pendek. */ ringkas?: boolean; onBayar?: () => void; onSimpan?: () => void; /** Kirim ke dapur. `utama` berarti ini yang paling sering dipakai, bayarnya belakangan. */ kirim?: { teks: string; utama: boolean; onTekan: () => void } }) {
-  const { baris, awal, total, salah } = hitung;
+  const { baris, awal, total, tambahan, tagihan, salah } = hitung;
   const lihatModal = isi.some((b) => b.barang.modal !== undefined);
-  const untung = baris.some((b) => !b.modal) ? null : baris.reduce((a, b) => a + Number(b.total) - kaliRupiah(b.modal!, b.jumlah), 0);
+  const untung = baris.some((b) => !b.modal) ? null : baris.reduce((a, b) => a + Number(b.total) - kaliModal(b.modal!, b.jumlah), 0);
+  const kirimUtama = kirim?.utama && <Tombol u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dikirim' : ringkas ? kirim.teks.split(' ')[0]! : kirim.teks} label={kirim.teks} mati={!!salah || sibuk} onTekan={kirim.onTekan} style={{ paddingHorizontal: 10 }} luar={ringkas ? { flex: 1, minWidth: 0 } : undefined} />;
   return (
     <View style={{ gap: 10 }}>
-      <Kotak baris antara gap={10}><View><T s={ringkas ? 16 : 18}>Total</T>{total < awal && <T s={16} w="sekunder" angka style={{ textDecorationLine: 'line-through' }}>{rupiah(awal)}</T>}</View><T x s={ringkas ? 24 : 32} angka accessibilityLiveRegion="polite">{rupiah(total)}</T></Kotak>
+      {!ringkas && <DaftarTambahan isi={tambahan.length ? [['Barangnya', total], ...barisTambahan(tambahan)] : []} />}
+      <Kotak baris antara gap={10}><View><T s={ringkas ? 16 : 18}>Total</T>{!tambahan.length && total < awal && <T s={16} w="sekunder" angka style={{ textDecorationLine: 'line-through' }}>{rupiah(awal)}</T>}</View><T x s={ringkas ? 24 : 32} angka accessibilityLiveRegion="polite">{rupiah(tagihan)}</T></Kotak>
       {lihatModal && !ringkas && <Kotak baris antara alas="mint" r={14} px={14} py={8}><T s={16}>Untung kotor</T><B s={16} angka w={untung !== null && untung < 0 ? 'bahaya' : 'teks'}>{untung === null ? 'Modal belum lengkap' : rupiah(untung)}</B></Kotak>}
       {salah && <T s={16} b w="bahaya" rata="center" accessibilityRole="alert">{salah}</T>}
-      <Kotak baris gap={8}>{onSimpan && <Tombol gaya="kedua" u={ringkas ? 'sedang' : 'besar'} teks={teksSimpan ?? (ringkas ? 'Simpan' : 'Simpan dulu')} mati={!!salah || sibuk} onTekan={onSimpan} style={{ paddingHorizontal: 14 }} penuh />}{onBayar && <Tombol gaya={kirim?.utama ? 'kedua' : 'utama'} u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dicek' : 'Bayar'} mati={!!salah || sibuk} onTekan={onBayar} style={{ paddingHorizontal: 14 }} penuh />}{kirim?.utama && <Tombol u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dikirim' : kirim.teks} mati={!!salah || sibuk} onTekan={kirim.onTekan} style={{ paddingHorizontal: 14 }} luar={{ flex: 1.5, minWidth: 0 }} />}</Kotak>
+      {/* Yang paling sering dipakai dapat satu baris sendiri, jadi tulisannya nggak kepecah. Di layar pendek semuanya sebaris dengan nama pendek. */}
+      {!ringkas && kirimUtama}
+      <Kotak baris gap={8}>{onSimpan && <Tombol gaya="kedua" u={ringkas ? 'sedang' : 'besar'} teks={teksSimpan ?? (ringkas ? 'Simpan' : 'Simpan dulu')} mati={!!salah || sibuk} onTekan={onSimpan} style={{ paddingHorizontal: 10 }} penuh />}{onBayar && <Tombol gaya={kirim?.utama ? 'kedua' : 'utama'} u={ringkas ? 'sedang' : 'besar'} teks={sibuk ? 'Lagi dicek' : 'Bayar'} mati={!!salah || sibuk} onTekan={onBayar} style={{ paddingHorizontal: 10 }} penuh />}{ringkas && kirimUtama}</Kotak>
       {kirim && !kirim.utama && <Tombol gaya="polos" u="kecil" teks={kirim.teks} mati={!!salah || sibuk} onTekan={kirim.onTekan} />}
     </View>
   );

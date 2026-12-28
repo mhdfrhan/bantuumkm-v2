@@ -11,6 +11,7 @@ import { Panel } from '@bantu/ui/components/panel';
 import { KepalaDaftar, useTampilan } from '@bantu/ui/components/tampilan';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { Angka, rupiah } from '@bantu/ui/gerak';
+import { jumlahTambahan, tambahanRetur } from '@bantu/data/biaya-nota';
 import { bagianBayar, nilaiRetur, uangDiterima, uangLewat } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
 import type { CaraBayar, Transaksi } from '@bantu/data/tipe';
@@ -59,7 +60,8 @@ function Detail({ t, onBeres }: { t: Transaksi; onBeres: () => void }) {
   /* Yang belum berhak mengembalikan uang tetap bisa mengajukan, lalu atasannya yang memutuskan. */
   const langsung = boleh('transaksi') && hak('transaksi') !== 'sendiri';
   const [cara, aturCara] = useState<CaraUang>(() => ([...bagianBayar(t)].filter((b) => b.cara !== 'nanti').sort((a, b) => Number(b.jumlah) - Number(a.jumlah))[0]?.cara as CaraUang | undefined) ?? 'tunai');
-  const nilai = t.baris.length ? t.baris.reduce((a, b, n) => a + (/^\d{1,6}([.,]\d{1,3})?$/.test(jumlah[n]!) ? nilaiRetur(b, desimal(jumlah[n]!)) : 0), 0) : Number(t.total);
+  const ambil = jumlah.map((j) => (/^\d{1,6}([.,]\d{1,3})?$/.test(j) ? desimal(j) : '0'));
+  const nilai = t.baris.length ? t.baris.reduce((a, b, n) => a + nilaiRetur(b, ambil[n]!), 0) + jumlahTambahan(tambahanRetur(t, ambil)) : Number(t.total);
   const potong = Math.min(nilai, Number(t.utang ?? (t.cara_bayar === 'nanti' ? t.total : 0)));
   if (tukar) return <div className="grid gap-4"><p className="rounded-3xl bg-mint px-6 py-5 text-lg">Udah dicatat. Pembelinya mau tukar barang lain?</p>{boleh('kasir') && <Button size="lg" asChild><Link href="/kasir">Pilih barang penggantinya</Link></Button>}<Button variant="secondary" onClick={onBeres}>Nggak, selesai</Button></div>;
   if (retur) return (

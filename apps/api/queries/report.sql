@@ -1,5 +1,6 @@
 -- Angka per cabang untuk Beranda dan Laporan. Hari dihitung di zona waktu tiap cabang, retur mengurangi penjualan.
 -- Kerjaan baru jadi penjualan waktu diserahkan, sewa sesuai waktu yang sudah berjalan. Uang mukanya sudah masuk Uang masuk, tapi belum jadi penjualan.
+-- Pajak itu titipan, jadi dikurangi dari penjualan. Layanan dan ongkir tetap pendapatan usaha.
 -- Yang dibatalkan dihitung sebesar uang yang ditahan. Unit sewa balik lagi, jadi harga belinya tidak dipotong tiap disewa.
 
 -- name: SumIncome :many
@@ -47,13 +48,13 @@ SELECT o.id, o.name, (coalesce(n.sales, 0) + coalesce(j.sales, 0))::rupiah AS sa
   coalesce(e.spent, 0)::rupiah AS spent, coalesce(e.wages, 0)::rupiah AS wages, coalesce(w.lost, 0)::rupiah AS lost,
   coalesce(i.income, 0)::rupiah AS income, (coalesce(e.spent, 0) + coalesce(b.bought, 0))::rupiah AS outgoing
 FROM outlets o
-LEFT JOIN LATERAL (SELECT sum(s.total) AS sales, count(*) FILTER (WHERE s.kind = 'sale') AS notes FROM sales s
+LEFT JOIN LATERAL (SELECT sum(s.total - s.tax) AS sales, count(*) FILTER (WHERE s.kind = 'sale') AS notes FROM sales s
   WHERE s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind IN ('sale', 'return')) n ON true
 LEFT JOIN LATERAL (SELECT sum(g.sign * round(x.cost * x.quantity)) AS cost, sum(g.sign * round(x.labor * x.quantity)) FILTER (WHERE x.cost IS NOT NULL) AS labor,
     count(*) FILTER (WHERE x.cost IS NULL) AS missing, sum(g.sign * x.total) FILTER (WHERE x.cost IS NULL) AS without_cost
   FROM sales s JOIN sale_lines x ON x.tenant_id = s.tenant_id AND x.sale_id = s.id CROSS JOIN LATERAL (SELECT CASE s.kind WHEN 'sale' THEN 1 ELSE -1 END AS sign) g
   WHERE s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind IN ('sale', 'return')) l ON true
-LEFT JOIN LATERAL (SELECT sum(earned_since(CASE WHEN k.cancelled_at IS NULL THEN k.total ELSE k.paid END, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))) AS sales, count(*) FILTER (WHERE k.cancelled_at IS NULL AND k.earned_from >= day_start(o.timezone, sqlc.arg(days)::integer - 1)) AS notes
+LEFT JOIN LATERAL (SELECT sum(earned_since(CASE WHEN k.cancelled_at IS NULL THEN k.total - k.tax ELSE k.paid END, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))) AS sales, count(*) FILTER (WHERE k.cancelled_at IS NULL AND k.earned_from >= day_start(o.timezone, sqlc.arg(days)::integer - 1)) AS notes
   FROM orders k WHERE k.tenant_id = o.tenant_id AND k.outlet_id = o.id AND k.earned_from <= now() AND k.earned_until >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND k.deleted_at IS NULL) j ON true
 LEFT JOIN LATERAL (SELECT sum(earned_since(round(x.cost * x.quantity)::rupiah, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))) FILTER (WHERE NOT g.free) AS cost,
     sum(earned_since(round(x.labor * x.quantity)::rupiah, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))) FILTER (WHERE NOT g.free AND x.cost IS NOT NULL) AS labor,
@@ -76,7 +77,7 @@ WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[]) ORDER BY o.crea
 -- Barang yang balik mengurangi penjualan yang menjualnya, bukan yang memproses. Potongan dihitung dari harga normalnya, termasuk karena ditawar.
 -- Kerjaan dihitung buat yang mengerjakan.
 SELECT r.id, r.name, sum(r.notes)::bigint AS notes, sum(r.sales)::rupiah AS sales, sum(r.discount)::rupiah AS discount FROM (
-SELECT m.id, m.display_name AS name, count(*) FILTER (WHERE s.kind = 'sale') AS notes, sum(s.total)::rupiah AS sales, coalesce(sum(d.discount) FILTER (WHERE s.kind = 'sale'), 0)::rupiah AS discount
+SELECT m.id, m.display_name AS name, count(*) FILTER (WHERE s.kind = 'sale') AS notes, sum(s.total - s.tax)::rupiah AS sales, coalesce(sum(d.discount) FILTER (WHERE s.kind = 'sale'), 0)::rupiah AS discount
 FROM outlets o JOIN sales s ON s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind IN ('sale', 'return')
 LEFT JOIN sales f ON f.tenant_id = s.tenant_id AND f.id = s.origin_id
 JOIN memberships m ON m.tenant_id = s.tenant_id AND m.id = coalesce(f.actor_id, s.actor_id)
@@ -84,7 +85,7 @@ LEFT JOIN LATERAL (SELECT sum(greatest(CASE WHEN x.amount IS NOT NULL AND x.list
   FROM sale_lines x WHERE x.tenant_id = s.tenant_id AND x.sale_id = s.id) d ON true
 WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[]) GROUP BY m.id, m.display_name
 UNION ALL
-SELECT m.id, m.display_name, count(*) FILTER (WHERE k.cancelled_at IS NULL AND k.earned_from >= day_start(o.timezone, sqlc.arg(days)::integer - 1)), sum(earned_since(CASE WHEN k.cancelled_at IS NULL THEN k.total ELSE k.paid END, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))),
+SELECT m.id, m.display_name, count(*) FILTER (WHERE k.cancelled_at IS NULL AND k.earned_from >= day_start(o.timezone, sqlc.arg(days)::integer - 1)), sum(earned_since(CASE WHEN k.cancelled_at IS NULL THEN k.total - k.tax ELSE k.paid END, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))),
   coalesce(sum(d.discount) FILTER (WHERE k.cancelled_at IS NULL AND k.earned_from >= day_start(o.timezone, sqlc.arg(days)::integer - 1)), 0)
 FROM outlets o JOIN orders k ON k.tenant_id = o.tenant_id AND k.outlet_id = o.id AND k.earned_from <= now() AND k.earned_until >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND k.deleted_at IS NULL
 JOIN memberships m ON m.tenant_id = k.tenant_id AND m.id = k.assignee_id
@@ -94,11 +95,11 @@ WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[]) GROUP BY m.id, 
 ) r GROUP BY r.id, r.name ORDER BY 4 DESC, 2, 1;
 
 -- name: ReportSalespeople :many
--- Hak sales cair mengikuti uang yang sudah masuk, dan berkurang waktu barangnya balik.
+-- Hak sales cair mengikuti uang yang sudah masuk, dan berkurang waktu barangnya balik. Yang dihitung cuma barangnya, tanpa layanan, ongkir, dan pajak.
 SELECT q.salesperson_id AS id, m.display_name AS name, sum(q.sales_difference)::rupiah AS difference, sum(q.paid)::rupiah AS paid, sum(CASE WHEN q.debt > 0 THEN q.sales_share - q.paid ELSE 0 END)::rupiah AS waiting
 FROM (
   SELECT s.tenant_id, s.salesperson_id, s.sales_difference, s.sales_share, s.debt,
-    CASE WHEN s.total - r.returned - s.debt <= 0 THEN 0 ELSE round(s.sales_share::numeric * (s.total - r.returned - s.debt) / s.total) END AS paid
+    CASE WHEN s.total - s.charged - r.returned - s.debt <= 0 THEN 0 ELSE round(s.sales_share::numeric * (s.total - s.charged - r.returned - s.debt) / (s.total - s.charged)) END AS paid
   FROM outlets o JOIN sales s ON s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind = 'sale' AND s.sales_difference > 0
   CROSS JOIN LATERAL (SELECT coalesce(sum(round(x.total * x.returned / x.quantity)), 0) AS returned FROM sale_lines x WHERE x.tenant_id = s.tenant_id AND x.sale_id = s.id) r
   WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
@@ -117,6 +118,20 @@ FROM outlets o JOIN orders k ON k.tenant_id = o.tenant_id AND k.outlet_id = o.id
 JOIN order_lines x ON x.tenant_id = k.tenant_id AND x.order_id = k.id AND coalesce(x.billed_quantity, 1) > 0
 WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
 ) r GROUP BY r.name, r.unit HAVING sum(r.total) > 0 ORDER BY 4 DESC, 1, 2 LIMIT 5;
+
+-- name: ReportCharges :many
+-- Rincian tambahan di nota. Yang belum jadi penjualan atau batal tidak ikut, sama dengan angka penjualannya.
+SELECT r.kind::text AS kind, r.name::text AS name, sum(r.amount)::rupiah AS amount FROM (
+SELECT x ->> 'kind' AS kind, x ->> 'name' AS name, (x ->> 'amount')::numeric AS amount
+FROM outlets o JOIN sales s ON s.tenant_id = o.tenant_id AND s.outlet_id = o.id AND s.created_at >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND s.kind IN ('sale', 'return') AND s.charges <> '[]'
+CROSS JOIN LATERAL jsonb_array_elements(s.charges) AS x
+WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
+UNION ALL
+SELECT x ->> 'kind', x ->> 'name', earned_since((x ->> 'amount')::rupiah, k.earned_from, k.earned_until, day_start(o.timezone, sqlc.arg(days)::integer - 1))
+FROM outlets o JOIN orders k ON k.tenant_id = o.tenant_id AND k.outlet_id = o.id AND k.cancelled_at IS NULL AND k.earned_from <= now() AND k.earned_until >= day_start(o.timezone, sqlc.arg(days)::integer - 1) AND k.deleted_at IS NULL AND k.charges <> '[]'
+CROSS JOIN LATERAL jsonb_array_elements(k.charges) AS x
+WHERE o.tenant_id = $1 AND o.id = ANY(sqlc.arg(outlets)::uuid[])
+) r GROUP BY 1, 2 HAVING sum(r.amount) <> 0 ORDER BY 1, 2;
 
 -- name: ListActivity :many
 -- Yang cuma memegang sebagian cabang tidak melihat catatan setingkat usaha.

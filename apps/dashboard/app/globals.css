@@ -7,6 +7,10 @@
 }
 
 #cetak { display: none; }
+/* Di HP deretan tombol selalu mengisi lebarnya, jadi yang turun ke bawah tetap sejajar tepinya. */
+@media (width < 40rem) {
+  .flex-wrap:has(> [data-slot='button'] + [data-slot='button']):not(:has(> :not([data-slot='button']))) > [data-slot='button'] { flex-grow: 1; }
+}
 @media print {
   body { background: #fff; }
   body > *:not(#cetak) { display: none !important; }

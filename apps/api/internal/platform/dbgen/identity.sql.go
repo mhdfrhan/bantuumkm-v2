@@ -95,6 +95,19 @@ func (q *Queries) CountAttempts(ctx context.Context, arg CountAttemptsParams) (C
 	return i, err
 }
 
+const countMisses = `-- name: CountMisses :one
+SELECT count(*) FROM identity.login_attempts a WHERE a.purpose = 'login' AND a.account_key = $1 AND NOT a.succeeded AND a.attempted_at > now() - interval '1 day'
+  AND a.id > coalesce((SELECT max(b.id) FROM identity.login_attempts b WHERE b.purpose = 'login' AND b.account_key = $1 AND b.succeeded), 0)
+`
+
+// Salah berturut-turut dalam sehari, dihitung sejak terakhir kali benar.
+func (q *Queries) CountMisses(ctx context.Context, accountKey []byte) (int64, error) {
+	row := q.db.QueryRow(ctx, countMisses, accountKey)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const findInvitation = `-- name: FindInvitation :one
 SELECT tenant_id, membership_id FROM identity.invitations WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now()
 `

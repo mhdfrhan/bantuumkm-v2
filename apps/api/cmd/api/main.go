@@ -15,9 +15,11 @@ import (
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/modules/industry/all"
 	"bantuumkm/api/internal/notify"
+	"bantuumkm/api/internal/orders"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/live"
 	"bantuumkm/api/internal/platform/pulse"
 )
 
@@ -50,11 +52,15 @@ func run() error {
 	// Kabar bayar yang hilang waktu server ini mati tetap ketemu.
 	go billing.Service{DB: d, Pay: billing.NewGateways(cfg)}.Watch(ctx)
 	// Pengirim aslinya dipasang di Fase 9. Sampai itu, riwayatnya jalan dan antreannya dibuang tanpa dikirim ke mana pun.
-	go notify.Service{DB: d, Box: cfg.Box}.Watch(ctx)
+	rooms := industry.NewSet(d.MaxConns(), all.Modules)
+	go notify.Service{DB: d, Box: cfg.Box, Months: orders.Service{DB: d, Rooms: rooms, Box: cfg.Box}.BillMonths}.Watch(ctx)
+	hub := live.New()
+	go hub.Run(ctx, d)
 	srv := &http.Server{
-		Addr: cfg.ListenAddr, Handler: meter.Watch(api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules))),
+		Addr: cfg.ListenAddr, Handler: meter.Watch(api.NewHandler(cfg, d, rooms, hub)),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 	}
+	srv.RegisterOnShutdown(hub.Close)
 	done := make(chan error, 1)
 	go func() { done <- srv.ListenAndServe() }()
 	slog.Info("server jalan", "addr", cfg.ListenAddr)

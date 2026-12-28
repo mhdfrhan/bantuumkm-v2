@@ -345,6 +345,9 @@ func (s Service) PayWithBalance(ctx context.Context, c workspace.Caller, tenant,
 		return out, nil // Tombolnya kepencet dua kali.
 	}
 	err = owner(ctx, s.DB, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, _ workspace.Business) error {
+		if w.Plan.Closing != nil {
+			return problem.Closing
+		}
 		i, err := findInvoice(ctx, w, business, id)
 		if err != nil {
 			return err

@@ -97,7 +97,8 @@ export interface Bisnis { /** Alur usaha, yang pertama jadi alur utama. */ alur?
   kelas?: Kelas[]; jam_ramai?: JamRamai[];
   /** Wadah yang dititip ke pelanggan, dengan jaminan per buahnya. */
   wadah?: { nama: string; jaminan: Rupiah }[];
-  poin?: AturanPoin }
+  poin?: AturanPoin;
+  /** Biaya layanan, pajak, ongkir, dan pembulatan di nota. Kosong berarti nggak ada tambahannya. */ biaya?: AturanNota }
 /** Tiap `belanja` rupiah dapat `poin`, dan satu poin bernilai `nilai` rupiah. `bulan` nol berarti nggak pernah hangus. */
 export interface AturanPoin { belanja: number; poin: number; nilai: number; minimal: number; bulan: number }
 export interface PoinDipegang { poin: number; nilai: Rupiah }
@@ -123,7 +124,8 @@ export interface Penugasan { bisnis_id: Id; cabang_id: Id | null; peran: string;
 /** Kesepakatan Paket Khusus. Harga dan jatahnya ikut kebutuhan, jadi disimpan per usaha. */
 export interface PaketKhususKu { nama: string; sewa: Rupiah; cabang: number; karyawan: number; tiket: Id }
 export interface Langganan { /** Kepakai kalau paketnya Khusus. */ khusus?: PaketKhususKu | null; paket: string; status: 'coba' | 'aktif' | 'tenggang' | 'baca_saja'; berakhir: Waktu; /** Yang dibayar buat masa sekarang, dipakai menghitung sisa nilainya waktu naik paket. */ nilai?: { harga: Rupiah; mulai: Waktu }; /** Paket lain yang udah dibayar, jalan setelah yang sekarang habis. */ berikut?: { paket: string; mulai: Waktu; berakhir: Waktu; nilai?: { harga: Rupiah; mulai: Waktu } } | null }
-export interface Sesi { pengguna: Pengguna; bisnis: Bisnis[]; penugasan: Penugasan[]; langganan: Langganan; /** Usaha lain yang juga dimasuki akun ini. */ usaha_lain?: { id: Id; nama: string }[] }
+export interface Sesi { pengguna: Pengguna; bisnis: Bisnis[]; penugasan: Penugasan[]; langganan: Langganan; /** Usaha lain yang juga dimasuki akun ini. */ usaha_lain?: { id: Id; nama: string }[]; /** Usahanya lagi ditutup, dan datanya dihapus tanggal ini. */ hapus_pada?: Waktu | null }
+export interface UsahaTutup { id: Id; nama: string; /** Kosong kalau nggak lagi ditutup. */ hapus_pada: Waktu | null; kasir_buka: number; /** Saldo, pencairan, atau uang balik yang belum beres. */ ada_uang: boolean; bayar_sampai: Waktu }
 export interface ModulEfektif { kunci: string; hak: Hak }
 
 // Dashboard
@@ -135,6 +137,7 @@ export interface Ringkasan { diperbarui: Waktu; angka: AngkaRingkasan[]; tren: {
 export interface Kerjaan {
   /** Alur waktu kerjaan ini dicatat. Tidak ikut berubah kalau pemilik mengganti alur usahanya. */ alur?: string;
   /** Tahap yang benar-benar dilewati, dari server. Kosong berarti dihitung dari alurnya. */ tahapan?: string[];
+  /** Cuma di data contoh: aturan poin waktu dicatat, dan yang udah dikasih ke siapa. */ poin_aturan?: Pick<AturanPoin, 'belanja' | 'poin'> | null; poin_dapat?: { pelanggan_id: Id; poin: number } | null;
   /** Baris barang yang udah masuk rencana produksi. */ rencana?: number[];
   /** Rencana produksi ini buat baris barang di pesanan yang mana. */ dibuat_untuk?: { id: Id; baris: number };
   id: Id; cabang_id: Id; modul: string; nomor: string; judul: string; pelanggan: string | null;
@@ -159,23 +162,44 @@ export interface Kerjaan {
   /** Uang jaminan sewa. Ini titipan, bukan penjualan. */
   titipan?: { jumlah: Rupiah; cara: CaraBayar; kembali: Rupiah | null } | null;
   termin?: { nama: string; jumlah: Rupiah }[];
-  /** Total selalu jumlah `barang` ditambah `biaya_lain`. */
+  /** Layanan, ongkir, dan pajak beserta persennya waktu dicatat. */ tambahan?: Tambahan[];
+  /** Total selalu jumlah `barang` ditambah `biaya_lain` dan `tambahan`. */
   diskon?: Potongan | null; biaya_lain?: Rupiah; asal_harga?: Id | null;
   /** Diskon lewat batas. Selama menunggu, uangnya belum bisa diterima. */
   izin_harga?: { status: 'menunggu' | 'disetujui' | 'ditolak'; oleh: string; alasan: string; penyetuju: string | null } | null;
   revisi?: number;
+  /** Tagihan dari langganan bulanan. Lahir langsung di tahap terakhir. */ bulanan_id?: Id | null;
+  /** Bahan milik pelanggan. Cuma catatan, jadi nggak masuk stok. */ bahan?: BahanTitipan[];
   dibatalkan: { waktu: Waktu; oleh: string; alasan: string } | null;
 }
+/** Yang dipakai, sisa, dan rusak diisi bersamaan. Kosong berarti belum dihitung. */
+export interface BahanTitipan { nama: string; satuan: string; diterima: Desimal; dipakai?: Desimal; sisa?: Desimal; rusak?: Desimal }
+/** Langganan yang tagihannya dibuat tiap bulan di `tanggal`. */
+export interface Bulanan { id: Id; alur: string; judul: string; pelanggan_id: Id; pelanggan: string; petugas: string | null; /** Belum termasuk layanan dan pajak. */ harga: Rupiah; tanggal: number; status: 'jalan' | 'jeda' | 'berhenti'; berikutnya: string; /** Tagihan yang udah dibuat. */ tagihan: number; belum_bayar: Rupiah }
+export type KirimBulanan = Pick<Bulanan, 'judul' | 'pelanggan_id' | 'petugas' | 'harga' | 'tanggal'>;
+/** Jumlahnya dalam satuan dasar, dan harganya dikunci waktu dibawa. */
+export interface BarisBawaan { barang_id: Id; nama: string; satuan: string; harga: Rupiah; jumlah: Desimal; laku: Desimal; balik: Desimal; hilang: Desimal }
+/** Barang yang dibawa sales atau dititip di warung. Notanya baru ada waktu dicek. */
+export interface Bawaan { id: Id; nomor: string; alur: string; /** Nama sales atau warungnya. */ pembawa: string; /** Terisi kalau dititip di warung. */ pelanggan_id: Id | null; catatan: string; oleh: string; waktu: Waktu; selesai: Waktu | null; baris: BarisBawaan[]; cek: { waktu: Waktu; oleh: string; alasan: string; nomor: string | null; total: Rupiah | null }[] }
+export interface KirimBawaan { alur: string; petugas: string | null; pelanggan_id: Id | null; catatan: string; baris: { barang_id: Id; jumlah: Desimal; /** Kosong berarti harga toko. */ harga?: Rupiah }[] }
+export interface CekBawaan { baris: { laku: Desimal; balik: Desimal; hilang: Desimal }[]; /** Wajib kalau ada yang bayar nanti dan barangnya dibawa sales. */ pelanggan_id?: Id | null; cara_bayar: CaraBayar; bayar?: BagianBayar[]; diterima: Rupiah; /** Total yang dilihat orangnya. */ tagih?: Rupiah; alasan: string }
 export interface LayarDapur { id: Id; nama: string; dipasang: Waktu; /** Kapan terakhir layarnya nyambung. */ terlihat: Waktu | null }
 /** Isi tablet dapur yang nggak punya akun. Harganya selalu nol, karena memang nggak pernah dikirim. */
 export interface IsiLayar { /** Salah berarti kodenya belum dimasukin pemilik. */ terpasang: boolean; nama: string; usaha: string; cabang: string; zona_waktu: string; kelompok: string[]; tiket: Kerjaan[]; /** Kelompok tiap baris barangnya, urut sesuai `barang`. */ bagian: Record<Id, (string | null)[]> }
-export interface BarisNota { barang_id: Id | null; nama: string; jumlah: Desimal; satuan: string; faktor: Desimal; harga: Rupiah; total: Rupiah; kembali: Desimal; modal?: Rupiah | null; catatan?: string; /** Jumlah yang ditagih kalau kena tarif minimum. */ ditagih?: Desimal;
+export interface BarisNota { barang_id: Id | null; nama: string; jumlah: Desimal; satuan: string; faktor: Desimal; harga: Rupiah; total: Rupiah; kembali: Desimal; /** Modal per satuannya, boleh pecahan rupiah. */ modal?: Desimal | null; /** Barang yang benar-benar keluar, cuma di data contoh. */ keluar?: { barang_id: Id; jumlah: Desimal }[]; catatan?: string; /** Jumlah yang ditagih kalau kena tarif minimum. */ ditagih?: Desimal;
   /** Harga toko saat itu, hanya ada kalau harganya ditawar. */
   harga_awal?: Rupiah; jenis_harga?: JenisHarga; diskon?: Potongan; /** Bagian dari diskon nota. */ potong_nota?: Rupiah; /** Bagian yang dibayar pakai poin. */ poin?: Rupiah; /** Dibeli seharga ini, jumlahnya mengikuti. */ senilai?: Rupiah;
   alasan?: string; versi_hpp?: number; /** Upah di dalam modal, supaya tidak dihitung dua kali dengan gaji. */ upah?: Rupiah }
 /** Harga satuan kalau belinya paling sedikit sejumlah `min`. */
 export type TingkatHarga = { min: Desimal; harga: Rupiah };
-export type JenisHarga = 'jual' | 'grosir' | 'kelompok' | 'aplikasi' | 'promo' | 'ramai';
+export type JenisHarga = 'jual' | 'grosir' | 'kelompok' | 'aplikasi' | 'promo' | 'ramai' | 'gratis';
+export type JenisTambahan = 'layanan' | 'ongkir' | 'pajak' | 'bulat';
+/** Baris tambahan di nota beserta persennya waktu itu. `seratus` dalam per seratus persen, jadi 1100 berarti 11%. */
+export type Tambahan = { jenis: JenisTambahan; nama: string; seratus: number; jumlah: Rupiah };
+/** Aturan satu usaha. Angka nol berarti nggak dipakai. Pembulatan cuma kalau seluruhnya dibayar tunai. */
+export type AturanNota = { layanan: number; pajak_nama: string; pajak: number; ongkir: boolean; bulat: 0 | 100 | 500 | 1000; terdekat: boolean };
+/** Beli sekian gratis sekian, buat satuan dasarnya. */
+export type PromoGratis = { beli: number; gratis: number; mulai: string; selesai: string };
 export interface Potongan { jenis: 'rupiah' | 'persen'; nilai: string }
 export interface PilihBarang { barang_id: Id; satuan_id: Id; jumlah: Desimal; catatan?: string; diskon?: Potongan | null; /** Harga hasil tawar per satuan. Wajib ada alasannya. */ harga?: Rupiah | null; alasan?: string; senilai?: Rupiah | null }
 export type CaraBayar = 'tunai' | 'qris' | 'transfer' | 'nanti';
@@ -188,15 +212,16 @@ export interface Transaksi {
   diskon?: Potongan | null; penyetuju?: string | null; /** Kelompok harga atau asal pesanan. */ kelompok?: string | null;
   sales?: { nama: string; selisih: Rupiah; hak: Rupiah } | null; id_kirim?: Id;
   /** Rupiah yang dibayar pakai poin, atau yang balik di nota retur. */ poin?: Rupiah; poin_dapat?: number; /** Aturan poin waktu notanya dibuat. */ poin_aturan?: Pick<AturanPoin, 'belanja' | 'poin'>; poin_nilai?: number;
+  /** Layanan, ongkir, pajak, dan pembulatan. Udah termasuk di `total`, dan minus di nota retur. */ tambahan?: Tambahan[];
 }
 export interface BagianBayar { cara: CaraBayar; jumlah: Rupiah }
 /** Keranjang yang disimpan dulu. Yang lewat batas menunggu persetujuan di sini. */
 export interface Tahanan {
   id: Id; nama: string; waktu: Waktu; oleh: string; isi: PilihBarang[]; diskon: Potongan | null; pelanggan_id: Id | null; asal_harga: Id | null; rincian: Record<string, string>;
-  ringkas: string; awal: Rupiah; total: Rupiah;
+  ringkas: string; awal: Rupiah; /** Harga barangnya aja, belum termasuk ongkir, layanan, dan pajak. */ total: Rupiah; ongkir?: Rupiah;
   izin: { status: 'menunggu' | 'disetujui' | 'ditolak'; alasan: string; penyetuju: string | null; catatan: string | null } | null;
 }
-export type KirimTahan = Pick<Tahanan, 'nama' | 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'rincian'> & { /** Diisi kalau sekalian minta persetujuan. */ alasan?: string };
+export type KirimTahan = Pick<Tahanan, 'nama' | 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'rincian' | 'ongkir'> & { /** Diisi kalau sekalian minta persetujuan. */ alasan?: string };
 /** Semua yang menunggu kata atasan, dari kasir, papan, dan retur. */
 export interface Permintaan { id: Id; jenis: 'harga' | 'kerjaan' | 'retur' | /** Nota tanpa internet yang ada bedanya. */ 'putus'; waktu: Waktu; oleh: string; judul: string; alasan: string; awal: Rupiah; total: Rupiah; persen: number; boleh: boolean }
 export interface KirimJual { /** Alur pesanannya. Kosong berarti alur utama. */ alur?: string; isi: PilihBarang[]; cara_bayar: CaraBayar; diterima: Rupiah; pelanggan_id?: Id | null; rincian?: Record<string, string>;
@@ -204,13 +229,14 @@ export interface KirimJual { /** Alur pesanannya. Kosong berarti alur utama. */ 
   /** Kunci sekali kirim. Dikirim ulang dengan kunci yang sama tidak pernah jadi nota kedua. */ id_kirim?: Id;
   /** Total yang sudah ditagih ke pembeli. Kalau hitungan server beda, notanya ditahan, bukan dicatat dengan angka lain. */ tagih?: Rupiah;
   /** Banyaknya poin yang dipakai. `tagih` udah dikurangi nilainya. */ poin?: Rupiah;
+  /** Ongkir yang diketik kasir. `tagih` udah termasuk ini. */ ongkir?: Rupiah;
   /** Dijual waktu internet putus, dikirim belakangan. */ putus?: { waktu: Waktu; oleh: string } }
 /** `baris` null berarti semuanya. `layak` berarti barangnya masuk stok lagi. */
 export interface KirimRetur { baris: { urutan: number; jumlah: Desimal }[] | null; layak: boolean; alasan: string; /** Cara uangnya kembali. Yang masih utang selalu dipotong dari utangnya dulu. */ cara?: CaraBayar }
 export interface KirimKerjaan {
   /** Alur kerjaan baru. Kosong berarti alur utama di papan itu. */ alur?: string;
-  judul: string; pelanggan: string; total: Rupiah; dibayar: Rupiah; cara_bayar?: CaraBayar;
-  barang?: PilihBarang[]; mulai?: Waktu | null; tenggat?: Waktu | null; petugas?: string | null; rincian?: Record<string, string>; termin?: Kerjaan['termin']; diskon?: Potongan | null; alasan?: string; kelas_id?: Id | null; /** Servis yang garansinya diklaim. */ asal_id?: Id;
+  judul: string; pelanggan: string; /** Harga yang disepakati, belum termasuk layanan, ongkir, dan pajak. */ total: Rupiah; dibayar: Rupiah; cara_bayar?: CaraBayar; /** Nggak dikirim berarti tetap. */ ongkir?: Rupiah;
+  barang?: PilihBarang[]; mulai?: Waktu | null; tenggat?: Waktu | null; petugas?: string | null; rincian?: Record<string, string>; termin?: Kerjaan['termin']; diskon?: Potongan | null; alasan?: string; kelas_id?: Id | null; /** Wajib di cara yang bahannya dari pelanggan. */ bahan?: BahanTitipan[]; /** Servis yang garansinya diklaim. */ asal_id?: Id;
 }
 export interface Pengeluaran { id: Id; waktu: Waktu; untuk: string; kelompok: string; jumlah: Rupiah; oleh: string; dibatalkan: string | null; /** Kosong berarti tunai dari laci. */ cara?: CaraBayar; /** Biaya nyata sebuah proyek atau servis. */ kerjaan_id?: Id | null; rutin_id?: Id | null }
 export interface BiayaRutin { id: Id; untuk: string; kelompok: string; jumlah: Rupiah; tiap: 'minggu' | 'bulan'; berikutnya: string }
@@ -244,13 +270,15 @@ export interface JamKerja { hari: number[]; mulai: string; selesai: string }
 export interface Shift { laci?: GerakLaci[]; id: Id; dibuka: Waktu; oleh: string; modal_awal: Rupiah; tunai_masuk: Rupiah; tunai_keluar: Rupiah; seharusnya: Rupiah; ditutup: { waktu: Waktu; dihitung: Rupiah; alasan: string | null } | null }
 export type PeriodePanjang = Periode | 'kuartal';
 export interface JumlahLaporan { jual: Rupiah; nota: number; pengeluaran: Rupiah; tanpa_modal: Rupiah; /** Kosong kalau perannya nggak boleh lihat modal. */ modal: Rupiah | null; sisa: Rupiah | null }
+/** Pajak itu titipan, jadi nggak pernah ikut di `jual`. Yang lain ikut. */
+export type TambahanLaporan = Pick<Tambahan, 'jenis' | 'nama' | 'jumlah'>;
 export interface BagianLaporan { nama: string; jumlah: Rupiah; banyak: number }
 /** Cuma dikirim ke usaha yang paketnya punya Laporan detail. */
 export interface LaporanDetail {
   total: JumlahLaporan; sebelumnya: JumlahLaporan;
   hari: { tanggal: string; jual: Rupiah; nota: number; pengeluaran: Rupiah; modal: Rupiah | null }[];
   barang: { nama: string; satuan: string; kelompok: string; jumlah: Desimal; total: Rupiah; modal: Rupiah | null; /** Ada penjualannya yang modalnya kosong. */ modal_kurang: boolean }[]; barang_lebih: boolean;
-  /** `nama` berisi kunci CaraBayar. */ cara: BagianLaporan[]; /** Hari 1 itu Senin. */ jam: { hari: number; jam: number; nota: number; jual: Rupiah }[]; pengeluaran: BagianLaporan[];
+  /** `nama` berisi kunci CaraBayar. */ cara: BagianLaporan[]; tambahan?: TambahanLaporan[]; /** Hari 1 itu Senin. */ jam: { hari: number; jam: number; nota: number; jual: Rupiah }[]; pengeluaran: BagianLaporan[];
   /** Stoknya masih ada tapi nggak laku sama sekali. */ diam: { nama: string; satuan: string; jumlah: Desimal; nilai: Rupiah | null }[]; /** Kosong kalau perannya nggak boleh lihat pelanggan. */ pelanggan: BagianLaporan[] | null;
 }
 export interface JawabanAI { /** Pertanyaannya bukan soal usaha. */ luar: boolean; jawab: string; saran: string[]; /** Angka laporan yang dipakai menjawab. */ fakta: string[]; /** Sisa pertanyaan hari ini. */ sisa: number; /** Dari mode contoh, bukan AI sungguhan. */ contoh?: boolean }
@@ -258,6 +286,7 @@ export interface Laporan {
   jual: Rupiah; modal: Rupiah | null; modal_kurang: number; /** Penjualan yang modalnya belum diisi, jadi tidak ikut dihitung untungnya. */ tanpa_modal: Rupiah; pengeluaran: Rupiah;
   /** Upah yang sudah masuk modal dan juga dicatat sebagai gaji. Dikurangi sekali saja. */ upah_ganda: Rupiah | null; diskon: Rupiah;
   /** Modal barang yang rusak, hilang, atau balik tapi nggak layak jual. */ susut: Rupiah | null;
+  tambahan?: TambahanLaporan[];
   uang_masuk: Rupiah; uang_keluar: Rupiah; cabang: { id: Id; nama: string; jual: Rupiah; pengeluaran: Rupiah; /** Cuma ada kalau paketnya punya fitur Bandingin cabang. */ banding?: { nota: number; sisa: Rupiah | null } }[]; karyawan: { nama: string; nota: number; jual: Rupiah; diskon: Rupiah }[]; sales: { nama: string; selisih: Rupiah; cair: Rupiah; nunggu: Rupiah }[];
   terlaris: { nama: string; jumlah: Desimal; satuan: string; total: Rupiah }[] }
 export interface Barang {
@@ -270,7 +299,7 @@ export interface Barang {
   /** Jumlah paling sedikit yang ditagih, misalnya laundry minimal 3 kg. */
   minimum?: Desimal | null;
   /** Kunci `harga_kelompok` adalah id di Bisnis.kelompok_harga. */
-  promo?: { harga: Rupiah; mulai: string; selesai: string } | null; harga_kelompok?: Record<Id, Rupiah>;
+  promo?: { harga: Rupiah; mulai: string; selesai: string } | null; gratis?: PromoGratis | null; harga_kelompok?: Record<Id, Rupiah>;
   isi_paket?: { barang_id: Id; jumlah: Desimal }[];
   /** Rincian modal. Kalau ada, `resep` dan biayanya berlaku untuk satu kali bikin sebanyak `hasil`. */
   hpp?: Hpp | null;
@@ -285,7 +314,7 @@ export interface KirimBarang {
   satuan_lain?: { nama: string; faktor: Desimal; harga: Rupiah; kode?: string | null }[]; grosir?: Barang['grosir']; minimum?: Desimal | null;
   /** Kode di kemasannya, untuk dipindai. Kalau tidak dikirim, kode lamanya tetap. */
   kode?: string | null;
-  kedaluwarsa?: string | null; resep?: Barang['resep']; promo?: Barang['promo']; harga_kelompok?: Barang['harga_kelompok']; isi_paket?: Barang['isi_paket']; hpp?: Pick<Hpp, 'biaya' | 'susut' | 'hasil'> | null;
+  kedaluwarsa?: string | null; resep?: Barang['resep']; promo?: Barang['promo']; gratis?: PromoGratis | null; harga_kelompok?: Barang['harga_kelompok']; isi_paket?: Barang['isi_paket']; hpp?: Pick<Hpp, 'biaya' | 'susut' | 'hasil'> | null;
   /** Tiap pilihan jadi barang sendiri, supaya stoknya tidak tercampur. Hanya saat menambah. */
   varian?: string[];
 }
@@ -372,7 +401,7 @@ export interface IsiUndangan { usaha: string; cabang: string; nama: string; pera
 /** Yang berubah kalau jenis usahanya diganti. `halangan` terisi berarti belum bisa dipindah sendiri. */
 export interface PratinjauJenis { masuk: string[]; hilang: string[]; berhenti: string[]; halangan: string | null; bantuan: boolean }
 /** Yang dilihat pembeli lewat tautan. Isinya satu pesanan aja, tanpa nama dan nomor siapa pun. */
-export interface NotaPublik { usaha: string; tempat: string; telepon: string; penutup: string; nomor: string; waktu: Waktu; zona_waktu: string; judul: string; baris: { nama: string; ket: string; /** Harga satuannya. */ harga?: Rupiah; /** Sebelum diskon. */ nilai: Rupiah }[]; potongan?: Rupiah; /** Biaya di luar barang. */ lain?: Rupiah; poin?: Rupiah; /** Yang bayar nanti nggak ikut. */ bayar?: BagianBayar[]; total: Rupiah; dibayar: Rupiah; tahap: { nama: string; lewat: boolean }[]; tenggat: Waktu | null; batal: boolean; hias?: HiasNota; /** Alamat gambarnya, siap ditampilkan. */ logo?: string; gaya?: GayaNota }
+export interface NotaPublik { usaha: string; tempat: string; telepon: string; penutup: string; nomor: string; waktu: Waktu; zona_waktu: string; judul: string; baris: { nama: string; ket: string; /** Harga satuannya. */ harga?: Rupiah; /** Sebelum diskon. */ nilai: Rupiah }[]; potongan?: Rupiah; /** Biaya di luar barang. */ lain?: Rupiah; tambahan?: Tambahan[]; poin?: Rupiah; /** Yang bayar nanti nggak ikut. */ bayar?: BagianBayar[]; total: Rupiah; dibayar: Rupiah; tahap: { nama: string; lewat: boolean }[]; tenggat: Waktu | null; batal: boolean; hias?: HiasNota; /** Alamat gambarnya, siap ditampilkan. */ logo?: string; gaya?: GayaNota }
 export interface SaranBeli {
   barang_id: Id; nama: string; satuan: string; stok: Desimal; /** Yang sudah dipesan atau lagi di jalan ke sini. */ datang: Desimal; batas: Desimal; /** Rata-rata terpakai sehari. */ sehari: Desimal; /** Stoknya cukup buat berapa hari. */ cukup: number; lama_kirim: number;
   /** Dalam satuan dasar, sudah dibulatkan ke satuan beli. */ jumlah: Desimal; satuan_beli: string; jumlah_beli: Desimal; /** Cuma buat yang boleh lihat modal. */ perkiraan?: Rupiah; pemasok: string; /** Kelebihan di cabang lain. */ pindah?: { cabang_id: Id; nama: string; jumlah: Desimal };
@@ -381,7 +410,7 @@ export interface AturanBeli { barang_id: Id; satuan_id: Id; lama_kirim: number }
 export interface PengajuanBeli { id: Id; status: 'menunggu' | 'disetujui' | 'ditolak'; catatan: string; oleh: string; /** Yang mengajukan orang ini sendiri. */ punyaku: boolean; waktu: Waktu; pemutus: string | null; alasan: string | null; baris: { barang_id: Id; nama: string; satuan: string; jumlah: Desimal }[] }
 export interface RencanaBeli { saran: SaranBeli[]; /** Cuma yang pernah diatur. */ aturan: AturanBeli[]; pengajuan: PengajuanBeli[] }
 /** Yang dilihat pembeli sesudah memindai QR mejanya. Yang habis nggak ikut. */
-export interface MenuMeja { usaha: string; cabang: string; meja: number; menu: { id: Id; nama: string; kelompok: string; satuan: { id: Id; nama: string; harga: Rupiah }[] }[] }
+export interface MenuMeja { usaha: string; cabang: string; meja: number; /** Layanan dan pajak yang ditambahin di bawah harga menunya. */ biaya: AturanNota; menu: { id: Id; nama: string; kelompok: string; satuan: { id: Id; nama: string; harga: Rupiah }[] }[] }
 /** `id` dibuat acak di HP pembeli, jadi kiriman ulang nggak jadi dua. */
 export interface KirimMeja { kode: string; id: Id; baris: { barang_id: Id; satuan_id: Id; jumlah: number; catatan: string }[]; total: Rupiah }
 export interface BarisMeja { nama: string; satuan: string; jumlah: number; total: Rupiah; catatan: string }
@@ -391,7 +420,7 @@ export interface PermintaanMeja { buka: boolean; /** Kodenya udah pernah dibuat.
 export interface KodeMeja { meja: number; area: string; kode: string | null }
 export interface LayananBooking { barang_id: Id; satuan_id: Id; nama: string; satuan: string; harga: Rupiah; menit: number }
 /** Yang dilihat pelanggan dari tautan booking. `hari` isinya tanggal yang dibuka. */
-export interface HalamanBooking { usaha: string; cabang: string; zona_waktu: string; aturan: string; hari: string[]; layanan: LayananBooking[] }
+export interface HalamanBooking { usaha: string; cabang: string; zona_waktu: string; aturan: string; /** Kalau ada, harganya udah termasuk pajak ini. */ pajak_nama?: string; hari: string[]; layanan: LayananBooking[] }
 /** Cuma kosong atau penuh, tanpa nama siapa pun. */
 export interface JamBooking { waktu: Waktu; kosong: boolean; harga: Rupiah }
 /** `id` dibuat acak di HP pelanggan, jadi kiriman ulang nggak jadi dua. */
@@ -413,12 +442,14 @@ export interface GajiCabang { bulan: string; orang: OrangGaji[]; /** Slip bulan 
 export interface KirimGaji { bulan: string; hari: number | null; baris: { nama: string; jumlah: Rupiah; potong: boolean }[]; total: Rupiah; cara: CaraBayar }
 export type JenisDokumen = 'penawaran' | 'surat_kerja' | 'serah_terima';
 /** Disalin dari pesanannya waktu dibuat, lalu terkunci. */
-export interface IsiDokumen { usaha: string; tempat: string; telepon: string; /** Nggak pernah ikut di tautan umum. */ penerima?: string; nomor_pesanan: string; judul: string; baris: NotaPublik['baris']; potongan?: Rupiah; lain?: Rupiah; total: Rupiah; catatan: string; syarat: string; penanda: string }
+export interface IsiDokumen { usaha: string; tempat: string; telepon: string; /** Nggak pernah ikut di tautan umum. */ penerima?: string; nomor_pesanan: string; judul: string; baris: NotaPublik['baris']; potongan?: Rupiah; lain?: Rupiah; tambahan?: Tambahan[]; total: Rupiah; catatan: string; syarat: string; penanda: string }
 export interface Dokumen { id: Id; jenis: JenisDokumen; nomor: string; versi: number; isi: IsiDokumen; /** Tanggal terakhir berlaku, cuma di penawaran. */ berlaku: string | null; dibuat: Waktu; oleh: string; /** Tautannya lagi hidup. */ dibagikan: boolean; disetujui: Waktu | null }
 export interface DokumenPublik extends Omit<Dokumen, 'id' | 'oleh' | 'dibagikan'> { /** Salah berarti udah ada versi yang lebih baru. */ terbaru: boolean; lewat: boolean; batal: boolean; zona_waktu: string; hias?: HiasNota; logo?: string }
 export interface AturanDokumen { syarat: string; penanda: string; versi: number }
 export interface KabarTim { id: Id; judul: string; isi: string; nada: 'biasa' | 'penting' }
 
+/** `berubah` menyebut bagiannya, misalnya dapur, meja, atau booking. Bintang berarti ambil semuanya. */
+export type KabarUbah = { berubah: (bagian: string) => void; sambung: (nyambung: boolean) => void };
 export interface Layanan {
   petaUsaha(): Promise<Hasil<PetaUsaha>>;
   ceritakan(giliran: GiliranCerita): Promise<Hasil<JawabanAi>>;
@@ -447,6 +478,17 @@ export interface Layanan {
   /** Maju beberapa tahap sekaligus. Kalau satu tahap gagal, tidak ada yang berubah. */
   majukan(cabangId: Id, kerjaanId: Id, tujuan: string): Promise<Hasil<Kerjaan>>;
   catatKerjaan(cabangId: Id, kerjaanId: Id, isi: { centang?: string[]; rincian?: Record<string, string>; revisi?: number }): Promise<Hasil<Kerjaan>>;
+  /** Menghitung bahan titipan pelanggan. Pesanannya belum bisa selesai selama ada yang belum dihitung. */
+  catatBahan(cabangId: Id, kerjaanId: Id, bahan: BahanTitipan[]): Promise<Hasil<Kerjaan>>;
+  bulanan(cabangId: Id, modul: string): Promise<Hasil<Halaman<Bulanan>>>;
+  /** Tagihan bulan ini langsung dibuat. */
+  tambahBulanan(cabangId: Id, modul: string, isi: KirimBulanan): Promise<Hasil<Bulanan>>;
+  /** Tagihan yang udah ada nggak ikut berubah. Yang udah berhenti nggak bisa dijalanin lagi. */
+  ubahBulanan(cabangId: Id, id: Id, isi: Omit<KirimBulanan, 'pelanggan_id'> & { status: Bulanan['status'] }): Promise<Hasil<Bulanan>>;
+  bawaan(cabangId: Id): Promise<Hasil<Halaman<Bawaan>>>;
+  bawaBarang(cabangId: Id, isi: KirimBawaan): Promise<Hasil<Bawaan>>;
+  /** Yang laku jadi nota, yang balik masuk stok, yang hilang dihitung rugi. */
+  cekBawaan(cabangId: Id, id: Id, isi: CekBawaan): Promise<Hasil<{ bawaan: Bawaan; nota: Transaksi | null; kembalian: Rupiah }>>;
   /** Putaran pesanan berikutnya di meja yang sama. */
   tambahPesanan(cabangId: Id, kerjaanId: Id, isi: PilihBarang[]): Promise<Hasil<Kerjaan>>;
   kirimBarang(cabangId: Id, kerjaanId: Id, jumlah: Desimal[]): Promise<Hasil<Kerjaan>>;
@@ -470,6 +512,8 @@ export interface Layanan {
   catatWadah(cabangId: Id, isi: { pelanggan_id: Id; nama: string; keluar: number; kembali: number; hilang: number; jaminan: Rupiah; cara: CaraBayar }): Promise<Hasil<Pelanggan>>;
   aturPoin(bisnisId: Id, isi: AturanPoin): Promise<Hasil<Bisnis>>;
   /** Poin yang masih dipegang semua pelanggan. Cuma buat pemilik. */
+  /** Biaya layanan, pajak, ongkir, dan pembulatan. Cuma pemilik, dan nota yang udah jadi nggak ikut berubah. */
+  aturBiaya(bisnisId: Id, isi: AturanNota): Promise<Hasil<Bisnis>>;
   poinDipegang(bisnisId: Id): Promise<Hasil<PoinDipegang>>;
   riwayatPoin(bisnisId: Id, pelangganId: Id): Promise<Hasil<Halaman<GerakPoin>>>;
   aturanKomisi(bisnisId: Id): Promise<Hasil<AturanKomisi[]>>;
@@ -504,7 +548,7 @@ export interface Layanan {
   ubahStok(cabangId: Id, barangId: Id, stok: Desimal, alasan: string): Promise<Hasil<Barang>>;
   jual(cabangId: Id, isi: KirimJual): Promise<Hasil<Transaksi & { kembalian: Rupiah }>>;
   /** Pesanan yang dibayar belakangan, misalnya makan di tempat. */
-  pesan(cabangId: Id, isi: Pick<KirimJual, 'isi' | 'rincian' | 'asal_harga' | 'diskon' | 'alur'>): Promise<Hasil<Kerjaan>>;
+  pesan(cabangId: Id, isi: Pick<KirimJual, 'isi' | 'rincian' | 'asal_harga' | 'diskon' | 'alur' | 'ongkir'>): Promise<Hasil<Kerjaan>>;
   /** Menghitung tanpa menyimpan, dipakai layar sebelum menyimpan apa pun. */
   hitungKeranjang(cabangId: Id, isi: Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga'>): Promise<Hasil<{ baris: BarisNota[]; awal: Rupiah; total: Rupiah; persen: number; perlu_izin: boolean }>>;
   tahanan(cabangId: Id): Promise<Hasil<Halaman<Tahanan>>>;
@@ -691,6 +735,8 @@ export interface Layanan {
   /** Tiga ini dipakai tabletnya, tanpa akun. */
   mintaKodeLayar(): Promise<Hasil<{ kode: string; sampai: Waktu }>>;
   isiLayar(): Promise<Hasil<IsiLayar>>;
+  /** Dikabari begitu ada yang berubah di cabang ini, tanpa bertanya terus. Kosong berarti tablet layar dapur. Kembaliannya buat berhenti. */
+  dengar(cabangId: Id | null, kabar: KabarUbah): () => void;
   geserTiket(id: Id, isi: { tahap: string } | { centang: string[] }): Promise<Hasil<null>>;
   notaPublik(kode: string): Promise<Hasil<NotaPublik>>;
   pratinjauJenis(bisnisId: Id, subkategori: string): Promise<Hasil<PratinjauJenis>>;
@@ -721,6 +767,12 @@ export interface Layanan {
   /** HP yang masuk ke akun ini. */
   hpMasuk(): Promise<Hasil<HpMasuk[]>>;
   keluarkanHp(id: Id): Promise<Hasil<null>>;
+  /** Usaha milik sendiri dan yang harus beres sebelum ditutup. Kosong buat karyawan. */
+  bacaTutup(): Promise<Hasil<UsahaTutup[]>>;
+  /** `usaha_id` kosong menutup akunnya sendiri, dan itu langsung. Usaha punya 30 hari buat dibatalkan. */
+  tutupAkun(isi: { usaha_id: Id | null; nama: string; kata_sandi: string }): Promise<Hasil<null>>;
+  /** Tanpa nomor berarti usaha yang lagi dibuka. */
+  batalTutup(usahaId?: Id): Promise<Hasil<null>>;
   /** Izin jualan tanpa internet. Satu HP, satu orang, satu laci. Cuma bisa diminta waktu masih tersambung. */
   izinPutus(cabangId: Id, perangkatId: Id): Promise<Hasil<IzinPutus>>;
   /** Paling banyak 20 nota sekali kirim, urut. Dijawab satu-satu. */
@@ -736,7 +788,7 @@ export type HalNotifikasi = { isi: Notifikasi[]; belum: number; lanjut: string |
 export type AturanNotif = { isi: { kunci: string; nama: string; nyala: boolean }[]; /** Perangkat ini udah terdaftar. */ perangkat_ini: boolean; /** Kiriman ke perangkat udah dipasang di server. */ kiriman: boolean; /** Null kalau bukan pemilik. */ biaya_besar: Rupiah | null };
 export type IzinPutus = { id: Id; kunci: string; shift_id: Id; terbit: Waktu; habis: Waktu; maks_nota: number; maks_total: Rupiah };
 /** Yang dikirim ke server cuma yang tercetak di nota: barang, jumlah, harga, dan uangnya. */
-export type NotaPutus = { id: Id; urut: number; waktu: Waktu; total: Rupiah; diterima: Rupiah; baris: { barang_id: Id; satuan_id: Id; jumlah: Desimal; nama: string; satuan: string; harga: Rupiah }[] };
+export type NotaPutus = { id: Id; urut: number; waktu: Waktu; total: Rupiah; diterima: Rupiah; tambahan?: Tambahan[]; baris: { barang_id: Id; satuan_id: Id; jumlah: Desimal; nama: string; satuan: string; harga: Rupiah; /** Yang dibayar kalau sebagiannya gratis. */ ditagih?: Desimal }[] };
 /** `dicek` nunggu keputusan pemilik. `bentrok` berarti nomornya udah dipakai isi lain, jadi jangan dihapus dari HP. */
 export type HasilPutus = { id: Id; status: 'masuk' | 'dicek' | 'dibatalkan' | 'bentrok'; nomor: string | null; kode: string | null; pesan: string | null };
 export type HpMasuk = { id: Id; nama: string; jenis: 'android' | 'ios'; terakhir: Waktu; masuk: boolean; sidik_jari: boolean; ini: boolean };

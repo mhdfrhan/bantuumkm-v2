@@ -127,6 +127,8 @@ func (e entry) text(action string) string {
 		return "Atur daftar wadah"
 	case "business.points":
 		return "Atur poin pelanggan"
+	case "business.charges":
+		return "Atur biaya di nota"
 	case "business.template":
 		t, _ := catalog.FindTemplate(e.say("template_id"))
 		return "Ganti jenis usaha jadi " + t.Name
@@ -168,6 +170,10 @@ func (e entry) text(action string) string {
 			return "Istirahatin cabang"
 		}
 		return "Buka lagi cabang yang istirahat"
+	case "tenant.closing":
+		return "Minta usahanya ditutup dan datanya dihapus"
+	case "tenant.closing_cancelled":
+		return "Batalin penutupan usaha"
 	case "tenant.create":
 		return "Buka usaha di BantuUMKM"
 	case "staff.join":
@@ -306,6 +312,28 @@ func (e entry) text(action string) string {
 		return "Ubah diskon kerjaan " + e.say("number") + " dari " + rupiah(pick(e.Before, "total")) + " jadi " + rupiah(pick(e.After, "total"))
 	case "order.cancel":
 		return "Batalin kerjaan " + strings.TrimSpace(e.say("number")+" "+e.say("title")) + e.because()
+	case "order.materials":
+		return "Hitung bahan titipan di " + e.say("number")
+	case "subscription.add":
+		return "Mulai langganan bulanan " + e.money("price")
+	case "subscription.edit":
+		if was, now := pick(e.Before, "status"), pick(e.After, "status"); was != now {
+			switch now {
+			case "paused":
+				return "Jeda langganan bulanan"
+			case "ended":
+				return "Berhentiin langganan bulanan"
+			}
+			return "Jalanin lagi langganan bulanan"
+		}
+		if was, now := pick(e.Before, "price"), pick(e.After, "price"); was != now {
+			return "Ubah harga langganan bulanan dari " + rupiah(was) + " jadi " + rupiah(now)
+		}
+		return "Ubah langganan bulanan"
+	case "carry.add":
+		return "Catat barang dibawa " + e.say("number") + " " + e.money("total")
+	case "carry.check":
+		return "Hitung barang yang dibawa " + e.say("number") + e.because()
 	case "order.short":
 		return "Terima kurang di " + e.say("number") + ", tagihannya dari " + rupiah(pick(e.Before, "total")) + " jadi " + rupiah(pick(e.After, "total")) + e.because()
 	case "order.penalty":

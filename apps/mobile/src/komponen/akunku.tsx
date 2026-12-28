@@ -14,6 +14,7 @@ import { Panel } from '@/ui/panel';
 import { TombolYakin } from './alat';
 import { BikinPinHp } from './kunci-layar';
 import { keluarAkun, useAmbil, useRuang } from './ruang';
+import { TutupAkun } from './tutup-akun';
 
 function CekEmail({ awal, onBeres }: { awal: string; onBeres: () => void }) {
   const [dikirim, aturDikirim] = useState<string | null>(null);
@@ -52,6 +53,7 @@ export function Akunku({ tanpaKeluar }: { tanpaKeluar?: boolean }) {
       {(sidik || bisaSidik) && baris('Masuk pakai sidik jari', sidik ? 'Nyala di HP ini.' : 'Masuk tanpa ngetik kata sandi.', sidik ? 'Matiin' : 'Nyalain', 'sidik')}
       {semua.length > 0 && baris('HP yang masuk', `${semua.length} HP masuk ke akunmu.`, 'Lihat', 'hp')}
       {!tanpaKeluar && <Tombol gaya="kedua" teks="Keluar dari akun" luar={{ alignSelf: 'flex-start' }} onTekan={() => void keluarAkun(router)} />}
+      <TutupAkun />
       <Panel buka={buka === 'email'} onBuka={() => aturBuka(null)} judul="Email buat lupa kata sandi">{buka === 'email' && <CekEmail awal={pengguna.email ?? ''} onBeres={async () => { aturBuka(null); await muatUlang(); kabari('Emailnya udah dicek'); }} />}</Panel>
       <Panel buka={buka === 'pin'} onBuka={() => aturBuka(null)} judul={aku?.pin ? 'Ganti PIN' : 'Bikin PIN'}>{buka === 'pin' && <BikinPinHp ganti={aku?.pin} onBeres={() => aturBuka(null)} />}</Panel>
       <Panel buka={buka === 'sidik'} onBuka={() => aturBuka(null)} judul="Masuk pakai sidik jari">{buka === 'sidik' && (sidik

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { PrinterIcon, QrCodeIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
@@ -13,23 +13,21 @@ import { Formulir, kapan, TombolYakin } from './alat';
 import { cetak } from './cetak';
 import { KodeQr } from './kode-qr';
 import { layanan } from './layanan';
-import { Ambil, useAmbil, useRuang } from './ruang';
+import { Ambil, useAmbil, useKabar, useRuang } from './ruang';
 import { TombolFitur } from './tombol-fitur';
+import { bolehCatatMakan } from '@bantu/data/meja';
 
 const isiMinta = (m: MintaMeja) => m.baris.map((b) => `${b.nama} ${b.jumlah}${b.catatan ? ` (${b.catatan})` : ''}`).join(', ');
-const TANYA = 15000;
 
 /** Tombol di denah dan kasir. Kalau ada yang nunggu, tulisannya jadi jumlahnya. */
 export function PermintaanMeja({ onMasuk }: { onMasuk: () => void }) {
-  const { cabang, aktif, boleh, kunciPaket } = useRuang();
-  const bisa = aktif('meja') && (boleh('kasir') || boleh('pesanan'));
+  const { cabang, bisnis, aktif, boleh, hak, kunciPaket } = useRuang();
+  const bisa = aktif('meja') && (bolehCatatMakan(bisnis.pola, hak) || boleh('pesanan'));
   const jalan = bisa && !kunciPaket('pesan_meja');
   const dari = useAmbil(`minta-meja|${cabang}|${jalan}`, async (): Promise<Hasil<PermintaanMejaIni>> => (jalan ? layanan.permintaanMeja(cabang) : { ok: true, data: { buka: false, siap: false, isi: [] } }));
   const [buka, aturBuka] = useState(false);
-  const { ulang } = dari;
-  const ulangKini = useRef(ulang); ulangKini.current = ulang;
   const terima = !!dari.data?.buka;
-  useEffect(() => { if (!terima) return; const t = setInterval(() => { if (document.visibilityState === 'visible') ulangKini.current(); }, TANYA); return () => clearInterval(t); }, [terima]);
+  useKabar('meja', dari.ulang, terima);
   if (!bisa) return null;
   const nunggu = dari.data?.isi.filter((m) => m.status === 'menunggu') ?? [];
   return <>

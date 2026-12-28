@@ -39,6 +39,8 @@ type offline struct {
 	actor    uuid.UUID
 	shift    uuid.UUID
 	approved bool // pemilik sudah melihat bedanya dan tetap menerima
+	lines    []contract.OfflineLine
+	charges  money.Charges
 }
 
 func (o *offline) drawer(ctx context.Context, p *workspace.Place) (*cash.Drawer, error) {
@@ -66,10 +68,38 @@ func (o *offline) terms(p *workspace.Place) (money.Day, bool) {
 	return money.DayOf(o.soldAt.In(zone)), o.approved
 }
 
+// delivery membaca ongkirnya. Yang sudah disetujui pemilik tidak dicek lagi.
+func (o *offline) delivery(p *workspace.Place, in *string) (money.Rupiah, error) {
+	if o != nil && o.approved {
+		return 0, nil
+	}
+	return p.Delivery(in, 0)
+}
+
 // settle membandingkan harga yang ditagih di kasir dengan daftar harga di server, baris demi baris.
 func (o *offline) settle(b *bill) error {
 	if o == nil {
 		return nil
+	}
+	if o.approved {
+		// Yang dibayar pembelinya sudah pasti, jadi jumlah yang ditagih ikut notanya. Promo gratisnya bisa saja sudah diganti.
+		for i := range b.lines {
+			l := &b.lines[i]
+			l.BilledQuantity = nil
+			if x := o.lines[i].Billed; x != nil {
+				n, err := money.ParseQty(*x)
+				if err != nil {
+					return err
+				}
+				l.BilledQuantity = &n
+			}
+			if err := l.reprice(); err != nil {
+				return err
+			}
+		}
+		if err := b.recount(nil); err != nil {
+			return err
+		}
 	}
 	for i, l := range b.lines {
 		if !l.bargained() {
@@ -129,6 +159,7 @@ type note struct {
 	contract.OfflineSale
 	raw, hash []byte
 	total     money.Rupiah
+	added     money.Charges
 }
 
 func readNote(x contract.OfflineSale) (n note, err error) {
@@ -141,8 +172,12 @@ func readNote(x contract.OfflineSale) (n note, err error) {
 	if got := f.Money("items", x.Received, "Ada nota yang uangnya nggak kebaca."); got < n.total {
 		f.Wrong("items", "Ada nota yang uangnya kurang.")
 	}
+	n.added = readAdded(f, x.Charges)
 	for i := range x.Lines {
 		l := &x.Lines[i]
+		if l.Billed != nil {
+			f.Qty("items", *l.Billed, "Ada nota yang jumlahnya nggak kebaca.")
+		}
 		f.Qty("items", l.Quantity, "Ada nota yang jumlahnya nggak kebaca.")
 		f.Price("items", l.Price, "Ada nota yang harganya nggak kebaca.")
 		l.Name, l.Unit = f.Text("items", l.Name, 92, "Ada nota yang nama barangnya kosong."), f.Text("items", l.Unit, 30, "Ada nota yang satuannya kosong.")
@@ -157,6 +192,32 @@ func readNote(x contract.OfflineSale) (n note, err error) {
 	return n, err
 }
 
+// readAdded membaca layanan, ongkir, pajak, dan pembulatan yang tercetak di nota pembelinya.
+func readAdded(f workspace.Form, in *[]contract.OfflineCharge) money.Charges {
+	out := money.Charges{}
+	if in == nil {
+		return out
+	}
+	const odd = "Ada nota yang tambahannya nggak kebaca."
+	seen := map[string]bool{}
+	for i := range *in {
+		x := &(*in)[i]
+		text, minus := x.Amount, false
+		if x.Kind == money.Rounding {
+			text, minus = strings.CutPrefix(text, "-")
+		}
+		c := money.Charge{Kind: string(x.Kind), Name: f.Text("items", x.Name, 30, odd), Rate: x.Rate, Amount: f.Money("items", text, odd)}
+		if minus {
+			c.Amount = -c.Amount
+		}
+		if x.Name = c.Name; !x.Kind.Valid() || seen[c.Kind] || c.Rate < 0 || c.Rate > 2000 || len(*in) > 4 {
+			f.Wrong("items", odd)
+		}
+		seen[c.Kind], out = true, append(out, c)
+	}
+	return out
+}
+
 func (n note) summary() string {
 	s := make([]string, len(n.Lines))
 	for i, l := range n.Lines {
@@ -169,6 +230,10 @@ func (n note) summary() string {
 func (n note) request() contract.SellRequest {
 	cash := contract.SellRequestMethod("cash")
 	in := contract.SellRequest{Method: cash, Received: n.Received, Billed: &n.Total}
+	if d := n.added.Sum(money.Delivery); d > 0 {
+		text := d.String()
+		in.Cart.Delivery = &text
+	}
 	reason := "Dijual waktu internet putus"
 	for _, l := range n.Lines {
 		in.Cart.Lines = append(in.Cart.Lines, contract.CartLine{ProductId: l.ProductId, UnitId: l.UnitId, Quantity: l.Quantity, Price: &l.Price, Reason: &reason})
@@ -411,7 +476,7 @@ func (s Service) decideOffline(ctx context.Context, p *workspace.Place, id uuid.
 		if err := json.Unmarshal(r.Content, &n.OfflineSale); err != nil {
 			return err
 		}
-		o := &offline{soldAt: r.SoldAt, actor: r.MemberID, shift: r.ShiftID, approved: true}
+		o := &offline{soldAt: r.SoldAt, actor: r.MemberID, shift: r.ShiftID, approved: true, lines: n.Lines, charges: readAdded(workspace.Form{}, n.Charges).Solid()}
 		// Jam yang tidak masuk akal diganti jam notanya diterima, supaya tidak masuk ke laporan hari yang salah.
 		if o.soldAt.Before(r.IssuedAt.Add(-time.Second)) || o.soldAt.After(r.ExpiresAt) || o.soldAt.After(r.ReceivedAt) {
 			o.soldAt = r.ReceivedAt

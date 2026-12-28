@@ -391,12 +391,26 @@ func (d *Desk) save(collection string, id *string, change settings.Object, o sav
 		}
 		waits = "waktu"
 	}
+	notice, err := d.needsNotice(collection, key, was, now)
+	if err != nil {
+		return nil, err
+	}
+	if notice && (start == nil || start.Before(earliest(d.now))) {
+		return nil, d.tooSoon()
+	}
 	if waits != "" {
 		body, err := json.Marshal(now)
 		if err != nil {
 			return nil, err
 		}
 		if err = d.SaveQueue(d.ctx, dbgen.SaveQueueParams{Collection: collection, Item: key, Body: body, Title: text, MemberID: d.me.ID, MemberName: d.me.Name, Waits: waits, StartsAt: start}); err != nil {
+			return nil, err
+		}
+		// Yang lama sudah diganti, jadi pengumumannya ikut diganti. Yang nunggu disetujui diumumkan sesudah disetujui.
+		if err = d.unannounce(collection, key); err == nil && notice && waits == "waktu" {
+			err = d.announce(collection, key, now, *start)
+		}
+		if err != nil {
 			return nil, err
 		}
 		log, err := d.log(line{menu: menu, collection: collection, item: key, action: "ubah", text: text + map[string]string{"setuju": ", menunggu persetujuan", "waktu": ", dijadwalkan"}[waits], reason: o.Reason})
@@ -576,7 +590,7 @@ func (d *Desk) drop(collection, id string, was any) error {
 	if why != "" {
 		return refuse("masih_dipakai", why)
 	}
-	return errors.Join(shelves[collection].keep(d, id, was, nil), d.DropQueue(d.ctx, dbgen.DropQueueParams{Collection: collection, Item: id}))
+	return errors.Join(shelves[collection].keep(d, id, was, nil), d.dropQueue(collection, id))
 }
 
 // restore membalikkan satu catatan. Uang dan langganan tidak ikut di sini, karena punya tombolnya sendiri.
@@ -646,6 +660,13 @@ func (d *Desk) restore(log uuid.UUID, force bool) error {
 			_, err = d.save(collection, &id, o, saveOptions{})
 			return err
 		}
+		if d.now.Sub(c.At) > quickUndo {
+			if notice, err := d.needsNotice(collection, id, now, before); err != nil {
+				return err
+			} else if notice {
+				return d.tooSoon()
+			}
+		}
 		if err = d.bring(collection, id, now, before); err != nil {
 			return err
 		}
@@ -713,19 +734,35 @@ func (d *Desk) decide(id uuid.UUID, yes bool) error {
 			l.text = "Batalin: " + q.Title
 		}
 		_, err = d.log(l)
-		return errors.Join(err, d.DropQueue(d.ctx, dbgen.DropQueueParams{Collection: q.Collection, Item: q.Item}))
+		return errors.Join(err, d.dropQueue(q.Collection, q.Item))
 	}
 	if _, err = d.log(l); err != nil {
 		return err
 	}
-	if q.StartsAt != nil && q.StartsAt.After(d.now) && q.Waits == "setuju" {
-		return d.QueueApproved(d.ctx, q.ID)
+	if q.Waits == "setuju" {
+		if later, err := d.approveLater(q); err != nil || later {
+			return err
+		}
 	}
 	why, err := d.install(q)
 	if err == nil && why != nil {
 		err = why
 	}
 	return err
+}
+
+// queued membaca isi yang sekarang dan isi yang menunggu dipasang.
+func (d *Desk) queued(q dbgen.BackofficeQueue) (was, now any, err error) {
+	s := shelves[q.Collection]
+	if was, err = s.find(d, q.Item); err != nil {
+		return nil, nil, err
+	}
+	var o settings.Object
+	if err = json.Unmarshal(q.Body, &o); err != nil {
+		return nil, nil, err
+	}
+	now, err = s.mold(nil, o)
+	return was, now, err
 }
 
 // install memasang perubahan yang menunggu, memakai izin orang yang membuatnya saat ini juga. why berarti sudah tidak cocok lagi.
@@ -737,20 +774,21 @@ func (d *Desk) install(q dbgen.BackofficeQueue) (why *Refusal, err error) {
 	role, ok := d.findRole(maker.RoleID)
 	x := *d
 	x.me, x.role = maker, role
-	s := shelves[q.Collection]
-	was, err := s.find(d, q.Item)
+	was, now, err := d.queued(q)
 	if err != nil {
 		return nil, err
 	}
-	var o settings.Object
-	if err = json.Unmarshal(q.Body, &o); err != nil {
-		return nil, err
+	notice, err := d.needsNotice(q.Collection, q.Item, was, now)
+	if err == nil && notice {
+		notice, err = d.announced(q.Collection, q.Item, now)
+		notice = !notice
 	}
-	now, err := s.mold(nil, o)
 	if err != nil {
 		return nil, err
 	}
-	if ok && maker.Active && maker.DeletedAt == nil && role.can(settings.MenuOf(q.Collection), "ubah") {
+	if notice {
+		err = forbid("Harganya naik, tapi belum diumumkan 30 hari.")
+	} else if ok && maker.Active && maker.DeletedAt == nil && role.can(settings.MenuOf(q.Collection), "ubah") {
 		err = x.bring(q.Collection, q.Item, was, now)
 	} else {
 		err = forbid("Yang membuat perubahan ini udah nggak punya izin.")
@@ -766,7 +804,7 @@ func (d *Desk) install(q dbgen.BackofficeQueue) (why *Refusal, err error) {
 		return nil, err
 	}
 	_, err = x.log(l)
-	return why, errors.Join(err, d.DropQueue(d.ctx, dbgen.DropQueueParams{Collection: q.Collection, Item: q.Item}))
+	return why, errors.Join(err, d.dropQueue(q.Collection, q.Item))
 }
 
 /* Sampah */

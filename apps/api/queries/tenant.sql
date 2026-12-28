@@ -14,7 +14,7 @@ INSERT INTO template_requests (tenant_id, business_id, suggested_name, story, gr
 SELECT id, group_id, name, status FROM business_templates WHERE status IN ('pilot', 'public') ORDER BY group_id, name;
 
 -- name: FindBusiness :one
-SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.receipt_design, b.receipt_identity, coalesce((SELECT l.tag FROM business_logos l WHERE l.tenant_id = b.tenant_id AND l.business_id = b.id), '')::text AS logo_tag, b.sales_mode, b.sales_pct, b.containers, b.points_spend, b.points_each, b.points_worth, b.points_min, b.points_months, b.version, t.group_id, t.status AS template_status, b.flows,
+SELECT b.id, b.name, b.template_id, b.receipt_address, b.receipt_phone, b.receipt_footer, b.receipt_design, b.receipt_identity, coalesce((SELECT l.tag FROM business_logos l WHERE l.tenant_id = b.tenant_id AND l.business_id = b.id), '')::text AS logo_tag, b.sales_mode, b.sales_pct, b.containers, b.points_spend, b.points_each, b.points_worth, b.points_min, b.points_months, b.service_rate, b.tax_name, b.tax_rate, b.delivery_on, b.cash_rounding, b.cash_nearest, b.version, t.group_id, t.status AS template_status, b.flows,
   -- Alur cabang yang beda sendiri, dan alur lama yang kerjaannya belum beres.
   ARRAY(SELECT DISTINCT f FROM outlets o, unnest(o.flows) f WHERE o.tenant_id = b.tenant_id AND o.business_id = b.id AND o.status = 'active')::text[] AS outlet_flows,
   ARRAY(SELECT DISTINCT o.flow FROM orders o WHERE o.tenant_id = b.tenant_id AND o.business_id = b.id AND o.flow IS NOT NULL AND o.deleted_at IS NULL AND o.cancelled_at IS NULL AND (o.closed_at IS NULL OR o.paid < o.total))::text[] AS open_flows
@@ -149,8 +149,30 @@ WHERE g.tenant_id = $1 AND v.billing <> 'service' AND g.held_at IS NULL;
 INSERT INTO subscriptions (tenant_id, plan_version_id, kind, start_at, end_at) VALUES ($1, $2, 'trial', now(), now() + make_interval(days => trial_days()));
 
 -- name: FindOwnLimits :one
--- Jatah khusus dari tim. Kosong berarti ikut paketnya.
-SELECT outlet_limit, staff_limit FROM backoffice.tenant_notes WHERE tenant_id = $1;
+-- Jatah khusus dari tim, dan tanggal usahanya dihapus kalau lagi ditutup. Jatah kosong berarti ikut paketnya.
+SELECT t.closing_at, n.outlet_limit, n.staff_limit FROM tenants t LEFT JOIN backoffice.tenant_notes n ON n.tenant_id = t.id WHERE t.id = $1;
+
+-- name: TenantOpen :one
+-- Pintu tanpa akun: nota, menu meja, booking, layar dapur, dan undangan.
+SELECT (status = 'active' AND closing_at IS NULL)::boolean FROM tenants WHERE id = $1;
+
+-- name: FindClosing :one
+SELECT t.name, t.closing_at, (SELECT count(*) FROM cash_shifts s WHERE s.tenant_id = t.id AND s.closed_at IS NULL) AS open_tills FROM tenants t WHERE t.id = $1;
+
+-- name: StartClosing :execrows
+UPDATE tenants SET closing_at = now() + interval '30 days', closing_by = $2 WHERE id = $1 AND closing_at IS NULL;
+
+-- name: StopClosing :execrows
+UPDATE tenants SET closing_at = NULL, closing_by = NULL WHERE id = $1 AND closing_at IS NOT NULL;
+
+-- name: ListPendingInvoices :many
+SELECT id, business_id FROM billing_invoices WHERE tenant_id = $1 AND status = 'pending' AND expires_at > now() ORDER BY created_at;
+
+-- name: CloseAccount :one
+SELECT identity.close_account()::boolean;
+
+-- name: EraseTenant :one
+SELECT erase_tenant($1)::boolean;
 
 -- name: CountOpenOutlets :one
 SELECT count(*) FROM outlets WHERE tenant_id = $1 AND status = 'active' AND kind = 'branch' AND resting_at IS NULL;

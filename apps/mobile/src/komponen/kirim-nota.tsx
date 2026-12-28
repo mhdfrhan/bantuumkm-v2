@@ -9,22 +9,23 @@ import { layanan } from '@/lib/layanan';
 import { Kotak, T, Tombol } from '@/ui/dasar';
 import { Naik } from '@/ui/gerak';
 import { Isian } from '@/ui/isian';
-import { ingatkan } from '@/ui/kabar';
+import { ingatkan, kabari } from '@/ui/kabar';
+import { TombolYakin } from './alat';
 import { useAmbil, useRuang } from './ruang';
 
 type Untuk = { jenis: 'dokumen'; nota: { id: string; kerjaan_id: string; nama: string; nomor: string; pelanggan: string | null } } | { jenis: 'transaksi'; nota: Transaksi } | { jenis: 'kerjaan'; nota: { id: string; nomor: string; pelanggan: string | null } };
-type Props = Untuk & { onKirim: (judul: string, isi: string) => Promise<void>; /** Isi notanya dalam tulisan, buat yang belum sampai ke server. */ polos?: string };
+type Props = Untuk & { onKirim: (judul: string, isi: string) => Promise<void>; /** Isi notanya dalam tulisan, buat yang belum sampai ke server. */ polos?: string; /** Buat tautan yang terlanjur nyasar ke orang lain. */ bisaMatiin?: boolean };
 
 /** Nota atau status pesanan digital buat pelanggan. Halamannya di web, jadi pelanggan nggak perlu pasang aplikasi. */
 export function KirimNota({ teks, ...sisa }: Props & { teks: string }) {
   const [buka, aturBuka] = useState(false);
   return <View style={{ gap: 10 }}>
     <Tombol gaya="kedua" Ikon={SendIcon} teks={teks} onTekan={() => aturBuka(!buka)} />
-    {buka && <IsiKirim {...sisa} />}
+    {buka && <IsiKirim {...sisa} onMati={() => aturBuka(false)} />}
   </View>;
 }
 
-export function IsiKirim({ jenis, nota, onKirim, polos }: Props) {
+export function IsiKirim({ jenis, nota, onKirim, polos, bisaMatiin, onMati }: Props & { onMati: () => void }) {
   const { cabang, bisnis, hak } = useRuang();
   const [siap, aturSiap] = useState<{ kode?: string; galat?: string } | null>(null);
   const [putaran, putar] = useState(0);
@@ -46,11 +47,15 @@ export function IsiKirim({ jenis, nota, onKirim, polos }: Props) {
     if (nomor.trim() && !rapi) { aturSalah('Nomornya belum pas. Contohnya 0812 3456 7890.'); return; }
     Linking.openURL(tautanWa(rapi, pesan)).catch(() => ingatkan('WA belum bisa dibuka dari HP ini.'));
   };
+  const matiin = async () => {
+    const h = await (jenis === 'dokumen' ? layanan.cabutDokumen(cabang, (nota as { kerjaan_id: string }).kerjaan_id, nota.id) : layanan.cabutNota(cabang, jenis, nota.id));
+    if (h.ok) { kabari('Tautan lamanya udah mati'); onMati(); } else ingatkan(h.galat.pesan);
+  };
   return (
     <Naik><Kotak alas="biru" r={24} p={16} gap={12}>
       <Isian label="Nomor WA pelanggan" jenis="tel" contoh="0812 3456 7890" maks={20} nilai={nomor} salah={salah} onUbah={(t) => { aturKetik(t); aturSalah(undefined); }} bantu="Boleh kosong, nanti pilih kontaknya di WA." />
       {siap?.galat ? <><T b w="bahaya">{siap.galat}</T><Tombol gaya="putih" teks="Coba lagi" onTekan={() => { aturSiap(null); putar(putaran + 1); }} /></>
-        : <><Tombol u="besar" Ikon={MessageCircleIcon} mati={!pesan} teks={pesan ? 'Kirim lewat WA' : 'Nyiapin tautannya'} onTekan={kirim} />{!!pesan && <Tombol gaya="putih" Ikon={Share2Icon} teks="Kirim ke lain" onTekan={() => void onKirim(`${jenis === 'dokumen' ? (nota as { nama: string }).nama : 'Nota'} ${bisnis.nama}`, pesan)} />}</>}
+        : <><Tombol u="besar" Ikon={MessageCircleIcon} mati={!pesan} teks={pesan ? 'Kirim lewat WA' : 'Nyiapin tautannya'} onTekan={kirim} />{!!pesan && <Tombol gaya="putih" Ikon={Share2Icon} teks="Kirim ke lain" onTekan={() => void onKirim(`${jenis === 'dokumen' ? (nota as { nama: string }).nama : 'Nota'} ${bisnis.nama}`, pesan)} />}{bisaMatiin && !polos && !!pesan && <TombolYakin gaya="putih" teks="Matiin tautan" yakin="Yakin? Yang udah kekirim mati" onYakin={matiin} />}</>}
     </Kotak></Naik>
   );
 }

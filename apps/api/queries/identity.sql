@@ -12,6 +12,11 @@ FROM identity.login_attempts a
 WHERE a.purpose = sqlc.arg(purpose) AND (a.account_key = sqlc.arg(account_key) OR a.ip = sqlc.arg(ip))
   AND a.attempted_at > now() - make_interval(secs => sqlc.arg(window_seconds)::integer);
 
+-- name: CountMisses :one
+-- Salah berturut-turut dalam sehari, dihitung sejak terakhir kali benar.
+SELECT count(*) FROM identity.login_attempts a WHERE a.purpose = 'login' AND a.account_key = $1 AND NOT a.succeeded AND a.attempted_at > now() - interval '1 day'
+  AND a.id > coalesce((SELECT max(b.id) FROM identity.login_attempts b WHERE b.purpose = 'login' AND b.account_key = $1 AND b.succeeded), 0);
+
 -- name: InsertLoginAttempt :one
 INSERT INTO identity.login_attempts (purpose, account_key, ip) VALUES ($1, $2, $3) RETURNING id;
 

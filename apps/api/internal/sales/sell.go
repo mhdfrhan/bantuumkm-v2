@@ -56,14 +56,14 @@ func (s Service) Sell(ctx context.Context, c workspace.Caller, at workspace.At, 
 // sell menjual, lalu mengirim tiketnya ke dapur. Yang dijual waktu internet putus sudah disajikan, jadi tidak masuk antrean dapur lagi.
 func (s Service) sell(ctx context.Context, p *workspace.Place, in contract.SellRequest, o *offline) (sold, error) {
 	if o != nil {
-		out, _, err := settleCart(ctx, p, in, o)
+		out, _, err := settleCart(ctx, p, in, o, nil)
 		return out, err
 	}
 	way, err := p.TillFlow(in.Flow)
 	if err != nil {
 		return sold{}, err
 	}
-	out, b, err := settleCart(ctx, p, in, o)
+	out, b, err := settleCart(ctx, p, in, o, nil)
 	if err != nil || s.Kitchen == nil {
 		return out, err
 	}
@@ -71,18 +71,25 @@ func (s Service) sell(ctx context.Context, p *workspace.Place, in contract.SellR
 	return out, s.Kitchen.Sold(ctx, p, out.ID, b, in.Details, way)
 }
 
-func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest, o *offline) (out sold, basket *Bill, err error) {
+// settleCart menulis notanya. fix diisi buat barang yang harganya sudah dikunci dan barangnya sudah di tangan pembeli, jadi harga dan tanggalnya tidak diperiksa lagi.
+func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest, o *offline, fix func(*bill) error) (out sold, basket *Bill, err error) {
 	drawer, err := o.drawer(ctx, p)
 	if err != nil {
 		return out, nil, err
 	}
 	day, approved := o.terms(p)
+	approved = approved || fix != nil
 	b, err := composeOn(ctx, p, in.Cart, day, approved)
 	if err != nil {
 		return out, nil, err
 	}
 	if err := o.settle(b); err != nil {
 		return out, nil, err
+	}
+	if fix != nil {
+		if err := fix(b); err != nil {
+			return out, nil, err
+		}
 	}
 	used, err := readPoints(p, in.Points, in.Cart.CustomerId)
 	if err != nil {
@@ -92,9 +99,20 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 	if points > b.total {
 		return out, nil, problem.Field("points", "Poinnya lebih dari totalnya.")
 	}
+	delivery, err := o.delivery(p, in.Cart.Delivery)
+	if err != nil {
+		return out, nil, err
+	}
+	charges, due, err := b.charge(p, b.total-points, delivery, onlyCash(in))
+	if err != nil {
+		return out, nil, err
+	}
+	if o != nil && o.approved {
+		charges, due = o.charges, b.total-points+o.charges.Sum("")
+	}
 	if in.Billed != nil {
-		if billed, err := money.ParseRupiah(*in.Billed); err != nil || billed != b.total-points {
-			return out, nil, problem.Rule("PRICE_CHANGED", "Harganya berubah. Yang ditagih "+billed.Text()+", sekarang "+(b.total-points).Text()+".")
+		if billed, err := money.ParseRupiah(*in.Billed); err != nil || billed != due {
+			return out, nil, problem.Rule("PRICE_CHANGED", "Harganya berubah. Yang ditagih "+billed.Text()+", sekarang "+due.Text()+".")
 		}
 	}
 	details, serials, err := readDetails(p, in.Details)
@@ -129,7 +147,7 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 			approver, note = held.DecidedBy, held.ApprovalReason
 		}
 	}
-	if approver == nil {
+	if approver == nil && fix == nil {
 		if err := b.check(p); err != nil {
 			return out, nil, err
 		}
@@ -137,7 +155,7 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 	if err := b.redeem(points); err != nil {
 		return out, nil, err
 	}
-	pay, err := readPayments(in, b.total)
+	pay, err := readPayments(in, due)
 	if err != nil {
 		return out, nil, err
 	}
@@ -149,10 +167,10 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 		out.Change = got - due
 	}
 	debt := pay["credit"]
-	if err := b.owe(ctx, p, in.Cart.CustomerId, debt); err != nil {
+	if err := b.owe(ctx, p, in.Cart.CustomerId, debt, fix != nil); err != nil {
 		return out, nil, err
 	}
-	r := dbgen.InsertSaleParams{Kind: "sale", Summary: b.summary(), Total: b.total, Debt: debt, CustomerID: in.Cart.CustomerId, PriceGroupID: b.group, Details: details, Serials: serials, Note: note, ApproverID: approver, Points: points}
+	r := dbgen.InsertSaleParams{Kind: "sale", Summary: b.summary(), Total: due, Charges: charges, Debt: debt, CustomerID: in.Cart.CustomerId, PriceGroupID: b.group, Details: details, Serials: serials, Note: note, ApproverID: approver, Points: points}
 	if in.Cart.CustomerId != nil && p.On(Points) {
 		r.PointsSpend, r.PointsEach = p.Business.PointsSpend, p.Business.PointsEach
 	}
@@ -184,6 +202,9 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 	if err != nil {
 		return out, nil, err
 	}
+	if err := keepParts(ctx, p, r.ID, b.set, parts); err != nil {
+		return out, nil, err
+	}
 	if err := stock.Take(ctx, p, stock.Event{ID: r.ID, Kind: "sale", Reason: "Terjual", Reference: &r.Number}, needs, approved); err != nil {
 		return out, nil, err
 	}
@@ -193,7 +214,7 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 		}
 	}
 	if points > 0 {
-		if err := movePoints(ctx, p, *in.Cart.CustomerId, r.ID, "use", -used); err != nil {
+		if err := movePoints(ctx, p, *in.Cart.CustomerId, source{sale: &r.ID}, "use", -used); err != nil {
 			return out, nil, err
 		}
 	}
@@ -212,7 +233,7 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 		return out, nil, err
 	}
 	if b.discountBp() > 0 || slices.ContainsFunc(b.lines, billLine.bargained) {
-		if err := p.Log(ctx, "sale.discount", r.ID, map[string]any{"gross": b.gross}, map[string]any{"number": r.Number, "total": b.total, "approver": approver}); err != nil {
+		if err := p.Log(ctx, "sale.discount", r.ID, map[string]any{"gross": b.gross}, map[string]any{"number": r.Number, "total": due, "approver": approver}); err != nil {
 			return out, nil, err
 		}
 	}
@@ -232,6 +253,9 @@ func insert(ctx context.Context, p *workspace.Place, prefix string, drawer *cash
 	}
 	if r.Details == nil {
 		r.Details = []byte("{}")
+	}
+	if r.Charges == nil {
+		r.Charges = money.Charges{}
 	}
 	if r.Serials == nil {
 		r.Serials = []string{}
@@ -284,6 +308,16 @@ func Record(ctx context.Context, p *workspace.Place, prefix string, r dbgen.Inse
 
 var methods = []string{"cash", "qris", "transfer", "credit"}
 
+// onlyCash menjawab apakah tidak ada sebagian pun yang lewat QRIS, transfer, atau bayar nanti.
+func onlyCash(in contract.SellRequest) bool {
+	if in.Payments == nil {
+		return in.Method == contract.SellRequestMethodCash
+	}
+	return !slices.ContainsFunc(*in.Payments, func(x contract.PaymentInput) bool {
+		return string(x.Method) != "cash" && strings.Trim(x.Amount, "0") != ""
+	})
+}
+
 func readPayments(in contract.SellRequest, total money.Rupiah) (map[string]money.Rupiah, error) {
 	out := map[string]money.Rupiah{}
 	if in.Payments == nil {
@@ -309,9 +343,9 @@ func readPayments(in contract.SellRequest, total money.Rupiah) (map[string]money
 	return out, f.Err()
 }
 
-// owe memastikan yang bayar nanti memang orang yang dikenal dan belum lewat batasnya.
-func (b *bill) owe(ctx context.Context, p *workspace.Place, id *uuid.UUID, debt money.Rupiah) error {
-	if debt > 0 && !p.On("bayar_nanti") {
+// owe memastikan yang bayar nanti memang orang yang dikenal dan belum lewat batasnya. taken berarti barangnya sudah di tangan pembelinya, jadi bonnya tetap dicatat walau fitur Bayar nanti tidak ada di usaha itu.
+func (b *bill) owe(ctx context.Context, p *workspace.Place, id *uuid.UUID, debt money.Rupiah, taken bool) error {
+	if debt > 0 && !taken && !p.On("bayar_nanti") {
 		return problem.Rule("FEATURE_OFF", "Bayar nanti belum dinyalain di menu Fitur.")
 	}
 	if id == nil {

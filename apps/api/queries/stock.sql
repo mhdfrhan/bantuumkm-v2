@@ -71,3 +71,9 @@ WHERE b.tenant_id = $1 AND m.event_id = sqlc.arg(transfer_id)::uuid AND m.kind =
 -- name: SumOriginTaken :one
 -- Yang benar-benar keluar karena satu nota dan belum balik. Retur tidak boleh menambah stok melebihi ini.
 SELECT (-coalesce(sum(quantity), 0))::qty FROM stock_movements WHERE tenant_id = $1 AND product_id = $2 AND (event_id = sqlc.arg(origin)::uuid OR origin_id = sqlc.arg(origin)::uuid);
+
+-- name: InsertSaleLineStock :batchexec
+INSERT INTO sale_line_stock (tenant_id, sale_id, position, product_id, quantity) VALUES ($1, $2, $3, $4, $5);
+
+-- name: ListSaleLineStock :many
+SELECT position, product_id, quantity FROM sale_line_stock WHERE tenant_id = $1 AND sale_id = $2 ORDER BY position, product_id;

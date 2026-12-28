@@ -2,7 +2,7 @@
  * Beranda, laporan, aktivitas, dan absensi dari server. Isinya cuma penerjemah.
  * Angka, jam absen, dan siapa boleh melihat apa selalu diputuskan server.
  */
-import { CARA, type Alat } from './layanan-server-toko';
+import { CARA, keTambahanLaporan, type Alat } from './layanan-server-toko';
 import { cariPola, cariSub } from './peta';
 import type { components } from './server.gen';
 import type { Absen, Aktivitas, Halaman, Hasil, Laporan, LaporanDetail, Layanan, Periode, PeriodePanjang, Ringkasan } from './tipe';
@@ -43,7 +43,7 @@ function keRingkasan(r: S['Overview'], pola?: string): Ringkasan {
   };
 }
 const keLaporan = (l: S['Report']): Laporan => ({
-  jual: l.sales, modal: l.cost ?? null, modal_kurang: l.missing_cost, tanpa_modal: l.without_cost, pengeluaran: l.spent, upah_ganda: l.wages_in_cost ?? null, diskon: l.discount, susut: l.lost ?? null, uang_masuk: l.cash_in, uang_keluar: l.cash_out,
+  jual: l.sales, modal: l.cost ?? null, modal_kurang: l.missing_cost, tanpa_modal: l.without_cost, pengeluaran: l.spent, upah_ganda: l.wages_in_cost ?? null, diskon: l.discount, susut: l.lost ?? null, uang_masuk: l.cash_in, uang_keluar: l.cash_out, tambahan: keTambahanLaporan(l.charges),
   cabang: l.outlets.map((c) => ({ id: c.id, nama: c.name, jual: c.sales, pengeluaran: c.spent, ...(c.notes !== undefined && { banding: { nota: c.notes, sisa: c.left ?? null } }) })),
   karyawan: l.people.map((k) => ({ nama: k.name, nota: k.notes, jual: k.sales, diskon: k.discount })), sales: l.salespeople.map((k) => ({ nama: k.name, selisih: k.difference, cair: k.paid, nunggu: k.waiting })),
   terlaris: l.top.map((t) => ({ nama: t.name, jumlah: t.quantity, satuan: t.unit, total: t.total })),
@@ -53,6 +53,7 @@ const keBagian = (x: S['ReportShare']) => ({ nama: x.name, jumlah: x.amount, ban
 const keDetail = (l: S['ReportDetail']): LaporanDetail => ({
   total: keJumlah(l.total), sebelumnya: keJumlah(l.previous), hari: l.days.map((h) => ({ tanggal: h.day, jual: h.sales, nota: h.notes, pengeluaran: h.spent, modal: h.cost ?? null })),
   barang: l.products.map((b) => ({ nama: b.name, satuan: b.unit, kelompok: b.category, jumlah: b.quantity, total: b.total, modal: b.cost ?? null, modal_kurang: b.missing })), barang_lebih: l.products_more,
+  tambahan: keTambahanLaporan(l.charges),
   cara: l.methods.map((x) => ({ ...keBagian(x), nama: CARA[x.name as keyof typeof CARA] ?? x.name })), jam: l.hours.map((x) => ({ hari: x.weekday, jam: x.hour, nota: x.notes, jual: x.sales })), pengeluaran: l.expenses.map(keBagian),
   diam: l.idle.map((x) => ({ nama: x.name, satuan: x.unit, jumlah: x.quantity, nilai: x.value ?? null })), pelanggan: l.customers?.map(keBagian) ?? null,
 });

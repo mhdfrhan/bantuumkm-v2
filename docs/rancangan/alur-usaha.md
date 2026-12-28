@@ -194,7 +194,7 @@ Acuannya [Blueprint v2 usaha](../blueprint-v2/usaha/) dan cerita pemilik. Isinya
 ## Keputusan pemilik (25 Des 2026)
 1. Satu usaha boleh memakai lebih dari satu alur. Satu jadi yang utama, sisanya tambahan.
 2. Tiap cabang boleh punya alur sendiri. Kalau tidak diatur, ikut usahanya. Yang bisa mengubah cuma pemilik.
-3. Alur yang butuh bagian baru dibuat belakangan: **J8 dan R6** (tagihan tiap bulan), **G5 dan P4** (barang dibawa sales atau dititip), **P3** (bahan milik pelanggan). Lihat D17 di [fitur yang ditunda](../project/DEFERRED_FEATURES.md).
+3. Alur yang butuh bagian baru sudah jadi 28 Des 2026: **J8 dan R6** (tab Langganan), **G5 dan P4** (tab Dibawa sales atau Titip jual), **P3** (bahan titipan di pesanannya). Aturannya di [rencana sebelum Fase 9](rencana-sebelum-fase-9.md) bagian G.
 
 **J6 Paket beberapa kali** sudah jadi di langkah ketiga. Paketnya dibayar lunas dulu, jatahnya berkurang tiap datang, dan ada masa berlakunya. Harganya buat semua kedatangan. Ini fitur tambahan berbayar, jadi baru bisa dipakai lewat server setelah pembelian fitur tambahan ada di Fase 6.
 

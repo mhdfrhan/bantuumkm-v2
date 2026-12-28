@@ -14,7 +14,7 @@ import { rupiah } from '@bantu/ui/gerak';
 import { urut } from '@bantu/ui/lib/urut';
 import { hariIniTeks, hitungBelanja } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
-import { cocokkanBarang, jumlahDasar } from '@bantu/data/isi-ai';
+import { belanjaAI } from '@bantu/data/isi-ai';
 import type { Belanja, IsiAI, Pemasok } from '@bantu/data/tipe';
 import { angkaSaja, Bilah, desimal, Formulir, formatTanggal, kapan, PilihCara, TombolYakin, type CaraUang } from '@/komponen/alat';
 import { GalatUmum } from '@/komponen/galat-umum';
@@ -127,18 +127,8 @@ function FormBelanja({ onBeres }: { onBeres: () => void }) {
   const total = isi.reduce((a, x) => a + Number(x.total || 0), 0);
   const barang = (data?.isi ?? []).filter((b) => b.jenis !== 'jasa' && b.jenis !== 'paket' && !b.arsip);
   function dariAI(h: IsiAI) {
+    const { masuk, lewat } = belanjaAI(h, barang);
     if (h.pemasok) aturDari(h.pemasok);
-    const [masuk, lewat]: [Pilih[], string[]] = [[], []];
-    for (const x of h.baris) {
-      const b = cocokkanBarang(x.nama, barang);
-      const jumlah = b && x.jumlah ? jumlahDasar(b, x.jumlah, x.satuan) : null;
-      if (!b || masuk.some((y) => y.barang_id === b.id)) lewat.push(b ? `${x.nama} (ditulis dua kali)` : `${x.nama} (pilih sendiri, belum ketemu yang cocok)`);
-      else {
-        masuk.push({ barang_id: b.id, satuan_id: '', jumlah: jumlah?.replace('.', ',') ?? '', total: x.total ?? '' });
-        const kurang = [!x.jumlah ? 'jumlahnya belum disebut' : !jumlah && `satuan ${x.satuan} nggak dikenal`, !x.total && 'harganya belum disebut', x.cek.length > 0 && 'angkanya nggak ada di tulisanmu'].filter(Boolean);
-        if (kurang.length) lewat.push(`${x.nama} (${kurang.join(', ')})`);
-      }
-    }
     aturIsi(masuk); aturBelum(lewat);
   }
   return (

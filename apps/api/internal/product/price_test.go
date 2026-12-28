@@ -23,6 +23,15 @@ func rp(t *testing.T, s string) money.Rupiah {
 	return n
 }
 
+func cost(t *testing.T, s string) money.Cost {
+	t.Helper()
+	n, err := money.ParseCost(s)
+	if err != nil {
+		t.Fatal(s, err)
+	}
+	return n
+}
+
 func qty(t *testing.T, s string) money.Qty {
 	t.Helper()
 	n, err := money.ParseQty(s)
@@ -55,6 +64,21 @@ func TestSameAsScreens(t *testing.T) {
 				HariIni        string
 			}
 			Hasil [2]string
+		}
+		Gratis []struct {
+			Satuan   struct{ Harga, Faktor string }
+			Promo    *struct{ Harga, Mulai, Selesai string }
+			Aplikasi map[string]string `json:"harga_kelompok"`
+			Gratis   struct {
+				Beli, Gratis   int16
+				Mulai, Selesai string
+			}
+			Jumlah string
+			Cara   struct {
+				Asal    *string
+				HariIni string
+			}
+			Hasil [3]string
 		}
 		Modal []struct {
 			Barang []struct {
@@ -110,6 +134,36 @@ func TestSameAsScreens(t *testing.T) {
 		}
 	}
 
+	if len(v.Gratis) < 300 {
+		t.Fatal("contoh promo gratisnya kurang:", len(v.Gratis))
+	}
+	for i, c := range v.Gratis {
+		x := &Product{GroupPrices: map[uuid.UUID]money.Rupiah{}}
+		for k, h := range c.Aplikasi {
+			x.GroupPrices[id(k)] = rp(t, h)
+		}
+		if p := c.Promo; p != nil {
+			at, from, until := rp(t, p.Harga), money.Day(p.Mulai), money.Day(p.Selesai)
+			x.Row.PromoPrice, x.Row.PromoFrom, x.Row.PromoUntil = &at, &from, &until
+		}
+		from, until := money.Day(c.Gratis.Mulai), money.Day(c.Gratis.Selesai)
+		x.Row.GiftBuy, x.Row.GiftFree, x.Row.GiftFrom, x.Row.GiftUntil = &c.Gratis.Beli, &c.Gratis.Gratis, &from, &until
+		terms := Terms{Today: money.Day(c.Cara.HariIni)}
+		if k := c.Cara.Asal; k != nil {
+			g := id(*k)
+			terms.Channel = &g
+		}
+		u, n := dbgen.LoadUnitsRow{Factor: qty(t, c.Satuan.Faktor), Price: rp(t, c.Satuan.Harga)}, qty(t, c.Jumlah)
+		price, kind := x.Price(u, n, terms)
+		got := [3]string{price.String(), names[kind], ""}
+		if pay, ok := x.Gift(u, n, terms); ok {
+			got = [3]string{u.Price.String(), "gratis", pay.String()}
+		}
+		if got != c.Hasil {
+			t.Errorf("gratis %d: %v, seharusnya %v", i, got, c.Hasil)
+		}
+	}
+
 	kinds := map[string]string{"bahan": "material", "kemasan": "packaging", "upah": "labor", "pihak_lain": "vendor", "lain": "other"}
 	for i, c := range v.Modal {
 		s := Set{}
@@ -121,7 +175,7 @@ func TestSameAsScreens(t *testing.T) {
 		}
 		for _, b := range c.Barang {
 			x := &Product{Ingredients: read(b.Resep), Contents: read(b.Paket)}
-			x.ID, x.Tracked, x.Row.Cost = id(b.ID), b.Stok != nil, rp(t, b.Modal)
+			x.ID, x.Tracked, x.Row.Cost = id(b.ID), b.Stok != nil, cost(t, b.Modal)
 			if h := b.Hpp; h != nil {
 				yield, waste := qty(t, h.Hasil), qty(t, h.Susut)
 				x.Row.RecipeYield, x.Row.RecipeWaste = &yield, &waste
@@ -133,9 +187,9 @@ func TestSameAsScreens(t *testing.T) {
 		}
 		for n, b := range c.Barang {
 			x, want := s[id(b.ID)], c.Hasil[n]
-			cost, ok := s.Cost(x)
-			if ok != (want.Modal != nil) || ok && cost.String() != *want.Modal {
-				t.Errorf("modal %d %s: %s %v, seharusnya %v", i, b.ID, cost, ok, want.Modal)
+			got, ok := s.Cost(x)
+			if ok != (want.Modal != nil) || ok && got.String() != *want.Modal {
+				t.Errorf("modal %d %s: %s %v, seharusnya %v", i, b.ID, got, ok, want.Modal)
 			}
 			if got := x.Labor().String(); got != want.Upah {
 				t.Errorf("upah %d %s: %s, seharusnya %s", i, b.ID, got, want.Upah)

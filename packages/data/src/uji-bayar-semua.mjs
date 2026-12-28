@@ -74,7 +74,7 @@ const tambah = (kunci, o = {}) => { const m = { kunci, cabang: [], jumlah: 1, pe
 await belanja(paket('Mulai', 1)); await belanja(paket('Mulai', 6)); await belanja(paket('Tumbuh', 12, true));
 /* Fitur tambahan yang udah jadi. Yang belum jadi nggak bisa dibuka, walau dari admin. Yang per cabang dan kredit diuji di apps/api/internal/integration. */
 cek('fitur belum jadi nggak bisa dijual', kode(await A.simpan('tambahan', 'kds', { rilis: 'umum', dijual: true }, { alasan: 'Simulasi bayar' })), 'isian_salah');
-await tambah('brand_receipt'); await tambah('staff5', { jumlah: 2 }); await tambah('setup'); await tambah('migration'); await tambah('outlet1');
+await tambah('brand_receipt'); await tambah('staff5', { jumlah: 2 }); await tambah('setup'); await tambah('outlet1');
 const rutin = isi('punya', await L.tambahanUsaha(b.id)).punya.find((x) => x.kunci === 'outlet1'); await tambah('outlet1', { punya: rutin.id });
 /* Alat kasir. Ongkirnya titipan */
 const alatAsal = Object.fromEntries((await A.semua('perangkat')).data.map((x) => [x.id, x]));

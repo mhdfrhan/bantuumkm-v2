@@ -78,7 +78,7 @@ func (s Service) Preview(ctx context.Context, code string, b identity.Browser) (
 	if err != nil {
 		return out, err
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, i.TenantID, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, i.TenantID, func(q *dbgen.Queries) error {
 		m, err := q.FindInvitedStaff(ctx, dbgen.FindInvitedStaffParams{TenantID: i.TenantID, ID: i.MembershipID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Dead
@@ -104,7 +104,7 @@ func (s Service) Accept(ctx context.Context, code, password string, b identity.B
 	}
 	at := dbgen.FindInvitedStaffParams{TenantID: i.TenantID, ID: i.MembershipID}
 	var m dbgen.FindInvitedStaffRow
-	err = s.DB.InTenant(ctx, uuid.Nil, i.TenantID, func(q *dbgen.Queries) error { m, err = q.FindInvitedStaff(ctx, at); return err })
+	err = s.DB.Public(ctx, i.TenantID, func(q *dbgen.Queries) error { m, err = q.FindInvitedStaff(ctx, at); return err })
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && m.PhoneE164 == nil) {
 		return g, tenant, Dead
 	}

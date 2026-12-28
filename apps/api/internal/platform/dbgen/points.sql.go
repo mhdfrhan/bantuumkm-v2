@@ -13,8 +13,39 @@ import (
 	"github.com/google/uuid"
 )
 
+const findPointsOfOrder = `-- name: FindPointsOfOrder :one
+SELECT customer_id, points_spend, points_each, (paid - charges_sum(charges, ''))::rupiah AS paid, (closed_at IS NOT NULL AND cancelled_at IS NULL AND paid >= total AND sale_id IS NULL AND module <> 'produksi')::boolean AS settled FROM orders WHERE tenant_id = $1 AND id = $2
+`
+
+type FindPointsOfOrderParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+type FindPointsOfOrderRow struct {
+	CustomerID  *uuid.UUID
+	PointsSpend money.Rupiah
+	PointsEach  int32
+	Paid        money.Rupiah
+	Settled     bool
+}
+
+// Jaminan dan denda dicatat di nota sendiri, jadi tidak ikut di paid.
+func (q *Queries) FindPointsOfOrder(ctx context.Context, arg FindPointsOfOrderParams) (FindPointsOfOrderRow, error) {
+	row := q.db.QueryRow(ctx, findPointsOfOrder, arg.TenantID, arg.ID)
+	var i FindPointsOfOrderRow
+	err := row.Scan(
+		&i.CustomerID,
+		&i.PointsSpend,
+		&i.PointsEach,
+		&i.Paid,
+		&i.Settled,
+	)
+	return i, err
+}
+
 const findPointsOfSale = `-- name: FindPointsOfSale :one
-SELECT s.customer_id, s.points_spend, s.points_each, s.debt, (s.total + coalesce((SELECT sum(r.total) FROM sales r WHERE r.tenant_id = s.tenant_id AND r.origin_id = s.id), 0))::rupiah AS net,
+SELECT s.customer_id, s.points_spend, s.points_each, s.debt, (s.total - charges_sum(s.charges, '') + coalesce((SELECT sum(r.total - charges_sum(r.charges, '')) FROM sales r WHERE r.tenant_id = s.tenant_id AND r.origin_id = s.id), 0))::rupiah AS net,
   coalesce((SELECT sum(e.points) FROM point_entries e WHERE e.tenant_id = s.tenant_id AND e.sale_id = s.id AND e.kind IN ('earn', 'take')), 0)::bigint AS earned
 FROM sales s WHERE s.tenant_id = $1 AND s.id = $2 AND s.kind = 'sale'
 `
@@ -33,7 +64,7 @@ type FindPointsOfSaleRow struct {
 	Earned      int64
 }
 
-// net adalah yang benar-benar dibayar sesudah retur. earned adalah poin yang sudah telanjur dikasih.
+// net adalah barang yang benar-benar dibayar sesudah retur, tanpa layanan, ongkir, dan pajak. earned adalah poin yang sudah telanjur dikasih.
 func (q *Queries) FindPointsOfSale(ctx context.Context, arg FindPointsOfSaleParams) (FindPointsOfSaleRow, error) {
 	row := q.db.QueryRow(ctx, findPointsOfSale, arg.TenantID, arg.ID)
 	var i FindPointsOfSaleRow
@@ -49,7 +80,7 @@ func (q *Queries) FindPointsOfSale(ctx context.Context, arg FindPointsOfSalePara
 }
 
 const insertPoints = `-- name: InsertPoints :exec
-INSERT INTO point_entries (tenant_id, business_id, customer_id, sale_id, kind, points) VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO point_entries (tenant_id, business_id, customer_id, sale_id, order_id, kind, points) VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type InsertPointsParams struct {
@@ -57,6 +88,7 @@ type InsertPointsParams struct {
 	BusinessID uuid.UUID
 	CustomerID uuid.UUID
 	SaleID     *uuid.UUID
+	OrderID    *uuid.UUID
 	Kind       string
 	Points     int64
 }
@@ -67,6 +99,7 @@ func (q *Queries) InsertPoints(ctx context.Context, arg InsertPointsParams) erro
 		arg.BusinessID,
 		arg.CustomerID,
 		arg.SaleID,
+		arg.OrderID,
 		arg.Kind,
 		arg.Points,
 	)
@@ -74,7 +107,7 @@ func (q *Queries) InsertPoints(ctx context.Context, arg InsertPointsParams) erro
 }
 
 const listPoints = `-- name: ListPoints :many
-SELECT e.id, e.kind, e.points, e.created_at, s.number FROM point_entries e LEFT JOIN sales s ON s.tenant_id = e.tenant_id AND s.id = e.sale_id
+SELECT e.id, e.kind, e.points, e.created_at, s.number, k.number AS order_number FROM point_entries e LEFT JOIN sales s ON s.tenant_id = e.tenant_id AND s.id = e.sale_id LEFT JOIN orders k ON k.tenant_id = e.tenant_id AND k.id = e.order_id
 WHERE e.tenant_id = $1 AND e.business_id = $2 AND e.customer_id = $3 ORDER BY e.id DESC LIMIT 200
 `
 
@@ -85,11 +118,12 @@ type ListPointsParams struct {
 }
 
 type ListPointsRow struct {
-	ID        int64
-	Kind      string
-	Points    int64
-	CreatedAt time.Time
-	Number    *string
+	ID          int64
+	Kind        string
+	Points      int64
+	CreatedAt   time.Time
+	Number      *string
+	OrderNumber *string
 }
 
 func (q *Queries) ListPoints(ctx context.Context, arg ListPointsParams) ([]ListPointsRow, error) {
@@ -107,7 +141,42 @@ func (q *Queries) ListPoints(ctx context.Context, arg ListPointsParams) ([]ListP
 			&i.Points,
 			&i.CreatedAt,
 			&i.Number,
+			&i.OrderNumber,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPointsOfOrder = `-- name: ListPointsOfOrder :many
+SELECT customer_id, sum(points)::bigint AS earned FROM point_entries WHERE tenant_id = $1 AND order_id = $2::uuid GROUP BY customer_id ORDER BY customer_id
+`
+
+type ListPointsOfOrderParams struct {
+	TenantID uuid.UUID
+	OrderID  uuid.UUID
+}
+
+type ListPointsOfOrderRow struct {
+	CustomerID uuid.UUID
+	Earned     int64
+}
+
+func (q *Queries) ListPointsOfOrder(ctx context.Context, arg ListPointsOfOrderParams) ([]ListPointsOfOrderRow, error) {
+	rows, err := q.db.Query(ctx, listPointsOfOrder, arg.TenantID, arg.OrderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPointsOfOrderRow{}
+	for rows.Next() {
+		var i ListPointsOfOrderRow
+		if err := rows.Scan(&i.CustomerID, &i.Earned); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -216,6 +285,40 @@ func (q *Queries) SavePoints(ctx context.Context, arg SavePointsParams) error {
 		arg.ExpiresAt,
 	)
 	return err
+}
+
+const setChargeRules = `-- name: SetChargeRules :execrows
+UPDATE businesses SET service_rate = $3, tax_name = $4, tax_rate = $5, delivery_on = $6, cash_rounding = $7, cash_nearest = $8, version = version + 1 WHERE tenant_id = $1 AND id = $2 AND version = $9 AND status = 'active'
+`
+
+type SetChargeRulesParams struct {
+	TenantID        uuid.UUID
+	ID              uuid.UUID
+	ServiceRate     int16
+	TaxName         string
+	TaxRate         int16
+	DeliveryOn      bool
+	CashRounding    int16
+	CashNearest     bool
+	ExpectedVersion int32
+}
+
+func (q *Queries) SetChargeRules(ctx context.Context, arg SetChargeRulesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setChargeRules,
+		arg.TenantID,
+		arg.ID,
+		arg.ServiceRate,
+		arg.TaxName,
+		arg.TaxRate,
+		arg.DeliveryOn,
+		arg.CashRounding,
+		arg.CashNearest,
+		arg.ExpectedVersion,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setPointRules = `-- name: SetPointRules :execrows

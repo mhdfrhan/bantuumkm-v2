@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { PlusIcon } from 'lucide-react-native';
 import { hariIniTeks, hitungBelanja } from '@bantu/data/harga';
 import { angkaBiasa, dariRibu, keRibu } from '@bantu/data/hitung';
-import type { Belanja, Pemasok } from '@bantu/data/tipe';
+import { belanjaAI } from '@bantu/data/isi-ai';
+import type { Belanja, IsiAI, Pemasok } from '@bantu/data/tipe';
 import { angkaSaja, desimal, formatTanggal, kapan } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Besar, Galat, Judul, Kotak, T, Tombol } from '@/ui/dasar';
@@ -15,7 +16,8 @@ import { kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { useLayar } from '@/ui/warna';
-import { IsianSaran, IsianUang, PilihCara, TombolYakin, type CaraUang } from '@/komponen/alat';
+import { PakaiAI } from '@/komponen/isi-ai';
+import { Catatan, IsianSaran, IsianUang, PilihCara, TombolYakin, type CaraUang } from '@/komponen/alat';
 import { samarkan } from '@/komponen/foto-barang';
 import { Halaman } from '@/komponen/kerangka';
 import { JumlahBaris, PilihBanyak, type Pilih } from '@/komponen/pilih-banyak';
@@ -127,11 +129,21 @@ function FormBelanja({ onBeres }: { onBeres: () => void }) {
   const { data } = useAmbil(`pilih|${cabang}`, () => layanan.barang(cabang, ''));
   const kenal = useAmbil(`pemasok|${bisnis.id}`, () => layanan.pemasok(bisnis.id));
   const total = isi.reduce((a, x) => a + Number(x.total || 0), 0);
+  const [dari, aturDari] = useState({ nama: '', kali: 0 });
+  const [belum, aturBelum] = useState<string[]>([]);
+  const barang = (data?.isi ?? []).filter((b) => b.jenis !== 'jasa' && b.jenis !== 'paket' && !b.arsip);
+  function dariAI(h: IsiAI) {
+    const { masuk, lewat } = belanjaAI(h, barang);
+    if (h.pemasok) aturDari({ nama: h.pemasok, kali: dari.kali + 1 });
+    aturIsi(masuk); aturBelum(lewat);
+  }
   return (
     <Formulir tombol="Simpan" kirim={(d) => layanan.tambahBelanja(cabang, { dari: d('dari'), jatuh_tempo: d('jatuh_tempo') || null, baris: isi.map((x) => ({ barang_id: x.barang_id, jumlah: desimal(x.jumlah), total: x.total })) })} onBeres={onBeres}>
       {(salah) => <>
-        <IsianSaran label="Belanja di mana?" name="dari" maks={80} contoh="Misalnya: Grosir Makmur" salah={salah.dari} saran={kenal.data?.isi.map((p) => p.nama) ?? []} />
-        <PilihBanyak belanja label="Beli apa aja?" bantu="Tulis jumlah dan total harganya. Modalnya kami hitung." barang={(data?.isi ?? []).filter((b) => b.jenis !== 'jasa' && b.jenis !== 'paket' && !b.arsip)} nilai={isi} onUbah={aturIsi} salah={salah.baris} />
+        <PakaiAI form="belanja" onHasil={dariAI} />
+        {belum.length > 0 && <Catatan><B>Perlu kamu cek:</B> {belum.join(', ')}.</Catatan>}
+        <IsianSaran key={dari.kali} awal={dari.nama} label="Belanja di mana?" name="dari" maks={80} contoh="Misalnya: Grosir Makmur" salah={salah.dari} saran={kenal.data?.isi.map((p) => p.nama) ?? []} />
+        <PilihBanyak belanja label="Beli apa aja?" bantu="Tulis jumlah dan total harganya. Modalnya kami hitung." barang={barang} nilai={isi} onUbah={aturIsi} salah={salah.baris} />
         {total > 0 && <Kotak baris antara alas="krem" r={22} px={18} py={14}><T>Total</T><T x s={24} angka>{rupiah(total)}</T></Kotak>}
         <IsianTanggal label="Harus dibayar sebelum" opsional name="jatuh_tempo" bantu="Isi kalau bayarnya belakangan. Pembayarannya dicatat dari rincian belanja." salah={salah.jatuh_tempo} />
       </>}

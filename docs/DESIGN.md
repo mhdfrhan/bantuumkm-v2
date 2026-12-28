@@ -131,6 +131,11 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Notifikasi | `Lonceng`, `AjakNotifikasi` (ajakan di atas, izinnya baru diminta setelah ditekan), dan `AturNotif` dari `komponen/notifikasi`. Jenis baru ditambah di server (`internal/notify`) dan `packages/data/src/notifikasi.ts` |
 | Urusan akun sendiri di HP | `Akunku`: email, PIN, sidik jari, HP yang masuk |
 | HP belum siap jualan tanpa internet | `SiapPutus`, sekali tekan buat pemilik |
+| Pajak, layanan, ongkir, pembulatan | `AturBiaya` buat mengatur, `BiayaKerja` di isian harga, `DaftarTambahan` buat rincian di atas total |
+| Langganan, barang di luar, bahan titipan | `DaftarBulanan`, `DenganBawaan`, `IsianBahan` dan `BahanTitipanKerja` |
+| Kiriman yang jawabannya hilang | `BelumJelas`. Jangan bilang gagal sebelum nasibnya dicek |
+| Kabar langsung lagi putus | `Terputus` |
+| Menutup usaha atau akun | `TutupAkun` |
 | Tombol angka | `PapanAngka`. Tingginya mengecil sendiri di layar pendek, supaya angka 0 tetap kelihatan |
 | Fitur yang belum dipunyai | `ContohFitur`, isinya di `packages/data/src/contoh-fitur.ts`. Fitur baru yang dikunci atau dijual wajib punya contoh, kecuali memang tidak punya tampilan |
 | Tombol buat kemampuan paket tertentu | `TombolFitur`. Yang terkunci cuma kelihatan pemilik, isinya contoh dan ajakan naik paket |
@@ -148,6 +153,8 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Cari dan saringan | `Cari`, `Bilah`. Pilihan detail atau ringkas nggak ditaruh di sini |
 | Detail atau ringkas | `KepalaDaftar`, di kanan atas daftarnya. Pilihan orangnya diingat, bawaannya detail |
 | Daftar yang tulisannya panjang | `Tabel`. Di HP kolomnya turun ke bawah |
+
+**Tombol selalu rapi di lebar 360.** Tulisannya satu baris, dan tidak ada yang turun sendirian. Deretan `Tombol` di `Kotak baris lipat` dan `Button` di `flex-wrap` mengisi lebarnya sendiri. Kalau ada tiga tombol, yang utama dapat satu baris penuh. Empat atau lima pilihan memakai `petakPilihan`, di aplikasi HP `Pilihan` sudah mengaturnya.
 
 Di HP semua panel naik dari bawah dengan sendirinya. Daftar panjang (50 meja, ratusan barang) memakai petak ringkas dan saringan, bukan kartu besar satu-satu.
 

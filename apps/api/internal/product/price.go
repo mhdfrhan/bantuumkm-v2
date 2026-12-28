@@ -61,6 +61,33 @@ func (x *Product) cheapest(u dbgen.LoadUnitsRow, n money.Qty, t Terms) (money.Ru
 	return best, kind
 }
 
+// Gift adalah jumlah yang tetap dibayar waktu promo beli X gratis Y. ok bernilai false kalau tidak ada yang gratis atau harga lain lebih murah.
+// Dihitung dari harga jual biasa, tidak digabung dengan promo, grosir, atau harga kelompok.
+func (x *Product) Gift(u dbgen.LoadUnitsRow, n money.Qty, t Terms) (pay money.Qty, ok bool) {
+	r := x.Row
+	if r.GiftBuy == nil || u.Factor != 1000 || t.Surcharge != nil || t.Today < *r.GiftFrom || t.Today > *r.GiftUntil {
+		return 0, false
+	}
+	if t.Channel != nil {
+		if _, set := x.GroupPrices[*t.Channel]; set {
+			return 0, false
+		}
+	}
+	whole, buy, free := n/1000, money.Qty(*r.GiftBuy), money.Qty(*r.GiftFree)
+	given := whole/(buy+free)*free + max(whole%(buy+free)-buy, 0)
+	if given <= 0 {
+		return 0, false
+	}
+	pay = n - given*1000
+	best, _ := x.cheapest(u, n, t)
+	with, err := u.Price.Times(pay)
+	if err != nil {
+		return 0, false
+	}
+	other, err := best.Times(n)
+	return pay, err != nil || with < other
+}
+
 func (x *Product) yield() (yield, waste money.Qty) {
 	if x.Row.RecipeYield == nil {
 		return 1000, 0
@@ -69,9 +96,9 @@ func (x *Product) yield() (yield, waste money.Qty) {
 }
 
 // Cost adalah modal satu satuan dasar. ok bernilai false kalau ada bahan yang modalnya belum diisi.
-func (s Set) Cost(x *Product) (money.Rupiah, bool) { return s.cost(x, nil) }
+func (s Set) Cost(x *Product) (money.Cost, bool) { return s.cost(x, nil) }
 
-func (s Set) cost(x *Product, path []uuid.UUID) (money.Rupiah, bool) {
+func (s Set) cost(x *Product, path []uuid.UUID) (money.Cost, bool) {
 	path = append(slices.Clip(path), x.ID)
 	if len(x.Contents) > 0 {
 		return s.costOf(x.Contents, path)
@@ -83,14 +110,14 @@ func (s Set) cost(x *Product, path []uuid.UUID) (money.Rupiah, bool) {
 }
 
 // recipeCost menghitung modal dari rinciannya, tanpa melihat modal rata-rata yang tersimpan.
-func (s Set) recipeCost(x *Product, path []uuid.UUID) (money.Rupiah, bool) {
+func (s Set) recipeCost(x *Product, path []uuid.UUID) (money.Cost, bool) {
 	batch, ok := s.batchCost(x, path)
 	if !ok {
 		return 0, false
 	}
 	yield, _ := x.yield()
-	n, err := money.MulDiv(int64(batch), 1000, int64(yield))
-	return money.Rupiah(n), err == nil
+	n, err := batch.Ratio(1000, int64(yield))
+	return n, err == nil
 }
 
 // MakingCost adalah biaya membuat sekian barang menurut resepnya sekarang: bahan, susut, upah, dan lainnya.
@@ -103,37 +130,37 @@ func (s Set) MakingCost(x *Product, n money.Qty) (money.Rupiah, bool) {
 		return 0, false
 	}
 	yield, _ := x.yield()
-	v, err := money.MulDiv(int64(batch), int64(n), int64(yield))
+	v, err := money.Ratio(int64(batch), int64(n), 1, int64(yield), 1000)
 	return money.Rupiah(v), err == nil
 }
 
-func (s Set) batchCost(x *Product, path []uuid.UUID) (money.Rupiah, bool) {
+func (s Set) batchCost(x *Product, path []uuid.UUID) (money.Cost, bool) {
 	material, ok := s.costOf(x.Ingredients, path)
 	if !ok {
 		return 0, false
 	}
-	var spoil, rest money.Rupiah
+	var spoil, rest money.Cost
 	for _, c := range x.Costs {
 		switch c.Kind {
 		case "material", "packaging":
-			spoil += c.Cost
+			spoil += money.CostOf(c.Cost)
 		default:
-			rest += c.Cost
+			rest += money.CostOf(c.Cost)
 		}
 	}
 	_, waste := x.yield()
-	lost, err := money.MulDiv(int64(material+spoil), int64(waste), 100_000)
-	return material + spoil + rest + money.Rupiah(lost), err == nil
+	lost, err := (material + spoil).Ratio(int64(waste), 100_000)
+	return material + spoil + rest + lost, err == nil
 }
 
-func (s Set) costOf(parts []Part, path []uuid.UUID) (total money.Rupiah, ok bool) {
+func (s Set) costOf(parts []Part, path []uuid.UUID) (total money.Cost, ok bool) {
 	for _, r := range parts {
 		y := s[r.ID]
 		if y == nil || slices.Contains(path, r.ID) {
 			return 0, false
 		}
 		c, known := s.cost(y, path)
-		n, err := c.Times(r.Qty)
+		n, err := c.Scale(r.Qty)
 		if !known || err != nil {
 			return 0, false
 		}
@@ -149,16 +176,16 @@ func (s Set) Of(x *Product, n money.Qty) (money.Rupiah, error) {
 }
 
 // Labor adalah upah di dalam modalnya, supaya tidak dihitung dua kali dengan gaji.
-func (x *Product) Labor() money.Rupiah {
-	var all money.Rupiah
+func (x *Product) Labor() money.Cost {
+	var all money.Cost
 	for _, c := range x.Costs {
 		if c.Kind == "labor" {
-			all += c.Cost
+			all += money.CostOf(c.Cost)
 		}
 	}
 	yield, _ := x.yield()
-	n, _ := money.MulDiv(int64(all), 1000, int64(yield))
-	return money.Rupiah(n)
+	n, _ := all.Ratio(1000, int64(yield))
+	return n
 }
 
 // Loops menjawab apakah bahan atau isi paketnya akhirnya kembali ke barang itu sendiri.

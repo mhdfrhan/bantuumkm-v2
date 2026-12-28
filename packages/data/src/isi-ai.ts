@@ -1,7 +1,7 @@
 /** Isi otomatis: pencocokan hasil AI ke form, dan tiruannya buat data contoh. */
-import { dariRibu, keRibu } from './hitung';
+import { dariRibu, jumlahBenar, keRibu, kirimModal } from './hitung';
 import { drafArea, MAKS_MEJA, type DrafArea } from './meja';
-import type { AreaMeja, Barang, BarisAI, FormAI, IsiAI } from './tipe';
+import type { AreaMeja, Barang, BarisAI, FormAI, IsiAI, KirimBarang } from './tipe';
 
 export const MAKS_TULISAN = 1000;
 export const CONTOH_AI: Record<FormAI, string> = {
@@ -30,6 +30,50 @@ export function jumlahDasar(b: Barang, jumlah: string, satuan: string): string |
   const s = satuan ? b.satuan.find((x) => kunci(x.nama) === kunci(satuan)) : b.satuan[0];
   return s ? dariRibu(Math.round((keRibu(jumlah) * keRibu(s.faktor)) / 1000)) : null;
 }
+/** Isi formulir belanja dari tulisannya, dan apa saja yang masih harus dicek orangnya. */
+export function belanjaAI(h: IsiAI, barang: Barang[]) {
+  const masuk: { barang_id: string; satuan_id: string; jumlah: string; total: string }[] = [], lewat: string[] = [];
+  for (const x of h.baris) {
+    const b = cocokkanBarang(x.nama, barang);
+    const jumlah = b && x.jumlah ? jumlahDasar(b, x.jumlah, x.satuan) : null;
+    if (!b || masuk.some((y) => y.barang_id === b.id)) lewat.push(b ? `${x.nama} (ditulis dua kali)` : `${x.nama} (pilih sendiri, belum ketemu yang cocok)`);
+    else {
+      masuk.push({ barang_id: b.id, satuan_id: '', jumlah: jumlah?.replace('.', ',') ?? '', total: x.total ?? '' });
+      const kurang = [!x.jumlah ? 'jumlahnya belum disebut' : !jumlah && `satuan ${x.satuan} nggak dikenal`, !x.total && 'harganya belum disebut', x.cek.length > 0 && 'angkanya nggak ada di tulisanmu'].filter(Boolean);
+      if (kurang.length) lewat.push(`${x.nama} (${kurang.join(', ')})`);
+    }
+  }
+  return { masuk, lewat };
+}
+/** Barang hasil bacaan yang lagi dicek di layar. */
+export type BarisBarangAI = { nama: string; satuan: string; harga: string; modal: string; stok: string; asal: BarisAI };
+export const barisBarangAI = (h: IsiAI, satuan: string): BarisBarangAI[] => h.baris.map((x) => ({ nama: x.nama, satuan: x.satuan || satuan, harga: x.harga ?? '', modal: x.modal ?? '', stok: x.jumlah?.replace('.', ',') ?? '', asal: x }));
+const kunciNama = (x: { nama: string }) => x.nama.trim().toLowerCase();
+/** Yang belum lengkap, lalu yang angkanya nggak ada di tulisannya dan belum disentuh orangnya. */
+export function periksaBarangAI(isi: BarisBarangAI[], semua: Barang[]) {
+  const ada = new Set(semua.map(kunciNama));
+  return isi.map((x, i) => {
+    const salah = {
+      nama: !x.nama.trim() ? 'Isi namanya dulu.' : ada.has(kunciNama(x)) ? 'Udah ada di daftar barang. Ganti namanya atau hapus dari sini.' : isi.findIndex((y) => kunciNama(y) === kunciNama(x)) !== i ? 'Namanya dobel.' : undefined,
+      harga: Number(x.harga) > 0 ? undefined : 'Isi harganya.',
+      satuan: x.satuan.trim() ? undefined : 'Isi satuannya.',
+      stok: x.stok && !jumlahBenar(x.stok.replace(',', '.').replace(/\s/g, '')) ? 'Angkanya belum benar.' : undefined,
+    };
+    const cek = (k: BarisAI['cek'][number], kini: string, dulu: string | null) => (x.asal.cek.includes(k) && kini === (dulu ?? '') ? 'Cek lagi, angkanya nggak ada di tulisanmu.' : undefined);
+    return { kurang: Object.values(salah).some(Boolean), nama: salah.nama, satuan: salah.satuan, harga: salah.harga ?? cek('harga', x.harga, x.asal.harga), stok: salah.stok ?? cek('jumlah', x.stok, x.asal.jumlah?.replace('.', ',') ?? null), modal: cek('modal', x.modal, x.asal.modal) };
+  });
+}
+export const kirimBarangAI = (isi: BarisBarangAI[], jenis: Barang['jenis'], { modal, grosir }: { modal: boolean; grosir: boolean }): KirimBarang[] => isi.map((x) => ({
+  jenis: jenis === 'jasa' && x.stok ? 'barang' : jenis, nama: x.nama.trim(), satuan_dasar: x.satuan.trim(), harga: x.harga, stok: x.stok ? x.stok.replace(',', '.').replace(/\s/g, '') : null, kelompok: x.asal.kelompok || null,
+  ...(modal && { modal: kirimModal(x.modal) }), ...(grosir && { grosir: x.asal.tingkat }),
+}));
+/** Keterangan sesudah dibaca. */
+export const kabarAI = (h: IsiAI) => [
+  h.tiruan && 'Ini cuma peragaan di data contoh, belum AI asli.',
+  h.cadangan && 'AI utamanya lagi sibuk, jadi ini dibaca AI cadangan. Ceknya lebih teliti, ya.',
+  h.dilewati > 0 && `${h.dilewati} dilewatin karena nggak jelas di tulisanmu.`,
+].filter(Boolean).join(' ');
+export const JENIS_AWAL_AI: Record<string, [jenis: Barang['jenis'], satuan: string]> = { fnb: ['barang', 'porsi'], work: ['jasa', 'kg'], booking: ['jasa', 'kali'], repair: ['jasa', 'kali'], rental: ['jasa', 'hari'], project: ['jasa', 'proyek'], digital: ['jasa', 'kali'] };
 /** Nomor mejanya dari yang disebut orangnya. Kalau tidak disebut, dari nomor kosong terkecil. */
 export function areaAI(isi: IsiAI['area']): DrafArea[] {
   const hasil: AreaMeja[] = isi.map((x) => ({ nama: x.nama, meja: x.mulai ? Array.from({ length: Math.min(x.banyak, MAKS_MEJA) }, (_, i) => x.mulai! + i) : [] }));

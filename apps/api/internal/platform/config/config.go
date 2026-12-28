@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 
 	"bantuumkm/api/internal/platform/secret"
@@ -17,6 +18,7 @@ type Config struct {
 	DatabaseURL    string
 	ListenAddr     string
 	AllowedOrigins map[string]bool
+	SiteOrigins    map[string]bool
 	TrustedProxies []netip.Prefix
 	Box            *secret.Box
 	// AIKey kosong berarti isi otomatis dimatikan. Jangan pernah ditulis ke log.
@@ -33,7 +35,7 @@ type Payment struct {
 	// Token membuat halaman bayar di URL. Keys memeriksa tanda tangan kabarnya, boleh dua selama kuncinya lagi diganti.
 	Token, URL string
 	Keys       []string
-	// Test berarti mode uji, dan cuma bisa menyala di komputer sendiri.
+	// Test berarti mode uji, dan cuma bisa menyala di komputer sendiri atau server percobaan.
 	Test bool
 }
 
@@ -118,6 +120,12 @@ func Load() (Config, error) {
 	if c.AllowedOrigins, err = origins("ALLOWED_ORIGINS"); err != nil {
 		return c, err
 	}
+	// Situs cuma boleh mengirim formulirnya, jadi alamatnya terpisah dari dashboard.
+	if os.Getenv("SITE_ORIGINS") != "" {
+		if c.SiteOrigins, err = origins("SITE_ORIGINS"); err != nil {
+			return c, err
+		}
+	}
 	if err := c.loadPayment(); err != nil {
 		return c, err
 	}
@@ -139,7 +147,7 @@ const (
 	midtransLive = "https://api.midtrans.com"
 )
 
-// loadPayment cuma mengizinkan penyedia tiruan dan mode uji di komputer sendiri. Kalau lolos ke server asli, orang bisa melunasi tagihan tanpa uang.
+// loadPayment cuma mengizinkan penyedia tiruan di komputer sendiri, dan mode uji di sana atau di server percobaan. Kalau lolos ke server asli, orang bisa melunasi tagihan tanpa uang.
 func (c *Config) loadPayment() error {
 	names := split(os.Getenv("PAYMENT_PROVIDER"))
 	c.PaymentBack = env("PAYMENT_BACK_URL")
@@ -223,12 +231,33 @@ func (c *Config) mode(p *Payment, name, test, live string) error {
 	switch os.Getenv(name) {
 	case "sandbox":
 		p.URL, p.Test = test, true
+		if all, _ := c.trial(); all {
+			return nil
+		}
 		return c.onlyHere(name + "=sandbox")
 	case "live":
+		if _, some := c.trial(); some {
+			return errors.New(name + "=live tidak boleh di alamat percobaan")
+		}
 		p.URL = live
 		return nil
 	}
 	return errors.New(name + " isi sandbox atau live")
+}
+
+// trial memeriksa apakah alamat dashboardnya memuat bagian "percobaan", misalnya https://app.percobaan.contoh.id.
+// Yang dilihat alamatnya, bukan sakelar. Dashboard produksi tidak bisa jalan memakai alamat itu, jadi mode uji tidak bisa terbawa ke sana.
+func (c *Config) trial() (all, some bool) {
+	all = len(c.AllowedOrigins) > 0
+	for o := range c.AllowedOrigins {
+		u, err := url.Parse(o)
+		if err == nil && u.Scheme == "https" && slices.Contains(strings.Split(u.Hostname(), "."), "percobaan") {
+			some = true
+		} else {
+			all = false
+		}
+	}
+	return all, some
 }
 
 func (c *Config) onlyHere(what string) error {

@@ -381,7 +381,44 @@ func (w *work) keeps(ctx context.Context, in input, lines []contract.CartLine, o
 		}
 	}
 	same := industry.Same(w.o.StartsAt, old.StartsAt) && industry.Same(w.o.EndsAt, old.EndsAt)
-	return w.o.Module != "jadwal" || same || w.pack() || (in.Total != nil && *in.Total == old.Total.String()), nil
+	return w.o.Module != "jadwal" || same || w.pack() || (in.Total != nil && *in.Total == agreedPrice(old).String()), nil
+}
+
+// agreedPrice adalah harga yang disepakati, sebelum layanan, ongkir, dan pajak.
+func agreedPrice(o dbgen.ListOrdersRow) money.Rupiah { return o.Total - o.Charges.Sum("") }
+
+// starting adalah tambahan buat kerjaan baru. Biaya layanan cuma buat pesanan makan, dan produksi tidak pernah ditagih.
+func starting(p *workspace.Place, module string, delivery *string) (money.Charges, error) {
+	n, err := p.Delivery(delivery, 0)
+	if err != nil || module == "produksi" {
+		return money.Charges{}, err
+	}
+	r := p.Business.Charges()
+	if module != kitchen {
+		r.Service = 0
+	}
+	return r.Apply(0, n)
+}
+
+// dueOf adalah harga yang benar-benar dibayar pembeli, sudah dengan layanan dan pajaknya.
+func dueOf(p *workspace.Place, module string, price money.Rupiah) (money.Rupiah, error) {
+	c, err := starting(p, module, nil)
+	if err == nil {
+		c, err = c.Again(price)
+	}
+	return price + c.Sum(""), err
+}
+
+// settle menambahkan layanan, ongkir, dan pajak ke harga yang disepakati. Persennya ikut waktu kerjaannya dicatat.
+func (w *work) settle(price money.Rupiah) (err error) {
+	o := &w.o
+	if o.Charges, err = o.Charges.Again(price); err != nil {
+		return err
+	}
+	if o.Total = price + o.Charges.Sum(""); o.Total > money.Max {
+		return money.ErrTooLarge
+	}
+	return nil
 }
 
 // price menghitung harga baru. Slot di jam ramai kena tarif tambahannya.
@@ -401,7 +438,7 @@ func (w *work) count(f workspace.Form, in input, module string, lines bool, old 
 	o := &w.o
 	o.Extra, o.PriceGroupID = 0, nil
 	if module == "produksi" {
-		o.Total, o.DiscountKind, o.DiscountValue = 0, nil, nil
+		o.Total, o.Charges, o.DiscountKind, o.DiscountValue = 0, money.Charges{}, nil, nil
 		return nil
 	}
 	// Tidak dikirim berarti tetap. Dikirim kosong berarti biaya lainnya memang dibuang.
@@ -414,11 +451,11 @@ func (w *work) count(f workspace.Form, in input, module string, lines bool, old 
 		total = f.Money("total", *typed, "Isi angka aja.")
 	}
 	if !lines {
-		o.Total, o.DiscountKind, o.DiscountValue = total, nil, nil
+		o.DiscountKind, o.DiscountValue = nil, nil
 		if stays && in.Lines == nil {
-			o.Total = old.Total
+			total = agreedPrice(old)
 		}
-		return nil
+		return w.settle(total)
 	}
 	if err := w.bill.SetDiscount(nil); err != nil {
 		return err
@@ -453,8 +490,8 @@ func (w *work) count(f workspace.Form, in input, module string, lines bool, old 
 // recount menyamakan total kerjaan dengan barisnya.
 func (w *work) recount() error {
 	o := &w.o
-	if o.Total = w.bill.Total() + o.Extra; o.Total > money.Max {
-		return money.ErrTooLarge
+	if err := w.settle(w.bill.Total() + o.Extra); err != nil {
+		return err
 	}
 	o.DiscountKind, o.DiscountValue = w.bill.Discount()
 	if g := w.bill.Group(); g != nil {

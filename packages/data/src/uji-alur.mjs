@@ -4,7 +4,7 @@ const gudang = new Map();
 globalThis.setTimeout = (f) => { queueMicrotask(f); return 0; };
 globalThis.localStorage = { getItem: (k) => gudang.get(k) ?? null, setItem: (k, v) => gudang.set(k, v), removeItem: (k) => gudang.delete(k) };
 const { layananContoh: L, contoh } = await import('./layanan-contoh.ts');
-const { ALUR_NANTI, alurSub, cariAlur, jelasPaket, modulAlur, semuaAlur, tahapKerja, tetangga } = await import('./alur.ts');
+const { alurSub, cariAlur, jelasPaket, modulAlur, semuaAlur, tahapKerja, tetangga } = await import('./alur.ts');
 const { alurModul, peta } = await import('./peta.ts');
 let [salah, jumlah, wa] = [0, 0, 0];
 const cek = (benar, teks) => { jumlah += 1; if (!benar) { salah += 1; console.log('GAGAL', teks); } };
@@ -29,7 +29,7 @@ const tiket = async (c, modul, id) => (await L.kerjaan(c, modul)).data.isi.find(
 const pilih = (x, n = 2) => [{ barang_id: x.id, satuan_id: x.satuan[0].id, jumlah: String(n) }];
 const ISIAN = { meja: '4', kirim: 'Jl. Uji 1', 'khas.alamat': 'Jl. Uji 1', 'khas.acara': 'Jl. Uji 1', 'khas.tujuan': 'Bandung', 'khas.rutin': 'Senin', 'khas.sales': 'Rudi', 'khas.area': 'Utara', 'khas.pesanan_app': 'APP-1', 'khas.jatah': '1', 'khas.sampai': new Date(Date.now() + 30 * 24 * JAM).toLocaleDateString('sv') };
 const isianAlur = (a) => Object.fromEntries(Object.keys(a.wajib ?? {}).filter((m) => m !== 'petugas').map((m) => [m, ISIAN[m]]));
-const kirimannya = (a, x, lebih = {}) => ({ alur: a.kunci, judul: '', pelanggan: 'Bu Uji', total: '', dibayar: '0', barang: pilih(x), mulai: nanti(-1), tenggat: nanti(30), petugas: 'Pak Sopir', ...lebih, rincian: { ...isianAlur(a), ...(a.langsung && { antrean: '1' }), ...(a.papan === 'pesanan' && a.pola === 'digital' && { tujuan: '081234567890' }), ...lebih.rincian } });
+const kirimannya = (a, x, lebih = {}) => ({ alur: a.kunci, judul: '', pelanggan: 'Bu Uji', total: '', dibayar: '0', barang: pilih(x), mulai: nanti(-1), tenggat: nanti(30), petugas: 'Pak Sopir', ...(a.titipan && { bahan: [{ nama: 'Kain', satuan: 'm', diterima: '10', dipakai: '8', sisa: '2' }] }), ...lebih, rincian: { ...isianAlur(a), ...(a.langsung && { antrean: '1' }), ...(a.papan === 'pesanan' && a.pola === 'digital' && { tujuan: '081234567890' }), ...lebih.rincian } });
 
 /** Jalan satu tahap demi satu tahap. Uang cuma diterima waktu sistemnya minta. */
 async function jalankan(u, a, k) {
@@ -57,7 +57,7 @@ async function jalankan(u, a, k) {
 const semuaSub = peta.kategori.flatMap((x) => x.subkategori);
 for (const s of semuaSub) {
   const d = alurSub(s.kunci);
-  cek(d.length > 0 && d.every((a) => a.pola === s.pola && !ALUR_NANTI.includes(a.kunci)), `${s.kunci}: alurnya kosong atau bukan kategorinya`);
+  cek(d.length > 0 && d.every((a) => a.pola === s.pola), `${s.kunci}: alurnya kosong atau bukan kategorinya`);
 }
 for (const a of semuaAlur) {
   cek(!/\*.*\*/.test(a.urutan.join('')) || a.urutan.length > 3, `${a.kunci}: urutan`);
@@ -70,6 +70,8 @@ for (const a of semuaAlur) {
 
 // Tiap cara di tiap subkategori: dua barang seharga 10.000, jadi hasil akhirnya harus sama persis.
 for (const s of semuaSub) for (const a of alurSub(s.kunci)) {
+  /* Langganan dan barang bawaan nggak dicatat di papan. Ujinya di uji-titip.mjs. */
+  if (a.bulanan || a.bawa) continue;
   const nama = `${s.kunci} ${a.kunci}`;
   const u = await buat(s.kunci, [a.kunci]);
   cek(u.b.alur?.join() === a.kunci && modulAlur([a]).every((m) => u.modul.includes(m)), `${nama}: fiturnya belum nyala`);

@@ -247,6 +247,58 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/closing:
+    get:
+      operationId: getClosing
+      summary: Usaha milik sendiri dan yang harus beres sebelum ditutup
+      responses:
+        '200':
+          description: Kosong kalau orang ini bukan pemilik usaha mana pun
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClosingState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: closeAccount
+      summary: Tutup usaha, atau akun sendiri kalau tenant_id kosong. Usaha punya 30 hari buat dibatalkan, akun langsung mati
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CloseRequest' }
+      responses:
+        '200':
+          description: Usahanya langsung berhenti
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClosingState' }
+        '204': { description: Akunnya sudah ditutup }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/closing/{closingTenantId}:
+    parameters:
+      - { name: closingTenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: cancelClosing
+      summary: Batal menutup. Usahanya langsung jalan lagi
+      responses:
+        '200':
+          description: Keadaan sesudah dibatalkan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClosingState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/me/devices:
     get:
       operationId: listAppDevices
@@ -510,6 +562,22 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/contact:
+    post:
+      operationId: sendLetter
+      summary: Pesan dari formulir situs
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LetterRequest' }
+      responses:
+        '204': { description: Sudah masuk ke admin }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/kitchen-screen/code:
     post:
       operationId: askScreenCode
@@ -543,6 +611,19 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/kitchen-screen/changes:
+    get:
+      operationId: listenKitchenScreen
+      summary: Tanda buat tablet dapur kalau pesanannya berubah
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Changes' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -4358,6 +4439,28 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/charges:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    put:
+      operationId: setCharges
+      summary: Atur biaya layanan, ongkir, pajak, dan pembulatan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargeRulesRequest' }
+      responses:
+        '204': { description: Cuma pemilik }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/tenants/{tenantId}/businesses/{businessId}/commission-rules:
     parameters:
       - { $ref: '#/components/parameters/TenantId' }
@@ -4890,6 +4993,22 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/changes:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: listenChanges
+      summary: Tanda buat layar yang terbuka kalau pesanan di cabang ini berubah
+      responses:
+        '200': { $ref: '#/components/responses/Changes' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -5617,6 +5736,191 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/subscriptions:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: listSubscriptions
+      summary: Langganan yang ditagih tiap bulan di satu papan
+      parameters:
+        - { $ref: '#/components/parameters/OrderModule' }
+      responses:
+        '200':
+          description: Yang masih jalan di atas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: addSubscription
+      summary: Mulai langganan baru
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubscriptionInput' }
+      responses:
+        '201':
+          description: Bulan pertamanya sudah jadi tagihan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/subscriptions/{subscriptionId}:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/SubscriptionId' }
+    put:
+      operationId: updateSubscription
+      summary: Ubah, jeda, lanjutkan, atau hentikan langganan
+      description: Harga baru berlaku di tagihan berikutnya. Tagihan yang sudah ada tidak berubah.
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateSubscriptionRequest' }
+      responses:
+        '200':
+          description: Keadaan terbarunya
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/carries:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: listCarries
+      summary: Barang yang lagi dibawa sales atau dititip
+      responses:
+        '200':
+          description: Yang masih di luar di atas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CarryList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: addCarry
+      summary: Catat barang yang dibawa atau dititip
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CarryInput' }
+      responses:
+        '201':
+          description: Stoknya sudah berkurang dan harganya terkunci
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Carry' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/carries/{carryId}/checks:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/CarryId' }
+    post:
+      operationId: checkCarry
+      summary: Catat yang laku, balik, dan hilang
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckCarryRequest' }
+      responses:
+        '200':
+          description: Yang laku sudah jadi nota
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CarryResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/materials:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/OrderId' }
+    post:
+      operationId: setOrderMaterials
+      summary: Catat bahan titipan pelanggan
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderMaterialsRequest' }
+      responses:
+        '200':
+          description: Keadaan terbarunya
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/classes:
     parameters:
       - { $ref: '#/components/parameters/TenantId' }
@@ -5777,6 +6081,8 @@ components:
     SupplierId: { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
     CustomerId: { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
     OrderId: { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    SubscriptionId: { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+    CarryId: { name: carryId, in: path, required: true, schema: { type: string, format: uuid } }
     ClassId: { name: classId, in: path, required: true, schema: { type: string, format: uuid } }
     OrderModule: { name: module, in: query, required: true, description: Papan kerjanya misalnya dapur atau jadwal, schema: { type: string, maxLength: 20 } }
     OrderState: { name: state, in: query, required: true, description: open untuk yang masih jalan atau belum lunas, schema: { type: string, enum: [open, done] } }
@@ -6055,6 +6361,7 @@ components:
               outlets: { type: integer }
               staff: { type: integer }
               on_sale: { type: boolean }
+              next: { $ref: '#/components/schemas/PlanNotice' }
         addons:
           type: array
           items:
@@ -6065,6 +6372,23 @@ components:
               name: { type: string }
               price: { type: string }
               on_sale: { type: boolean }
+              next: { $ref: '#/components/schemas/AddonNotice' }
+    PlanNotice:
+      type: object
+      description: Harga yang sudah diumumkan tapi belum berlaku
+      required: [price_1, price_6, price_12, starts_at]
+      properties:
+        price_1: { type: string }
+        price_6: { type: string }
+        price_12: { type: string }
+        starts_at: { type: string, format: date-time }
+    AddonNotice:
+      type: object
+      description: Harga yang sudah diumumkan tapi belum berlaku
+      required: [price, starts_at]
+      properties:
+        price: { type: string }
+        starts_at: { type: string, format: date-time }
     ArticleCard:
       type: object
       required: [slug, title, summary, topic, cover, cover_alt, minutes, author, published_at]
@@ -6129,6 +6453,30 @@ components:
       properties:
         tenant_id: { type: string, format: uuid }
         tenant_name: { type: string }
+        closes_at: { type: string, format: date-time, description: Usahanya lagi ditutup dan datanya dihapus tanggal ini }
+    ClosingState:
+      type: object
+      required: [businesses]
+      properties:
+        businesses: { type: array, items: { $ref: '#/components/schemas/ClosingBusiness' } }
+    ClosingBusiness:
+      type: object
+      required: [tenant_id, name, open_tills, money_owed, paid_until]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
+        closes_at: { type: string, format: date-time, description: Tanggal datanya dihapus. Kosong kalau tidak sedang ditutup }
+        open_tills: { type: integer }
+        money_owed: { type: boolean, description: "Saldo, pencairan, atau uang balik yang belum beres" }
+        paid_until: { type: string, format: date-time }
+    CloseRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        name: { type: string, maxLength: 80, description: Nama usahanya diketik ulang }
+        password: { type: string, maxLength: 512 }
     EmailRequest:
       type: object
       additionalProperties: false
@@ -6163,7 +6511,7 @@ components:
             staff: { type: integer, format: int64 }
     Business:
       type: object
-      required: [id, name, template_id, receipt_address, receipt_phone, receipt_footer, receipt_design, receipt_identity, receipt_logo, chosen_modules, flows, price_groups, sales, containers, points, outlets, version]
+      required: [id, name, template_id, receipt_address, receipt_phone, receipt_footer, receipt_design, receipt_identity, receipt_logo, chosen_modules, flows, price_groups, sales, containers, points, charges, outlets, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -6180,6 +6528,7 @@ components:
         sales: { $ref: '#/components/schemas/SalesRule' }
         containers: { type: array, items: { $ref: '#/components/schemas/Container' } }
         points: { $ref: '#/components/schemas/PointRules' }
+        charges: { $ref: '#/components/schemas/ChargeRules' }
         outlets: { type: array, items: { $ref: '#/components/schemas/Outlet' } }
         version: { type: integer, format: int32 }
     Outlet:
@@ -6483,6 +6832,7 @@ components:
         deleted_by: { type: string }
         outlet: { type: string, description: Cabang asalnya. Kosong kalau berlaku buat semua cabang }
     Rupiah: { type: string, pattern: '^-?[0-9]{1,15}$', description: Rupiah bulat, x-go-type: money.Rupiah, x-go-type-import: { path: bantuumkm/api/internal/money } }
+    UnitCost: { type: string, pattern: '^[0-9]{1,15}([.][0-9]{1,3})?$', description: 'Modal satu satuan dalam rupiah, sampai tiga angka di belakang koma', x-go-type: money.Cost, x-go-type-import: { path: bantuumkm/api/internal/money } }
     Quantity: { type: string, pattern: '^-?[0-9]{1,12}([.][0-9]{1,3})?$', description: Paling banyak tiga angka di belakang koma, x-go-type: money.Qty, x-go-type-import: { path: bantuumkm/api/internal/money } }
     Day: { type: string, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: Tanggal di cabangnya, x-go-type: money.Day, x-go-type-import: { path: bantuumkm/api/internal/money } }
     BillingRequest:
@@ -6990,6 +7340,58 @@ components:
       properties:
         min: { $ref: '#/components/schemas/Quantity' }
         price: { $ref: '#/components/schemas/Rupiah' }
+    NoteCharge:
+      type: object
+      description: Tambahan di nota beserta persennya waktu itu. rate dalam per seratus persen.
+      x-go-type: money.Charge
+      x-go-type-import: { path: bantuumkm/api/internal/money }
+      required: [kind, name, rate, amount]
+      properties:
+        kind: { type: string, enum: [service, delivery, tax, rounding] }
+        name: { type: string }
+        rate: { type: integer }
+        amount: { $ref: '#/components/schemas/Rupiah' }
+    ChargeRules:
+      type: object
+      description: Tambahan di nota satu usaha. Nol berarti tidak dipakai. rounding cuma kalau seluruhnya dibayar tunai.
+      required: [service_rate, tax_name, tax_rate, delivery, rounding, nearest]
+      properties:
+        service_rate: { type: integer }
+        tax_name: { type: string }
+        tax_rate: { type: integer }
+        delivery: { type: boolean }
+        rounding: { type: integer }
+        nearest: { type: boolean }
+    ChargeRulesRequest:
+      type: object
+      additionalProperties: false
+      required: [service_rate, tax_name, tax_rate, delivery, rounding, nearest, expected_version]
+      properties:
+        service_rate: { type: integer }
+        tax_name: { type: string, maxLength: 90 }
+        tax_rate: { type: integer }
+        delivery: { type: boolean }
+        rounding: { type: integer }
+        nearest: { type: boolean }
+        expected_version: { type: integer, format: int32, minimum: 1 }
+    Gift:
+      type: object
+      description: Beli buy gratis free, buat satuan dasarnya. Tidak digabung dengan promo atau grosir.
+      required: [buy, free, from, until]
+      properties:
+        buy: { type: integer }
+        free: { type: integer }
+        from: { $ref: '#/components/schemas/Day' }
+        until: { $ref: '#/components/schemas/Day' }
+    GiftInput:
+      type: object
+      additionalProperties: false
+      required: [buy, free, from, until]
+      properties:
+        buy: { type: integer }
+        free: { type: integer }
+        from: { type: string, maxLength: 10 }
+        until: { type: string, maxLength: 10 }
     Promo:
       type: object
       required: [price, from, until]
@@ -7012,7 +7414,7 @@ components:
       required: [version, items]
       properties:
         version: { type: integer, format: int32 }
-        benchmark: { $ref: '#/components/schemas/Rupiah' }
+        benchmark: { $ref: '#/components/schemas/UnitCost' }
         items: { type: array, items: { $ref: '#/components/schemas/CostItem' } }
     Recipe:
       type: object
@@ -7036,13 +7438,14 @@ components:
         min_quantity: { $ref: '#/components/schemas/Quantity' }
         wholesale: { type: array, description: 'Urut dari jumlah paling sedikit, makin banyak makin murah', items: { $ref: '#/components/schemas/Wholesale' } }
         promo: { $ref: '#/components/schemas/Promo' }
+        gift: { $ref: '#/components/schemas/Gift' }
         group_prices: { type: array, items: { $ref: '#/components/schemas/GroupPrice' } }
         expires_on: { $ref: '#/components/schemas/Day' }
         batches: { type: array, items: { $ref: '#/components/schemas/ProductBatch' } }
         ingredients: { type: array, items: { $ref: '#/components/schemas/ProductPart' } }
         contents: { type: array, items: { $ref: '#/components/schemas/ProductPart' } }
         recipe: { $ref: '#/components/schemas/Recipe' }
-        cost: { $ref: '#/components/schemas/Rupiah' }
+        cost: { $ref: '#/components/schemas/UnitCost' }
         version: { type: integer, format: int32 }
     ProductPage:
       type: object
@@ -7123,6 +7526,7 @@ components:
         other_units: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/UnitInput' } }
         wholesale: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/WholesaleInput' } }
         promo: { $ref: '#/components/schemas/PromoInput' }
+        gift: { $ref: '#/components/schemas/GiftInput' }
         group_prices: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/GroupPriceInput' } }
         expires_on: { type: string, maxLength: 10 }
         ingredients: { type: array, maxItems: 60, items: { $ref: '#/components/schemas/PartInput' } }
@@ -7228,6 +7632,16 @@ components:
       required: [codes]
       properties:
         codes: { type: array, items: { $ref: '#/components/schemas/UnitCode' } }
+    LetterRequest:
+      type: object
+      required: [topic, name, reply, message]
+      properties:
+        topic: { type: string, enum: [umum, modul] }
+        name: { type: string, maxLength: 80 }
+        reply: { type: string, maxLength: 120, description: Nomor HP atau email buat balasannya }
+        business: { type: string, maxLength: 120 }
+        message: { type: string, maxLength: 2000 }
+        website: { type: string, maxLength: 200, description: Isian jebakan yang tidak kelihatan orang. Kalau terisi, pesannya dibuang diam-diam. }
     ScreenCode:
       type: object
       required: [code, expires_at]
@@ -7317,6 +7731,7 @@ components:
         lines: { type: array, items: { $ref: '#/components/schemas/ReceiptLine' } }
         discount: { $ref: '#/components/schemas/Rupiah' }
         other: { $ref: '#/components/schemas/Rupiah' }
+        charges: { type: array, items: { $ref: '#/components/schemas/NoteCharge' } }
         total: { $ref: '#/components/schemas/Rupiah' }
         note: { type: string }
         terms: { type: string }
@@ -7563,11 +7978,12 @@ components:
         units: { type: array, items: { $ref: '#/components/schemas/MenuUnit' } }
     TableMenu:
       type: object
-      required: [business, outlet, table, items]
+      required: [business, outlet, table, items, charges]
       properties:
         business: { type: string }
         outlet: { type: string }
         table: { type: integer, format: int32 }
+        charges: { $ref: '#/components/schemas/ChargeRules' }
         items: { type: array, items: { $ref: '#/components/schemas/MenuItem' } }
     TableMenuRequest:
       type: object
@@ -7694,6 +8110,7 @@ components:
         outlet: { type: string }
         timezone: { type: string }
         terms: { type: string }
+        tax_name: { type: string, description: Nama pajaknya kalau harganya sudah termasuk pajak. }
         days: { type: array, items: { type: string }, description: Tanggal yang dibuka }
         services: { type: array, items: { $ref: '#/components/schemas/BookingService' } }
     BookingCodeRequest:
@@ -8101,6 +8518,7 @@ components:
         discount: { $ref: '#/components/schemas/Discount' }
         customer_id: { type: string, format: uuid }
         channel_id: { type: string, format: uuid }
+        delivery: { type: string, maxLength: 20, description: Ongkir yang diketik kasir. }
     SaleLine:
       type: object
       description: Modal sengaja tidak pernah ada di sini
@@ -8113,7 +8531,7 @@ components:
         factor: { $ref: '#/components/schemas/Quantity' }
         price: { $ref: '#/components/schemas/Rupiah' }
         list_price: { $ref: '#/components/schemas/Rupiah' }
-        price_kind: { type: string, enum: [normal, wholesale, group, channel, promo, peak] }
+        price_kind: { type: string, enum: [normal, wholesale, group, channel, promo, peak, gift] }
         discount: { $ref: '#/components/schemas/Discount' }
         note_discount: { $ref: '#/components/schemas/Rupiah' }
         amount: { $ref: '#/components/schemas/Rupiah' }
@@ -8125,12 +8543,15 @@ components:
         note: { type: string }
     Quote:
       type: object
-      description: discount_bp adalah potongan terbesar dalam per seratus persen
-      required: [lines, gross, total, discount_bp, needs_approval]
+      description: discount_bp adalah potongan terbesar dalam per seratus persen. total cuma barangnya, due sudah termasuk charges, dan cash_due kalau seluruhnya tunai.
+      required: [lines, gross, total, charges, due, cash_due, discount_bp, needs_approval]
       properties:
         lines: { type: array, items: { $ref: '#/components/schemas/SaleLine' } }
         gross: { $ref: '#/components/schemas/Rupiah' }
         total: { $ref: '#/components/schemas/Rupiah' }
+        charges: { type: array, items: { $ref: '#/components/schemas/NoteCharge' } }
+        due: { $ref: '#/components/schemas/Rupiah' }
+        cash_due: { $ref: '#/components/schemas/Rupiah' }
         discount_bp: { type: integer }
         needs_approval: { type: boolean }
     Payment:
@@ -8181,6 +8602,7 @@ components:
         summary: { type: string }
         total: { $ref: '#/components/schemas/Rupiah' }
         debt: { $ref: '#/components/schemas/Rupiah' }
+        charges: { type: array, items: { $ref: '#/components/schemas/NoteCharge' } }
         method: { type: string, enum: [cash, qris, transfer, credit] }
         payments: { type: array, items: { $ref: '#/components/schemas/Payment' } }
         discount: { $ref: '#/components/schemas/Discount' }
@@ -8257,9 +8679,10 @@ components:
         at: { type: string, format: date-time }
         timezone: { $ref: '#/components/schemas/Timezone' }
         title: { type: string }
-        lines: { type: array, description: Nilainya sebelum diskon. Jumlah baris dikurangi discount dan points ditambah other sama dengan total., items: { $ref: '#/components/schemas/ReceiptLine' } }
+        lines: { type: array, description: Nilainya sebelum diskon. Jumlah baris dikurangi discount dan points ditambah other dan charges sama dengan total., items: { $ref: '#/components/schemas/ReceiptLine' } }
         discount: { $ref: '#/components/schemas/Rupiah' }
         other: { $ref: '#/components/schemas/Rupiah' }
+        charges: { type: array, items: { $ref: '#/components/schemas/NoteCharge' } }
         points: { $ref: '#/components/schemas/Rupiah' }
         payments: { type: array, description: Cara bayar di nota kasir. Yang bayar nanti tidak ikut., items: { $ref: '#/components/schemas/Payment' } }
         total: { $ref: '#/components/schemas/Rupiah' }
@@ -8857,6 +9280,7 @@ components:
         total: { $ref: '#/components/schemas/Rupiah' }
         paid: { $ref: '#/components/schemas/Rupiah' }
         extra: { $ref: '#/components/schemas/Rupiah' }
+        charges: { type: array, description: Sudah termasuk di total. Persennya ikut waktu kerjaannya dicatat., items: { $ref: '#/components/schemas/NoteCharge' } }
         discount: { $ref: '#/components/schemas/Discount' }
         group_id: { type: string, format: uuid }
         stock_out: { type: boolean }
@@ -8875,6 +9299,8 @@ components:
         origin_id: { type: string, format: uuid }
         approval: { $ref: '#/components/schemas/OrderApproval' }
         cancelled: { $ref: '#/components/schemas/OrderCancelled' }
+        subscription_id: { type: string, format: uuid, description: Tagihan bulanan dari langganan ini }
+        materials: { type: array, description: Bahan titipan pelanggan, items: { $ref: '#/components/schemas/OrderMaterial' } }
         from_till: { type: boolean, description: Lahir dari nota kasir. Uangnya sudah dihitung di nota itu. }
         version: { type: integer, format: int32 }
     OrderPage:
@@ -8954,6 +9380,7 @@ components:
         total: { type: string, maxLength: 20, description: Kosong berarti ikut jumlah barangnya. }
         lines: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/CartLine' } }
         discount: { $ref: '#/components/schemas/Discount' }
+        delivery: { type: string, maxLength: 20, description: Ongkir. Tidak dikirim berarti tetap. total tidak termasuk ini. }
         reason: { type: string, maxLength: 300 }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
@@ -8964,6 +9391,7 @@ components:
         paid: { type: string, maxLength: 20 }
         method: { type: string, enum: [cash, qris, transfer] }
         origin_id: { type: string, format: uuid, description: Servis asalnya kalau ini klaim garansi. }
+        materials: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/MaterialInput' } }
     UpdateOrderRequest:
       type: object
       additionalProperties: false
@@ -8976,6 +9404,7 @@ components:
         total: { type: string, maxLength: 20, description: Kosong berarti ikut jumlah barangnya. Tidak dikirim berarti tetap. }
         lines: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/CartLine' } }
         discount: { $ref: '#/components/schemas/Discount' }
+        delivery: { type: string, maxLength: 20, description: Ongkir. Tidak dikirim berarti tetap. total tidak termasuk ini. }
         reason: { type: string, maxLength: 300 }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
@@ -9113,6 +9542,177 @@ components:
         until: { type: string, maxLength: 5 }
         kind: { type: string, enum: [amount, percent] }
         value: { type: string, maxLength: 20 }
+    Subscription:
+      type: object
+      required: [id, flow, title, customer_id, customer, price, bill_day, status, next_on, bills, unpaid, version]
+      properties:
+        id: { type: string, format: uuid }
+        flow: { type: string }
+        title: { type: string }
+        customer_id: { type: string, format: uuid }
+        customer: { type: string }
+        assignee_id: { type: string, format: uuid }
+        assignee: { type: string }
+        price: { $ref: '#/components/schemas/Rupiah' }
+        bill_day: { type: integer, description: Tanggal 29 sampai 31 jatuh di hari terakhir kalau bulannya lebih pendek }
+        status: { type: string, enum: [active, paused, ended] }
+        next_on: { $ref: '#/components/schemas/Day' }
+        bills: { type: integer, format: int64, description: Banyaknya tagihan yang sudah dibuat }
+        unpaid: { $ref: '#/components/schemas/Rupiah' }
+        version: { type: integer, format: int32 }
+    SubscriptionList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+    SubscriptionInput:
+      type: object
+      additionalProperties: false
+      required: [module, title, customer_id, price, bill_day]
+      properties:
+        module: { type: string, maxLength: 20 }
+        flow: { type: string, maxLength: 4 }
+        title: { type: string, maxLength: 200 }
+        customer_id: { type: string, format: uuid }
+        assignee_id: { type: string, format: uuid }
+        price: { type: string, maxLength: 20 }
+        bill_day: { type: integer }
+    UpdateSubscriptionRequest:
+      type: object
+      additionalProperties: false
+      required: [version, title, price, bill_day, status]
+      properties:
+        version: { type: integer, format: int32, minimum: 1 }
+        title: { type: string, maxLength: 200 }
+        assignee_id: { type: string, format: uuid }
+        price: { type: string, maxLength: 20 }
+        bill_day: { type: integer }
+        status: { type: string, enum: [active, paused, ended] }
+    CarryLine:
+      type: object
+      required: [product_id, name, unit, price, quantity, sold, returned, lost]
+      properties:
+        product_id: { type: string, format: uuid }
+        name: { type: string }
+        unit: { type: string }
+        price: { $ref: '#/components/schemas/Rupiah' }
+        quantity: { $ref: '#/components/schemas/Quantity' }
+        sold: { $ref: '#/components/schemas/Quantity' }
+        returned: { $ref: '#/components/schemas/Quantity' }
+        lost: { $ref: '#/components/schemas/Quantity' }
+    CarryCheck:
+      type: object
+      required: [at, actor, reason]
+      properties:
+        at: { type: string, format: date-time }
+        actor: { type: string }
+        reason: { type: string }
+        sale_id: { type: string, format: uuid }
+        number: { type: string }
+        total: { $ref: '#/components/schemas/Rupiah' }
+    Carry:
+      type: object
+      description: member_id terisi kalau dibawa sales, customer_id kalau dititip di warung
+      required: [id, number, flow, holder, note, actor, created_at, lines, checks, version]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        flow: { type: string }
+        member_id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        holder: { type: string }
+        note: { type: string }
+        actor: { type: string }
+        created_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+        lines: { type: array, items: { $ref: '#/components/schemas/CarryLine' } }
+        checks: { type: array, items: { $ref: '#/components/schemas/CarryCheck' } }
+        version: { type: integer, format: int32 }
+    CarryList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Carry' } }
+    CarryInput:
+      type: object
+      additionalProperties: false
+      required: [flow, note, lines]
+      properties:
+        flow: { type: string, maxLength: 4 }
+        member_id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        note: { type: string, maxLength: 300 }
+        lines:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [product_id, quantity]
+            properties:
+              product_id: { type: string, format: uuid }
+              quantity: { type: string, maxLength: 20, description: Dalam satuan dasar }
+              price: { type: string, maxLength: 20, description: Harga satuan yang disepakati. Kosong berarti ikut daftar harga. }
+    CheckCarryRequest:
+      type: object
+      description: Urutan lines sama dengan barang yang dibawa. billed adalah total yang sudah disebut ke pembayarnya.
+      additionalProperties: false
+      required: [version, lines, method, received, reason]
+      properties:
+        version: { type: integer, format: int32, minimum: 1 }
+        lines:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [sold, returned, lost]
+            properties:
+              sold: { type: string, maxLength: 20 }
+              returned: { type: string, maxLength: 20 }
+              lost: { type: string, maxLength: 20 }
+        customer_id: { type: string, format: uuid, description: Pembelinya kalau dibawa sales. Yang dititip selalu ke warungnya. }
+        method: { type: string, enum: [cash, qris, transfer, credit] }
+        payments: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/PaymentInput' } }
+        received: { type: string, maxLength: 20 }
+        billed: { type: string, maxLength: 20 }
+        reason: { type: string, maxLength: 300, description: Wajib kalau ada yang hilang atau rusak }
+    CarryResult:
+      type: object
+      required: [carry, change]
+      properties:
+        carry: { $ref: '#/components/schemas/Carry' }
+        sale: { $ref: '#/components/schemas/Sale' }
+        change: { $ref: '#/components/schemas/Rupiah' }
+    OrderMaterial:
+      type: object
+      description: Milik pelanggan, jadi tidak pernah masuk stok atau modal. used, left, dan damaged diisi bersamaan.
+      required: [name, unit, received]
+      properties:
+        name: { type: string }
+        unit: { type: string }
+        received: { $ref: '#/components/schemas/Quantity' }
+        used: { $ref: '#/components/schemas/Quantity' }
+        left: { $ref: '#/components/schemas/Quantity' }
+        damaged: { $ref: '#/components/schemas/Quantity' }
+    MaterialInput:
+      type: object
+      additionalProperties: false
+      required: [name, unit, received]
+      properties:
+        name: { type: string, maxLength: 120 }
+        unit: { type: string, maxLength: 40 }
+        received: { type: string, maxLength: 20 }
+        used: { type: string, maxLength: 20 }
+        left: { type: string, maxLength: 20 }
+        damaged: { type: string, maxLength: 20 }
+    OrderMaterialsRequest:
+      type: object
+      additionalProperties: false
+      required: [version, materials]
+      properties:
+        version: { type: integer, format: int32, minimum: 1 }
+        materials: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/MaterialInput' } }
     Class:
       type: object
       required: [id, name, capacity, taken, days, from, until, version]
@@ -9289,9 +9889,16 @@ components:
         unit: { type: string }
         quantity: { $ref: '#/components/schemas/Quantity' }
         total: { $ref: '#/components/schemas/Rupiah' }
+    ReportCharge:
+      type: object
+      required: [kind, name, amount]
+      properties:
+        kind: { type: string, enum: [service, delivery, tax, rounding] }
+        name: { type: string }
+        amount: { $ref: '#/components/schemas/Rupiah' }
     Report:
       type: object
-      required: [sales, missing_cost, without_cost, spent, discount, cash_in, cash_out, outlets, people, salespeople, top]
+      required: [sales, missing_cost, without_cost, spent, discount, charges, cash_in, cash_out, outlets, people, salespeople, top]
       properties:
         sales: { $ref: '#/components/schemas/Rupiah' }
         cost: { $ref: '#/components/schemas/Rupiah' }
@@ -9301,6 +9908,7 @@ components:
         wages_in_cost: { $ref: '#/components/schemas/Rupiah' }
         lost: { $ref: '#/components/schemas/Rupiah' }
         discount: { $ref: '#/components/schemas/Rupiah' }
+        charges: { type: array, description: Tambahan di nota yang sudah jadi penjualan. Pajak titipan jadi tidak ikut di sales., items: { $ref: '#/components/schemas/ReportCharge' } }
         cash_in: { $ref: '#/components/schemas/Rupiah' }
         cash_out: { $ref: '#/components/schemas/Rupiah' }
         outlets: { type: array, items: { $ref: '#/components/schemas/ReportOutlet' } }
@@ -9319,7 +9927,7 @@ components:
         left: { $ref: '#/components/schemas/Rupiah' }
     ReportDetail:
       type: object
-      required: [total, previous, days, products, products_more, methods, hours, expenses, idle]
+      required: [total, previous, days, products, products_more, methods, hours, expenses, idle, charges]
       properties:
         total: { $ref: '#/components/schemas/ReportSums' }
         previous: { $ref: '#/components/schemas/ReportSums' }
@@ -9329,6 +9937,7 @@ components:
         methods: { type: array, items: { $ref: '#/components/schemas/ReportShare' } }
         hours: { type: array, items: { $ref: '#/components/schemas/ReportHour' } }
         expenses: { type: array, items: { $ref: '#/components/schemas/ReportShare' } }
+        charges: { type: array, items: { $ref: '#/components/schemas/ReportCharge' } }
         idle: { type: array, items: { $ref: '#/components/schemas/ReportIdleItem' } }
         customers: { type: array, description: Cuma kalau perannya boleh melihat pelanggan, items: { $ref: '#/components/schemas/ReportShare' } }
     ReportDay:
@@ -9572,6 +10181,16 @@ components:
         name: { type: string, maxLength: 92 }
         unit: { type: string, maxLength: 30 }
         price: { type: string, maxLength: 20 }
+        billed: { type: string, maxLength: 20, description: Jumlah yang dibayar kalau beda dari yang dibawa. }
+    OfflineCharge:
+      type: object
+      additionalProperties: false
+      required: [kind, name, rate, amount]
+      properties:
+        kind: { type: string, enum: [service, delivery, tax, rounding] }
+        name: { type: string, maxLength: 90 }
+        rate: { type: integer }
+        amount: { type: string, maxLength: 20 }
     OfflineSale:
       type: object
       description: Cuma penjualan tunai tanpa diskon
@@ -9582,6 +10201,7 @@ components:
         sequence: { type: integer, format: int32, minimum: 1 }
         sold_at: { type: string, format: date-time }
         lines: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/OfflineLine' } }
+        charges: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/OfflineCharge' } }
         total: { type: string, maxLength: 20 }
         received: { type: string, maxLength: 20 }
     OfflineSalesRequest:
@@ -9607,6 +10227,11 @@ components:
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/OfflineResult' } }
   responses:
+    Changes:
+      description: Aliran yang terbuka paling lama 30 menit. Tiap tanda cuma berisi nama bagian yang berubah, misalnya dapur atau meja. Isinya diambil lewat jalur biasa.
+      content:
+        text/event-stream:
+          schema: { type: string }
     BadRequest: { description: Isian salah, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     Unauthorized: { description: Perlu masuk, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     Forbidden: { description: Tidak punya izin untuk tindakan ini, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }

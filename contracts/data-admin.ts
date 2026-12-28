@@ -20,7 +20,7 @@ export interface UsahaAdmin {
   harga: Rupiah;
   coba: boolean; berakhir: Waktu; henti: { waktu: Waktu; alasan: string } | null;
   /** Jatah khusus di luar paketnya. */
-  batas: { cabang: number; karyawan: number } | null; dibuat: Waktu; catatan: string; terhapus: Waktu | null; sesi_dicabut: Waktu | null;
+  batas: { cabang: number; karyawan: number } | null; dibuat: Waktu; catatan: string; terhapus: Waktu | null; /** Ditutup pemiliknya sendiri, datanya dihapus tanggal ini. */ tutup_pada?: Waktu | null; sesi_dicabut: Waktu | null;
 }
 export interface ProfilUsaha { id: Id; nama: string; pemilik: string; nomor_wa: string; email: string; jenis: string }
 export type StatusUsaha = 'coba' | 'aktif' | 'tenggang' | 'baca_saja' | 'berhenti' | 'terhapus';
@@ -173,7 +173,7 @@ export type Koleksi = keyof IsiKoleksi;
 
 /** Cuma bisa ditambah. Tidak ada fungsi untuk mengubah atau menghapusnya. */
 export interface Catatan { id: Id; waktu: Waktu; oleh: string; menu: MenuAdmin; koleksi: Koleksi | null; item: string | null; aksi: 'tambah' | 'ubah' | 'hapus' | 'balik' | 'buka' | 'masuk'; teks: string; alasan: string; sebelum: unknown; sesudah: unknown; bisa_balik: boolean }
-export interface Antrean { id: Id; koleksi: Koleksi; item: string; isi: unknown; teks: string; oleh: string; oleh_id: Id; dibuat: Waktu; mulai: Waktu | null; menunggu: 'waktu' | 'setuju' }
+export interface Antrean { id: Id; koleksi: Koleksi; item: string; isi: unknown; teks: string; oleh: string; oleh_id: Id; dibuat: Waktu; mulai: Waktu | null; menunggu: 'waktu' | 'setuju'; /** Harga naik yang udah diumumkan ke pemakainya. */ diumumkan?: Waktu }
 export interface SesiAdmin { anggota: Anggota; peran: PeranTim; terkunci: boolean; kunci_menit: number }
 export interface OpsiSimpan { alasan?: string; /** Baru berlaku pada waktu ini. */ mulai?: string | null }
 export interface HasilSimpan<T> { item: T; catatan: Id | null; antre: 'waktu' | 'setuju' | null }
@@ -230,6 +230,7 @@ export interface Perawatan { id: Id; waktu: Waktu; otomatis: boolean; oleh: stri
 /** Yang dihapus tim. Baru benar-benar hilang kalau Admin Utama membuangnya. */
 export interface SampahAdmin { koleksi: Koleksi; id: string; nama: string; waktu: Waktu; oleh: string; bisa_buang: boolean }
 
+export interface SuratSitus { id: Id; topik: 'umum' | 'modul'; nama: string; balas: string; usaha: string | null; pesan: string; waktu: Waktu; selesai: { waktu: Waktu; oleh: string } | null }
 export interface LayananAdmin {
   /** Jawaban gagalnya selalu sama, supaya orang luar tidak tahu email mana yang terdaftar. */
   masuk(email: string, kataSandi: string): Promise<Hasil<null>>;
@@ -288,6 +289,9 @@ export interface LayananAdmin {
   putuskanUangBalik(pengajuanId: Id, isi: PutusanBalik): Promise<Hasil<PengajuanBalik>>;
   /** Nomor lengkapnya cuma dibuka buat mengirim, dan tercatat siapa yang buka. Bisa id pengajuan atau pencairan. */
   bukaRekening(id: Id): Promise<Hasil<RekeningTerbuka>>;
+  /** Pesan dari formulir situs. Isinya ditulis orang luar, jadi cuma ditampilkan sebagai teks. */
+  daftarSurat(): Promise<Hasil<SuratSitus[]>>;
+  tandaiSurat(suratId: Id, selesai: boolean): Promise<Hasil<SuratSitus>>;
   daftarPencairan(): Promise<Hasil<DaftarPencairan>>;
   putuskanPencairan(pencairanId: Id, isi: { setuju: boolean; alasan: string; versi: number }): Promise<Hasil<Pencairan>>;
   kirimPencairan(pencairanId: Id, isi: { cara: string; bukti: string; versi: number }): Promise<Hasil<Pencairan>>;

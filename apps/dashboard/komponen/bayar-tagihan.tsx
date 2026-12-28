@@ -18,6 +18,7 @@ import { KodeQr, simpanQr } from './kode-qr';
 import { contoh, layanan } from './layanan';
 import { useRuang } from './ruang';
 import { AjukanBalik, AturanBalik, PakaiSaldo } from './uang-balik';
+import { tanyaMelar } from '@bantu/data/pendengar';
 
 export const NADA_BAYAR: Record<StatusBayar, 'aman' | 'tunggu' | 'penting' | 'biasa'> = { menunggu: 'tunggu', dicek: 'tunggu', lunas: 'aman', gagal: 'penting', lewat: 'biasa', batal: 'biasa', dikembalikan: 'penting' };
 /** Cuma alamat https yang boleh dibuka, walau datangnya dari server sendiri. */
@@ -142,12 +143,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     const h = await layanan.cekBayar(bisnis.id, p.id);
     if (h.ok && (h.data.status !== p.status || h.data.kode_bayar !== p.kode_bayar)) terima(h.data);
   });
-  useEffect(() => {
-    const f = () => void tanya();
-    const t = setInterval(f, 4000);
-    document.addEventListener('visibilitychange', f);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
-  }, []);
+  useEffect(() => tanyaMelar(() => void tanya(), 4000, 30000), []);
   /* Khusus versi percobaan: pura-pura jadi penyedia bayar yang ngirim kabar. */
   const simulasi = (status: 'settlement' | 'deny') => { contoh?.kabarBayar(bisnis.id, p.id, status); return jalan(() => layanan.cekBayar(bisnis.id, p.id)); };
   const halaman = alamatAman(p.alamat_bayar);

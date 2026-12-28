@@ -15,6 +15,7 @@ import { useLayar } from '@/ui/warna';
 import { Catatan, Duduk } from '@/komponen/alat';
 import { Inisial } from '@/komponen/foto-barang';
 import { GeserWaktu } from '@/komponen/geser-waktu';
+import { FotoAbsen } from '@/komponen/foto-absen';
 import { FormIzin, KartuAbsen } from '@/komponen/kartu-absen';
 import { BikinPin } from '@/komponen/layar-absen';
 import { Halaman } from '@/komponen/kerangka';
@@ -81,6 +82,7 @@ function Betulin({ o, a, pin, onUbah, tanggal, zona, bisa, onBeres }: { o: Orang
   const { bisnis } = useRuang();
   return <>
     {!!a?.masuk && <Kotak alas="abu" r={22} px={18} py={13}><T x s={22}>{jamnya(a, zona)}</T><T>{a.pulang ? tulisLama(menitKerja(a)) : lupaPulang(a) ? 'Belum absen pulang' : 'Masih kerja'}</T></Kotak>}
+    {a && <FotoAbsen a={a} />}
     {a?.status === 'menunggu' ? <Catatan>Absennya tanpa foto, jadi cek dulu di bagian Izin.</Catatan> : bisa ? <Formulir<Absen> tombol="Simpan jamnya" onBeres={onBeres} kirim={(f) => layanan.betulinAbsen(bisnis.id, { karyawan_id: o.id, tanggal, masuk: keJam(f('masuk')), pulang: keJam(f('pulang')), alasan: f('alasan') })}>{(salah) => <>
       <Duduk><Isian label="Masuk" name="masuk" maks={5} contoh="08.00" awal={titik(a?.masuk ? jamDi(zona, a.masuk) : o.jam?.mulai ?? '')} salah={salah.masuk} /><Isian label="Pulang" name="pulang" maks={5} contoh="Boleh kosong" awal={a?.pulang ? titik(jamDi(zona, a.pulang)) : ''} salah={salah.pulang} /></Duduk>
       <Isian label="Kenapa dibetulin?" name="alasan" maks={200} contoh="Misalnya: lupa absen" salah={salah.alasan ?? salah.tanggal} />
@@ -128,6 +130,7 @@ function Punyaku() {
   const { bisnis } = useRuang();
   const [bulan, aturBulan] = useState(() => tanggalDi(bisnis.cabang[0]!.zona_waktu).slice(0, 7));
   const [izin, aturIzin] = useState(false);
+  const [pilih, aturPilih] = useState<Absen | null>(null);
   const [pin, aturPin] = useState(false);
   const dari = useAmbil(`absensi|${bulan}`, () => layanan.absensi(bisnis.id, bulan));
   return (
@@ -137,8 +140,9 @@ function Punyaku() {
       <Ambil dari={dari}>{(d) => {
         const zona = (bisnis.cabang.find((c) => c.nama === d.orang[0]?.cabang) ?? bisnis.cabang[0]!).zona_waktu;
         const tanda = (a: Absen) => (a.jenis === 'hadir' && a.status !== 'sah' ? <Lencana nada={a.status === 'menunggu' ? 'tunggu' : 'penting'} teks={a.status === 'menunggu' ? 'Nunggu dicek' : 'Ditolak'} /> : a.jenis !== 'hadir' ? <Lencana nada={TANDA_IZIN[a.status][1]} teks={`${a.jenis === 'izin' ? 'Izin' : 'Sakit'}, ${TANDA_IZIN[a.status][0].toLowerCase()}`} /> : lupaPulang(a) ? <Lencana nada="penting" teks="Lupa pulang" /> : a.telat ? <Lencana nada="tunggu" teks={`Telat ${tulisLama(a.telat)}`} /> : a.pulang ? <B>{tulisLama(menitKerja(a))}</B> : <Lencana nada="aman" teks="Lagi kerja" />);
-        return d.isi.length ? <Daftar>{[...d.isi].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).map((a, n) => <Baris key={a.id} n={Math.min(n, 12)} judul={tulisTanggal(a.tanggal)} ket={a.masuk ? jamnya(a, zona) : a.alasan} kanan={tanda(a)} />)}</Daftar> : <Keadaan gambar="label" judul="Belum ada catatan">Absenmu bulan ini muncul di sini.</Keadaan>;
+        return d.isi.length ? <Daftar>{[...d.isi].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).map((a, n) => <Baris key={a.id} n={Math.min(n, 12)} judul={tulisTanggal(a.tanggal)} ket={a.masuk ? jamnya(a, zona) : a.alasan} kanan={tanda(a)} onTekan={a.foto?.masuk || a.foto?.pulang ? () => aturPilih(a) : undefined} />)}</Daftar> : <Keadaan gambar="label" judul="Belum ada catatan">Absenmu bulan ini muncul di sini.</Keadaan>;
       }}</Ambil>
+      <Panel buka={!!pilih} onBuka={() => aturPilih(null)} judul={pilih ? tulisTanggal(pilih.tanggal) : ''}>{pilih && <FotoAbsen a={pilih} />}</Panel>
       <Panel buka={izin} onBuka={aturIzin} judul="Ajukan izin" ket="Nanti disetujui pemilik atau manajermu.">{izin && <FormIzin onBeres={() => { aturIzin(false); dari.ulang(); kabari('Izinnya udah diajukan'); }} />}</Panel>
       <Panel buka={pin} onBuka={aturPin} judul="Ganti PIN absen">{pin && <BikinPin ganti onBeres={() => { aturPin(false); dari.ulang(); }} />}</Panel>
     </Halaman>

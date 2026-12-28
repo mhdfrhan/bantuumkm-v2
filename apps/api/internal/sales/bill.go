@@ -108,10 +108,20 @@ func (x *Bill) SetReceived(n []money.Qty) error {
 				l.DiscountKind, l.DiscountValue = nil, nil
 			}
 		}
+		billed := l.BilledQuantity
 		l.BilledQuantity = nil
 		if n[i] == 0 {
 			l.BilledQuantity = new(money.Qty)
 		} else {
+			if l.PriceKind == "gift" && billed != nil {
+				// Yang gratis ikut berkurang sebanding, jadi yang sampai sedikit tidak ditagih penuh.
+				v, err := money.MulDiv(int64(*billed), int64(n[i]), int64(l.Quantity))
+				if err != nil {
+					return err
+				}
+				pay := money.Qty(v)
+				l.BilledQuantity = &pay
+			}
 			l.Quantity = n[i]
 		}
 		if err := l.reprice(); err != nil {

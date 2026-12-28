@@ -1,0 +1,41 @@
+# Memasang BantuUMKM di server
+Satu server memegang satu lingkungan: percobaan atau produksi. Semua perintah lewat `./bantu.sh`. Alasannya di [keputusan 0025](../../docs/decisions/0025-pemasangan-server.md).
+
+**Belum pernah dijalankan dengan Docker sungguhan.** Uji utuhnya di `.github/workflows/pasang.yml`, jalan sesudah di-push.
+
+## Sebelum mulai
+1. Server Ubuntu 24.04, paling kecil 2 CPU dan 4 GB. Tambahkan swap 4 GB, karena membuat dashboard butuh memori besar.
+2. Pasang Docker dari [panduan resminya](https://docs.docker.com/engine/install/ubuntu/), lalu `git`, `curl`, dan `openssl`.
+3. Masuk server pakai kunci SSH. Matikan masuk dengan kata sandi.
+4. Di dinding api penyedia server, buka cuma port 22, 80, dan 443. Port 22 sebaiknya cuma buat alamat tim.
+5. Arahkan DNS ke server, jenis **A** saja: domain utama, `www`, `app`, `api`, `admin`, dan `api-admin`. **Jangan isi AAAA (IPv6)**, karena pagar admin membaca alamat IPv4.
+
+## Pasang pertama kali
+```bash
+sudo git clone https://github.com/mhdfrhan/bantuumkm-v2.git /opt/bantuumkm
+cd /opt/bantuumkm/infrastructure/server
+sudo ./bantu.sh siapkan percobaan percobaan.domainmu.id
+sudo nano /etc/bantuumkm/rahasia.env
+sudo ./bantu.sh pasang
+sudo ./bantu.sh admin-pertama <email> <nama>
+```
+Di `rahasia.env`, isi `ALAMAT_TIM` dengan alamat internet tim. Kunci bayar dan AI diisi di situ juga, bukan lewat chat. Salin `SECRET_KEY` dan `BACKUP_KEY` ke dua tempat berbeda di luar server.
+
+Kalau alamat internet kantor berubah, admin tidak bisa dibuka. Ganti `ALAMAT_TIM`, lalu jalankan `pasang` lagi.
+
+## Sehari-hari
+| Mau apa | Perintah |
+|---|---|
+| Perbarui | `sudo git pull` lalu `sudo ./bantu.sh pasang` |
+| Cek dari luar | `sudo ./bantu.sh periksa` |
+| Balik ke versi sebelumnya | `sudo ./bantu.sh kembali` |
+| Cadangkan sekarang | `sudo ./bantu.sh cadangkan` |
+| Pulihkan | `sudo ./bantu.sh daftar-cadangan` lalu `sudo ./bantu.sh pulihkan <berkas>` |
+| Lihat masalah | `sudo ./bantu.sh log api` |
+
+## Yang perlu diingat
+- `kembali` tidak memundurkan database. Migrasi harus tetap cocok dengan versi sebelumnya.
+- Cadangan harus dipulihkan dengan versi aplikasi yang sama dengan waktu dibuat. Kalau beda, perintahnya menolak.
+- `pulihkan` selalu memakai database baru. Yang lama tetap ada, dan dihapus manual kalau sudah yakin.
+- **Cadangan masih di server yang sama** sampai Cloudflare R2 disambungkan di bagian D. Kalau servernya hilang, cadangannya ikut hilang.
+- Jangan jalankan `docker compose down -v`. Itu menghapus semua data.

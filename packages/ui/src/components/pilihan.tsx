@@ -3,6 +3,9 @@ import { cn } from '@bantu/ui/lib/utils';
 
 export type Opsi<T extends string> = { nilai: T; teks: string };
 
+/** Susunan buat empat atau lima pilihan, supaya nggak ada yang turun sendirian: dua-dua, atau tiga lalu dua. */
+export const petakPilihan = (banyak: number) => (banyak === 5 ? 'grid-cols-6 [&>label]:col-span-2 [&>label:nth-last-of-type(-n+2)]:col-span-3' : banyak % 2 ? 'grid-cols-3' : 'grid-cols-2');
+
 /** Pilihan satu dari beberapa. Isinya radio asli, jadi tombol panah dan pembaca layar tetap jalan. */
 export function Pilihan<T extends string>({
   nama, label, opsi, nilai, onUbah, labelTersembunyi, alas = 'abu', disabled, className, kelasOpsi,

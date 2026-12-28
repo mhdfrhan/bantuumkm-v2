@@ -53,7 +53,13 @@ const UJI = {
       cek('ai mati', m.ok ? 'jalan' : [m.galat.kode, /isi manual/.test(m.galat.pesan)], ['ai_down', true]);
     } else cek('ai tanpa kunci', ai.ok ? 'jalan' : [ai.galat.kode, /[Ii]si manual/.test(ai.galat.pesan)], ['ai_off', true]);
     const kopi = await barang('Kopi', 'gelas', '20000', { stok: '20', modal: '8000' });
+    /* Layar lain dikabari server, tanpa bertanya. */
+    const kabar = [];
+    const lepas = L.dengar(c, { berubah: (b) => kabar.push(b), sambung: () => {} });
+    const tunggu = async (b) => { for (let i = 0; i < 80; i += 1) { if (kabar.includes(b)) return true; await new Promise((r) => setTimeout(r, 25)); } return false; };
+    cek('mulai mendengar', await tunggu('*')); kabar.length = 0;
     const k = isi('pesan', await L.pesan(c, { isi: [baris(kopi, '2', { catatan: 'Tanpa gula' })], rincian: { meja: '4' } }));
+    cek('pesanan kasir sampai ke dapur di bawah 2 detik', await tunggu('dapur')); lepas();
     cek('tiket', [k.modul, k.total, k.pelanggan, k.status_bayar, k.barang[0].catatan, k.dibayar], ['dapur', '40000', k.pelanggan, 'belum', 'Tanpa gula', '0']);
     const l = isi('tambah', await L.tambahPesanan(c, k.id, [baris(kopi, '1')]));
     cek('tambah pesanan', [l.total, l.barang.length], ['60000', 2]);
@@ -311,6 +317,44 @@ const UJI = {
     const x = isi('uang balik', await L.batalkanKerjaan(c, g.id, { alasan: 'Gagal dari pemasok', uang_kembali: 'tunai' }));
     cek('uang balik', [x.dibayar, await laci()], ['0', '112000']);
     cek('nota balik', isi('riwayat', await L.transaksi(c)).isi.find((t) => t.kerjaan_id === g.id && t.jenis === 'retur')?.total, '-12000');
+  },
+  /* Barang dititip, dibawa sales, bahan pelanggan, dan tagihan bulanan. */
+  async titip() {
+    await buka('bread', [], ['P1', 'P4']); await bukaLaci();
+    const roti = await barang('Roti', 'buah', '8000', { stok: '20', modal: '5000' });
+    const warung = isi('warung', await L.tambahPelanggan(b.id, { nama: 'Warung Bu Ani', nomor_wa: '' }));
+    const w = isi('titip', await L.bawaBarang(c, { alur: 'P4', petugas: null, pelanggan_id: warung.id, catatan: '', baris: [{ barang_id: roti.id, jumlah: '10' }] }));
+    cek('stok keluar, laci tetap', [await stok(roti), await laci(), w.pembawa, w.baris[0].harga], ['10', '100000', 'Warung Bu Ani', '8000']);
+    const hitung = (laku, balik, hilang, lebih = {}) => L.cekBawaan(c, w.id, { baris: [{ laku, balik, hilang }], pelanggan_id: null, cara_bayar: 'tunai', diterima: '50000', alasan: '', ...lebih });
+    cek('kelebihan', salah(await hitung('11', '0', '0')), ['baris']);
+    cek('hilang tanpa alasan', salah(await hitung('0', '0', '1')), ['alasan']);
+    cek('total dari layar basi', (await hitung('4', '0', '0', { tagih: '1' })).ok, false);
+    const satu = isi('cek satu', await hitung('4', '0', '1', { tagih: '32000', alasan: 'Penyok' }));
+    cek('nota dan kembalian', [satu.nota.total, satu.kembalian, satu.bawaan.selesai, await laci(), await stok(roti)], ['32000', '18000', null, '132000', '10']);
+    const dua = isi('cek dua', await hitung('3', '2', '0', { cara_bayar: 'nanti', diterima: '0', tagih: '24000' }));
+    cek('beres dan jadi utang', [!!dua.bawaan.selesai, dua.nota.utang, await stok(roti), await laci()], [true, '24000', '12', '132000']);
+    cek('dicek lagi', (await hitung('0', '1', '0')).ok, false);
+    cek('riwayatnya kebaca', isi('riwayat', await L.aktivitas(b.id)).isi.some((x) => /barang yang dibawa/.test(x.teks ?? JSON.stringify(x))));
+
+    await buka('garment', [], ['P2', 'P3']); await bukaLaci();
+    const jahit = (bahan) => L.tambahKerjaan(c, 'pesanan', kirim({ alur: 'P3', judul: 'Jahit', total: '500000', tenggat: jam(3, 10), bahan }));
+    cek('tanpa bahan', salah(await jahit([])), ['bahan']);
+    const k = isi('jahit', await jahit([{ nama: 'Kain', satuan: 'meter', diterima: '12.5' }]));
+    isi('lunas', await L.bayarKerjaan(c, k.id, '500000', 'tunai'));
+    cek('belum dihitung', kode(await L.majukan(c, k.id, 'Selesai')), 'bahan_belum');
+    cek('nggak pas', salah(await L.catatBahan(c, k.id, [{ nama: 'Kain', satuan: 'meter', diterima: '12.5', dipakai: '10', sisa: '2' }])), ['bahan']);
+    isi('hitung', await L.catatBahan(c, k.id, [{ nama: 'Kain', satuan: 'meter', diterima: '12.5', dipakai: '10', sisa: '2.5' }]));
+    cek('selesai', isi('selesai', await L.majukan(c, k.id, 'Selesai')).tahap, 'Selesai');
+
+    await buka('webdev', [], ['R1', 'R6']); await bukaLaci();
+    const klien = isi('klien', await L.tambahPelanggan(b.id, { nama: 'Toko Maju', nomor_wa: '' }));
+    const l = isi('langganan', await L.tambahBulanan(c, 'proyek', { judul: 'Rawat website', pelanggan_id: klien.id, petugas: null, harga: '150000', tanggal: new Date().getDate() }));
+    const tagihan = async () => (await papan('proyek')).filter((x) => x.bulanan_id === l.id);
+    cek('tagihan pertama', [(await tagihan()).length, l.belum_bayar, l.status], [1, '150000', 'jalan']);
+    isi('bayar', await L.bayarKerjaan(c, (await tagihan())[0].id, '150000', 'tunai'));
+    cek('lunas', [isi('bulanan', await L.bulanan(c, 'proyek')).isi[0].belum_bayar, await laci()], ['0', '250000']);
+    isi('berhenti', await L.ubahBulanan(c, l.id, { judul: 'Rawat website', petugas: null, harga: '150000', tanggal: l.tanggal, status: 'berhenti' }));
+    cek('nggak bisa dijalanin lagi', (await L.ubahBulanan(c, l.id, { judul: 'Rawat website', petugas: null, harga: '150000', tanggal: l.tanggal, status: 'jalan' })).ok, false);
   },
 };
 const mulai = Date.now();

@@ -54,7 +54,9 @@ type bill struct {
 	gross    money.Rupiah
 	total    money.Rupiah
 	// points adalah poin yang dipakai. total sudah dikurangi ini.
-	points   money.Rupiah
+	points money.Rupiah
+	// charges adalah layanan, ongkir, pajak, dan pembulatan. total di atas cuma barangnya.
+	charges  money.Charges
 	customer *dbgen.FindCustomerGroupRow
 	// group adalah harga siapa yang dipakai: aplikasi pesan antar atau kelompok pelanggannya.
 	group *uuid.UUID
@@ -221,6 +223,11 @@ func (b *bill) line(p *workspace.Place, in contract.CartLine, terms product.Term
 	if in.Price != nil {
 		price = f.Price("lines", *in.Price, "Isi harganya pakai angka.")
 	}
+	// Harga yang ditawar tidak digabung dengan promo gratis.
+	pay, gift := x.Gift(u, n, terms)
+	if gift = gift && in.Amount == nil && (x.Row.MinQuantity == nil || n >= *x.Row.MinQuantity) && (in.Price == nil || price == u.Price); gift {
+		list, kind, price = u.Price, "gift", u.Price
+	}
 	l.Reason, l.Note = f.Maybe("lines", in.Reason, 160), f.Maybe("lines", in.Note, 80)
 	if err = f.Err(); err != nil {
 		return l, m, err
@@ -242,6 +249,8 @@ func (b *bill) line(p *workspace.Place, in contract.CartLine, terms product.Term
 		}
 	} else if min := x.Row.MinQuantity; min != nil && !b.settled && u.Factor == 1000 && n < *min {
 		l.BilledQuantity = min
+	} else if gift {
+		l.BilledQuantity = &pay
 	}
 	m.Price, m.Qty = price, n
 	if l.BilledQuantity != nil {
@@ -261,18 +270,32 @@ func (b *bill) line(p *workspace.Place, in contract.CartLine, terms product.Term
 	l.Price, l.PriceKind, l.Amount, l.RecipeVersion = price, kind, m.Amount, x.Row.RecipeVersion
 	l.DiscountKind, l.DiscountValue = split(d)
 	if c, ok := b.set.Cost(x); ok && c > 0 {
-		if c, err = c.Times(u.Factor); err != nil {
+		if c, err = c.Scale(u.Factor); err != nil {
 			return l, m, err
 		}
 		l.Cost = &c
 	}
 	if c := x.Labor(); c > 0 {
-		if c, err = c.Times(u.Factor); err != nil {
+		if c, err = c.Scale(u.Factor); err != nil {
 			return l, m, err
 		}
 		l.Labor = &c
 	}
 	return l, m, nil
+}
+
+// charge menghitung tambahannya. tunai berarti seluruhnya dibayar tunai, jadi boleh dibulatkan.
+func (b *bill) charge(p *workspace.Place, goods, delivery money.Rupiah, cash bool) (c money.Charges, due money.Rupiah, err error) {
+	r := p.Business.Charges()
+	if c, err = r.Apply(goods, delivery); err != nil {
+		return nil, 0, err
+	}
+	c = c.Solid()
+	if due = goods + c.Sum(""); cash {
+		n := r.Rounded(due)
+		c, due = c.Round(n), due+n
+	}
+	return c, due, nil
 }
 
 // discountBp adalah potongan terbesar di satu baris, per seratus persen dan dibulatkan ke atas, supaya batas 10% tidak bocor.
@@ -362,7 +385,15 @@ func (s Service) Quote(ctx context.Context, c workspace.Caller, at workspace.At,
 		if err != nil {
 			return err
 		}
-		out = contract.Quote{Gross: b.gross, Total: b.total, DiscountBp: b.discountBp(), NeedsApproval: b.check(p) != nil}
+		delivery, err := p.Delivery(in.Delivery, 0)
+		if err != nil {
+			return err
+		}
+		charges, due, err := b.charge(p, b.total, delivery, false)
+		if err != nil {
+			return err
+		}
+		out = contract.Quote{Gross: b.gross, Total: b.total, Charges: charges, Due: due, CashDue: due + p.Business.Charges().Rounded(due), DiscountBp: b.discountBp(), NeedsApproval: b.check(p) != nil}
 		for _, l := range b.lines {
 			out.Lines = append(out.Lines, lineOut(dbgen.LoadSaleLinesRow{Position: l.Position, ProductID: l.ProductID, Name: l.Name, Quantity: l.Quantity, Unit: l.Unit, Factor: l.Factor, Price: l.Price, ListPrice: l.ListPrice, PriceKind: l.PriceKind,
 				DiscountKind: l.DiscountKind, DiscountValue: l.DiscountValue, NoteDiscount: l.NoteDiscount, Amount: l.Amount, BilledQuantity: l.BilledQuantity, Total: l.Total, Reason: l.Reason, Note: l.Note}))

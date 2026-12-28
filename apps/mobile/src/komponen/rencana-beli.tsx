@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { angkaBiasa } from '@bantu/data/hitung';
+import { angkaBiasa, kaliModal } from '@bantu/data/hitung';
 import { PEMILIK } from '@bantu/data/peran';
 import type { Barang, PengajuanBeli, RencanaBeli, SaranBeli } from '@bantu/data/tipe';
 import { angkaSaja, desimal, kapan } from '@/lib/format';
@@ -61,7 +61,7 @@ function DaftarSaran({ r, onBuka, onBeres }: { r: RencanaBeli; onBuka: (b: Buka)
 function Setujui({ p, saran, barang, onBeres }: { p: PengajuanBeli; saran: SaranBeli[]; barang: Barang[]; onBeres: () => void }) {
   const { cabang } = useRuang();
   const modal = (id: string) => Number(barang.find((b) => b.id === id)?.modal ?? 0);
-  const [isi, aturIsi] = useState(() => p.baris.map((b) => ({ ...b, jumlah: keKolom(b.jumlah), total: modal(b.barang_id) ? String(Math.round(modal(b.barang_id) * Number(b.jumlah))) : '' })));
+  const [isi, aturIsi] = useState(() => p.baris.map((b) => ({ ...b, jumlah: keKolom(b.jumlah), total: modal(b.barang_id) ? String(kaliModal(modal(b.barang_id), b.jumlah)) : '' })));
   const ubah = (n: number, x: Partial<(typeof isi)[number]>) => aturIsi(isi.map((y, i) => (i === n ? { ...y, ...x } : y)));
   const dibeli = isi.filter((x) => Number(desimal(x.jumlah)) > 0);
   return (

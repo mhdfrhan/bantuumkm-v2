@@ -1,5 +1,5 @@
 import { berpaket } from '@bantu/data/alur';
-import { areaCabang, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
+import { areaCabang, bisaBuka, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -69,7 +69,7 @@ function Meja({ jalan }: Isi) {
   return <>
     <Kepala angka={meja ? `${isi.size} dari ${semuaMeja(denahMeja(areaCabang(bisnis, cabang), isi)).length}` : jalan.length}>{meja ? 'meja keisi' : 'pesanan jalan'}</Kepala>
     <Angkanya isi={[['Siap diantar', siap, siap ? 'terang' : 'putih'], ['Lagi dibikin', jalan.filter((k) => ['Catat pesanan', 'Konfirmasi', 'Siapkan'].includes(k.tahap)).length], ...(boleh('kas') ? [['Tinggal bayar', rupiah(bayar)] as [string, string]] : [])]} />
-    <Pergi ke={[...(hak('kasir') ? [[meja ? 'Lihat meja' : 'Catat pesanan', '/kasir'] as [string, string]] : []), ['Lihat dapur', '/dapur']]} />
+    <Pergi ke={[...(bisaBuka(bisnis.pola, 'kasir', hak) ? [[meja ? 'Lihat meja' : 'Catat pesanan', '/kasir'] as [string, string]] : []), ['Lihat dapur', '/dapur']]} />
   </>;
 }
 function Cucian({ jalan, kini }: Isi) {

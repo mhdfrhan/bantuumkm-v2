@@ -80,7 +80,12 @@ harus(await A.hapus('modul', 'kasir'), 'masih_dipakai', 'fitur bawaan');
 /* Harga, promo, tagihan */
 harus(await A.simpan('paket', 'mulai', { harga: { 1: '0', 6: 'x', 12: '1' } }), 'isian_salah', 'harga ngawur');
 const hargaLama = (await A.daftarUsaha()).data.find((u) => u.id === warung.id).harga;
-harus(await A.simpan('paket', warung.paket, { harga: { 1: '199000', 6: '999000', 12: '1899000' } }), 'ok', 'ganti harga');
+const hargaNaik = { harga: { 1: '199000', 6: '999000', 12: '1899000' } }, lusa = (n) => ({ mulai: new Date(Date.now() + n * 86400000).toISOString() });
+/** Seolah pengumumannya sudah 31 hari lalu. */
+const majukan = async () => { const v = JSON.parse(localStorage.getItem('bantuumkm-admin')); for (const q of v.antrean) { q.mulai = new Date(Date.now() - 1000).toISOString(); if (q.diumumkan) q.diumumkan = lusa(-31).mulai; } localStorage.setItem('bantuumkm-admin', JSON.stringify(v)); await A.sesi(); };
+harus(await A.simpan('paket', warung.paket, hargaNaik), 'dilarang', 'harga naik mendadak'); harus(await A.simpan('paket', warung.paket, hargaNaik, lusa(29)), 'dilarang', 'harga naik 29 hari');
+harus(await A.simpan('paket', warung.paket, hargaNaik, lusa(31)), 'ok', 'harga naik diumumkan'); harus(await A.putuskan((await A.antrean()).data[0].id, false), 'ok', 'naiknya batal'); cek(!(await A.antrean()).data.length, 'antreannya kosong');
+harus(await A.simpan('paket', warung.paket, hargaNaik, lusa(31)), 'ok', 'ganti harga'); await majukan();
 cek((await A.daftarUsaha()).data.find((u) => u.id === warung.id).harga === hargaLama, 'yang sudah bayar tidak berubah');
 harus(await A.hapus('paket', warung.paket), 'masih_dipakai', 'paket terpakai');
 const kini = new Date().toLocaleDateString('sv');
@@ -222,7 +227,7 @@ harus(await A.simpan('tambahan', 'storefront', { paket: [], jenis: [] }), 'ok', 
 /* Beli bulanan, perpanjang, uang balik */
 const ts = harus(await tagih(toko, 'storefront'), 'ok', 'tagih toko online'); cek(ts.total === '39000', 'harga dari katalog');
 harus(await tagih(toko, 'storefront'), 'isian_salah', 'tagihan dobel'); cek(!(await punya(toko, 'storefront')).length, 'belum lunas belum dapat');
-harus(await A.simpan('tambahan', 'storefront', { harga: '99000' }), 'ok', 'harga naik');
+harus(await A.simpan('tambahan', 'storefront', { harga: '99000' }), 'dilarang', 'fitur naik mendadak'); harus(await A.simpan('tambahan', 'storefront', { harga: '99000' }, lusa(31)), 'ok', 'harga naik'); await majukan();
 harus(await A.lunasi(ts.id, 'QRIS'), 'ok', 'lunas'); let [ps] = await punya(toko, 'storefront');
 cek(ps.harga === '39000' && !ps.gratis && ps.status === 'aktif' && (await U('Toko Bu Sari')).tambahan.includes('storefront'), 'dapat dengan harga lama');
 const satu = geserBulan(new Date(), 1, new Date().getDate()); cek(Math.abs(+new Date(ps.sampai) - +satu) < 5000, 'aktif sebulan');

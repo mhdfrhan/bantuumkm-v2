@@ -155,7 +155,7 @@ type ListStockPaceRow struct {
 	OutletID uuid.UUID
 	Name     string
 	BaseUnit string
-	Cost     money.Rupiah
+	Cost     money.Cost
 	Low      money.Qty
 	Stock    money.Qty
 	Sold     money.Qty

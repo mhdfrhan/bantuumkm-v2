@@ -155,7 +155,7 @@ func (s server) GetMe(w http.ResponseWriter, r *http.Request) {
 		err = s.db.AsUser(r.Context(), u.ID, func(q *dbgen.Queries) error {
 			rows, err := q.ListMyMemberships(r.Context(), &u.ID)
 			for _, m := range rows {
-				out.Memberships = append(out.Memberships, Membership{TenantId: m.TenantID, TenantName: m.TenantName})
+				out.Memberships = append(out.Memberships, Membership{TenantId: m.TenantID, TenantName: m.TenantName, ClosesAt: m.ClosingAt})
 			}
 			return err
 		})

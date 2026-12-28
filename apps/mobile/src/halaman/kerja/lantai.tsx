@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { ArrowLeftIcon, BanknoteIcon, BellRingIcon, CheckIcon, ChefHatIcon, PlusIcon, type LucideIcon } from 'lucide-react-native';
 import { alurCabang, alurKasir, bolehBelakangan } from '@bantu/data/alur';
+import { selisihBulat, TANPA_ATURAN } from '@bantu/data/biaya-nota';
 import { hitungNota, nilaiAwal, persenPotongan, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { biasanyaTerpakai } from '@bantu/data/sebagian';
-import { areaCabang, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
+import { areaCabang, bolehCatatMakan, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
 import type { Kerjaan, Potongan } from '@bantu/data/tipe';
 import { angkaSaja } from '@/lib/format';
 import { rapikanPotongan } from '@/lib/keranjang';
@@ -24,6 +25,7 @@ import { BahanBatal, PotonganNota, StatusHarga } from '@/komponen/kerjaan';
 import { Halaman } from '@/komponen/kerangka';
 import { CaraIni } from '@/komponen/pilih-alur';
 import { RincianBiaya } from '@/komponen/pilih-banyak';
+import { tagihanBaru } from '@/komponen/biaya';
 import { Ambil, useRuang } from '@/komponen/ruang';
 import { Etalase } from '../etalase';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, useKembali, useKerja, useKini, type Kerja } from './dasar';
@@ -35,7 +37,7 @@ type Pesan = { meja: string | null; ke?: Kerjaan };
 
 /** Layar pertama usaha makan, ngikutin caranya: denah meja kalau bayarnya di akhir, kasir dan antrean kalau bayar dulu. */
 export function Lantai() {
-  const { aktif, bisnis, cabang } = useRuang();
+  const { aktif, bisnis, boleh, cabang } = useRuang();
   const kerja = useKerja('dapur');
   const kini = useKini();
   const { isi: lebar, tepi, pendek } = useLayar();
@@ -73,7 +75,7 @@ export function Lantai() {
       {pilihCara && <View style={{ paddingHorizontal: tepi, paddingBottom: 12 }}>{pilihCara}</View>}
       <View style={{ paddingHorizontal: tepi }}><PermintaanMeja jarak onMasuk={kerja.dari.ulang} /></View>
       {luar.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={`Antrean sekarang, ${luar.length} pesanan`} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10, paddingHorizontal: tepi, paddingBottom: 12 }}>{luar.map((k, n) => <Antre key={k.id} k={k} n={n} onTekan={() => aturLihat({ judul: k.nomor, ids: [k.id], meja: null })} />)}</ScrollView>}
-      {cara || !alurCabang(bisnis, cabang).length ? <Etalase key={cara?.kunci} pesanan={{ meja: null, bayarDulu: true, cara, onBeres: kerja.dari.ulang }} /> : <Etalase />}
+      {!boleh('kasir') && !(cara && bolehBelakangan(cara)) ? <View style={{ paddingHorizontal: tepi }}><Catatan>Cara ini dibayar dulu di kasir. Pesanannya masuk ke sini begitu udah dibayar.</Catatan></View> : cara || !alurCabang(bisnis, cabang).length ? <Etalase key={cara?.kunci} pesanan={{ meja: null, bayarDulu: true, cara, onBeres: kerja.dari.ulang }} /> : <Etalase />}
       {panel}
     </View>
   );
@@ -183,17 +185,19 @@ function Antre({ k, n, onTekan }: { k: Kerjaan; n: number; onTekan: () => void }
 
 const ORANG = [{ nilai: '1', teks: 'Semua' }, { nilai: '2', teks: '2 orang' }, { nilai: '3', teks: '3 orang' }, { nilai: '4', teks: '4 orang' }] as const;
 function Tagihan({ k, n, kerja, jalan, meja, onTambah }: { k: Kerjaan; n: number; kerja: Kerja; jalan: Kerjaan[]; meja: string | null; onTambah: () => void }) {
-  const { cabang, boleh, bisnis } = useRuang();
+  const { cabang, boleh, bisnis, hak } = useRuang();
   const { kecil } = useLayar();
   const [mode, aturMode] = useState<'lihat' | 'bayar' | 'pindah' | 'diskon' | 'batal'>('lihat');
   const [orang, aturOrang] = useState<(typeof ORANG)[number]['nilai']>('1');
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const sisa = sisaBayar(k);
+  /* Dibulatkan cuma kalau dibayar tunai sekaligus. */
+  const pas = orang === '1' && cara === 'tunai' && !Number(k.dibayar) ? sisa + selisihBulat(sisa, bisnis.biaya ?? TANPA_ATURAN) : Math.ceil(sisa / Number(orang));
   const gaya = n ? { borderTopWidth: 2, borderColor: W.garis, paddingTop: 20, gap: 16 } : { gap: 16 };
   const balik = <Tombol gaya="polos" teks="Nggak jadi" onTekan={() => aturMode('lihat')} />;
   if (mode === 'bayar') return (
     <View style={gaya}>
-      <Formulir key={`${orang}|${sisa}`} tombol="Uangnya udah diterima" kirim={(d) => layanan.bayarKerjaan(cabang, k.id, angkaSaja(d('jumlah')), cara)} onBeres={(h) => {
+      <Formulir key={`${orang}|${sisa}|${pas}`} tombol="Uangnya udah diterima" kirim={(d) => layanan.bayarKerjaan(cabang, k.id, angkaSaja(d('jumlah')), cara)} onBeres={(h) => {
         kerja.taruh(h);
         if (h.status_bayar !== 'lunas') { kabari(`Kecatat. Sisanya ${rupiah(sisaBayar(h))}`); aturOrang(String(Math.max(Number(orang) - 1, 1)) as typeof orang); return; }
         /* Sudah diantar dan lunas berarti mejanya langsung kosong lagi. */
@@ -203,7 +207,7 @@ function Tagihan({ k, n, kerja, jalan, meja, onTambah }: { k: Kerjaan; n: number
         {(salah) => <>
           <Kotak alas="mint" r={22} px={20} py={15}><T>Sisa tagihan</T><Besar s={36} nilai={sisa} /></Kotak>
           <Pilihan label="Bayar bareng atau dibagi?" kolom={kecil ? 2 : 4} opsi={ORANG} nilai={orang} onUbah={aturOrang} />
-          <IsianUang label={orang === '1' ? 'Yang dibayar' : 'Bagian orang ini'} name="jumlah" awal={String(Math.ceil(sisa / Number(orang)))} pilihIsi bantu={orang !== '1' ? 'Terima satu-satu. Sisanya kami hitung lagi.' : undefined} salah={salah.jumlah} />
+          <IsianUang label={orang === '1' ? 'Yang dibayar' : 'Bagian orang ini'} name="jumlah" awal={String(pas)} pilihIsi bantu={pas !== Math.ceil(sisa / Number(orang)) ? 'Udah dibulatkan karena bayar tunai.' : orang !== '1' ? 'Terima satu-satu. Sisanya kami hitung lagi.' : undefined} salah={salah.jumlah} />
           <PilihCara nilai={cara} onUbah={aturCara} />
         </>}
       </Formulir>{balik}
@@ -231,7 +235,7 @@ function Tagihan({ k, n, kerja, jalan, meja, onTambah }: { k: Kerjaan; n: number
         {sisa > 0 && boleh('kas') && k.izin_harga?.status !== 'menunggu' && <Tombol u="besar" teks="Bayar" onTekan={() => aturMode('bayar')} />}
         {k.tahap === 'Siap disajikan' && kerja.bisaGerak && <Tombol u="besar" gaya={sisa ? 'kedua' : 'utama'} teks={diambil(k) ? 'Udah diambil' : 'Udah diantar'} mati={kerja.sibuk === k.id} onTekan={() => kerja.majukan(k, sisa ? 'Serahkan' : 'Tutup pesanan', diambil(k) ? 'Udah diambil' : 'Udah diantar')} />}
         {!sisa && k.tahap === 'Serahkan' && kerja.bisaGerak && <Tombol u="besar" teks={meja ? 'Kosongin mejanya' : 'Tutup pesanannya'} mati={kerja.sibuk === k.id} onTekan={() => kerja.majukan(k, 'Tutup pesanan', `${namaMeja(k)} udah beres`)} />}
-        {boleh('kasir') && (sisa > 0 || k.nomor.startsWith('P')) && <Tombol gaya="kedua" Ikon={PlusIcon} teks="Tambah pesanan" onTekan={onTambah} />}
+        {bolehCatatMakan(bisnis.pola, hak) && (sisa > 0 || k.nomor.startsWith('P')) && <Tombol gaya="kedua" Ikon={PlusIcon} teks="Tambah pesanan" onTekan={onTambah} />}
         {lain.length > 0 && <Petak kolom={lain.length > 2 && kecil ? 2 : lain.length} gap={10}>{lain.map((x) => <Tombol key={x.teks} gaya="abu" u="kecil" teks={x.teks} onTekan={x.tekan} />)}</Petak>}
       </View>
     </View>
@@ -250,7 +254,7 @@ function Diskon({ k, onBeres }: { k: Kerjaan; onBeres: (k: Kerjaan) => void }) {
   const baris = 'salah' in h ? k.barang : h.baris;
   const total = baris.reduce((a, b) => a + Number(b.total), 0);
   return (
-    <Formulir tombol={`Pakai, jadi ${rupiah(total + Number(k.biaya_lain ?? 0))}`} onBeres={onBeres} kirim={(d) => layanan.aturDiskon(cabang, k.id, { diskon: rapikanPotongan(diskon), alasan: d('alasan') })}>
+    <Formulir tombol={`Pakai, jadi ${rupiah(tagihanBaru(k, total + Number(k.biaya_lain ?? 0)))}`} onBeres={onBeres} kirim={(d) => layanan.aturDiskon(cabang, k.id, { diskon: rapikanPotongan(diskon), alasan: d('alasan') })}>
       {(salah) => <RincianBiaya cumaDiskon hitung={{ baris, awal: baris.reduce((a, b) => a + nilaiAwal(b), 0), total, persen: persenPotongan(baris), salah: null }} diskon={diskon} onDiskon={atur} lain={k.biaya_lain ?? ''} onLain={() => {}} salah={salah} />}
     </Formulir>
   );

@@ -168,11 +168,13 @@ function PanelAkun({ buka, onBuka }: { buka: boolean; onBuka: (b: boolean) => vo
 
 /** Yang selalu ada di paling bawah halaman, misalnya tombol Sampah di papan kerja. */
 export const KakiHalaman = createContext<ReactNode>(null);
+/** Yang selalu ada di paling atas halaman, misalnya pilihan tab di papan pesanan. */
+export const KepalaHalaman = createContext<ReactNode>(null);
 /** Isi halaman yang bisa digulir. Ruang untuk menu bawah sudah dihitung. */
 export function Halaman({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { tepi, rel, aman } = useLayar();
-  const kaki = use(KakiHalaman);
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingHorizontal: tepi, paddingTop: 2, gap: 14, paddingBottom: rel ? aman.bottom + 24 : Math.max(aman.bottom, 10) + TINGGI_NAV + 22, width: '100%', maxWidth: 1240, alignSelf: 'center' }, style]}>{children}{kaki}</ScrollView>;
+  const kaki = use(KakiHalaman), kepala = use(KepalaHalaman);
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingHorizontal: tepi, paddingTop: 2, gap: 14, paddingBottom: rel ? aman.bottom + 24 : Math.max(aman.bottom, 10) + TINGGI_NAV + 22, width: '100%', maxWidth: 1240, alignSelf: 'center' }, style]}>{kepala}{children}{kaki}</ScrollView>;
 }
 /** Dua kolom di layar lebar, satu kolom di HP. Bagian kiri lebih lebar. */
 export function DuaKolom({ kiri, kanan }: { kiri: ReactNode; kanan: ReactNode }) {

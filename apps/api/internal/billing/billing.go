@@ -148,6 +148,9 @@ func (s Service) Start(ctx context.Context, c workspace.Caller, tenant, business
 	}
 	var stale *uuid.UUID
 	err = owner(ctx, s.DB, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
+		if w.Plan.Closing != nil {
+			return problem.Closing
+		}
 		cmd := idempotency.Command{Tenant: tenant, User: c.User, Business: business, Operation: "billing.start", Key: key}
 		id, _, err := idempotency.Do(ctx, w.Queries, cmd, []any{r, expected}, func() (uuid.UUID, error) {
 			st, err := s.load(ctx, w.Queries, tenant, b, w.Plan)
@@ -360,6 +363,9 @@ func (s Service) OpenPage(ctx context.Context, c workspace.Caller, tenant, busin
 		return out, closed
 	}
 	err = owner(ctx, s.DB, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, _ workspace.Business) error {
+		if w.Plan.Closing != nil {
+			return problem.Closing
+		}
 		if out, err = findInvoice(ctx, w, business, id); err != nil {
 			return err
 		}
@@ -542,6 +548,9 @@ func catalogFits(b workspace.Business, a dbgen.ListAddonVersionsRow) bool {
 // TryPlan mengganti paket yang dicoba. Tidak ada uang yang terlibat, dan hari cobanya tidak bertambah.
 func (s Service) TryPlan(ctx context.Context, c workspace.Caller, tenant, business uuid.UUID, key string) (out Overview, err error) {
 	err = owner(ctx, s.DB, c, tenant, business, true, func(ctx context.Context, w *workspace.Space, b workspace.Business) error {
+		if w.Plan.Closing != nil {
+			return problem.Closing
+		}
 		if w.Plan.Status != plan.Trial {
 			return problem.Rule("NOT_ALLOWED", "Ganti paket gratis cuma bisa selama masa coba.")
 		}

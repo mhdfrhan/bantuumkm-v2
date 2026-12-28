@@ -39,7 +39,7 @@ export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[
     taruh(k);
     /* Langsung dibukakan tempat membereskannya. */
     if (['belum_lunas', 'belum_muka'].includes(h.galat.kode) && bisaTerimaUang) aturBuka({ id: k.id, mode: 'bayar', lalu: ke, muka: h.galat.kode === 'belum_muka' });
-    else { ingatkan(h.galat.pesan); if (['belum_disetujui', 'belum_harga'].includes(h.galat.kode) && bisaAtur) aturBuka({ id: k.id, mode: 'ubah' }); }
+    else { ingatkan(h.galat.pesan); if (h.galat.kode === 'bahan_belum') aturBuka({ id: k.id, mode: 'lihat' }); if (['belum_disetujui', 'belum_harga'].includes(h.galat.kode) && bisaAtur) aturBuka({ id: k.id, mode: 'ubah' }); }
   }
   return (
     <Halaman>

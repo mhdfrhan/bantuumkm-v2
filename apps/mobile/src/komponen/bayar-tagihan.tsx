@@ -7,6 +7,7 @@ import { muatQr } from '@bantu/data/qr';
 import type { OngkosBayar, Pembayaran, StatusBayar, UntukBayar } from '@bantu/data/tipe';
 import { formatJam, formatPanjang } from '@/lib/format';
 import { contoh, layanan } from '@/lib/layanan';
+import { kait } from '@/lib/sumber';
 import { B, Kotak, T, Tombol } from '@/ui/dasar';
 import { Lencana, Rinci } from '@/ui/daftar';
 import { Gambar } from '@/ui/gambar';
@@ -18,6 +19,7 @@ import { useLayar } from '@/ui/warna';
 import { Catatan } from './alat';
 import { useRuang } from './ruang';
 import { AjukanBalik, AturanBalik, PakaiSaldo } from './uang-balik';
+import { tanyaMelar } from '@bantu/data/pendengar';
 
 export const NADA_BAYAR: Record<StatusBayar, 'aman' | 'tunggu' | 'penting' | 'biasa'> = { menunggu: 'tunggu', dicek: 'tunggu', lunas: 'aman', gagal: 'penting', lewat: 'biasa', batal: 'biasa', dikembalikan: 'penting' };
 export const BayarDitutup = () => <Kotak alas="krem" r={26} px={20} py={16}><B s={18}>Pembayarannya belum dibuka</B><T>Harganya udah bisa dilihat. Nanti kami kabarin kalau udah bisa bayar dari sini.</T></Kotak>;
@@ -107,12 +109,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
     const h = await layanan.cekBayar(bisnis.id, p.id);
     if (h.ok && (h.data.status !== p.status || h.data.kode_bayar !== p.kode_bayar)) terima(h.data);
   });
-  useEffect(() => {
-    const f = () => void tanya();
-    const t = setInterval(f, 4000);
-    const a = AppState.addEventListener('change', f);
-    return () => { clearInterval(t); a.remove(); };
-  }, []);
+  useEffect(() => tanyaMelar(() => void tanya(), 4000, 30000, kait.siaga), []);
   /* Khusus versi percobaan: pura-pura jadi penyedia bayar yang ngirim kabar. */
   const simulasi = (status: 'settlement' | 'deny') => { contoh?.kabarBayar(bisnis.id, p.id, status); return jalan(() => layanan.cekBayar(bisnis.id, p.id)); };
   const halaman = alamatAman(p.alamat_bayar);

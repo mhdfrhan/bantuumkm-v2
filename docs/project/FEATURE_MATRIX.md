@@ -19,7 +19,7 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Inti | core.returns | Retur | Kasir, manajer | TESTED | T03-D | Tidak bisa melebihi nota, barang rusak dicatat sebagai modal hilang |
 | Inti | core.cash | Kas dan tutup kas | Kasir, manajer | TESTED | T03-C | Laci tidak bisa minus, selisih wajib beralasan |
 | Inti | core.expense | Pengeluaran | Manajer, keuangan | TESTED | T04 | Dengan biaya rutin |
-| Inti | core.customer | Pelanggan | Kasir, manajer | TESTED | T04 | Kontak terkunci di database, ada batas utang. Poin pelanggan di semua paket, baru dari nota kasir |
+| Inti | core.customer | Pelanggan | Kasir, manajer | TESTED | T04 | Kontak terkunci di database, ada batas utang. Poin pelanggan di semua paket, dari nota kasir dan kerjaan yang lunas |
 | Inti | core.staff | Karyawan | Pemilik | TESTED | T04 | Tambah, undang dengan kode sekali tampil, cabut, dan Sampah |
 | Inti | core.report | Laporan | Pemilik, keuangan | TESTED | T04 | Beranda, laporan, dan banding cabang. Angkanya dicocokkan dengan notanya |
 | Inti | core.offline | Kasir tanpa internet | Kasir | IMPLEMENTED | T05 | Tunai, paling lama 8 jam, antreannya terkunci di HP. Lulus lawan server asli yang dimatikan, HP asli belum |
@@ -45,7 +45,7 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Premium | addon.brand_receipt | Desain nota premium | Pemilik | TESTED | T06 | Logo, tagline, sosmed, bentuk halus atau bergerigi, dan empat gaya, di nota cetak web dan nota digital. Logo bisa dipasang dari HP dan ikut dicetak printer, belum dicoba di kertas |
 | Inti | core.notifications | Notifikasi sesuai izin | Semua | BACKEND_ONLY | N1, N2 | Riwayat, lonceng, dan pilihannya lewat server. Belum ada yang sampai ke layar HP, menunggu Firebase di Fase 9 |
 | Inti | core.receipt_link | Kirim nota digital | Kasir | TESTED | T06-N | Lewat WA atau tautan, bisa dimatikan. Kebuka di HP pelanggan setelah domain dan server dipasang |
-| Premium | addon.staff5, setup, migration | 5 staf, bantuan atur, migrasi | Pemilik | TESTED | T06 | Dua yang terakhir dikerjakan tim lewat tiket. Paket kunjungan masuk semua paket sejak 27 Des 2026 |
+| Premium | addon.staff5, setup, migration | 5 staf, bantuan atur, migrasi | Pemilik | TESTED | T06 | Bantuan atur dikerjakan tim. Migrasi katalog berhenti dijual dulu. Paket kunjungan masuk semua paket sejak 27 Des 2026 |
 | Premium | addon.* | 19 SKU lain | Pemilik | DEFERRED | T08 sampai T10 | Tampil sebagai Segera, server menolak pembeliannya |
 | Izin | perm.engine | Penjaga izin per cabang | Sistem | TESTED | T01-A | Diperiksa di tiap permintaan |
 | Kasir | sales.discount | Diskon, ganti harga, persetujuan | Kasir, manajer, pemilik | TESTED | FE-04 | Batas per peran, persetujuan terikat ke isi keranjang |
@@ -70,9 +70,14 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Dokumen | docs.business | Penawaran, surat kerja, serah terima | Pemilik | TESTED | T06-P | Paket Tumbuh |
 | Jasa | team.setup | Sesi Bantuan atur usaha | Pemilik, tim | TESTED | T06-P | Dijual per sesi |
 | Admin | admin.qris_cost | Biaya QRIS dan untung bersih | Admin Utama, Keuangan | TESTED | T06-P | Potongan Midtrans perkiraan |
-| Publik | web.public | Situs publik | Pengunjung | UI_ONLY | P5 | Formulir kontak belum terkirim |
+| Publik | web.public | Situs publik | Pengunjung | TESTED | P5 | Formulir kontak masuk ke admin |
+| Kasir | sales.charges | Biaya layanan, ongkir, pajak, pembulatan, beli X gratis Y | Kasir, pemilik | TESTED | Sebelum 9 F | Semua paket, bawaannya mati |
+| Usaha khas | flow.monthly | Langganan bulanan | Pemilik, manajer | TESTED | Sebelum 9 G1 | Kursus, website, kebersihan |
+| Usaha khas | flow.carry | Dibawa sales dan titip jual | Pemilik, manajer, kasir | TESTED | Sebelum 9 G2 | Distributor, roti, minuman |
+| Usaha khas | flow.material | Bahan titipan pelanggan | Pemilik, manajer | TESTED | Sebelum 9 G3 | Konveksi |
+| Inti | account.close | Tutup akun dan usaha | Pemilik | TESTED | Sebelum 9 D1 | Ada masa tunggu, bisa dibatalkan |
 
-Ringkasan: MOCK_IMPLEMENTED 10, TESTED 37, PARTIAL 4, UI_ONLY 3, BACKEND_ONLY 1, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.
+Ringkasan: MOCK_IMPLEMENTED 10, TESTED 43, PARTIAL 4, UI_ONLY 2, BACKEND_ONLY 1, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.
 
 ## Identitas fitur di server
 Setiap fitur nanti terdaftar dengan kode, lapisan, status rilis, izin yang dibutuhkan, kelompok usaha, SKU bila berbayar, dan lokasi di layar. Sumbernya [templates.json](../blueprint-v2/data/templates.json), [addons.json](../blueprint-v2/data/addons.json), dan [rules.json](../blueprint-v2/data/rules.json). Pendaftaran fitur dibuat bersama T02 dan T06.

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MicIcon, SparklesIcon, SquareIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { IsianPanjang } from '@bantu/ui/components/isian';
-import { CONTOH_AI, MAKS_TULISAN } from '@bantu/data/isi-ai';
+import { CONTOH_AI, kabarAI, MAKS_TULISAN } from '@bantu/data/isi-ai';
 import type { FormAI, IsiAI as Hasil } from '@bantu/data/tipe';
 import { GalatUmum } from './galat-umum';
 import { layanan } from './layanan';
@@ -82,10 +82,5 @@ export function PakaiAI({ form, onHasil }: { form: FormAI; onHasil: (h: Hasil) =
 
 /** Keterangan sesudah dibaca: siapa yang baca, dan apa yang perlu dicek. */
 export function KabarAI({ h }: { h: Hasil }) {
-  const isi = [
-    h.tiruan && 'Ini cuma peragaan di data contoh, belum AI asli.',
-    h.cadangan && 'AI utamanya lagi sibuk, jadi ini dibaca AI cadangan. Ceknya lebih teliti, ya.',
-    h.dilewati > 0 && `${h.dilewati} dilewatin karena nggak jelas di tulisanmu.`,
-  ].filter(Boolean);
-  return <p role="status" className="rounded-3xl bg-biru px-5 py-4"><b>Cek dulu sebelum disimpan.</b> {isi.join(' ')}</p>;
+  return <p role="status" className="rounded-3xl bg-biru px-5 py-4"><b>Cek dulu sebelum disimpan.</b> {kabarAI(h)}</p>;
 }

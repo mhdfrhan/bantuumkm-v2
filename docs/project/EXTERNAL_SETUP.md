@@ -5,6 +5,10 @@ Tanda `–` berarti langkah itu tidak berlaku.
 
 **Urutan yang disarankan:** domain dan server (D13), email (D04), Midtrans (D05), cadangan (D14), penyimpanan berkas (D10), pemantauan (D12), lalu sisanya kalau fiturnya mau dibuka. Akun Midtrans bisa didaftarkan dari sekarang karena mode percobaannya tidak menunggu yang lain.
 
+## Alamat situs dan proxy
+- [ ] `SITE_ORIGINS` diisi alamat situs publik. Tanpa ini formulir kontak ditolak.
+- [ ] Proxy di depan API memakai HTTP/2 dan tidak menahan jawaban `text/event-stream`. Caddy di `infrastructure/server/` sudah disetel begitu, tinggal dicoba di layar dapur server percobaan.
+
 ## A. Authentication
 
 ### OTP (D01)
@@ -280,6 +284,7 @@ Tombol dan jadwalnya sudah jalan dari admin, menu Server. Yang belum: menyimpann
 - [ ] Pemantauan
 
 ## I. Production Deployment
+Berkas dan langkah memasangnya ada di [infrastructure/server](../../infrastructure/server/README.md). Alamat dan akun database di bagian F diisi sendiri oleh perintahnya.
 
 ### Domain, HTTPS, server (D13)
 - [ ] Daftar akun

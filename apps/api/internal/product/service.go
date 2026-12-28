@@ -328,7 +328,7 @@ func rewrite(ctx context.Context, p *workspace.Place, d draft, version int32) er
 	r := d.row
 	if err := workspace.Changed(p.UpdateProduct(ctx, dbgen.UpdateProductParams{
 		TenantID: r.TenantID, OutletID: r.OutletID, ID: r.ID, Kind: r.Kind, Name: r.Name, Category: r.Category, BaseUnit: r.BaseUnit, LowStock: r.LowStock, MinQuantity: r.MinQuantity,
-		Wholesale: r.Wholesale, PromoPrice: r.PromoPrice, PromoFrom: r.PromoFrom, PromoUntil: r.PromoUntil, ExpiresOn: r.ExpiresOn, Cost: r.Cost,
+		Wholesale: r.Wholesale, PromoPrice: r.PromoPrice, PromoFrom: r.PromoFrom, PromoUntil: r.PromoUntil, GiftBuy: r.GiftBuy, GiftFree: r.GiftFree, GiftFrom: r.GiftFrom, GiftUntil: r.GiftUntil, ExpiresOn: r.ExpiresOn, Cost: r.Cost,
 		RecipeYield: r.RecipeYield, RecipeWaste: r.RecipeWaste, RecipeVersion: r.RecipeVersion, RecipeBenchmark: r.RecipeBenchmark, ExpectedVersion: version,
 	})); err != nil {
 		return err
@@ -360,6 +360,11 @@ func (s Service) Delete(ctx context.Context, c workspace.Caller, at workspace.At
 			return problem.Rule("STILL_USED", "Masih dipakai di resep "+by+". Ganti dulu resepnya.")
 		} else if !noRows(err) {
 			return err
+		}
+		if n, err := p.CountCarries(ctx, dbgen.CountCarriesParams{TenantID: p.Tenant, BusinessID: p.Business.ID, ProductID: &id}); err != nil {
+			return err
+		} else if n > 0 {
+			return problem.Rule("STILL_USED", "Masih ada yang dibawa sales atau dititip. Beresin dulu, ya.")
 		}
 		if err := workspace.Changed(p.TrashProduct(ctx, dbgen.TrashProductParams{TenantID: p.Tenant, OutletID: p.Outlet.ID, ID: id, DeletedBy: &p.User})); err != nil {
 			return err
@@ -527,7 +532,7 @@ func clone(ctx context.Context, p *workspace.Place, from, id uuid.UUID, name, un
 	r := src.Row
 	var d draft
 	d.row = dbgen.InsertProductParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, ID: uuid.New(), Kind: r.Kind, Name: name, Category: r.Category, BaseUnit: unit, LowStock: r.LowStock, MinQuantity: r.MinQuantity,
-		Wholesale: r.Wholesale, PromoPrice: r.PromoPrice, PromoFrom: r.PromoFrom, PromoUntil: r.PromoUntil}
+		Wholesale: r.Wholesale, PromoPrice: r.PromoPrice, PromoFrom: r.PromoFrom, PromoUntil: r.PromoUntil, GiftBuy: r.GiftBuy, GiftFree: r.GiftFree, GiftFrom: r.GiftFrom, GiftUntil: r.GiftUntil}
 	for _, u := range src.Units {
 		if slices.ContainsFunc(used, func(x dbgen.FindBarcodesRow) bool { return u.Barcode != nil && *x.Barcode == *u.Barcode }) {
 			u.Barcode = nil

@@ -61,3 +61,5 @@ Lihat bagian terakhir [GAP_ANALYSIS](GAP_ANALYSIS.md) dan tabel di [SEBELUM_RILI
 Tambahan 25 Des 2026: [0015](../decisions/0015-dua-penyedia-bayar.md) dua penyedia bayar, [0016](../decisions/0016-umkm-tanpa-autentikator.md) UMKM tanpa autentikator.
 
 Tambahan 26 Des 2026: [0017](../decisions/0017-poin-di-semua-paket.md) poin pelanggan di semua paket. [0018](../decisions/0018-biaya-qris-ditanggung-sendiri.md) biaya QRIS ditanggung sendiri, [0019](../decisions/0019-komisi.md) komisi dan gaji, [0020](../decisions/0020-halaman-tanpa-akun.md) halaman tanpa akun.
+
+Tambahan 28 Des 2026: [0024](../decisions/0024-pembenahan-sebelum-fase-9.md) kabar langsung, biaya di nota, tutup akun, pengumuman harga, langganan, barang dibawa, dan bahan titipan.

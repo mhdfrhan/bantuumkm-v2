@@ -9,6 +9,7 @@ import (
 	"context"
 	"time"
 
+	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -150,8 +151,8 @@ func (q *Queries) CountSameCustomer(ctx context.Context, arg CountSameCustomerPa
 }
 
 const decideOrder = `-- name: DecideOrder :execrows
-UPDATE orders SET approval = $4::text, decided_by = $5::uuid, total = $6::rupiah, discount_kind = $7::text, discount_value = $8::text, version = version + 1
-WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = $9 AND approval = 'pending' AND cancelled_at IS NULL AND deleted_at IS NULL
+UPDATE orders SET approval = $4::text, decided_by = $5::uuid, total = $6::rupiah, charges = $7, discount_kind = $8::text, discount_value = $9::text, version = version + 1
+WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = $10 AND approval = 'pending' AND cancelled_at IS NULL AND deleted_at IS NULL
 `
 
 type DecideOrderParams struct {
@@ -161,6 +162,7 @@ type DecideOrderParams struct {
 	Approval        string
 	DecidedBy       uuid.UUID
 	Total           money.Rupiah
+	Charges         money.Charges
 	DiscountKind    *string
 	DiscountValue   *string
 	ExpectedVersion int32
@@ -174,6 +176,7 @@ func (q *Queries) DecideOrder(ctx context.Context, arg DecideOrderParams) (int64
 		arg.Approval,
 		arg.DecidedBy,
 		arg.Total,
+		arg.Charges,
 		arg.DiscountKind,
 		arg.DiscountValue,
 		arg.ExpectedVersion,
@@ -371,7 +374,7 @@ func (q *Queries) FindOrderRef(ctx context.Context, arg FindOrderRefParams) (Fin
 
 const findPublicOrder = `-- name: FindPublicOrder :one
 SELECT b.id AS business_id, b.name AS business, b.receipt_address, b.receipt_phone, b.receipt_footer, u.name AS outlet, u.timezone, (SELECT count(*) FROM outlets x WHERE x.tenant_id = b.tenant_id AND x.business_id = b.id AND x.status = 'active') AS outlets,
-  b.template_id, o.module, o.flow, o.sealed_details, o.number, o.created_at, o.title, o.total, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
+  b.template_id, o.module, o.flow, o.sealed_details, o.number, o.created_at, o.title, o.total, o.charges, o.paid, o.stage, o.ends_at, (o.cancelled_at IS NOT NULL)::boolean AS cancelled
 FROM orders o JOIN businesses b ON b.tenant_id = o.tenant_id AND b.id = o.business_id JOIN outlets u ON u.tenant_id = o.tenant_id AND u.id = o.outlet_id
 WHERE o.tenant_id = $1 AND o.id = $2 AND b.status = 'active' AND o.deleted_at IS NULL
 `
@@ -398,6 +401,7 @@ type FindPublicOrderRow struct {
 	CreatedAt      time.Time
 	Title          string
 	Total          money.Rupiah
+	Charges        money.Charges
 	Paid           money.Rupiah
 	Stage          string
 	EndsAt         *time.Time
@@ -424,6 +428,7 @@ func (q *Queries) FindPublicOrder(ctx context.Context, arg FindPublicOrderParams
 		&i.CreatedAt,
 		&i.Title,
 		&i.Total,
+		&i.Charges,
 		&i.Paid,
 		&i.Stage,
 		&i.EndsAt,
@@ -554,8 +559,8 @@ func (q *Queries) HasOrders(ctx context.Context, arg HasOrdersParams) (bool, err
 const insertOrder = `-- name: InsertOrder :exec
 
 INSERT INTO orders (tenant_id, business_id, outlet_id, id, module, number, title, customer_id, customer_name, stage, starts_at, ends_at, hold_until, assignee_id, in_class, details, sealed_details, total, extra, paid,
-  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by, flow, made_for, made_for_line)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
+  discount_kind, discount_value, price_group_id, approval, approval_reason, approval_by, sale_id, created_by, flow, made_for, made_for_line, points_spend, points_each, charges, subscription_id, billed_month, materials)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37)
 `
 
 type InsertOrderParams struct {
@@ -590,6 +595,12 @@ type InsertOrderParams struct {
 	Flow           *string
 	MadeFor        *uuid.UUID
 	MadeForLine    *int16
+	PointsSpend    money.Rupiah
+	PointsEach     int32
+	Charges        money.Charges
+	SubscriptionID *uuid.UUID
+	BilledMonth    *money.Day
+	Materials      []contract.OrderMaterial
 }
 
 // Kerjaan di papan. Semua perubahan ditulis sekaligus lewat SaveOrder, jadi versinya selalu ikut naik.
@@ -626,6 +637,12 @@ func (q *Queries) InsertOrder(ctx context.Context, arg InsertOrderParams) error 
 		arg.Flow,
 		arg.MadeFor,
 		arg.MadeForLine,
+		arg.PointsSpend,
+		arg.PointsEach,
+		arg.Charges,
+		arg.SubscriptionID,
+		arg.BilledMonth,
+		arg.Materials,
 	)
 	return err
 }
@@ -922,7 +939,7 @@ func (q *Queries) ListOrderStages(ctx context.Context, arg ListOrderStagesParams
 }
 
 const listOrders = `-- name: ListOrders :many
-SELECT o.tenant_id, o.business_id, o.outlet_id, o.id, o.module, o.number, o.title, o.customer_id, o.customer_name, o.stage, o.starts_at, o.ends_at, o.hold_until, o.assignee_id, o.in_class, o.details, o.sealed_details, o.ticks, o.total, o.extra, o.paid, o.discount_kind, o.discount_value, o.price_group_id, o.approval, o.approval_reason, o.approval_by, o.decided_by, o.stock_in, o.sale_id, o.earned_from, o.earned_until, o.closed_at, o.created_by, o.created_at, o.version, o.cancelled_at, o.cancelled_by, o.cancel_reason, o.deleted_at, o.deleted_by, o.purged_at, o.flow, o.made_for, o.made_for_line, coalesce(c.name, o.customer_name, '')::text AS customer, m.display_name AS assignee, q.display_name AS asker, d.display_name AS decider, x.display_name AS canceller,
+SELECT o.tenant_id, o.business_id, o.outlet_id, o.id, o.module, o.number, o.title, o.customer_id, o.customer_name, o.stage, o.starts_at, o.ends_at, o.hold_until, o.assignee_id, o.in_class, o.details, o.sealed_details, o.ticks, o.total, o.extra, o.paid, o.discount_kind, o.discount_value, o.price_group_id, o.approval, o.approval_reason, o.approval_by, o.decided_by, o.stock_in, o.sale_id, o.earned_from, o.earned_until, o.closed_at, o.created_by, o.created_at, o.version, o.cancelled_at, o.cancelled_by, o.cancel_reason, o.deleted_at, o.deleted_by, o.purged_at, o.flow, o.made_for, o.made_for_line, o.points_spend, o.points_each, o.charges, o.charged, o.tax, o.subscription_id, o.billed_month, o.materials, coalesce(c.name, o.customer_name, '')::text AS customer, m.display_name AS assignee, q.display_name AS asker, d.display_name AS decider, x.display_name AS canceller,
   EXISTS (SELECT 1 FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.stock_out) AS stock_out,
   ARRAY(SELECT p.made_for_line FROM orders p WHERE p.tenant_id = o.tenant_id AND p.made_for = o.id AND p.cancelled_at IS NULL AND p.deleted_at IS NULL ORDER BY p.made_for_line)::smallint[] AS planned
 FROM orders o LEFT JOIN customers c ON c.tenant_id = o.tenant_id AND c.id = o.customer_id
@@ -999,6 +1016,14 @@ type ListOrdersRow struct {
 	Flow           *string
 	MadeFor        *uuid.UUID
 	MadeForLine    *int16
+	PointsSpend    money.Rupiah
+	PointsEach     int32
+	Charges        money.Charges
+	Charged        *money.Rupiah
+	Tax            *money.Rupiah
+	SubscriptionID *uuid.UUID
+	BilledMonth    *money.Day
+	Materials      []contract.OrderMaterial
 	Customer       string
 	Assignee       *string
 	Asker          *string
@@ -1075,6 +1100,14 @@ func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]ListO
 			&i.Flow,
 			&i.MadeFor,
 			&i.MadeForLine,
+			&i.PointsSpend,
+			&i.PointsEach,
+			&i.Charges,
+			&i.Charged,
+			&i.Tax,
+			&i.SubscriptionID,
+			&i.BilledMonth,
+			&i.Materials,
 			&i.Customer,
 			&i.Assignee,
 			&i.Asker,
@@ -1156,8 +1189,8 @@ type LoadOrderLinesRow struct {
 	Amount         *money.Rupiah
 	BilledQuantity *money.Qty
 	Total          money.Rupiah
-	Cost           *money.Rupiah
-	Labor          *money.Rupiah
+	Cost           *money.Cost
+	Labor          *money.Cost
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string
@@ -1285,8 +1318,8 @@ func (q *Queries) RestoreOrder(ctx context.Context, arg RestoreOrderParams) (int
 const saveOrder = `-- name: SaveOrder :execrows
 UPDATE orders SET title = $4, customer_id = $5, customer_name = $6, stage = $7, starts_at = $8, ends_at = $9, hold_until = $10, assignee_id = $11, in_class = $12, details = $13, sealed_details = $14, ticks = $15, total = $16, extra = $17,
   paid = $18, discount_kind = $19, discount_value = $20, price_group_id = $21, approval = $22, approval_reason = $23, approval_by = $24, decided_by = $25, stock_in = $26, earned_from = $27, earned_until = $28, closed_at = $29,
-  cancelled_at = $30, cancelled_by = $31, cancel_reason = $32, version = version + 1
-WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = $33 AND deleted_at IS NULL
+  cancelled_at = $30, cancelled_by = $31, cancel_reason = $32, charges = $33, materials = $34, version = version + 1
+WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = $35 AND deleted_at IS NULL
 `
 
 type SaveOrderParams struct {
@@ -1322,6 +1355,8 @@ type SaveOrderParams struct {
 	CancelledAt     *time.Time
 	CancelledBy     *uuid.UUID
 	CancelReason    *string
+	Charges         money.Charges
+	Materials       []contract.OrderMaterial
 	ExpectedVersion int32
 }
 
@@ -1359,6 +1394,8 @@ func (q *Queries) SaveOrder(ctx context.Context, arg SaveOrderParams) (int64, er
 		arg.CancelledAt,
 		arg.CancelledBy,
 		arg.CancelReason,
+		arg.Charges,
+		arg.Materials,
 		arg.ExpectedVersion,
 	)
 	if err != nil {

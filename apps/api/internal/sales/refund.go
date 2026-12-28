@@ -37,7 +37,7 @@ type back struct {
 }
 
 // weigh menghitung uang yang kembali dari harga yang benar-benar dibayar, bukan harga di daftar barang.
-func weigh(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, in contract.ReturnRequest) (lines []back, total money.Rupiah, reason string, err error) {
+func weigh(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, in contract.ReturnRequest) (lines []back, charges money.Charges, total money.Rupiah, reason string, err error) {
 	f := workspace.Form{}
 	reason = f.Text("reason", in.Reason, 200, "Tulis alasannya biar gampang dicek nanti.")
 	if in.Method != nil && !in.Method.Valid() {
@@ -47,7 +47,7 @@ func weigh(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, in 
 		return
 	}
 	if sale.Kind != "sale" {
-		return nil, 0, reason, notRefundable
+		return nil, nil, 0, reason, notRefundable
 	}
 	rows, err := p.LoadSaleLines(ctx, dbgen.LoadSaleLinesParams{TenantID: p.Tenant, Ids: []uuid.UUID{sale.ID}})
 	if err != nil {
@@ -57,10 +57,10 @@ func weigh(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, in 
 		if sale.HasReturns {
 			err = notRefundable
 		}
-		return nil, sale.Total, reason, err
+		return nil, nil, sale.Total, reason, err
 	}
 	if !slices.ContainsFunc(rows, func(r dbgen.LoadSaleLinesRow) bool { return r.Returned < r.Quantity }) {
-		return nil, 0, reason, notRefundable
+		return nil, nil, 0, reason, notRefundable
 	}
 	const tooMany = "Jumlahnya lebih dari yang dibeli."
 	want := map[int]money.Qty{}
@@ -68,39 +68,51 @@ func weigh(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, in 
 		for _, l := range *in.Lines {
 			n, e := money.ParseQty(l.Quantity)
 			if _, twice := want[l.Line]; e != nil || twice || l.Line < 0 || l.Line >= len(rows) {
-				return nil, 0, reason, problem.Field("lines", tooMany)
+				return nil, nil, 0, reason, problem.Field("lines", tooMany)
 			}
 			want[l.Line] = n
 		}
 	}
+	// goods seluruh barangnya, gone yang sudah balik sebelum ini. Tambahannya ikut balik sebanding.
+	var goods, gone money.Rupiah
+	all := true
 	for i, r := range rows {
 		left := r.Quantity - r.Returned
+		was, e := money.Part(r.Total, r.Quantity, r.Returned)
+		if e != nil {
+			return nil, nil, 0, reason, e
+		}
+		goods, gone = goods+r.Total, gone+was
 		n := left
 		if in.Lines != nil {
 			n = want[i]
 		}
+		all = all && n == left
 		if n == 0 {
 			continue
 		}
 		if n > left {
-			return nil, 0, reason, problem.Field("lines", tooMany)
+			return nil, nil, 0, reason, problem.Field("lines", tooMany)
 		}
 		v, e := money.Refund(r.Total, r.Quantity, r.Returned, n)
 		if e != nil {
-			return nil, 0, reason, e
+			return nil, nil, 0, reason, e
 		}
 		// Poin yang dulu dipakai balik jadi poin, bukan jadi uang.
 		points, e := money.Refund(r.Points, r.Quantity, r.Returned, n)
 		if e != nil {
-			return nil, 0, reason, e
+			return nil, nil, 0, reason, e
 		}
 		total += v
 		lines = append(lines, back{r, n, v, points})
 	}
 	if len(lines) == 0 {
-		return nil, 0, reason, problem.Field("lines", "Pilih dulu yang dikembaliin.")
+		return nil, nil, 0, reason, problem.Field("lines", "Pilih dulu yang dikembaliin.")
 	}
-	return lines, total, reason, nil
+	if charges, err = sale.Charges.Refund(goods, gone, gone+total, all); err != nil {
+		return nil, nil, 0, reason, err
+	}
+	return lines, charges, total + charges.Sum(""), reason, nil
 }
 
 // refund membuat nota R. Utang di notanya dipotong duluan, sisanya baru keluar sebagai uang.
@@ -109,7 +121,7 @@ func (s Service) refund(ctx context.Context, p *workspace.Place, id uuid.UUID, i
 	if err != nil {
 		return id, err
 	}
-	lines, total, reason, err := weigh(ctx, p, sale, in)
+	lines, charges, total, reason, err := weigh(ctx, p, sale, in)
 	if err != nil {
 		return id, err
 	}
@@ -167,7 +179,10 @@ func (s Service) refund(ctx context.Context, p *workspace.Place, id uuid.UUID, i
 	}
 	pay := map[string]money.Rupiah{"credit": -forgiven}
 	pay[method] -= out
-	r := dbgen.InsertSaleParams{Kind: "return", Summary: workspace.Cut("Kembali "+what, 2000), Total: -total, CustomerID: sale.CustomerID, OriginID: &id, Note: &note, Points: points}
+	for i := range charges {
+		charges[i].Amount = -charges[i].Amount
+	}
+	r := dbgen.InsertSaleParams{Kind: "return", Charges: charges, Summary: workspace.Cut("Kembali "+what, 2000), Total: -total, CustomerID: sale.CustomerID, OriginID: &id, Note: &note, Points: points}
 	if err := insert(ctx, p, "R", drawer, &r, pay); err != nil {
 		return id, err
 	}
@@ -219,6 +234,46 @@ func settle(ctx context.Context, p *workspace.Place, sale, by uuid.UUID, amount 
 	return p.InsertSettlement(ctx, dbgen.InsertSettlementParams{TenantID: p.Tenant, SaleID: sale, SettledBy: by, Amount: amount})
 }
 
+// keepParts mencatat barang yang keluar untuk tiap baris nota.
+func keepParts(ctx context.Context, p *workspace.Place, sale uuid.UUID, set product.Set, parts []product.Part) error {
+	rows := []dbgen.InsertSaleLineStockParams{}
+	for i, x := range parts {
+		needs, err := set.Needs([]product.Part{x}, p.On("resep"))
+		if err != nil {
+			return err
+		}
+		for _, n := range needs {
+			rows = append(rows, dbgen.InsertSaleLineStockParams{TenantID: p.Tenant, SaleID: sale, Position: int16(i), ProductID: n.Item.ID, Quantity: n.Qty})
+		}
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	return workspace.Run(p.InsertSaleLineStock(ctx, rows).Exec)
+}
+
+// returned menghitung barang yang balik dari catatan waktu dijual. Dihitung menumpuk, jadi retur sedikit-sedikit tetap pas.
+func returned(set product.Set, lines []back, kept []dbgen.ListSaleLineStockRow) (out []stock.Need, err error) {
+	for _, l := range lines {
+		for _, k := range kept {
+			x := set[k.ProductID]
+			if k.Position != l.Position || x == nil || (!x.Tracked && x.Row.PurgedAt == nil) {
+				continue
+			}
+			n, err := money.Refund(money.Rupiah(k.Quantity), l.Quantity, l.Returned, l.now)
+			if err != nil {
+				return nil, err
+			}
+			if i := slices.IndexFunc(out, func(y stock.Need) bool { return y.Item.ID == x.ID }); i >= 0 {
+				out[i].Qty += money.Qty(n)
+			} else {
+				out = append(out, stock.Need{Item: &x.Item, Qty: money.Qty(n)})
+			}
+		}
+	}
+	return out, nil
+}
+
 // shelve menaruh barangnya balik ke rak, atau mencatat modalnya hilang kalau sudah tidak layak jual.
 func shelve(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, event uuid.UUID, lines []back, sellable bool) error {
 	var lost money.Rupiah
@@ -240,17 +295,27 @@ func shelve(ctx context.Context, p *workspace.Place, sale dbgen.ListSalesRow, ev
 	if !sellable {
 		return stock.Lose(ctx, p, event, lost)
 	}
+	kept, err := p.ListSaleLineStock(ctx, dbgen.ListSaleLineStockParams{TenantID: p.Tenant, SaleID: sale.ID})
+	if err != nil {
+		return err
+	}
+	for _, k := range kept {
+		ids = append(ids, k.ProductID)
+	}
 	set, err := product.Load(ctx, p, ids)
 	if err != nil {
 		return err
 	}
-	needs, err := set.Needs(parts, p.On("resep"))
+	needs, err := returned(set, lines, kept)
+	if len(kept) == 0 {
+		needs, err = set.Needs(parts, p.On("resep"))
+	}
 	if err != nil {
 		return err
 	}
 	lost = 0
 	for _, n := range needs {
-		// Resepnya bisa sudah berubah sejak dijual, jadi yang balik tidak boleh melebihi yang dulu keluar.
+		// Yang balik tidak boleh melebihi yang dulu keluar.
 		taken, err := p.SumOriginTaken(ctx, dbgen.SumOriginTakenParams{TenantID: p.Tenant, ProductID: n.Item.ID, Origin: sale.ID})
 		if err != nil {
 			return err
@@ -301,7 +366,7 @@ func ask(ctx context.Context, p *workspace.Place, id uuid.UUID, in contract.Retu
 	if mine := onlyMine(p); mine != nil && sale.ActorID != *mine {
 		return access.ErrNotFound
 	}
-	_, total, reason, err := weigh(ctx, p, sale, in)
+	_, _, total, reason, err := weigh(ctx, p, sale, in)
 	if err != nil {
 		return err
 	}
@@ -409,6 +474,7 @@ func (s Service) publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id u
 	}
 	out = contract.PublicReceipt{Business: r.Business, Place: r.ReceiptAddress, Phone: r.ReceiptPhone, Footer: r.ReceiptFooter, Number: r.Number, At: r.CreatedAt, Timezone: contract.Timezone(r.Timezone), Title: r.Title, Total: r.Total, Paid: r.Paid,
 		EndsAt: r.EndsAt, Lines: []contract.ReceiptLine{}, Cancelled: r.Cancelled}
+	out.Charges = Listed(r.Charges)
 	s.Dress(ctx, q, tenant, r.BusinessID, &out)
 	if r.Outlets > 1 {
 		out.Place = strings.TrimSuffix(r.Outlet+", "+r.ReceiptAddress, ", ")
@@ -519,6 +585,9 @@ func publicRest(out *contract.PublicReceipt) {
 	if out.Points != nil {
 		rest += *out.Points
 	}
+	if out.Charges != nil {
+		rest -= money.Charges(*out.Charges).Sum("")
+	}
 	if len(out.Lines) > 0 && rest > 0 {
 		out.Other = &rest
 	}
@@ -558,7 +627,7 @@ func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.Pub
 	if err != nil {
 		return out, err
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, link.TenantID, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, link.TenantID, func(q *dbgen.Queries) error {
 		if link.OrderID != nil {
 			out, err = s.publicOrder(ctx, q, link.TenantID, *link.OrderID)
 			return err
@@ -572,6 +641,7 @@ func (s Service) OpenReceipt(ctx context.Context, code string) (out contract.Pub
 			return err
 		}
 		out = contract.PublicReceipt{Business: r.Business, Place: r.ReceiptAddress, Phone: r.ReceiptPhone, Footer: r.ReceiptFooter, Number: r.Number, At: r.CreatedAt, Timezone: contract.Timezone(r.Timezone), Title: r.Summary, Total: r.Total, Paid: r.Total - r.Debt, Lines: []contract.ReceiptLine{}, Cancelled: r.Kind == "sale" && len(lines) > 0}
+		out.Charges = Listed(r.Charges)
 		s.Dress(ctx, q, link.TenantID, r.BusinessID, &out)
 		if r.Outlets > 1 {
 			out.Place = strings.TrimSuffix(r.Outlet+", "+r.ReceiptAddress, ", ")

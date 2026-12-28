@@ -132,7 +132,7 @@ func TestOnePaymentOneBenefit(t *testing.T) {
 	s := newShop(t, "kelontong", 1)
 	b := s.billing()
 	is(t, "masih coba", b.Plan.Status, "trial")
-	is(t, "yang dijual", slices.Sorted(slices.Values(b.Sellable)), "[brand_receipt migration outlet1 setup staff5]")
+	is(t, "yang dijual", slices.Sorted(slices.Values(b.Sellable)), "[brand_receipt outlet1 setup staff5]")
 	q := s.quote(wantPlan("mulai", 1))
 	is(t, "harga", q.Total, "69000")
 	is(t, "hitung harga tidak menagih", scalar[int](t, `SELECT count(*) FROM billing_invoices WHERE tenant_id = $1`, s.tenant), 0)

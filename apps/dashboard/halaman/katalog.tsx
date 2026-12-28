@@ -15,10 +15,11 @@ import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { batchnya } from '@bantu/data/batch';
 import { hargaBerlaku, hargaRugi, hariIniTeks, hitungHpp, modalBarang } from '@bantu/data/harga';
-import { angkaBenar, angkaBiasa, dariTingkat, jumlahBenar, kirimTingkat, lebihNol } from '@bantu/data/hitung';
+import { angkaBenar, angkaBiasa, bacaModal, dariTingkat, jumlahBenar, kirimModal, kirimTingkat, lebihNol, rapiModal, tulisModal, uangModal } from '@bantu/data/hitung';
 import { cariKode, pakaiKode } from '@bantu/data/pindai';
 import type { Barang, KirimBarang } from '@bantu/data/tipe';
 import { angkaSaja, Bilah, Cari, desimal, Formulir, TombolYakin } from '@/komponen/alat';
+import { JENIS_AWAL_AI } from '@bantu/data/isi-ai';
 import { BarangAI } from '@/komponen/barang-ai';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
@@ -34,7 +35,6 @@ import { gambarBarang } from '@/komponen/tema';
 
 const JENIS = [{ nilai: 'barang', teks: 'Barang' }, { nilai: 'jasa', teks: 'Jasa' }, { nilai: 'paket', teks: 'Paket' }, { nilai: 'bahan', teks: 'Bahan' }] as const;
 /** Yang paling sering dicatat di tiap pola, supaya isian pertamanya langsung pas. */
-const AWAL: Record<string, [jenis: Barang['jenis'], satuan: string]> = { fnb: ['barang', 'porsi'], work: ['jasa', 'kg'], booking: ['jasa', 'kali'], repair: ['jasa', 'kali'], rental: ['jasa', 'hari'], project: ['jasa', 'proyek'], digital: ['jasa', 'kali'] };
 export const FotoBarang = ({ nama }: { nama: string }) => {
   const g = gambarBarang(nama);
   return <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-2xl bg-krem text-lg font-extrabold">{g ? <Gambar nama={g} kecil className="size-12 object-contain" /> : nama.slice(0, 2)}</span>;
@@ -72,10 +72,10 @@ export default function Katalog() {
     kabari(`Dicatat. ${Math.max(antre.length, 1)} kode nunggu diisi sesudah ini`);
   });
   const tampilan = useTampilan('katalog');
-  const baris = (b: Barang, n: number) => <Baris key={b.id} n={n} ringkas={tampilan.ringkas} depan={<FotoBarang nama={b.nama} />} judul={b.nama} ket={tampilan.ringkas ? undefined : b.satuan.length > 1 ? `${b.satuan.length} pilihan satuan` : `per ${b.satuan[0]!.nama}`} kanan={(() => { const h = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false }); return <><b className="text-lg">{rupiah(Number(h.harga))}</b>{h.jenis === 'promo' && <Lencana nada="aman">Promo</Lencana>}</>; })()} onTekan={() => buka(b)} />;
+  const baris = (b: Barang, n: number) => <Baris key={b.id} n={n} ringkas={tampilan.ringkas} depan={<FotoBarang nama={b.nama} />} judul={b.nama} ket={tampilan.ringkas ? undefined : b.satuan.length > 1 ? `${b.satuan.length} pilihan satuan` : `per ${b.satuan[0]!.nama}`} kanan={(() => { const h = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false }); return <><b className="text-lg">{rupiah(Number(h.harga))}</b>{h.jenis === 'promo' && <Lencana nada="aman">Promo</Lencana>}{b.gratis && b.gratis.mulai <= hariIniTeks() && b.gratis.selesai >= hariIniTeks() && <Lencana nada="aman">Beli {b.gratis.beli} gratis {b.gratis.gratis}</Lencana>}</>; })()} onTekan={() => buka(b)} />;
   const d = detail;
   /* Modalnya naik sejak harganya terakhir ditetapkan, jadi untungnya diam-diam mengecil. */
-  const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: kini - Number(b.hpp.patokan) }] : []; }) : [];
+  const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: rapiModal(kini - Number(b.hpp.patokan)) }] : []; }) : [];
   if (sampah) return <LayarSampah balik="Balik ke daftar" onTutup={() => bukaSampah(false)} jenis={['barang']} kosong="Barang yang kamu hapus nunggu di sini, jadi masih bisa dibalikin." onBalik={dari.ulang} />;
   return (
     <>
@@ -99,11 +99,12 @@ export default function Katalog() {
             {d.satuan.map((s) => <div key={s.id} className="flex min-h-12 items-center justify-between gap-4"><dt>{s.nama}{s.faktor !== '1' && <span className="text-base text-sekunder"> ({angkaBiasa(s.faktor)} {d.satuan_dasar})</span>}{s.kode && <span className="block text-base text-sekunder">Kode {s.kode}</span>}</dt><dd className="font-bold tabular-nums">{rupiah(Number(s.harga))}</dd></div>)}
             {aktif('harga_bertingkat') && d.grosir.map((g) => <div key={g.min} className="flex min-h-12 items-center justify-between gap-4"><dt>Beli {angkaBiasa(g.min)} {d.satuan_dasar} ke atas</dt><dd className="font-bold tabular-nums">{rupiah(Number(g.harga))}</dd></div>)}
             {d.promo && d.promo.selesai >= hariIniTeks() && <div className="flex min-h-12 items-center justify-between gap-4"><dt>Promo<span className="block text-base text-sekunder">{tanggal(d.promo.mulai)} sampai {tanggal(d.promo.selesai)}</span></dt><dd className="font-bold tabular-nums">{rupiah(Number(d.promo.harga))}</dd></div>}
+            {d.gratis && d.gratis.selesai >= hariIniTeks() && <div className="flex min-h-12 items-center justify-between gap-4"><dt>Beli {d.gratis.beli} gratis {d.gratis.gratis}</dt><dd className="text-base text-sekunder">{tanggal(d.gratis.mulai)} sampai {tanggal(d.gratis.selesai)}</dd></div>}
             {bisnis.kelompok_harga?.map((k) => d.harga_kelompok?.[k.id] && <div key={k.id} className="flex min-h-12 items-center justify-between gap-4"><dt>{k.nama}</dt><dd className="font-bold tabular-nums">{rupiah(Number(d.harga_kelompok[k.id]))}</dd></div>)}
           </dl></div>
           {d.jenis !== 'bahan' && d.modal !== undefined && <Untung harga={Number(hargaBerlaku(d, d.satuan[0]!, '0', { bertingkat: false }).harga)} modal={Number(d.modal) || null} label={`Untung tiap ${d.satuan_dasar}`} />}
           {!!d.isi_paket?.length && <div><h3 className="pb-2 font-bold">Isi paketnya</h3><ul className="grid gap-2">{d.isi_paket.map((r) => <li key={r.barang_id} className="flex justify-between"><span>{nama(r.barang_id)?.nama ?? 'Barang lama'}</span><span>{angkaBiasa(r.jumlah)} {nama(r.barang_id)?.satuan_dasar}</span></li>)}</ul></div>}
-          {d.modal !== undefined && <p className="flex justify-between"><span>Modal per {d.satuan_dasar}</span><b className="tabular-nums">{Number(d.modal) > 0 ? rupiah(Number(d.modal)) : 'Belum diisi'}</b></p>}
+          {d.modal !== undefined && <p className="flex justify-between"><span>Modal per {d.satuan_dasar}</span><b className="tabular-nums">{Number(d.modal) > 0 ? uangModal(Number(d.modal)) : 'Belum diisi'}</b></p>}
           {d.stok !== null && hak('stok') && <p className="flex justify-between"><span>Sisa stok</span><b>{angkaBiasa(d.stok)} {d.satuan_dasar}</b></p>}
           {d.kedaluwarsa && aktif('kedaluwarsa') && <p className="flex justify-between"><span>{batchnya(d).length > 1 ? 'Kedaluwarsa paling dekat' : 'Kedaluwarsa'}</span><b>{tanggal(d.kedaluwarsa)}</b></p>}
           {d.resep.length > 0 && aktif('resep') && <div><h3 className="pb-2 font-bold">Resep {angkaBiasa((d.hpp ?? d.bikin)?.hasil ?? '1')} {d.satuan_dasar}</h3><ul className="grid gap-2">{d.resep.map((r) => <li key={r.barang_id} className="flex justify-between"><span>{nama(r.barang_id)?.nama ?? 'Bahan lama'}</span><span>{angkaBiasa(r.jumlah)} {nama(r.barang_id)?.satuan_dasar}</span></li>)}</ul></div>}
@@ -118,18 +119,18 @@ export default function Katalog() {
         {!antre.length && <button type="button" onClick={() => { aturTambah(false); aturAi(true); }} className="flex min-h-16 items-center gap-4 rounded-3xl bg-krem px-5 py-4 text-left transition-[scale] active:scale-96"><SparklesIcon className="size-6 shrink-0" aria-hidden /><span><b className="block">Isi pakai AI</b><span className="text-base text-sekunder">Tulis atau ngomong aja, bisa banyak barang sekaligus.</span></span></button>}
         <FormBarang key={antre[0] ?? ''} kodeAwal={antre[0]} semua={semua} onBeres={(b) => beres(`${b.nama} udah masuk`)} />
       </Panel>
-      <Panel buka={ai} onBuka={aturAi} judul="Isi pakai AI" ket="Dibaca jadi daftar barang, terus kamu cek dulu."><BarangAI awal={AWAL[bisnis.pola] ?? ['barang', 'pcs']} semua={semua} onBeres={(n) => { aturAi(false); dari.ulang(); kabari(`${n} barang udah masuk`); }} /></Panel>
+      <Panel buka={ai} onBuka={aturAi} judul="Isi pakai AI" ket="Dibaca jadi daftar barang, terus kamu cek dulu."><BarangAI awal={JENIS_AWAL_AI[bisnis.pola] ?? ['barang', 'pcs']} semua={semua} onBeres={(n) => { aturAi(false); dari.ulang(); kabari(`${n} barang udah masuk`); }} /></Panel>
       <Panel buka={impor} onBuka={(b) => { aturImpor(b); if (!b) dari.ulang(); }} judul="Masukin dari berkas" ket="Buat yang barangnya udah banyak."><ImporBarang onBeres={() => { aturImpor(false); dari.ulang(); }} /></Panel>
     </>
   );
 }
 
 const tanggal = (t: string) => t.split('-').reverse().join('/');
-const LENGKAP = ['minimum', 'satuan_lain', 'grosir', 'resep', 'batas_menipis', 'modal', 'promo', 'harga_kelompok', 'hpp', 'susut', 'hasil'];
+const LENGKAP = ['minimum', 'satuan_lain', 'grosir', 'resep', 'batas_menipis', 'modal', 'promo', 'gratis', 'harga_kelompok', 'hpp', 'susut', 'hasil'];
 type SatuanLain = { nama: string; faktor: string; harga: string; kode: string };
 function FormBarang({ awal, kodeAwal, semua, onBeres }: { awal?: Barang; /** Dari pemindai. */ kodeAwal?: string; semua: Barang[]; onBeres: (b: Barang) => void }) {
   const { cabang, bisnis, aktif, khusus } = useRuang();
-  const [jenisAwal, satuanAwal] = (kodeAwal ? undefined : AWAL[bisnis.pola]) ?? ['barang', 'pcs'];
+  const [jenisAwal, satuanAwal] = (kodeAwal ? undefined : JENIS_AWAL_AI[bisnis.pola]) ?? ['barang', 'pcs'];
   const [jenis, aturJenis] = useState<Barang['jenis']>(awal?.jenis ?? jenisAwal);
   const [lain, aturLain] = useState<SatuanLain[]>(awal?.satuan.slice(1).map((s) => ({ nama: s.nama, faktor: s.faktor.replace('.', ','), harga: s.harga, kode: s.kode ?? '' })) ?? []);
   const [kode, aturKode] = useState(awal?.satuan[0]!.kode ?? kodeAwal ?? '');
@@ -160,9 +161,9 @@ function FormBarang({ awal, kodeAwal, semua, onBeres }: { awal?: Barang; /** Dar
       const isi: KirimBarang = {
         jenis, nama: d('nama'), harga, satuan_dasar: d('satuan_dasar'), stok: hitungStok && d('stok') ? desimal(d('stok')) : null, kelompok: d('kelompok') || null, batas_menipis: hitungStok && d('batas_menipis') ? desimal(d('batas_menipis')) : null, minimum: bisnis.pola === 'work' ? (d('minimum') ? desimal(d('minimum')) : null) : awal?.minimum ?? null,
         /* Barang berstok punya modal rata-rata sendiri, jadi rincian yang sudah ada tidak menimpanya. */
-        ...(bolehModal && (hpp ? { hpp: kirimHpp(hpp), ...(!awal?.hpp && { modal: '0' }) } : { hpp: null, modal: modal || '0' })),
+        ...(bolehModal && (hpp ? { hpp: kirimHpp(hpp), ...(!awal?.hpp && { modal: '0' }) } : { hpp: null, modal: kirimModal(modal) })),
         ...(jenis === 'paket' && { isi_paket: isiJumlah(paket), hpp: null }),
-        ...(jenis !== 'bahan' && { promo: d('promo_harga') ? { harga: angkaSaja(d('promo_harga')), mulai: d('promo_mulai'), selesai: d('promo_selesai') } : null, harga_kelompok: Object.fromEntries((bisnis.kelompok_harga ?? []).flatMap((k) => (angkaSaja(d(`kelompok.${k.id}`)) ? [[k.id, angkaSaja(d(`kelompok.${k.id}`))]] : []))) }),
+        ...(jenis !== 'bahan' && { gratis: Number(angkaSaja(d('gratis_beli'))) || Number(angkaSaja(d('gratis_gratis'))) ? { beli: Number(angkaSaja(d('gratis_beli'))), gratis: Number(angkaSaja(d('gratis_gratis'))), mulai: d('gratis_mulai'), selesai: d('gratis_selesai') } : null, promo: d('promo_harga') ? { harga: angkaSaja(d('promo_harga')), mulai: d('promo_mulai'), selesai: d('promo_selesai') } : null, harga_kelompok: Object.fromEntries((bisnis.kelompok_harga ?? []).flatMap((k) => (angkaSaja(d(`kelompok.${k.id}`)) ? [[k.id, angkaSaja(d(`kelompok.${k.id}`))]] : []))) }),
         /* Kolom dari fitur yang sedang mati tidak boleh menghapus isi lamanya. */
         satuan_lain: pakaiSatuan ? lain.map((s) => ({ nama: s.nama, faktor: desimal(s.faktor), harga: s.harga, ...(berkode && { kode: s.kode.trim() || null }) })) : awal?.satuan.slice(1).map((s) => ({ nama: s.nama, faktor: s.faktor, harga: s.harga })) ?? [],
         grosir: pakaiGrosir ? kirimTingkat(tingkat) : awal?.grosir ?? [],
@@ -197,17 +198,20 @@ function FormBarang({ awal, kodeAwal, semua, onBeres }: { awal?: Barang; /** Dar
             </li>)}</ul>
             <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => aturLain([...lain, { nama: '', faktor: '', harga: '', kode: '' }])}><PlusIcon />Tambah satuan</Button><p role="alert" className="font-bold text-bahaya not-empty:pt-2">{salah.satuan_lain}</p></fieldset>}
           {pakaiResep && <PilihBanyak mode="resep" label={`Bahan buat ${angkaBiasa(jumlahBenar(desimal(hpp?.hasil ?? '')) ? desimal(hpp!.hasil) : awal?.bikin?.hasil ?? '1')} ${satuan || 'satuan'}`} bantu="Bahannya ikut berkurang tiap kali kejual atau diproduksi." barang={semua.filter((b) => b.jenis === 'bahan' && b.id !== awal?.id && !b.arsip)} nilai={resep} onUbah={aturResep} salah={salah.resep} />}
-          {khusus('modal') && <Lipat judul="Modal dan untung" ket={modalKini ? `Modal ${rupiah(modalKini)}` : 'Belum diisi'} buka={!!awal && !modalKini} salah={!!(salah.modal ?? salah.hpp ?? salah.susut ?? salah.hasil)}>
+          {khusus('modal') && <Lipat judul="Modal dan untung" ket={modalKini ? `Modal ${uangModal(modalKini)}` : 'Belum diisi'} buka={!!awal && !modalKini} salah={!!(salah.modal ?? salah.hpp ?? salah.susut ?? salah.hasil)}>
             {bolehModal && <Pilihan nama="cara_modal" label="Modalnya dari mana?" opsi={[{ nilai: 'langsung', teks: 'Tulis langsung' }, { nilai: 'rinci', teks: 'Dirinci' }]} nilai={hpp ? 'rinci' : 'langsung'} onUbah={(v) => aturHpp(v === 'rinci' ? (awal?.hpp ? dariHpp(awal.hpp) : HPP_KOSONG) : null)} className="grid-cols-2" />}
-            {bolehModal && !hpp && <Isian label={`Modal tiap ${satuan || 'satuan'}`} opsional name="modal" inputMode="numeric" autoComplete="off" placeholder="Rp0" value={modal ? rupiah(Number(modal)) : ''} onChange={(e) => aturModal(angkaSaja(e.target.value).slice(0, 11))} bantu="Harga beli atau biaya bikinnya." salah={salah.modal} />}
+            {bolehModal && !hpp && <Isian label={`Modal tiap ${satuan || 'satuan'}`} opsional name="modal" inputMode="decimal" autoComplete="off" placeholder="Rp0" value={tulisModal(modal)} onChange={(e) => aturModal(bacaModal(e.target.value))} bantu="Harga beli atau biaya bikinnya. Boleh pakai koma." salah={salah.modal} />}
             {bolehModal && hpp && <FormRincian nilai={hpp} onUbah={aturHpp} resep={sah(isiResep)} semua={semua} satuan={satuan} id={awal?.id} salah={salah} />}
             {jenis === 'paket' && <p>Modalnya dihitung dari isi paketnya.</p>}
             {jenis !== 'bahan' && angkaBenar(harga || '0') && <Untung harga={Number(harga || 0)} modal={modalKini} label={`Untung tiap ${satuan || 'satuan'}`} />}
             {jenis !== 'bahan' && !!modalKini && <HargaDariModal modal={modalKini} onPakai={aturHarga} />}
           </Lipat>}
-          {jenis !== 'bahan' && <Lipat judul="Promo dan harga khusus" ket={awal?.promo && awal.promo.selesai >= hariIniTeks() ? `Promo ${rupiah(Number(awal.promo.harga))}` : undefined} salah={!!(salah.promo ?? salah.harga_kelompok)}>
+          {jenis !== 'bahan' && <Lipat judul="Promo dan harga khusus" ket={awal?.promo && awal.promo.selesai >= hariIniTeks() ? `Promo ${rupiah(Number(awal.promo.harga))}` : awal?.gratis && awal.gratis.selesai >= hariIniTeks() ? `Beli ${awal.gratis.beli} gratis ${awal.gratis.gratis}` : undefined} salah={!!(salah.promo ?? salah.gratis ?? salah.harga_kelompok)}>
             <Isian label="Harga promo" opsional name="promo_harga" inputMode="numeric" autoComplete="off" placeholder="Rp0" value={promo ? rupiah(Number(promo)) : ''} onChange={(e) => aturPromo(angkaSaja(e.target.value).slice(0, 11))} bantu="Harganya balik sendiri begitu tanggalnya lewat." salah={salah.promo} />
             <div className="grid grid-cols-2 gap-3"><Isian label="Mulai" name="promo_mulai" type="date" defaultValue={awal?.promo?.mulai ?? hariIniTeks()} /><Isian label="Sampai" name="promo_selesai" type="date" defaultValue={awal?.promo?.selesai ?? ''} /></div>
+            <div className="grid grid-cols-2 gap-3"><Isian label="Beli berapa?" opsional name="gratis_beli" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="2" defaultValue={awal?.gratis ? String(awal.gratis.beli) : ''} /><Isian label="Gratis berapa?" opsional name="gratis_gratis" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="1" defaultValue={awal?.gratis ? String(awal.gratis.gratis) : ''} /></div>
+            <div className="grid grid-cols-2 gap-3"><Isian label="Gratisnya mulai" name="gratis_mulai" type="date" defaultValue={awal?.gratis?.mulai ?? hariIniTeks()} /><Isian label="Gratisnya sampai" name="gratis_selesai" type="date" defaultValue={awal?.gratis?.selesai ?? ''} /></div>
+            <p role="alert" className="font-bold text-bahaya empty:hidden">{salah.gratis}</p>
             {bisnis.kelompok_harga?.map((k) => <Isian key={k.id} label={`Harga ${k.nama}`} opsional name={`kelompok.${k.id}`} inputMode="numeric" autoComplete="off" placeholder="Ikut harga biasa" defaultValue={awal?.harga_kelompok?.[k.id] ?? ''} salah={salah.harga_kelompok} />)}
             {!bisnis.kelompok_harga?.length && <p className="text-base text-sekunder">Mau harga beda buat langganan atau aplikasi pesan antar? Bikin kelompok harganya dulu di Pengaturan.</p>}
           </Lipat>}

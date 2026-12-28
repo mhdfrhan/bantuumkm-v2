@@ -6,15 +6,17 @@ import { Centang } from '@bantu/ui/components/checkbox';
 import { Button } from '@bantu/ui/components/button';
 import { Batang, Lencana } from '@bantu/ui/components/daftar';
 import { Isian } from '@bantu/ui/components/isian';
+import { Pilihan } from '@bantu/ui/components/pilihan';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
-import { tanpaTahap } from '@bantu/data/alur';
+import { alurBulanan, tanpaTahap } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
+import { DaftarBulanan } from '@/komponen/bulanan';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { JudulBagian, lama, PanelKerja, PanelTambah, sisaBayar, useKerja, useKini, type Kerja } from './dasar';
@@ -31,8 +33,12 @@ const kuota = (k: Kerjaan) => (k.rincian.revisi ? Number(k.rincian.revisi) : nul
 
 export function Proyek({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('proyek');
-  const { hak } = useRuang();
-  return <><Ambil dari={kerja.dari}>{({ isi }) => bagian === 'tugas' ? <Tugas isi={kerja.aktif(isi)} kerja={kerja} /> : bagian === 'tagihan' ? <Tagihan isi={isi.filter((k) => !k.dibatalkan)} kerja={kerja} /> : <Semua isi={isi.filter((k) => !k.dibatalkan)} kerja={kerja} />}</Ambil><PanelKerja kerja={kerja} atas={(k) => (hak('pengeluaran') && !NEGO.includes(k.tahap) ? <BiayaNyata k={k} /> : null)} /></>;
+  const { hak, bisnis, cabang } = useRuang();
+  const berlangganan = bagian !== 'tugas' && bagian !== 'tagihan' && kerja.bisaAtur && !!alurBulanan(bisnis, cabang, 'proyek');
+  const [lihat, aturLihat] = useState<'proyek' | 'langganan'>('proyek');
+  /* Tagihan bulanan nggak punya tugas. Tempatnya di tab Langganan dan menu Tagihan. */
+  const lepas = (isi: Kerjaan[]) => isi.filter((k) => !k.bulanan_id);
+  return <>{berlangganan && <Pilihan nama="lihat" label="Tampilkan" labelTersembunyi alas="putih" opsi={[{ nilai: 'proyek', teks: 'Proyek' }, { nilai: 'langganan', teks: 'Langganan' }]} nilai={lihat} onUbah={aturLihat} className="mb-5 w-fit grid-cols-2" kelasOpsi="px-6" />}<Ambil dari={kerja.dari}>{({ isi }) => bagian === 'tugas' ? <Tugas isi={kerja.aktif(lepas(isi))} kerja={kerja} /> : bagian === 'tagihan' ? <Tagihan isi={isi.filter((k) => !k.dibatalkan)} kerja={kerja} /> : berlangganan && lihat === 'langganan' ? <DaftarBulanan isi={isi} kerja={kerja} /> : <Semua isi={lepas(isi).filter((k) => !k.dibatalkan)} kerja={kerja} />}</Ambil><PanelKerja kerja={kerja} atas={(k) => (hak('pengeluaran') && !k.bulanan_id && !NEGO.includes(k.tahap) ? <BiayaNyata k={k} /> : null)} /></>;
 }
 /** Uang yang benar-benar keluar untuk satu proyek. Catatannya sama dengan yang ada di Pengeluaran. */
 function BiayaNyata({ k }: { k: Kerjaan }) {

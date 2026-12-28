@@ -237,6 +237,15 @@ type BackofficeInvite struct {
 	UsedAt       *time.Time
 }
 
+type BackofficeLetter struct {
+	ID        uuid.UUID
+	Topic     string
+	Sealed    []byte
+	CreatedAt time.Time
+	DoneAt    *time.Time
+	DoneBy    *string
+}
+
 type BackofficeLog struct {
 	ID         uuid.UUID
 	At         time.Time
@@ -338,6 +347,25 @@ type BalanceEntry struct {
 	Ref       uuid.UUID
 	Note      string
 	CreatedAt time.Time
+}
+
+type BillPlan struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ID         uuid.UUID
+	Module     string
+	Flow       string
+	Title      string
+	CustomerID uuid.UUID
+	AssigneeID *uuid.UUID
+	Price      money.Rupiah
+	BillDay    int16
+	Status     string
+	NextMonth  money.Day
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	Version    int32
 }
 
 type BillingEvent struct {
@@ -493,6 +521,12 @@ type Business struct {
 	PointsWorth     int32
 	PointsMin       int32
 	PointsMonths    int16
+	ServiceRate     int16
+	TaxName         string
+	TaxRate         int16
+	DeliveryOn      bool
+	CashRounding    int16
+	CashNearest     bool
 }
 
 type BusinessGroup struct {
@@ -516,6 +550,49 @@ type BusinessTemplate struct {
 	GroupID string
 	Name    string
 	Status  string
+}
+
+type Carry struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	ID         uuid.UUID
+	Number     string
+	Flow       string
+	MemberID   *uuid.UUID
+	CustomerID *uuid.UUID
+	Note       string
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	EndedAt    *time.Time
+	Version    int32
+}
+
+type CarryCheck struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	CarryID    uuid.UUID
+	ID         uuid.UUID
+	SaleID     *uuid.UUID
+	Reason     string
+	ActorID    uuid.UUID
+	CreatedAt  time.Time
+}
+
+type CarryLine struct {
+	TenantID  uuid.UUID
+	CarryID   uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	Name      string
+	Unit      string
+	Price     money.Rupiah
+	ListPrice *money.Rupiah
+	Quantity  money.Qty
+	Sold      money.Qty
+	Returned  money.Qty
+	Lost      money.Qty
 }
 
 type CashMovement struct {
@@ -1199,6 +1276,14 @@ type Order struct {
 	Flow           *string
 	MadeFor        *uuid.UUID
 	MadeForLine    *int16
+	PointsSpend    money.Rupiah
+	PointsEach     int32
+	Charges        money.Charges
+	Charged        *money.Rupiah
+	Tax            *money.Rupiah
+	SubscriptionID *uuid.UUID
+	BilledMonth    *money.Day
+	Materials      []contract.OrderMaterial
 }
 
 type OrderDocument struct {
@@ -1238,8 +1323,8 @@ type OrderLine struct {
 	Amount         *money.Rupiah
 	BilledQuantity *money.Qty
 	Total          money.Rupiah
-	Cost           *money.Rupiah
-	Labor          *money.Rupiah
+	Cost           *money.Cost
+	Labor          *money.Cost
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string
@@ -1374,6 +1459,7 @@ type PointEntry struct {
 	Kind       string
 	Points     int64
 	CreatedAt  time.Time
+	OrderID    *uuid.UUID
 }
 
 type PriceGroup struct {
@@ -1384,6 +1470,16 @@ type PriceGroup struct {
 	IsChannel  bool
 	Position   int16
 	RemovedAt  *time.Time
+}
+
+type PriceNotice struct {
+	Kind        string
+	Item        string
+	Price1      money.Rupiah
+	Price6      *money.Rupiah
+	Price12     *money.Rupiah
+	StartsAt    time.Time
+	AnnouncedAt time.Time
 }
 
 type Product struct {
@@ -1402,17 +1498,21 @@ type Product struct {
 	PromoFrom       *money.Day
 	PromoUntil      *money.Day
 	ExpiresOn       *money.Day
-	Cost            money.Rupiah
+	Cost            money.Cost
 	RecipeYield     *money.Qty
 	RecipeWaste     *money.Qty
 	RecipeVersion   *int32
-	RecipeBenchmark *money.Rupiah
+	RecipeBenchmark *money.Cost
 	Version         int32
 	CreatedAt       time.Time
 	DeletedAt       *time.Time
 	DeletedBy       *uuid.UUID
 	PurgedAt        *time.Time
 	Wholesale       money.Tiers
+	GiftBuy         *int16
+	GiftFree        *int16
+	GiftFrom        *money.Day
+	GiftUntil       *money.Day
 }
 
 type ProductCost struct {
@@ -1699,6 +1799,9 @@ type Sale struct {
 	PointsEach      int32
 	PointsWorth     int32
 	Points          money.Rupiah
+	Charges         money.Charges
+	Charged         *money.Rupiah
+	Tax             *money.Rupiah
 }
 
 type SaleLine struct {
@@ -1722,12 +1825,20 @@ type SaleLine struct {
 	BilledQuantity *money.Qty
 	Total          money.Rupiah
 	Returned       money.Qty
-	Cost           *money.Rupiah
-	Labor          *money.Rupiah
+	Cost           *money.Cost
+	Labor          *money.Cost
 	RecipeVersion  *int32
 	Reason         *string
 	Note           *string
 	Points         money.Rupiah
+}
+
+type SaleLineStock struct {
+	TenantID  uuid.UUID
+	SaleID    uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	Quantity  money.Qty
 }
 
 type SetupSession struct {
@@ -1832,7 +1943,7 @@ type StockTransferLine struct {
 	Unit       string
 	Quantity   money.Qty
 	Received   *money.Qty
-	Cost       money.Rupiah
+	Cost       money.Cost
 }
 
 type Subscription struct {
@@ -1948,6 +2059,9 @@ type Tenant struct {
 	Name      string
 	Status    string
 	CreatedAt time.Time
+	ClosingAt *time.Time
+	ClosingBy *uuid.UUID
+	ErasedAt  *time.Time
 }
 
 type Withdrawal struct {

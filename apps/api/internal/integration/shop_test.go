@@ -31,7 +31,7 @@ var busy = sync.OnceValue(func() http.Handler {
 	if err != nil {
 		panic(err)
 	}
-	return api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{{Name: "fake", Keys: []string{payKey}}}}, d, industry.NewSet(d.MaxConns(), all.Modules))
+	return api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{{Name: "fake", Keys: []string{payKey}}}}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
 })
 
 // closedHandler adalah server yang pembayarannya belum dibuka.
@@ -40,7 +40,7 @@ var closedHandler = sync.OnceValue(func() http.Handler {
 	if err != nil {
 		panic(err)
 	}
-	return api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box}, d, industry.NewSet(d.MaxConns(), all.Modules))
+	return api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
 })
 
 type shop struct {
@@ -176,7 +176,7 @@ func (s shop) balanced() {
 	is(s.t, "nota yang pembayarannya beda dari totalnya", scalar[int](s.t, `SELECT count(*) FROM sales x WHERE x.tenant_id = $1
 		AND x.total <> (SELECT coalesce(sum(amount), 0) FROM payments p WHERE p.tenant_id = x.tenant_id AND p.sale_id = x.id)`, s.tenant), 0)
 	is(s.t, "nota yang barisnya beda dari totalnya", scalar[int](s.t, `SELECT count(*) FROM sales x WHERE x.tenant_id = $1 AND EXISTS (SELECT 1 FROM sale_lines l WHERE l.tenant_id = x.tenant_id AND l.sale_id = x.id)
-		AND abs(x.total) <> (SELECT sum(l.total) FROM sale_lines l WHERE l.tenant_id = x.tenant_id AND l.sale_id = x.id)`, s.tenant), 0)
+		AND abs(x.total - x.charged) <> (SELECT sum(l.total) FROM sale_lines l WHERE l.tenant_id = x.tenant_id AND l.sale_id = x.id)`, s.tenant), 0)
 }
 
 // POS01: beli per karung, jual per kilo, kiriman ulang bersamaan.
@@ -364,7 +364,7 @@ func TestServerDecidesThePrice(t *testing.T) {
 		t.Fatal(w.Code, w.Body)
 	}
 	is(t, "nota lama sesudah modalnya diubah", scalar[string](t, `SELECT string_agg(cost::text || '/' || price::text || '/' || total::text, ',' ORDER BY sale_id, position) FROM sale_lines WHERE tenant_id = $1`, s.tenant), old)
-	is(t, "modal yang dibekukan", strings.HasPrefix(old, "15000/20000/"), true)
+	is(t, "modal yang dibekukan", strings.HasPrefix(old, "15000.000/20000/"), true)
 	is(t, "laci", s.drawer(), "20000")
 	s.balanced()
 }

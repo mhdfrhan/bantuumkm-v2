@@ -268,9 +268,10 @@ func TestRefundTwoPeople(t *testing.T) {
 	o := newOffice(t)
 	a := o.main()
 	b, c := a.invite("utama"), a.invite("utama")
-	clerk := a.invite("keuangan")
-	alone(t, a, b, c, clerk)
-	for _, x := range []*member{a, b, c, clerk} {
+	role := got[struct{ Item struct{ ID string } }](a, "simpan", "peran", nil, m{"nama": "Pengecek Tagihan", "keterangan": "Cuma ngecek", "hak": m{"tagihan": "ubah"}, "khusus": []string{}}).Item.ID
+	clerk, finance := a.invite(role), a.invite("keuangan")
+	alone(t, a, b, c, clerk, finance)
+	for _, x := range []*member{a, b, c, clerk, finance} {
 		x.fresh()
 	}
 	s := newShop(t, "kelontong", 1)
@@ -282,6 +283,11 @@ func TestRefundTwoPeople(t *testing.T) {
 	clerk.no("tidak_diizinkan", "putuskanUangBalik", id, m{"apa": "setuju", "jumlah": total, "alasan": "x", "versi": 2})
 	clerk.no("tidak_diizinkan", "bukaRekening", id)
 	clerk.no("tidak_diizinkan", "batalkanTagihan", p.Id, "Lewat belakang", true)
+	// Keuangan boleh memutuskan, tapi yang besar tetap nggak bisa diloloskan sendirian.
+	is(t, "keuangan nunggu orang kedua", finance.decide(id, "setuju", total, "Usul keuangan", true).Status, "kedua")
+	finance.no("dilarang", "putuskanUangBalik", id, m{"apa": "setuju", "versi": finance.case_(id).Pengajuan.Versi})
+	is(t, "uangnya masih di sini", scalar[int](t, `SELECT count(*) FROM billing_refunds WHERE invoice_id = $1`, p.Id), 0)
+	is(t, "dibalikin ke pengecek", b.decide(id, "kembali", "", "Dari awal lagi", false).Status, "dicek")
 	is(t, "nunggu orang kedua", a.decide(id, "setuju", total, "Masih baru", true).Status, "kedua")
 	is(t, "uangnya belum balik", scalar[int](t, `SELECT count(*) FROM billing_refunds WHERE invoice_id = $1`, p.Id), 0)
 	is(t, "pelanggan tetap lihat dicek", s.returns().Items[0].Status, "checking")

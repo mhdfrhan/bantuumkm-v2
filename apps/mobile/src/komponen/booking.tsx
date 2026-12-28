@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, View } from 'react-native';
 import { CalendarCheckIcon, MessageCircleIcon, Share2Icon } from 'lucide-react-native';
 import { alurCabang } from '@bantu/data/alur';
 import { khas } from '@bantu/data/khas';
@@ -19,12 +19,11 @@ import { Centang, Saklar } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
 import { Duduk, TombolYakin } from './alat';
 import { PilihHari } from './hari';
-import { Ambil, useAmbil, useRuang } from './ruang';
+import { Ambil, useAmbil, useKabar, useRuang } from './ruang';
 import { bagikan } from './struk-nota';
 import { TombolFitur } from './tombol-fitur';
 
 const KOSONG: BookingCabang = { aturan: null, kode: null, tutup: [], isi: [] };
-const TANYA = 30000;
 const jamnya = (m: string) => `${formatHariPanjang(m)}, jam ${formatJam(m)}`;
 const wa = (nomor: string, pesan: string) => void Linking.openURL(tautanWa(nomor, pesan)).catch(() => ingatkan('WA belum bisa dibuka dari HP ini.'));
 /** Antrean, kelas, dan paket kunjungan nggak lewat booking online. */
@@ -41,9 +40,8 @@ export function PermintaanBooking({ onMasuk }: { onMasuk: () => void }) {
   const jalan = bisa && !kunciPaket('booking');
   const dari = useAmbil(`booking|${cabang}|${jalan}`, async (): Promise<Hasil<BookingCabang>> => (jalan ? layanan.booking(cabang) : { ok: true, data: KOSONG }));
   const [buka, aturBuka] = useState(false);
-  const ulangKini = useRef(dari.ulang); ulangKini.current = dari.ulang;
   const terima = !!dari.data?.aturan?.buka;
-  useEffect(() => { if (!terima) return; const t = setInterval(() => { if (AppState.currentState === 'active') ulangKini.current(); }, TANYA); return () => clearInterval(t); }, [terima]);
+  useKabar('booking', dari.ulang, terima);
   if (!bisa) return null;
   const nunggu = dari.data?.isi.filter((m) => m.status === 'menunggu') ?? [];
   return <View>

@@ -27,7 +27,7 @@ const JUDUL: Record<Periode, string> = { hari: 'Paling rame jam berapa?', minggu
 const AKSI: Record<string, [string, NamaGambar]> = {
   kasir: ['Mulai jualan', 'koin'], katalog: ['Tambah jualan', 'label'], stok: ['Cek stok', 'dus'], pembelian: ['Cek belanjaan', 'truk'], dapur: ['Lihat antrean', 'kopi'], pekerjaan: ['Terima pesanan', 'baju'], servis: ['Terima servis', 'servis'],
   jadwal: ['Catat jadwal', 'gunting'], sewa: ['Catat sewa', 'kamera'], pesanan: ['Terima pesanan', 'truk'], produksi: ['Mulai produksi', 'roti'], proyek: ['Lihat proyek', 'laptop'],
-  pelanggan: ['Cari pelanggan', 'label'], pengeluaran: ['Catat uang keluar', 'koin'], kas: ['Hitung uang laci', 'toko'],
+  pelanggan: ['Cari pelanggan', 'label'], pengeluaran: ['Uang keluar', 'koin'], kas: ['Hitung laci', 'toko'],
 };
 const sapa = () => { const j = jamKe(); return j < 11 ? 'Pagi' : j < 15 ? 'Siang' : j < 18 ? 'Sore' : 'Malam'; };
 const labelTren = (w: string, p: Periode) => p === 'hari' ? { label: formatJam(w).slice(0, 2), panjang: `Mulai jam ${formatJam(w)}` }

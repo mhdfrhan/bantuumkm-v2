@@ -133,6 +133,18 @@ func (c *checker) check(in contract.ProductInput, self *Product) (d draft, f wor
 		}
 		r.PromoPrice, r.PromoFrom, r.PromoUntil = &at, from, until
 	}
+	if x := in.Gift; x != nil {
+		from, until := f.Day("gift", &x.From, "Isi tanggal mulai dan selesainya."), f.Day("gift", &x.Until, "Isi tanggal mulai dan selesainya.")
+		if from == nil || until == nil || *until < *from {
+			f.Wrong("gift", "Isi tanggal mulai dan selesainya.")
+		}
+		if x.Buy < 1 || x.Buy > 100 || x.Free < 1 || x.Free > x.Buy {
+			f.Wrong("gift", "Gratisnya paling banyak sama dengan yang dibeli, dan belinya sampai 100.")
+		} else {
+			buy, free := int16(x.Buy), int16(x.Free)
+			r.GiftBuy, r.GiftFree, r.GiftFrom, r.GiftUntil = &buy, &free, from, until
+		}
+	}
 	seen := map[uuid.UUID]bool{}
 	for _, g := range list(in.GroupPrices) {
 		at := f.Price("group_prices", g.Price, "Isi harganya pakai angka.")
@@ -247,7 +259,7 @@ func (c *checker) costs(in contract.ProductInput, self *Product, d *draft, f wor
 	if in.Cost != nil {
 		r.Cost = 0
 		if *in.Cost != "" {
-			r.Cost = f.Money("cost", *in.Cost, "Isi modalnya pakai angka.")
+			r.Cost = f.Cost("cost", *in.Cost, "Isi modalnya pakai angka.")
 		}
 	}
 	if in.Recipe == nil {

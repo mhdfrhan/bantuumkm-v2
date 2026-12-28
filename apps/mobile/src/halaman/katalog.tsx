@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { PlusIcon, Trash2Icon } from 'lucide-react-native';
+import { PlusIcon, SparklesIcon, Trash2Icon, UploadIcon } from 'lucide-react-native';
 import { batchnya } from '@bantu/data/batch';
 import { hargaBerlaku, hargaRugi, hariIniTeks, hitungHpp, modalBarang } from '@bantu/data/harga';
-import { angkaBenar, angkaBiasa, dariTingkat, jumlahBenar, kirimTingkat, lebihNol } from '@bantu/data/hitung';
+import { angkaBenar, angkaBiasa, bacaModal, dariTingkat, jumlahBenar, kirimModal, kirimTingkat, lebihNol, rapiModal, tulisModal, uangModal } from '@bantu/data/hitung';
+import { JENIS_AWAL_AI } from '@bantu/data/isi-ai';
 import { pakaiKode } from '@bantu/data/pindai';
 import type { Barang, KirimBarang } from '@bantu/data/tipe';
 import { angkaSaja, desimal } from '@/lib/format';
@@ -19,6 +20,8 @@ import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
 import { Catatan, Duduk, IsianSaran, IsianUang, TombolYakin } from '@/komponen/alat';
+import { BarangAI } from '@/komponen/barang-ai';
+import { ImporBarang } from '@/komponen/impor-barang';
 import { FotoBarang } from '@/komponen/foto-barang';
 import { HargaBertingkat } from '@/komponen/harga-bertingkat';
 import { Halaman } from '@/komponen/kerangka';
@@ -38,6 +41,8 @@ export default function Katalog() {
   const dari = useAmbil(`katalog|${cabang}|${peran}`, () => layanan.barang(cabang, ''));
   const [cari, aturCari] = useState('');
   const [tambah, aturTambah] = useState(false);
+  const [ai, aturAi] = useState(false);
+  const [impor, aturImpor] = useState(false);
   const [arsipnya, aturArsip] = useState(false);
   const [detail, aturDetail] = useState<Barang | null>(null);
   const [ubah, aturUbah] = useState(false);
@@ -50,12 +55,12 @@ export default function Katalog() {
   const satu = (b: Barang, n: number) => { const h = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false }); return <Baris key={b.id} n={n} ringkas={tampilan.ringkas} depan={<FotoBarang nama={b.nama} />} judul={b.nama} ket={tampilan.ringkas ? undefined : b.satuan.length > 1 ? `${b.satuan.length} pilihan satuan` : `per ${b.satuan[0]!.nama}`} kanan={<><B s={18} angka>{rupiah(Number(h.harga))}</B>{h.jenis === 'promo' && <Lencana nada="aman" teks="Promo" />}</>} onTekan={() => buka(b)} />; };
   const d = detail;
   /* Modalnya naik sejak harganya terakhir ditetapkan, jadi untungnya diam-diam mengecil. */
-  const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: kini - Number(b.hpp.patokan) }] : []; }) : [];
+  const turun = khusus('modal') ? semua.flatMap((b) => { if (b.arsip || !b.hpp?.patokan) return []; const kini = hitungHpp(b, semua).total; return kini !== null && kini > Number(b.hpp.patokan) ? [{ b, naik: rapiModal(kini - Number(b.hpp.patokan)) }] : []; }) : [];
   const sampah = useSampah('Balik ke daftar', { jenis: ['barang'], kosong: 'Barang yang kamu hapus nunggu di sini, jadi masih bisa dibalikin.', onBalik: dari.ulang }, boleh('katalog'));
   if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
-      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
+      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}{boleh('katalog') && <Tombol gaya="putih" Ikon={UploadIcon} teks="Dari berkas" style={{ flexGrow: 1 }} onTekan={() => aturImpor(true)} />}</Kotak>
       {turun.length > 0 && <Kartu alas="peach" judul="Untungnya turun"><T>Modalnya naik sejak harganya terakhir kamu simpan.</T><Kotak baris lipat gap={8}>{turun.map(({ b, naik }) => <Tekan key={b.id} onTekan={() => buka(b)} style={{ minHeight: 48, borderRadius: 16, backgroundColor: W.putih, paddingHorizontal: 16, paddingVertical: 9 }}><B>{b.nama}</B><T s={16} w="sekunder">Modal naik {rupiah(naik)}</T></Tekan>)}</Kotak></Kartu>}
       <Ambil dari={dari}>{({ isi }) => {
         const cocok = isi.filter((b) => b.nama.toLowerCase().includes(cari.trim().toLowerCase()));
@@ -63,7 +68,7 @@ export default function Katalog() {
         const arsip = cocok.filter((b) => b.arsip);
         const bagian = [...new Set(tampil.map((b) => b.kelompok ?? LAINNYA))].map((k) => ({ kunci: k, berat: tampil.filter((b) => (b.kelompok ?? LAINNYA) === k).length, kartu: <View key={k} style={{ gap: 9 }}><Judul s={18} style={{ paddingHorizontal: 12, paddingTop: 4 }}>{k}</Judul><Daftar>{tampil.filter((b) => (b.kelompok ?? LAINNYA) === k).map(satu)}</Daftar></View> }));
         return <>
-          {!isi.some((b) => !b.arsip) ? <Keadaan gambar="label" judul="Belum ada isinya" tindakan={boleh('katalog') ? <Tombol teks="Tambah yang pertama" onTekan={() => aturTambah(true)} /> : undefined}>Mulai dari yang paling sering dibeli orang. Barangnya udah banyak? Masukin sekaligus dari berkas lewat web.</Keadaan>
+          {!isi.some((b) => !b.arsip) ? <Keadaan gambar="label" judul="Belum ada isinya" tindakan={boleh('katalog') ? <Tombol teks="Tambah yang pertama" onTekan={() => aturTambah(true)} /> : undefined}>Mulai dari yang paling sering dibeli orang. Barangnya udah banyak? Masukin sekaligus dari berkas.</Keadaan>
             : tampil.length ? <><KepalaDaftar dari={tampilan}>{`${tampil.length} barang`}</KepalaDaftar><Susun dua={lebar >= 820} isi={bagian} /></>
               : !arsip.length && <T s={18} rata="center" style={{ paddingVertical: 36 }}>Nggak ketemu. Coba kata lain.</T>}
           {arsip.length > 0 && <><Tombol gaya="polos" teks={`${arsipnya ? 'Tutup' : 'Lihat'} yang udah nggak dijual (${arsip.length})`} onTekan={() => aturArsip(!arsipnya)} />{arsipnya && <Daftar>{arsip.map(satu)}</Daftar>}</>}
@@ -83,7 +88,7 @@ export default function Katalog() {
           {d.jenis !== 'bahan' && d.modal !== undefined && <Untung harga={Number(hargaBerlaku(d, d.satuan[0]!, '0', { bertingkat: false }).harga)} modal={Number(d.modal) || null} label={`Untung tiap ${d.satuan_dasar}`} />}
           {!!d.isi_paket?.length && <View><B>Isi paketnya</B><Rinci isi={d.isi_paket.map((r) => [nama(r.barang_id)?.nama ?? 'Barang lama', `${angkaBiasa(r.jumlah)} ${nama(r.barang_id)?.satuan_dasar ?? ''}`] as const)} /></View>}
           <Rinci isi={[
-            ...(d.modal !== undefined ? [[`Modal per ${d.satuan_dasar}`, Number(d.modal) > 0 ? rupiah(Number(d.modal)) : 'Belum diisi'] as const] : []),
+            ...(d.modal !== undefined ? [[`Modal per ${d.satuan_dasar}`, Number(d.modal) > 0 ? uangModal(Number(d.modal)) : 'Belum diisi'] as const] : []),
             ...(d.stok !== null && hak('stok') ? [['Sisa stok', `${angkaBiasa(d.stok)} ${d.satuan_dasar}`] as const] : []),
             ...(d.kedaluwarsa && aktif('kedaluwarsa') ? [[batchnya(d).length > 1 ? 'Kedaluwarsa paling dekat' : 'Kedaluwarsa', tanggal(d.kedaluwarsa)] as const] : []),
           ]} />
@@ -92,12 +97,14 @@ export default function Katalog() {
           <GalatUmum pesan={galat} />
         </>}
       </Panel>
-      <Panel buka={tambah} onBuka={aturTambah} judul="Tambah jualan" ket="Isi yang penting dulu aja."><FormBarang semua={semua} onBeres={(b) => beres(`${b.nama} udah masuk`)} /></Panel>
+      <Panel buka={tambah} onBuka={aturTambah} judul="Tambah jualan" ket="Isi yang penting dulu aja."><Tombol gaya="kedua" Ikon={SparklesIcon} teks="Isi pakai AI" onTekan={() => { aturTambah(false); aturAi(true); }} /><FormBarang semua={semua} onBeres={(b) => beres(`${b.nama} udah masuk`)} /></Panel>
+      <Panel buka={ai} onBuka={aturAi} judul="Isi pakai AI" ket="Dibaca jadi daftar barang, terus kamu cek dulu.">{ai && <BarangAI awal={JENIS_AWAL_AI[bisnis.pola] ?? ['barang', 'pcs']} semua={semua} onBeres={(n) => { aturAi(false); dari.ulang(); kabari(`${n} barang udah masuk`); }} />}</Panel>
+      <Panel buka={impor} onBuka={(b) => { aturImpor(b); if (!b) dari.ulang(); }} judul="Masukin dari berkas" ket="Buat yang barangnya udah banyak.">{impor && <ImporBarang onBeres={() => { aturImpor(false); dari.ulang(); }} />}</Panel>
     </Halaman>
   );
 }
 
-const LENGKAP = ['satuan_lain', 'grosir', 'resep', 'batas_menipis', 'modal', 'promo', 'harga_kelompok', 'hpp', 'susut', 'hasil'];
+const LENGKAP = ['satuan_lain', 'grosir', 'resep', 'batas_menipis', 'modal', 'promo', 'gratis', 'harga_kelompok', 'hpp', 'susut', 'hasil'];
 type SatuanLain = { nama: string; faktor: string; harga: string; kode: string };
 const kePilih = (x: { barang_id: string; jumlah: string }[] | undefined): Pilih[] => x?.map((r) => ({ barang_id: r.barang_id, jumlah: r.jumlah.replace('.', ','), total: '' })) ?? [];
 function FormBarang({ awal, semua, onBeres }: { awal?: Barang; semua: Barang[]; onBeres: (b: Barang) => void }) {
@@ -132,9 +139,9 @@ function FormBarang({ awal, semua, onBeres }: { awal?: Barang; semua: Barang[]; 
         jenis, nama: d('nama'), harga, satuan_dasar: d('satuan_dasar'), stok: hitungStok && d('stok') ? desimal(d('stok')) : null, kelompok: d('kelompok') || null, batas_menipis: hitungStok && d('batas_menipis') ? desimal(d('batas_menipis')) : null, minimum: awal?.minimum ?? null,
         ...(berkode && { kode: d('kode') || null }),
         /* Barang berstok punya modal rata-rata sendiri, jadi rincian yang sudah ada tidak menimpanya. */
-        ...(bolehModal && (hpp ? { hpp: kirimHpp(hpp), ...(!awal?.hpp && { modal: '0' }) } : { hpp: null, modal: modal || '0' })),
+        ...(bolehModal && (hpp ? { hpp: kirimHpp(hpp), ...(!awal?.hpp && { modal: '0' }) } : { hpp: null, modal: kirimModal(modal) })),
         ...(jenis === 'paket' && { isi_paket: isiJumlah(paket), hpp: null }),
-        ...(jenis !== 'bahan' && { promo: angkaSaja(d('promo_harga')) ? { harga: angkaSaja(d('promo_harga')), mulai: d('promo_mulai'), selesai: d('promo_selesai') } : null, harga_kelompok: Object.fromEntries((bisnis.kelompok_harga ?? []).flatMap((k) => (angkaSaja(d(`kelompok.${k.id}`)) ? [[k.id, angkaSaja(d(`kelompok.${k.id}`))]] : []))) }),
+        ...(jenis !== 'bahan' && { gratis: Number(angkaSaja(d('gratis_beli'))) || Number(angkaSaja(d('gratis_gratis'))) ? { beli: Number(angkaSaja(d('gratis_beli'))), gratis: Number(angkaSaja(d('gratis_gratis'))), mulai: d('gratis_mulai'), selesai: d('gratis_selesai') } : null, promo: angkaSaja(d('promo_harga')) ? { harga: angkaSaja(d('promo_harga')), mulai: d('promo_mulai'), selesai: d('promo_selesai') } : null, harga_kelompok: Object.fromEntries((bisnis.kelompok_harga ?? []).flatMap((k) => (angkaSaja(d(`kelompok.${k.id}`)) ? [[k.id, angkaSaja(d(`kelompok.${k.id}`))]] : []))) }),
         /* Kolom dari fitur yang sedang mati tidak boleh menghapus isi lamanya. */
         satuan_lain: pakaiSatuan ? lain.map((s) => ({ nama: s.nama, faktor: desimal(s.faktor), harga: s.harga, kode: s.kode || null })) : awal?.satuan.slice(1).map((s) => ({ nama: s.nama, faktor: s.faktor, harga: s.harga })) ?? [],
         grosir: pakaiGrosir ? kirimTingkat(tingkat) : awal?.grosir ?? [],
@@ -166,18 +173,22 @@ function FormBarang({ awal, semua, onBeres }: { awal?: Barang; semua: Barang[]; 
               </Kotak>))}
             <Tombol gaya="kedua" u="kecil" Ikon={PlusIcon} teks="Tambah satuan" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturLain([...lain, { nama: '', faktor: '', harga: '', kode: '' }])} /><Galat>{salah.satuan_lain}</Galat></View>}
           {pakaiResep && <PilihBanyak label={`Bahan buat ${angkaBiasa(jumlahBenar(desimal(hpp?.hasil ?? '')) ? desimal(hpp!.hasil) : awal?.bikin?.hasil ?? '1')} ${satuan || 'satuan'}`} bantu="Bahannya ikut berkurang tiap kali kejual." barang={semua.filter((b) => b.jenis === 'bahan' && b.id !== awal?.id && !b.arsip)} nilai={resep} onUbah={aturResep} salah={salah.resep} />}
-          {khusus('modal') && <Lipat judul="Modal dan untung" ket={modalKini ? `Modal ${rupiah(modalKini)}` : 'Belum diisi'} buka={!!awal && !modalKini} salah={!!(salah.modal ?? salah.hpp ?? salah.susut ?? salah.hasil)}>
+          {khusus('modal') && <Lipat judul="Modal dan untung" ket={modalKini ? `Modal ${uangModal(modalKini)}` : 'Belum diisi'} buka={!!awal && !modalKini} salah={!!(salah.modal ?? salah.hpp ?? salah.susut ?? salah.hasil)}>
             {bolehModal && <Pilihan label="Modalnya dari mana?" opsi={[{ nilai: 'langsung', teks: 'Tulis langsung' }, { nilai: 'rinci', teks: 'Dirinci' }]} nilai={hpp ? 'rinci' : 'langsung'} onUbah={(v) => aturHpp(v === 'rinci' ? (awal?.hpp ? dariHpp(awal.hpp) : HPP_KOSONG) : null)} />}
-            {bolehModal && !hpp && <IsianUang label={`Modal tiap ${satuan || 'satuan'}`} opsional name="modal" nilai={modal} onUbah={aturModal} bantu="Harga beli atau biaya bikinnya." salah={salah.modal} />}
+            {bolehModal && !hpp && <Isian contoh="Rp0" jenis="desimal" label={`Modal tiap ${satuan || 'satuan'}`} opsional name="modal" nilai={tulisModal(modal)} onUbah={(t) => aturModal(bacaModal(t))} bantu="Harga beli atau biaya bikinnya. Boleh pakai koma." salah={salah.modal} />}
             {bolehModal && hpp && <FormRincian nilai={hpp} onUbah={aturHpp} resep={sah(isiResep)} semua={semua} satuan={satuan} id={awal?.id} salah={salah} />}
             {jenis === 'paket' && <T>Modalnya dihitung dari isi paketnya.</T>}
             {jenis !== 'bahan' && angkaBenar(harga || '0') && <Untung harga={Number(harga || 0)} modal={modalKini} label={`Untung tiap ${satuan || 'satuan'}`} />}
             {jenis !== 'bahan' && !!modalKini && <HargaDariModal modal={modalKini} onPakai={aturHarga} />}
           </Lipat>}
-          {jenis !== 'bahan' && <Lipat judul="Promo dan harga khusus" ket={awal?.promo && awal.promo.selesai >= hariIniTeks() ? `Promo ${rupiah(Number(awal.promo.harga))}` : undefined} salah={!!(salah.promo ?? salah.harga_kelompok)}>
+          {jenis !== 'bahan' && <Lipat judul="Promo dan harga khusus" ket={awal?.promo && awal.promo.selesai >= hariIniTeks() ? `Promo ${rupiah(Number(awal.promo.harga))}` : awal?.gratis && awal.gratis.selesai >= hariIniTeks() ? `Beli ${awal.gratis.beli} gratis ${awal.gratis.gratis}` : undefined} salah={!!(salah.promo ?? salah.gratis ?? salah.harga_kelompok)}>
             <IsianUang label="Harga promo" opsional name="promo_harga" nilai={promo} onUbah={aturPromo} bantu="Harganya balik sendiri begitu tanggalnya lewat." salah={salah.promo} />
             <IsianTanggal label="Promo mulai" name="promo_mulai" awal={awal?.promo?.mulai ?? hariIniTeks()} />
             <IsianTanggal label="Promo sampai" name="promo_selesai" awal={awal?.promo?.selesai ?? ''} />
+            <Duduk><Isian label="Beli berapa?" opsional name="gratis_beli" jenis="angka" maks={4} contoh="2" awal={awal?.gratis ? String(awal.gratis.beli) : ''} /><Isian label="Gratis berapa?" opsional name="gratis_gratis" jenis="angka" maks={4} contoh="1" awal={awal?.gratis ? String(awal.gratis.gratis) : ''} /></Duduk>
+            <IsianTanggal label="Gratisnya mulai" name="gratis_mulai" awal={awal?.gratis?.mulai ?? hariIniTeks()} />
+            <IsianTanggal label="Gratisnya sampai" name="gratis_selesai" awal={awal?.gratis?.selesai ?? ''} />
+            <Galat>{salah.gratis}</Galat>
             {bisnis.kelompok_harga?.map((k) => <IsianUang key={k.id} label={`Harga ${k.nama}`} opsional name={`kelompok.${k.id}`} contoh="Ikut harga biasa" awal={awal?.harga_kelompok?.[k.id] ?? ''} salah={salah.harga_kelompok} />)}
             {!bisnis.kelompok_harga?.length && <T s={16} w="sekunder">Mau harga beda buat langganan? Bikin kelompok harganya dulu di Pengaturan.</T>}
           </Lipat>}

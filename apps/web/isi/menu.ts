@@ -22,5 +22,5 @@ export const MENU: Menu[] = [
 export const KAKI = [
   { judul: 'Produk', isi: [{ href: '/jenis-usaha', teks: 'Jenis usaha' }, { href: '/kegunaan', teks: 'Kegunaan' }, { href: '/harga', teks: 'Harga' }, { href: '/tambahan', teks: 'Fitur tambahan' }, { href: '/modul-khusus', teks: 'Modul khusus' }, { href: '/alat-kasir', teks: 'Alat kasir' }, { href: '/#kasir', teks: 'Coba kasir' }] },
   { judul: 'Bantuan', isi: [{ href: '/cara-daftar', teks: 'Cara daftar' }, { href: '/cara-pakai', teks: 'Cara pakai' }, { href: '/bantuan', teks: 'Tanya jawab' }, { href: '/artikel', teks: 'Artikel' }, { href: '/kontak', teks: 'Kontak' }] },
-  { judul: 'Aturan', isi: [{ href: '/privasi', teks: 'Kebijakan privasi' }, { href: '/syarat', teks: 'Syarat pemakaian' }] },
+  { judul: 'Aturan', isi: [{ href: '/privasi', teks: 'Kebijakan privasi' }, { href: '/syarat', teks: 'Syarat pemakaian' }, { href: '/tutup-akun', teks: 'Tutup akun' }] },
 ];

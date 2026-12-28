@@ -211,6 +211,18 @@ func enter(ctx context.Context, d *db.DB, c Caller, tenant, lock uuid.UUID, n Ne
 	})
 }
 
+// Alone membuka satu cabang buat petugas latar, atas nama orang yang dulu menyuruhnya. Tidak ada izin yang ikut, jadi semua pemeriksaan izin pasti gagal.
+func (s *Space) Alone(ctx context.Context, business, outlet, by uuid.UUID) (*Place, error) {
+	s.Actor = access.Actor{MembershipID: by, TenantID: s.Tenant, Name: "BantuUMKM", Ahead: -1}
+	p := &Place{Space: s}
+	var err error
+	if p.Business, err = s.Alive(ctx, business); err != nil {
+		return nil, err
+	}
+	p.Outlet, err = s.FindOutlet(ctx, dbgen.FindOutletParams{TenantID: s.Tenant, BusinessID: business, ID: outlet})
+	return p, err
+}
+
 // At adalah alamat satu cabang di permintaan.
 type At struct{ Tenant, Business, Outlet uuid.UUID }
 

@@ -124,7 +124,7 @@ func newBoth(t *testing.T) both {
 	cfg := config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{
 		{Name: "sumopod", Token: "token", Keys: []string{sumoSecret}, URL: one.URL, Test: true}, {Name: "midtrans", Token: "server-key", Keys: []string{midSecret}, URL: two.URL, Test: true}}}
 	b.pay = billing.NewGateways(cfg)
-	b.on, b.svc = api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules)), billing.Service{DB: d, Pay: b.pay}
+	b.on, b.svc = api.NewHandler(cfg, d, industry.NewSet(d.MaxConns(), all.Modules), nil), billing.Service{DB: d, Pay: b.pay}
 	return b
 }
 

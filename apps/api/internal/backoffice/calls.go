@@ -135,6 +135,13 @@ func init() {
 			return func(d *Desk) (any, error) { return d.invite(id) }
 		}},
 
+		/* Pesan dari situs */
+		"daftarSurat": {menu: "tiket", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.letters(nil) } }},
+		"tandaiSurat": {menu: "tiket", need: "ubah", write: true, run: func(a *args) desk {
+			id, done := a.id(0), a.flag(1)
+			return func(d *Desk) (any, error) { return d.settleLetter(id, done) }
+		}},
+
 		/* Usaha */
 		"daftarUsaha": {menu: "usaha|tagihan|tiket|paket|perangkat", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.tenants(nil) } }},
 		"buatUsaha": {menu: "usaha", need: "ubah", write: true, run: func(a *args) desk {

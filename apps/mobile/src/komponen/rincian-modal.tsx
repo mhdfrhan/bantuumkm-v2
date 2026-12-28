@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { PlusIcon, Trash2Icon } from 'lucide-react-native';
 import { hargaDariModal, hitungHpp } from '@bantu/data/harga';
-import { jumlahBenar, lebihNol } from '@bantu/data/hitung';
+import { jumlahBenar, lebihNol, uangModal } from '@bantu/data/hitung';
 import type { Barang, Hpp } from '@bantu/data/tipe';
 import { angkaSaja, desimal } from '@/lib/format';
 import { B, Galat, Kotak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
@@ -37,8 +37,8 @@ export function FormRincian({ nilai, onUbah, resep, semua, satuan, id, salah }: 
       </View>
       <Isian label="Susut" opsional name="susut" jenis="desimal" contoh="0" maks={5} nilai={nilai.susut} onUbah={(t) => onUbah({ ...nilai, susut: t })} bantu="Dalam persen. Bagian bahan yang kebuang waktu dibikin." salah={salah.susut} />
       <Kotak alas="krem" r={22} px={18} py={15} gap={7}>
-        <B>Sekali bikin</B>{baris.length ? baris.map(([l, n]) => satu(l, rupiah(n))) : <T w="sekunder">Belum ada biayanya.</T>}
-        <Kotak baris antara gap={12} style={{ borderTopWidth: 2, borderStyle: 'dashed', borderColor: W.garis, paddingTop: 11, marginTop: 3 }}><T>Modal tiap {satuan || 'satuan'}</T><T x s={22} angka>{h.total === null ? 'Belum bisa' : rupiah(h.total)}</T></Kotak>
+        <B>Sekali bikin</B>{baris.length ? baris.map(([l, n]) => satu(l, uangModal(n))) : <T w="sekunder">Belum ada biayanya.</T>}
+        <Kotak baris antara gap={12} style={{ borderTopWidth: 2, borderStyle: 'dashed', borderColor: W.garis, paddingTop: 11, marginTop: 3 }}><T>Modal tiap {satuan || 'satuan'}</T><T x s={22} angka>{h.total === null ? 'Belum bisa' : uangModal(h.total)}</T></Kotak>
         {h.belum.length > 0 && <T s={16}>Modal {h.belum.join(', ')} belum diisi.</T>}
         {h.upah > 0 && <T s={16} w="sekunder">Upah di sini cuma perkiraan. Gaji yang beneran dibayar dicatat di Pengeluaran, dan laporan nggak ngitung dua kali.</T>}
       </Kotak>

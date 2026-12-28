@@ -9,7 +9,7 @@ import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { W } from '@/ui/warna';
 import { FormKerjaan, Rincian, type Buka, type Mula } from '@/komponen/kerjaan';
-import { useAmbil, useRuang } from '@/komponen/ruang';
+import { useAmbil, useKabar, useRuang } from '@/komponen/ruang';
 
 export const JAM = 3600000;
 export const sisaBayar = (k: Kerjaan) => Math.max(Number(k.total) - Number(k.dibayar), 0);
@@ -40,6 +40,7 @@ export function lama(ms: number) {
 export function useKerja(modul: string) {
   const { cabang, bisnis, hak, boleh } = useRuang();
   const dari = useAmbil(`${modul}|${cabang}`, () => layanan.kerjaan(cabang, modul));
+  const terputus = useKabar(modul, dari.ulang);
   const [buka, aturBuka] = useState<Buka | null>(null);
   const [sibuk, aturSibuk] = useState<string | null>(null);
   const kunci = useRef(new Set<string>());
@@ -57,7 +58,7 @@ export function useKerja(modul: string) {
     if (h.ok) { taruh(h.data); if (pesan) kabari(pesan); return true; }
     if (['belum_lunas', 'belum_muka'].includes(h.galat.kode) && boleh('kas')) aturBuka({ id: k.id, mode: 'bayar', lalu: tujuan, muka: h.galat.kode === 'belum_muka' });
     else if (h.galat.kode === 'belum_harga' && boleh(modul) && hak(modul) !== 'sendiri') { aturBuka({ id: k.id, mode: 'ubah', lalu: tujuan }); ingatkan(h.galat.pesan); }
-    else ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan);
+    else { if (h.galat.kode === 'bahan_belum') aturBuka({ id: k.id, mode: 'lihat' }); ingatkan(h.galat.kode === 'bahan_belum' ? h.galat.pesan : Object.values(h.galat.isian)[0] ?? h.galat.pesan); }
     return false;
   }
   /** Centang langsung kelihatan, lalu disimpan berurutan. Jadi ditekan secepat apa pun nggak ada yang kelewat. */
@@ -72,7 +73,7 @@ export function useKerja(modul: string) {
     if (h.ok) taruh(h.data); else { ingatkan(h.galat.pesan); dari.ulang(); }
   }
   return {
-    centang, dari, cabang, modul, alur, buka, aturBuka, sibuk, taruh, jalankan, bisaAtur: boleh(modul) && hak(modul) !== 'sendiri', bisaGerak: boleh(modul), bisaTerimaUang: boleh('kas'),
+    centang, dari, terputus, cabang, modul, alur, buka, aturBuka, sibuk, taruh, jalankan, bisaAtur: boleh(modul) && hak(modul) !== 'sendiri', bisaGerak: boleh(modul), bisaTerimaUang: boleh('kas'),
     majukan: (k: Kerjaan, ke: string, pesan?: string) => jalankan(k, () => layanan.majukan(cabang, k.id, ke), pesan, ke),
     catat: (k: Kerjaan, isi: Parameters<typeof layanan.catatKerjaan>[2], pesan?: string) => jalankan(k, () => layanan.catatKerjaan(cabang, k.id, isi), pesan),
     aktif: (isi: Kerjaan[]) => isi.filter((k) => !k.dibatalkan && k.tahap !== alur.at(-1)),
@@ -92,7 +93,7 @@ export function PanelKerja({ kerja, atas }: { kerja: Kerja; atas?: (k: Kerjaan) 
           const lalu = buka.lalu;
           aturBuka(null); kabari(pesan);
           if (baru) kerja.taruh(baru);
-          if (lalu && baru && (buka.mode === 'ubah' ? Number(baru.total) > 0 : baru.status_bayar === 'lunas' || buka.muka)) void kerja.majukan(baru, lalu); else dari.ulang();
+          if (lalu && baru && (buka.mode === 'ubah' ? Number(baru.total) > 0 : baru.status_bayar === 'lunas' || buka.muka)) void kerja.majukan(baru, lalu).then((ok) => { if (!ok) dari.ulang(); }); else dari.ulang();
         }} />
       </>}
     </Panel>

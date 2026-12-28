@@ -290,7 +290,7 @@ func orderRequests(ctx context.Context, p *workspace.Place) (out []request, err 
 		mine := *r.ApprovalBy == p.Me()
 		can := p.IsOwner() || (!mine && p.Level(r.Module) >= access.View && p.MaxDiscountPct()*100 >= b.Bp())
 		if can || mine {
-			out = append(out, request{order: &r, bill: b, Approval: contract.Approval{Id: r.ID, Kind: "order", At: r.CreatedAt, Actor: workspace.Str(r.Asker), Title: r.Number + " " + r.Title, Reason: *r.ApprovalReason, Gross: b.Gross() + r.Extra, Total: r.Total, DiscountBp: b.Bp(), CanDecide: can}})
+			out = append(out, request{order: &r, bill: b, Approval: contract.Approval{Id: r.ID, Kind: "order", At: r.CreatedAt, Actor: workspace.Str(r.Asker), Title: r.Number + " " + r.Title, Reason: *r.ApprovalReason, Gross: b.Gross() + r.Extra, Total: r.Total - r.Charges.Sum(""), DiscountBp: b.Bp(), CanDecide: can}})
 		}
 	}
 	return out, nil
@@ -299,7 +299,7 @@ func orderRequests(ctx context.Context, p *workspace.Place) (out []request, err 
 // decideOrder mengembalikan harga toko kalau ditolak, supaya tidak ada diskon yang tertinggal.
 func (r request) decideOrder(ctx context.Context, p *workspace.Place, to string) error {
 	o := r.order
-	set := dbgen.DecideOrderParams{TenantID: p.Tenant, OutletID: p.Outlet.ID, ID: o.ID, ExpectedVersion: o.Version, Approval: to, DecidedBy: p.Me(), Total: o.Total, DiscountKind: o.DiscountKind, DiscountValue: o.DiscountValue}
+	set := dbgen.DecideOrderParams{TenantID: p.Tenant, OutletID: p.Outlet.ID, ID: o.ID, ExpectedVersion: o.Version, Approval: to, DecidedBy: p.Me(), Total: o.Total, Charges: o.Charges, DiscountKind: o.DiscountKind, DiscountValue: o.DiscountValue}
 	if to == "rejected" {
 		if err := r.bill.reset(); err != nil {
 			return err
@@ -307,7 +307,11 @@ func (r request) decideOrder(ctx context.Context, p *workspace.Place, to string)
 		if err := r.bill.Save(ctx, p, o.ID); err != nil {
 			return err
 		}
-		set.Total, set.DiscountKind, set.DiscountValue = r.bill.Total()+o.Extra, nil, nil
+		charges, err := o.Charges.Again(r.bill.Total() + o.Extra)
+		if err != nil {
+			return err
+		}
+		set.Charges, set.Total, set.DiscountKind, set.DiscountValue = charges, r.bill.Total()+o.Extra+charges.Sum(""), nil, nil
 	}
 	return missing(p.DecideOrder(ctx, set))
 }

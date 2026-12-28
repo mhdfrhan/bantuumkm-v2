@@ -1,0 +1,215 @@
+# Satu server memegang satu lingkungan. Jangan dijalankan langsung, pakai ./bantu.sh supaya cadangan dan pengeceknya ikut jalan.
+name: bantuumkm
+
+x-aman: &aman
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+x-tampilan: &tampilan
+  <<: *aman
+  mem_limit: 512m
+  healthcheck:
+    test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+    interval: 15s
+    timeout: 10s
+    retries: 4
+    start_period: 20s
+
+x-alamat: &alamat
+  NEXT_PUBLIC_ALAMAT_WEB: https://${DOMAIN:?}
+  NEXT_PUBLIC_ALAMAT_DASHBOARD: https://app.${DOMAIN}
+  NEXT_PUBLIC_ALAMAT_ADMIN: https://admin.${DOMAIN}
+  NEXT_PUBLIC_ALAMAT_API: https://api.${DOMAIN}
+  NEXT_PUBLIC_ALAMAT_API_ADMIN: https://api-admin.${DOMAIN}
+
+x-api-env: &api-env
+  DATABASE_URL: postgres://bantu_app:${SANDI_DB_APP:?}@db:5432/${NAMA_DB:?}?sslmode=disable&pool_max_conns=20
+  SECRET_KEY: ${SECRET_KEY:?}
+  LISTEN_ADDR: 0.0.0.0:8080
+  ALLOWED_ORIGINS: https://app.${DOMAIN}
+  SITE_ORIGINS: https://${DOMAIN}
+  NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+  AI_BASE_URL: ${AI_BASE_URL:-}
+  AI_API_KEY: ${AI_API_KEY:-}
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-}
+  PAYMENT_BACK_URL: https://app.${DOMAIN}
+  SUMOPOD_API_KEY: ${SUMOPOD_API_KEY:-}
+  SUMOPOD_SIGNATURE_KEY: ${SUMOPOD_SIGNATURE_KEY:-}
+  SUMOPOD_MODE: ${SUMOPOD_MODE:-}
+  MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+  MIDTRANS_SIGNATURE_KEY: ${MIDTRANS_SIGNATURE_KEY:-}
+  MIDTRANS_MODE: ${MIDTRANS_MODE:-}
+
+services:
+  db:
+    image: postgres:18.7
+    restart: unless-stopped
+    # Isi perintah yang gagal tidak ditulis ke log, karena bisa memuat data usaha atau kata sandi.
+    # Kata sandi pengelola cuma dipakai perintah setup dan pulihkan. Layanan lain tidak mendapatkannya.
+    environment:
+      POSTGRES_PASSWORD: ${SANDI_DB_PENGELOLA:?}
+      POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8 --auth-host=scram-sha-256
+    command: [postgres, -c, shared_buffers=256MB, -c, max_connections=60, -c, log_min_error_statement=panic, -c, log_parameter_max_length_on_error=0]
+    volumes: ["data-db:/var/lib/postgresql"]
+    networks: [data]
+    shm_size: 128m
+    mem_limit: 1g
+    stop_grace_period: 1m
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Dijalankan bantu.sh sekali tiap pemasangan, lalu selesai.
+  setup:
+    <<: *aman
+    image: bantu-api:${VERSI:?}
+    restart: "no"
+    profiles: [kerja]
+    command: [setup, /roles.sql]
+    environment:
+      SETUP_DATABASE_URL: postgres://postgres:${SANDI_DB_PENGELOLA}@db:5432/postgres?sslmode=disable
+      MIGRATE_DATABASE_URL: &url-migrasi postgres://bantu_migrator:${SANDI_DB_MIGRASI:?}@db:5432/${NAMA_DB}?sslmode=disable
+      DATABASE_URL: postgres://bantu_app:${SANDI_DB_APP}@db:5432/${NAMA_DB}?sslmode=disable
+      ADMIN_DATABASE_URL: postgres://bantu_admin:${SANDI_DB_ADMIN:?}@db:5432/${NAMA_DB}?sslmode=disable
+      BACKUP_DATABASE_URL: &url-cadangan postgres://bantu_backup:${SANDI_DB_CADANGAN:?}@db:5432/${NAMA_DB}?sslmode=disable
+    networks: [data]
+    depends_on: { db: { condition: service_healthy } }
+
+  migrate:
+    <<: *aman
+    image: bantu-api:${VERSI}
+    restart: "no"
+    profiles: [kerja]
+    command: [migrate]
+    environment: { MIGRATE_DATABASE_URL: *url-migrasi }
+    networks: [data]
+    depends_on: { db: { condition: service_healthy } }
+
+  backup:
+    <<: *aman
+    image: bantu-api:${VERSI}
+    restart: "no"
+    profiles: [kerja]
+    command: [backup, buat]
+    environment: { BACKUP_DATABASE_URL: *url-cadangan, BACKUP_KEY: "${BACKUP_KEY:?}", BACKUP_DIR: /cadangan }
+    volumes: ["cadangan:/cadangan"]
+    networks: [data]
+    depends_on: { db: { condition: service_healthy } }
+
+  # Memulihkan butuh akun pengelola, jadi dipisah dari yang membuat cadangan.
+  restore:
+    <<: *aman
+    image: bantu-api:${VERSI}
+    restart: "no"
+    profiles: [kerja]
+    command: [backup]
+    environment:
+      BACKUP_DATABASE_URL: *url-cadangan
+      BACKUP_KEY: ${BACKUP_KEY}
+      RESTORE_DATABASE_URL: postgres://postgres:${SANDI_DB_PENGELOLA}@db:5432/${NAMA_DB}?sslmode=disable
+    volumes: ["cadangan:/cadangan:ro"]
+    networks: [data]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *aman
+    image: bantu-api:${VERSI}
+    build: { context: ../.., dockerfile: infrastructure/server/api.Dockerfile }
+    environment:
+      <<: *api-env
+      # Cuma Caddy yang dipercaya menyebut alamat asli pengunjung.
+      TRUSTED_PROXIES: 172.30.10.2/32
+    mem_limit: 512m
+    stop_grace_period: 20s
+    networks: [data, depan]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck: &sehat
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  api-admin:
+    <<: *aman
+    image: bantu-api:${VERSI}
+    command: [admin]
+    environment:
+      <<: *api-env
+      DATABASE_URL: postgres://bantu_app:${SANDI_DB_APP}@db:5432/${NAMA_DB}?sslmode=disable&pool_max_conns=5
+      TRUSTED_PROXIES: 172.30.11.2/32
+      ADMIN_DATABASE_URL: postgres://bantu_admin:${SANDI_DB_ADMIN}@db:5432/${NAMA_DB}?sslmode=disable&pool_max_conns=5
+      ADMIN_LISTEN_ADDR: 0.0.0.0:8081
+      ADMIN_ORIGINS: https://admin.${DOMAIN}
+      BACKUP_DATABASE_URL: *url-cadangan
+      BACKUP_KEY: ${BACKUP_KEY}
+      BACKUP_DIR: /cadangan
+    volumes: ["cadangan:/cadangan"]
+    mem_limit: 512m
+    stop_grace_period: 20s
+    networks: [data, tim]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      <<: *sehat
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8081/readyz"]
+
+  web:
+    <<: *tampilan
+    image: bantu-web:${VERSI}
+    tmpfs: [/tmp, "/app/apps/web/.next/cache:uid=1000,gid=1000"]
+    build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: web } }
+    networks: { depan: { ipv4_address: 172.30.10.11 } }
+
+  dashboard:
+    <<: *tampilan
+    image: bantu-dashboard:${VERSI}
+    tmpfs: [/tmp, "/app/apps/dashboard/.next/cache:uid=1000,gid=1000"]
+    build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: dashboard } }
+    networks: { depan: { ipv4_address: 172.30.10.12 } }
+
+  admin:
+    <<: *tampilan
+    image: bantu-admin:${VERSI}
+    tmpfs: [/tmp, "/app/apps/admin/.next/cache:uid=1000,gid=1000"]
+    build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: admin } }
+    networks: [tim]
+
+  caddy:
+    <<: *aman
+    image: caddy:2.11.9-alpine
+    cap_add: [NET_BIND_SERVICE]
+    # Sengaja cuma IPv4. Lewat IPv6, Docker menyamarkan alamat pengunjung jadi satu, dan pagar serta batas per alamat jadi salah.
+    ports: ["0.0.0.0:80:80", "0.0.0.0:443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      LINGKUNGAN: ${LINGKUNGAN:?}
+      ALAMAT_TIM: ${ALAMAT_TIM:?}
+      SERTIFIKAT: ${SERTIFIKAT:-acme}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    mem_limit: 256m
+    networks:
+      # Alamat API dibelokkan ke sini, supaya situs dan dashboard tidak keluar dulu ke internet buat mengambil setelan.
+      depan: { ipv4_address: 172.30.10.2, aliases: ["api.${DOMAIN}"] }
+      tim: { ipv4_address: 172.30.11.2 }
+    depends_on: [api, api-admin, web, dashboard, admin]
+
+networks:
+  # Tidak punya jalan ke internet. Cuma database dan yang membutuhkannya.
+  data: { internal: true }
+  depan: { ipam: { config: [{ subnet: 172.30.10.0/24 }] } }
+  tim: { ipam: { config: [{ subnet: 172.30.11.0/24 }] } }
+
+volumes:
+  data-db:
+  cadangan:
+  caddy-data:
+  caddy-config:

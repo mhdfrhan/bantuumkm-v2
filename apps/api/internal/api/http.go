@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -28,6 +29,7 @@ import (
 	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/closing"
 	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/customer"
 	"bantuumkm/api/internal/hardware"
@@ -42,6 +44,7 @@ import (
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/idempotency"
 	"bantuumkm/api/internal/platform/limit"
+	"bantuumkm/api/internal/platform/live"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/product"
 	"bantuumkm/api/internal/purchasing"
@@ -79,9 +82,11 @@ var public = map[string]bool{
 	"GET /v1/config":                 true,
 	"GET /v1/articles":               true,
 	"POST /v1/receipts":              true,
+	"POST /v1/contact":               true,
 	"POST /v1/documents":             true,
 	"POST /v1/documents/accept":      true,
 	"POST /v1/kitchen-screen/code":   true,
+	"GET /v1/kitchen-screen/changes": true,
 	"POST /v1/table-menu":            true,
 	"POST /v1/table-orders":          true,
 	"POST /v1/table-orders/status":   true,
@@ -98,6 +103,7 @@ type ctxKey int
 const (
 	keyRequestID ctxKey = iota
 	keyUser
+	keyHeld
 )
 
 func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
@@ -105,12 +111,14 @@ func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 	till := sales.Service{DB: d, Box: cfg.Box}
 	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box, Guard: accounts}
 	till.Kitchen = board
+	bills := billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note, Box: cfg.Box}
 	return server{
-		ai: ai.New(d, ai.NewClient(cfg.AIURL, cfg.AIKey)), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
+		closing: closing.Service{DB: d, Identity: accounts, Billing: bills},
+		ai:      ai.New(d, ai.NewClient(cfg.AIURL, cfg.AIKey)), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
 		notify: notify.Service{DB: d, Box: cfg.Box}, products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
 		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, commissions: commission.Service{DB: d}, payroll: payroll.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
-		billing: billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note, Box: cfg.Box}, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},
-		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), slots: make(chan struct{}, maxInFlight),
+		billing: bills, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},
+		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), live: live.New(), slots: make(chan struct{}, maxInFlight),
 	}
 }
 
@@ -119,8 +127,11 @@ func (s server) routes() http.Handler {
 	return HandlerWithOptions(s, ChiServerOptions{ErrorHandlerFunc: badParameter})
 }
 
-func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Handler {
+func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set, hub *live.Hub) http.Handler {
 	s := newServer(cfg, d, industries)
+	if hub != nil {
+		s.live = hub
+	}
 	r := chi.NewRouter()
 	r.Use(s.baseline)
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { notFound(w, r) })
@@ -145,7 +156,7 @@ func NewHandler(cfg config.Config, d *db.DB, industries *industry.Set) http.Hand
 // baseline berlaku untuk semua permintaan: ID, log, header, batas waktu, dan pemeriksaan Origin.
 func (s server) baseline(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start, id, patience := time.Now(), uuid.NewString(), 10*time.Second
+		start, id, patience, conn := time.Now(), uuid.NewString(), 10*time.Second, r.Context()
 		if strings.HasSuffix(r.URL.Path, "/assist") {
 			patience = 18 * time.Second // Menunggu model AI dan cadangannya, tapi tetap di bawah WriteTimeout.
 		}
@@ -171,10 +182,13 @@ func (s server) baseline(next http.Handler) http.Handler {
 		}()
 
 		origin := r.Header.Get("Origin")
-		allowed := s.cfg.AllowedOrigins[origin]
+		letter := r.URL.Path == "/v1/contact" && s.cfg.SiteOrigins[origin]
+		allowed := s.cfg.AllowedOrigins[origin] || letter
 		if allowed {
 			h.Set("Access-Control-Allow-Origin", origin)
-			h.Set("Access-Control-Allow-Credentials", "true")
+			if !letter {
+				h.Set("Access-Control-Allow-Credentials", "true")
+			}
 			h.Set("Access-Control-Expose-Headers", "X-Request-Id, Retry-After")
 		}
 		switch r.Method {
@@ -200,7 +214,9 @@ func (s server) baseline(next http.Handler) http.Handler {
 		}
 		select {
 		case s.slots <- struct{}{}:
-			defer func() { <-s.slots }()
+			release := sync.OnceFunc(func() { <-s.slots })
+			defer release()
+			r = r.WithContext(context.WithValue(ctx, keyHeld, held{conn, release}))
 		default:
 			unavailable(rec, r, errors.New("terlalu banyak permintaan bersamaan"))
 			return
@@ -273,6 +289,8 @@ type recorder struct {
 	http.ResponseWriter
 	status int
 }
+
+func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
 func (r *recorder) WriteHeader(code int) {
 	if r.status == 0 {

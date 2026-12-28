@@ -10,6 +10,7 @@ import { Formulir, TombolYakin } from './alat';
 import { Slipku } from './gaji';
 import { KODE_CONTOH, layanan } from './layanan';
 import { keluarAkun, useAmbil, useRuang } from './ruang';
+import { TutupAkun } from './tutup-akun';
 
 function CekEmail({ awal, onBeres }: { awal: string; onBeres: () => void }) {
   const [dikirim, aturDikirim] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export function Akunku() {
       </div>
       <HpMasuk />
       <Slipku />
-      <div className="mt-5 border-t-2 border-abu pt-5"><Button variant="secondary" onClick={() => void keluarAkun(router)}>Keluar dari akun</Button></div>
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t-2 border-abu pt-5"><Button variant="secondary" onClick={() => void keluarAkun(router)}>Keluar dari akun</Button><TutupAkun /></div>
       <Panel buka={email} onBuka={aturEmail} tengah judul="Email buat lupa kata sandi">{email && <CekEmail awal={pengguna.email ?? ''} onBeres={async () => { aturEmail(false); await muatUlang(); kabari('Emailnya udah dicek'); }} />}</Panel>
     </>
   );

@@ -6,7 +6,7 @@ import { Pilihan } from '@bantu/ui/components/pilihan';
 import { Switch } from '@bantu/ui/components/switch';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
-import { alurPapan, alurSub, type Alur } from '@bantu/data/alur';
+import { alurPapan, alurSub, diPapan, type Alur } from '@bantu/data/alur';
 import { katalogTambahan, rp, satuanHarga } from '@bantu/data/tambahan';
 import { useRuang } from './ruang';
 
@@ -31,7 +31,7 @@ export function Urutan({ alur, className }: { alur: Alur; className?: string }) 
 export function useCara(modul: string, awal?: string) {
   const { bisnis, cabang } = useRuang();
   const [pilih, aturCara] = useState(awal);
-  const opsi = alurPapan(bisnis, cabang, modul).filter((a) => !a.kelas && !a.langsung);
+  const opsi = alurPapan(bisnis, cabang, modul).filter((a) => diPapan(a) && !a.kelas && !a.langsung);
   return { opsi, cara: opsi.find((a) => a.kunci === pilih) ?? opsi[0], aturCara };
 }
 /** Tombol pilihan caranya. Nggak muncul kalau caranya cuma satu. */

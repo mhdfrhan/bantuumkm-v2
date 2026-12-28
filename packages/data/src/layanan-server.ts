@@ -7,7 +7,7 @@ import { jawabCerita } from './cerita';
 import { idBaru } from './hitung';
 import { PENGATURAN } from './pengaturan';
 import { PEMILIK } from './peran';
-import { buatToko, keAturan, type Metode, type Pilihan } from './layanan-server-toko';
+import { buatToko, dariTambahan, keAturan, type Metode, type Pilihan } from './layanan-server-toko';
 import { buatKerja, keArea, keKelas, kePapan } from './layanan-server-kerja';
 import { buatLaporan } from './layanan-server-laporan';
 import { buatBayar, dariHias, GAYA, KE_GAYA, keHias } from './layanan-server-bayar';
@@ -17,6 +17,7 @@ import { cariModul, cariSub, peta } from './peta';
 import { batasTunggu, type SesiHp } from './sesi-hp';
 import type { components } from './server.gen';
 import type { AturanNotif, Bisnis, Cabang, GiliranCerita, Hak, Hasil, IsianUsaha, IsiPeran, IzinKhusus, JawabanAi, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, Sesi } from './tipe';
+import { dengarAliran, type Siaga } from './pendengar';
 
 type S = components['schemas'];
 /** Yang dipasang layar supaya server bisa meminta sesuatu ke orangnya. */
@@ -24,6 +25,7 @@ export type Kait = {
   /** Cuma dipasang admin waktu bantu usaha. true berarti kodenya benar, lalu perintahnya diulang sekali. */ mintaKode?: () => Promise<boolean>;
   /** Sesinya sudah berakhir atau dicabut. */ belumMasuk?: () => void;
   /** Sesi HP ini dikunci waktu petugasnya berganti. Butuh PIN orangnya. */ terkunci?: () => void;
+  /** Kapan aplikasinya lagi dilihat. Kosong berarti ikut tab browsernya. */ siaga?: Siaga;
   /** Datanya diubah orang lain, jadi yang di layar perlu diambil lagi. Isian yang terlanjur dibuka harus dikunci, jangan sampai menimpa. */ berubah?: () => void;
 };
 
@@ -45,12 +47,12 @@ const ISIAN: Record<string, string> = {
 };
 const KODE: Record<string, string> = {
   LOGIN_REQUIRED: 'belum_masuk', BAD_CREDENTIALS: 'gagal_masuk', FORBIDDEN: 'tidak_diizinkan', NOT_FOUND: 'tidak_ada', MFA_REQUIRED: 'perlu_mfa', PLAN_REQUIRED: 'perlu_paket',
-  SUBSCRIPTION_ENDED: 'masa_habis', STAFF_PAUSED: 'karyawan_ditahan', OUTLET_PAUSED: 'cabang_ditahan', PAYMENT_CLOSED: 'bayar_ditutup', NOT_FOR_SALE: 'belum_dijual', IDEMPOTENCY_CONFLICT: 'berubah', INVALID_INPUT: 'isian_salah', QUOTA_REACHED: 'jatah_habis', STILL_USED: 'masih_dipakai', BAD_CODE: 'kode_salah', VERSION_CONFLICT: 'berubah',
+  SUBSCRIPTION_ENDED: 'masa_habis', BUSINESS_CLOSING: 'lagi_ditutup', STAFF_PAUSED: 'karyawan_ditahan', OUTLET_PAUSED: 'cabang_ditahan', PAYMENT_CLOSED: 'bayar_ditutup', NOT_FOR_SALE: 'belum_dijual', IDEMPOTENCY_CONFLICT: 'berubah', INVALID_INPUT: 'isian_salah', QUOTA_REACHED: 'jatah_habis', STILL_USED: 'masih_dipakai', BAD_CODE: 'kode_salah', VERSION_CONFLICT: 'berubah',
   OUTLET_RESTING: 'cabang_istirahat', ALREADY_THERE: 'nama_dipakai', RESTORE_FIRST: 'pulihkan_dulu', NOT_ALLOWED: 'dilarang',
   /* Toko */ PRICE_CHANGED: 'harga_berubah', APPROVAL_NEEDED: 'perlu_persetujuan', REASON_NEEDED: 'perlu_alasan', SHIFT_CLOSED: 'shift_tutup', SHIFT_OPEN: 'shift_buka', OUT_OF_STOCK: 'stok_kurang', EXPIRED: 'kedaluwarsa', CASH_SHORT: 'laci_kurang', DISCOUNT_TOO_BIG: 'diskon_lewat', NOT_ENOUGH: 'uang_kurang',
   SERIAL_SOLD: 'seri_terjual', ALREADY_DONE: 'sudah_lewat', TOO_MANY: 'penuh', HAS_HISTORY: 'ada_riwayat', RECEIPT_NOT_FOUND: 'nota_tidak_ada', SCREEN_NOT_FOUND: 'layar_tidak_ada', TABLE_NOT_FOUND: 'meja_tidak_ada', BOOKING_NOT_FOUND: 'booking_tidak_ada', BOOKING_CLOSED: 'booking_tutup', SLOT_TAKEN: 'jam_penuh', NOT_READY: 'belum_siap', TABLE_CLOSED: 'meja_tutup', TOTAL_CHANGED: 'harga_berubah', TOO_LATE: 'kelamaan', DOCUMENT_NOT_FOUND: 'dokumen_tidak_ada', DOCUMENT_CHANGED: 'dokumen_berubah', DOCUMENT_EXPIRED: 'dokumen_lewat', PRICE_PENDING: 'nunggu_persetujuan', NO_PRICE: 'belum_harga', STOCK_MOVED: 'stok_berubah', FEATURE_OFF: 'fitur_mati', EMPTY_FILE: 'isian_salah', TOO_LARGE: 'isian_salah',
   /* Absensi */ STAFF_ONLY: 'dilarang', PIN_NEEDED: 'perlu_pin', BAD_PIN: 'pin_salah', PHOTO_NEEDED: 'perlu_foto', BAD_PHOTO: 'foto_rusak', AGREE_NEEDED: 'perlu_setuju', ALREADY_CLOCKED: 'sudah_absen', NOT_CLOCKED_IN: 'dilarang', DECIDE_FIRST: 'dilarang', ALREADY_DECIDED: 'sudah_lewat',
-  /* Papan kerja */ NOT_PAID: 'belum_lunas', NO_DEPOSIT: 'belum_muka', NOT_PRICED: 'belum_harga', ADDON_REQUIRED: 'perlu_tambahan', STILL_OUT: 'masih_di_luar', IN_PROGRESS: 'masih_jalan', NOT_APPROVED: 'belum_disetujui', CREDIT_LIMIT: 'batas_kredit', NOT_SHIPPED: 'belum_dikirim', WAITING_APPROVAL: 'nunggu_persetujuan', ALREADY_ATTENDED: 'sudah_absen', QUOTA_USED: 'jatah_habis', FULL: 'penuh',
+  /* Papan kerja */ NOT_PAID: 'belum_lunas', NO_DEPOSIT: 'belum_muka', NOT_PRICED: 'belum_harga', MATERIALS_LEFT: 'bahan_belum', ADDON_REQUIRED: 'perlu_tambahan', STILL_OUT: 'masih_di_luar', IN_PROGRESS: 'masih_jalan', NOT_APPROVED: 'belum_disetujui', CREDIT_LIMIT: 'batas_kredit', NOT_SHIPPED: 'belum_dikirim', WAITING_APPROVAL: 'nunggu_persetujuan', ALREADY_ATTENDED: 'sudah_absen', QUOTA_USED: 'jatah_habis', FULL: 'penuh',
 };
 const balik = <K extends string, V extends string>(m: Record<K, V>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k])) as Record<V, K>;
 const [KE_TINGKAT, KE_KHUSUS, KE_SAMPAH] = [balik(TINGKAT), balik(KHUSUS), balik(SAMPAH)];
@@ -63,7 +65,7 @@ const BATAS_TUNGGU = 25000;
 /** Pembeli lagi nunggu di depan kasir. Kalau lewat, notanya pindah ke mode tanpa internet dengan nomor yang sama. */
 const BATAS_JUAL = 10000;
 /** Yang jalan sebelum usahanya kebuka, atau yang membukanya sendiri. */
-const TANPA_RUANG = new Set<keyof Layanan>(['sesi', 'masuk', 'daftar', 'keluar', 'pilihUsaha', 'terimaUndangan', 'lihatUndangan', 'mintaKodeSandi', 'gantiSandi', 'hpMasuk', 'keluarkanHp', 'cabutPerangkat', 'daftarkanPerangkat', 'cariNotif']);
+const TANPA_RUANG = new Set<keyof Layanan>(['dengar', 'sesi', 'masuk', 'daftar', 'keluar', 'pilihUsaha', 'terimaUndangan', 'lihatUndangan', 'mintaKodeSandi', 'gantiSandi', 'hpMasuk', 'keluarkanHp', 'bacaTutup', 'tutupAkun', 'batalTutup', 'cabutPerangkat', 'daftarkanPerangkat', 'cariNotif']);
 const PILIHAN_USAHA = 'bantuumkm-usaha';
 const ingatanWeb = { baca: () => { try { return localStorage.getItem(PILIHAN_USAHA); } catch { return null; } }, tulis: (id: string) => { try { localStorage.setItem(PILIHAN_USAHA, id); } catch { /* Penyimpanannya dimatikan, jadi dibuka yang pertama. */ } } };
 
@@ -139,8 +141,8 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
       const t = await hp.ditolak(token);
       return t ? ditolakHp(t) : kirim<T>(metode, jalur, { isi, sekali, kunci, isian: khususnya }, true);
     }
-    /* Di HP, server yang sibuk sama saja dengan putus: kasirnya tetap harus bisa jualan. */
-    if (hp && r.status >= 500 && typeof e?.code === 'string') return gagal('jaringan', e.message, {}, e.request_id);
+    /* Di HP, server yang sibuk sama saja dengan putus: kasirnya tetap harus bisa jualan. Yang punya nomor kirim juga belum tentu gagal. */
+    if ((hp || kunci) && r.status >= 500 && typeof e?.code === 'string') return gagal('jaringan', e.message, {}, e.request_id);
     /* Bukan jawaban server kita, misalnya dari jaringan di tengahnya. */
     if (typeof e?.code !== 'string') return gagal('jaringan', 'Servernya lagi susah dihubungi. Coba lagi sebentar.');
     if (r.status === 429) return { ...gagal('kebanyakan', e.message, {}, e.request_id), kode: e.code };
@@ -228,6 +230,7 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
     return ok({
       pengguna: { id: u.id, nama: h.data.name || u.name, nomor_wa: keWa(u.phone), nomor_dicek: false, email: u.email, email_dicek: u.email_verified },
       /* Yang nggak ada tugasnya nggak dibuka. */ bisnis: await lengkapi(h.data.businesses.filter((b) => h.data.duties.some((d) => d.business_id === b.id)).map((b) => keBisnis(ruang, b))), penugasan: h.data.duties.map(keTugas), langganan: keLangganan(h.data.plan),
+      hapus_pada: semua.find((x) => x.tenant_id === ruang)?.closes_at ?? null,
       usaha_lain: semua.filter((x) => x.tenant_id !== ruang).map((x) => ({ id: x.tenant_id, nama: x.tenant_name })),
     });
   }
@@ -444,7 +447,7 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
       return h.ok ? ok({ id: h.data.id, kunci: h.data.key, shift_id: h.data.shift_id, terbit: h.data.issued_at, habis: h.data.expires_at, maks_nota: h.data.max_sales, maks_total: h.data.max_total }) : h;
     },
     async kirimPutus(cabang, k) {
-      const isi: S['OfflineSalesRequest'] = { permit_id: k.izin_id, key: k.kunci, items: k.isi.map((n) => ({ id: n.id, sequence: n.urut, sold_at: n.waktu, total: n.total, received: n.diterima, lines: n.baris.map((x) => ({ product_id: x.barang_id, unit_id: x.satuan_id, quantity: x.jumlah, name: x.nama, unit: x.satuan, price: x.harga })) })) };
+      const isi: S['OfflineSalesRequest'] = { permit_id: k.izin_id, key: k.kunci, items: k.isi.map((n) => ({ id: n.id, sequence: n.urut, sold_at: n.waktu, total: n.total, received: n.diterima, charges: dariTambahan(n.tambahan), lines: n.baris.map((x) => ({ product_id: x.barang_id, unit_id: x.satuan_id, quantity: x.jumlah, name: x.nama, unit: x.satuan, price: x.harga, billed: x.ditagih })) })) };
       /* Waktu baru dibuka, isi ruangnya mungkin belum diambil. */
       if (!isiRuang) { const h = await bukaRuang(); if (!h.ok) return h; }
       const b = bisnisDari(cabang);
@@ -452,6 +455,9 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
       const h = await minta<S['OfflineResultList']>('POST', di(b.id, `/outlets/${cabang}/offline-sales`), { isi });
       return h.ok ? ok(h.data.items.map((x) => ({ id: x.id, status: PUTUS[x.status], nomor: x.number ?? null, kode: x.code ?? null, pesan: x.message ?? null }))) : h;
     },
+    bacaTutup: async () => { const h = await minta<S['ClosingState']>('GET', '/v1/me/closing'); return h.ok ? ok(h.data.businesses.map((b) => ({ id: b.tenant_id, nama: b.name, hapus_pada: b.closes_at ?? null, kasir_buka: b.open_tills, ada_uang: b.money_owed, bayar_sampai: b.paid_until }))) : h; },
+    tutupAkun: async ({ usaha_id, nama, kata_sandi }) => kosong(await minta('POST', '/v1/me/closing', { isi: (usaha_id ? { tenant_id: usaha_id, name: nama, password: kata_sandi } : { password: kata_sandi }) satisfies S['CloseRequest'], isian: { name: 'nama', password: 'kata_sandi' } })),
+    batalTutup: async (id) => kosong(await minta('DELETE', `/v1/me/closing/${encodeURIComponent(id ?? ruang)}`)),
     keluarkanHp: async (id) => kosong(await minta('DELETE', `/v1/me/devices/${id}`)),
   };
   /**
@@ -463,6 +469,18 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
     if (!isiRuang && ingatan.baca()) { const h = await (buka ??= bukaRuang().finally(() => { buka = null; })); if (!h.ok) return h; }
     return f(...a);
   };
+  jadi.dengar = (cabang, kabar) => dengarAliran(async (signal) => {
+    if (cabang && !isiRuang && ingatan.baca()) await (buka ??= bukaRuang().finally(() => { buka = null; }));
+    const bisnis = cabang && bisnisDari(cabang);
+    if (cabang && !bisnis) return { status: 0, isi: null };
+    const jalur = bisnis ? di(bisnis.id, `/outlets/${cabang}/changes`) : '/v1/kitchen-screen/changes';
+    const h = hp ? await hp.kepala(jalur) : null;
+    if (h && 'tolak' in h) return { status: 0, isi: null };
+    const r = await fetch(alamat + jalur, { headers: { ...h?.kepala, Accept: 'text/event-stream' }, credentials: hp ? 'omit' : 'include', cache: 'no-store', redirect: 'error', signal });
+    /* Token yang basi disegarkan dulu, jadi percobaan berikutnya langsung jalan. */
+    if (r.status === 401 && h?.token && !(await hp!.ditolak(h.token))) return { status: 0, isi: null };
+    return { status: r.status, isi: r.body as ReadableStream<Uint8Array> | null };
+  }, kabar, kait.siaga);
   const layanan = new Proxy(jadi, { get: (asal, nama) => {
     if (!Object.hasOwn(asal, nama)) return async () => gagal('belum_siap', BELUM);
     const f = asal[nama as keyof Layanan];

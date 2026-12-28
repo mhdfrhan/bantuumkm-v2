@@ -33,13 +33,14 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 | Sesudah 7 | Perbaikan tampilan, laporan detail, Excel, tanya AI, dan tabel isi paket (bagian 9) | Kode selesai dan lolos uji server 26 Des 2026, tampilan menunggu dicek pemilik |
 | Sebelum 8 | Sebelas fitur yang bisa dibuat sendiri, daftarnya di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md) | Selesai 26 Des 2026 |
 | Sebelum 8 | Tambahan yang bisa diatur, uang balik, alat kasir, Paket Khusus, Syarat: [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md) | Selesai 27 Des 2026 |
+| Sebelum 9 | Bug, celah, dan fitur yang belum ada: [rencana sebelum Fase 9](../rancangan/rencana-sebelum-fase-9.md), keputusannya [0024](../decisions/0024-pembenahan-sebelum-fase-9.md) | Selesai 28 Des 2026. HP asli belum |
 | **8** | **Aplikasi HP disambungkan ke server** | Kode selesai 27 Des 2026. HP, printer, dan iPhone asli belum |
-| 9 | Layanan luar: webhook, kunci asli, email, WA, kurir, Cloudflare R2 | Belum, paling akhir |
+| 9 | Hosting dan layanan luar: [rencana Fase 9](../rancangan/rencana-fase-9.md) | Bagian A ditulis 28 Des 2026, [cara memasangnya](../../infrastructure/server/README.md). Pemasangan utuh belum pernah dijalankan. B menunggu domain dan server. Konten promosi di sesi lain, `docs/promosi/` |
 | 10 | Siap rilis | Belum |
 
-Uji terakhir 27 Des 2026: 205 uji integrasi server, uji unit Go, 33 uji data, kasir HP lawan server asli, cek tipe, dan uji penerjemah layar ke server sungguhan lulus, kecuali bikin cadangan yang tempatnya tidak dipasang di server uji. Simulasi semua pembayaran lulus dengan penyedia tiruan. Di sandbox SumoPod dan Midtrans asli terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM dan alur uang balik baru. Ulangi begitu kuncinya ada.
+Uji terakhir 28 Des 2026: 233 uji integrasi server, uji unit Go, 39 uji data, kasir HP lawan server asli, cek tipe, dan uji penerjemah layar ke server sungguhan lulus, kecuali bikin cadangan yang tempatnya tidak dipasang di server uji. Simulasi semua pembayaran lulus dengan penyedia tiruan. Di sandbox SumoPod dan Midtrans asli terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM dan alur uang balik baru. Ulangi begitu kuncinya ada.
 
-**Git:** sampai migrasi 00038 dan Fase 8 sudah di GitHub `main`, 27 Des 2026. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
+**Git:** sampai migrasi 00038 dan Fase 8 sudah di GitHub `main`, 27 Des 2026. Migrasi 00039 sampai 00050 dan pembenahan sebelum Fase 9 **belum di-commit**, menunggu pemilik. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
 
 Yang belum: aplikasi HP belum dicoba di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
 
@@ -49,7 +50,7 @@ Yang belum: aplikasi HP belum dicoba di HP asli. Isi otomatis (T07-L) baru diuji
 1. Syarat dan Saldo dibaca orang hukum, dan alamat usaha BantuUMKM diisi di Syarat. Saldo mati sampai itu beres.
 2. Modal tiap jualan, diisi di admin, Tagihan, tab Untung. Harga dan pemasok alat diisi di admin, Perangkat, sekarang kosong.
 3. Matikan "Charge fee to customer" di akun SumoPod. Selama nyala, QRIS SumoPod ditolak server.
-4. Peran yang mengurus uang balik diberi hak **atur** di Tagihan. Peran Keuangan bawaan cuma bisa mengecek.
+4. Kontak asli BantuUMKM diisi di admin, Pengaturan. Sekarang kosong, jadi tidak tampil di situs.
 
 5. Coba aplikasi di HP Android dan printer asli: Bluetooth, sidik jari, kamera, dan internet putus. iPhone butuh Mac dan akun Apple.
 6. Bon pelanggan mau diberi tanggal jatuh tempo atau tidak. Tanpa itu kabar "Bon jatuh tempo" tidak jalan.
@@ -243,7 +244,7 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 - Bantuan atur usaha tidak punya langkah izin, karena keputusan pemilik 23 Des 2026.
 - Tombol fitur yang ada di paket tertentu memakai `TombolFitur`, jadi yang terkunci otomatis menampilkan contoh dan ajakan naik paket.
 - Uji penerjemah layar (`uji-server-*.mjs`) jangan dijalankan barengan dari satu komputer, kena pembatas kecepatan.
-- Server yang lagi jalan perlu dinyalakan ulang supaya migrasi 00021 sampai 00038 masuk. Begitu juga 3001, 3002, dan 3003.
+- Server yang lagi jalan perlu dinyalakan ulang supaya migrasi 00021 sampai 00050 masuk. Begitu juga 3001, 3002, dan 3003.
 
 ### Yang belum dibuktikan dari perubahan ini
 - SumoPod dan Midtrans asli sesudah biaya pindah ke BantuUMKM. Yang diuji baru kabar tiruan.

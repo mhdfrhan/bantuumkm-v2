@@ -166,7 +166,7 @@ func (s Service) booker(ctx context.Context, code string) (x booker, err error) 
 		return err
 	})
 	if err == nil {
-		err = s.DB.InTenant(ctx, uuid.Nil, x.TenantID, func(q *dbgen.Queries) error {
+		err = s.DB.Public(ctx, x.TenantID, func(q *dbgen.Queries) error {
 			id, err := q.FindBusinessOwner(ctx, dbgen.FindBusinessOwnerParams{TenantID: x.TenantID, BusinessID: x.BusinessID})
 			if err == nil {
 				x.owner = *id
@@ -208,6 +208,14 @@ func (x shop) worth(y *product.Product, u dbgen.LoadUnitsRow, from, to time.Time
 		terms.Surcharge = func(n money.Rupiah) money.Rupiah { return industry.Surcharge(n, x.peaks, from, to, x.zone) }
 	}
 	n, _ := y.Price(u, 1000, terms)
+	return x.due(n)
+}
+
+// due adalah harga yang dilihat pelanggan, sudah termasuk pajaknya. Harga yang kebesaran buat dihitung ditolak lagi waktu pesanannya dibuat.
+func (x shop) due(n money.Rupiah) money.Rupiah {
+	if all, err := dueOf(x.Place, "jadwal", n); err == nil {
+		return all
+	}
 	return n
 }
 
@@ -261,11 +269,14 @@ func (s Service) BookingPage(ctx context.Context, c workspace.Caller, code strin
 	out.Days, out.Services = []string{}, []contract.BookingService{}
 	_, err = s.visit(ctx, code, c, func(_ context.Context, x shop) error {
 		out.Business, out.Outlet, out.Timezone, out.Terms = x.Business.Name, x.Outlet.Name, x.zone.String(), x.Terms
+		if x.Business.TaxRate > 0 {
+			out.TaxName = &x.Business.TaxName
+		}
 		for _, r := range x.services {
 			y, u, ok := x.set.Unit(r.ProductID, r.UnitID)
 			if ok && sellable(x.Place, x.set, y, u) {
 				n, _ := y.Price(u, 1000, product.Terms{Today: x.Today()})
-				out.Services = append(out.Services, contract.BookingService{ProductId: r.ProductID, UnitId: r.UnitID, Name: y.Name, Unit: u.Name, Price: n, Minutes: int32(r.Minutes)})
+				out.Services = append(out.Services, contract.BookingService{ProductId: r.ProductID, UnitId: r.UnitID, Name: y.Name, Unit: u.Name, Price: x.due(n), Minutes: int32(r.Minutes)})
 			}
 		}
 		now := time.Now()
@@ -331,7 +342,7 @@ func (s Service) Booking(ctx context.Context, code string, id uuid.UUID) (out co
 	if err != nil {
 		return out, err
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, x.TenantID, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, x.TenantID, func(q *dbgen.Queries) error {
 		r, err := q.FindBookingRequest(ctx, dbgen.FindBookingRequestParams{TenantID: x.TenantID, OutletID: x.OutletID, ID: id})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return access.ErrNotFound
@@ -387,7 +398,7 @@ func (s Service) SendBooking(ctx context.Context, c workspace.Caller, ip netip.A
 	}); err != nil {
 		return out, err
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, b.TenantID, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, b.TenantID, func(q *dbgen.Queries) error {
 		if err := q.LockPlace(ctx, bookingLock(b.OutletID)); err != nil {
 			return err
 		}

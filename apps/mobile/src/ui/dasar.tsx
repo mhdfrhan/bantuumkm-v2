@@ -1,15 +1,21 @@
-import { Children, createContext, use, useState, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, use, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { LucideIcon } from 'lucide-react-native';
 import { Angka, rupiah } from './gerak';
-import { HURUF, W, type Warna } from './warna';
+import { HURUF, useLayar, W, type Warna } from './warna';
 
 /* Kotak: View dengan nama pendek untuk ukuran yang paling sering dipakai. */
 type Kotak = ViewProps & { alas?: Warna; r?: number; p?: number; px?: number; py?: number; gap?: number; /** Isinya berjajar ke samping. */ baris?: boolean; antara?: boolean; tengah?: boolean; isi?: boolean; lipat?: boolean };
-export const Kotak = ({ alas, r, p, px, py, gap, baris, antara, tengah, isi, lipat, style, ...sisa }: Kotak) => (
-  <View {...sisa} style={[{ backgroundColor: alas && W[alas], borderRadius: r, padding: p, paddingHorizontal: px, paddingVertical: py, gap }, baris && { flexDirection: 'row', alignItems: 'center' }, antara && { justifyContent: 'space-between' }, tengah && { alignItems: 'center', justifyContent: 'center' }, isi && { flex: 1, minWidth: 0 }, lipat && { flexWrap: 'wrap' }, style]} />
+export const Kotak = ({ alas, r, p, px, py, gap, baris, antara, tengah, isi, lipat, style, children, ...sisa }: Kotak) => (
+  <View {...sisa} style={[{ backgroundColor: alas && W[alas], borderRadius: r, padding: p, paddingHorizontal: px, paddingVertical: py, gap }, baris && { flexDirection: 'row', alignItems: 'center' }, antara && { justifyContent: 'space-between' }, tengah && { alignItems: 'center', justifyContent: 'center' }, isi && { flex: 1, minWidth: 0 }, lipat && { flexWrap: 'wrap' }, style]}>{baris && lipat && semuaTombol(children) ? <DeretTombol>{children}</DeretTombol> : children}</View>
 );
+const semuaTombol = (isi: ReactNode) => { const x = Children.toArray(isi); return x.length > 1 && x.every((t) => isValidElement(t) && t.type === Tombol); };
+/** Di HP deretan tombol selalu mengisi lebarnya, jadi yang turun ke bawah tetap sejajar tepinya. */
+function DeretTombol({ children }: { children: ReactNode }) {
+  const sempit = useLayar().isi < 600;
+  return Children.toArray(children).map((x, n) => <View key={(x as { key?: string }).key ?? n} style={sempit && { flexGrow: 1 }}>{x}</View>);
+}
 
 /* Teks. b tebal, x paling tebal untuk judul dan angka. Teks di dalam teks ikut ukuran induknya. */
 const DiDalam = createContext(false);
@@ -60,9 +66,9 @@ export type GayaTombol = keyof typeof GAYA;
 export function Tombol({ teks, onTekan, gaya = 'utama', u = 'sedang', Ikon, IkonKanan, mati, label, penuh, luar, style }: { teks: string; onTekan?: () => void; gaya?: GayaTombol; u?: 'kecil' | 'sedang' | 'besar'; Ikon?: LucideIcon; IkonKanan?: LucideIcon; mati?: boolean; label?: string; penuh?: boolean; luar?: StyleProp<ViewStyle>; style?: StyleProp<ViewStyle> }) {
   const [alas, w] = GAYA[gaya];
   return (
-    <Tekan onTekan={onTekan} mati={mati} label={label} luar={[penuh && { flex: 1, minWidth: 0 }, luar]} style={[{ minHeight: u === 'besar' ? 58 : u === 'kecil' ? 44 : 50, paddingHorizontal: u === 'besar' ? 26 : u === 'kecil' ? 16 : 20, paddingVertical: 8, borderRadius: 999, backgroundColor: W[alas], flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, gaya === 'garis' && { borderWidth: 2, borderColor: W.teks }, style]}>
+    <Tekan onTekan={onTekan} mati={mati} label={label} luar={[penuh && { flex: 1, minWidth: 0 }, luar]} style={[{ minHeight: u === 'besar' ? 58 : u === 'kecil' ? 44 : 50, paddingHorizontal: penuh ? 8 : u === 'besar' ? 26 : u === 'kecil' ? 16 : 20, paddingVertical: 8, borderRadius: 999, backgroundColor: W[alas], flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, gaya === 'garis' && { borderWidth: 2, borderColor: W.teks }, style]}>
       {Ikon && <Ikon size={20} color={W[w]} strokeWidth={2.3} />}
-      <T b s={u === 'kecil' ? 16 : 17} w={w} rata="center" style={{ flexShrink: 1 }}>{teks}</T>
+      <T b s={u === 'kecil' || penuh ? 16 : 17} w={w} rata="center" style={{ flexShrink: 1 }}>{teks}</T>
       {IkonKanan && <IkonKanan size={20} color={W[w]} strokeWidth={2.3} />}
     </Tekan>
   );

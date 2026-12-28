@@ -28,8 +28,10 @@ const (
 	LeaveAsked   = "izin_minta"
 	LeaveDecided = "izin_dijawab"
 	PlanEnding   = "paket_habis"
+	PriceRise    = "harga_naik"
 	HelpAnswer   = "bantuan_dibalas"
 	NewDevice    = "masuk_baru"
+	WrongPass    = "masuk_salah"
 )
 
 // board berarti menu kerja usaha itu: pesanan, dapur, jadwal, dan lainnya. Menu persisnya ikut kejadiannya.
@@ -77,8 +79,10 @@ var Kinds = []Kind{
 	{Key: LeaveAsked, Name: "Minta izin", Menu: "absensi", Levels: manage, Reason: "Kamu ngatur absensi.", Important: true},
 	{Key: LeaveDecided, Name: "Izinmu dijawab", Menu: "absensi", Who: employees, Levels: []access.Level{access.Own, access.View, access.Edit}, Reason: "Ini izin yang kamu ajukan."},
 	{Key: PlanEnding, Name: "Paket mau habis", Who: owners, Reason: "Kamu pemilik usaha ini.", Important: true},
+	{Key: PriceRise, Name: "Harga paket naik", Who: owners, Reason: "Kamu pemilik usaha ini.", Important: true},
 	{Key: HelpAnswer, Name: "Bantuan dibalas", Who: owners, Reason: "Kamu pemilik usaha ini."},
 	{Key: NewDevice, Name: "Masuk dari perangkat baru", Reason: "Ini akunmu sendiri.", Important: true},
+	{Key: WrongPass, Name: "Ada yang salah kata sandi", Reason: "Ini akunmu sendiri.", Important: true},
 }
 
 func find(key string) (Kind, bool) {

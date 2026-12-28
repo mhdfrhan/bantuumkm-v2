@@ -1,3 +1,4 @@
+import { kabarHargaFitur } from '@bantu/data/harga-naik';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { angkaBiasa } from '@bantu/data/hitung';
@@ -124,6 +125,7 @@ function Lihat({ t, kurang }: { t: TambahanJual; kurang?: string }) {
   const isi = [['Yang kamu dapat', t.hasil], ['Kalau berhenti', t.berhenti], ['Kalau batal', aturanBalik(t)], ...(t.biaya_lain ? [['Di luar harga ini', t.biaya_lain]] : [])] as [string, string][];
   return <>
     <View><T x s={34} angka>{rupiah(t.harga)}</T><T>{satuanHarga(t)}</T></View>
+    {kabarHargaFitur(t.kunci) && <Catatan alas="krem">{kabarHargaFitur(t.kunci)}</Catatan>}
     {kurang && <Catatan alas="peach">Fitur ini perlu <B>{cari(kurang).nama}</B> yang masih aktif.</Catatan>}
     <ContohFitur kunci={t.kunci} />
     <View style={{ gap: 16 }}>{isi.map(([l, n]) => <View key={l}><T s={16} w="sekunder">{l}</T><B>{n}</B></View>)}</View>

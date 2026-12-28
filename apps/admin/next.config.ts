@@ -18,6 +18,8 @@ export default (phase: string): NextConfig => {
     env: { NEXT_PUBLIC_SUMBER: sumber },
     turbopack: { root: path.join(import.meta.dirname, '../..'), resolveAlias: sumber === 'server' ? { '@bantu/data/admin-contoh': '@bantu/data/tanpa-contoh', '@bantu/data/layanan-contoh': '@bantu/data/tanpa-contoh' } : {} },
     poweredByHeader: false,
+    /* Kemasan buat server, isinya cuma yang dipakai. Dinyalakan tampilan.Dockerfile. */
+    ...(process.env.KEMASAN === '1' ? { output: 'standalone' as const, outputFileTracingRoot: path.join(import.meta.dirname, '../..') } : {}),
     headers: async () => [{
       source: '/:path*',
       headers: [

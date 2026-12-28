@@ -195,6 +195,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/closing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usaha milik sendiri dan yang harus beres sebelum ditutup */
+        get: operations["getClosing"];
+        put?: never;
+        /** Tutup usaha, atau akun sendiri kalau tenant_id kosong. Usaha punya 30 hari buat dibatalkan, akun langsung mati */
+        post: operations["closeAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/closing/{closingTenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                closingTenantId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Batal menutup. Usahanya langsung jalan lagi */
+        delete: operations["cancelClosing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/devices": {
         parameters: {
             query?: never;
@@ -452,6 +489,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pesan dari formulir situs */
+        post: operations["sendLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kitchen-screen/code": {
         parameters: {
             query?: never;
@@ -478,6 +532,23 @@ export interface paths {
         };
         /** Isi layar dapur di tablet yang sudah dipasang */
         get: operations["getKitchenScreen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kitchen-screen/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tanda buat tablet dapur kalau pesanannya berubah */
+        get: operations["listenKitchenScreen"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3292,6 +3363,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Atur biaya layanan, ongkir, pajak, dan pembulatan */
+        put: operations["setCharges"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenantId}/businesses/{businessId}/commission-rules": {
         parameters: {
             query?: never;
@@ -3724,6 +3815,27 @@ export interface paths {
         post?: never;
         /** Hapus PIN absen karyawan yang lupa */
         delete: operations["resetAttendancePin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Tanda buat layar yang terbuka kalau pesanan di cabang ini berubah */
+        get: operations["listenChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4235,6 +4347,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Langganan yang ditagih tiap bulan di satu papan */
+        get: operations["listSubscriptions"];
+        put?: never;
+        /** Mulai langganan baru */
+        post: operations["addSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/subscriptions/{subscriptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                subscriptionId: components["parameters"]["SubscriptionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ubah, jeda, lanjutkan, atau hentikan langganan
+         * @description Harga baru berlaku di tagihan berikutnya. Tagihan yang sudah ada tidak berubah.
+         */
+        put: operations["updateSubscription"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/carries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        /** Barang yang lagi dibawa sales atau dititip */
+        get: operations["listCarries"];
+        put?: never;
+        /** Catat barang yang dibawa atau dititip */
+        post: operations["addCarry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/carries/{carryId}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                carryId: components["parameters"]["CarryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat yang laku, balik, dan hilang */
+        post: operations["checkCarry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/orders/{orderId}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat bahan titipan pelanggan */
+        post: operations["setOrderMaterials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/classes": {
         parameters: {
             query?: never;
@@ -4545,13 +4770,29 @@ export interface components {
                 outlets: number;
                 staff: number;
                 on_sale: boolean;
+                next?: components["schemas"]["PlanNotice"];
             }[];
             addons: {
                 id: string;
                 name: string;
                 price: string;
                 on_sale: boolean;
+                next?: components["schemas"]["AddonNotice"];
             }[];
+        };
+        /** @description Harga yang sudah diumumkan tapi belum berlaku */
+        PlanNotice: {
+            price_1: string;
+            price_6: string;
+            price_12: string;
+            /** Format: date-time */
+            starts_at: string;
+        };
+        /** @description Harga yang sudah diumumkan tapi belum berlaku */
+        AddonNotice: {
+            price: string;
+            /** Format: date-time */
+            starts_at: string;
         };
         ArticleCard: {
             slug: string;
@@ -4601,6 +4842,36 @@ export interface components {
             /** Format: uuid */
             tenant_id: string;
             tenant_name: string;
+            /**
+             * Format: date-time
+             * @description Usahanya lagi ditutup dan datanya dihapus tanggal ini
+             */
+            closes_at?: string;
+        };
+        ClosingState: {
+            businesses: components["schemas"]["ClosingBusiness"][];
+        };
+        ClosingBusiness: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            /**
+             * Format: date-time
+             * @description Tanggal datanya dihapus. Kosong kalau tidak sedang ditutup
+             */
+            closes_at?: string;
+            open_tills: number;
+            /** @description Saldo, pencairan, atau uang balik yang belum beres */
+            money_owed: boolean;
+            /** Format: date-time */
+            paid_until: string;
+        };
+        CloseRequest: {
+            /** Format: uuid */
+            tenant_id?: string;
+            /** @description Nama usahanya diketik ulang */
+            name?: string;
+            password: string;
         };
         EmailRequest: {
             email: string;
@@ -4650,6 +4921,7 @@ export interface components {
             sales: components["schemas"]["SalesRule"];
             containers: components["schemas"]["Container"][];
             points: components["schemas"]["PointRules"];
+            charges: components["schemas"]["ChargeRules"];
             outlets: components["schemas"]["Outlet"][];
             /** Format: int32 */
             version: number;
@@ -4935,6 +5207,8 @@ export interface components {
         };
         /** @description Rupiah bulat */
         Rupiah: string;
+        /** @description Modal satu satuan dalam rupiah, sampai tiga angka di belakang koma */
+        UnitCost: string;
         /** @description Paling banyak tiga angka di belakang koma */
         Quantity: string;
         /** @description Tanggal di cabangnya */
@@ -5437,6 +5711,46 @@ export interface components {
             min: components["schemas"]["Quantity"];
             price: components["schemas"]["Rupiah"];
         };
+        /** @description Tambahan di nota beserta persennya waktu itu. rate dalam per seratus persen. */
+        NoteCharge: {
+            /** @enum {string} */
+            kind: "service" | "delivery" | "tax" | "rounding";
+            name: string;
+            rate: number;
+            amount: components["schemas"]["Rupiah"];
+        };
+        /** @description Tambahan di nota satu usaha. Nol berarti tidak dipakai. rounding cuma kalau seluruhnya dibayar tunai. */
+        ChargeRules: {
+            service_rate: number;
+            tax_name: string;
+            tax_rate: number;
+            delivery: boolean;
+            rounding: number;
+            nearest: boolean;
+        };
+        ChargeRulesRequest: {
+            service_rate: number;
+            tax_name: string;
+            tax_rate: number;
+            delivery: boolean;
+            rounding: number;
+            nearest: boolean;
+            /** Format: int32 */
+            expected_version: number;
+        };
+        /** @description Beli buy gratis free, buat satuan dasarnya. Tidak digabung dengan promo atau grosir. */
+        Gift: {
+            buy: number;
+            free: number;
+            from: components["schemas"]["Day"];
+            until: components["schemas"]["Day"];
+        };
+        GiftInput: {
+            buy: number;
+            free: number;
+            from: string;
+            until: string;
+        };
         Promo: {
             price: components["schemas"]["Rupiah"];
             from: components["schemas"]["Day"];
@@ -5454,7 +5768,7 @@ export interface components {
         Costing: {
             /** Format: int32 */
             version: number;
-            benchmark?: components["schemas"]["Rupiah"];
+            benchmark?: components["schemas"]["UnitCost"];
             items: components["schemas"]["CostItem"][];
         };
         Recipe: {
@@ -5477,13 +5791,14 @@ export interface components {
             /** @description Urut dari jumlah paling sedikit, makin banyak makin murah */
             wholesale: components["schemas"]["Wholesale"][];
             promo?: components["schemas"]["Promo"];
+            gift?: components["schemas"]["Gift"];
             group_prices: components["schemas"]["GroupPrice"][];
             expires_on?: components["schemas"]["Day"];
             batches: components["schemas"]["ProductBatch"][];
             ingredients: components["schemas"]["ProductPart"][];
             contents: components["schemas"]["ProductPart"][];
             recipe?: components["schemas"]["Recipe"];
-            cost?: components["schemas"]["Rupiah"];
+            cost?: components["schemas"]["UnitCost"];
             /** Format: int32 */
             version: number;
         };
@@ -5543,6 +5858,7 @@ export interface components {
             other_units?: components["schemas"]["UnitInput"][];
             wholesale?: components["schemas"]["WholesaleInput"][];
             promo?: components["schemas"]["PromoInput"];
+            gift?: components["schemas"]["GiftInput"];
             group_prices?: components["schemas"]["GroupPriceInput"][];
             expires_on?: string;
             ingredients?: components["schemas"]["PartInput"][];
@@ -5615,6 +5931,17 @@ export interface components {
         };
         MakeCodesResult: {
             codes: components["schemas"]["UnitCode"][];
+        };
+        LetterRequest: {
+            /** @enum {string} */
+            topic: "umum" | "modul";
+            name: string;
+            /** @description Nomor HP atau email buat balasannya */
+            reply: string;
+            business?: string;
+            message: string;
+            /** @description Isian jebakan yang tidak kelihatan orang. Kalau terisi */
+            website?: string;
         };
         ScreenCode: {
             code: string;
@@ -5695,6 +6022,7 @@ export interface components {
             lines: components["schemas"]["ReceiptLine"][];
             discount?: components["schemas"]["Rupiah"];
             other?: components["schemas"]["Rupiah"];
+            charges?: components["schemas"]["NoteCharge"][];
             total: components["schemas"]["Rupiah"];
             note: string;
             terms: string;
@@ -5969,6 +6297,7 @@ export interface components {
             outlet: string;
             /** Format: int32 */
             table: number;
+            charges: components["schemas"]["ChargeRules"];
             items: components["schemas"]["MenuItem"][];
         };
         TableMenuRequest: {
@@ -6083,6 +6412,8 @@ export interface components {
             outlet: string;
             timezone: string;
             terms: string;
+            /** @description Nama pajaknya kalau harganya sudah termasuk pajak. */
+            tax_name?: string;
             /** @description Tanggal yang dibuka */
             days: string[];
             services: components["schemas"]["BookingService"][];
@@ -6463,6 +6794,8 @@ export interface components {
             customer_id?: string;
             /** Format: uuid */
             channel_id?: string;
+            /** @description Ongkir yang diketik kasir. */
+            delivery?: string;
         };
         /** @description Modal sengaja tidak pernah ada di sini */
         SaleLine: {
@@ -6475,7 +6808,7 @@ export interface components {
             price: components["schemas"]["Rupiah"];
             list_price?: components["schemas"]["Rupiah"];
             /** @enum {string} */
-            price_kind: "normal" | "wholesale" | "group" | "channel" | "promo" | "peak";
+            price_kind: "normal" | "wholesale" | "group" | "channel" | "promo" | "peak" | "gift";
             discount?: components["schemas"]["Discount"];
             note_discount: components["schemas"]["Rupiah"];
             amount?: components["schemas"]["Rupiah"];
@@ -6486,11 +6819,14 @@ export interface components {
             reason?: string;
             note?: string;
         };
-        /** @description discount_bp adalah potongan terbesar dalam per seratus persen */
+        /** @description discount_bp adalah potongan terbesar dalam per seratus persen. total cuma barangnya, due sudah termasuk charges, dan cash_due kalau seluruhnya tunai. */
         Quote: {
             lines: components["schemas"]["SaleLine"][];
             gross: components["schemas"]["Rupiah"];
             total: components["schemas"]["Rupiah"];
+            charges: components["schemas"]["NoteCharge"][];
+            due: components["schemas"]["Rupiah"];
+            cash_due: components["schemas"]["Rupiah"];
             discount_bp: number;
             needs_approval: boolean;
         };
@@ -6541,6 +6877,7 @@ export interface components {
             summary: string;
             total: components["schemas"]["Rupiah"];
             debt: components["schemas"]["Rupiah"];
+            charges?: components["schemas"]["NoteCharge"][];
             /** @enum {string} */
             method: "cash" | "qris" | "transfer" | "credit";
             payments: components["schemas"]["Payment"][];
@@ -6607,10 +6944,11 @@ export interface components {
             at: string;
             timezone: components["schemas"]["Timezone"];
             title: string;
-            /** @description Nilainya sebelum diskon. Jumlah baris dikurangi discount dan points ditambah other sama dengan total. */
+            /** @description Nilainya sebelum diskon. Jumlah baris dikurangi discount dan points ditambah other dan charges sama dengan total. */
             lines: components["schemas"]["ReceiptLine"][];
             discount?: components["schemas"]["Rupiah"];
             other?: components["schemas"]["Rupiah"];
+            charges?: components["schemas"]["NoteCharge"][];
             points?: components["schemas"]["Rupiah"];
             /** @description Cara bayar di nota kasir. Yang bayar nanti tidak ikut. */
             payments?: components["schemas"]["Payment"][];
@@ -7165,6 +7503,8 @@ export interface components {
             total: components["schemas"]["Rupiah"];
             paid: components["schemas"]["Rupiah"];
             extra: components["schemas"]["Rupiah"];
+            /** @description Sudah termasuk di total. Persennya ikut waktu kerjaannya dicatat. */
+            charges?: components["schemas"]["NoteCharge"][];
             discount?: components["schemas"]["Discount"];
             /** Format: uuid */
             group_id?: string;
@@ -7186,6 +7526,13 @@ export interface components {
             origin_id?: string;
             approval?: components["schemas"]["OrderApproval"];
             cancelled?: components["schemas"]["OrderCancelled"];
+            /**
+             * Format: uuid
+             * @description Tagihan bulanan dari langganan ini
+             */
+            subscription_id?: string;
+            /** @description Bahan titipan pelanggan */
+            materials?: components["schemas"]["OrderMaterial"][];
             /** @description Lahir dari nota kasir. Uangnya sudah dihitung di nota itu. */
             from_till?: boolean;
             /** Format: int32 */
@@ -7255,6 +7602,8 @@ export interface components {
             total?: string;
             lines?: components["schemas"]["CartLine"][];
             discount?: components["schemas"]["Discount"];
+            /** @description Ongkir. Tidak dikirim berarti tetap. total tidak termasuk ini. */
+            delivery?: string;
             reason?: string;
             /** Format: date-time */
             starts_at?: string;
@@ -7276,6 +7625,7 @@ export interface components {
              * @description Servis asalnya kalau ini klaim garansi.
              */
             origin_id?: string;
+            materials?: components["schemas"]["MaterialInput"][];
         };
         UpdateOrderRequest: {
             /** Format: int32 */
@@ -7289,6 +7639,8 @@ export interface components {
             total?: string;
             lines?: components["schemas"]["CartLine"][];
             discount?: components["schemas"]["Discount"];
+            /** @description Ongkir. Tidak dikirim berarti tetap. total tidak termasuk ini. */
+            delivery?: string;
             reason?: string;
             /** Format: date-time */
             starts_at?: string;
@@ -7418,6 +7770,168 @@ export interface components {
             /** @enum {string} */
             kind: "amount" | "percent";
             value: string;
+        };
+        Subscription: {
+            /** Format: uuid */
+            id: string;
+            flow: string;
+            title: string;
+            /** Format: uuid */
+            customer_id: string;
+            customer: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            assignee?: string;
+            price: components["schemas"]["Rupiah"];
+            /** @description Tanggal 29 sampai 31 jatuh di hari terakhir kalau bulannya lebih pendek */
+            bill_day: number;
+            /** @enum {string} */
+            status: "active" | "paused" | "ended";
+            next_on: components["schemas"]["Day"];
+            /**
+             * Format: int64
+             * @description Banyaknya tagihan yang sudah dibuat
+             */
+            bills: number;
+            unpaid: components["schemas"]["Rupiah"];
+            /** Format: int32 */
+            version: number;
+        };
+        SubscriptionList: {
+            items: components["schemas"]["Subscription"][];
+        };
+        SubscriptionInput: {
+            module: string;
+            flow?: string;
+            title: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            price: string;
+            bill_day: number;
+        };
+        UpdateSubscriptionRequest: {
+            /** Format: int32 */
+            version: number;
+            title: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            price: string;
+            bill_day: number;
+            /** @enum {string} */
+            status: "active" | "paused" | "ended";
+        };
+        CarryLine: {
+            /** Format: uuid */
+            product_id: string;
+            name: string;
+            unit: string;
+            price: components["schemas"]["Rupiah"];
+            quantity: components["schemas"]["Quantity"];
+            sold: components["schemas"]["Quantity"];
+            returned: components["schemas"]["Quantity"];
+            lost: components["schemas"]["Quantity"];
+        };
+        CarryCheck: {
+            /** Format: date-time */
+            at: string;
+            actor: string;
+            reason: string;
+            /** Format: uuid */
+            sale_id?: string;
+            number?: string;
+            total?: components["schemas"]["Rupiah"];
+        };
+        /** @description member_id terisi kalau dibawa sales, customer_id kalau dititip di warung */
+        Carry: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            flow: string;
+            /** Format: uuid */
+            member_id?: string;
+            /** Format: uuid */
+            customer_id?: string;
+            holder: string;
+            note: string;
+            actor: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            ended_at?: string;
+            lines: components["schemas"]["CarryLine"][];
+            checks: components["schemas"]["CarryCheck"][];
+            /** Format: int32 */
+            version: number;
+        };
+        CarryList: {
+            items: components["schemas"]["Carry"][];
+        };
+        CarryInput: {
+            flow: string;
+            /** Format: uuid */
+            member_id?: string;
+            /** Format: uuid */
+            customer_id?: string;
+            note: string;
+            lines: {
+                /** Format: uuid */
+                product_id: string;
+                /** @description Dalam satuan dasar */
+                quantity: string;
+                /** @description Harga satuan yang disepakati. Kosong berarti ikut daftar harga. */
+                price?: string;
+            }[];
+        };
+        /** @description Urutan lines sama dengan barang yang dibawa. billed adalah total yang sudah disebut ke pembayarnya. */
+        CheckCarryRequest: {
+            /** Format: int32 */
+            version: number;
+            lines: {
+                sold: string;
+                returned: string;
+                lost: string;
+            }[];
+            /**
+             * Format: uuid
+             * @description Pembelinya kalau dibawa sales. Yang dititip selalu ke warungnya.
+             */
+            customer_id?: string;
+            /** @enum {string} */
+            method: "cash" | "qris" | "transfer" | "credit";
+            payments?: components["schemas"]["PaymentInput"][];
+            received: string;
+            billed?: string;
+            /** @description Wajib kalau ada yang hilang atau rusak */
+            reason: string;
+        };
+        CarryResult: {
+            carry: components["schemas"]["Carry"];
+            sale?: components["schemas"]["Sale"];
+            change: components["schemas"]["Rupiah"];
+        };
+        /** @description Milik pelanggan, jadi tidak pernah masuk stok atau modal. used, left, dan damaged diisi bersamaan. */
+        OrderMaterial: {
+            name: string;
+            unit: string;
+            received: components["schemas"]["Quantity"];
+            used?: components["schemas"]["Quantity"];
+            left?: components["schemas"]["Quantity"];
+            damaged?: components["schemas"]["Quantity"];
+        };
+        MaterialInput: {
+            name: string;
+            unit: string;
+            received: string;
+            used?: string;
+            left?: string;
+            damaged?: string;
+        };
+        OrderMaterialsRequest: {
+            /** Format: int32 */
+            version: number;
+            materials: components["schemas"]["MaterialInput"][];
         };
         Class: {
             /** Format: uuid */
@@ -7571,6 +8085,12 @@ export interface components {
             quantity: components["schemas"]["Quantity"];
             total: components["schemas"]["Rupiah"];
         };
+        ReportCharge: {
+            /** @enum {string} */
+            kind: "service" | "delivery" | "tax" | "rounding";
+            name: string;
+            amount: components["schemas"]["Rupiah"];
+        };
         Report: {
             sales: components["schemas"]["Rupiah"];
             cost?: components["schemas"]["Rupiah"];
@@ -7580,6 +8100,8 @@ export interface components {
             wages_in_cost?: components["schemas"]["Rupiah"];
             lost?: components["schemas"]["Rupiah"];
             discount: components["schemas"]["Rupiah"];
+            /** @description Tambahan di nota yang sudah jadi penjualan. Pajak titipan jadi tidak ikut di sales. */
+            charges: components["schemas"]["ReportCharge"][];
             cash_in: components["schemas"]["Rupiah"];
             cash_out: components["schemas"]["Rupiah"];
             outlets: components["schemas"]["ReportOutlet"][];
@@ -7605,6 +8127,7 @@ export interface components {
             methods: components["schemas"]["ReportShare"][];
             hours: components["schemas"]["ReportHour"][];
             expenses: components["schemas"]["ReportShare"][];
+            charges: components["schemas"]["ReportCharge"][];
             idle: components["schemas"]["ReportIdleItem"][];
             /** @description Cuma kalau perannya boleh melihat pelanggan */
             customers?: components["schemas"]["ReportShare"][];
@@ -7821,6 +8344,15 @@ export interface components {
             name: string;
             unit: string;
             price: string;
+            /** @description Jumlah yang dibayar kalau beda dari yang dibawa. */
+            billed?: string;
+        };
+        OfflineCharge: {
+            /** @enum {string} */
+            kind: "service" | "delivery" | "tax" | "rounding";
+            name: string;
+            rate: number;
+            amount: string;
         };
         /** @description Cuma penjualan tunai tanpa diskon */
         OfflineSale: {
@@ -7831,6 +8363,7 @@ export interface components {
             /** Format: date-time */
             sold_at: string;
             lines: components["schemas"]["OfflineLine"][];
+            charges?: components["schemas"]["OfflineCharge"][];
             total: string;
             received: string;
         };
@@ -7854,6 +8387,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description Aliran yang terbuka paling lama 30 menit. Tiap tanda cuma berisi nama bagian yang berubah, misalnya dapur atau meja. Isinya diambil lewat jalur biasa. */
+        Changes: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "text/event-stream": string;
+            };
+        };
         /** @description Isian salah */
         BadRequest: {
             headers: {
@@ -7956,6 +8498,8 @@ export interface components {
         SupplierId: string;
         CustomerId: string;
         OrderId: string;
+        SubscriptionId: string;
+        CarryId: string;
         ClassId: string;
         /** @description Papan kerjanya misalnya dapur atau jadwal */
         OrderModule: string;
@@ -8373,6 +8917,94 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getClosing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kosong kalau orang ini bukan pemilik usaha mana pun */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosingState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    closeAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Usahanya langsung berhenti */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosingState"];
+                };
+            };
+            /** @description Akunnya sudah ditutup */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    cancelClosing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                closingTenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keadaan sesudah dibatalkan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosingState"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -8820,6 +9452,32 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    sendLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterRequest"];
+            };
+        };
+        responses: {
+            /** @description Sudah masuk ke admin */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
     askScreenCode: {
         parameters: {
             query?: never;
@@ -8869,6 +9527,24 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listenKitchenScreen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Changes"];
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["Rule"];
             429: components["responses"]["TooMany"];
             503: components["responses"]["Unavailable"];
@@ -14602,6 +15278,39 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    setCharges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargeRulesRequest"];
+            };
+        };
+        responses: {
+            /** @description Cuma pemilik */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
     listCommissionRules: {
         parameters: {
             query?: never;
@@ -15416,6 +16125,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listenChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Changes"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["Rule"];
             429: components["responses"]["TooMany"];
             503: components["responses"]["Unavailable"];
@@ -16428,6 +17159,271 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Board"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listSubscriptions: {
+        parameters: {
+            query: {
+                /** @description Papan kerjanya misalnya dapur atau jadwal */
+                module: components["parameters"]["OrderModule"];
+            };
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang masih jalan di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionInput"];
+            };
+        };
+        responses: {
+            /** @description Bulan pertamanya sudah jadi tagihan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                subscriptionId: components["parameters"]["SubscriptionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listCarries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yang masih di luar di atas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarryList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addCarry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarryInput"];
+            };
+        };
+        responses: {
+            /** @description Stoknya sudah berkurang dan harganya terkunci */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Carry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    checkCarry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                carryId: components["parameters"]["CarryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckCarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Yang laku sudah jadi nota */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarryResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    setOrderMaterials: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Nomor kirim buatan layar. Dipakai lagi waktu mengulang permintaan yang sama. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                orderId: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderMaterialsRequest"];
+            };
+        };
+        responses: {
+            /** @description Keadaan terbarunya */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
                 };
             };
             400: components["responses"]["BadRequest"];

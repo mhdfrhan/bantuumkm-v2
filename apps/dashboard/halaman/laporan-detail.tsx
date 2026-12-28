@@ -53,6 +53,7 @@ export function Detail({ periode }: { periode: PeriodePanjang }) {
         <div className="grid items-start gap-4 xl:grid-cols-2">
           {r.jam.length > 0 && <section className={KARTU}><Tren judul="Jam ramai" tulis={(n) => `${n} nota`} titik={r.jam.map((x, n) => ({ label: n % 2 ? '' : String(x.jam), panjang: `Jam ${x.jam} sampai ${x.jam + 1}`, nilai: x.nota }))} /></section>}
           {periode !== 'hari' && r.hari.some((x) => x.jual > 0) && <section className={KARTU}><Tren judul="Hari ramai" titik={r.hari.map((x) => ({ label: x.nama.slice(0, 3), panjang: x.nama, nilai: Math.max(x.jual, 0) }))} /></section>}
+          {!!d.tambahan?.length && <Rinci judul="Tambahan di nota" isi={d.tambahan.map((x) => ({ nama: x.nama, nilai: x.jumlah, ket: x.jenis === 'pajak' ? 'Titipan, nggak masuk hasil jualan' : 'Udah masuk hasil jualan' }))} />}
           {d.cara.length > 0 && <Rinci judul="Dibayar pakai apa" isi={d.cara.map((x) => ({ nama: caraLaporan(x.nama), nilai: x.jumlah, ket: `${x.banyak} kali` }))} />}
           {d.pengeluaran.length > 0 && <Rinci judul="Pengeluarannya ke mana" isi={d.pengeluaran.slice(0, 10).map((x) => ({ nama: x.nama, nilai: x.jumlah, ket: `${x.banyak} kali` }))} />}
           {d.diam.length > 0 && <Ngendap d={d} />}

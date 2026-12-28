@@ -1,6 +1,7 @@
 import { denganAiLokal } from '@bantu/data/ai-lokal';
 import * as percobaan from '@bantu/data/layanan-contoh';
 import { buatLayananServer, type Kait } from '@bantu/data/layanan-server';
+import { buatPusat } from '@bantu/data/pendengar';
 import { ALAMAT } from '@bantu/data/pengaturan';
 import type { Layanan } from '@bantu/data/tipe';
 
@@ -17,3 +18,5 @@ export const contoh = DARI_SERVER ? null : percobaan.contoh;
 export const KODE_CONTOH = DARI_SERVER ? null : percobaan.KODE_CONTOH;
 /* Data contohnya ada di browser, jadi nggak perlu pura-pura nunggu server. */
 contoh?.aturJeda(0);
+/** Satu sambungan pendengar buat semua menu yang terbuka. */
+export const pusat = buatPusat((cabang, kabar) => layanan.dengar(cabang, kabar));

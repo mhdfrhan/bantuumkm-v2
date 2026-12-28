@@ -19,7 +19,7 @@ WITH RECURSIVE tree (id) AS (
   UNION
   SELECT c.part_id FROM product_parts c JOIN tree ON tree.id = c.product_id WHERE c.tenant_id = sqlc.arg(tenant_id)
 )
-SELECT p.id, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.expires_on, p.cost,
+SELECT p.id, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.gift_buy, p.gift_free, p.gift_from, p.gift_until, p.expires_on, p.cost,
   p.recipe_yield, p.recipe_waste, p.recipe_version, p.recipe_benchmark, p.version, p.deleted_at, p.purged_at, coalesce(s.quantity, 0)::qty AS stock
 FROM products p JOIN tree ON tree.id = p.id LEFT JOIN stock_balances s ON s.tenant_id = p.tenant_id AND s.product_id = p.id
 WHERE p.tenant_id = sqlc.arg(tenant_id) AND p.outlet_id = sqlc.arg(outlet_id);
@@ -59,12 +59,12 @@ WHERE u.tenant_id = $1 AND u.outlet_id = $2 AND u.live AND u.barcode = ANY(sqlc.
 
 -- name: InsertProduct :exec
 INSERT INTO products (tenant_id, business_id, outlet_id, id, kind, name, category, base_unit, tracked, low_stock, min_quantity, wholesale, promo_price, promo_from, promo_until,
-  expires_on, cost, recipe_yield, recipe_waste, recipe_version, recipe_benchmark)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21);
+  expires_on, cost, recipe_yield, recipe_waste, recipe_version, recipe_benchmark, gift_buy, gift_free, gift_from, gift_until)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25);
 
 -- name: UpdateProduct :execrows
 UPDATE products SET kind = $4, name = $5, category = $6, base_unit = $7, low_stock = $8, min_quantity = $9, wholesale = $10, promo_price = $11, promo_from = $12,
-  promo_until = $13, expires_on = $14, cost = $15, recipe_yield = $16, recipe_waste = $17, recipe_version = $18, recipe_benchmark = $19, version = version + 1
+  promo_until = $13, expires_on = $14, cost = $15, recipe_yield = $16, recipe_waste = $17, recipe_version = $18, recipe_benchmark = $19, gift_buy = $20, gift_free = $21, gift_from = $22, gift_until = $23, version = version + 1
 WHERE tenant_id = $1 AND outlet_id = $2 AND id = $3 AND version = sqlc.arg(expected_version) AND deleted_at IS NULL;
 
 -- name: SetProductCost :exec
@@ -141,9 +141,9 @@ UPDATE businesses SET containers = $3, version = version + 1 WHERE tenant_id = $
 
 -- name: CopyProducts :execrows
 -- Daftar barang disalin ke cabang baru dengan stok nol. Nomor barunya dihitung dari cabang tujuan dan nomor lama, jadi bahan dan isi paketnya ikut menunjuk ke salinannya.
-INSERT INTO products (tenant_id, business_id, outlet_id, id, kind, name, category, base_unit, tracked, low_stock, min_quantity, wholesale, promo_price, promo_from, promo_until, cost,
+INSERT INTO products (tenant_id, business_id, outlet_id, id, kind, name, category, base_unit, tracked, low_stock, min_quantity, wholesale, promo_price, promo_from, promo_until, gift_buy, gift_free, gift_from, gift_until, cost,
   recipe_yield, recipe_waste, recipe_version, recipe_benchmark, created_at)
-SELECT p.tenant_id, p.business_id, sqlc.arg(to_outlet)::uuid, md5(sqlc.arg(to_outlet)::uuid::text || p.id::text)::uuid, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.cost, p.recipe_yield, p.recipe_waste, p.recipe_version, p.recipe_benchmark, p.created_at
+SELECT p.tenant_id, p.business_id, sqlc.arg(to_outlet)::uuid, md5(sqlc.arg(to_outlet)::uuid::text || p.id::text)::uuid, p.kind, p.name, p.category, p.base_unit, p.tracked, p.low_stock, p.min_quantity, p.wholesale, p.promo_price, p.promo_from, p.promo_until, p.gift_buy, p.gift_free, p.gift_from, p.gift_until, p.cost, p.recipe_yield, p.recipe_waste, p.recipe_version, p.recipe_benchmark, p.created_at
 FROM products p WHERE p.tenant_id = $1 AND p.outlet_id = sqlc.arg(from_outlet)::uuid AND p.deleted_at IS NULL;
 
 -- name: CopyUnits :exec

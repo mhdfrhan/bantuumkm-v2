@@ -86,7 +86,7 @@ func (s Service) seat(ctx context.Context, code string) (x seat, err error) {
 	if err != nil {
 		return x, err
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, x.TenantID, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, x.TenantID, func(q *dbgen.Queries) error {
 		id, err := q.FindBusinessOwner(ctx, dbgen.FindBusinessOwnerParams{TenantID: x.TenantID, BusinessID: x.BusinessID})
 		if err == nil {
 			x.owner = *id
@@ -147,7 +147,7 @@ func (s Service) TableMenu(ctx context.Context, c workspace.Caller, code string)
 		return out, err
 	}
 	err = s.at(ctx, x, c, func(ctx context.Context, p *workspace.Place) error {
-		out.Business, out.Outlet, out.Table = p.Business.Name, p.Outlet.Name, int32(x.TableNumber)
+		out.Business, out.Outlet, out.Table, out.Charges = p.Business.Name, p.Outlet.Name, int32(x.TableNumber), p.Business.ChargeRules()
 		ids, err := p.ListMenuIDs(ctx, dbgen.ListMenuIDsParams{TenantID: p.Tenant, OutletID: p.Outlet.ID})
 		if err != nil {
 			return err
@@ -207,7 +207,7 @@ func (s Service) TableOrder(ctx context.Context, code string, id uuid.UUID) (out
 	if err != nil {
 		return out, err
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, x.TenantID, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, x.TenantID, func(q *dbgen.Queries) error {
 		r, lines, err := findRequest(ctx, q, x.TenantID, x.OutletID, id)
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && r.TableNumber != x.TableNumber {
 			return access.ErrNotFound
@@ -269,7 +269,10 @@ func (s Service) SendTable(ctx context.Context, c workspace.Caller, ip netip.Add
 		if err := b.Check(p); err != nil {
 			return err
 		}
-		if total = b.Total(); total.String() != in.Total {
+		if total, err = dueOf(p, kitchen, b.Total()); err != nil {
+			return err
+		}
+		if total.String() != in.Total {
 			return repriced
 		}
 		parts := []product.Part{}
@@ -293,7 +296,7 @@ func (s Service) SendTable(ctx context.Context, c workspace.Caller, ip netip.Add
 	if err != nil {
 		return out, err
 	}
-	err = s.DB.InTenant(ctx, uuid.Nil, x.TenantID, func(q *dbgen.Queries) error {
+	err = s.DB.Public(ctx, x.TenantID, func(q *dbgen.Queries) error {
 		// Kuncinya cuma antar permintaan meja di cabang ini.
 		if err := q.LockPlace(ctx, uuid.NewSHA1(x.OutletID, []byte("table_requests"))); err != nil {
 			return err
@@ -374,7 +377,10 @@ func (s Service) TableOrders(ctx context.Context, c workspace.Caller, at workspa
 			x := contract.TableOrderRequestView{Id: r.ID, Table: int32(r.TableNumber), Area: seats[int(r.TableNumber)], Status: contract.TableOrderRequestViewStatus(r.Status), At: r.CreatedAt, Total: r.Total, Reason: r.Reason, Decider: r.Decider, Lines: tableLines(by[r.ID])}
 			if r.Status == "pending" {
 				if b, err := sales.Price(ctx, p, cartOf(by[r.ID]), product.Terms{Today: p.Today()}); err == nil {
-					n := b.Total()
+					n, err := dueOf(p, kitchen, b.Total())
+					if err != nil {
+						return err
+					}
 					x.CurrentTotal = &n
 				}
 			}
@@ -434,7 +440,11 @@ func (s Service) ApproveTable(ctx context.Context, c workspace.Caller, at worksp
 		if err := b.Check(p); err != nil {
 			return err
 		}
-		if b.Total().String() != in.Total {
+		total, err := dueOf(p, kitchen, b.Total())
+		if err != nil {
+			return err
+		}
+		if total.String() != in.Total {
 			return repriced
 		}
 		details := map[string]string{table: seatName(r.TableNumber)}
@@ -457,7 +467,7 @@ func (s Service) ApproveTable(ctx context.Context, c workspace.Caller, at worksp
 		if err := workspace.Changed(n, err); err != nil {
 			return err
 		}
-		return p.Log(ctx, "table.approve", id, nil, map[string]any{"name": seatName(r.TableNumber), "total": b.Total()})
+		return p.Log(ctx, "table.approve", id, nil, map[string]any{"name": seatName(r.TableNumber), "total": total})
 	})
 	return out, err
 }

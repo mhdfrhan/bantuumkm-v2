@@ -66,6 +66,7 @@ function Langganan({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div className="grid content-start gap-5">
+        {u.tutup_pada && <p className="rounded-3xl bg-peach px-6 py-4">{+new Date(u.tutup_pada) > Date.now() ? `Ditutup sama pemiliknya. Datanya dihapus ${formatPanjang(u.tutup_pada)}, dan sebelum itu pemiliknya masih bisa batal.` : 'Ditutup sama pemiliknya, dan datanya udah dihapus.'}</p>}
         {u.henti && <p className="rounded-3xl bg-peach px-6 py-4">Dihentikan {kapan(u.henti.waktu)}. Alasannya: {u.henti.alasan}</p>}
         <section aria-label="Langganan sekarang" className="rounded-[2rem] bg-white p-6 sm:p-8"><dl className="grid grid-cols-2 gap-x-5 gap-y-5 sm:gap-x-8">{fakta.map(([k, v]) => <div key={k}><dt className="text-base text-sekunder">{k}</dt><dd className="text-lg leading-snug font-bold tabular-nums">{v}</dd></div>)}</dl></section>
         <section aria-labelledby="tagihannya"><h2 id="tagihannya" className="px-3 pb-2 text-lg font-extrabold">Tagihannya</h2>{tagihan.length ? <Daftar>{tagihan.map((t, n) => <Baris key={t.id} n={n} judul={t.baris[0]!.nama} ket={`${t.nomor}, ${formatPanjang(t.terbit)}`} kanan={<><b>{rupiah(Number(t.total))}</b><StatusTagihan t={t} /></>} />)}</Daftar> : <p className="rounded-3xl bg-white p-6 text-sekunder">Belum pernah ada tagihan.</p>}{boleh('tagihan', 'ubah') && <Button asChild variant="secondary" className="mt-3"><Link href={`/tagihan?usaha=${u.id}`}>Bikin tagihan</Link></Button>}</section>

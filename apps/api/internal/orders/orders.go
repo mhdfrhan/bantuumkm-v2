@@ -221,7 +221,7 @@ func (w *work) save(ctx context.Context) error {
 	if err := workspace.Changed(w.p.SaveOrder(ctx, dbgen.SaveOrderParams{TenantID: w.p.Tenant, OutletID: w.p.Outlet.ID, ID: o.ID, Title: o.Title, CustomerID: o.CustomerID, CustomerName: o.CustomerName, Stage: o.Stage, StartsAt: o.StartsAt, EndsAt: o.EndsAt,
 		HoldUntil: o.HoldUntil, AssigneeID: o.AssigneeID, InClass: o.InClass, Details: plain, SealedDetails: sealed, Ticks: o.Ticks, Total: o.Total, Extra: o.Extra, Paid: o.Paid, DiscountKind: o.DiscountKind, DiscountValue: o.DiscountValue,
 		PriceGroupID: o.PriceGroupID, Approval: o.Approval, ApprovalReason: o.ApprovalReason, ApprovalBy: o.ApprovalBy, DecidedBy: o.DecidedBy, StockIn: o.StockIn, EarnedFrom: o.EarnedFrom, EarnedUntil: o.EarnedUntil, ClosedAt: o.ClosedAt,
-		CancelledAt: o.CancelledAt, CancelledBy: o.CancelledBy, CancelReason: o.CancelReason, ExpectedVersion: o.Version})); err != nil {
+		CancelledAt: o.CancelledAt, CancelledBy: o.CancelledBy, CancelReason: o.CancelReason, Charges: o.Charges, Materials: o.Materials, ExpectedVersion: o.Version})); err != nil {
 		return err
 	}
 	if len(w.moves) > 0 {
@@ -232,9 +232,12 @@ func (w *work) save(ctx context.Context) error {
 	if err := w.tellWorker(ctx); err != nil {
 		return err
 	}
-	// Nota kasir punya komisinya sendiri, dan produksi buat stok tidak ada uangnya.
+	// Nota kasir punya komisi dan poinnya sendiri, dan produksi buat stok tidak ada uangnya.
 	if o.SaleID != nil || o.Module == "produksi" {
 		return nil
+	}
+	if err := sales.WorkPoints(ctx, w.p, o.ID); err != nil {
+		return err
 	}
 	return commission.Worked(ctx, w.p, o.ID, o.AssigneeID, o.ClosedAt != nil && o.CancelledAt == nil)
 }
@@ -322,7 +325,7 @@ func (s Service) head(p *workspace.Place, r dbgen.ListOrdersRow) (contract.Order
 	stages := walk(template.Stages(r.Module), wayOf(r.Flow), details)
 	conceal(p, r, details)
 	x := contract.Order{Id: r.ID, Module: r.Module, Number: r.Number, Title: r.Title, Stage: r.Stage, StartsAt: r.StartsAt, EndsAt: r.EndsAt, AssigneeId: r.AssigneeID, Assignee: r.Assignee, CustomerId: r.CustomerID, GroupId: r.PriceGroupID,
-		Details: details, Ticks: r.Ticks, Total: r.Total, Extra: r.Extra, Paid: r.Paid, Discount: discountOf(r), StockOut: r.StockOut, StockIn: r.StockIn, CreatedAt: r.CreatedAt, Version: r.Version, Flow: r.Flow, Stages: stages, Lines: []contract.SaleLine{}, Trail: []contract.StageTime{}}
+		Details: details, Ticks: r.Ticks, Total: r.Total, Extra: r.Extra, Charges: sales.Listed(r.Charges), Paid: r.Paid, Discount: discountOf(r), StockOut: r.StockOut, StockIn: r.StockIn, CreatedAt: r.CreatedAt, Version: r.Version, Flow: r.Flow, Stages: stages, Lines: []contract.SaleLine{}, Trail: []contract.StageTime{}}
 	if x.Ticks == nil {
 		x.Ticks = []string{}
 	}
@@ -334,6 +337,9 @@ func (s Service) head(p *workspace.Place, r dbgen.ListOrdersRow) (contract.Order
 	}
 	if len(r.Planned) > 0 {
 		x.Planned = &r.Planned
+	}
+	if x.SubscriptionId = r.SubscriptionID; len(r.Materials) > 0 {
+		x.Materials = &r.Materials
 	}
 	if r.SaleID != nil {
 		yes := true

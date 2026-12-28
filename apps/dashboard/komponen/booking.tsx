@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { CalendarCheckIcon, CopyIcon, MessageCircleIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Centang } from '@bantu/ui/components/checkbox';
@@ -18,11 +18,10 @@ import { formatHariPanjang, formatJam, hariIniTeks } from '@bantu/data/waktu';
 import { Formulir, kapan, TombolYakin } from './alat';
 import { PilihHari } from './hari';
 import { layanan } from './layanan';
-import { Ambil, useAmbil, useRuang } from './ruang';
+import { Ambil, useAmbil, useKabar, useRuang } from './ruang';
 import { TombolFitur } from './tombol-fitur';
 
 const KOSONG: BookingCabang = { aturan: null, kode: null, tutup: [], isi: [] };
-const TANYA = 30000;
 const jamnya = (m: string) => `${formatHariPanjang(m)}, jam ${formatJam(m)}`;
 /** Antrean, kelas, dan paket kunjungan nggak lewat booking online. */
 export function useBisaBooking() {
@@ -38,9 +37,8 @@ export function PermintaanBooking({ onMasuk }: { onMasuk: () => void }) {
   const jalan = bisa && !kunciPaket('booking');
   const dari = useAmbil(`booking|${cabang}|${jalan}`, async (): Promise<Hasil<BookingCabang>> => (jalan ? layanan.booking(cabang) : { ok: true, data: KOSONG }));
   const [buka, aturBuka] = useState(false);
-  const ulangKini = useRef(dari.ulang); ulangKini.current = dari.ulang;
   const terima = !!dari.data?.aturan?.buka;
-  useEffect(() => { if (!terima) return; const t = setInterval(() => { if (document.visibilityState === 'visible') ulangKini.current(); }, TANYA); return () => clearInterval(t); }, [terima]);
+  useKabar('booking', dari.ulang, terima);
   if (!bisa) return null;
   const nunggu = dari.data?.isi.filter((m) => m.status === 'menunggu') ?? [];
   return <>

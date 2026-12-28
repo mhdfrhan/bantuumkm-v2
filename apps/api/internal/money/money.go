@@ -247,24 +247,6 @@ func Ratio(a, b, c, d, e int64) (int64, error) {
 	return over.Int64(), nil
 }
 
-// Average meratakan modal: yang lama sekian dengan modal cost, ditambah n senilai value. value minus dipakai waktu barangnya dibalikin.
-func Average(cost Rupiah, old Qty, value Rupiah, n Qty) (Rupiah, error) {
-	if old+n <= 0 {
-		return cost, nil
-	}
-	x := new(big.Int).Mul(big.NewInt(int64(cost)), big.NewInt(int64(old)))
-	x.Add(x, new(big.Int).Mul(big.NewInt(int64(value)), big.NewInt(1000)))
-	if x.Sign() <= 0 {
-		return 0, nil
-	}
-	y := big.NewInt(int64(old + n))
-	x.Lsh(x, 1).Add(x, y).Quo(x, y.Lsh(y, 1))
-	if !x.IsInt64() || x.Int64() > Max {
-		return 0, ErrTooLarge
-	}
-	return Rupiah(x.Int64()), nil
-}
-
 // Part adalah nilai sebagian barang, dihitung menumpuk supaya datang sedikit-sedikit tetap pas dengan totalnya.
 func Part(total Rupiah, all, until Qty) (Rupiah, error) {
 	n, err := MulDiv(int64(total), int64(until), int64(all))

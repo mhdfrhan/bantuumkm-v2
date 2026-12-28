@@ -50,6 +50,7 @@ type Tenant struct {
 	Created  time.Time    `json:"dibuat"`
 	Note     string       `json:"catatan"`
 	Removed  *time.Time   `json:"terhapus"`
+	Closing  *time.Time   `json:"tutup_pada"`
 	SignedOf *time.Time   `json:"sesi_dicabut"`
 }
 

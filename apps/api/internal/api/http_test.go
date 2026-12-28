@@ -24,7 +24,7 @@ const origin = "http://localhost:3001"
 // Handler tanpa database: semua yang diuji di sini harus berhenti sebelum menyentuh data.
 func call(t *testing.T, method, path, body string, header map[string]string) (*httptest.ResponseRecorder, Error) {
 	t.Helper()
-	h := NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}}, nil, nil)
+	h := NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}}, nil, nil, nil)
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
 	for k, v := range header {
 		r.Header.Set(k, v)
@@ -136,7 +136,7 @@ func TestDecodeNeedsEveryField(t *testing.T) {
 
 // Satu alamat yang membanjiri server ditahan sebelum menyentuh data, alamat lain tidak ikut kena.
 func TestFloodIsStopped(t *testing.T) {
-	h := NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}}, nil, nil)
+	h := NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}}, nil, nil, nil)
 	send := func(ip string) int {
 		r := httptest.NewRequest("GET", "/v1/me", nil)
 		r.RemoteAddr = ip + ":1"

@@ -27,6 +27,9 @@ export interface Alur {
   /** Tanpa alamat berarti diambil sendiri, jadi tidak lewat tahap kirim. */ ambil?: boolean;
   /** Dicatat dari antrean, bukan dari formulir janji. */ langsung?: boolean;
   /** Pembeli atau kurir yang ambil sendiri, jadi nggak diantar ke meja. */ diambil?: boolean;
+  /** Ditagih sekali sebulan lewat tab Langganan, bukan dicatat satu-satu. */ bulanan?: boolean;
+  /** Barangnya dibawa dulu, notanya lahir waktu dicek. */ bawa?: 'sales' | 'warung';
+  /** Bahannya milik pelanggan, jadi sisanya harus dihitung sebelum selesai. */ titipan?: boolean;
   /** Buat peserta kelas, jadi dicatatnya dari kelasnya. */ kelas?: boolean;
   /** Beberapa kali datang: jatah dan masa berlakunya disimpan, jam datangnya diisi belakangan. */ paket?: boolean;
   /** Fitur tambahan yang harus dipunya buat nyatet yang baru. Yang lama tetap dilayani. */ tambahan?: string;
@@ -63,6 +66,7 @@ const DAFTAR: Alur[] = [
   { kunci: 'J5', pola: 'booking', nama: 'Dititip, terus dijemput', singkat: 'Dititip', urutan: ['Janji dulu', 'Datang, dititip', 'Dikerjain', 'Siap dijemput', '*Bayar', 'Diserahin'], bayar: 'Bayar waktu dijemput', papan: 'jadwal', lunas: 'Selesai' },
   { kunci: 'J6', pola: 'booking', nama: 'Paket beberapa kali datang', singkat: 'Paket kunjungan', urutan: ['Pilih paket', '*Bayar', 'Tiap datang jatahnya berkurang', 'Habis', 'Beli lagi'], bayar: 'Bayar di awal', papan: 'jadwal', lewati: ['Cari slot', 'Tahan sementara'], lunas: 'Konfirmasi', paket: true, isian: [ISIAN_ALUR.jatah, ISIAN_ALUR.sampai], wajib: { 'khas.jatah': 'Isi dulu berapa kali datangnya.', 'khas.sampai': 'Isi dulu berlaku sampai kapan.' } },
   { kunci: 'J7', pola: 'booking', nama: 'Kelas dengan jadwal tetap', singkat: 'Kelas', urutan: ['Daftar ke kelas', '*Bayar', 'Kursinya kekunci', 'Hadir tiap pertemuan', 'Paket selesai'], bayar: 'Bayar di awal', papan: 'jadwal', lunas: 'Konfirmasi', kelas: true },
+  { kunci: 'J8', pola: 'booking', nama: 'Iuran tiap bulan', singkat: 'Iuran bulanan', urutan: ['Daftar', '*Tagihan bulan pertama', 'Ikut kelas', 'Bulan depan ditagih lagi', 'Berhenti kapan aja'], bayar: 'Bayar tiap bulan', papan: 'jadwal', lewati: ['Cari slot', 'Tahan sementara', 'Konfirmasi', 'Hadir'], bulanan: true },
 
   { kunci: 'B1', pola: 'repair', nama: 'Dicek, disetujui, baru dikerjain', singkat: 'Dicek dulu', urutan: ['Barang diterima', 'Dicek', 'Pelanggan setuju biayanya', 'Dikerjain dan dites', '*Bayar', 'Diserahin'], bayar: 'Bayar waktu ambil', papan: 'servis' },
   { kunci: 'B2', pola: 'repair', nama: 'Servis cepat, ditunggu', singkat: 'Servis cepat', urutan: ['Datang', 'Harga disetujui di tempat', 'Dikerjain', '*Bayar', 'Beres'], bayar: 'Bayar di akhir', papan: 'servis', lewati: ['Periksa', 'Ajukan biaya', 'Disetujui', 'Uji'], harga: 'Perbaiki' },
@@ -77,33 +81,35 @@ const DAFTAR: Alur[] = [
   { kunci: 'G2', pola: 'wholesale', nama: 'Ambil di gudang, bayar langsung', singkat: 'Ambil di gudang', urutan: ['Pesan di tempat', 'Barang disiapin', '*Bayar', 'Dibawa'], bayar: 'Bayar langsung', papan: 'pesanan', lewati: ['Periksa batas kredit', 'Kirim', 'Tagih'], lunas: 'Terima' },
   { kunci: 'G3', pola: 'wholesale', nama: 'Kiriman rutin', singkat: 'Kiriman rutin', urutan: ['Harinya udah tetap', 'Jumlahnya dipastiin', 'Ditimbang dan dikirim', '*Ditagih sesuai yang diterima'], bayar: 'Bayar sesuai tempo', papan: 'pesanan', isian: [ISIAN_ALUR.rutin], wajib: { 'khas.rutin': 'Isi dulu hari kirimnya.' } },
   { kunci: 'G4', pola: 'wholesale', nama: 'Sales ambil pesanan', singkat: 'Lewat sales', urutan: ['Sales datang ke toko', 'Pesanan dicatat', 'Dimuat per area', 'Dikirim', '*Ditagih per toko'], bayar: 'Bayar sesuai tempo', papan: 'pesanan', wajib: { 'khas.sales': 'Isi dulu nama salesnya.', 'khas.area': 'Isi dulu areanya.' } },
+  { kunci: 'G5', pola: 'wholesale', nama: 'Sales bawa barang keliling', singkat: 'Dibawa sales', urutan: ['Barang dimuat', 'Dijual langsung di toko', 'Sisanya dihitung', '*Uangnya disetor'], bayar: 'Disetor waktu sales balik', papan: 'pesanan', bawa: 'sales' },
 
   { kunci: 'P1', pola: 'production', nama: 'Bikin buat stok', singkat: 'Buat stok', urutan: ['Rencana', 'Bahan dihitung', 'Dibikin', 'Hasilnya dicek', 'Masuk stok', '*Dijual'], bayar: 'Bayar waktu barangnya dijual', papan: 'produksi' },
   { kunci: 'P2', pola: 'production', nama: 'Bikin sesuai pesanan', singkat: 'Sesuai pesanan', urutan: ['Pesanan dan ukurannya', '*Uang muka', 'Dibikin', 'Hasilnya dicek', '*Lunasi', 'Diserahin'], bayar: 'Uang muka, terus dilunasi', papan: 'pesanan', muka: 'Dikemas', lunas: 'Selesai', kapan: { kolom: 'tenggat', label: 'Harus jadi kapan?' }, modul: ['produksi', 'kirim'], ambil: true },
+  { kunci: 'P3', pola: 'production', nama: 'Bahan dari pelanggan', singkat: 'Bahan titipan', urutan: ['Bahan titipan diterima', 'Dihitung', 'Dikerjain', 'Sisa bahannya dicek', '*Bayar upah', 'Diserahin'], bayar: 'Upahnya aja, waktu diambil', papan: 'pesanan', harga: 'Dikemas', lunas: 'Selesai', kapan: { kolom: 'tenggat', label: 'Harus jadi kapan?' }, titipan: true, ...ANTAR },
+  { kunci: 'P4', pola: 'production', nama: 'Titip jual ke warung', singkat: 'Titip jual', urutan: ['Barang dititip', 'Dicek berkala', '*Yang laku ditagih', 'Sisanya tetap atau diambil'], bayar: 'Setelah laku', papan: 'pesanan', bawa: 'warung' },
 
   { kunci: 'R1', pola: 'project', nama: 'Penawaran, terus bayar bertahap', singkat: 'Pakai penawaran', urutan: ['Permintaan', 'Penawaran', 'Sepakat', '*Uang muka', 'Dikerjain dan direvisi', '*Tagih sisanya'], bayar: 'Bayar bertahap', papan: 'proyek' },
   { kunci: 'R2', pola: 'project', nama: 'Harga tetap, langsung dikerjain', singkat: 'Harga tetap', urutan: ['Pilih layanan', '*Uang muka atau lunas', 'Dikerjain', 'Revisi sesuai jatah', 'Diserahin'], bayar: 'Bayar di awal, boleh dibagi dua', papan: 'proyek', lewati: ['Penawaran'], harga: 'Disepakati', muka: 'Kerjakan' },
   { kunci: 'R3', pola: 'project', nama: 'Paket buat tanggal acara', singkat: 'Paket acara', urutan: ['Pilih paket dan tanggal', '*Uang muka, tanggal kekunci', 'Acara', 'Pilih dan edit hasil', '*Lunasi', 'Hasil dikirim'], bayar: 'Uang muka, terus dilunasi', papan: 'proyek', lewati: ['Penawaran'], harga: 'Disepakati', muka: 'Disepakati', lunas: 'Serahkan', wajib: { 'khas.acara': 'Isi dulu tanggal acaranya.' } },
   { kunci: 'R4', pola: 'project', nama: 'Datang ke lokasi, sekali selesai', singkat: 'Datang ke lokasi', urutan: ['Pesan jadwal dan alamat', 'Tim datang', 'Dikerjain', 'Dicek bareng', '*Bayar'], bayar: 'Bayar setelah selesai', papan: 'proyek', lewati: ['Penawaran', 'Tinjau'], harga: 'Disepakati', wajib: { 'khas.alamat': 'Isi dulu alamatnya.' }, kapan: { kolom: 'mulai', label: 'Datang kapan?' } },
   { kunci: 'R5', pola: 'project', nama: 'Per sesi', singkat: 'Per sesi', urutan: ['Janji', 'Sesinya jalan', 'Ringkasan ditulis', '*Bayar'], bayar: 'Bayar di akhir', papan: 'proyek', lewati: ['Penawaran', 'Tinjau'], harga: 'Disepakati', kapan: { kolom: 'mulai', label: 'Sesinya kapan?' } },
+  { kunci: 'R6', pola: 'project', nama: 'Langganan bulanan', singkat: 'Langganan', urutan: ['Sepakat isi dan harganya', '*Tagihan bulan pertama', 'Dikerjain tiap bulan', 'Bulan depan ditagih lagi', 'Berhenti kapan aja'], bayar: 'Bayar tiap bulan', papan: 'proyek', lewati: ['Penawaran', 'Disepakati', 'Kerjakan', 'Tinjau', 'Serahkan'], bulanan: true },
 
   { kunci: 'D1', pola: 'digital', nama: 'Bayar dulu, baru diproses', singkat: 'Isi ke nomor', urutan: ['Nomornya dicek', '*Bayar', 'Diproses', 'Hasilnya dicek', 'Beres'], bayar: 'Bayar di awal', papan: 'pesanan' },
   { kunci: 'D2', pola: 'digital', nama: 'Bayar dulu, dapat kode', singkat: 'Dapat kode', urutan: ['Pilih voucher', '*Bayar', 'Satu kode dikasih', 'Beres'], bayar: 'Bayar di awal', papan: 'pesanan', lewati: ['Verifikasi tujuan'] },
 ];
-/** Sudah masuk rancangan, tapi butuh bagian baru. Belum ditawarkan supaya tidak ada pilihan yang tidak jalan. */
-export const ALUR_NANTI = ['J8', 'R6', 'G5', 'P3', 'P4'];
 
 /** Alur yang cocok untuk tiap subkategori. Yang pertama jadi saran. */
 const COCOK: Record<string, string> = {
   kelontong: 'T1 T3', minimarket: 'T1 T3', buah: 'T1 T3', kain: 'T1 T2', bangunan: 'T1 T2 T3', fashion: 'T1 T3', kosmetik: 'T1 T3', elektronik: 'T1 T2 T3', frozen: 'T1 T3', parfum: 'T1', petshop: 'T1 T3', pertanian: 'T1 T3', online: 'T4 T3',
   kafe: 'M1 M2 M3', restoran: 'M3 M1 M4', gerobak: 'M4 M2', bakery: 'M4 M5', katering: 'M5', cloud_kitchen: 'M6', depot: 'M7 M8',
   laundry: 'K1 K2 K4', laundry_item: 'K1 K2 K4', shoes: 'K1 K2 K4', print: 'K3 K5', tailor: 'K1 K3 K5', wash: 'K3 K1',
-  barber: 'J1 J2 J3', salon: 'J2 J1 J3 J6', studio: 'J3 J4', sport: 'J4 J3', groom: 'J5', course: 'J7 J6',
+  barber: 'J1 J2 J3', salon: 'J2 J1 J3 J6', studio: 'J3 J4', sport: 'J4 J3', groom: 'J5', course: 'J7 J6 J8',
   moto: 'B2 B1', car: 'B1 B2', phone: 'B1 B2', computer: 'B1', appliance: 'B3 B1',
   vehicle: 'S1 S2 S4', camera: 'S1 S2', camp: 'S1 S2', event: 'S3 S1', costume: 'S1 S2',
-  grocery_wh: 'G1 G2', drink: 'G1 G2', b2b: 'G3 G1', distributor: 'G4 G1',
-  bread: 'P1 P2', garment: 'P2 P1', craft: 'P1 P2', bottle: 'P1',
-  design: 'R1 R2', webdev: 'R1', photo: 'R3', clean: 'R4 R1', consult: 'R5 R1',
+  grocery_wh: 'G1 G2', drink: 'G1 G2', b2b: 'G3 G1', distributor: 'G4 G5 G1',
+  bread: 'P1 P2 P4', garment: 'P2 P1 P3', craft: 'P1 P2', bottle: 'P1 P4',
+  design: 'R1 R2', webdev: 'R1 R6', photo: 'R3', clean: 'R4 R1 R6', consult: 'R5 R1',
   pulsa: 'D1', voucher: 'D2',
 };
 const ALUR = new Map(DAFTAR.map((a) => [a.kunci, a]));
@@ -121,9 +127,14 @@ type Punya = Pick<Bisnis, 'subkategori' | 'alur' | 'alur_cabang'>;
 /** Alur di cabang ini. Yang pertama jadi alur utama. Kosong berarti usaha lama yang belum pernah memilih. */
 export const alurCabang = (b: Punya, cabang: string): Alur[] => (rapikanAlur(b.subkategori, b.alur_cabang?.[cabang] ?? b.alur) ?? []).map((k) => ALUR.get(k)!);
 export const alurPapan = (b: Punya, cabang: string, modul: string | null) => alurCabang(b, cabang).filter((a) => a.papan === modul);
+/** Dicatat satu-satu di papan. Langganan dan barang bawaan punya catatannya sendiri. */
+export const diPapan = (a: Alur) => !a.bulanan && !a.bawa;
+/** Cara tagih bulanan atau cara bawa barang yang dipakai cabang ini. */
+export const alurBulanan = (b: Punya, cabang: string, modul: string) => alurPapan(b, cabang, modul).find((a) => a.bulanan);
+export const alurBawa = (b: Punya, cabang: string) => alurCabang(b, cabang).find((a) => a.bawa);
 /** Alur buat kerjaan baru. Pilihan yang tidak dipakai cabangnya ditolak. undefined berarti memakai urutan lengkap kategorinya. */
 export function alurBaru(b: Punya, cabang: string, modul: string, k: { alur?: string; kelas_id?: string | null; rincian?: Record<string, string> }): { ok: true; alur?: Alur } | { ok: false } {
-  const semua = alurPapan(b, cabang, modul).filter((a) => !!a.kelas === !!k.kelas_id);
+  const semua = alurPapan(b, cabang, modul).filter((a) => diPapan(a) && !!a.kelas === !!k.kelas_id);
   /* Nomor antrean di cabang yang nggak pakai antrean nggak boleh jadi jalan memutar dari syarat bayarnya. */
   const antre = !!k.rincian?.antrean && semua.some((a) => a.langsung);
   const cocok = semua.filter((a) => !!a.langsung === antre);

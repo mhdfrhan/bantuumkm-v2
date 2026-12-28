@@ -514,3 +514,60 @@ func (s server) RejectBooking(w http.ResponseWriter, r *http.Request, tenantId T
 	}
 	s.done(w, r, s.orders.RejectBooking(r.Context(), s.caller(r), at(tenantId, businessId, outletId), requestId, in))
 }
+
+/* Langganan bulanan, barang bawaan, dan bahan titipan */
+
+func (s server) ListSubscriptions(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params ListSubscriptionsParams) {
+	out, err := s.orders.Plans(r.Context(), s.caller(r), at(tenantId, businessId, outletId), string(params.Module))
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) AddSubscription(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params AddSubscriptionParams) {
+	var in SubscriptionInput
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.AddPlan(r.Context(), s.caller(r), at(tenantId, businessId, outletId), params.IdempotencyKey, in)
+	respondAs(w, r, http.StatusCreated, err, out)
+}
+
+func (s server) UpdateSubscription(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, subscriptionId SubscriptionId, params UpdateSubscriptionParams) {
+	var in UpdateSubscriptionRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.ChangePlan(r.Context(), s.caller(r), at(tenantId, businessId, outletId), subscriptionId, params.IdempotencyKey, in)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) ListCarries(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId) {
+	out, err := s.sales.Carries(r.Context(), s.caller(r), at(tenantId, businessId, outletId))
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) AddCarry(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, params AddCarryParams) {
+	var in CarryInput
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.sales.Carry(r.Context(), s.caller(r), at(tenantId, businessId, outletId), params.IdempotencyKey, in)
+	respondAs(w, r, http.StatusCreated, err, out)
+}
+
+func (s server) CheckCarry(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, carryId CarryId, params CheckCarryParams) {
+	var in CheckCarryRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.sales.CheckCarry(r.Context(), s.caller(r), at(tenantId, businessId, outletId), carryId, params.IdempotencyKey, in)
+	respondAs(w, r, http.StatusOK, err, out)
+}
+
+func (s server) SetOrderMaterials(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId, params SetOrderMaterialsParams) {
+	var in OrderMaterialsRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := s.orders.Materials(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId, params.IdempotencyKey, in)
+	respondAs(w, r, http.StatusOK, err, out)
+}

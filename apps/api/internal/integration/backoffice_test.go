@@ -718,12 +718,16 @@ func TestBackupAndUpkeep(t *testing.T) {
 func TestTeamMigrationGoesBack(t *testing.T) {
 	ctx := context.Background()
 	up, down := "", ""
-	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql", "00033_flexible_addons.sql", "00034_money_back.sql", "00035_hardware_steps.sql", "00036_custom_prepaid.sql"} {
+	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql", "00033_flexible_addons.sql", "00034_money_back.sql", "00035_hardware_steps.sql", "00036_custom_prepaid.sql", "00044_site_letters.sql"} {
 		raw, err := os.ReadFile("../../migrations/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
 		a, b, _ := strings.Cut(strings.ReplaceAll(string(raw), "\r\n", "\n"), "-- +goose Down\n")
+		if name == "00044_site_letters.sql" {
+			b = strings.Split(b, "DELETE FROM identity.login_attempts")[0] + "DROP TABLE backoffice.letters;\n"
+			a = strings.Replace(a, "ALTER TABLE identity.login_attempts DROP", "ALTER TABLE identity.login_attempts DROP", 1)
+		}
 		up, down = up+a, b+down
 	}
 	clean := strings.NewReplacer("-- +goose StatementBegin\n", "", "-- +goose StatementEnd\n", "")

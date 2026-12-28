@@ -10,6 +10,7 @@ const ISI: Record<string, Contoh> = {
   stok_menipis: { lalu: 48 * MENIT, judul: '3 barang mau habis', ringkas: 'Udah di bawah batas yang kamu pasang', rincian: [['Jumlahnya', '3 barang'], ['Paling sedikit', 'Sisa 2'], ['Saran', 'Belanja sebelum besok']], buka: 'stok' },
   izin_minta: { lalu: 2 * JAM, judul: 'Doni minta izin', ringkas: 'Buat besok, ada keperluan keluarga', rincian: [['Karyawan', 'Doni'], ['Buat kapan', 'Besok, satu hari'], ['Alasan', 'Ada keperluan keluarga'], ['Status', 'Nunggu jawabanmu']], buka: 'absensi' },
   masuk_baru: { lalu: 3 * JAM, judul: 'Akunmu masuk di perangkat baru', ringkas: 'Chrome di HP Android', rincian: [['Perangkat', 'Chrome di HP Android'], ['Kalau bukan kamu', 'Ganti kata sandimu sekarang']], umum: true },
+  masuk_salah: { lalu: 26 * JAM, judul: 'Ada yang 5 kali salah kata sandi', ringkas: 'Akunmu masih aman', rincian: [['Hasilnya', 'Belum ada yang berhasil masuk'], ['Kalau bukan kamu', 'Ganti kata sandimu, dan jangan kasih tahu siapa pun']], umum: true },
   absen_telat: { lalu: 5 * JAM, judul: 'Doni telat 21 menit', ringkas: 'Masuk 08.21, harusnya 08.00', rincian: [['Karyawan', 'Doni'], ['Jam masuk', '08.21'], ['Harusnya', '08.00']], buka: 'absensi' },
   kas_belum_tutup: { lalu: 13 * JAM, judul: 'Kasirmu belum ditutup', ringkas: 'Udah kebuka lebih dari 12 jam', rincian: [['Lama kebuka', 'Lebih dari 12 jam'], ['Yang perlu dilakuin', 'Hitung uang di laci, lalu tutup kasir']], buka: 'kas' },
   kas_selisih: { lalu: 14 * JAM, judul: 'Uang laci kurang Rp15.000', ringkas: 'Waktu Rina tutup kasir', rincian: [['Kasir', 'Rina'], ['Harusnya', 'Rp865.000'], ['Dihitung', 'Rp850.000'], ['Selisih', 'Kurang Rp15.000']], buka: 'kas' },
@@ -21,6 +22,7 @@ const ISI: Record<string, Contoh> = {
   belanja_datang: { lalu: 2 * HARI, judul: 'Belanjaan belum datang', ringkas: 'Dari Toko Sumber, harusnya kemarin', rincian: [['Pemasok', 'Toko Sumber'], ['Harusnya datang', 'Kemarin'], ['Status', 'Belum dicatat diterima']], buka: 'pembelian' },
   biaya_besar: { lalu: 2 * HARI + 3 * JAM, judul: 'Pengeluaran Rp750.000 dicatat', ringkas: 'Buat servis kulkas, dicatat Dewi', rincian: [['Buat apa', 'Servis kulkas'], ['Jumlah', 'Rp750.000'], ['Dicatat oleh', 'Dewi']], buka: 'pengeluaran' },
   bantuan_dibalas: { lalu: 3 * HARI, judul: 'Pertanyaanmu udah dijawab', ringkas: 'Soal cara cetak struk', rincian: [['Soal', 'Cara cetak struk'], ['Dijawab oleh', 'Tim BantuUMKM']], buka: 'bantuan', umum: true },
+  harga_naik: { lalu: 5 * HARI, judul: 'Harga Paket Tumbuh berubah mulai 1 bulan lagi', ringkas: 'Yang udah kamu bayar nggak berubah', rincian: [['Sebulan', 'Rp159.000 jadi Rp169.000'], ['Mulai', 'Satu bulan lagi'], ['Yang udah dibayar', 'Nggak berubah sampai masanya habis']], buka: 'paket', umum: true },
   paket_habis: { lalu: 4 * HARI, judul: 'Paketmu habis 3 hari lagi', ringkas: 'Perpanjang biar bisa tetap nyatet', rincian: [['Sisa waktu', '3 hari'], ['Kalau lewat', 'Masih bisa nyatet 3 hari, setelah itu cuma bisa dilihat']], buka: 'paket', umum: true },
 };
 const MULAI = Date.now();
@@ -40,7 +42,7 @@ export const notifikasiContoh = {
     }).sort((a, b) => b.waktu.localeCompare(a.waktu));
   },
   tandai(id: string[]) { tulis({ dibaca: [...new Set([...baca().dibaca, ...id])].slice(-400) }); },
-  jenis: (l: LihatNotif) => JENIS_NOTIF.filter((j) => j.kunci !== 'masuk_baru' && j.kunci !== 'bon_tempo' && dapatNotif(j, l)),
+  jenis: (l: LihatNotif) => JENIS_NOTIF.filter((j) => !j.kunci.startsWith('masuk_') && j.kunci !== 'bon_tempo' && dapatNotif(j, l)),
   mati: (siapa: string) => baca().mati[siapa] ?? [],
   batas: () => baca().biaya_besar,
   atur(siapa: string, mati: string[], batas?: string) { tulis({ mati: { ...baca().mati, [siapa]: mati }, ...(batas && { biaya_besar: batas }) }); },

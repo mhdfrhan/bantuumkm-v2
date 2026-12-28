@@ -162,6 +162,9 @@ func (s Set) View(p *workspace.Place, x *Product) contract.Product {
 	for i, w := range r.Wholesale {
 		out.Wholesale[i] = contract.Wholesale(w)
 	}
+	if r.GiftBuy != nil {
+		out.Gift = &contract.Gift{Buy: int(*r.GiftBuy), Free: int(*r.GiftFree), From: *r.GiftFrom, Until: *r.GiftUntil}
+	}
 	if r.PromoPrice != nil {
 		out.Promo = &contract.Promo{Price: *r.PromoPrice, From: *r.PromoFrom, Until: *r.PromoUntil}
 	}
