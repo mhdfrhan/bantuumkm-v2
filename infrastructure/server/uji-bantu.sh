@@ -26,7 +26,7 @@ tiru ss 'cat "$T/port" 2>/dev/null; exit 0'
 tiru stat 'cat "$T/izin"'
 tiru curl 'u=${!#}; if [ -e "$T/curl-mati" ]; then printf 000; exit 7; fi
 case $u in http*://admin.*|http*://api-admin.*) if [ -e "$T/admin-buka" ]; then printf 200; else printf 000; exit 52; fi ;; *webhooks*) printf 405 ;;
- *percobaan*) printf 000; exit 92 ;; *readyz) printf 204 ;; */contoh?*) printf 302 ;; *) printf 200 ;; esac'
+ *percobaan*) printf 000; exit 92 ;; *readyz) printf 204 ;; *buka=*) printf 302 ;; *) printf 200 ;; esac'
 export PATH="$T/bin:$PATH"
 mulai() { rm -rf "$T/rumah" "$T/log" "$T/rusak" "$T/kotor" "$T/port" "$T/curl-mati" "$T/admin-buka" "$T/dikunci"; : > "$T/log"; echo 600 > "$T/izin"; echo aaa111 > "$T/versi"; export BANTU_RUMAH=$T/rumah; }
 b() { keluar=$(bash ./bantu.sh "$@" 2>&1 < "${MASUK:-/dev/null}"); kode=$?; }
