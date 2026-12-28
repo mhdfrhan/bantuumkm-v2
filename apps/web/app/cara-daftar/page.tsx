@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PENGATURAN } from '@bantu/data/pengaturan';
-import { ajakan, daftarDibuka, DARI_SERVER, siapkan } from '@/isi/setelan';
+import { ajakan, BERTANYA, daftarDibuka, DARI_SERVER, siapkan } from '@/isi/setelan';
 import { Ajak, Sampul } from '@/komponen/sampul';
 import { TombolTautan } from '@bantu/ui/components/tombol';
 
@@ -22,7 +22,7 @@ export default async function CaraDaftar() {
         <div>
           <ol className="urutan">{langkah().map(([a, b]) => <li key={a} data-masuk="samping"><h3>{a}</h3><p>{b}</p></li>)}</ol>
           {!daftarDibuka() && <p className="mt-10" data-masuk="naik">Pendaftarannya belum dibuka. Mau tahu kapan bukanya? Tanya aja.</p>}
-          <p className={daftarDibuka() ? 'mt-10' : 'mt-5'} data-masuk="naik"><TombolTautan {...ajakan('Coba halaman daftar')} size="lg" /></p>
+          <p className={daftarDibuka() ? 'mt-10' : 'mt-5'} data-masuk="naik"><TombolTautan {...(daftarDibuka() ? ajakan('Coba halaman daftar') : BERTANYA)} size="lg" /></p>
         </div>
         <aside className="samping" aria-labelledby="judul-siap" data-masuk="naik">
           <h2 id="judul-siap">Siapin ini dulu</h2>

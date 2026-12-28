@@ -7,5 +7,6 @@ export const DARI_SERVER = process.env.NEXT_PUBLIC_SUMBER === 'server';
 export const siapkan = async () => (DARI_SERVER ? siapkanSetelan() : null);
 /** Selama setelannya belum kebaca, dianggap tutup. Yang memutuskan tetap server. */
 export const daftarDibuka = () => !DARI_SERVER || isiSetelan('daftar_buka') === 'ya';
-/** Tombol ajakan. Waktu pendaftaran tutup, orang diarahkan bertanya, bukan ke formulir yang pasti ditolak. */
-export const ajakan = (teks: string) => (daftarDibuka() ? { teks, href: `${ALAMAT.dashboard}/daftar` } : { teks: 'Hubungi kami', href: '/kontak' });
+export const BERTANYA = { teks: 'Hubungi kami', href: '/kontak' };
+/** Tombol ajakan. Waktu pendaftaran tutup, orang diarahkan mencoba usaha contoh, bukan ke formulir yang pasti ditolak. */
+export const ajakan = (teks: string) => (daftarDibuka() ? { teks, href: `${ALAMAT.dashboard}/daftar` } : ALAMAT.coba ? { teks: 'Coba usaha contoh', href: ALAMAT.coba } : BERTANYA);

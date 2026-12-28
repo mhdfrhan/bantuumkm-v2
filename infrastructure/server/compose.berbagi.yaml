@@ -9,6 +9,7 @@ services:
   web: { mem_limit: 320m }
   dashboard: { mem_limit: 320m }
   admin: { mem_limit: 256m }
+  coba: { mem_limit: 256m }
   caddy:
     mem_limit: 128m
     ports: !reset []

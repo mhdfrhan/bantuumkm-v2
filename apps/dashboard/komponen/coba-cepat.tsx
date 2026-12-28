@@ -9,7 +9,7 @@ import { GalatUmum } from './galat-umum';
 import type { contoh as alatContoh } from './layanan';
 import { temaPola } from './tema';
 
-/** Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
+/** Pemilih usaha contoh. Di dashboard asli tidak pernah ada, karena data contohnya tidak ikut dibuat. */
 export function CobaCepat({ alat: contoh, lebar = false, className }: { alat: NonNullable<typeof alatContoh>; lebar?: boolean; className?: string }) {
   const router = useRouter();
   const [semua, aturSemua] = useState(false);

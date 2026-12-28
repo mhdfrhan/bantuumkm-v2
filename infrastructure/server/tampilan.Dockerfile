@@ -23,7 +23,10 @@ ARG NEXT_PUBLIC_ALAMAT_DASHBOARD
 ARG NEXT_PUBLIC_ALAMAT_ADMIN
 ARG NEXT_PUBLIC_ALAMAT_API
 ARG NEXT_PUBLIC_ALAMAT_API_ADMIN
-ENV NEXT_PUBLIC_SUMBER=server NEXT_TELEMETRY_DISABLED=1 KEMASAN=1
+ARG NEXT_PUBLIC_ALAMAT_COBA
+# contoh cuma buat mode coba
+ARG SUMBER=server
+ENV NEXT_PUBLIC_SUMBER=$SUMBER NEXT_TELEMETRY_DISABLED=1 KEMASAN=1
 RUN test -n "$NEXT_PUBLIC_ALAMAT_API" && cd "apps/$APLIKASI" && node node_modules/next/dist/bin/next build \
   && mkdir -p /hasil && cp -r .next/standalone/. /hasil/ && cp -r .next/static "/hasil/apps/$APLIKASI/.next/static" \
   && printf 'import("./apps/%s/server.js");\n' "$APLIKASI" > /hasil/mulai.cjs

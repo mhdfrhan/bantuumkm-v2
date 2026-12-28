@@ -1,6 +1,6 @@
 # Blok BantuUMKM buat Caddy server yang dipakai bersama. Disalin ke /etc/caddy/bantuumkm.caddy, lalu diimpor dari Caddyfile.
 # Dinding api cuma menerima Cloudflare, jadi CF-Connecting-IP bisa dipercaya. Yang ditulis pengunjung sendiri ditimpa.
-bantuumkm.id, www.bantuumkm.id, app.bantuumkm.id, api.bantuumkm.id, admin.bantuumkm.id, api-admin.bantuumkm.id {
+bantuumkm.id, www.bantuumkm.id, app.bantuumkm.id, coba.bantuumkm.id, api.bantuumkm.id, admin.bantuumkm.id, api-admin.bantuumkm.id {
 	# Selama domain belum diarahkan ke sini, dipakai sertifikat sementara. Yang asli dicoba lagi sendiri.
 	tls {
 		issuer acme

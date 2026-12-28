@@ -63,6 +63,8 @@ export const ALAMAT = {
   dashboard: process.env.NEXT_PUBLIC_ALAMAT_DASHBOARD ?? process.env.EXPO_PUBLIC_ALAMAT_DASHBOARD ?? 'http://localhost:3001',
   admin: process.env.NEXT_PUBLIC_ALAMAT_ADMIN ?? 'http://localhost:3002',
   api: process.env.NEXT_PUBLIC_ALAMAT_API ?? process.env.EXPO_PUBLIC_ALAMAT_API ?? 'http://localhost:8080',
+  /** Mode coba dengan usaha contoh. Kosong berarti belum ditayangkan, jadi tautannya tidak tampil. */
+  coba: process.env.NEXT_PUBLIC_ALAMAT_COBA ?? '',
   /** Server admin jalan sendiri, terpisah dari server pelanggan. */
   apiAdmin: process.env.NEXT_PUBLIC_ALAMAT_API_ADMIN ?? 'http://localhost:8081',
 };

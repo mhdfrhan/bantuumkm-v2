@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 [ "${CI:-}" = true ] && [ "$(id -u)" = 0 ] || { echo "Cuma boleh di mesin uji, sebagai root"; exit 1; }
 D=bantuumkm.id; TIM=203.0.113.7; LUAR=198.51.100.9; KEMASAN=${KEMASAN:-/tmp/kemasan.tar.zst}
 sama() { if [ "$2" = "$3" ]; then echo "  beres  $1"; else echo "  SALAH  $1: dapat '$2', harusnya '$3'"; exit 1; fi; }
-AK=(--resolve "$D:443:127.0.0.1"); for h in www app api admin api-admin; do AK+=(--resolve "$h.$D:443:127.0.0.1"); done
+AK=(--resolve "$D:443:127.0.0.1"); for h in www app coba api admin api-admin; do AK+=(--resolve "$h.$D:443:127.0.0.1"); done
 # Seperti datang lewat Cloudflare: dari siapa, alamat, sisanya
 lewat() { curl -sk -o /dev/null -m 20 -w '%{http_code}' "${AK[@]}" -H "CF-Connecting-IP: $1" "${@:2}" || true; }
 tetangga() { curl -sk -m 10 --resolve tetangga.test:443:127.0.0.1 https://tetangga.test/ || true; }
@@ -15,8 +15,8 @@ j() { bantuumkm jalankan "$@"; }
 echo "== Buat kemasan"
 VERSI=$(git -c safe.directory='*' rev-parse --short=12 HEAD); export VERSI
 sed -E "s/^DOMAIN=.*/DOMAIN=$D/; s/^LINGKUNGAN=.*/LINGKUNGAN=produksi/; s/^((SANDI|SECRET|BACKUP|ALAMAT)[A-Z_]*)=.*/\1=x/" contoh.env > /tmp/kosong.env
-docker compose --env-file /tmp/kosong.env build --quiet api web dashboard admin
-docker save bantu-{api,web,dashboard,admin}:"$VERSI" | zstd -q -T0 -10 -o "$KEMASAN"
+docker compose --env-file /tmp/kosong.env build --quiet api web dashboard admin coba
+docker save bantu-{api,web,dashboard,admin,coba}:"$VERSI" | zstd -q -T0 -10 -o "$KEMASAN"
 ls -lh "$KEMASAN"
 
 echo "== Tetangga dan Caddy bersama"
@@ -70,11 +70,15 @@ install -m 644 depan.caddy /etc/caddy/bantuumkm.caddy; echo 'import /etc/caddy/b
 caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1
 systemctl reload caddy
 # Sertifikat tiap alamat jadi sendiri-sendiri. 000 berarti belum ada.
-for h in "" www. app. api. admin. api-admin.; do for _ in $(seq 40); do [ "$(lewat $LUAR "https://$h$D/")" != 000 ] && break; sleep 2; done; done
+for h in "" www. app. coba. api. admin. api-admin.; do for _ in $(seq 40); do [ "$(lewat $LUAR "https://$h$D/")" != 000 ] && break; sleep 2; done; done
 sama "Caddy bersama tidak dimatikan" "$(systemctl show caddy -p MainPID --value)" "$pid_caddy"
 sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"
 sama situs "$(lewat $LUAR https://$D/)" 200
 sama dashboard "$(lewat $LUAR https://app.$D/masuk)" 200
+sama "mode coba" "$(lewat $LUAR https://coba.$D/masuk)" 200
+sama "mode coba tidak menerima pendaftaran" "$(lewat $LUAR https://coba.$D/daftar)" 307
+sama "mode coba dilarang mengirim ke luar" "$(curl -sk -D - -o /dev/null "${AK[@]}" -H "CF-Connecting-IP: $LUAR" https://coba.$D/masuk | grep -io "connect-src 'self';")" "connect-src 'self';"
+sama "dashboard asli tanpa data contoh" "$(j docker exec bantuumkm-dashboard-1 grep -rlE 'Toko Beras Barokah' /app/apps/dashboard/.next | wc -l)" 0
 sama API "$(lewat $LUAR https://api.$D/readyz)" 204
 sama "www dialihkan" "$(lewat $LUAR https://www.$D/harga)" 301
 sama "situs mengambil setelan lewat jaringan dalam" "$(j docker exec bantuumkm-web-1 node -e "fetch(process.env.ALAMAT_API_DALAM+'/v1/config').then(r=>console.log(r.status))")" 200

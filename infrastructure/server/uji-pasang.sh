@@ -18,7 +18,7 @@ nama_db() { sed -n 's/^NAMA_DB=//p' /etc/bantuumkm/rahasia.env; }
 
 git config --system --add safe.directory '*'
 git config --system user.name uji; git config --system user.email uji@uji.test
-for h in "" www. app. api. admin. api-admin.; do echo "127.0.0.1 $h$D" >> /etc/hosts; done
+for h in "" www. app. coba. api. admin. api-admin.; do echo "127.0.0.1 $h$D" >> /etc/hosts; done
 
 echo "== Pasang dari nol"
 b siapkan percobaan $D
@@ -36,9 +36,10 @@ docker run -d --name orang-tim alpine:3.25.1 sh -c 'apk add -q curl && touch /si
 for _ in $(seq 30); do docker exec orang-tim test -e /siap 2> /dev/null && break; sleep 1; done
 docker network disconnect bridge orang-tim
 docker network connect --ip $TIM bantuumkm_depan orang-tim
-for h in "" app. api. admin. api-admin.; do docker exec orang-tim sh -c "echo '172.30.10.2 $h$D' >> /etc/hosts"; done
+for h in "" app. coba. api. admin. api-admin.; do docker exec orang-tim sh -c "echo '172.30.10.2 $h$D' >> /etc/hosts"; done
 sama situs "$(tim_kode https://$D/)" 200
 sama dashboard "$(tim_kode https://app.$D/masuk)" 200
+sama "mode coba" "$(tim_kode https://coba.$D/masuk)" 200
 sama admin "$(tim_kode https://admin.$D/masuk)" 200
 sama API "$(tim_kode https://api.$D/readyz)" 204
 sama "API admin" "$(tim_kode https://api-admin.$D/readyz)" 204
@@ -47,7 +48,7 @@ sama "dashboard boleh memanggil API" "$(tim -D - -o /dev/null -H "Origin: https:
 sama "alamat asing tidak boleh" "$(tim -D - -o /dev/null -H "Origin: https://jahat.test" https://api.$D/v1/config | grep -ci '^access-control-allow-origin' || true)" 0
 
 echo "== Orang luar ditolak"
-for h in "" app. api. admin. api-admin.; do
+for h in "" app. coba. api. admin. api-admin.; do
   sama "tertutup $h$D" "$(luar "https://$h$D/")" 000
   sama "mengaku tim $h$D" "$(luar -H "X-Forwarded-For: $TIM" -H "X-Real-IP: $TIM" "https://$h$D/")" 000
 done
@@ -56,15 +57,18 @@ case $kode in 4??) echo "  beres  kabar bayar palsu sampai lalu ditolak ($kode)"
 
 echo "== Batas antar layanan"
 dc() { docker compose --env-file /etc/bantuumkm/rahasia.env "$@"; }
-for s in web dashboard admin; do
+for s in web dashboard admin coba; do
   sama "$s tidak bisa ke database" "$(dc exec -T $s node -e "require('net').connect({host:'db',port:5432,timeout:3000}).on('connect',()=>{console.log('tembus');process.exit()}).on('error',()=>{console.log('tidak');process.exit()}).on('timeout',()=>{console.log('tidak');process.exit()})")" tidak
   sama "$s tidak memegang rahasia" "$(dc exec -T $s env | grep -ciE 'SECRET|SANDI|DATABASE|BACKUP|MIDTRANS' || true)" 0
 done
+for x in api:8080 1.1.1.1:443; do
+  sama "mode coba tidak bisa ke $x" "$(dc exec -T coba node -e "require('net').connect({host:'${x%:*}',port:${x#*:},timeout:3000}).on('connect',()=>{console.log('tembus');process.exit()}).on('error',()=>{console.log('tidak');process.exit()}).on('timeout',()=>{console.log('tidak');process.exit()})")" tidak
+done
 sama "API tidak memegang kunci cadangan dan admin" "$(dc exec -T api env | grep -cE '^(BACKUP_|ADMIN_|SETUP_|MIGRATE_)' || true)" 0
-for s in api api-admin web dashboard admin; do if [ "$(dc exec -T $s id -u)" = 0 ]; then echo "  SALAH  $s jalan sebagai root"; exit 1; fi; done
+for s in api api-admin web dashboard admin coba; do if [ "$(dc exec -T $s id -u)" = 0 ]; then echo "  SALAH  $s jalan sebagai root"; exit 1; fi; done
 sama "database tidak bisa ke internet" "$(dc exec -T db bash -c 'timeout 4 bash -c "</dev/tcp/1.1.1.1/443" 2>/dev/null && echo tembus || echo tidak')" tidak
 sama "pintu yang terbuka" "$(docker ps --format '{{.Ports}}' | grep -oE '0\.0\.0\.0:[0-9]+|\[::\]:[0-9]+' | sort -u | tr '\n' ' ')" "0.0.0.0:443 0.0.0.0:80 "
-for x in api web dashboard admin; do if docker history --no-trunc "bantu-$x:$VERSI" | grep -qE 'SECRET_KEY=|SANDI_DB'; then echo "  SALAH  rahasia tertanam di bantu-$x"; exit 1; fi; done
+for x in api web dashboard admin coba; do if docker history --no-trunc "bantu-$x:$VERSI" | grep -qE 'SECRET_KEY=|SANDI_DB'; then echo "  SALAH  rahasia tertanam di bantu-$x"; exit 1; fi; done
 
 echo "== Cadangkan dan pulihkan"
 b admin-pertama uji@uji.test "Orang Uji" > /dev/null
@@ -94,7 +98,7 @@ sama "masih melayani sesudah balik" "$(tim_kode https://api.$D/readyz)" 204
 echo "== Server dihidupkan ulang"
 systemctl restart docker
 docker start orang-tim > /dev/null
-for h in "" app. api. admin. api-admin.; do docker exec orang-tim sh -c "echo '172.30.10.2 $h$D' >> /etc/hosts"; done
+for h in "" app. coba. api. admin. api-admin.; do docker exec orang-tim sh -c "echo '172.30.10.2 $h$D' >> /etc/hosts"; done
 for _ in $(seq 40); do [ "$(tim_kode https://api.$D/readyz)" = 204 ] && break; sleep 3; done
 sama "nyala sendiri" "$(tim_kode https://app.$D/masuk)" 200
 echo "Semua lolos."

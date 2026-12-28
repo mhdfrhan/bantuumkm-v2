@@ -76,6 +76,14 @@
 	import ke dashboard:3000
 }
 
+# Usaha contoh buat pengunjung. Tidak punya jalan ke API dan database.
+{$SKEMA}coba.{$DOMAIN} {
+	import umum
+	import pagar_{$LINGKUNGAN}
+	header X-Robots-Tag "noindex, nofollow"
+	import ke coba:3000
+}
+
 # Kabar layar dapur (text/event-stream) langsung diteruskan Caddy tanpa ditahan.
 {$SKEMA}api.{$DOMAIN} {
 	import umum

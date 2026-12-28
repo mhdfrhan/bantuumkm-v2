@@ -12,7 +12,7 @@ import { urut } from '@bantu/ui/lib/urut';
 import { peta } from '@bantu/data/peta';
 import { Akunku } from './akunku';
 import { Ikon } from './ikon';
-import { contoh, layanan } from './layanan';
+import { contoh, layanan, MODE_COBA } from './layanan';
 import { AjakNotifikasi, Lonceng } from './notifikasi';
 import { keluarAkun, useMenuKini, useRuang, type MenuItem } from './ruang';
 import { KabarLangganan } from './kabar-langganan';
@@ -92,6 +92,7 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
             </div>
           )}
         </header>
+        {MODE_COBA && <p className="mb-4 rounded-3xl bg-krem px-5 py-3.5 text-base"><b>Ini mode coba.</b> Isinya karangan, dan yang kamu ubah cuma tersimpan di perangkat ini.</p>}
         <main id="isi" ref={isi} tabIndex={-1} className="outline-none">{kini !== 'paket' && <KabarLangganan />}{children}</main>
       </div>
       <nav ref={bawah} aria-label="Menu ponsel" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-[1.75rem] bg-white p-1.5 shadow-[0_6px_28px_rgb(16_38_29/0.16)] lg:hidden">
@@ -108,7 +109,7 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
   );
 }
 
-/** Alat uji coba. Dihapus sebelum rilis. */
+/** Cuma ada di data contoh. */
 function LihatSebagai({ alat: contoh }: { alat: NonNullable<typeof import('./layanan').contoh> }) {
   const { sesi, peran, muatUlang } = useRuang();
   const router = useRouter();
@@ -119,7 +120,7 @@ function LihatSebagai({ alat: contoh }: { alat: NonNullable<typeof import('./lay
         <UserRoundIcon className="size-5" aria-hidden /><span className="sr-only">Lihat sebagai</span><span className="max-sm:sr-only">{sesi.penugasan[0]!.jabatan}</span><ChevronDownIcon className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(340px,calc(100vw-2rem))]">
-        <DropdownMenuLabel className="px-3 py-2 text-base font-medium text-sekunder">Coba lihat dari sisi peran lain. Khusus versi percobaan.</DropdownMenuLabel>
+        <DropdownMenuLabel className="px-3 py-2 text-base font-medium text-sekunder">Coba lihat dari sisi peran lain. Khusus mode coba.</DropdownMenuLabel>
         {contoh.daftarPeran().map((p) => <DropdownMenuItem key={p.id} onSelect={() => ganti(p.id)}><span className="grid flex-1 leading-snug">{p.nama}<span className="text-[0.9375rem] font-medium text-sekunder">{p.keterangan}</span></span>{p.id === peran && <CheckIcon strokeWidth={3} aria-label="Dipakai sekarang" />}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>

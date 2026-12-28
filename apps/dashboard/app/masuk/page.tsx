@@ -6,9 +6,11 @@ import { Isian, IsianSandi } from '@bantu/ui/components/isian';
 import { Switch } from '@bantu/ui/components/switch';
 import { Tombol } from '@bantu/ui/components/tombol';
 import { RuangAkun } from '@/komponen/akun';
+import { ALAMAT } from '@bantu/data/pengaturan';
 import { CobaCepat } from '@/komponen/coba-cepat';
 import { GalatUmum } from '@/komponen/galat-umum';
-import { contoh, layanan } from '@/komponen/layanan';
+import { contoh, layanan, MODE_COBA } from '@/komponen/layanan';
+import { PilihContoh } from '@/komponen/pilih-contoh';
 
 export default function Masuk() {
   const router = useRouter();
@@ -22,6 +24,7 @@ export default function Masuk() {
     const h = await layanan.masuk(String(d.get('wa')), String(d.get('sandi')), ingat);
     if (h.ok) router.push('/ringkasan'); else { aturGalat(h.galat.pesan); aturSibuk(false); }
   }
+  if (MODE_COBA && contoh) return <PilihContoh alat={contoh} />;
   return (
     <RuangAkun judul="Halo lagi!" ket="Masuk buat lanjut ngurus usahamu." gambar={['toko', 'koin', 'label']} alas="bg-terang">
       <form onSubmit={kirim} noValidate className="grid gap-5">
@@ -35,6 +38,7 @@ export default function Masuk() {
           <Link href="/daftar" className="inline-flex min-h-11 items-center underline underline-offset-4">Belum punya akun? Daftar</Link>
         </div>
       </form>
+      {!contoh && ALAMAT.coba && <p className="mt-4 border-t-2 border-garis pt-5 text-sekunder">Mau lihat-lihat dulu? <a href={ALAMAT.coba} className="inline-flex min-h-11 items-center font-bold text-teks underline underline-offset-4">Coba usaha contoh</a></p>}
       {contoh && <CobaCepat alat={contoh} className="mt-6 border-t-2 border-garis pt-6" />}
     </RuangAkun>
   );

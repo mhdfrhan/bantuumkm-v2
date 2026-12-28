@@ -8,6 +8,7 @@ RUMAH=${BANTU_RUMAH:-/etc/bantuumkm}
 RAHASIA=$RUMAH/rahasia.env
 # Satu baris per pemasangan yang berhasil, yang terbaru paling bawah.
 RIWAYAT=$RUMAH/versi.txt
+KEMASAN="api web dashboard admin coba"
 
 bilang() { printf '\n== %s\n' "$*"; }
 gagal() { printf '\nGAGAL: %s\n' "$*" >&2; exit 1; }
@@ -114,11 +115,13 @@ periksa() {
   if [ "$(nilai LINGKUNGAN)" = produksi ]; then
     cek "situs" "https://$d/" "200"
     cek "dashboard" "https://app.$d/masuk" "200"
+    cek "mode coba" "https://coba.$d/masuk" "200"
     cek "API dan database" "https://api.$d/readyz" "204"
     cek "daftar harga" "https://api.$d/v1/config" "200"
   else
     # Server sendiri bukan alamat tim, jadi percobaan memang harus menolaknya.
     tertutup "situs percobaan" "https://$d/"
+    tertutup "mode coba percobaan" "https://coba.$d/masuk"
     tertutup "API percobaan" "https://api.$d/readyz"
     cek "kabar bayar bisa masuk" "https://api.$d/v1/webhooks/payments/tidak-ada" "404 405"
   fi
@@ -140,12 +143,12 @@ pasang() {
   local s
   if berbagi; then
     # Membuat kemasan di sini bisa mengganggu proyek lain, jadi harus sudah dimuat dari hasil GitHub.
-    for s in api web dashboard admin; do docker image inspect "bantu-$s:$baru" > /dev/null 2>&1 || gagal "Kemasan versi $baru belum dimuat ke server"; done
+    for s in $KEMASAN; do docker image inspect "bantu-$s:$baru" > /dev/null 2>&1 || gagal "Kemasan versi $baru belum dimuat ke server"; done
   else
     [ -n "$lama" ] || pintu_kosong
     bilang "Bikin versi $baru"
     # Satu per satu, supaya memori server kecil tidak habis.
-    for s in api web dashboard admin; do VERSI=$baru dc build "$s"; done
+    for s in $KEMASAN; do VERSI=$baru dc build "$s"; done
   fi
   VERSI=$baru dc up -d --wait db
   if [ -n "$lama" ]; then bilang "Cadangkan data dulu"; cadangkan || gagal "Cadangannya tidak jadi. Tidak ada yang diubah"; fi
@@ -168,7 +171,7 @@ pasang() {
 buang_lama() {
   local s v simpan
   simpan=$(tail -n 3 "$RIWAYAT")
-  for s in api web dashboard admin; do
+  for s in $KEMASAN; do
     for v in $(docker image ls --format '{{.Tag}}' "bantu-$s"); do
       grep -qx -- "$v" <<< "$simpan" || docker image rm "bantu-$s:$v" > /dev/null 2>&1 || true
     done
@@ -206,7 +209,7 @@ kembali() {
   [ -n "$ke" ] && [ "$ke" != "$kini" ] || gagal "Tidak ada versi sebelumnya"
   grep -qx -- "$ke" "$RIWAYAT" || gagal "Versi $ke belum pernah jalan di sini"
   local s
-  for s in api web dashboard admin; do docker image inspect "bantu-$s:$ke" > /dev/null 2>&1 || gagal "Kemasan versi $ke sudah tidak ada"; done
+  for s in $KEMASAN; do docker image inspect "bantu-$s:$ke" > /dev/null 2>&1 || gagal "Kemasan versi $ke sudah tidak ada"; done
   bilang "Balik dari $kini ke $ke. Databasenya tetap, tidak ikut mundur"
   if ! nyalakan "$ke"; then nyalakan "$kini" || true; gagal "Versi $ke tidak mau menyala"; fi
   echo "$ke" >> "$RIWAYAT"
