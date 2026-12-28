@@ -7,7 +7,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Poster:** admin, Tulisan, Poster. Tampil di situs, dashboard, atau dua-duanya, dengan tanggal dan tautan yang boleh kosong. Migrasi 00051.
 - **Perubahan perilaku:** `MASA_UJI=ya` membuka simulasi di server asli. Tidak bisa bersama penyedia asli, dan penyedia asli tidak mau menyala selama tagihan simulasi masih ada.
 - **Bukti:** uji bobol simulasi, poster, dan masa uji lolos di PostgreSQL sementara, begitu juga uji semua jalur tertutup. Di server lengkap di laptop: poster di 360, bayar gagal, beli fitur sampai lunas, dan unggah poster dari admin.
-- **Belum dibuktikan:** aplikasi HP dengan server masa uji. Dua puluh satu fitur tambahan tetap "Segera", dan email serta WA otomatis belum punya penyedia.
+- **Terpasang:** versi `9a0c8f87aa76` di `bantuumkm.id`, 28 Des 2026. [Uji pemasangan dan saling membobol lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52292715477). Poster dilihat di situs dan halaman daftar yang asli, lebar 360.
+- **Belum dibuktikan:** daftar, simulasi bayar, dan AI lewat akun di situs asli. Aplikasi HP dengan server masa uji. Dua puluh satu fitur tambahan tetap "Segera", dan email serta WA otomatis belum punya penyedia.
 - **Membatalkan:** kosongkan `MASA_UJI`, matikan poster, dan tutup pendaftaran dari admin.
 
 ## 28 Des 2026 — Online, dan usaha contoh di halaman masuk
