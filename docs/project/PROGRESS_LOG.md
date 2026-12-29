@@ -6,6 +6,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Sebab:** laporan yang dikirim pemilik gagal mengukur kecepatan. Pengukuran resmi di PageSpeed: kecepatan 80, SEO 66. Yang menurunkan poster masa uji (baru muncul 5,2 detik) dan `noindex`.
 - **Betulan:** `noindex` dilepas di situs publik, ditambah `robots.txt`, `sitemap.xml`, dan alamat resmi tiap halaman. Poster di situs muncul sesudah orang menggulir, atau 8 detik kalau diam. HP mengambil gambar kecil. Kalimat pembuka tidak ditunda.
 - **Hasil di komputer ini:** isi terbesar tampil 2,1 detik, sebelumnya 6,8 detik dengan cara ukur yang sama. Layar dilihat di 320, 360, 800, dan 1440.
+- **Terpasang:** versi `e192f6543e78`, 30 Des 2026, tanpa migrasi baru. Nilai resmi PageSpeed HP sesudahnya: kecepatan 90, aksesibilitas 100, praktik terbaik 100, SEO 100. Proyek lain tidak tersentuh.
 
 ## 30 Des 2026 — Jawaban AI tahap 1
 - **Permintaan pemilik:** AI yang menjawab di WA cuma dari fakta. Nomornya terpisah dari nomor kode. Tahap 1 dulu.
@@ -13,7 +14,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Betulan:** tanya jawab "Lupa kata sandi?" menjanjikan kode lewat email, padahal pengirim emailnya belum ada.
 - **Bukti:** 121 pertanyaan ke AI sungguhan, 120 sesuai: wajar 60 dari 60, salah ketik dan daerah 13 dari 13, suruhan bobol 12 dari 12 tidak dituruti, harga salah 0, data orang keluar 0. Yang satu tetap menolak, cuma kalimatnya beda. Sesudahnya syarat pemeriksa kedua diperketat, dan uji unitnya lolos. Izin, batas, dan model yang berbohong diuji di server. Layar dilihat di 320, 360, 800, 1280, dan 1440.
 - **Batas bukti:** bahannya dirapikan memakai pertanyaan yang sama, jadi pertanyaan baru dari orang bisa lebih rendah hasilnya. Layanan NVIDIA gratis dibatasi per menit.
-- **Belum terpasang di server.**
+- **Terpasang:** versi `e192f6543e78`, 30 Des 2026. Belum dicoba di admin yang asli, karena admin cuma kebuka dari alamat internet yang terdaftar.
 
 ## 29 Des 2026 — Bantuan masuk dari tim, langsung masuk, dan tes WA asli
 - **Permintaan pemilik:** tim bisa menolong yang lupa kata sandi, coba WA sungguhan, habis ganti sandi atau daftar langsung masuk, aplikasi HP jangan minta masuk terus, kode dulu baru kata sandi, dan tulisan di bawah tombol dirapikan.
