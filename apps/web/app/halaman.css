@@ -221,8 +221,8 @@ html:not(.js) .tombol-menu { display: none; }
 .nota[data-simpan] .cap { opacity: 1; scale: 1; transition: opacity 120ms, scale 380ms var(--pegas); }
 
 /* Cara mulai */
-.mulai { margin: clamp(80px, 11vw, 168px) var(--sela) 0; border-radius: var(--bulat); background: var(--hijau); color: #fff; text-align: center; }
-.mulai__lekat { padding: clamp(72px, 9vw, 120px) var(--tepi); }
+.mulai { margin-top: clamp(80px, 11vw, 168px); clip-path: inset(0 var(--sela) round var(--bulat)); background: var(--hijau); color: #fff; text-align: center; }
+.mulai__lekat { padding: clamp(72px, 9vw, 120px) calc(var(--tepi) + var(--sela)); }
 .mulai .ringkas, .langkah p { color: #cfe9dc; }
 .jalan { --p: 1; position: relative; max-width: 1180px; margin: 48px auto 0; }
 .jalan__garis { position: absolute; }
@@ -524,6 +524,7 @@ html:not(.js) .tombol-menu { display: none; }
   .gerak .guna[data-tiba] .guna__alas img, .gerak .usaha[data-tiba] > img { transform: none; transition: transform 900ms var(--pegas); }
   .judul--utama .kata > span { animation: kata-naik 760ms var(--lepas) calc(40ms + var(--i) * 50ms) backwards; }
   .masuk { animation: muncul 600ms ease-out var(--d) backwards; }
+  .pembuka__ringkas { animation-name: muncul-duluan; }
   .gerak h2 .kata > span { transform: translateY(115%) rotate(6deg); transform-origin: 0 100%; }
   .gerak h2[data-tiba] .kata > span { transform: none; transition: transform 620ms var(--lepas) calc(var(--i) * 40ms); }
   .gerak .lembar { clip-path: inset(0 7% 12% 7% round 60px); }
@@ -554,6 +555,8 @@ html:not(.js) .tombol-menu { display: none; }
 @keyframes masuk-muncul { from { opacity: 0; scale: 0.6; translate: 0 24px; } }
 @keyframes hari-isi { from { background-size: 100% 0; } }
 @keyframes kata-naik { from { transform: translateY(115%) rotate(6deg); } }
+/* Mulai dari 1%, bukan 0. Di mata sama saja, tapi browser langsung menghitung tulisannya sudah tampil. */
+@keyframes muncul-duluan { from { opacity: 0.01; } }
 @keyframes muncul { from { opacity: 0; } }
 @keyframes hp-naik { from { transform: translateY(70%) rotate(-7deg); } }
 @keyframes benda-lompat { from { transform: translateY(60%) scale(0.3) rotate(-30deg); opacity: 0; } }

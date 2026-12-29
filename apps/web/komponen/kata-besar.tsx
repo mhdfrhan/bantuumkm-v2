@@ -18,11 +18,14 @@ const HURUF: [number, string][] = [
 export function KataBesar() {
   const svg = useRef<SVGSVGElement>(null);
   const huruf = useRef<(SVGPathElement | null)[]>([]);
+  const tadi = useRef(-1);
   useGulir(() => {
     const el = svg.current!;
     const w = batasi((innerHeight - atasLayar(el)) / (el.getBoundingClientRect().height + 60));
-    huruf.current.forEach((h, i) => { h!.style.transform = `translateY(${((1 - batasi(w * 1.9 - i * 0.1)) ** 3 * 110).toFixed(1)}px)`; });
-  }, () => huruf.current.forEach((h) => { h!.style.transform = ''; }));
+    if (w === tadi.current) return;
+    tadi.current = w;
+    return () => huruf.current.forEach((h, i) => { h!.style.transform = `translateY(${((1 - batasi(w * 1.9 - i * 0.1)) ** 3 * 110).toFixed(1)}px)`; });
+  }, () => { tadi.current = -1; huruf.current.forEach((h) => { h!.style.transform = ''; }); });
   return (
     <svg className="kata-besar" viewBox="0 -1 790 105" role="img" aria-label="BantuUMKM" ref={svg}>
       <g fill="#005c3d" fillRule="evenodd">

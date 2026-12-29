@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { siapkan } from '@/isi/setelan';
 import { GerakHalaman } from './gerak-halaman';
+import { GuliranHalus } from './guliran-halus';
 import { Kaki } from './kaki';
 import { Kepala } from './kepala';
 import { PasangSetelan } from './pasang-setelan';
@@ -19,6 +20,7 @@ export async function Bingkai({ children }: { children: ReactNode }) {
         <Kaki />
       </PasangSetelan>
       <GerakHalaman />
+      <GuliranHalus />
     </>
   );
 }

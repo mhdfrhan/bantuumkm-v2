@@ -15,19 +15,26 @@ export const sedangDiam = () => media().matches;
 export const useDiam = () => useSyncExternalStore(ikutiDiam, sedangDiam, () => false);
 
 /* Satu putaran gambar untuk semua gerak yang ikut guliran, supaya halaman tetap ringan. */
-type Langkah = (beda: number) => boolean | void;
+type Lanjut = boolean | void;
+/* Langkah mengukur dulu, lalu mengembalikan fungsi yang mengubah tampilan. Semua ukuran dibaca sebelum ada yang diubah, supaya browser nggak menata ulang halaman berkali-kali dalam satu bingkai. */
+type Langkah = (beda: number) => Lanjut | (() => Lanjut);
 const gulir = new Set<Langkah>();
 let posisi = 0;
 let bingkai = 0;
+let terakhir = 0;
 export const posisiGulir = () => posisi;
 export const atasLayar = (el: Element) => el.getBoundingClientRect().top + scrollY - posisi;
 export const majuGulir = (el: Element, dari: number, sampai: number) => batasi((dari * innerHeight - atasLayar(el)) / ((dari - sampai) * innerHeight));
-function putar() {
+function putar(kini: number) {
   bingkai = 0;
+  /* Lajunya dihitung dari waktu, jadi sama di layar 60 Hz maupun 120 Hz. Bingkai pertama sesudah diam dihitung satu bingkai biasa. */
+  const lama = Math.min(50, terakhir ? kini - terakhir : 1000 / 60);
   const beda = scrollY - posisi;
-  posisi = Math.abs(beda) < 0.3 ? scrollY : posisi + beda * 0.16;
+  posisi = Math.abs(beda) < 0.3 ? scrollY : posisi + beda * (1 - 0.84 ** (lama * 0.06));
   let lanjut = posisi !== scrollY;
-  for (const f of gulir) if (f(beda) === true) lanjut = true;
+  const hasil = [...gulir].map((f) => f(beda));
+  for (const h of hasil) if ((typeof h === 'function' ? h() : h) === true) lanjut = true;
+  terakhir = lanjut ? kini : 0;
   if (lanjut) bangunkan();
 }
 export function bangunkan() { if (!bingkai) bingkai = requestAnimationFrame(putar); }

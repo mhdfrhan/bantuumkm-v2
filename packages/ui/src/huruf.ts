@@ -2,9 +2,9 @@ import localFont from 'next/font/local';
 
 const jakarta = localFont({
   src: [
-    { path: '../huruf/jakarta-medium.woff', weight: '500' },
-    { path: '../huruf/jakarta-bold.woff', weight: '700' },
-    { path: '../huruf/jakarta-extrabold.woff', weight: '800' },
+    { path: '../huruf/jakarta-medium.woff2', weight: '500' },
+    { path: '../huruf/jakarta-bold.woff2', weight: '700' },
+    { path: '../huruf/jakarta-extrabold.woff2', weight: '800' },
   ],
   variable: '--huruf-jakarta',
   display: 'swap',

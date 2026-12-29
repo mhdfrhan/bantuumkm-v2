@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — Guliran halus, bagian empat langkah penuh, dan kecepatan dikejar ke 100
+- **Permintaan pemilik:** kecepatan 100 tanpa mengubah gaya dan animasi, bagian "Mulainya cuma empat langkah" penuh tanpa putih di kiri kanan, dan guliran pakai Lenis tanpa patah-patah.
+- **Lenis 1.3.32** (izin pemilik) dipasang di situs publik, cuma dimuat di perangkat dengan mouse atau touchpad. Berhenti sendiri selagi poster atau panel terbuka, dan mati kalau perangkatnya minta gerak dikurangi.
+- **Empat langkah:** masuknya masih membulat, lalu melebar penuh sebelum garisnya mulai jalan. Berlaku di HP juga.
+- **Patah-patah:** gerak yang ikut guliran sekarang mengukur semuanya dulu baru mengubah. Di HP 360 dengan prosesor diperlambat 4 kali, waktu tengah tiap bingkai turun dari 60 ms jadi 6 ms, tugas panjang dari 399 jadi 0 sampai 1.
+- **Kecepatan:** huruf dipindah ke woff2 (70 KB jadi 50 KB) dan tulisan pembuka mulai dari 1%, bukan 0, jadi langsung dihitung tampil. Lighthouse di komputer ini: HP 97 sampai 100, desktop 100. Angkanya turun kalau kartu grafis komputer ini lagi dipakai program lain.
+- **Dicek:** potret seluruh beranda sebelum dan sesudah di 360, 800, dan 1440 dibandingkan. Tinggi halaman sama persis, yang beda cuma bagian empat langkah dan gerakan yang lagi berjalan.
+
 ## 30 Des 2026 — Situs dibuka ke Google dan dipercepat
 - **Permintaan pemilik:** hasil Lighthouse jelek, SEO dibuat 100 sekarang juga.
 - **Sebab:** laporan yang dikirim pemilik gagal mengukur kecepatan. Pengukuran resmi di PageSpeed: kecepatan 80, SEO 66. Yang menurunkan poster masa uji (baru muncul 5,2 detik) dan `noindex`.

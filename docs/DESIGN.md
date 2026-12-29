@@ -183,6 +183,9 @@ Halus dan cepat, sekali jalan.
 - Masuk berurutan dengan `urut(n)`, paling banyak sembilan langkah, sisanya masuk bareng.
 - Menu tumbuh dari sudut yang menempel ke tombolnya: tombol di kiri dari kiri atas, tombol di kanan dari kanan atas, dan dari bawah kalau menunya terbuka ke atas.
 - Dua lengkung saja: `ease-lepas` untuk masuk, `ease-pegas` untuk sentuhan.
+- Guliran situs publik dihaluskan Lenis (`guliran-halus.tsx`), cuma buat mouse dan touchpad. Layar sentuh pakai guliran bawaan HP. Dashboard dan admin nggak memakainya.
+- Gerak yang ikut guliran lewat `useGulir`: ukur dulu, lalu kembalikan fungsi yang mengubah tampilan. Jangan mengukur dan mengubah bergantian, itu yang bikin patah-patah di HP lambat.
+- Tulisan terbesar di pembuka mulai dari `opacity: 0.01`, bukan 0, supaya browser langsung menghitungnya sudah tampil.
 - Gerakkan posisi, ukuran, dan kejernihan lewat `translate`, `scale`, `opacity`. Jangan menggerakkan lebar atau tinggi daftar panjang.
 - Jangan menahan orang menekan tombol sampai gerakan selesai. Kalau perangkatnya minta gerakan dikurangi, langsung tampil jadi.
 

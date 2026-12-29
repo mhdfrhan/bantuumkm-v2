@@ -27,7 +27,10 @@ const KEMASAN: [NamaGambar, string, string][] = [['dus', '1 dus', '40 bungkus'],
 export function SisaMi() {
   const angka = useRef<HTMLElement>(null);
   const kemasan = useRef<HTMLUListElement>(null);
-  useGulir(() => { angka.current!.textContent = String(Math.round(batasi(majuGulir(kemasan.current!, 0.6, 0.34)) * -47 + 200)); }, () => { angka.current!.textContent = '153'; });
+  useGulir(() => {
+    const sisa = String(Math.round(batasi(majuGulir(kemasan.current!, 0.6, 0.34)) * -47 + 200));
+    return () => { if (angka.current!.textContent !== sisa) angka.current!.textContent = sisa; };
+  }, () => { angka.current!.textContent = '153'; });
   return (
     <>
       <div className="lembar__teks">
