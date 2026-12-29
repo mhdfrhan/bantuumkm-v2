@@ -25,15 +25,15 @@ export default async function Depan() {
   const [setelan, artikel] = await Promise.all([siapkan(), daftarArtikel()]);
   return (
     <>
-      <Poster semua={posterDi(setelan, 'site')} />
+      <Poster semua={posterDi(setelan, 'site')} sesudahGulir />
       <section className="pembuka" aria-labelledby="judul-utama">
         <Judul tingkat="h1" id="judul-utama" className="judul--utama" teks={tulisan('depan.judul')} />
-        <p className="pembuka__ringkas masuk" style={jeda('520ms')}>{tulisan('depan.ringkas')}</p>
-        <div className="pembuka__aksi masuk" style={jeda('680ms')}>
+        <p className="pembuka__ringkas masuk" style={jeda('0ms')}>{tulisan('depan.ringkas')}</p>
+        <div className="pembuka__aksi masuk" style={jeda('160ms')}>
           <TombolTautan {...ajakan(tulisan('depan.tombol'))} size="lg" />
           <TombolTautan teks={tulisan('depan.tombol2')} href="#jenis-usaha" size="lg" variant="outline" />
         </div>
-        <p className="pembuka__status masuk" style={jeda('760ms')}>{daftarDibuka() ? <>{tulisan('depan.status')}{ALAMAT.contoh && <> <a href={`${ALAMAT.dashboard}/masuk#contoh`} className="font-bold underline underline-offset-4">Coba usaha contoh</a></>}</> : ALAMAT.contoh ? 'Pendaftarannya belum dibuka, tapi usaha contohnya udah bisa kamu coba.' : 'Pendaftarannya belum dibuka. Harga dan isinya udah bisa kamu lihat.'}</p>
+        <p className="pembuka__status masuk" style={jeda('240ms')}>{daftarDibuka() ? <>{tulisan('depan.status')}{ALAMAT.contoh && <> <a href={`${ALAMAT.dashboard}/masuk#contoh`} className="font-bold underline underline-offset-4">Coba usaha contoh</a></>}</> : ALAMAT.contoh ? 'Pendaftarannya belum dibuka, tapi usaha contohnya udah bisa kamu coba.' : 'Pendaftarannya belum dibuka. Harga dan isinya udah bisa kamu lihat.'}</p>
         <Panggung />
       </section>
 
@@ -49,7 +49,7 @@ export default async function Depan() {
         <div className="lembaran">
           <article className="lembar lembar--uang" data-tampak aria-labelledby="l-uang">
             <div className="lembar__teks">
-              <Gambar nama="koin" className="lembar__ikon" data-melayang="34" />
+              <Gambar nama="koin" sizes="(max-width: 979px) 100px, 190px" className="lembar__ikon" data-melayang="34" />
               <h3 id="l-uang" data-masuk="naik">Uang di laci harus pas</h3>
               <p data-masuk="naik">Mau tutup toko? Hitung dulu uangnya. Pas, kurang, atau lebih, langsung ketahuan.</p>
             </div>

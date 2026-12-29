@@ -71,10 +71,11 @@ const BESAR = { baju, beras, cuci, dus, gunting, kamera, koin, kopi, label, lapt
 const KECIL: Record<keyof typeof BESAR, typeof toko> = { baju: bajuKecil, beras: berasKecil, cuci: cuciKecil, dus: dusKecil, gunting: guntingKecil, kamera: kameraKecil, koin: koinKecil, kopi: kopiKecil, label: labelKecil, laptop: laptopKecil, mi: miKecil, pak: pakKecil, roti: rotiKecil, servis: servisKecil, toko: tokoKecil, truk: trukKecil, hp: hpKecil, tablet: tabletKecil, printer: printerKecil, laci: laciKecil, scanner: scannerKecil, timbangan: timbanganKecil, papanqr: papanqrKecil, kertas: kertasKecil, dudukan: dudukanKecil, layar: layarKecil, daya: dayaKecil, setringkas: setringkasKecil, settoko: settokoKecil, settimbang: settimbangKecil, setkafe: setkafeKecil, setbengkel: setbengkelKecil, setgudang: setgudangKecil };
 export type NamaGambar = keyof typeof BESAR;
 
-/** Benda 3D BantuUMKM. Hanya hiasan, jadi dilewati pembaca layar. */
+/** Benda 3D BantuUMKM. Hanya hiasan, jadi dilewati pembaca layar. `sizes` diisi lebar tampilnya, supaya HP mengambil yang kecil dan layar lebar mengambil yang besar. */
 export function Gambar({ nama, kecil, segera, ...sisa }: { nama: NamaGambar; kecil?: boolean; segera?: boolean } & ComponentProps<'img'>) {
   const g = (kecil ? KECIL : BESAR)[nama];
-  return <img src={g.src} width={g.width} height={g.height} alt="" loading={segera ? undefined : 'lazy'} decoding="async" draggable={false} {...sisa} />;
+  const pilihan = sisa.sizes && !kecil ? `${KECIL[nama].src} ${KECIL[nama].width}w, ${g.src} ${g.width}w` : undefined;
+  return <img srcSet={pilihan} src={g.src} width={g.width} height={g.height} alt="" loading={segera ? undefined : 'lazy'} decoding="async" fetchPriority="low" draggable={false} {...sisa} />;
 }
 
 export function Logo(props: ComponentProps<'img'>) {

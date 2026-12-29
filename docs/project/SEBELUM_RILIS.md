@@ -42,7 +42,7 @@ Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).
 - [ ] Coba Biteship asli sebelum `TOKO_KURIR` diisi.
 - [ ] Foto toko pindah ke R2.
 - [ ] Aplikasi HP dibangun ulang. Unggah foto toko butuh modul Android dan iPhone yang baru. Yang iPhone belum pernah dikompilasi.
-- [ ] Halaman toko masih `noindex` seperti situs lainnya.
+- [ ] Halaman toko masih `noindex`, walau situsnya sudah dibuka ke Google. Putuskan kapan toko pelanggan boleh dicari.
 - [ ] Notifikasi pesanan dan chat baru tampil di dalam aplikasi, sampai Firebase dipasang.
 
 ## Celah fitur tambahan dan alat
@@ -178,7 +178,9 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Harga alat kasir diisi, dan nomor kontak serta alamat pengiriman alat disimpan aman di server.
 
 ## Teknis
-- [ ] `noindex` dilepas hanya di situs publik. Dashboard dan admin tetap `noindex`.
+- [ ] Bahan jawaban AI "Masih masa uji" dihapus atau diganti di admin, menu Tulisan, Jawaban AI.
+- [ ] Halaman Privasi menyebut penyedia AI sebelum AI menjawab pelanggan lewat WA.
+- [x] `noindex` dilepas hanya di situs publik, 30 Des 2026, atas permintaan pemilik walau masih masa uji. Dashboard, admin, dan halaman toko tetap `noindex`.
 - [ ] Alamat antar aplikasi diisi lewat `NEXT_PUBLIC_ALAMAT_WEB`, `NEXT_PUBLIC_ALAMAT_DASHBOARD`, dan `NEXT_PUBLIC_ALAMAT_ADMIN`.
 - [ ] Sitemap untuk situs publik, termasuk artikelnya. Canonical dan gambar berbagi artikel sudah ada, 25 Des 2026.
 - [ ] Lint, uji unit, uji E2E, serta uji di tablet Advan A10 dan HP sungguhan, Safari, dan Firefox.

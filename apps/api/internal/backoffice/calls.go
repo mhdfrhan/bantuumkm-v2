@@ -488,6 +488,15 @@ func init() {
 			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waTry(ctx, v, c) }
 		}},
 
+		/* Jawaban AI */
+		"bahanAi": {menu: "tulisan", need: "lihat", run: func(*args) desk { return (*Desk).guideState }},
+		"cobaAi": {menu: "tulisan", need: "ubah", open: func(a *args) plain {
+			question := a.text(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.guideTry(ctx, v, c, question)
+			}
+		}},
+
 		"catatUnduh": {special: "unduh", code: true, run: func(a *args) desk {
 			what := cut(a.text(0), 80)
 			return func(d *Desk) (any, error) {

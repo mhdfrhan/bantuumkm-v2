@@ -31,5 +31,5 @@ export function Barisan() {
       x.style.transform = `translateY(${(sisa * 85).toFixed(1)}%) rotate(${(sisa * (i - 3) * 12).toFixed(1)}deg)`;
     });
   }, () => isi().forEach((x) => { x.style.transform = ''; }));
-  return <div className="barisan" aria-hidden="true" ref={el}>{BARIS.map((n) => <div key={n}><Gambar nama={n} /></div>)}</div>;
+  return <div className="barisan" aria-hidden="true" ref={el}>{BARIS.map((n) => <div key={n}><Gambar nama={n} sizes="(max-width: 979px) 100px, 25vw" /></div>)}</div>;
 }

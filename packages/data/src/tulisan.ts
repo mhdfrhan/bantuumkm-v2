@@ -62,7 +62,7 @@ export const BANTUAN: { judul: string; isi: IsiTanya[] }[] = [
   ] },
   { judul: 'Akun', isi: [
     { tanya: 'Ganti nomor HP, gimana?', jawab: 'Chat kami dari menu Bantuan. Nanti tim kami yang gantiin, setelah dicek itu beneran kamu.' },
-    { tanya: 'Lupa kata sandi?', jawab: 'Ketuk Lupa kata sandi di halaman masuk. Nanti kodenya dikirim ke email kamu, jadi isi emailmu waktu daftar ya.' },
+    { tanya: 'Lupa kata sandi?', jawab: 'Ketuk Lupa kata sandi di halaman masuk, terus ikutin langkahnya. Kalau caranya nggak bisa dipakai, tekan Cara lain, terus Hubungi tim.' },
     { tanya: 'Ada yang minta kode masukku. Boleh dikasih?', jawab: 'Jangan, ya. Kami nggak pernah minta kode masuk atau kata sandi kamu.' },
   ] },
 ];

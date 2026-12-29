@@ -16,8 +16,15 @@ function diam(): Record<string, string> {
 }
 const siap = async (alamat: string) => { const g = new Image(); g.src = alamat; try { await g.decode(); return true; } catch { return false; } };
 
-/** Poster dari tim. Cuma satu yang muncul, dan baru muncul sesudah gambarnya kebuka. */
-export function Poster({ semua }: { semua: IsiPoster[] }) {
+/** Menunggu orangnya mulai menggulir, atau 8 detik kalau diam. */
+const mulaiGulir = (batal: AbortSignal) => new Promise<void>((jadi) => {
+  const t = setTimeout(jadi, 8000);
+  addEventListener('scroll', () => { clearTimeout(t); jadi(); }, { once: true, passive: true, signal: batal });
+  batal.addEventListener('abort', () => clearTimeout(t));
+});
+
+/** Poster dari tim. Cuma satu yang muncul, dan baru muncul sesudah gambarnya kebuka. `sesudahGulir` buat situs publik, supaya isi halamannya kelihatan duluan dan nggak langsung ketutup. */
+export function Poster({ semua, sesudahGulir }: { semua: IsiPoster[]; sesudahGulir?: boolean }) {
   const [isi, aturIsi] = useState<IsiPoster | null>(null);
   const [buka, aturBuka] = useState(false);
   const [centang, aturCentang] = useState(false);
@@ -26,10 +33,10 @@ export function Poster({ semua }: { semua: IsiPoster[] }) {
     if (sudah.current) return;
     const d = diam(), p = semua.find((x) => !ditutup.has(x.id) && d[x.id] !== hariIni());
     if (!p) return;
-    let batal = false;
-    void siap(p.gambar).then((ya) => { if (ya && !batal) { sudah.current = true; aturIsi(p); aturBuka(true); } });
-    return () => { batal = true; };
-  }, [semua]);
+    const batal = new AbortController();
+    void Promise.all([siap(p.gambar), sesudahGulir && mulaiGulir(batal.signal)]).then(([ya]) => { if (ya && !batal.signal.aborted) { sudah.current = true; aturIsi(p); aturBuka(true); } });
+    return () => batal.abort();
+  }, [semua, sesudahGulir]);
   function tutup() {
     if (isi) {
       semua.forEach((x) => ditutup.add(x.id));

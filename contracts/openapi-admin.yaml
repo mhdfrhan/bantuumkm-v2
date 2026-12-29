@@ -1006,6 +1006,26 @@ paths:
       x-hak: atur
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bahanAi:
+    post:
+      operationId: bahanAi
+      summary: 'Semua bahan yang boleh dipakai AI buat menjawab.'
+      x-isian: ''
+      x-jawaban: 'KeadaanBahan'
+      x-menu: 'tulisan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/cobaAi:
+    post:
+      operationId: cobaAi
+      summary: 'Mencoba jawaban AI tanpa mengirim WA. Pertanyaannya nggak disimpan.'
+      x-isian: 'pertanyaan: string'
+      x-jawaban: 'JawabanAi'
+      x-menu: 'tulisan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/catatUnduh:
     post:
       operationId: catatUnduh

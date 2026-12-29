@@ -36,7 +36,7 @@ export function SisaMi() {
         <p className="sisa" data-masuk="naik"><span className="sr-only">Sisa 153 bungkus.</span><span aria-hidden="true">Sisa <b ref={angka}>153</b> bungkus</span></p>
       </div>
       <ul className="kemasan" ref={kemasan}>
-        {KEMASAN.map(([g, n, i], k) => <li key={g} style={urut(k)} data-melayang={14 + (k % 3) * 14}><Gambar nama={g} /><b>{n}</b><span>{i}</span></li>)}
+        {KEMASAN.map(([g, n, i], k) => <li key={g} style={urut(k)} data-melayang={14 + (k % 3) * 14}><Gambar nama={g} sizes="(max-width: 639px) 90px, 250px" /><b>{n}</b><span>{i}</span></li>)}
       </ul>
     </>
   );

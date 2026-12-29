@@ -1,6 +1,7 @@
 package backoffice
 
 import (
+	"bantuumkm/api/internal/ai"
 	"cmp"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -67,6 +69,7 @@ func init() {
 		"tulisan":     document("tulisan", func(x *Text) string { return x.ID }, checkText),
 		"poster":      document("poster", func(x *settings.Poster) string { return x.ID }, checkPoster),
 		"tanya":       document("tanya", func(x *Faq) string { return x.ID }, checkFaq),
+		"bahan":       document("bahan", func(x *GuideText) string { return x.ID }, checkGuideText),
 		"pesan":       document("pesan", func(x *AutoMessage) string { return x.ID }, checkAuto),
 		"sistem":      document("sistem", func(x *Setting) string { return x.ID }, checkSetting),
 		"sambungan":   document("sambungan", func(x *Connection) string { return x.ID }, checkConnection),
@@ -1086,6 +1089,24 @@ func checkPoster(d *Desk, _, x *settings.Poster, f faults) error {
 func checkFaq(_ *Desk, _, x *Faq, f faults) error {
 	for k, v := range map[string]string{"halaman": x.Page, "kelompok": x.Group, "tanya": x.Question, "jawab": x.Answer} {
 		f.must(k, v)
+	}
+	return nil
+}
+
+func checkGuideText(_ *Desk, _, x *GuideText, f faults) error {
+	for _, v := range []struct {
+		field, text string
+		most        int
+	}{{"kelompok", x.Group, 40}, {"judul", x.Title, 80}, {"kata", x.Ask, 400}, {"isi", x.Text, 600}} {
+		if v.field != "kata" {
+			f.must(v.field, v.text)
+		}
+		if utf8.RuneCountInString(v.text) > v.most {
+			f[v.field] = fmt.Sprintf("Kepanjangan, maksimal %d huruf.", v.most)
+		}
+	}
+	if bad := ai.UnknownSlot(x.Text); bad != "" {
+		f["isi"] = "Tanda {" + bad + "} nggak dikenal, jadi angkanya nggak bisa diisi."
 	}
 	return nil
 }

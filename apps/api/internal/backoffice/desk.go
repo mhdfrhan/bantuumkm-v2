@@ -120,6 +120,8 @@ type Service struct {
 	Mail bool
 	// sums membatasi tiap pengajuan, supaya yang gagal terus tidak memakai AI tanpa batas.
 	sums *limit.Limiter
+	// asks membatasi tiap orang tim waktu mencoba jawaban AI.
+	asks *limit.Limiter
 
 	saving, tending sync.Mutex
 }

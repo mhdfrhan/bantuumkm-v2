@@ -49,7 +49,7 @@ export function Panggung() {
     <div className="panggung" ref={panggung} role="img" aria-label="Contoh tampilan aplikasi dan dashboard: jualan yang dicatat di HP langsung masuk ke uang hari ini">
       <div className="dash" ref={dash} aria-hidden="true"><div className="dash__masuk"><PeragaDashboard adegan={adegan} /></div></div>
       <div aria-hidden="true">
-        {BENDA.map(([n], i) => <div key={n} className={`benda benda--${n}`} ref={(el) => { benda.current[i] = el; }}><Gambar nama={n} segera /></div>)}
+        {BENDA.map(([n], i) => <div key={n} className={`benda benda--${n}`} ref={(el) => { benda.current[i] = el; }}><Gambar nama={n} sizes="(max-width: 767px) 100px, 27vw" /></div>)}
       </div>
       <div className="hp" ref={hp} aria-hidden="true"><div className="hp__masuk"><PeragaHp adegan={adegan} /></div></div>
     </div>

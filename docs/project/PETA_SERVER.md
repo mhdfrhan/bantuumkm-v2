@@ -141,6 +141,7 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 | 9 | admin: poster | `unggahPoster` |
 | 7 | admin: server | `keadaanServer` `daftarCadangan` `buatCadangan` `cekCadangan` `daftarPerawatan` `rawatSekarang` |
 | 7+ | admin: nomor WA | `keadaanWa` `sambungkanWa` `lepasWa` `nyalakanWa` `cobaWa` |
+| 7+ | admin: jawaban AI | `bahanAi` `cobaAi` |
 
 ## Titipan dari fase sebelumnya
 | Fase | Yang harus diingat |

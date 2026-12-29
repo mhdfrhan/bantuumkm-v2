@@ -1,7 +1,7 @@
 # AI penjawab WA
 Diminta pemilik 29 Des 2026: nomor WA BantuUMKM bisa menjawab sendiri pakai AI, cuma dari fakta, aman, dan bisa dinyalakan atau dimatikan dari admin.
 
-> Status: **rencana, belum dikerjakan.** Menunggu persetujuan pemilik di bagian [Yang perlu diputuskan](#yang-perlu-diputuskan).
+> Status: **disetujui, nomornya terpisah.** Tahap 1 jadi 30 Des 2026, keputusannya [0030](../decisions/0030-jawaban-ai.md). Tahap 2 dan 3 belum dikerjakan.
 
 ## Yang bisa dan tidak bisa dijanjikan
 - **Tidak ada AI yang pasti tidak pernah salah.** Yang bisa dibuat: jawaban yang tidak punya sumber tidak terkirim, dan harga selalu diambil dari data, bukan karangan AI. Kalau ragu, AI bilang belum tahu dan pertanyaannya masuk ke tim.
@@ -22,7 +22,7 @@ Satu tempat di server bernama **bahan jawaban**, diisi dari yang sudah ada:
 
 - **Data usaha pelanggan tidak ikut**, termasuk omzet, stok, tagihan, dan nama. Yang menanyakan itu diarahkan masuk ke aplikasinya.
 - Yang masih draf, belum dijual, atau catatan dalam tidak pernah jadi bahan.
-- Bahannya ratusan, bukan jutaan, jadi cukup pencarian bawaan PostgreSQL. Tidak perlu paket atau layanan baru.
+- Bahannya ratusan, bukan jutaan, jadi dicari di ingatan server. Tidak perlu paket atau layanan baru.
 
 ## Alurnya
 | Langkah | Yang dikerjakan server |
@@ -66,7 +66,7 @@ Di Pengaturan sistem, bagian Nomor WA:
 - Kalau tim membalas dari HP, AI diam buat orang itu selama 12 jam.
 
 ## Urutan kerja
-1. **Bahan jawaban dan Coba tanya di admin.** Bisa dipakai tanpa nomor WA.
+1. **Bahan jawaban dan Coba tanya di admin.** Selesai. Tempatnya di menu Tulisan, Jawaban AI.
 2. **Sambungan ke WA** dengan GOWA tiruan, saklar, jatah, serah ke tim, dan uji bobol.
 3. **Nomor asli** dengan jatah kecil, sesudah nomornya ada.
 
@@ -80,7 +80,7 @@ Kalau tidak tercapai, saklarnya tetap terkunci.
 ## Membatalkan
 Matikan saklarnya. Nomor dan kode lupa sandi tetap jalan.
 
-## Yang perlu diputuskan
-1. Nomor terpisah buat obrolan (saran), atau satu nomor dengan nomor kode.
+## Yang diputuskan
+1. Nomor terpisah buat obrolan. **Disetujui 29 Des 2026.**
 2. AI cuma menjawab soal BantuUMKM, tidak soal data usaha pelanggan (saran).
 3. Menjawab 24 jam (saran), atau cuma di luar jam kerja tim.

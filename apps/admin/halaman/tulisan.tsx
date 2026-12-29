@@ -7,18 +7,19 @@ import { Lencana } from '@bantu/ui/components/daftar';
 import type { Pengumuman, PesanOtomatis, PosterAdmin, TanyaAdmin, Tulisan } from '@bantu/data/tipe-admin';
 import { Bagian, Judul, useBagian } from '@/komponen/alat';
 import { KelolaKoleksi, type Kolom } from '@/komponen/koleksi';
+import { JawabanAiAdmin } from './jawaban-ai';
 import { siapkanGambar } from '@/komponen/gambar';
 import { alamatGambar, layanan } from '@/komponen/layanan';
 import { useAdmin, usePilihan } from '@/komponen/ruang';
 
-const BAGIAN = [{ kunci: 'situs', nama: 'Tulisan situs' }, { kunci: 'tanya', nama: 'Tanya jawab' }, { kunci: 'poster', nama: 'Poster' }, { kunci: 'pengumuman', nama: 'Pengumuman' }, { kunci: 'pesan', nama: 'Pesan otomatis' }];
+const BAGIAN = [{ kunci: 'situs', nama: 'Tulisan situs' }, { kunci: 'tanya', nama: 'Tanya jawab' }, { kunci: 'poster', nama: 'Poster' }, { kunci: 'pengumuman', nama: 'Pengumuman' }, { kunci: 'pesan', nama: 'Pesan otomatis' }, { kunci: 'ai', nama: 'Jawaban AI' }];
 export function HalamanTulisan() {
   const kini = useBagian(BAGIAN);
   return (
     <>
       <Judul ket="Semua kata yang dilihat orang bisa kamu ganti dari sini.">Tulisan</Judul>
       <Bagian semua={BAGIAN} kini={kini} />
-      {kini === 'situs' && <Situs />}{kini === 'tanya' && <Tanya />}{kini === 'poster' && <SemuaPoster />}{kini === 'pengumuman' && <SemuaPengumuman />}{kini === 'pesan' && <Pesan />}
+      {kini === 'situs' && <Situs />}{kini === 'tanya' && <Tanya />}{kini === 'poster' && <SemuaPoster />}{kini === 'pengumuman' && <SemuaPengumuman />}{kini === 'pesan' && <Pesan />}{kini === 'ai' && <JawabanAiAdmin />}
     </>
   );
 }
@@ -68,7 +69,7 @@ function SemuaPoster() {
     { n: 'tautan', label: 'Tautan', jenis: 'teks', opsional: true, maks: 500, bantu: 'Kebuka kalau gambarnya ditekan. Kosongin kalau nggak perlu.' },
     { n: 'mulai', label: 'Mulai tampil', jenis: 'tanggal' }, { n: 'selesai', label: 'Sampai', jenis: 'tanggal', bantu: 'Kosongin kalau mau tampil terus sampai kamu matiin.' }, { n: 'nyala', label: 'Tampilin', jenis: 'saklar' },
   ];
-  return <KelolaKoleksi koleksi="poster" tambah="Pasang poster" keadaan="Poster muncul begitu orang buka situs atau dashboard." kosong={{ nama: '', gambar: '', teks: '', tampil: 'dua', tautan: '', mulai: kini, selesai: '', nyala: true }} kolom={() => kolom} cari={(p) => p.nama} baris={(p) => {
+  return <KelolaKoleksi koleksi="poster" tambah="Pasang poster" keadaan="Di dashboard poster langsung muncul. Di situs muncul begitu orang mulai menggulir." kosong={{ nama: '', gambar: '', teks: '', tampil: 'dua', tautan: '', mulai: kini, selesai: '', nyala: true }} kolom={() => kolom} cari={(p) => p.nama} baris={(p) => {
     const tampil = p.nyala && p.mulai <= kini && (!p.selesai || p.selesai >= kini);
     return { judul: p.nama, ket: `${TEMPAT.find((t) => t.nilai === p.tampil)?.teks}, ${p.selesai ? `sampai ${formatPanjang(p.selesai)}` : 'sampai dimatiin'}`, depan: <img src={alamatGambar(p.gambar)} alt="" className="h-16 w-13 shrink-0 rounded-xl bg-abu object-cover" />, kanan: <Lencana nada={tampil ? 'aman' : 'biasa'}>{!p.nyala ? 'Mati' : p.mulai > kini ? 'Belum mulai' : tampil ? 'Tampil' : 'Udah lewat'}</Lencana> };
   }} />;

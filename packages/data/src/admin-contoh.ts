@@ -104,6 +104,7 @@ function isiPaketBaru(s: Simpan) {
 }
 /** Pengajuan uang balik contoh, plus kolom baru di pesanan dan modul khusus. Sekali aja. */
 function uangBaru(s: Simpan) {
+  s.isi.bahan ??= isiAwal(ruangContoh()).bahan;
   if (s.uang27) return;
   const awal = isiAwal(ruangContoh());
   s.isi.sistem.push(...awal.sistem.filter((x) => !s.isi.sistem.some((y) => y.id === x.id)));
@@ -256,7 +257,7 @@ const perluKode = (k: Koleksi, lama: unknown) => SELALU_KODE.has(k) || (k === 's
 const LEWAT_KHUSUS = new Set<Koleksi>(['tagihan', 'punya', 'kuota', 'pesanan']);
 const USAHA_BOLEH = new Set(['catatan', 'batas']);
 const namaItem = (x: unknown): string => { const o = x as Record<string, unknown>; return String(o.judul ?? o.nama ?? o.tanya ?? o.nama_usaha ?? o.id ?? ''); };
-const SEBUTAN: Record<Koleksi, string> = { khusus: 'modul khusus', fitur_paket: 'isi paket', usaha: 'langganan', profil: 'data usaha', tiket: 'tiket', pengajuan: 'pengajuan', kategori: 'kelompok usaha', jenis: 'jenis usaha', pola: 'cara kerja', modul: 'fitur', paket: 'paket', tambahan: 'fitur tambahan', punya: 'fitur tambahan usaha', kuota: 'kuota', perangkat: 'perangkat', set: 'set perangkat', pesanan: 'pesanan perangkat', promo: 'kode promo', tagihan: 'tagihan', tulisan: 'tulisan', tanya: 'tanya jawab', poster: 'poster', pengumuman: 'pengumuman', pesan: 'pesan otomatis', sistem: 'pengaturan', sambungan: 'sambungan', insiden: 'gangguan', peran: 'peran', anggota: 'anggota' };
+const SEBUTAN: Record<Koleksi, string> = { khusus: 'modul khusus', fitur_paket: 'isi paket', usaha: 'langganan', profil: 'data usaha', tiket: 'tiket', pengajuan: 'pengajuan', kategori: 'kelompok usaha', jenis: 'jenis usaha', pola: 'cara kerja', modul: 'fitur', paket: 'paket', tambahan: 'fitur tambahan', punya: 'fitur tambahan usaha', kuota: 'kuota', perangkat: 'perangkat', set: 'set perangkat', pesanan: 'pesanan perangkat', promo: 'kode promo', tagihan: 'tagihan', tulisan: 'tulisan', tanya: 'tanya jawab', bahan: 'bahan jawaban AI', poster: 'poster', pengumuman: 'pengumuman', pesan: 'pesan otomatis', sistem: 'pengaturan', sambungan: 'sambungan', insiden: 'gangguan', peran: 'peran', anggota: 'anggota' };
 const daftar = (s: Simpan, k: Koleksi) => s.isi[k as Exclude<Koleksi, 'profil'>] as { id: string }[];
 const ambil = (s: Simpan, k: Koleksi, id: string): unknown => (k === 'profil' ? profil(id) : daftar(s, k).find((x) => x.id === id) ?? null);
 function taruh(s: Simpan, k: Koleksi, id: string, isi: unknown): boolean {
@@ -658,7 +659,7 @@ function tokoContoh(s: Simpan): TokoTim[] {
   }));
   return s.toko;
 }
-const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'daftarPengeluaran' | 'catatPengeluaran' | 'hentikanPengeluaran' | 'batalkanPengeluaran' | 'caraBayar' | 'daftarUangBalik' | 'bukaUangBalik' | 'ringkasUangBalik' | 'ambilUangBalik' | 'putuskanUangBalik' | 'bukaRekening' | 'daftarSurat' | 'tandaiSurat' | 'daftarToko' | 'barangToko' | 'fotoToko' | 'putuskanToko' | 'cekLaporanToko' | 'daftarPencairan' | 'putuskanPencairan' | 'kirimPencairan' | 'gagalPencairan' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahPoster' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang' | 'keadaanWa' | 'sambungkanWa' | 'lepasWa' | 'nyalakanWa' | 'cobaWa' | 'bantuanMasuk' | 'mintaBantuanMasuk' | 'putuskanBantuanMasuk' | 'kodeBantuanMasuk'> = {
+const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'daftarPengeluaran' | 'catatPengeluaran' | 'hentikanPengeluaran' | 'batalkanPengeluaran' | 'caraBayar' | 'daftarUangBalik' | 'bukaUangBalik' | 'ringkasUangBalik' | 'ambilUangBalik' | 'putuskanUangBalik' | 'bukaRekening' | 'daftarSurat' | 'tandaiSurat' | 'daftarToko' | 'barangToko' | 'fotoToko' | 'putuskanToko' | 'cekLaporanToko' | 'daftarPencairan' | 'putuskanPencairan' | 'kirimPencairan' | 'gagalPencairan' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahPoster' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang' | 'keadaanWa' | 'sambungkanWa' | 'lepasWa' | 'nyalakanWa' | 'cobaWa' | 'bantuanMasuk' | 'mintaBantuanMasuk' | 'putuskanBantuanMasuk' | 'kodeBantuanMasuk' | 'bahanAi' | 'cobaAi'> = {
   untung: BUTUH_SERVER, aturModal: BUTUH_SERVER, daftarPengeluaran: BUTUH_SERVER, catatPengeluaran: BUTUH_SERVER, hentikanPengeluaran: BUTUH_SERVER, batalkanPengeluaran: BUTUH_SERVER, caraBayar: BUTUH_SERVER, ulangUangBalik: BUTUH_SERVER, batalUangBalik: BUTUH_SERVER,
   async kirimUangBalik(id, cara, bukti) {
     await tunggu();
@@ -675,7 +676,7 @@ const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'daftarPengeluaran' | 'c
     catat(saya.s, saya.a.nama, { menu: 'tagihan', aksi: 'ubah', koleksi: 'tagihan', item: t.id, teks: `Kirim uang balik ${t.nomor}` });
     return tulisAdmin(saya.s) ? ok(t) : PENUH();
   },
-  undang: BUTUH_SERVER, bukaUndangan: BUTUH_SERVER, siapkanAkun: BUTUH_SERVER, keadaanServer: BUTUH_SERVER, buatCadangan: BUTUH_SERVER, cekCadangan: BUTUH_SERVER, rawatSekarang: BUTUH_SERVER, keadaanWa: BUTUH_SERVER, sambungkanWa: BUTUH_SERVER, lepasWa: BUTUH_SERVER, nyalakanWa: BUTUH_SERVER, cobaWa: BUTUH_SERVER, bantuanMasuk: async () => ok(null), mintaBantuanMasuk: BUTUH_SERVER, putuskanBantuanMasuk: BUTUH_SERVER, kodeBantuanMasuk: BUTUH_SERVER,
+  undang: BUTUH_SERVER, bukaUndangan: BUTUH_SERVER, siapkanAkun: BUTUH_SERVER, keadaanServer: BUTUH_SERVER, buatCadangan: BUTUH_SERVER, cekCadangan: BUTUH_SERVER, rawatSekarang: BUTUH_SERVER, keadaanWa: BUTUH_SERVER, sambungkanWa: BUTUH_SERVER, lepasWa: BUTUH_SERVER, nyalakanWa: BUTUH_SERVER, cobaWa: BUTUH_SERVER, bahanAi: BUTUH_SERVER, cobaAi: BUTUH_SERVER, bantuanMasuk: async () => ok(null), mintaBantuanMasuk: BUTUH_SERVER, putuskanBantuanMasuk: BUTUH_SERVER, kodeBantuanMasuk: BUTUH_SERVER,
   async daftarCadangan() { const saya = izin('kesehatan', 'lihat'); return 'ok' in saya ? saya : ok([]); },
   async daftarPerawatan() { const saya = izin('kesehatan', 'lihat'); return 'ok' in saya ? saya : ok([]); },
   async daftarUangBalik() {

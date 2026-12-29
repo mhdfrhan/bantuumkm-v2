@@ -248,19 +248,19 @@ var open = map[string][]string{
 	"khusus":    {"usaha_id", "tiket", "nama", "isi", "sewa", "cabang", "karyawan", "catatan", "alur", "tidak_termasuk", "tanggal_jadi"},
 	"tambahan":  {"nama", "guna", "tagihan", "harga", "per", "rilis", "dijual", "peserta", "lingkup", "isi", "jatah", "maks", "balik_hari", "butuh", "paket", "jenis", "peran", "letak", "hasil", "berhenti"},
 	"perangkat": {"nama", "guna", "harga", "stok", "dijual", "cocok", "garansi_bulan", "berseri", "pemasok", "sertifikat", "uji", "panduan", "macet", "minta"}, "set": {"nama", "untuk", "isi", "harga", "pola", "dijual", "minta"},
-	"promo": {"nama", "jenis", "nilai", "paket", "mulai", "selesai", "jatah", "nyala"}, "tulisan": {"nilai"}, "tanya": {"halaman", "kelompok", "tanya", "jawab"}, "poster": {"nama", "gambar", "teks", "tampil", "tautan", "mulai", "selesai", "nyala"},
+	"promo": {"nama", "jenis", "nilai", "paket", "mulai", "selesai", "jatah", "nyala"}, "tulisan": {"nilai"}, "tanya": {"halaman", "kelompok", "tanya", "jawab"}, "bahan": {"kelompok", "judul", "kata", "isi", "apa_adanya"}, "poster": {"nama", "gambar", "teks", "tampil", "tautan", "mulai", "selesai", "nyala"},
 	"pengumuman": {"judul", "isi", "nada", "untuk", "mulai", "selesai", "nyala"}, "pesan": {"subjek", "isi", "nyala"}, "sistem": {"nilai"},
 	"sambungan": {"penyedia", "status"}, "insiden": {"judul", "tingkat", "status", "kabar"}, "peran": {"nama", "keterangan", "hak", "khusus"}, "anggota": {"nama", "email", "peran", "aktif"},
 }
 
 // addable adalah yang boleh ditambah dari layar. Kelompok, jenis usaha, cara kerja, dan fitur dibuat lewat pembaruan aplikasi, karena masing-masing punya ruang datanya sendiri.
-var addable = []string{"khusus", "tiket", "paket", "tambahan", "perangkat", "set", "promo", "tanya", "poster", "pengumuman", "insiden", "peran", "anggota"}
+var addable = []string{"khusus", "tiket", "paket", "tambahan", "perangkat", "set", "promo", "tanya", "bahan", "poster", "pengumuman", "insiden", "peran", "anggota"}
 
 var (
 	priced     = []string{"paket", "fitur_paket", "tambahan", "promo"}
 	alwaysCode = []string{"paket", "fitur_paket", "tambahan", "set", "promo", "peran", "anggota", "sambungan", "profil"}
 	noUndo     = []string{"tiket", "insiden", "khusus", "pengajuan", "sambungan"}
-	called     = map[string]string{"khusus": "modul khusus", "fitur_paket": "isi paket", "usaha": "langganan", "profil": "data usaha", "tiket": "tiket", "pengajuan": "pengajuan", "kategori": "kelompok usaha", "jenis": "jenis usaha", "pola": "cara kerja", "modul": "fitur", "paket": "paket", "tambahan": "fitur tambahan", "perangkat": "perangkat", "set": "set perangkat", "promo": "kode promo", "tulisan": "tulisan", "tanya": "tanya jawab", "poster": "poster", "pengumuman": "pengumuman", "pesan": "pesan otomatis", "sistem": "pengaturan", "sambungan": "sambungan", "insiden": "gangguan", "peran": "peran", "anggota": "anggota"}
+	called     = map[string]string{"khusus": "modul khusus", "fitur_paket": "isi paket", "usaha": "langganan", "profil": "data usaha", "tiket": "tiket", "pengajuan": "pengajuan", "kategori": "kelompok usaha", "jenis": "jenis usaha", "pola": "cara kerja", "modul": "fitur", "paket": "paket", "tambahan": "fitur tambahan", "perangkat": "perangkat", "set": "set perangkat", "promo": "kode promo", "tulisan": "tulisan", "tanya": "tanya jawab", "bahan": "bahan jawaban AI", "poster": "poster", "pengumuman": "pengumuman", "pesan": "pesan otomatis", "sistem": "pengaturan", "sambungan": "sambungan", "insiden": "gangguan", "peran": "peran", "anggota": "anggota"}
 	ownButton  = forbid("Yang ini cuma bisa diubah lewat tombolnya sendiri.")
 )
 

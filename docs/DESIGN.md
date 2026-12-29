@@ -150,7 +150,7 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Sedang dimuat | `Memuat`. Bentuknya mirip isi yang datang, bukan putaran |
 | Kosong, gagal | `Keadaan`, `Gagal`. Gambar 3D, sebabnya, dan langkah berikutnya |
 | Uang besar, grafik | `UangBesar`, `Tren`, `Batang` (dua ujungnya melengkung) |
-| Poster dari admin | `Poster` di `packages/ui`: gambar saja, tombol X, centang jangan tampilkan hari ini. Nggak pernah muncul di halaman kerja |
+| Poster dari admin | `Poster` di `packages/ui`: gambar saja, tombol X, centang jangan tampilkan hari ini. Nggak pernah muncul di halaman kerja. Di situs publik pakai `sesudahGulir`, supaya isi halamannya kelihatan duluan |
 | Unduh | `TombolUnduh`: Excel di paket Maju, CSV di semua paket |
 | Nota | `Struk`, `LembarNota` |
 | Cari dan saringan | `Cari`, `Bilah`. Pilihan detail atau ringkas nggak ditaruh di sini |
@@ -198,7 +198,7 @@ Untuk keadaan kosong, sambutan, dan situs publik. Cuma hiasan, jadi `alt` kosong
 
 **Yang sudah ada (33):** baju, beras, cuci, dus, gunting, kamera, koin, kopi, label, laptop, mi, pak, roti, servis, toko, truk. Alat kasir: hp, tablet, printer, laci, scanner, timbangan, papanqr, kertas, dudukan, layar, daya. Satu set: setringkas, settoko, settimbang, setkafe, setbengkel, setgudang. Isi layar cuma putih, hijau muda, dan hijau, jangan warna-warni. Cek dulu apakah salah satunya sudah cocok.
 
-Pakainya `<Gambar nama="toko" kecil className="h-32 w-auto" />`, di HP `<Gambar nama="toko" u={96} />`. Pakai `kecil` kalau tampil sampai 128px.
+Pakainya `<Gambar nama="toko" kecil className="h-32 w-auto" />`, di HP `<Gambar nama="toko" u={96} />`. Pakai `kecil` kalau tampil sampai 128px. Kalau kecil di HP tapi besar di laptop, isi `sizes`, misalnya `sizes="(max-width: 767px) 100px, 27vw"`, supaya HP nggak mengunduh gambar besar.
 
 ### Ciri yang membuatnya sekeluarga
 - Bentuk gemuk dan sederhana seperti mainan. Semua sisi membulat, tidak ada yang tajam.

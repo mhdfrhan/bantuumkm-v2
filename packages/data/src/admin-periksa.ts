@@ -134,6 +134,10 @@ const ATURAN: { [K in Koleksi]?: (x: IsiKoleksi[K], k: Konteks, s: Salah) => voi
   },
   tulisan(x, _k, s) { wajib(s, x, ['nilai']); if (x.nilai.length > x.maks) s.nilai = `Kepanjangan, maksimal ${x.maks} huruf.`; },
   tanya(x, _k, s) { wajib(s, x, ['halaman', 'kelompok', 'tanya', 'jawab']); },
+  bahan(x, _k, s) {
+    wajib(s, x, ['kelompok', 'judul', 'isi']);
+    for (const [k, n] of [['kelompok', 40], ['judul', 80], ['kata', 400], ['isi', 600]] as const) if (x[k].length > n) s[k] = `Kepanjangan, maksimal ${n} huruf.`;
+  },
   poster(x, _k, s) {
     wajib(s, x, ['nama', 'teks']);
     if (!x.gambar) s.gambar = 'Pilih gambarnya dulu.';
@@ -187,7 +191,7 @@ export function periksaIsi<K extends Koleksi>(k: K, x: IsiKoleksi[K], konteks: K
 }
 
 /** Koleksi yang isinya memang boleh ditambah dan dihapus. Setelan dan tulisan tetap jumlahnya, isinya saja yang berubah. */
-export const BISA_TAMBAH = new Set<Koleksi>(['khusus', 'tiket', 'pengajuan', 'kategori', 'jenis', 'pola', 'modul', 'paket', 'tambahan', 'perangkat', 'set', 'promo', 'tanya', 'poster', 'pengumuman', 'insiden', 'peran', 'anggota']);
+export const BISA_TAMBAH = new Set<Koleksi>(['khusus', 'tiket', 'pengajuan', 'kategori', 'jenis', 'pola', 'modul', 'paket', 'tambahan', 'perangkat', 'set', 'promo', 'tanya', 'bahan', 'poster', 'pengumuman', 'insiden', 'peran', 'anggota']);
 /** null berarti boleh dihapus. */
 export function alasanTetap(k: Koleksi, id: string, isi: Isi, jenisUsaha: string[], saya: { id: string; peran: PeranTim }): string | null {
   const n = (jumlah: number, teks: string) => (jumlah ? `Masih dipakai ${jumlah} ${teks}.` : null);

@@ -24,7 +24,8 @@ export async function generateMetadata({ params }: Isi): Promise<Metadata> {
   const { title, tagline, blocks, logo } = h.content, foto = blocks.find((b) => b.images.length)?.images[0] ?? h.items.find((x) => x.images.length)?.images[0] ?? logo;
   const ket = tagline || `Belanja langsung ke ${title}.`;
   if (tokoContoh(nama)) return { title: `Contoh toko: ${title}`, description: 'Contoh tampilan toko online di BantuUMKM.', robots: { index: false } };
-  return { title: { absolute: title }, description: ket, openGraph: { title, description: ket, siteName: title, locale: 'id_ID', type: 'website', ...(foto && DARI_SERVER && { images: [`${ALAMAT.api}/v1/shops/${h.slug}/images/${foto}?size=large`] }) } };
+  /* Toko milik pelanggan belum dibuka ke Google, lihat docs/project/SEBELUM_RILIS.md. */
+  return { title: { absolute: title }, description: ket, robots: { index: false }, openGraph: { title, description: ket, siteName: title, locale: 'id_ID', type: 'website', ...(foto && DARI_SERVER && { images: [`${ALAMAT.api}/v1/shops/${h.slug}/images/${foto}?size=large`] }) } };
 }
 export async function generateViewport({ params }: Isi): Promise<Viewport> {
   const h = await ambil((await params).nama);

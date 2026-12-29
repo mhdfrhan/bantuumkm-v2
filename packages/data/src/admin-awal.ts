@@ -7,6 +7,7 @@ import { contohTambahan, lengkapi } from './admin-tambahan';
 import { idBaru } from './hitung';
 import { PENGATURAN } from './pengaturan';
 import { peta } from './peta';
+import { BAHAN_AWAL } from './bahan-ai';
 import { HARI, type Ruang } from './simpanan';
 import { TANYA_AWAL, TULISAN } from './tulisan';
 import type { Anggota, IsiKoleksi, KlaimGaransi, Koleksi, ModulKhusus, PaketAdmin, PerangkatAdmin, PesananPerangkat, PesanOtomatis, Setelan, SetPerangkat, Siklus, TagihanAdmin, Tiket, UsahaAdmin } from './tipe-admin';
@@ -166,7 +167,7 @@ export function isiAwal(ruang: Ruang[]): Isi {
     set: setAwal(),
     promo: [],
     tulisan: structuredClone(TULISAN),
-    tanya: structuredClone(TANYA_AWAL),
+    tanya: structuredClone(TANYA_AWAL), bahan: structuredClone(BAHAN_AWAL),
     poster: [], pengumuman: [], pesan: pesan(), sistem: setelan(),
     sambungan: tambahanIsi.layanan.map((l) => ({ id: l.kunci, nama: l.nama, guna: l.guna, calon: l.calon, cadangan: l.cadangan, penyedia: '', status: 'mati', kunci_diganti: null })),
     insiden: [], peran: structuredClone(PERAN_TIM), anggota: structuredClone(ANGGOTA_CONTOH),

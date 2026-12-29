@@ -595,6 +595,16 @@ type Faq struct {
 	Answer   string `json:"jawab"`
 }
 
+// GuideText adalah bahan jawaban AI yang ditulis tim.
+type GuideText struct {
+	ID    string `json:"id"`
+	Group string `json:"kelompok"`
+	Title string `json:"judul"`
+	Ask   string `json:"kata"`
+	Text  string `json:"isi"`
+	Exact bool   `json:"apa_adanya"`
+}
+
 type Announcement struct {
 	ID    uuid.UUID `json:"id"`
 	Title string    `json:"judul"`

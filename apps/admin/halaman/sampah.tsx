@@ -14,7 +14,7 @@ import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil } from '@/komponen/ruang';
 
-const NAMA: Partial<Record<Koleksi, string>> = { paket: 'Paket', tambahan: 'Fitur tambahan', perangkat: 'Perangkat', set: 'Set perangkat', promo: 'Kode promo', tanya: 'Tanya jawab', poster: 'Poster', pengumuman: 'Pengumuman', insiden: 'Gangguan', peran: 'Peran', anggota: 'Orang di tim', kategori: 'Kelompok usaha', jenis: 'Jenis usaha', modul: 'Fitur' };
+const NAMA: Partial<Record<Koleksi, string>> = { paket: 'Paket', tambahan: 'Fitur tambahan', perangkat: 'Perangkat', set: 'Set perangkat', promo: 'Kode promo', tanya: 'Tanya jawab', bahan: 'Bahan jawaban AI', poster: 'Poster', pengumuman: 'Pengumuman', insiden: 'Gangguan', peran: 'Peran', anggota: 'Orang di tim', kategori: 'Kelompok usaha', jenis: 'Jenis usaha', modul: 'Fitur' };
 const sebut = (x: SampahAdmin) => `${NAMA[x.koleksi] ?? 'Lainnya'}${x.oleh && `, dihapus ${x.oleh}`}. ${kapan(x.waktu)}`;
 /** Yang dihapus tim nunggu di sini. Uang dan catatan nggak pernah masuk sini, karena memang nggak bisa dihapus. */
 export function HalamanSampah() {

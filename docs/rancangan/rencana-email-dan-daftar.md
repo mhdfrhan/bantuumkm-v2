@@ -13,7 +13,7 @@ Diminta pemilik 29 Des 2026. Lanjutan dari [lupa sandi lewat WA](rencana-lupa-sa
 
 **Dua lubang yang ketemu waktu mengerjakannya:**
 - Server belum punya pengirim email. Dulu halamannya bilang kodenya terkirim, padahal suratnya cuma mengantre. Sekarang email tidak ditawarkan selama pengirimnya belum ada.
-- Tim sudah punya cara membantu, lihat bagian 4. Selesai dan teruji 29 Des 2026, belum terpasang di server.
+- Tim sudah punya cara membantu, lihat bagian 4. Terpasang 29 Des 2026.
 
 ## 2. Pengirim email
 **Email Routing dari Cloudflare cuma buat menerima.** Surat ke `halo@bantuumkm.id` diteruskan ke Gmail pemilik, gratis. Mengirim kode butuh layanan lain.

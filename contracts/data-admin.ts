@@ -156,6 +156,13 @@ export interface Pencairan {
 export interface DaftarPencairan { daftar: Pencairan[]; /** Uang pelanggan yang masih di kami. Ini utang, bukan untung. */ total_saldo: Rupiah; /** Diperingatkan kalau totalnya lewat ini. */ awas: Rupiah; nyala: boolean }
 
 export interface Tulisan { id: string; halaman: string; nama: string; nilai: string; maks: number }
+/** Bahan jawaban AI yang ditulis tim. `kata`: cara lain orang nanyain, dipisah koma. `apa_adanya`: dikirim persis, nggak ditulis ulang AI. */
+export interface BahanAdmin { id: string; kelompok: string; judul: string; kata: string; isi: string; apa_adanya: boolean }
+/** Semua yang dibaca AI, termasuk yang diambil sendiri dari menu lain. `ubah_di`: tempat ngubahnya. */
+export interface BahanDipakai { kode: string; kelompok: string; judul: string; isi: string; apa_adanya: boolean; ubah_di: string }
+export interface KeadaanBahan { siap: boolean; bahan: BahanDipakai[] }
+/** jawab: dari bahan. tim: nggak ada bahannya, jadi diterusin ke orang. */
+export interface JawabanAi { hasil: 'jawab' | 'sapa' | 'luar' | 'tim'; teks: string; /** Kosong kalau nggak dari bahan. */ bahan: BahanDipakai[]; apa_adanya: boolean; ms: number }
 export interface TanyaAdmin { id: string; halaman: string; kelompok: string; tanya: string; jawab: string }
 /** Gambar yang muncul di depan situs atau dashboard. `selesai` kosong berarti tampil sampai dimatikan. */
 export interface PosterAdmin { id: string; nama: string; gambar: Id; /** Isi gambarnya, buat pembaca layar. */ teks: string; tampil: 'situs' | 'dashboard' | 'dua'; tautan: string; mulai: string; selesai: string; nyala: boolean }
@@ -168,7 +175,7 @@ export interface Insiden { id: Id; judul: string; tingkat: 'ringan' | 'sedang' |
 
 export interface IsiKoleksi {
   usaha: UsahaAdmin; khusus: ModulKhusus; fitur_paket: FiturPaketAdmin; profil: ProfilUsaha; tiket: Tiket; pengajuan: Pengajuan; kategori: KategoriAdmin; jenis: JenisAdmin; pola: PolaAdmin; modul: ModulAdmin;
-  paket: PaketAdmin; tambahan: TambahanAdmin; punya: PunyaTambahan; kuota: BukuKuota; perangkat: PerangkatAdmin; set: SetPerangkat; pesanan: PesananPerangkat; promo: Promo; tagihan: TagihanAdmin; tulisan: Tulisan; tanya: TanyaAdmin; poster: PosterAdmin; pengumuman: Pengumuman; pesan: PesanOtomatis;
+  paket: PaketAdmin; tambahan: TambahanAdmin; punya: PunyaTambahan; kuota: BukuKuota; perangkat: PerangkatAdmin; set: SetPerangkat; pesanan: PesananPerangkat; promo: Promo; tagihan: TagihanAdmin; tulisan: Tulisan; tanya: TanyaAdmin; bahan: BahanAdmin; poster: PosterAdmin; pengumuman: Pengumuman; pesan: PesanOtomatis;
   sistem: Setelan; sambungan: Sambungan; insiden: Insiden; peran: PeranTim; anggota: Anggota;
 }
 export type Koleksi = keyof IsiKoleksi;
@@ -392,6 +399,9 @@ export interface LayananAdmin {
   lepasWa(): Promise<Hasil<null>>;
   nyalakanWa(ya: boolean): Promise<Hasil<null>>;
   cobaWa(): Promise<Hasil<CobaWa>>;
+  bahanAi(): Promise<Hasil<KeadaanBahan>>;
+  /** Mencoba jawaban AI tanpa mengirim WA. Pertanyaannya nggak disimpan. */
+  cobaAi(pertanyaan: string): Promise<Hasil<JawabanAi>>;
   catatUnduh(apa: string): Promise<Hasil<null>>;
   /** Data satu usaha, langsung tanpa persetujuan pelanggan. Perlu izin khusus dan kode, dan semuanya tercatat. */
   data(usahaId: Id): Layanan;
