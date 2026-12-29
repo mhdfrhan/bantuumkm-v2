@@ -607,6 +607,23 @@ func (d *Desk) addons() ([]Addon, error) {
 	return out, nil
 }
 
+// checkLoss menolak harga yang tidak menutup modal dan potongan QRIS. Yang modalnya belum diketahui dilewati, dan kelihatan di halaman Untung.
+func (d *Desk) checkLoss(x *Addon, f faults) error {
+	book, err := d.costs()
+	if err != nil {
+		return err
+	}
+	cost := book.when("tambahan", x.ID, d.now)
+	if book.guessed("tambahan", x.ID) {
+		guess := floors[x.ID].guess(x.Pack)
+		cost = &guess
+	}
+	if cost != nil && x.Price < *cost+saleCost(x.Price) {
+		f["harga"] = "Rugi. Modalnya " + cost.Text() + ", belum termasuk biaya QRIS " + saleCost(x.Price).Text() + "."
+	}
+	return nil
+}
+
 func checkAddon(d *Desk, was, x *Addon, f faults) error {
 	all, err := d.addons()
 	if err != nil {
@@ -624,6 +641,10 @@ func checkAddon(d *Desk, was, x *Addon, f faults) error {
 	}
 	if x.Price < 1000 || x.Price > 100_000_000 {
 		f["harga"] = "Isi Rp1.000 sampai Rp100.000.000."
+	} else if x.OnSale {
+		if err := d.checkLoss(x, f); err != nil {
+			return err
+		}
 	}
 	if !within(x.Pack, 1, 1_000_000) {
 		f["isi"] = "Isi minimal 1."

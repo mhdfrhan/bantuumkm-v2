@@ -54,25 +54,32 @@ export function tuaKan(warna: string): string { for (let n = 0; n <= 10; n++) { 
 
 const SUDUT = { round: ['clamp(28px, 4cqw, 52px)', '999px', '22px', '30px'], soft: ['clamp(20px, 2.6cqw, 32px)', '18px', '14px', '20px'], sharp: ['6px', '6px', '4px', '4px'] } as Record<string, [string, string, string, string]>;
 /**
- * Huruf judul dan cara menulisnya. Semuanya huruf yang udah ada di HP pembeli, jadi halamannya nggak mengunduh apa-apa.
+ * Huruf judul dan cara menulisnya. Hurufnya dibawa sendiri dari packages/ui/huruf, jadi sama di HP dan laptop mana pun. Browser cuma mengunduh yang dipakai.
  * Isinya tetap huruf yang gampang dibaca, yang berkarakter cuma judulnya.
  */
 const JAKARTA = 'var(--huruf-jakarta), "Plus Jakarta Sans", system-ui, sans-serif';
-const RAPI = 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const RAPI = 'var(--huruf-rapi), Onest, system-ui, sans-serif';
 const HURUF = {
-  friendly: { judul: JAKARTA, isi: JAKARTA, tebal: '800', rapat: '-0.045em', besar: 'none', skala: '1', baris: '1' },
-  neat: { judul: RAPI, isi: RAPI, tebal: '700', rapat: '-0.045em', besar: 'none', skala: '1', baris: '1.02' },
-  classic: { judul: 'Georgia, "Noto Serif", "Times New Roman", serif', isi: JAKARTA, tebal: '400', rapat: '-0.035em', besar: 'none', skala: '1.04', baris: '1.04' },
-  tall: { judul: '"Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", Impact, sans-serif', isi: JAKARTA, tebal: '900', rapat: '-0.025em', besar: 'uppercase', skala: '1.24', baris: '0.92' },
-  mono: { judul: 'ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", Menlo, monospace', isi: JAKARTA, tebal: '700', rapat: '-0.07em', besar: 'none', skala: '0.88', baris: '1.06' },
+  friendly: { judul: JAKARTA, isi: JAKARTA, tebal: '800', rapat: '-0.045em', besar: 'none', skala: '1', baris: '1.02' },
+  neat: { judul: RAPI, isi: RAPI, tebal: '700', rapat: '-0.04em', besar: 'none', skala: '1', baris: '1.04' },
+  classic: { judul: 'var(--huruf-klasik), Fraunces, Georgia, serif', isi: JAKARTA, tebal: '600', rapat: '-0.035em', besar: 'none', skala: '1.02', baris: '1.02' },
+  tall: { judul: 'var(--huruf-berani), "Bricolage Grotesque", system-ui, sans-serif', isi: JAKARTA, tebal: '800', rapat: '-0.04em', besar: 'none', skala: '1.04', baris: '0.98' },
+  mono: { judul: 'var(--huruf-karya), "Funnel Display", system-ui, sans-serif', isi: JAKARTA, tebal: '700', rapat: '-0.035em', besar: 'none', skala: '1.04', baris: '1.02' },
 } as Record<string, { judul: string; isi: string; tebal: string; rapat: string; besar: string; skala: string; baris: string }>;
 
+const muda = (w: string) => tulisanDi(w) === '#14261f';
 /** Alas dan kartu sebuah bagian. Semuanya diturunkan dari empat warna pilihan pemiliknya, jadi warna apa pun tetap serasi. */
 function alas(t: TemaToko, nada: string): [latar: string, kartu: string] {
+  /* Toko berlatar gelap: bagiannya abu gelap yang netral, bukan warna utama yang ditumpuk hitam. */
+  if (!muda(t.background)) {
+    if (nada === 'soft') return [t.card, campur(t.card, '#ffffff', 0.08)];
+    if (nada === 'dark') return [campur(t.card, '#ffffff', 0.04), campur(t.card, '#ffffff', 0.12)];
+  }
   switch (nada) {
     case 'soft': { const x = campur(t.primary, t.background, 0.89); return [x, kontras(x, t.card) > 1.06 ? t.card : campur(t.background, '#ffffff', 0.6)]; }
-    case 'primary': return [t.primary, campur(t.primary, tulisanDi(t.primary), 0.13)];
-    case 'accent': return [t.accent, campur(t.accent, tulisanDi(t.accent), 0.1)];
+    case 'primary': return [t.primary, muda(t.primary) ? campur(t.primary, '#ffffff', 0.72) : campur(t.primary, tulisanDi(t.primary), 0.13)];
+    /* Warna yang terang memakai kartu nyaris putih, supaya nggak keruh. */
+    case 'accent': return [t.accent, muda(t.accent) ? campur(t.accent, '#ffffff', 0.72) : campur(t.accent, '#ffffff', 0.1)];
     case 'dark': { const x = campur(t.primary, '#0d0f0e', kontras(t.primary, '#ffffff') > 9 ? 0.55 : 0.8); return [x, campur(x, '#ffffff', 0.09)]; }
     default: return [t.background, t.card];
   }
@@ -83,7 +90,10 @@ const tombolDi = (t: TemaToko, latar: string) => [t.primary, t.accent].find((x) 
 /** Warna satu bagian. Isinya memakai nama yang sama di nada mana pun, jadi modulnya nggak perlu tahu lagi ada di alas apa. */
 export function gayaNada(t: TemaToko, nada = 'plain'): Record<string, string> {
   const [latar, kartu] = alas(t, nada), utama = tombolDi(t, latar), [diLatar, diKartu] = [tulisanDi(latar), tulisanDi(kartu)];
-  const [lembut, kejut] = [campur(utama, latar, 0.86), campur(t.accent, latar, nada === 'plain' ? 0.35 : 0.7)];
+  const [dasar, lawan] = nada === 'accent' ? [t.accent, t.primary] : [t.primary, t.accent], terangnya = ['accent', 'primary'].includes(nada) && muda(dasar);
+  /* Di latar gelap alas fotonya malah terang, jadi barangnya menonjol dan tulisannya tetap terbaca. */
+  const malam = !muda(latar) && !muda(t.background);
+  const [lembut, kejut] = malam ? [campur('#ffffff', t.primary, 0.08), muda(t.accent) ? t.accent : campur(t.accent, '#ffffff', 0.6)] : terangnya ? [campur(lawan, '#ffffff', muda(lawan) ? 0.6 : 0.84), campur(dasar, kartu, 0.45)] : [campur(utama, latar, 0.86), campur(t.accent, latar, nada === 'plain' ? 0.35 : 0.7)];
   return {
     '--tk-latar': latar, '--tk-di-latar': diLatar, '--tk-redup': terbaca(campur(diLatar, latar, 0.3), latar), '--tk-kartu': kartu, '--tk-di-kartu': diKartu, '--tk-redup-kartu': terbaca(campur(diKartu, kartu, 0.3), kartu),
     '--tk-utama': utama, '--tk-di-utama': tulisanDi(utama), '--tk-aksen': terbaca(utama, latar), '--tk-aksen-kartu': terbaca(utama, kartu),
@@ -94,9 +104,10 @@ export function gayaNada(t: TemaToko, nada = 'plain'): Record<string, string> {
 export function gayaToko(t: TemaToko): Record<string, string> {
   const [sudut, tombol, kecil, isi] = SUDUT[t.shape] ?? SUDUT.soft!, f = HURUF[t.font] ?? HURUF.friendly!, rapat = t.density === 'compact';
   return {
-    ...gayaNada(t), '--tk-sudut': sudut, '--tk-sudut-tombol': tombol, '--tk-sudut-kecil': kecil, '--tk-sudut-isi': isi,
+    /* Kepala yang mengambang harus kelihatan bedanya dari halaman gelap di belakangnya. */
+    ...gayaNada(t), '--tk-kepala': muda(t.background) ? t.background : campur(t.card, '#ffffff', 0.1), '--tk-sudut': sudut, '--tk-sudut-tombol': tombol, '--tk-sudut-kecil': kecil, '--tk-sudut-isi': isi,
     '--tk-huruf': f.isi, '--tk-huruf-judul': f.judul, '--tk-tebal': f.tebal, '--tk-rapat': f.rapat, '--tk-besar': f.besar, '--tk-skala': f.skala, '--tk-baris': f.baris,
-    '--tk-jarak': rapat ? 'clamp(2.5rem, 5.5cqw, 5rem)' : 'clamp(3.75rem, 8.5cqw, 8.5rem)', '--tk-sela': rapat ? 'clamp(8px, 1cqw, 14px)' : 'clamp(10px, 1.5cqw, 22px)', '--tk-tepi-layar': 'clamp(16px, 4.5cqw, 72px)', '--tk-dalam': rapat ? 'clamp(2rem, 5cqw, 4.5rem)' : 'clamp(2.75rem, 7cqw, 6.5rem)',
+    '--tk-jarak': rapat ? 'clamp(2.5rem, 4.6cqw, 4.25rem)' : 'clamp(3.5rem, 6.6cqw, 6.5rem)', '--tk-sela': rapat ? 'clamp(8px, 1cqw, 14px)' : 'clamp(10px, 1.5cqw, 22px)', /* Isinya paling lebar 78rem, sisanya jadi pinggir. */ '--tk-tepi-layar': 'max(clamp(16px, 4.5cqw, 72px), calc((min(100cqw, 100rem) - 78rem) / 2))', '--tk-dalam': rapat ? 'clamp(2rem, 4.4cqw, 4rem)' : 'clamp(2.75rem, 5.6cqw, 5.25rem)',
   };
 }
 

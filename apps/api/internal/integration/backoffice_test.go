@@ -598,7 +598,7 @@ func TestTeamTablesAreHidden(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer c.Close(ctx)
-		for _, x := range []string{"SELECT * FROM backoffice.members", "SELECT * FROM backoffice.sessions", "SELECT * FROM backoffice.log", "SELECT * FROM backoffice.costs", "SELECT * FROM backoffice.backups", "SELECT stop_reason FROM backoffice.tenant_notes", "UPDATE backoffice.documents SET deleted = true",
+		for _, x := range []string{"SELECT * FROM backoffice.members", "SELECT * FROM backoffice.sessions", "SELECT * FROM backoffice.log", "SELECT * FROM backoffice.costs", "SELECT * FROM backoffice.expenses", "INSERT INTO backoffice.expenses (id) VALUES (gen_random_uuid())", "SELECT * FROM backoffice.backups", "SELECT stop_reason FROM backoffice.tenant_notes", "UPDATE backoffice.documents SET deleted = true",
 			"INSERT INTO backoffice.documents (collection, id, body) VALUES ('sistem', 'x', '{}')", "DELETE FROM backoffice.articles", "SELECT * FROM backoffice.samples", "SET ROLE bantu_admin", "SELECT * FROM database_facts()"} {
 			if _, err := c.Exec(ctx, x); err == nil {
 				t.Errorf("%s boleh: %s", user, x)
@@ -612,7 +612,7 @@ func TestTeamTablesAreHidden(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close(ctx)
-	for _, x := range []string{"DELETE FROM billing_invoices", "DELETE FROM sales", "UPDATE sales SET total = 0", "DELETE FROM backoffice.log", "UPDATE backoffice.log SET body = 'x'", "DELETE FROM backoffice.costs", "UPDATE backoffice.costs SET amount = 0", "DELETE FROM audit_events", "SELECT password_hash FROM identity.users", "SELECT cost FROM products", "SELECT wholesale_price FROM products", "SELECT * FROM store_requests", "SELECT * FROM store_messages", "SELECT * FROM store_couriers", "UPDATE products SET name = 'x'", "UPDATE store_products SET is_shown = false"} {
+	for _, x := range []string{"DELETE FROM billing_invoices", "DELETE FROM sales", "UPDATE sales SET total = 0", "DELETE FROM backoffice.log", "UPDATE backoffice.log SET body = 'x'", "DELETE FROM backoffice.costs", "UPDATE backoffice.costs SET amount = 0", "DELETE FROM backoffice.expenses", "UPDATE backoffice.expenses SET amount = 1", "DELETE FROM audit_events", "SELECT password_hash FROM identity.users", "SELECT cost FROM products", "SELECT wholesale_price FROM products", "SELECT * FROM store_requests", "SELECT * FROM store_messages", "SELECT * FROM store_couriers", "UPDATE products SET name = 'x'", "UPDATE store_products SET is_shown = false"} {
 		if _, err := c.Exec(ctx, x); err == nil {
 			t.Error("akun admin boleh:", x)
 		}
@@ -722,7 +722,7 @@ func TestBackupAndUpkeep(t *testing.T) {
 func TestTeamMigrationGoesBack(t *testing.T) {
 	ctx := context.Background()
 	up, down := "", ""
-	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql", "00033_flexible_addons.sql", "00034_money_back.sql", "00035_hardware_steps.sql", "00036_custom_prepaid.sql", "00044_site_letters.sql", "00051_posters.sql", "00052_storefront.sql"} {
+	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql", "00033_flexible_addons.sql", "00034_money_back.sql", "00035_hardware_steps.sql", "00036_custom_prepaid.sql", "00044_site_letters.sql", "00051_posters.sql", "00052_storefront.sql", "00054_expenses.sql"} {
 		raw, err := os.ReadFile("../../migrations/" + name)
 		if err != nil {
 			t.Fatal(err)

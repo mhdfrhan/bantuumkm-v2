@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
-import { ClipboardListIcon, MessageCircleIcon, ShoppingBagIcon } from 'lucide-react';
+import { ClipboardListIcon, MessageCircleIcon, ShoppingBagIcon, SwatchBookIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Logo } from '@bantu/ui/components/gambar';
 import { IsianPanjang } from '@bantu/ui/components/isian';
@@ -12,11 +12,13 @@ import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { LEMBUT, TOMBOL, UTAMA, type FotoToko } from '@bantu/ui/toko/alat';
 import { Etalase } from '@bantu/ui/toko/etalase';
-import { alamatPeraga } from '@bantu/ui/toko/foto-peraga';
+import { alamatPeraga, FotoPeraga } from '@bantu/ui/toko/foto-peraga';
+import { Kaki } from '@bantu/ui/toko/kaki';
+import { POTRET } from '@bantu/ui/toko/potret';
 import { buatPembeli } from '@bantu/data/belanja';
 import { ALAMAT } from '@bantu/data/pengaturan';
 import type { BarangTampil, Galat, HalamanToko } from '@bantu/data/tipe';
-import { ATURAN_TOKO, campur, gayaNada, gayaToko, tuaKan, type BarisKeranjang } from '@bantu/data/toko';
+import { ATURAN_TOKO, campur, gayaToko, tuaKan, type BarisKeranjang } from '@bantu/data/toko';
 import { buatPembeliContoh, tokoContoh } from '@bantu/data/toko-contoh';
 import { DARI_SERVER } from '@/isi/setelan';
 import { RincianBarang } from './barang';
@@ -42,7 +44,7 @@ export function Belanja({ nama, awal }: { nama: string; awal: HalamanToko | null
   const [banyakPesanan, aturBanyak] = useState(0);
   const toko = useMemo(() => (DARI_SERVER && !contoh ? buatPembeli(ALAMAT.api, nama) : buatPembeliContoh(nama, alamatPeraga)), [nama, contoh]);
   const gudang = useMemo(() => buatGudang(nama), [nama]);
-  const Foto = useMemo<FotoToko>(() => function Foto({ id, besar, alt, segera, className }) { return <img src={toko.gambar(id, besar)} alt={alt} loading={segera ? undefined : 'lazy'} decoding="async" draggable={false} className={className} />; }, [toko]);
+  const Foto = useMemo<FotoToko>(() => contoh ? FotoPeraga : function Foto({ id, besar, alt, segera, className }) { return <img src={toko.gambar(id, besar)} alt={alt} loading={segera ? undefined : 'lazy'} decoding="async" draggable={false} className={className} />; }, [toko, contoh]);
 
   const muat = useCallback(async () => {
     const x = await toko.halaman();
@@ -105,21 +107,18 @@ export function Belanja({ nama, awal }: { nama: string; awal: HalamanToko | null
           <Etalase h={h} Foto={Foto} className="min-h-dvh" aksi={{ barang: aturBarang, tekan: (t) => toko.tekan(t), ...(bukaChat && { chat: bukaChat }) }}
             atas={banyakPesanan || bukaChat ? <>
               {banyakPesanan > 0 && <button type="button" onClick={() => buka('pesanan')} aria-label="Pesananku" className={cn(TOMBOL, LEMBUT, 'px-3.5 @xl/toko:px-5')}><ClipboardListIcon aria-hidden /><span aria-hidden className="hidden @xl/toko:inline">Pesananku</span></button>}
-              {bukaChat && <button type="button" onClick={bukaChat} className={cn(TOMBOL, UTAMA, 'relative px-5')}><MessageCircleIcon aria-hidden />Chat{chat.baru && <span className="absolute -top-0.5 -right-0.5 size-4 rounded-full bg-[#d92d20] ring-3 ring-(--tk-latar)"><span className="sr-only">, ada balasan baru</span></span>}</button>}
+              {bukaChat && <button type="button" onClick={bukaChat} className={cn(TOMBOL, UTAMA, 'relative px-5')}><MessageCircleIcon aria-hidden />Chat{chat.baru && <span className="absolute top-1.5 right-1.5 size-3.5 animate-lompat rounded-full bg-[#d92d20] ring-2 ring-white"><span className="sr-only">, ada balasan baru</span></span>}</button>}
             </> : undefined}
             bawah={
-              <footer style={gayaNada(h.content.theme, 'dark') as CSSProperties} className={cn('mx-(--tk-sela) mb-(--tk-sela) grid gap-[clamp(2rem,5cqw,4.5rem)] rounded-(--tk-sudut) bg-(--tk-latar) p-[clamp(1.5rem,4cqw,4rem)] text-(--tk-di-latar)', jumlah > 0 && 'mb-28')}>
-                <div className="grid gap-3"><p className="tk-judul tk-raksasa">{h.content.title}</p>{h.content.tagline && <p className="tk-ringkas text-(--tk-redup)">{h.content.tagline}</p>}{!h.open && <p className="font-bold">Lagi nggak terima pesanan dari sini.</p>}</div>
-                <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-(--tk-tepi) pt-6 text-base text-(--tk-redup)">
-                  <p className="max-w-[52ch]">Dijalankan {h.business}. Barang, harga, dan pengirimannya tanggung jawab tokonya.</p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button type="button" onClick={() => bukaLapor(true)} className="min-h-11 font-bold underline underline-offset-4">Laporkan toko ini</button><a href={ALAMAT.web} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-[#476057]">Dibuat pakai <Logo className="h-4.5 w-auto" /></a></div>
-                </div>
-              </footer>
+              <Kaki h={h} aksi={{ barang: aturBarang, tekan: (t) => toko.tekan(t) }} className={cn(jumlah > 0 && 'mb-28')}>
+                <p className="max-w-[52ch]">Dijalankan {h.business}. Barang, harga, dan pengirimannya tanggung jawab tokonya.</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button type="button" onClick={() => bukaLapor(true)} className="min-h-11 font-bold underline underline-offset-4">Laporkan toko ini</button><a href={ALAMAT.web} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-[#476057]">Dibuat pakai <Logo className="h-4.5 w-auto" /></a></div>
+              </Kaki>
             } />
         </main>
         {jumlah > 0 && cara && (
           <div style={gaya} className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <button type="button" onClick={() => buka('keranjang')} className={cn(TOMBOL, UTAMA, 'mx-auto flex min-h-16 w-full max-w-[34rem] animate-lompat justify-between px-6 shadow-[0_12px_32px_rgb(0_0_0/0.28)]')}><span className="flex items-center gap-3"><ShoppingBagIcon aria-hidden />{jumlah} barang</span><span className="text-lg tabular-nums">{rupiah(total)}</span></button>
+            <button type="button" onClick={() => buka('keranjang')} className={cn(TOMBOL, UTAMA, 'mx-auto flex min-h-16 w-full max-w-[34rem] animate-lompat justify-between px-6 shadow-[0_12px_32px_rgb(0_0_0/0.28)]')}><span className="flex items-center gap-3"><ShoppingBagIcon key={jumlah} aria-hidden className="animate-lompat" /><span key={`n${jumlah}`} className="animate-lompat">{jumlah}</span> barang</span><span className="text-lg tabular-nums">{rupiah(total)}</span></button>
           </div>
         )}
       </div>
@@ -140,15 +139,24 @@ export function Belanja({ nama, awal }: { nama: string; awal: HalamanToko | null
 }
 
 /** Tanda kalau tokonya karangan, sekaligus tempat pindah ke template lain. */
-const PitaContoh = ({ template }: { template: string }) => (
-  <aside aria-label="Toko contoh" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-[#0b2a20] px-4 py-2.5 text-white sm:px-6">
-    <p className="font-bold">Ini toko contoh. Pesan dan chatnya cuma buat dicoba.</p>
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/12 pl-4"><span>Template</span><select value={template} onChange={(e) => location.assign(`/toko/contoh-${e.target.value}`)} className="min-h-11 rounded-full bg-transparent pr-3 font-bold [&>option]:text-black">{ATURAN_TOKO.template.map((t) => <option key={t.kunci} value={t.kunci}>{t.nama}</option>)}</select></label>
-      <a href={`${ALAMAT.web}/tambahan#toko-online`} className="inline-flex min-h-11 items-center rounded-full bg-white px-5 font-bold text-[#00452e]">Lihat fiturnya</a>
-    </div>
-  </aside>
-);
+function PitaContoh({ template }: { template: string }) {
+  const [buka, aturBuka] = useState(false), kini = ATURAN_TOKO.template.find((t) => t.kunci === template);
+  return (
+    <aside aria-label="Toko contoh" className="flex items-center justify-between gap-3 bg-[#0b2a20] px-4 py-2 text-white sm:px-6">
+      <p className="font-bold">Toko contoh<span className="hidden font-medium md:inline">, pesan dan chatnya cuma buat dicoba</span></p>
+      <div className="flex shrink-0 items-center gap-2">
+        <button type="button" onClick={() => aturBuka(true)} className={cn(TOMBOL, 'min-h-11 rounded-full bg-white/14 px-4 text-white')}><SwatchBookIcon aria-hidden />{kini?.nama ?? 'Template'}</button>
+        <a href={`${ALAMAT.web}/tambahan#toko-online`} className={cn(TOMBOL, 'min-h-11 rounded-full bg-white px-4 text-[#00452e] max-sm:hidden')}>Lihat fiturnya</a>
+      </div>
+      <Panel luas buka={buka} onBuka={aturBuka} judul="Ganti template">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{ATURAN_TOKO.template.map((t, n) => (
+          <li key={t.kunci} style={{ '--u': n } as CSSProperties} className="animate-naik"><a href={`/toko/contoh-${t.kunci}`} aria-current={t.kunci === template ? 'page' : undefined} className="group block rounded-3xl bg-abu p-2 transition-[scale,background-color] duration-300 ease-pegas active:scale-95 aria-[current]:bg-hijau aria-[current]:text-white">
+            <span className="block aspect-[4/5] overflow-hidden rounded-[1.125rem]"><img src={POTRET[t.kunci]} alt="" loading="lazy" className="w-full transition-[translate] duration-[1400ms] ease-lepas group-hover:-translate-y-[37%]" /></span><b className="block px-2 pt-2.5 pb-1.5">{t.nama}</b></a></li>
+        ))}</ul>
+      </Panel>
+    </aside>
+  );
+}
 
 const ALASAN = [{ nilai: 'fraud', teks: 'Nipu atau barangnya nggak dikirim' }, { nilai: 'fake', teks: 'Barang palsu atau ngaku-ngaku' }, { nilai: 'forbidden', teks: 'Jual barang yang dilarang' }, { nilai: 'other', teks: 'Alasan lain' }] as const;
 function Lapor({ kirim, onBeres }: { kirim: ReturnType<typeof buatPembeli>['lapor']; onBeres: () => void }) {

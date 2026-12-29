@@ -70,6 +70,7 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Dokumen | docs.business | Penawaran, surat kerja, serah terima | Pemilik | TESTED | T06-P | Paket Tumbuh |
 | Jasa | team.setup | Sesi Bantuan atur usaha | Pemilik, tim | TESTED | T06-P | Dijual per sesi |
 | Admin | admin.qris_cost | Biaya QRIS dan untung bersih | Admin Utama, Keuangan | TESTED | T06-P | Potongan Midtrans perkiraan |
+| Admin | admin.expenses | Pengeluaran sekali dan tiap bulan, ikut mengurangi untung bersih | Admin Utama, Keuangan | TESTED | TOK-02 | Modal awal masih perkiraan sampai diisi tim |
 | Publik | web.public | Situs publik | Pengunjung | TESTED | P5 | Formulir kontak masuk ke admin |
 | Kasir | sales.charges | Biaya layanan, ongkir, pajak, pembulatan, beli X gratis Y | Kasir, pemilik | TESTED | Sebelum 9 F | Semua paket, bawaannya mati |
 | Usaha khas | flow.monthly | Langganan bulanan | Pemilik, manajer | TESTED | Sebelum 9 G1 | Kursus, website, kebersihan |

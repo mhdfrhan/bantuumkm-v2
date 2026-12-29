@@ -294,6 +294,20 @@ func init() {
 			a.into(0, &in)
 			return func(d *Desk) (any, error) { return d.setCost(in) }
 		}},
+		"daftarPengeluaran": {menu: "tagihan", need: "lihat", run: func(*args) desk { return (*Desk).spendingList }},
+		"catatPengeluaran": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			var in spendingInput
+			a.into(0, &in)
+			return func(d *Desk) (any, error) { return d.addSpending(in) }
+		}},
+		"hentikanPengeluaran": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.stopSpending(id) }
+		}},
+		"batalkanPengeluaran": {menu: "tagihan", need: "ubah", code: true, write: true, run: func(a *args) desk {
+			id, why := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.cancelSpending(id, why) }
+		}},
 
 		/* Fitur tambahan dan modul khusus */
 		"majukanKhusus": {menu: "paket", need: "ubah", code: true, write: true, run: func(a *args) desk {

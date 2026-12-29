@@ -21,7 +21,7 @@
       "delivery": 1,
       "ai_dispatch": 1
     },
-    "expected_idr": 162000
+    "expected_idr": 152000
   },
   {
     "base_idr": 649000,
@@ -29,6 +29,6 @@
       "wa_auto": 1,
       "wa_credits": 1
     },
-    "expected_idr": 709000
+    "expected_idr": 723000
   }
 ]

@@ -1,0 +1,16 @@
+{
+  "pay_auto": { "modal": "1000", "cadangan": "6000", "untung": 50, "isi": 1 },
+  "delivery": { "modal": "1000", "cadangan": "6000", "untung": 50, "isi": 1 },
+  "ai_dispatch": { "modal": "5000", "cadangan": "0", "untung": 50, "isi": 100 },
+  "storefront": { "modal": "2000", "cadangan": "9000", "untung": 50, "isi": 1 },
+  "multichannel": { "modal": "3000", "cadangan": "18000", "untung": 50, "isi": 1 },
+  "ai_message": { "modal": "5000", "cadangan": "0", "untung": 50, "isi": 100 },
+  "wa_auto": { "modal": "1000", "cadangan": "9000", "untung": 50, "isi": 1 },
+  "wa_credits": { "modal": "39588", "cadangan": "0", "untung": 15, "isi": 100 },
+  "scale_link": { "modal": "45000", "cadangan": "0", "untung": 50, "isi": 1 },
+  "staff5": { "modal": "1000", "cadangan": "3000", "untung": 50, "isi": 5 },
+  "outlet1": { "modal": "3000", "cadangan": "9000", "untung": 50, "isi": 1 },
+  "brand_receipt": { "modal": "1000", "cadangan": "9000", "untung": 50, "isi": 1 },
+  "setup": { "modal": "70000", "cadangan": "0", "untung": 40, "isi": 1 },
+  "migration": { "modal": "70000", "cadangan": "0", "untung": 40, "isi": 1000 }
+}

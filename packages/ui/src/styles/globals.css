@@ -128,21 +128,76 @@
 /* Toko online milik UMKM. Warna dan ukurannya dari gayaToko di @bantu/data/toko, dan ukurannya ikut lebar wadahnya. */
 @layer components {
   .tk-judul { font-family: var(--tk-huruf-judul); font-weight: var(--tk-tebal); line-height: var(--tk-baris); letter-spacing: var(--tk-rapat); text-transform: var(--tk-besar); text-wrap: balance; overflow-wrap: break-word; }
-  .tk-raksasa { font-size: calc(clamp(2.75rem, 10.2cqw, 8.5rem) * var(--tk-skala)); }
-  .tk-besar { font-size: calc(clamp(2.5rem, 7.6cqw, 6.25rem) * var(--tk-skala)); }
-  .tk-bagian { font-size: calc(clamp(2rem, 5.2cqw, 4.25rem) * var(--tk-skala)); }
-  .tk-sedang { font-size: calc(clamp(1.375rem, 2.4cqw, 2rem) * var(--tk-skala)); }
-  .tk-ringkas { font-size: clamp(1.0625rem, 1.55cqw, 1.3125rem); text-wrap: pretty; }
+  .tk-raksasa { font-size: calc(clamp(2.625rem, 6.9cqw, 6rem) * var(--tk-skala)); }
+  .tk-besar { font-size: calc(clamp(2.25rem, 5.2cqw, 4.5rem) * var(--tk-skala)); }
+  .tk-bagian { font-size: calc(clamp(1.75rem, 3.6cqw, 3rem) * var(--tk-skala)); }
+  .tk-sedang { font-size: calc(clamp(1.25rem, 1.8cqw, 1.5rem) * var(--tk-skala)); letter-spacing: calc(var(--tk-rapat) * 0.55); line-height: 1.15; }
+  .tk-ringkas { font-size: clamp(1.0625rem, 1.4cqw, 1.25rem); text-wrap: pretty; }
   .tk-jalan { display: flex; width: max-content; animation: tk-jalan var(--lama, 32s) linear infinite; }
   .tk-jalan:hover, .tk-jalan:focus-within { animation-play-state: paused; }
+
+  /* Judul pembuka datang kata demi kata. */
+  .tk-kata { display: inline-block; animation: tk-kata 900ms var(--lepas) calc(var(--u, 0) * 65ms) backwards; }
+  /* Riak dari titik yang ditekan. Titiknya dicatat Etalase. */
+  .tk-tekan { position: relative; overflow: clip; }
+  .tk-tekan::after { content: ""; position: absolute; top: var(--y, 50%); left: var(--x, 50%); width: 26rem; height: 26rem; margin: -13rem 0 0 -13rem; border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none; transition: scale 700ms var(--lepas), opacity 800ms linear; }
+  .tk-tekan:active::after { opacity: 0.2; scale: 0; transition: none; }
+  /* Panah yang keluar lalu masuk lagi dari kiri. */
+  .tk-panah { display: grid; overflow: clip; }
+  .tk-panah > * { grid-area: 1 / 1; margin: auto; transition: translate 480ms var(--lepas); }
+  .tk-panah > :last-child { translate: -220% 0; }
+  @media (hover: hover) and (pointer: fine) {
+    :is(a, button):hover > .tk-panah > :first-child { translate: 220% 0; }
+    :is(a, button):hover > .tk-panah > :last-child { translate: 0 0; }
+  }
+
+  /* Tanya jawab yang membuka pelan. Browser lama langsung membuka. */
+  .tk-lipat { interpolate-size: allow-keywords; }
+  .tk-lipat::details-content { height: 0; opacity: 0; overflow: clip; transition: height 460ms var(--lepas), opacity 320ms linear, content-visibility 460ms allow-discrete; }
+  .tk-lipat[open]::details-content { height: auto; opacity: 1; }
+
+  /* Menu turun di kepala toko. */
+  .tk-turun { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; translate: 0 -10px; transition: grid-template-rows 420ms var(--lepas), opacity 220ms linear, translate 420ms var(--lepas), visibility 420ms allow-discrete; }
+  .tk-turun[data-buka="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; translate: 0 0; }
+
+  /* Menu samping di HP. */
+  .tk-laci { position: fixed; inset: auto; margin: 0; max-width: none; max-height: none; border: 0; translate: calc(100% + 24px) 0; transition: translate 560ms var(--lepas), overlay 560ms allow-discrete, display 560ms allow-discrete; }
+  .tk-laci::backdrop { background: rgb(8 12 10 / 0.5); opacity: 0; backdrop-filter: blur(6px); transition: opacity 380ms linear, overlay 560ms allow-discrete, display 560ms allow-discrete; }
+  .tk-laci[open] { translate: 0 0; }
+  .tk-laci[open]::backdrop { opacity: 1; }
+  .tk-laci[open] .tk-susul { animation: tk-susul 620ms var(--lepas) calc(120ms + var(--u, 0) * 45ms) backwards; }
+  @starting-style { .tk-laci[open] { translate: calc(100% + 24px) 0; } .tk-laci[open]::backdrop { opacity: 0; } }
+  html:has(.tk-laci[open]) { overflow: hidden; }
+  /* Garis tiga yang memutar jadi silang. */
+  .tk-garis { display: grid; gap: 6px; width: 20px; }
+  .tk-garis > span { height: 2.5px; border-radius: 9px; background: currentColor; transition: translate 380ms var(--lepas), rotate 380ms var(--lepas), width 380ms var(--lepas); }
+  .tk-garis > :last-child { width: 65%; }
+  :is(a, button):hover > .tk-garis > :last-child { width: 100%; }
+  .tk-laci[open] .tk-garis > :first-child { translate: 0 4.25px; rotate: 45deg; }
+  .tk-laci[open] .tk-garis > :last-child { width: 100%; translate: 0 -4.25px; rotate: -45deg; }
+  @starting-style { .tk-laci[open] .tk-garis > * { translate: 0 0; rotate: 0deg; } }
+
   /* Muncul waktu digulir, tanpa JavaScript. Browser yang belum mengenalnya langsung menampilkan isinya. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      .tk-muncul { animation: tk-muncul linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+      .tk-muncul { animation: tk-muncul linear both; animation-timeline: view(); animation-range: entry calc(var(--k, 0) * 7%) entry calc(58% + var(--k, 0) * 7%); }
+      /* Yang sebaris datangnya bergantian. */
+      .tk-deret > :nth-child(4n + 2) { --k: 1; } .tk-deret > :nth-child(4n + 3) { --k: 2; } .tk-deret > :nth-child(4n + 4) { --k: 3; }
       .tk-dekat { animation: tk-dekat linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+      .tk-apung { animation: tk-apung linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+      /* Tulisan yang menyala sambil dibaca. */
+      .tk-baca { view-timeline: --baca block; }
+      .tk-baca > span { animation: tk-baca linear both; animation-timeline: --baca; animation-range: cover calc(16% + var(--p) * 30%) cover calc(24% + var(--p) * 30%); }
     }
   }
 }
 @keyframes tk-jalan { to { transform: translateX(-50%); } }
-@keyframes tk-muncul { from { opacity: 0; translate: 0 48px; } }
-@keyframes tk-dekat { from { scale: 1.14; } to { scale: 1; } }
+@keyframes tk-kata { from { opacity: 0; translate: 0 0.6em; rotate: 4deg; filter: blur(8px); } }
+@keyframes tk-susul { from { opacity: 0; translate: 48px 0; } }
+@keyframes tk-muncul { from { opacity: 0; translate: 0 72px; scale: 0.94; } }
+@keyframes tk-dekat { from { scale: 1.16; } to { scale: 1; } }
+@keyframes tk-apung { to { translate: 0 18%; } }
+@keyframes tk-baca { from { opacity: 0.2; } }
+/* Barang yang disaring pindah ke tempat barunya, bukan meloncat. */
+::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: var(--lepas); }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

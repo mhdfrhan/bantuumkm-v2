@@ -548,3 +548,16 @@ DELETE FROM price_notices WHERE kind = $1 AND item = $2;
 
 -- name: ListPriceNotices :many
 SELECT * FROM price_notices ORDER BY kind, item;
+
+-- name: ListSpendings :many
+SELECT * FROM backoffice.expenses ORDER BY spent_on DESC, at DESC, id;
+
+-- name: InsertSpending :execrows
+-- Nomornya dari layar, jadi tombol yang kepencet dua kali cuma mencatat satu.
+INSERT INTO backoffice.expenses (id, spent_on, kind, name, amount, note, monthly, member_id, member_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING;
+
+-- name: StopSpending :execrows
+UPDATE backoffice.expenses SET last_on = $2 WHERE id = $1 AND monthly AND last_on IS NULL AND cancelled_at IS NULL;
+
+-- name: CancelSpending :execrows
+UPDATE backoffice.expenses SET cancelled_at = now(), cancelled_by = $2, cancel_reason = $3 WHERE id = $1 AND cancelled_at IS NULL;

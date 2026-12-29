@@ -266,3 +266,123 @@ func TestQrisCostIsOurs(t *testing.T) {
 	refused("biaya dicatat dua kali", `INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, cost) VALUES ('midtrans', sha256('dobel'), $1, $2, 'settlement', 'paid', 69000, 'extra', 1)`, two, p.Id)
 	refused("biaya di uang manual", `INSERT INTO billing_events (provider, fingerprint, order_ref, invoice_id, provider_status, status, amount, outcome, cost) VALUES ('manual', sha256('manual'), 'x', $1, 'manual', 'paid', 69000, 'extra', 1)`, p.Id)
 }
+
+// Pengeluaran mengurangi untung bersih, tidak bisa dihapus, dan tidak bisa disentuh yang tidak berhak.
+func TestSpendingAndLoss(t *testing.T) {
+	o := newOffice(t)
+	a := o.main()
+	a.fresh()
+	type spentRow struct {
+		profitRow
+		Modal_perkiraan string
+		Pengeluaran     struct {
+			Total    string
+			Kelompok []struct{ Jenis, Jumlah string }
+		}
+	}
+	look := func(months int) spentRow { t.Helper(); return got[spentRow](a, "untung", months) }
+	kind := func(p spentRow, k string) string {
+		for _, x := range p.Pengeluaran.Kelompok {
+			if x.Jenis == k {
+				return x.Jumlah
+			}
+		}
+		return ""
+	}
+	today := time.Now().In(time.FixedZone("WIB", 7*3600))
+	entry := func(change m) m {
+		x := m{"id": uuid.NewString(), "tanggal": today.Format(time.DateOnly), "kelompok": "server", "nama": "Sewa server", "jumlah": "150000", "catatan": "", "tiap_bulan": false}
+		for k, v := range change {
+			x[k] = v
+		}
+		return x
+	}
+	for name, bad := range map[string]m{
+		"nol": {"jumlah": "0"}, "minus": {"jumlah": "-5000"}, "kebesaran": {"jumlah": "1000000001"}, "kelompok ngarang": {"kelompok": "jajan"}, "tanpa nama": {"nama": "  "},
+		"besok": {"tanggal": today.AddDate(0, 0, 1).Format(time.DateOnly)}, "terlalu lama": {"tanggal": "2020-01-01"}, "bukan tanggal": {"tanggal": "kemarin"},
+	} {
+		t.Log(name)
+		a.no("isian_salah", "catatPengeluaran", entry(bad))
+	}
+
+	was, wide := look(1), look(3)
+	one := entry(nil)
+	got[any](a, "catatPengeluaran", one)
+	got[any](a, "catatPengeluaran", one)
+	now := look(1)
+	is(t, "kepencet dua kali cuma satu", []int64{minus(t, now.Pengeluaran.Total, was.Pengeluaran.Total), minus(t, kind(now, "server"), kind(was, "server")), minus(t, now.Bersih, was.Bersih), minus(t, now.Total.Untung, was.Total.Untung)}, []int64{150000, 150000, -150000, 0})
+	other := entry(m{"id": one["id"], "jumlah": "1"})
+	a.no("dilarang", "catatPengeluaran", other)
+
+	// Tiap bulan sejak tanggal 1 dua bulan lalu: tiga kali sampai hari ini, dan bulan ini cuma sekali.
+	first := time.Date(today.Year(), today.Month()-2, 1, 0, 0, 0, 0, time.UTC)
+	pay := entry(m{"kelompok": "gaji", "nama": "Gaji admin", "jumlah": "1000000", "tiap_bulan": true, "tanggal": first.Format(time.DateOnly)})
+	got[any](a, "catatPengeluaran", pay)
+	is(t, "tiga bulan", minus(t, kind(look(3), "gaji"), kind(wide, "gaji")), 3000000)
+	is(t, "bulan ini", minus(t, kind(look(1), "gaji"), kind(was, "gaji")), 1000000)
+	got[any](a, "hentikanPengeluaran", pay["id"])
+	is(t, "yang lewat tetap dihitung", minus(t, kind(look(3), "gaji"), kind(wide, "gaji")), 3000000)
+	a.no("dilarang", "hentikanPengeluaran", pay["id"])
+	a.no("dilarang", "hentikanPengeluaran", one["id"])
+	a.no("tidak_ada", "hentikanPengeluaran", uuid.NewString())
+
+	a.no("isian_salah", "batalkanPengeluaran", one["id"], " ")
+	got[any](a, "batalkanPengeluaran", one["id"], "Salah catat")
+	a.no("dilarang", "batalkanPengeluaran", one["id"], "Lagi")
+	is(t, "yang batal nggak dihitung", kind(look(1), "server"), kind(was, "server"))
+	found := false
+	for _, x := range got[[]struct {
+		ID     string
+		Alasan *string
+	}](a, "daftarPengeluaran") {
+		found = found || (x.ID == one["id"] && x.Alasan != nil && *x.Alasan == "Salah catat")
+	}
+	is(t, "catatannya tetap ada", found, true)
+
+	for _, role := range []string{"operasional", "dukungan", "konten", "penulis"} {
+		b := a.invite(role)
+		b.fresh()
+		b.no("tidak_diizinkan", "daftarPengeluaran")
+		b.no("tidak_diizinkan", "catatPengeluaran", entry(nil))
+		b.no("tidak_diizinkan", "batalkanPengeluaran", pay["id"], "Iseng")
+	}
+	for name, sql := range map[string]string{
+		"batalnya dibuka":     `UPDATE backoffice.expenses SET cancelled_at = NULL, cancelled_by = NULL, cancel_reason = NULL WHERE cancelled_at IS NOT NULL`,
+		"berhentinya digeser": `UPDATE backoffice.expenses SET last_on = last_on + 90 WHERE last_on IS NOT NULL`,
+	} {
+		if _, err := admin.Exec(t.Context(), sql); err == nil {
+			t.Error("diterima:", name)
+		}
+	}
+
+	// Harga jual di bawah modal ditolak, baik modalnya masih perkiraan maupun sudah diisi tim.
+	g := struct {
+		Barang []struct {
+			ID, Jenis   string
+			Perkiraan   bool
+			Aman, Modal *string
+		}
+	}(got[struct {
+		Barang []struct {
+			ID, Jenis   string
+			Perkiraan   bool
+			Aman, Modal *string
+		}
+	}](a, "untung", 1))
+	seen := false
+	for _, x := range g.Barang {
+		if x.Jenis == "tambahan" && x.ID == "wa_credits" {
+			seen = true
+			is(t, "kuota WA", []any{x.Perkiraan, *x.Modal, *x.Aman}, []any{true, "39588", "47500"})
+		}
+	}
+	is(t, "ada di daftar", seen, true)
+	defer func() {
+		force(t, `UPDATE addon_versions SET is_current = false WHERE sku = 'brand_receipt'`)
+		force(t, `UPDATE addon_versions SET is_current = true WHERE id = 'brand_receipt-1'`)
+	}()
+	a.no("isian_salah", "simpan", "tambahan", "brand_receipt", m{"harga": "1200", "dijual": true, "rilis": "umum"}, m{"alasan": "uji"})
+	got[any](a, "aturModal", cost("tambahan", "brand_receipt", "60000"))
+	a.no("isian_salah", "simpan", "tambahan", "brand_receipt", m{"harga": "60500", "dijual": true, "rilis": "umum"}, m{"alasan": "uji"})
+	got[any](a, "simpan", "tambahan", "brand_receipt", m{"harga": "62000", "dijual": true, "rilis": "umum"}, m{"alasan": "uji"})
+}

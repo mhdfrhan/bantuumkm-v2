@@ -27,7 +27,7 @@ export function RincianBarang({ h, b, Foto, cara, tekan, onTambah }: { h: Halama
   const lain = tautanBarang(h, b).filter((l) => !(cara === 'wa' && l.kind === 'whatsapp' && !b.links.some((x) => x.kind === 'whatsapp')));
   return (
     <div className={cn('grid gap-6', b.images.length > 0 && 'md:grid-cols-2 md:gap-9')}>
-      {b.images.length > 0 && <div className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:block md:space-y-3 md:overflow-visible md:px-0">{b.images.map((id, n) => <Foto key={id} id={id} besar segera={!n} alt={`${b.name}, foto ${n + 1}`} className={cn('aspect-square shrink-0 snap-center rounded-3xl object-cover', b.images.length > 1 ? 'w-[86%] md:w-full' : 'w-full')} />)}</div>}
+      {b.images.length > 0 && <div className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:block md:space-y-3 md:overflow-visible md:px-0">{b.images.map((id, n) => <Foto key={id} id={id} besar segera={!n} alt={`${b.name}, foto ${n + 1}`} className={cn('aspect-square shrink-0 snap-center rounded-3xl bg-abu object-cover', b.images.length > 1 ? 'w-[86%] md:w-full' : 'w-full')} />)}</div>}
       <div className="grid content-start gap-6">
         {b.story && <p className="whitespace-pre-line">{b.story}</p>}
         {b.units.length > 1 ? (
@@ -38,7 +38,7 @@ export function RincianBarang({ h, b, Foto, cara, tekan, onTambah }: { h: Halama
         ) : u && <p className="flex items-baseline gap-2"><b className="text-3xl font-extrabold tracking-[-0.04em] tabular-nums">{rupiah(Number(u.price))}</b><span className="text-sekunder">per {u.name}</span></p>}
         {cara && (u?.available ? <>
           <Isian label="Catatan" opsional maxLength={100} autoComplete="off" value={catatan} onChange={(e) => aturCatatan(e.target.value)} />
-          <div className="flex items-center gap-3"><Jumlah nama={b.name} nilai={jumlah} onUbah={aturJumlah} /><Button size="lg" className="min-w-0 flex-1 px-4" onClick={() => onTambah({ product_id: b.id, unit_id: u.id, quantity: jumlah, note: catatan.trim() })}>Tambah, {rupiah(Number(u.price) * jumlah)}</Button></div>
+          <div className="grid gap-3 sm:flex sm:items-center"><div className="flex items-center justify-between gap-3"><b aria-hidden className="sm:hidden">Jumlahnya</b><Jumlah nama={b.name} nilai={jumlah} onUbah={aturJumlah} /></div><Button size="lg" className="min-w-0 flex-1 px-4 whitespace-nowrap" onClick={() => onTambah({ product_id: b.id, unit_id: u.id, quantity: jumlah, note: catatan.trim() })}>Tambah, {rupiah(Number(u.price) * jumlah)}</Button></div>
         </> : <p className="rounded-3xl bg-krem px-5 py-4 font-bold">Lagi habis. Coba lagi nanti, ya.</p>)}
         {lain.length > 0 && <div className="grid gap-2"><p className="pb-1 font-bold">{cara ? 'Atau beli lewat' : 'Beli lewat'}</p>{lain.map((l) => (
           <Button key={l.kind} asChild variant="secondary" size="lg" className="justify-between px-6"><a href={bukaTautan(l, `Halo ${h.content.title}, aku mau tanya ${b.name}. Masih ada?`)} target="_blank" rel="noopener noreferrer nofollow" onClick={() => tekan(l.kind)}>{namaTujuan(l.kind)}{l.kind === 'whatsapp' ? <MessageCircleIcon aria-hidden /> : <ExternalLinkIcon aria-hidden />}</a></Button>

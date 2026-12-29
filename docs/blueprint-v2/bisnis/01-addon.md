@@ -166,7 +166,7 @@ Prasyarat online berarti tersedia koneksi. customers, staff, reports, receipt da
 
 ### Asisten kirim AI · ai_dispatch
 
-**Rp25.000 / 100 saran** · Prasyarat: delivery.
+**Rp15.000 / 100 saran** · Prasyarat: delivery.
 
 - Pengguna: Staf membandingkan tawaran kurir sesuai biaya dan tenggat.
 - Hasil: Rekomendasi beralasan dan draf pesan, satu kredit per saran valid.
@@ -174,7 +174,7 @@ Prasyarat online berarti tersedia koneksi. customers, staff, reports, receipt da
 
 ### Asisten pesan AI · ai_message
 
-**Rp19.000 / 100 draf** · Prasyarat: online.
+**Rp15.000 / 100 draf** · Prasyarat: online.
 
 - Pengguna: Staf membuat draf pesan dari status pesanan.
 - Hasil: Satu kredit per draf valid, kirim perlu konfirmasi.
@@ -182,7 +182,7 @@ Prasyarat online berarti tersedia koneksi. customers, staff, reports, receipt da
 
 ### Kuota pesan · wa_credits
 
-**Rp35.000 / 100 pesan** · Prasyarat: wa_auto.
+**Rp49.000 / 100 pesan** · Prasyarat: wa_auto.
 
 - Pengguna: Satu pesan bertemplat dari aturan aktif.
 - Hasil: Satu kredit per pesan diterima provider yang memenuhi tarif paket.
@@ -208,7 +208,7 @@ Prasyarat online berarti tersedia koneksi. customers, staff, reports, receipt da
 
 ### Migrasi katalog · migration
 
-**Rp99.000 / 1000 baris** · Prasyarat: support.
+**Rp129.000 / 1000 baris** · Prasyarat: support.
 
 - Pengguna: Pemilik menyetujui pratinjau pemindahan data.
 - Hasil: Satu batch hingga 1.000 baris dengan laporan gagal.

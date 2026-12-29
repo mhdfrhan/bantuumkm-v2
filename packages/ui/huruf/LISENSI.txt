@@ -3,3 +3,9 @@ Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotyp
 This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
 https://scripts.sil.org/OFL
 Berkas ini hanya berisi huruf Latin dari font aslinya.
+
+Huruf judul toko online, semuanya huruf Latin saja dari Google Fonts dan berlisensi SIL Open Font License 1.1 juga:
+onest.woff2      Onest, https://fonts.google.com/specimen/Onest
+bricolage.woff2  Bricolage Grotesque, https://fonts.google.com/specimen/Bricolage+Grotesque
+fraunces.woff2   Fraunces, https://fonts.google.com/specimen/Fraunces
+funnel.woff2     Funnel Display, https://fonts.google.com/specimen/Funnel+Display

@@ -94,7 +94,7 @@ func room(t *testing.T, key, template string) *state {
 	}
 	s := &state{now: now, zone: zone(t, "Asia/Jakarta"), business: uuid.New(), template: tpl, outletIDs: []uuid.UUID{uuid.New(), uuid.New(), uuid.New()}, outlets: 1, staff: 1, addons: []dbgen.ListAddonVersionsRow{
 		addon("brand_receipt", "once", "business", "receipt", 49000, 1), addon("pay_auto", "month", "business", "online", 39000, 1), addon("kds", "month", "outlet", "kitchen", 25000, 1), addon("delivery", "month", "business", "online", 29000, 1),
-		addon("ai_dispatch", "credit", "business", "delivery", 25000, 100), addon("wa_auto", "month", "business", "online", 25000, 1), addon("wa_credits", "credit", "business", "wa_auto", 35000, 100), addon("staff5", "month", "tenant", "staff", 19000, 5)}}
+		addon("ai_dispatch", "credit", "business", "delivery", 15000, 100), addon("wa_auto", "month", "business", "online", 25000, 1), addon("wa_credits", "credit", "business", "wa_auto", 49000, 100), addon("staff5", "month", "tenant", "staff", 19000, 5)}}
 	var trial plan.Plan
 	for _, p := range plans {
 		if p.Key == key {
@@ -169,11 +169,11 @@ func TestExampleBills(t *testing.T) {
 		t.Error("kafe tiga cabang:", got)
 	}
 	s = room(t, "mulai", "laundry")
-	if got := s.settle(t, buy("delivery")) + s.settle(t, buy("pay_auto")) + s.settle(t, buy("ai_dispatch")); got != 162000 {
+	if got := s.settle(t, buy("delivery")) + s.settle(t, buy("pay_auto")) + s.settle(t, buy("ai_dispatch")); got != 152000 {
 		t.Error("laundry:", got)
 	}
 	s = room(t, "mulai", "kelontong")
-	if got := s.settle(t, Request{Kind: "plan", Plan: "mulai", Months: 12}) + s.settle(t, buy("wa_auto")) + s.settle(t, buy("wa_credits")); got != 709000 {
+	if got := s.settle(t, Request{Kind: "plan", Plan: "mulai", Months: 12}) + s.settle(t, buy("wa_auto")) + s.settle(t, buy("wa_credits")); got != 723000 {
 		t.Error("tahunan:", got)
 	}
 }

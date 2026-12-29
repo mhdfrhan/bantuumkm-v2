@@ -118,7 +118,7 @@ Pembeli dapat link lacak sendiri, nggak perlu punya akun.
 
 **Admin:** lihat kiriman yang macet per usaha dan kesehatan sambungan. Nggak bisa lihat alamat pembeli tanpa sesi bantuan yang tercatat. **Berhenti:** yang jalan tetap bisa dilacak. **Refund:** B. Ongkir urusan usaha dan kurirnya.
 
-### 4. Asisten kirim AI · `ai_dispatch` · Rp25.000/100 saran · `AKUN`, setelah nomor 3
+### 4. Asisten kirim AI · `ai_dispatch` · Rp15.000/100 saran · `AKUN`, setelah nomor 3
 **Alur:** ongkir udah muncul → staf pilih mau hemat atau cepat → aturan biasa nyoret yang telat atau kemahalan → AI milih dari sisanya dan nulis alasannya → staf yang nentuin. AI nggak bisa pesan kurir.
 **Gagal:** diurutin dari yang termurah, kuota nggak kepotong. **Berhenti:** pilih sendiri. **Refund:** K.
 **Catatan:** nilainya kecil kalau ongkir udah bisa diurutin gratis. Bikin paling belakang.
@@ -150,14 +150,14 @@ Pembeli dapat link lacak sendiri, nggak perlu punya akun.
 
 **Berhenti:** otomatisnya mati, kirim manual tetap ada. **Refund:** B. **Syarat khusus:** cuma ke pelanggan yang setuju, bukan buat sebar promo massal.
 
-### 7. Kuota WA · `wa_credits` · Rp35.000/100 pesan · `TAHAN`
-**Harga sekarang bikin rugi.** Satu pesan pemberitahuan ke Indonesia sekitar Rp356,65 belum PPN, jadi 100 pesan sekitar **Rp39.588**. Dijual Rp35.000 berarti rugi sekitar **Rp4.588** tiap 100 pesan, belum biaya terima bayarnya. Tarifnya dari dua situs yang mengutip kartu tarif Meta 1 Okt 2026, jadi tetap harus dicocokkan ke kartu resminya.
+### 7. Kuota WA · `wa_credits` · Rp49.000/100 pesan · `TAHAN`
+**Harganya sudah dinaikkan 29 Des 2026.** Seratus pesan modalnya sekitar **Rp39.588** termasuk PPN. Dijual Rp49.000, untungnya sekitar **Rp8.769** sesudah biaya QRIS. [Hitungannya](rencana-template-dan-harga.md#2-harga-fitur-tambahan). Tarifnya tetap harus dicocokkan ke kartu resmi Meta sebelum dibuka.
 
 **Pilihan:**
 1. **Saranku: nggak dijual.** Usaha bayar langsung ke Meta dari akunnya sendiri, sama kayak ongkir.
 2. Tetap dijual kalau kirimnya lewat akun BantuUMKM, dengan harga di atas biaya aslinya. Tapi yang muncul nama BantuUMKM dan biayanya kita talangin.
 
-### 8. Asisten pesan AI · `ai_message` · Rp19.000/100 draf · `AKUN`
+### 8. Asisten pesan AI · `ai_message` · Rp15.000/100 draf · `AKUN`
 **Alur:** buka pesanan → "Bikin draf" → AI nulis dari status dan sisa bayar → staf baca, ubah, kirim sendiri.
 **Aman:** nama dan nomor nggak dikirim ke AI. Angkanya diisi server, bukan AI. **Gagal:** muncul contoh pesan biasa, kuota balik. **Berhenti:** pakai contoh biasa. **Refund:** K.
 
@@ -284,7 +284,7 @@ Dokumen yang udah dikirim **dikunci**. Kalau diubah jadi versi baru. **Berhenti:
 
 **Pelanggan nggak datang:** sekali boleh ganti jadwal gratis. **Tim yang nggak datang:** jadwal ulang atau balik penuh. **Belum beres 60 menit karena kami:** dilanjutin gratis. **Refund:** J.
 
-### 24. Pindah data · `migration` · Rp99.000/1.000 baris · `SIAP`, alurnya kurang
+### 24. Pindah data · `migration` · Rp129.000/1.000 baris · `SIAP`, alurnya kurang
 | Langkah | Yang terjadi | Ada? |
 |---|---|---|
 | 1 | Pelanggan kirim berkas (Excel atau CSV) lewat tempat yang aman | **Belum**, nunggu penyimpanan berkas di Fase 9 |

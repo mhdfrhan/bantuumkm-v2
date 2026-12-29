@@ -1,6 +1,8 @@
 # Status sekarang
 Diperbarui 29 Des 2026.
 
+**Belum dipasang:** template toko baru, harga fitur tambahan, dan catatan pengeluaran ([0028](../decisions/0028-harga-dan-pengeluaran.md)), 29 Des 2026.
+
 **Baru dipasang:** toko online, 29 Des 2026 ([0027](../decisions/0027-toko-online.md)). Halaman tokonya bisa dipakai. Penjualan "Katalog dan pesanan online" masih ditutup di admin.
 
 **Server asli:** terpasang 28 Des 2026 di server bersama, `bantuumkm.id` sudah online. Masa uji: pendaftaran terbuka, pembayaran simulasi, AI memakai kunci uji, dan posternya diatur dari admin. Usaha contoh ada di halaman masuk.
@@ -15,7 +17,7 @@ Diperbarui 29 Des 2026.
 | Dashboard | 10 kategori dan 57 jenis usaha v2. 10 usaha contoh bisa dicoba dari halaman daftar dan masuk. Akun, karyawan, peran, cabang, fitur, pengaturan, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server, begitu juga layar kerja semua kategori, paket, tagihan, fitur tambahan, alat kasir, dan bantuan. Versi contohnya tetap bisa dicoba dari localStorage |
 | Server | Laporan, absensi, nota tanpa internet, barang, stok, belanja, kasir, kas, retur, pelanggan, dan pengeluaran teruji. Akun, pemulihan, karyawan, undangan, peran, cabang, fitur, jatah paket, Sampah, dan audit teruji di PostgreSQL sementara. Email belum terkirim sungguhan. Sepuluh kategori terpisah dan bisa dijeda satu per satu, tapi aturan khasnya belum diisi. Belum dipasang di mana pun |
 | Toko online | Halaman, pesanan, chat, dan pengecekan tim jadi di web, aplikasi HP, dan admin. Bayar di halaman dan Biteship tersembunyi. Penjualannya masih draf |
-| Database | Lima puluh dua migrasi inti dan migrasi sepuluh kategori teruji dari database kosong. Belum ada database tetap |
+| Database | Lima puluh empat migrasi inti dan migrasi sepuluh kategori teruji dari database kosong. Belum ada database tetap |
 | Admin | Semua menu lewat server sendiri. Tim bisa membetulkan data usaha, tagihan, dan pengaturan tanpa membuka database. Ada pantauan server, cadangan terkunci, perawatan terjadwal, dan artikel. Cadangan belum tersimpan di luar server |
 | Aplikasi (`apps/mobile`) | Semua layar lewat server. Jualan tunai tanpa internet, PIN tiap orang, sidik jari, daftar HP, Sampah, kamera, printer Bluetooth, dan notifikasi di dalam aplikasi sudah jadi. Versi rilisnya jalan di emulator Android. HP asli, printer asli, dan iPhone belum dicoba. Versi contohnya tetap ada buat pengembangan |
 | Pembayaran langganan | SumoPod dan Midtrans jalan di mode uji, dipilih dari admin. Uang balik diajukan pelanggan, dicek tim, lalu dikirim manual. Belum menerima uang sungguhan: webhook dan kunci asli dipasang di Fase 9 |
@@ -26,7 +28,7 @@ Diperbarui 29 Des 2026.
 | Cek | Hasil |
 |---|---|
 | Go: gofmt, vet, uji unit dan HTTP | Lulus |
-| Go: uji integrasi | Lulus, 244 uji di PostgreSQL sementara, 29 Des 2026. Satu uji (`TestFloodStaysWithItsSender`) cuma lulus kalau dijalankan sendirian, karena butuh laptop yang nggak sibuk. Pengaman yang sengaja dirusak: 44 di Fase 5, 14 di Fase 6, dan 10 di Fase 7, semuanya ketahuan |
+| Go: uji integrasi | Lulus, 247 uji di PostgreSQL sementara, 29 Des 2026. Satu uji (`TestFloodStaysWithItsSender`) cuma lulus kalau dijalankan sendirian, karena butuh laptop yang nggak sibuk. Pengaman yang sengaja dirusak: 44 di Fase 5, 14 di Fase 6, dan 10 di Fase 7, semuanya ketahuan |
 | Semua fungsi admin lewat server dari penerjemah layar, bentuk jawabannya dicocokkan dengan data contoh | 145 dari 146 cek lulus 28 Des 2026. Satu yang gagal: bikin cadangan, karena tempatnya tidak dipasang di server uji. `packages/data/src/uji-server-admin.mjs` |
 | Toko online lewat server, dari layar pemilik, tim, dan pembeli | Lulus 29 Des 2026, 108 cek, kurir dan bayarnya tiruan. `packages/data/src/uji-server-toko-online.mjs` |
 | Toko online di browser dengan data contoh: dashboard dan aplikasi versi web di 320 sampai 1280, admin di 360, 800, dan 1280 | Tanpa galat dan tanpa geser mendatar. HP asli belum |

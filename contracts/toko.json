@@ -126,17 +126,17 @@
   {
    "kunci": "bersih",
    "nama": "Bersih",
-   "ket": "Putih, lapang, dan rapi. Fotomu yang paling menonjol.",
+   "ket": "Putih, lapang, dan rapi. Barangmu yang paling menonjol.",
    "tema": {
     "template": "bersih",
-    "primary": "#1c4fd8",
-    "accent": "#cfe0ff",
+    "primary": "#0b4f3a",
+    "accent": "#c5f5da",
     "background": "#ffffff",
-    "card": "#f3f5f9",
+    "card": "#f2f5f3",
     "shape": "soft",
     "font": "neat",
     "density": "airy",
-    "header": "floating",
+    "header": "left",
     "product_card": "plain"
    },
    "susunan": [
@@ -144,7 +144,7 @@
      "id": "banner",
      "kind": "banner",
      "style": "split",
-     "tone": "soft",
+     "tone": "plain",
      "title": "Belanja jadi lebih gampang",
      "text": "Semua pilihan ada di satu halaman.",
      "images": [],
@@ -159,6 +159,19 @@
      "style": "pill",
      "tone": "plain",
      "title": "",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "unggul",
+     "kind": "featured",
+     "style": "spotlight",
+     "tone": "plain",
+     "title": "Paling laku",
      "text": "",
      "images": [],
      "items": [],
@@ -329,14 +342,14 @@
   {
    "kunci": "berani",
    "nama": "Berani",
-   "ket": "Huruf tinggi dan warna penuh. Cocok buat merek anak muda.",
+   "ket": "Judul besar dan warna penuh. Cocok buat merek anak muda.",
    "tema": {
     "template": "berani",
-    "primary": "#e0245e",
+    "primary": "#ff5a36",
     "accent": "#ffe14a",
     "background": "#ffffff",
-    "card": "#fdeef2",
-    "shape": "sharp",
+    "card": "#fff1e8",
+    "shape": "soft",
     "font": "tall",
     "density": "compact",
     "header": "left",
@@ -362,7 +375,7 @@
      "style": "type",
      "tone": "accent",
      "title": "Jangan sampai kehabisan",
-     "text": "",
+     "text": "Stoknya dikit, yang cepat yang dapat.",
      "images": [],
      "items": [],
      "products": [],
@@ -439,24 +452,24 @@
   {
    "kunci": "butik",
    "nama": "Butik",
-   "ket": "Tenang, huruf klasik, foto besar. Cocok buat baju dan kerajinan.",
+   "ket": "Tenang, huruf berkait, foto tinggi. Cocok buat baju dan kerajinan.",
    "tema": {
     "template": "butik",
     "primary": "#33402f",
     "accent": "#d9c7a7",
     "background": "#f7f4ee",
     "card": "#ffffff",
-    "shape": "sharp",
+    "shape": "soft",
     "font": "classic",
     "density": "airy",
-    "header": "cover",
+    "header": "left",
     "product_card": "plain"
    },
    "susunan": [
     {
      "id": "banner",
      "kind": "banner",
-     "style": "full",
+     "style": "editorial",
      "tone": "plain",
      "title": "Koleksi pilihan",
      "text": "Dibuat dengan tangan, satu per satu.",
@@ -548,9 +561,9 @@
    "ket": "Rapat dan cepat dicari. Cocok buat toko yang barangnya banyak.",
    "tema": {
     "template": "pasar",
-    "primary": "#d6361f",
+    "primary": "#00603f",
     "accent": "#ffd23c",
-    "background": "#f6f6f4",
+    "background": "#f4f6f2",
     "card": "#ffffff",
     "shape": "soft",
     "font": "neat",
@@ -562,8 +575,8 @@
     {
      "id": "banner",
      "kind": "banner",
-     "style": "slide",
-     "tone": "primary",
+     "style": "bento",
+     "tone": "plain",
      "title": "Belanja harian, dari rumah aja",
      "text": "Tinggal ambil atau diantar.",
      "images": [],
@@ -655,13 +668,13 @@
   {
    "kunci": "malam",
    "nama": "Malam",
-   "ket": "Gelap dan mewah. Cocok buat kopi, gadget, dan barang premium.",
+   "ket": "Gelap dengan warna menyala. Cocok buat gadget dan barang premium.",
    "tema": {
     "template": "malam",
-    "primary": "#f0a92e",
-    "accent": "#7c5cff",
-    "background": "#121315",
-    "card": "#1d1f23",
+    "primary": "#3df29b",
+    "accent": "#c4b2ff",
+    "background": "#0d0e10",
+    "card": "#1c1e22",
     "shape": "round",
     "font": "friendly",
     "density": "airy",
@@ -672,10 +685,10 @@
     {
      "id": "banner",
      "kind": "banner",
-     "style": "full",
-     "tone": "plain",
-     "title": "Dibuat buat yang teliti",
-     "text": "",
+     "style": "layer",
+     "tone": "primary",
+     "title": "Pilihan yang teliti",
+     "text": "Dicek satu per satu sebelum sampai ke kamu.",
      "images": [],
      "items": [],
      "products": [],
@@ -685,7 +698,7 @@
     {
      "id": "unggul",
      "kind": "featured",
-     "style": "bento",
+     "style": "stack",
      "tone": "plain",
      "title": "Pilihan kami",
      "text": "",
@@ -711,8 +724,8 @@
     {
      "id": "cerita",
      "kind": "story",
-     "style": "side",
-     "tone": "soft",
+     "style": "text",
+     "tone": "plain",
      "title": "Kenapa beda",
      "text": "Tulis cerita singkat usahamu di sini.",
      "images": [],
@@ -738,7 +751,7 @@
      "id": "ajak",
      "kind": "cta",
      "style": "center",
-     "tone": "primary",
+     "tone": "accent",
      "title": "Ada yang mau ditanya?",
      "text": "",
      "images": [],
@@ -871,14 +884,14 @@
   {
    "kunci": "studio",
    "nama": "Studio",
-   "ket": "Hitam putih, huruf ketik, satu warna kejutan. Cocok buat karya dan cetak.",
+   "ket": "Hitam putih, daftar bernomor, satu warna kejutan. Cocok buat karya dan cetak.",
    "tema": {
     "template": "studio",
     "primary": "#111111",
     "accent": "#ff5a1f",
     "background": "#f4f4f1",
     "card": "#ffffff",
-    "shape": "sharp",
+    "shape": "soft",
     "font": "mono",
     "density": "compact",
     "header": "left",
@@ -888,8 +901,8 @@
     {
      "id": "banner",
      "kind": "banner",
-     "style": "collage",
-     "tone": "dark",
+     "style": "big",
+     "tone": "plain",
      "title": "Karya yang dikerjain serius",
      "text": "Tiap barang dibuat sesuai pesanan.",
      "images": [],
@@ -901,7 +914,7 @@
     {
      "id": "barang",
      "kind": "products",
-     "style": "magazine",
+     "style": "index",
      "tone": "plain",
      "title": "Karya",
      "text": "",
@@ -1007,7 +1020,7 @@
     {
      "id": "banner",
      "kind": "banner",
-     "style": "arch",
+     "style": "arches",
      "tone": "soft",
      "title": "Bikin rumah lebih adem",
      "text": "Dipilih dan dirawat satu per satu.",
@@ -1118,8 +1131,24 @@
      "nama": "Huruf besar"
     },
     {
+     "kunci": "layer",
+     "nama": "Barang di depan judul"
+    },
+    {
      "kunci": "arch",
      "nama": "Lengkung"
+    },
+    {
+     "kunci": "editorial",
+     "nama": "Majalah"
+    },
+    {
+     "kunci": "bento",
+     "nama": "Bento"
+    },
+    {
+     "kunci": "arches",
+     "nama": "Tiga lengkung"
     },
     {
      "kunci": "split",
@@ -1131,7 +1160,7 @@
     },
     {
      "kunci": "big",
-     "nama": "Besar"
+     "nama": "Tiga sejajar"
     },
     {
      "kunci": "slide",
@@ -1193,11 +1222,15 @@
     },
     {
      "kunci": "magazine",
-     "nama": "Majalah"
+     "nama": "Berundak"
     },
     {
      "kunci": "slide",
      "nama": "Geser"
+    },
+    {
+     "kunci": "index",
+     "nama": "Daftar bernomor"
     }
    ],
    "judul": true,
@@ -1221,6 +1254,10 @@
     {
      "kunci": "spotlight",
      "nama": "Sorotan"
+    },
+    {
+     "kunci": "stack",
+     "nama": "Bertumpuk"
     },
     {
      "kunci": "bento",
@@ -1622,11 +1659,11 @@
    },
    {
     "kunci": "tall",
-    "nama": "Tinggi"
+    "nama": "Berani"
    },
    {
     "kunci": "mono",
-    "nama": "Ketik"
+    "nama": "Karya"
    }
   ],
   "density": [

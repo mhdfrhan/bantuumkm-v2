@@ -60,9 +60,9 @@ const dua = await Promise.all([1, 2].map(() => bayar(b.id, { ...m1, id_kirim: 's
 cek(dua.every((x) => x.ok) && (await milik()).tagihan.length === 1 && (await milik()).punya.length === 1, 'ketekan dua kali jadi dua tagihan');
 const sesudah = (await L.sesi()).data.langganan;
 cek(sesudah.status === 'aktif' && hari(coba.berakhir, sesudah.berakhir) >= 28, 'sisa masa coba hangus');
-// Contoh hitungan di rencana: paket + kurir + pembayaran + 100 saran = 162.000.
+// Contoh hitungan di rencana: paket + kurir + pembayaran + 100 saran = 152.000.
 cek((await beli('pay_auto')).ok && (await beli('ai_dispatch')).ok, 'beli kedua ditolak');
-cek((await milik()).tagihan.reduce((a, x) => a + Number(x.total), 0) === 162000, 'nggak sama dengan contoh hitungan di rencana');
+cek((await milik()).tagihan.reduce((a, x) => a + Number(x.total), 0) === 152000, 'nggak sama dengan contoh hitungan di rencana');
 cek((await milik()).tagihan.every((x) => x.baris.reduce((a, y) => a + Number(y.jumlah), 0) === Number(x.total)), 'total nggak sama dengan barisnya');
 // Kuota nambah di dompet yang sama, dan syaratnya diperiksa.
 await beli('ai_dispatch', { jumlah: 3 });

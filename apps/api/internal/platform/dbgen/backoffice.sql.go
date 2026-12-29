@@ -138,6 +138,24 @@ func (q *Queries) BackupDropped(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const cancelSpending = `-- name: CancelSpending :execrows
+UPDATE backoffice.expenses SET cancelled_at = now(), cancelled_by = $2, cancel_reason = $3 WHERE id = $1 AND cancelled_at IS NULL
+`
+
+type CancelSpendingParams struct {
+	ID           uuid.UUID
+	CancelledBy  *string
+	CancelReason *string
+}
+
+func (q *Queries) CancelSpending(ctx context.Context, arg CancelSpendingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cancelSpending, arg.ID, arg.CancelledBy, arg.CancelReason)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countPromo = `-- name: CountPromo :one
 SELECT count(*) FROM billing_invoices WHERE promo = $1::text AND status NOT IN ('cancelled', 'failed', 'refunded') AND (status <> 'pending' OR expires_at > now())
 `
@@ -1051,6 +1069,41 @@ func (q *Queries) InsertSample(ctx context.Context, arg InsertSampleParams) erro
 	return err
 }
 
+const insertSpending = `-- name: InsertSpending :execrows
+INSERT INTO backoffice.expenses (id, spent_on, kind, name, amount, note, monthly, member_id, member_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING
+`
+
+type InsertSpendingParams struct {
+	ID         uuid.UUID
+	SpentOn    money.Day
+	Kind       string
+	Name       string
+	Amount     money.Rupiah
+	Note       string
+	Monthly    bool
+	MemberID   uuid.UUID
+	MemberName string
+}
+
+// Nomornya dari layar, jadi tombol yang kepencet dua kali cuma mencatat satu.
+func (q *Queries) InsertSpending(ctx context.Context, arg InsertSpendingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertSpending,
+		arg.ID,
+		arg.SpentOn,
+		arg.Kind,
+		arg.Name,
+		arg.Amount,
+		arg.Note,
+		arg.Monthly,
+		arg.MemberID,
+		arg.MemberName,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertTeamAttempt = `-- name: InsertTeamAttempt :one
 INSERT INTO backoffice.attempts (purpose, account_key, ip) VALUES ($1, $2, $3) RETURNING id
 `
@@ -1764,6 +1817,45 @@ func (q *Queries) ListSamples(ctx context.Context) ([]BackofficeSample, error) {
 	for rows.Next() {
 		var i BackofficeSample
 		if err := rows.Scan(&i.At, &i.Server, &i.Data); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSpendings = `-- name: ListSpendings :many
+SELECT id, spent_on, kind, name, amount, note, monthly, last_on, member_id, member_name, at, cancelled_at, cancelled_by, cancel_reason FROM backoffice.expenses ORDER BY spent_on DESC, at DESC, id
+`
+
+func (q *Queries) ListSpendings(ctx context.Context) ([]BackofficeExpense, error) {
+	rows, err := q.db.Query(ctx, listSpendings)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BackofficeExpense{}
+	for rows.Next() {
+		var i BackofficeExpense
+		if err := rows.Scan(
+			&i.ID,
+			&i.SpentOn,
+			&i.Kind,
+			&i.Name,
+			&i.Amount,
+			&i.Note,
+			&i.Monthly,
+			&i.LastOn,
+			&i.MemberID,
+			&i.MemberName,
+			&i.At,
+			&i.CancelledAt,
+			&i.CancelledBy,
+			&i.CancelReason,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -2653,6 +2745,23 @@ UPDATE backoffice.backups SET status = 'gagal', finished_at = now(), problem = '
 func (q *Queries) StopBrokenBackups(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, stopBrokenBackups)
 	return err
+}
+
+const stopSpending = `-- name: StopSpending :execrows
+UPDATE backoffice.expenses SET last_on = $2 WHERE id = $1 AND monthly AND last_on IS NULL AND cancelled_at IS NULL
+`
+
+type StopSpendingParams struct {
+	ID     uuid.UUID
+	LastOn *money.Day
+}
+
+func (q *Queries) StopSpending(ctx context.Context, arg StopSpendingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, stopSpending, arg.ID, arg.LastOn)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const sweepAppSessions = `-- name: SweepAppSessions :execrows

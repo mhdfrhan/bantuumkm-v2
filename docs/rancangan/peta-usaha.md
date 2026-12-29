@@ -391,10 +391,10 @@ Harga usulan v2, pembeliannya belum dibuka.
 |---|---|---:|---|---|
 | Pembayaran otomatis | Uang QRIS atau tautan bayar dicek sendiri, jadi kasir nggak perlu lihat bukti transfer. | Rp39.000 bulan | usaha | online |
 | Kurir terhubung | Cek ongkir, panggil kurir, dan lacak paket dari sini. | Rp29.000 bulan | usaha | online |
-| Asisten kirim AI | Bandingin kurir sesuai biaya dan waktu. Kamu tetap yang milih. | Rp25.000 kredit | 100 saran | delivery |
-| Asisten pesan AI | Bikinin draf pesan buat pelanggan. Kamu cek dulu sebelum kirim. | Rp19.000 kredit | 100 draf | online |
+| Asisten kirim AI | Bandingin kurir sesuai biaya dan waktu. Kamu tetap yang milih. | Rp15.000 kredit | 100 saran | delivery |
+| Asisten pesan AI | Bikinin draf pesan buat pelanggan. Kamu cek dulu sebelum kirim. | Rp15.000 kredit | 100 draf | online |
 | Pesan WhatsApp otomatis | Nota dan kabar pesanan terkirim sendiri ke WA pelanggan. | Rp25.000 bulan | usaha | online |
-| Kuota pesan | Tambahan jatah kirim pesan WA. | Rp35.000 kredit | 100 pesan | wa_auto |
+| Kuota pesan | Tambahan jatah kirim pesan WA. | Rp49.000 kredit | 100 pesan | wa_auto |
 | Ringkasan usaha AI | Ringkasan usaha dalam bahasa biasa, lengkap sama angka sumbernya. | Rp29.000 kredit | 50 ringkasan | online |
 | Pelanggan setia | Poin dan hadiah buat pelanggan yang sering balik. | Rp29.000 bulan | usaha | customers |
 | Katalog dan pesanan online | Halaman jualan sendiri, pesanannya masuk ke sini. | Rp39.000 bulan | usaha | online |
@@ -413,7 +413,7 @@ Harga usulan v2, pembeliannya belum dibuka.
 | Dokumen usaha khusus | Penawaran, surat jalan, dan tanda terima pakai nama usahamu. | Rp69.000 sekali | usaha | receipt |
 | Koneksi timbangan | Berat dari timbangan langsung masuk ke kasir. | Rp119.000 sekali | outlet | weight |
 | Bantuan atur usaha | Ditemani tim waktu awal ngatur usaha. | Rp149.000 jasa | sesi | support |
-| Migrasi katalog | Daftar barang lama dipindahin sama tim. | Rp99.000 jasa | 1000 baris | support |
+| Migrasi katalog | Daftar barang lama dipindahin sama tim. | Rp129.000 jasa | 1000 baris | support |
 
 ## Yang belum dicakup
 Kos dan penginapan, ternak, pinjaman, gadai, borongan bangunan, rekam medis, dan transaksi pulsa otomatis tidak ada di v2, jadi tidak dibuka. Pemiliknya tetap bisa mengajukan jenis usaha baru sambil memakai pola yang paling mirip. Lihat [pendaftaran](pendaftaran.md).

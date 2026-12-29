@@ -133,7 +133,7 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 | 7 | admin: tagihan | `terbitkan` `lunasi` `cekBayar` `batalkanTagihan` `pendapatan` `majukanKhusus` |
 | 7+ | admin: uang balik dan pencairan | `kirimUangBalik` `ulangUangBalik` `batalUangBalik` `daftarUangBalik` `bukaUangBalik` `ambilUangBalik` `ringkasUangBalik` `putuskanUangBalik` `bukaRekening` `daftarPencairan` `putuskanPencairan` `kirimPencairan` `gagalPencairan` |
 | 7+ | admin: pesan dari situs | `daftarSurat` `tandaiSurat` |
-| 7+ | admin: untung, Khusus, dan bantuan | `untung` `aturModal` `caraBayar` `kerjakanKhusus` `aturSesi` `betulinBeli` `centangUji` |
+| 7+ | admin: untung, Khusus, dan bantuan | `untung` `aturModal` `daftarPengeluaran` `catatPengeluaran` `hentikanPengeluaran` `batalkanPengeluaran` `caraBayar` `kerjakanKhusus` `aturSesi` `betulinBeli` `centangUji` |
 | 7 | admin: fitur tambahan | `pantauTambahan` `pasangTambahan` `aturPunya` `koreksiKuota` `aturSaran` |
 | 7 | admin: alat kasir | `hargaiPesanan` `tolakPesanan` `bikinPesanan` `majukanPesanan` `klaimGaransi` `jawabKlaim` |
 | 7 | admin: artikel | `daftarArtikel` `bukaArtikel` `simpanArtikel` `aturArtikel` `unggahGambar` |

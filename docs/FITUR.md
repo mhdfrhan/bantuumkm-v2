@@ -341,14 +341,14 @@ Pesanan tercatat sekarang buat usaha toko, makanan, dan produksi. Jenis lain dap
 | Template | Gayanya |
 |---|---|
 | **Segar** | Warna terang dan judul besar. Cocok buat hampir semua jualan. |
-| **Bersih** | Putih, lapang, dan rapi. Fotomu yang paling menonjol. |
+| **Bersih** | Putih, lapang, dan rapi. Barangmu yang paling menonjol. |
 | **Hangat** | Krem dan bata, foto melengkung. Cocok buat makanan dan kue. |
-| **Berani** | Huruf tinggi dan warna penuh. Cocok buat merek anak muda. |
-| **Butik** | Tenang, huruf klasik, foto besar. Cocok buat baju dan kerajinan. |
+| **Berani** | Judul besar dan warna penuh. Cocok buat merek anak muda. |
+| **Butik** | Tenang, huruf berkait, foto tinggi. Cocok buat baju dan kerajinan. |
 | **Pasar** | Rapat dan cepat dicari. Cocok buat toko yang barangnya banyak. |
-| **Malam** | Gelap dan mewah. Cocok buat kopi, gadget, dan barang premium. |
+| **Malam** | Gelap dengan warna menyala. Cocok buat gadget dan barang premium. |
 | **Ceria** | Penuh warna dan membulat. Cocok buat anak, jajanan, dan hadiah. |
-| **Studio** | Hitam putih, huruf ketik, satu warna kejutan. Cocok buat karya dan cetak. |
+| **Studio** | Hitam putih, daftar bernomor, satu warna kejutan. Cocok buat karya dan cetak. |
 | **Rumah** | Hijau daun dan tanah liat. Cocok buat tanaman, dekor, dan perawatan. |
 
 Template cuma titik awal. Sesudah dipilih, semuanya masih bisa diubah.
@@ -371,10 +371,10 @@ Seperti menyusun balok: tambah, hapus, pindah, atau ganti gayanya. Satu toko bol
 
 | Bagian | Isinya | Pilihan gaya |
 |---|---|---|
-| **Banner** | Foto dan kalimat pembuka. | Panggung, Kolase, Huruf besar, Lengkung, Belah dua, Foto penuh, Besar, Geser |
+| **Banner** | Foto dan kalimat pembuka. | Panggung, Kolase, Huruf besar, Barang di depan judul, Lengkung, Majalah, Bento, Tiga lengkung, Belah dua, Foto penuh, Tiga sejajar, Geser |
 | **Kelompok barang** | Tombol buat memilih kelompok. | Pil, Bulatan, Petak |
-| **Semua barang** | Daftar barang yang kamu tampilkan. | Petak, Bento, Daftar, Majalah, Geser |
-| **Barang pilihan** | Cuma yang kamu tandai atau pilih. | Geser, Sorotan, Bento, Petak |
+| **Semua barang** | Daftar barang yang kamu tampilkan. | Petak, Bento, Daftar, Berundak, Geser, Daftar bernomor |
+| **Barang pilihan** | Cuma yang kamu tandai atau pilih. | Geser, Sorotan, Bertumpuk, Bento, Petak |
 | **Foto** | Kumpulan foto produk atau tempatmu. | Mozaik, Berjalan, Petak, Geser |
 | **Cerita** | Tulisan tentang usahamu. | Foto di samping, Kartu di atas foto, Tulisan besar |
 | **Pengumuman** | Promo atau kabar singkat. | Pita, Teks berjalan, Kartu |
@@ -437,17 +437,17 @@ Nggak wajib. Dibeli satu-satu sesuai kebutuhan, dan bisa berhenti kapan saja.
 | [Pembayaran otomatis](#pembayaran-otomatis) | Rp39.000 per bulan | Disiapkan |
 | [Katalog dan pesanan online](#katalog-dan-pesanan-online) | Rp39.000 per bulan | Terpasang, belum dijual |
 | [Kurir terhubung](#kurir-terhubung) | Rp29.000 per bulan | Disiapkan |
-| [Asisten kirim AI](#asisten-kirim-ai) | Rp25.000 buat 100 saran | Disiapkan, sesudah kurir |
+| [Asisten kirim AI](#asisten-kirim-ai) | Rp15.000 buat 100 saran | Disiapkan, sesudah kurir |
 | [Sinkron toko online](#sinkron-toko-online) | Rp59.000 per bulan | Ditahan, menunggu izin marketplace |
 | [Pesan WhatsApp otomatis](#pesan-whatsapp-otomatis) | Rp25.000 per bulan | Disiapkan |
-| [Kuota pesan](#kuota-pesan) | Rp35.000 buat 100 pesan | Ditahan, harganya dihitung ulang |
-| [Asisten pesan AI](#asisten-pesan-ai) | Rp19.000 buat 100 draf | Disiapkan |
+| [Kuota pesan](#kuota-pesan) | Rp49.000 buat 100 pesan | Ditahan, menunggu pesan WhatsApp otomatis |
+| [Asisten pesan AI](#asisten-pesan-ai) | Rp15.000 buat 100 draf | Disiapkan |
 | [Tambahan 5 staf](#tambahan-5-staf) | Rp19.000 per bulan | Jalan |
 | [Tambahan 1 cabang](#tambahan-1-cabang) | Rp59.000 per bulan | Jalan |
 | [Desain nota premium](#desain-nota-premium) | Rp49.000 sekali bayar | Jalan |
 | [Koneksi timbangan](#koneksi-timbangan) | Rp119.000 sekali bayar, tiap cabang | Disiapkan, menunggu alat uji |
 | [Bantuan atur usaha](#bantuan-atur-usaha) | Rp149.000 sekali sesi | Jalan |
-| [Migrasi katalog](#migrasi-katalog) | Rp99.000 buat 1.000 baris | Ditahan, menunggu tempat simpan berkas |
+| [Migrasi katalog](#migrasi-katalog) | Rp129.000 buat 1.000 baris | Ditahan, menunggu tempat simpan berkas |
 
 Sebelas yang lain dulunya mau dijual terpisah, tapi sekarang [sudah masuk paket](#yang-dulu-dijual-terpisah-sekarang-masuk-paket). Totalnya 25.
 
@@ -515,7 +515,7 @@ Harga yang belum dijual masih bisa berubah sebelum dibuka.
 **Tahap berikutnya:** bayar di tempat (COD).
 
 #### Asisten kirim AI
-**Rp25.000 buat 100 saran. Disiapkan, sesudah kurir jalan.** Membandingkan kurir dari biaya dan waktu, lalu menulis alasannya. Staf tetap yang memilih, AI nggak bisa memesan kurir.
+**Rp15.000 buat 100 saran. Disiapkan, sesudah kurir jalan.** Membandingkan kurir dari biaya dan waktu, lalu menulis alasannya. Staf tetap yang memilih, AI nggak bisa memesan kurir.
 
 **Kalau AI-nya gagal:** diurutkan dari yang termurah dan kuotanya nggak kepotong. **Kalau berhenti:** pilih kurir sendiri, riwayat sarannya tetap ada.
 
@@ -540,12 +540,12 @@ Harga yang belum dijual masih bisa berubah sebelum dibuka.
 **Biaya lain:** biaya tiap pesan dihitung terpisah. **Kalau berhenti:** yang otomatis mati, kirim manual tetap bisa dan gratis.
 
 #### Kuota pesan
-**Rp35.000 buat 100 pesan. Ditahan.** Tambahan jatah kirim pesan WA. Belum dijual karena harganya perlu disesuaikan dengan tarif Meta. Pilihan lainnya, usaha membayar langsung ke Meta.
+**Rp49.000 buat 100 pesan. Ditahan.** Tambahan jatah kirim pesan WA. Sebagian besar harganya diteruskan ke Meta. Dibuka sesudah pesan WhatsApp otomatis jalan. Pilihan lainnya, usaha membayar langsung ke Meta.
 
 **Aturannya:** satu pesan yang diterima WA memakai satu kuota. Kalau habis, pesan baru ditahan jadi draf.
 
 #### Asisten pesan AI
-**Rp19.000 buat 100 draf. Disiapkan.** AI menuliskan draf pesan dari status dan sisa bayar pesanannya. Staf membaca, mengubah, lalu mengirim sendiri. Nama dan nomor pelanggan nggak dikirim ke AI.
+**Rp15.000 buat 100 draf. Disiapkan.** AI menuliskan draf pesan dari status dan sisa bayar pesanannya. Staf membaca, mengubah, lalu mengirim sendiri. Nama dan nomor pelanggan nggak dikirim ke AI.
 
 **Kalau AI-nya gagal:** muncul contoh pesan biasa dan kuotanya balik.
 
@@ -582,7 +582,7 @@ Harga yang belum dijual masih bisa berubah sebelum dibuka.
 - Tim nggak datang: jadwalkan lagi atau minta uang balik.
 
 #### Migrasi katalog
-**Rp99.000 buat 1.000 baris. Ditahan.** Daftar barang dari aplikasi lama dipindahkan tim, lengkap dengan laporan baris yang gagal. Dibuka lagi sesudah tempat simpan berkas siap. Sementara ini, impor sendiri gratis sampai 500 baris sekali masuk.
+**Rp129.000 buat 1.000 baris. Ditahan.** Daftar barang dari aplikasi lama dipindahkan tim, lengkap dengan laporan baris yang gagal. Dibuka lagi sesudah tempat simpan berkas siap. Sementara ini, impor sendiri gratis sampai 500 baris sekali masuk.
 
 ### Yang dulu dijual terpisah, sekarang masuk paket
 Ini kebutuhan harian yang biayanya kecil, jadi nggak perlu dibeli lagi.

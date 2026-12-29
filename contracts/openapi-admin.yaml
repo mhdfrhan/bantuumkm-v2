@@ -550,7 +550,7 @@ paths:
   /v1/admin/untung:
     post:
       operationId: untung
-      summary: 'Omset, modal, dan untung per sumber. Ongkir dan biaya QRIS dipisah karena bukan uang BantuUMKM.'
+      summary: 'Omset, modal, pengeluaran, dan untung. Ongkir dan biaya QRIS dipisah karena bukan uang BantuUMKM.'
       x-isian: 'lama: number'
       x-jawaban: 'Untung'
       x-menu: 'tagihan'
@@ -572,6 +572,49 @@ paths:
       operationId: aturModal
       summary: 'Catat modal yang berlaku mulai sekarang. dari_awal buat membetulkan salah ketik.'
       x-isian: 'isi: KirimModal'
+      x-jawaban: 'null'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarPengeluaran:
+    post:
+      operationId: daftarPengeluaran
+      summary: 'Pengeluaran BantuUMKM yang bukan modal satu barang, termasuk yang sudah dibatalkan.'
+      x-isian: ''
+      x-jawaban: 'Pengeluaran[]'
+      x-menu: 'tagihan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/catatPengeluaran:
+    post:
+      operationId: catatPengeluaran
+      summary: 'Catat pengeluaran sekali atau tiap bulan. Nomor id dari layar, jadi kiriman ulang tidak dobel.'
+      x-isian: 'isi: KirimPengeluaran'
+      x-jawaban: 'null'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/hentikanPengeluaran:
+    post:
+      operationId: hentikanPengeluaran
+      summary: 'Hentikan yang tiap bulan. Bulan yang sudah lewat tetap dihitung.'
+      x-isian: 'pengeluaranId: Id'
+      x-jawaban: 'null'
+      x-menu: 'tagihan'
+      x-hak: ubah
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/batalkanPengeluaran:
+    post:
+      operationId: batalkanPengeluaran
+      summary: 'Batalkan yang salah catat. Catatannya tetap ada dengan alasannya.'
+      x-isian: 'pengeluaranId: Id, alasan: string'
       x-jawaban: 'null'
       x-menu: 'tagihan'
       x-hak: ubah

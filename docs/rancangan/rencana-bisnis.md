@@ -85,7 +85,7 @@ Dicek ulang ke kode dan ujinya, 26 Des 2026.
 | 2 | "Yang didapat" dan "Kalau berhenti" dari admin nggak sampai | **Beres** |
 | 3 | Jasa baru nggak muncul di halaman beli | **Beres**, masuk "Dibantu tim kami" |
 | 4 | Uang balik langsung dibilang sudah dikembalikan | **Beres**, "dikirim" cuma kalau ada nomor bukti |
-| 5 | Kuota WA dijual Rp35.000, modalnya sekitar Rp39.588 | Masih draf, jadi belum bisa dibeli. Harganya nunggu keputusan |
+| 5 | Kuota WA dijual Rp35.000, modalnya sekitar Rp39.588 | **Beres** 29 Des 2026, jadi Rp49.000. Server juga menolak harga di bawah modal. [Hitungannya](rencana-template-dan-harga.md#2-harga-fitur-tambahan) |
 | 6 | Alat: nggak ada tahap beli ke pemasok, daftar uji, panduan, dan link lacak | **Beres** 27 Des 2026. Foto di laporan rusak nunggu tempat simpan berkas |
 | 7 | Syarat belum membahas uang balik, garansi, dan fitur tambahan | **Beres** 27 Des 2026, masih rancangan sampai dibaca orang hukum |
 | 8 | Biaya QRIS dibebankan ke pelanggan BantuUMKM | **Beres** 26 Des 2026, ditanggung BantuUMKM. [BI](https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/mdr-qris.aspx) menulis biayanya ditanggung pedagang dan nggak boleh dibebankan ke pembeli. Pedagangnya di sini BantuUMKM |

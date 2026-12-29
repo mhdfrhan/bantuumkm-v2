@@ -62,12 +62,13 @@ type SourceMoney struct {
 	Sum
 }
 
-// MonthProfit: Net adalah untung sesudah dikurangi biaya QRIS yang kita tanggung.
+// MonthProfit: Net adalah untung sesudah dikurangi biaya QRIS yang kita tanggung dan pengeluaran bulan itu.
 type MonthProfit struct {
 	Month string `json:"bulan"`
 	Sum
-	Fee money.Rupiah `json:"biaya"`
-	Net money.Rupiah `json:"bersih"`
+	Fee   money.Rupiah `json:"biaya"`
+	Spent money.Rupiah `json:"pengeluaran"`
+	Net   money.Rupiah `json:"bersih"`
 }
 
 // PriceGain adalah untung per satu kali jual, dari harga jual yang berlaku sekarang.
@@ -90,13 +91,16 @@ type Good struct {
 	OnSale bool          `json:"dijual"`
 	Cost   *money.Rupiah `json:"modal"`
 	// Computed: modalnya jumlah isi setnya, jadi tidak diisi sendiri.
-	Computed bool        `json:"dihitung"`
-	Since    *time.Time  `json:"sejak"`
-	By       string      `json:"oleh"`
-	Note     string      `json:"catatan"`
-	Prices   []PriceGain `json:"harga"`
-	Sold     int         `json:"terjual"`
-	Total    Sum         `json:"hasil"`
+	Computed bool `json:"dihitung"`
+	// Guess: modalnya masih perkiraan bawaan, belum diisi tim. Safe harga paling murah supaya tidak rugi.
+	Guess  bool          `json:"perkiraan"`
+	Safe   *money.Rupiah `json:"aman"`
+	Since  *time.Time    `json:"sejak"`
+	By     string        `json:"oleh"`
+	Note   string        `json:"catatan"`
+	Prices []PriceGain   `json:"harga"`
+	Sold   int           `json:"terjual"`
+	Total  Sum           `json:"hasil"`
 }
 
 type Fees struct {
@@ -133,11 +137,22 @@ type Profit struct {
 	Months   int           `json:"lama"`
 	Total    Sum           `json:"total"`
 	Net      money.Rupiah  `json:"bersih"`
+	Guess    money.Rupiah  `json:"modal_perkiraan"`
+	Spent    SpentOn       `json:"pengeluaran"`
 	Sources  []SourceMoney `json:"sumber"`
 	History  []MonthProfit `json:"bulan"`
 	Shipping money.Rupiah  `json:"ongkir"`
 	Fees     Fees          `json:"biaya"`
 	Goods    []Good        `json:"barang"`
+}
+
+type SpentOn struct {
+	Total money.Rupiah `json:"total"`
+	Kinds []KindSpent  `json:"kelompok"`
+}
+type KindSpent struct {
+	Kind   string       `json:"jenis"`
+	Amount money.Rupiah `json:"jumlah"`
 }
 
 // sources selalu lengkap dan urut, termasuk yang belum menghasilkan.
@@ -149,6 +164,7 @@ type price struct {
 	at     time.Time
 	amount money.Rupiah
 	row    dbgen.BackofficeCost
+	guess  bool
 }
 type costBook map[[2]string][]price
 
@@ -163,9 +179,24 @@ func (d *Desk) costs() (costBook, error) {
 		if r.FromStart {
 			book[k] = nil
 		}
-		book[k] = append(book[k], price{r.At, r.Amount, r})
+		book[k] = append(book[k], price{at: r.At, amount: r.Amount, row: r})
+	}
+	addons, err := d.addons()
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range addons {
+		k := [2]string{"tambahan", a.ID}
+		if f, ok := floors[a.ID]; ok && len(book[k]) == 0 {
+			book[k] = []price{{amount: f.guess(a.Pack), guess: true}}
+		}
 	}
 	return book, nil
+}
+
+func (b costBook) guessed(kind, item string) bool {
+	rows := b[[2]string{kind, item}]
+	return len(rows) > 0 && rows[0].guess
 }
 
 // when mencari modal yang berlaku waktu dijual. Yang kejual sebelum modalnya dicatat memakai catatan pertama.
@@ -210,6 +241,7 @@ type part struct {
 	units              int
 	amount             money.Rupiah
 	cost               *money.Rupiah
+	guess              bool
 }
 
 type order struct {
@@ -222,9 +254,9 @@ func (d *Desk) parts(x Invoice, billings map[string]string, orders map[uuid.UUID
 	switch g := x.Gets; g.Kind {
 	case "paket":
 		months := max(x.months, 1)
-		out = append(out, part{"paket", "paket", g.Plan, months, rest, times(book.when("paket", g.Plan, at), months)})
+		out = append(out, part{source: "paket", kind: "paket", item: g.Plan, units: months, amount: rest, cost: times(book.when("paket", g.Plan, at), months)})
 	case "khusus":
-		out = append(out, part{"khusus", "khusus", g.Offer.String(), 1, rest, book.when("khusus", g.Offer.String(), at)})
+		out = append(out, part{source: "khusus", kind: "khusus", item: g.Offer.String(), units: 1, amount: rest, cost: book.when("khusus", g.Offer.String(), at)})
 	case "tambahan":
 		if x.base != nil {
 			amount := min(x.base.amount, rest)
@@ -233,14 +265,14 @@ func (d *Desk) parts(x Invoice, billings map[string]string, orders map[uuid.UUID
 			if x.base.offer {
 				kind = "khusus"
 			}
-			out = append(out, part{kind, kind, x.base.item, x.base.months, amount, times(book.when(kind, x.base.item, at), x.base.months)})
+			out = append(out, part{source: kind, kind: kind, item: x.base.item, units: x.base.months, amount: amount, cost: times(book.when(kind, x.base.item, at), x.base.months)})
 		}
 		// Bagian utamanya selalu di depan, karena uang balik sebagian diambil dari situ dulu.
-		out = slices.Insert(out, 0, part{cmp.Or(billings[g.Addon], "bulan"), "tambahan", g.Addon, x.units, rest, times(book.when("tambahan", g.Addon, at), x.units)})
+		out = slices.Insert(out, 0, part{cmp.Or(billings[g.Addon], "bulan"), "tambahan", g.Addon, x.units, rest, times(book.when("tambahan", g.Addon, at), x.units), book.guessed("tambahan", g.Addon)})
 	case "perangkat":
 		o, ok := orders[*g.Order]
 		if !ok {
-			return []part{{"perangkat", "perangkat", "", 1, rest, nil}}, 0
+			return []part{{source: "perangkat", kind: "perangkat", units: 1, amount: rest}}, 0
 		}
 		shipping = min(o.Shipping, rest)
 		rest -= shipping
@@ -248,7 +280,7 @@ func (d *Desk) parts(x Invoice, billings map[string]string, orders map[uuid.UUID
 			amount := min(l.Price*money.Rupiah(l.Qty), rest)
 			rest -= amount
 			kind, item := o.which(l)
-			out = append(out, part{"perangkat", kind, item, l.Qty, amount, book.of(l.Items, l.Qty, at)})
+			out = append(out, part{source: "perangkat", kind: kind, item: item, units: l.Qty, amount: amount, cost: book.of(l.Items, l.Qty, at)})
 		}
 		if o.Cost != nil {
 			// Modal aslinya satu angka buat semua barang, jadi dibagi menurut harganya. Sisa pembulatan masuk ke yang terakhir.
@@ -266,7 +298,7 @@ func (d *Desk) parts(x Invoice, billings map[string]string, orders map[uuid.UUID
 			}
 		}
 	default:
-		out = append(out, part{"lain", "lain", x.ID, 1, rest, book.when("lain", x.ID, at)})
+		out = append(out, part{source: "lain", kind: "lain", item: x.ID, units: 1, amount: rest, cost: book.when("lain", x.ID, at)})
 	}
 	return out, shipping
 }
@@ -295,7 +327,14 @@ func (d *Desk) goods(book costBook) ([]Good, map[string]string, []Bundle, error)
 	put := func(g Good, prices ...PriceGain) {
 		if rows := book[[2]string{g.Kind, g.ID}]; len(rows) > 0 {
 			last := rows[len(rows)-1]
-			g.Cost, g.Since, g.By, g.Note = &last.amount, &last.at, last.row.MemberName, last.row.Note
+			g.Cost, g.Guess = &last.amount, last.guess
+			if !last.guess {
+				g.Since, g.By, g.Note = &last.at, last.row.MemberName, last.row.Note
+			}
+		}
+		if f, ok := floors[g.ID]; ok && g.Kind == "tambahan" && g.Cost != nil {
+			least := f.safe(*g.Cost)
+			g.Safe = &least
 		}
 		g.Prices = []PriceGain{}
 		for _, p := range prices {
@@ -353,7 +392,8 @@ func (d *Desk) profit(months int) (any, error) {
 	first := d.now.In(jakarta)
 	first = time.Date(first.Year(), first.Month(), 1, 0, 0, 0, 0, jakarta)
 	costs, err4 := d.PayCosts(d.ctx, first.AddDate(0, 1-months, 0))
-	if err := errors.Join(err1, err2, err3, err4); err != nil {
+	spent, err5 := d.spendings()
+	if err := errors.Join(err1, err2, err3, err4, err5); err != nil {
 		return nil, err
 	}
 	goods, billings, bundles, err := d.goods(book)
@@ -382,6 +422,9 @@ func (d *Desk) profit(months int) (any, error) {
 		s := &out.Sources[slices.Index(sources, p.source)]
 		s.add(p.amount, p.cost)
 		s.Sold += p.units
+		if p.guess && p.cost != nil {
+			out.Guess += *p.cost
+		}
 		if g := slices.IndexFunc(out.Goods, func(g Good) bool { return g.Kind == p.kind && g.ID == p.item }); g >= 0 {
 			out.Goods[g].Total.add(p.amount, p.cost)
 			out.Goods[g].Sold += p.units
@@ -439,7 +482,7 @@ func (d *Desk) profit(months int) (any, error) {
 			}
 			left -= take
 			p.amount -= take
-			back := part{source: p.source, kind: p.kind, item: p.item, amount: -take}
+			back := part{source: p.source, kind: p.kind, item: p.item, amount: -take, guess: p.guess}
 			if p.cost != nil {
 				back.cost = new(money.Rupiah)
 				// Modalnya cuma balik kalau barangnya balik ke stok. Modal bulanan dan jasa sudah terlanjur keluar.
@@ -475,14 +518,29 @@ func (d *Desk) profit(months int) (any, error) {
 		out.History[i].Fee += x.Cost
 	}
 
+	for _, k := range spendingKinds {
+		out.Spent.Kinds = append(out.Spent.Kinds, KindSpent{Kind: k})
+	}
+	for _, x := range spent {
+		for _, month := range x.months(money.Day(d.today())) {
+			i := slices.IndexFunc(out.History, func(m MonthProfit) bool { return m.Month == month })
+			if i < 0 {
+				continue
+			}
+			out.History[i].Spent += x.Amount
+			out.Spent.Total += x.Amount
+			out.Spent.Kinds[slices.Index(spendingKinds, x.Kind)].Amount += x.Amount
+		}
+	}
+
 	out.Total.close()
-	out.Net = out.Total.Profit - out.Fees.Ours
+	out.Net = out.Total.Profit - out.Fees.Ours - out.Spent.Total
 	for i := range out.Sources {
 		out.Sources[i].close()
 	}
 	for i := range out.History {
 		out.History[i].close()
-		out.History[i].Net = out.History[i].Profit - out.History[i].Fee
+		out.History[i].Net = out.History[i].Profit - out.History[i].Fee - out.History[i].Spent
 	}
 	for i := range out.Goods {
 		out.Goods[i].Total.close()
@@ -547,7 +605,7 @@ func (d *Desk) setCost(in costInput) (any, error) {
 		name = goods[i].Name
 	}
 	var was *money.Rupiah
-	if rows := book[[2]string{in.Kind, in.ID}]; len(rows) > 0 {
+	if rows := book[[2]string{in.Kind, in.ID}]; len(rows) > 0 && !rows[0].guess {
 		was = &rows[len(rows)-1].amount
 	}
 	if err = d.InsertCost(d.ctx, dbgen.InsertCostParams{Kind: in.Kind, Item: in.ID, Amount: *in.Amount, Note: cut(in.Note, 200), FromStart: in.All, MemberID: d.me.ID, MemberName: d.me.Name}); err != nil {

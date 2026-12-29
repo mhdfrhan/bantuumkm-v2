@@ -220,6 +220,23 @@ type BackofficeDocument struct {
 	UpdatedAt  time.Time
 }
 
+type BackofficeExpense struct {
+	ID           uuid.UUID
+	SpentOn      money.Day
+	Kind         string
+	Name         string
+	Amount       money.Rupiah
+	Note         string
+	Monthly      bool
+	LastOn       *money.Day
+	MemberID     uuid.UUID
+	MemberName   string
+	At           time.Time
+	CancelledAt  *time.Time
+	CancelledBy  *string
+	CancelReason *string
+}
+
 type BackofficeImage struct {
 	ID        uuid.UUID
 	Jpeg      []byte

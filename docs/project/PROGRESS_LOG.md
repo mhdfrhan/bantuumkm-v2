@@ -1,6 +1,16 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 29 Des 2026 — Template toko baru, harga fitur tambahan, dan catatan pengeluaran
+- **Permintaan pemilik:** template lebih modern, mode gelap lebih kontras, harga yang nggak bikin rugi, dan untung serta pengeluaran tercatat di admin. [Rencananya](../rancangan/rencana-template-dan-harga.md), [0028](../decisions/0028-harga-dan-pengeluaran.md).
+- **Template:** sepuluh template disusun ulang. Empat huruf dibawa sendiri. Menu turunan, panel samping, kartu bertumpuk, dan penutup halaman baru. Kunci lama tetap dikenal.
+- **Harga:** Kuota pesan Rp35.000 jadi Rp49.000, Migrasi katalog Rp99.000 jadi Rp129.000, Asisten kirim AI dan Asisten pesan AI jadi Rp15.000. Yang lain tetap. Migrasi 00053.
+- **Admin:** bagian Pengeluaran di Tagihan, dan untung bersih yang ikut menguranginya. Migrasi 00054.
+- **Perubahan perilaku:** server menolak fitur tambahan yang dijual di bawah modal dan biaya QRIS.
+- **Bukti:** 247 uji integrasi, semua uji data, dan bangun tiga aplikasi web lolos. Simulasi bayar 123 cek di server percobaan. Catat, batalkan, dan untung bersih dicoba lewat layar admin sampai database. Sepuluh template dilihat di 390 dan 1440, dan dicek tidak ada yang meluber di tujuh lebar dari 320 sampai 2000. Menu, panel samping, saringan, dan keranjang dicoba dengan gerakan menyala dan dimatikan.
+- **Belum dibuktikan:** HP asli, Safari, toko dengan foto asli dari akun sungguhan, dan `-race`. Aplikasi HP belum dibangun ulang, potret templatenya sudah diganti.
+- **Belum dipasang.**
+
 ## 29 Des 2026 — Penjelasan semua fitur, dan layar yang salah tulis
 - **Baru:** [FITUR.md](../FITUR.md), penjelasan semua paket, fitur, dan fitur tambahan.
 - **Perubahan perilaku:** Pesan dari meja dan Booking online nggak ditawarkan terpisah lagi di situs, dashboard, dan aplikasi HP, karena sudah masuk paket Tumbuh. Saran "Cocok buat usahamu" juga nggak bisa menawarkan yang sudah masuk paket (`saranTambahan`).

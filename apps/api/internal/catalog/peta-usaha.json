@@ -164,10 +164,10 @@
  "tambahan": [
   {"kunci": "pay_auto", "nama": "Pembayaran otomatis", "tagihan": "bulan", "harga": "39000", "per": "usaha", "butuh": "online", "guna": "Uang QRIS atau tautan bayar dicek sendiri, jadi kasir nggak perlu lihat bukti transfer."},
   {"kunci": "delivery", "nama": "Kurir terhubung", "tagihan": "bulan", "harga": "29000", "per": "usaha", "butuh": "online", "guna": "Cek ongkir, panggil kurir, dan lacak paket dari sini."},
-  {"kunci": "ai_dispatch", "nama": "Asisten kirim AI", "tagihan": "kredit", "harga": "25000", "per": "100 saran", "butuh": "delivery", "guna": "Bandingin kurir sesuai biaya dan waktu. Kamu tetap yang milih."},
-  {"kunci": "ai_message", "nama": "Asisten pesan AI", "tagihan": "kredit", "harga": "19000", "per": "100 draf", "butuh": "online", "guna": "Bikinin draf pesan buat pelanggan. Kamu cek dulu sebelum kirim."},
+  {"kunci": "ai_dispatch", "nama": "Asisten kirim AI", "tagihan": "kredit", "harga": "15000", "per": "100 saran", "butuh": "delivery", "guna": "Bandingin kurir sesuai biaya dan waktu. Kamu tetap yang milih."},
+  {"kunci": "ai_message", "nama": "Asisten pesan AI", "tagihan": "kredit", "harga": "15000", "per": "100 draf", "butuh": "online", "guna": "Bikinin draf pesan buat pelanggan. Kamu cek dulu sebelum kirim."},
   {"kunci": "wa_auto", "nama": "Pesan WhatsApp otomatis", "tagihan": "bulan", "harga": "25000", "per": "usaha", "butuh": "online", "guna": "Nota dan kabar pesanan terkirim sendiri ke WA pelanggan."},
-  {"kunci": "wa_credits", "nama": "Kuota pesan", "tagihan": "kredit", "harga": "35000", "per": "100 pesan", "butuh": "wa_auto", "guna": "Tambahan jatah kirim pesan WA."},
+  {"kunci": "wa_credits", "nama": "Kuota pesan", "tagihan": "kredit", "harga": "49000", "per": "100 pesan", "butuh": "wa_auto", "guna": "Tambahan jatah kirim pesan WA."},
   {"kunci": "ai_summary", "nama": "Ringkasan usaha AI", "tagihan": "kredit", "harga": "29000", "per": "50 ringkasan", "butuh": "online", "guna": "Ringkasan usaha dalam bahasa biasa, lengkap sama angka sumbernya."},
   {"kunci": "loyalty", "nama": "Pelanggan setia", "tagihan": "bulan", "harga": "29000", "per": "usaha", "butuh": "customers", "guna": "Poin dan hadiah buat pelanggan yang sering balik."},
   {"kunci": "storefront", "nama": "Katalog dan pesanan online", "tagihan": "bulan", "harga": "39000", "per": "usaha", "butuh": "online", "guna": "Halaman jualan sendiri, pesanannya masuk ke sini."},
@@ -186,7 +186,7 @@
   {"kunci": "documents", "nama": "Dokumen usaha khusus", "tagihan": "sekali", "harga": "69000", "per": "usaha", "butuh": "receipt", "guna": "Penawaran, surat jalan, dan tanda terima pakai nama usahamu."},
   {"kunci": "scale_link", "nama": "Koneksi timbangan", "tagihan": "sekali", "harga": "119000", "per": "outlet", "butuh": "weight", "guna": "Berat dari timbangan langsung masuk ke kasir."},
   {"kunci": "setup", "nama": "Bantuan atur usaha", "tagihan": "jasa", "harga": "149000", "per": "sesi", "butuh": "support", "guna": "Ditemani tim waktu awal ngatur usaha."},
-  {"kunci": "migration", "nama": "Migrasi katalog", "tagihan": "jasa", "harga": "99000", "per": "1000 baris", "butuh": "support", "guna": "Daftar barang lama dipindahin sama tim."}
+  {"kunci": "migration", "nama": "Migrasi katalog", "tagihan": "jasa", "harga": "129000", "per": "1000 baris", "butuh": "support", "guna": "Daftar barang lama dipindahin sama tim."}
  ],
  "contoh_cerita": [
   {"cerita": "Aku jualan sembako di depan rumah, ada pulsa juga", "subkategori": "kelontong"},

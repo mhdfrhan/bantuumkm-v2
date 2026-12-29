@@ -197,15 +197,24 @@ export interface BarangUntung {
   sumber: SumberUang; jenis: JenisUang | 'set'; id: string; nama: string; per: string; usaha_id: Id | null; dijual: boolean;
   /** Modal yang berlaku sekarang. Kosong berarti belum diisi. */
   modal: Rupiah | null; /** Modalnya jumlah isi setnya, jadi nggak diisi sendiri. */ dihitung: boolean; sejak: Waktu | null; oleh: string; catatan: string;
+  /** Modalnya masih angka bawaan, belum diisi tim. */ perkiraan: boolean; /** Harga paling murah supaya nggak rugi. */ aman: Rupiah | null;
   /** Untung sekali jual, dari harga yang berlaku sekarang. */
   harga: HargaUntung[]; terjual: number; hasil: HitungUntung;
 }
 export interface Untung {
-  lama: number; total: HitungUntung; /** Untung sesudah dikurangi biaya QRIS yang kita tanggung. */ bersih: Rupiah; sumber: ({ jenis: SumberUang; terjual: number } & HitungUntung)[]; bulan: ({ bulan: string; /** Yang kita tanggung. */ biaya: Rupiah; bersih: Rupiah } & HitungUntung)[];
+  lama: number; total: HitungUntung; /** Untung sesudah dikurangi biaya QRIS yang kita tanggung dan pengeluaran. */ bersih: Rupiah; /** Bagian modal yang masih angka bawaan. */ modal_perkiraan: Rupiah; pengeluaran: { total: Rupiah; kelompok: { jenis: KelompokPengeluaran; jumlah: Rupiah }[] }; sumber: ({ jenis: SumberUang; terjual: number } & HitungUntung)[]; bulan: ({ bulan: string; /** Yang kita tanggung. */ biaya: Rupiah; pengeluaran: Rupiah; bersih: Rupiah } & HitungUntung)[];
   /** Titipan buat kurir, jadi nggak masuk omset. */
   ongkir: Rupiah; /** Potongan penyedia bayar. `ditanggung` bagian yang kita bayar, sisanya dibayar pelanggan di tagihan lama. `perkiraan` bagian `ditanggung` yang dihitung dari tarif. */ biaya: { total: Rupiah; ditanggung: Rupiah; perkiraan: Rupiah; transaksi: number; /** `masuk` ditambah `total` adalah yang dibayar pelanggan. */ per: { nama: string; masuk: Rupiah; total: Rupiah; transaksi: number }[] | null }; barang: BarangUntung[];
 }
 export interface KirimModal { jenis: string; id: string; modal: Rupiah; catatan: string; /** Modal lama salah ketik, jadi penjualan yang udah lewat ikut dibetulin. */ dari_awal: boolean }
+
+export type KelompokPengeluaran = 'server' | 'gaji' | 'layanan' | 'promosi' | 'pajak' | 'lain';
+/** Pengeluaran yang bukan modal satu barang. `kali` dan `total` dihitung sampai hari ini. */
+export interface Pengeluaran {
+  id: Id; tanggal: string; kelompok: KelompokPengeluaran; nama: string; jumlah: Rupiah; catatan: string; tiap_bulan: boolean; sampai: string | null;
+  oleh: string; dicatat: Waktu; dibatalkan: Waktu | null; dibatalkan_oleh: string | null; alasan: string | null; kali: number; total: Rupiah;
+}
+export type KirimPengeluaran = Pick<Pengeluaran, 'id' | 'tanggal' | 'kelompok' | 'nama' | 'jumlah' | 'catatan' | 'tiap_bulan'>;
 
 /* Artikel di situs. Isinya susunan bagian, bukan HTML, jadi nggak ada kode yang bisa ikut tersimpan. */
 export interface TandaTulisan { type: 'bold' | 'italic' | 'underline' | 'strike' | 'link'; attrs?: { href: string } }
@@ -335,6 +344,12 @@ export interface LayananAdmin {
   /** Omset, modal, dan untung per sumber. `lama` dalam bulan: 1, 3, 6, atau 12. */
   untung(lama: number): Promise<Hasil<Untung>>;
   aturModal(isi: KirimModal): Promise<Hasil<null>>;
+  daftarPengeluaran(): Promise<Hasil<Pengeluaran[]>>;
+  /** `id` dibuat layar, jadi tombol yang kepencet dua kali cuma mencatat satu. */
+  catatPengeluaran(isi: KirimPengeluaran): Promise<Hasil<null>>;
+  hentikanPengeluaran(pengeluaranId: Id): Promise<Hasil<null>>;
+  /** Buat yang salah catat. */
+  batalkanPengeluaran(pengeluaranId: Id, alasan: string): Promise<Hasil<null>>;
   /** Pindahnya lewat simpan pengaturan `bayar_lewat`. */
   caraBayar(): Promise<Hasil<CaraBayar[]>>;
   daftarArtikel(): Promise<Hasil<ArtikelAdmin[]>>;

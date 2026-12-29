@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { jakarta } from '@bantu/ui/huruf';
+import { huruf } from '@bantu/ui/huruf';
 import { SkripAwal } from '@/komponen/skrip-awal';
 import './globals.css';
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function Kerangka({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" className={jakarta.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="id" className={huruf} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head><SkripAwal /></head>
       <body>{children}</body>
     </html>

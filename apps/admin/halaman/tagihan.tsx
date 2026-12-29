@@ -22,17 +22,18 @@ import { PilihFitur, type NilaiFitur } from './tambahan/bagian';
 import { perluCek, StatusTagihan, telat } from './tagihan-bagian';
 import { BagianPencairan, BagianUangBalik } from './uang-balik';
 import { BagianUntung } from './untung';
+import { BagianPengeluaran } from './pengeluaran';
 import { BagianCaraBayar } from './cara-bayar';
 import { SIKLUS } from './usaha/status';
 
-const BAGIAN = [{ kunci: 'daftar', nama: 'Tagihan' }, { kunci: 'balik', nama: 'Uang balik' }, { kunci: 'pencairan', nama: 'Pencairan' }, { kunci: 'pendapatan', nama: 'Pendapatan' }, { kunci: 'untung', nama: 'Untung' }, { kunci: 'cara', nama: 'Cara bayar' }];
+const BAGIAN = [{ kunci: 'daftar', nama: 'Tagihan' }, { kunci: 'balik', nama: 'Uang balik' }, { kunci: 'pencairan', nama: 'Pencairan' }, { kunci: 'pendapatan', nama: 'Pendapatan' }, { kunci: 'untung', nama: 'Untung' }, { kunci: 'pengeluaran', nama: 'Pengeluaran' }, { kunci: 'cara', nama: 'Cara bayar' }];
 export function HalamanTagihan() {
   const kini = useBagian(BAGIAN);
   return (
     <>
       <Judul ket="Uang dari pelanggan BantuUMKM. Uang jualan mereka nggak pernah masuk ke sini.">Tagihan</Judul>
       <Bagian semua={BAGIAN} kini={kini} />
-      {kini === 'daftar' ? <DaftarTagihan /> : kini === 'balik' ? <BagianUangBalik /> : kini === 'pencairan' ? <BagianPencairan /> : kini === 'untung' ? <BagianUntung /> : kini === 'cara' ? <BagianCaraBayar /> : <BagianPendapatan />}
+      {kini === 'daftar' ? <DaftarTagihan /> : kini === 'balik' ? <BagianUangBalik /> : kini === 'pencairan' ? <BagianPencairan /> : kini === 'untung' ? <BagianUntung /> : kini === 'pengeluaran' ? <BagianPengeluaran /> : kini === 'cara' ? <BagianCaraBayar /> : <BagianPendapatan />}
     </>
   );
 }
