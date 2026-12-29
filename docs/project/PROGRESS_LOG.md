@@ -8,7 +8,9 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Perubahan perilaku:** kode lewat email dan pasang email ditutup selama pengirimnya belum ada. Dulu layarnya bilang terkirim, padahal suratnya cuma mengantre.
 - **Betulan:** kolom kode email di aplikasi HP cuma menerima 6 angka, padahal kodenya 8.
 - **Bukti:** 252 uji integrasi, termasuk tanda tangan palsu, pesan lama diulang, nomor lain, dan nomor diblokir. Dicoba di browser dengan GOWA tiruan dari menyambungkan nomor sampai masuk dengan sandi baru, juga waktu WA berhenti di tengah jalan. Aplikasi HP dicoba versi webnya.
-- **Belum dibuktikan:** GOWA dan nomor WA asli, HP asli, `-race`. Belum dipasang ke server.
+- **Belum dibuktikan:** GOWA dan nomor WA asli, HP asli.
+- **Terpasang:** versi `4f8945bab0da` di `bantuumkm.id`, 29 Des 2026. [Uji pemasangan dan saling membobol lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52535154370). Data dicadangkan dulu. Dua proyek lain di server itu tidak berubah. Halaman Lupa kata sandi dilihat dari luar di 375: "Kodenya belum bisa dikirim", karena WA dan email memang belum ada.
+- **Ketemu sebabnya waktu memasang:** salinan halaman situs yang baru gagal ditulis, karena `/app/apps/web/.next/server/route-cache` tidak ada dan kemasannya tidak bisa ditulisi. Salinannya cuma ada di memori, jadi tiap layanan `web` dinyalakan ulang, pengunjung pertama melihat halaman bawaan. Kali ini dibuka satu-satu lagi. Belum dibetulkan.
 
 ## 29 Des 2026 — Template toko baru, harga fitur tambahan, dan catatan pengeluaran
 - **Permintaan pemilik:** template lebih modern, mode gelap lebih kontras, harga yang nggak bikin rugi, dan untung serta pengeluaran tercatat di admin. [Rencananya](../rancangan/rencana-template-dan-harga.md), [0028](../decisions/0028-harga-dan-pengeluaran.md).

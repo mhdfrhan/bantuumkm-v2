@@ -7,7 +7,7 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (29 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `0f332e1`, migrasi 00054.
+- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `4f8945b`, migrasi 00055.
 - Server itu dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan jangan mengganggu mereka.
 
 ## Yang selesai hari ini
@@ -17,7 +17,7 @@ Sudah di GitHub dan terpasang:
 - Harga fitur tambahan yang nggak rugi, catatan pengeluaran, dan untung bersih di admin.
 - Contoh tampilan semua fitur tambahan, penjelasan semua fitur di `docs/FITUR.md`, dan tulisan situs yang salah.
 
-Sudah di GitHub, **belum dipasang ke server** (migrasi 00055, keputusan 0029):
+Sudah terpasang, **tapi belum bisa mengirim kode** sampai GoWA dan nomornya ada (migrasi 00055, keputusan 0029):
 - Lupa kata sandi lewat WA memakai GoWA. Pelanggan yang mengirim pesan duluan, kita cuma membalas kode, supaya risiko diblokir kecil.
 - Cek nomor WA di Akunku, dan bagian Nomor WA di admin, Pengaturan sistem.
 - Cadangan yang jelas kalau WA mati, dan kode lewat email nggak ditawarkan selama pengirimnya belum ada.
@@ -26,7 +26,7 @@ Sudah di GitHub, **belum dipasang ke server** (migrasi 00055, keputusan 0029):
 ## Yang dikerjakan berikutnya
 Tanya aku dulu mau yang mana. Aku belum memilih dan belum menyetujui rencana email.
 1. **Email, lalu daftar dan masuk lewat email atau WA.** Rencananya di `docs/rancangan/rencana-email-dan-daftar.md`. Daftar pakai email wajib mengisi nomor WA. Daftar pakai WA nggak wajib mengisi email, cukup diajak. Format 08, 62, dan +62 dirapikan otomatis. Kode jangan sampai gampang masuk spam.
-2. **Pasang** pekerjaan WA yang sudah jadi. Halaman Lupa kata sandi yang online sekarang masih bilang kode email terkirim padahal nggak, dan ini membetulkannya.
+2. **Betulkan salinan halaman situs.** Tiap servernya dinyalakan ulang, pengunjung pertama melihat halaman bawaan ("Pendaftarannya belum dibuka"). Sebabnya ada di `PROGRESS_LOG.md`, 29 Des 2026.
 3. **Alamat toko `nama.bantuumkm.id`.** Kodenya siap, tapi satu blok Caddy, DNS, dan sertifikatnya belum. Langkahnya di `infrastructure/server/README.md`. Jangan isi `TOKO_DOMAIN` sebelum tiga-tiganya siap.
 4. **Pasang GoWA** sesudah nomor barunya ada. Harus punya sendiri, terpisah dari GoWA proyek lain.
 5. **Cara tim menolong orang yang lupa kata sandi** kalau WA dan email mati. Usulannya di rencana email bagian 4, tunggu persetujuanku.
@@ -36,12 +36,13 @@ Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana ya
 
 **Cloudflare**
 - [ ] DNS jenis A bernama `*` dan sertifikat asal `*.bantuumkm.id`, buat alamat toko. Tunggu blok Caddy-nya dibuat dulu.
-- [ ] Email Routing buat menerima email. Per 29 Des belum ada.
+- [ ] **Email Routing buat email profesional** (`halo@`, `bantuan@`, `tagihan@`, `kerjasama@`, `privasi@`), gratis. Aku minta diingatkan. Daftarnya di `EXTERNAL_SETUP.md`, bagian Email.
 - [ ] Email Sending buat mengirim email, mulai US$5 sebulan. Tunggu aku setuju.
 - [ ] R2 buat menyimpan foto.
 
 **Nomor, kunci, dan admin**
-- [ ] Beli nomor WA khusus. HP-nya harus selalu nyala, lalu disambungkan dari admin.
+- [ ] **Beli nomor khusus kode.** HP-nya harus selalu nyala, lalu disambungkan dari admin. Aku minta diingatkan.
+- [ ] **Buat WhatsApp Business** di nomor lain, buat mengobrol dengan pelanggan. Aku minta diingatkan.
 - [ ] Ganti kunci NVIDIA.
 - [ ] Sisa pekerjaan keamanan server dan Cloudflare. Daftarnya cuma ada di catatan ingatan, jangan ditulis di repo.
 - [ ] Isi kontak asli, modal asli, dan pengeluaran asli di admin.
@@ -71,7 +72,7 @@ Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana ya
 - Kunci rahasia jangan ditulis di chat, dokumen, atau Git, dan jangan minta aku mengirimnya lewat chat.
 - Uji cukup yang berhubungan, dan bagi supaya jalan bersamaan. Jangan bilang beres kalau belum dibuktikan. Kalau catatan beda dengan kode, bilang ke aku.
 - Jangan matikan program yang bukan kamu nyalakan. Jangan memasang perangkat baru tanpa izinku. Hasil uji besar ditaruh di `D:\Herd\bantuumkm\uji-sementara`, karena disk C hampir penuh.
-- Migrasi 00001 sampai 00054 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
+- Migrasi 00001 sampai 00055 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
 
 Alat bantu uji dan pemasangan dari sesi lama ada di `D:\Herd\bantuumkm\uji-sementara\alat`. Beberapa masih menunjuk folder lama, jadi baca dulu sebelum dijalankan.
 

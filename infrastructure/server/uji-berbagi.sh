@@ -93,6 +93,13 @@ sama "dashboard asli tanpa data contoh" "$(j docker exec bantuumkm-dashboard-1 g
 sama API "$(lewat $LUAR https://api.$D/readyz)" 204
 sama "www dialihkan" "$(lewat $LUAR https://www.$D/harga)" 301
 sama "situs mengambil setelan lewat jaringan dalam" "$(j docker exec bantuumkm-web-1 node -e "fetch(process.env.ALAMAT_API_DALAM+'/v1/config').then(r=>console.log(r.status))")" 200
+# Halaman dari kemasan isinya cuma bawaan. Pengunjung pertama sesudah dinyalakan ulang harus dibuatkan yang baru.
+for x in web:cara-daftar dashboard:lupa-sandi; do
+  s=${x%:*}; j docker restart "bantuumkm-$s-1" > /dev/null
+  for _ in $(seq 40); do [ "$(j docker inspect -f '{{.State.Health.Status}}' "bantuumkm-$s-1")" = healthy ] && break; sleep 2; done
+  sama "$s, halaman pertama bukan bawaan" "$(j docker exec "bantuumkm-$s-1" node -e "fetch('http://127.0.0.1:3000/${x#*:}').then(r=>console.log(r.status,r.headers.get('x-nextjs-cache')))")" "200 MISS"
+  sleep 2; sama "$s, halamannya tersimpan" "$(j docker logs "bantuumkm-$s-1" 2>&1 | grep -c 'Failed to update prerender cache' || true)" 0
+done
 
 echo "== Admin cuma buat tim"
 for h in admin api-admin; do

@@ -15,7 +15,8 @@ Tanda `–` berarti langkah itu tidak berlaku.
 Alur dan alasannya di [rencana lupa sandi WA](../rancangan/rencana-lupa-sandi-wa.md).
 - [x] Pilih layanan: GOWA dulu, pindah ke WhatsApp resmi nanti
 - [x] Uji gagal dengan GOWA tiruan: kode salah, kedaluwarsa, dikirim berulang, nomor lain, tanda tangan palsu, dan nomor diblokir
-- [ ] Nomor WA khusus, HP-nya selalu aktif
+- [ ] Beli nomor khusus kode, HP-nya selalu aktif. Diminta diingatkan 29 Des 2026
+- [ ] Nomor kedua buat WhatsApp Business, tempat pelanggan mengobrol dengan tim. Dipisah, supaya obrolan pelanggan tetap jalan kalau nomor kode diblokir. Isi profil, jam balas, dan nomornya di admin
 - [ ] GOWA dipasang sendiri buat BantuUMKM, cuma di jaringan dalam, versinya dikunci
 - [ ] Variabel lingkungan: `GOWA_URL`, `GOWA_USER`, `GOWA_PASSWORD`, `GOWA_WEBHOOK_SECRET`. Rahasia webhook di GOWA sama dengan yang terakhir
 - [ ] GOWA mengirim kabar `message`, `device.temporary_ban`, `device.reachout_timelock`, `device.logged_out`, `device.disconnected`, dan `device.connected` ke `/v1/webhooks/whatsapp`
@@ -93,6 +94,16 @@ Calonnya **DOKU dan Midtrans**, dua-duanya didaftarkan. Pertanyaan yang harus di
 ## C. Communication
 
 ### Email (D04)
+**Menerima dulu, gratis, lewat Cloudflare Email Routing.** Dikerjakan pemilik, diminta diingatkan 29 Des 2026. Semuanya diteruskan ke kotak surat pemilik. Alamat kotak suratnya jangan ditulis di repo.
+- [ ] `halo@bantuumkm.id` buat umum dan kontak di situs
+- [ ] `bantuan@bantuumkm.id` buat pelanggan yang butuh ditolong
+- [ ] `tagihan@bantuumkm.id` buat pembayaran dan uang balik
+- [ ] `kerjasama@bantuumkm.id` buat mendaftar ke Midtrans, DOKU, Meta, dan lainnya
+- [ ] `privasi@bantuumkm.id` buat permintaan soal data pribadi
+- [ ] Kirim surat percobaan ke tiap alamat dari email lain, lalu isi kontaknya di admin, Pengaturan
+
+Email Routing cuma menerima. Membalas atas nama alamat itu, dan mengirim kode, butuh pengirim di bawah.
+
 - [ ] Siapkan domainnya dulu, karena email dikirim atas nama domain itu
 - [ ] Daftar akun
 - [ ] Pilih layanan

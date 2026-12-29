@@ -4,7 +4,7 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 ## Perlu keputusan pemilik
 | Hal | Sekarang | Yang ditunggu |
 |---|---|---|
-| Kode untuk lupa kata sandi | Dua jalan, WA dan email. WA memakai GOWA buat sementara dan belum dipasang. **Email belum punya pengirim**, jadi tidak ditawarkan. Selama dua-duanya mati, orang yang lupa kata sandi tidak bisa ditolong, juga oleh tim | Persetujuan [rencana email dan daftar](../rancangan/rencana-email-dan-daftar.md), nomor WA khusus, izin memasang GOWA, dan penyedia email. Pindah ke WhatsApp resmi waktu usaha aktif 50 atau ada peringatan pertama |
+| Kode untuk lupa kata sandi | Dua jalan, WA dan email. WA memakai GOWA buat sementara. Kodenya terpasang 29 Des 2026, GOWA dan nomornya belum. **Email belum punya pengirim**, jadi tidak ditawarkan. Selama dua-duanya mati, orang yang lupa kata sandi tidak bisa ditolong, juga oleh tim | Persetujuan [rencana email dan daftar](../rancangan/rencana-email-dan-daftar.md), nomor WA khusus, izin memasang GOWA, dan penyedia email. Pindah ke WhatsApp resmi waktu usaha aktif 50 atau ada peringatan pertama |
 | Nomor WA pendaftar tidak dibuktikan | Daftar tetap tanpa kode. Nomor yang mau dipakai buat lupa kata sandi dicek sendiri di Akunku | Cukup begitu, atau semua nomor wajib dicek sebelum pilot berbayar |
 | HP dan kode cadangan hilang bersamaan | Belum ada jalannya, tim tidak bisa membuka | Cara membuktikan pemilik akun lewat tim |
 | Foto absen | Disimpan 30 hari. Dilihat pemilik, atasan yang mengurus absensi, dan orangnya sendiri | Setuju atau diubah, dan perlu lokasi atau tidak |
@@ -28,6 +28,9 @@ Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-ma
 - [ ] Begitu aplikasi HP ada di Play Store, ganti jawaban soal internet mati (`LURING` di `packages/data/src/tulisan.ts`, atau dari admin). Sekarang ditulis belum bisa diunduh.
 - [ ] Ganti kunci NVIDIA. Pendaftaran sekarang terbuka, jadi jatahnya bisa dipakai siapa saja yang mendaftar.
 - [ ] Buat ulang `server.gen.ts` dengan `openapi-typescript`, menunggu izin memasangnya. `simulated` dan `posters` masih ditulis tangan di `packages/data`.
+
+## Situs
+- [ ] Salinan halaman situs harus bertahan sesudah layanan `web` dinyalakan ulang. Sekarang pengunjung pertama melihat "Pendaftarannya belum dibuka".
 
 ## Toko online
 Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).

@@ -12,6 +12,7 @@
 !packages
 !contracts
 !infrastructure/db/roles.sql
+!infrastructure/server/buang-bawaan.mjs
 **/.env
 **/.env.*
 **/node_modules

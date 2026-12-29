@@ -179,14 +179,14 @@ services:
   web:
     <<: *tampilan
     image: bantu-web:${VERSI}
-    tmpfs: [/tmp, "/app/apps/web/.next/cache:uid=1000,gid=1000"]
+    tmpfs: [/tmp, "/app/apps/web/.next/cache:uid=1000,gid=1000", "/app/apps/web/.next/server/route-cache:uid=1000,gid=1000,size=32m"]
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: web } }
     networks: [depan]
 
   dashboard:
     <<: *tampilan
     image: bantu-dashboard:${VERSI}
-    tmpfs: [/tmp, "/app/apps/dashboard/.next/cache:uid=1000,gid=1000"]
+    tmpfs: [/tmp, "/app/apps/dashboard/.next/cache:uid=1000,gid=1000", "/app/apps/dashboard/.next/server/route-cache:uid=1000,gid=1000,size=32m"]
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: dashboard } }
     networks: [depan]
 
@@ -202,7 +202,7 @@ services:
     <<: *tampilan
     image: bantu-contoh:${VERSI}
     environment: {}
-    tmpfs: [/tmp, "/app/apps/dashboard/.next/cache:uid=1000,gid=1000"]
+    tmpfs: [/tmp, "/app/apps/dashboard/.next/cache:uid=1000,gid=1000", "/app/apps/dashboard/.next/server/route-cache:uid=1000,gid=1000,size=32m"]
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: dashboard, SUMBER: contoh } }
     networks: [contoh]
 

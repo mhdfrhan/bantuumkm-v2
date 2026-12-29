@@ -1,9 +1,9 @@
 # Status sekarang
 Diperbarui 29 Des 2026.
 
-**Baru dibuat, belum dipasang:** kode lupa kata sandi lewat WA, pengaturan nomornya di admin, dan cadangan waktu WA berhenti ([0029](../decisions/0029-kode-lewat-wa.md)), 29 Des 2026. Menunggu nomor WA khusus dan izin memasang GOWA. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan.
+**Baru dipasang, tapi belum menyala:** kode lupa kata sandi lewat WA, pengaturan nomornya di admin, dan cadangan waktu WA berhenti ([0029](../decisions/0029-kode-lewat-wa.md)), 29 Des 2026. Menunggu nomor WA khusus dan izin memasang GOWA. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan.
 
-**Baru dipasang:** template toko baru, harga fitur tambahan, dan catatan pengeluaran ([0028](../decisions/0028-harga-dan-pengeluaran.md)), 29 Des 2026.
+**Sebelumnya:** template toko baru, harga fitur tambahan, dan catatan pengeluaran ([0028](../decisions/0028-harga-dan-pengeluaran.md)), 29 Des 2026.
 
 **Sebelumnya:** toko online, 29 Des 2026 ([0027](../decisions/0027-toko-online.md)). Halaman tokonya bisa dipakai. Penjualan "Katalog dan pesanan online" masih ditutup di admin.
 
