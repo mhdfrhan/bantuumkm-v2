@@ -906,6 +906,59 @@ paths:
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/keadaanWa:
+    post:
+      operationId: keadaanWa
+      summary: 'Keadaan nomor WA buat kode lupa kata sandi.'
+      x-isian: ''
+      x-jawaban: 'KeadaanWa'
+      x-menu: 'sistem'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/sambungkanWa:
+    post:
+      operationId: sambungkanWa
+      summary: 'Mulai menyambungkan nomor. Nomor kosong berarti lewat QR.'
+      x-isian: 'nomor: string'
+      x-jawaban: 'SambungWa'
+      x-menu: 'sistem'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/lepasWa:
+    post:
+      operationId: lepasWa
+      summary: 'Lepas nomornya. Kodenya ikut mati.'
+      x-isian: ''
+      x-jawaban: 'null'
+      x-menu: 'sistem'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/nyalakanWa:
+    post:
+      operationId: nyalakanWa
+      summary: 'Nyalakan atau matikan kode lewat WA.'
+      x-isian: 'ya: boolean'
+      x-jawaban: 'null'
+      x-menu: 'sistem'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/cobaWa:
+    post:
+      operationId: cobaWa
+      summary: 'Pesan yang dikirim tim buat mencoba nomornya.'
+      x-isian: ''
+      x-jawaban: 'CobaWa'
+      x-menu: 'sistem'
+      x-hak: atur
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/catatUnduh:
     post:
       operationId: catatUnduh

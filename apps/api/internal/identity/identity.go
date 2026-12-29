@@ -19,6 +19,7 @@ import (
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/platform/secret"
 	"bantuumkm/api/internal/settings"
+	"bantuumkm/api/internal/whatsapp"
 )
 
 // SessionAge sama dengan masa sesi di queries/identity.sql. DeviceAge untuk perangkat yang dikenal.
@@ -36,6 +37,10 @@ type Service struct {
 	DB  *db.DB
 	Box *secret.Box
 	Now func() time.Time
+	// Mail berarti pengirim emailnya terpasang. Tanpa itu kodenya tidak pernah sampai, jadi tidak boleh ditawarkan.
+	Mail bool
+	// WA kosong berarti nomor WA-nya belum disiapkan di server ini.
+	WA *whatsapp.Client
 }
 
 // Browser adalah hal yang dibawa permintaan, tidak satu pun membuktikan siapa orangnya kecuali Session.

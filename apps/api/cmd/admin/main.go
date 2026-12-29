@@ -26,6 +26,7 @@ import (
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/pulse"
 	"bantuumkm/api/internal/platform/vault"
+	"bantuumkm/api/internal/whatsapp"
 )
 
 func main() {
@@ -48,7 +49,7 @@ func run(args []string) error {
 		return err
 	}
 	defer team.Close()
-	s := &backoffice.Service{DB: team, Box: cfg.App.Box, Pay: billing.NewGateways(cfg.App), Now: time.Now, AI: ai.NewClient(cfg.App.AIURL, cfg.App.AIKey)}
+	s := &backoffice.Service{DB: team, Box: cfg.App.Box, Pay: billing.NewGateways(cfg.App), Now: time.Now, AI: ai.NewClient(cfg.App.AIURL, cfg.App.AIKey), WA: whatsapp.New(cfg.App.WhatsApp), Mail: cfg.App.Mail}
 	if len(args) == 1 && args[0] == "masa-uji" {
 		done, err := s.OpenTrial(ctx)
 		for _, x := range done {

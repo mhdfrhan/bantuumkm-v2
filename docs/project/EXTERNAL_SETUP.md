@@ -11,19 +11,17 @@ Tanda `–` berarti langkah itu tidak berlaku.
 
 ## A. Authentication
 
-### OTP (D01)
-- [ ] Daftar akun
-- [ ] Pilih layanan
-- [ ] Verifikasi akun
-- [ ] Sandbox
-- [ ] API
-- [ ] Variabel lingkungan: `OTP_PROVIDER`
-- [ ] Webhook
-- [ ] Uji sukses: kode terkirim
-- [ ] Uji gagal: kode salah, kedaluwarsa, dikirim berulang
-- [ ] Uji keamanan
-- [ ] Produksi
-- [ ] Pemantauan
+### Kode lewat WA (D01)
+Alur dan alasannya di [rencana lupa sandi WA](../rancangan/rencana-lupa-sandi-wa.md).
+- [x] Pilih layanan: GOWA dulu, pindah ke WhatsApp resmi nanti
+- [x] Uji gagal dengan GOWA tiruan: kode salah, kedaluwarsa, dikirim berulang, nomor lain, tanda tangan palsu, dan nomor diblokir
+- [ ] Nomor WA khusus, HP-nya selalu aktif
+- [ ] GOWA dipasang sendiri buat BantuUMKM, cuma di jaringan dalam, versinya dikunci
+- [ ] Variabel lingkungan: `GOWA_URL`, `GOWA_USER`, `GOWA_PASSWORD`, `GOWA_WEBHOOK_SECRET`. Rahasia webhook di GOWA sama dengan yang terakhir
+- [ ] GOWA mengirim kabar `message`, `device.temporary_ban`, `device.reachout_timelock`, `device.logged_out`, `device.disconnected`, dan `device.connected` ke `/v1/webhooks/whatsapp`
+- [ ] Nomor disambungkan dan dicoba dari admin, Pengaturan sistem, Nomor WA
+- [ ] Uji sukses dengan nomor asli: kode sampai, juga dari nomor yang belum pernah mengobrol
+- [ ] Mulai daftar WhatsApp resmi
 
 ### Google (D07)
 - [ ] Daftar akun

@@ -25,6 +25,7 @@ import (
 	"bantuumkm/api/internal/platform/secret"
 	"bantuumkm/api/internal/platform/vault"
 	"bantuumkm/api/internal/settings"
+	"bantuumkm/api/internal/whatsapp"
 )
 
 // Refusal adalah jawaban gagal dalam bentuk Galat di contracts/data-tampilan.ts.
@@ -113,6 +114,10 @@ type Service struct {
 	Vault *vault.Vault
 	// AI kosong berarti ringkasannya tidak ada. Memutuskan tetap bisa tanpa itu.
 	AI *ai.Client
+	// WA kosong berarti penghubung WA belum dipasang di server.
+	WA *whatsapp.Client
+	// Mail berarti pengirim emailnya terpasang.
+	Mail bool
 	// sums membatasi tiap pengajuan, supaya yang gagal terus tidak memakai AI tanpa batas.
 	sums *limit.Limiter
 

@@ -13,10 +13,11 @@ Tampilan harus rapi di **tablet Advan A10** (10,1 inci, 1280×800, Android 14) d
 ## Pendaftaran dan akun
 | Arahan | Beda dari v2 | Akibat |
 |---|---|---|
-| Daftar cukup nomor WA dan kata sandi, tanpa OTP | v2 meminta verifikasi kontak | Nomor WA dianggap belum terbukti. Tidak boleh dipakai memulihkan akun atau mengirim data usaha |
+| Daftar cukup nomor WA dan kata sandi, tanpa OTP | v2 meminta verifikasi kontak | Nomor WA dianggap belum terbukti sampai pemiliknya mengeceknya sendiri di Akunku. Selama belum, tidak boleh dipakai memulihkan akun atau mengirim data usaha |
 | **Orang UMKM masuk tanpa autentikator dan tanpa kode keamanan** (25 Des 2026) | v2 meminta MFA pemilik | Cukup nomor WA dan kata sandi. Lihat [0016](../decisions/0016-umkm-tanpa-autentikator.md). Tim admin tetap wajib |
 | **Bayar lewat SumoPod atau Midtrans, dipilih di admin** (25 Des 2026). Biayanya ke pelanggan dan terlihat sebelum bayar | v2 memakai satu penyedia | Lihat [0015](../decisions/0015-dua-penyedia-bayar.md) |
-| Lupa kata sandi memakai kode ke email dulu, bisa berubah ke WA | v2 tidak menentukan salurannya | Email harus dicek sebelum dipakai memulihkan akun. Ingatkan pemilik sebelum rilis |
+| **Lupa kata sandi lewat WA atau email** (29 Des 2026). WA memakai GOWA dulu, pindah ke WhatsApp resmi waktu usahanya puluhan atau ratusan | v2 tidak menentukan salurannya | Nomor atau email harus sudah dicek. Pelanggan yang mengirim duluan, kita cuma membalas. Lihat [0029](../decisions/0029-kode-lewat-wa.md). Kalau salah satunya mati, pelanggan harus dikasih tahu jelas dan diarahkan ke jalan yang hidup |
+| **Daftar dan masuk bisa lewat WA atau email** (29 Des 2026). Daftar lewat email wajib mengisi nomor WA, daftar lewat WA tidak wajib mengisi email | v2 tidak menentukan | Belum dibuat. [Rencananya](../rancangan/rencana-email-dan-daftar.md) menunggu persetujuan |
 | Tim admin memakai TOTP, passkey menyusul | v2 mengutamakan passkey | Cuma untuk akun tim BantuUMKM |
 | Kata sandi dikelola sendiri dengan Argon2id | Sejalan | Tidak memakai penyedia identitas luar |
 | **Jangan mempersulit orang UMKM, apa pun perannya** (24 Des 2026). Ditinggal sebentar lalu antrean ramai, kasir harus bisa langsung melayani | v2 meminta kunci otomatis saat tidak aktif dan MFA untuk tiap peran yang menyetujui uang | Tidak ada keluar atau kunci otomatis yang pendek. Sesi bertahan selama perangkatnya dipakai. Kunci layar di aplikasi mati dari awal dan cuma menyala kalau dipilih sendiri. Kode keamanan hanya untuk karyawan, peran, paket, pembayaran, dan ekspor, sekali untuk satu hari kerja. Menyetujui diskon dan retur tidak meminta kode. Pengaman yang ketat ditaruh di server, admin, dan pembayaran |

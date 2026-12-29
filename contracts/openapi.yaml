@@ -370,6 +370,59 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/recovery/options:
+    get:
+      operationId: recoveryOptions
+      summary: Cara yang lagi bisa dipakai buat ganti kata sandi
+      security: []
+      responses:
+        '200':
+          description: Tidak memuat apa pun soal akun
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryOptions' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/recovery/whatsapp:
+    post:
+      operationId: requestWhatsappRecovery
+      summary: Minta ganti kata sandi lewat WA. Kodenya baru dibalas sesudah orangnya mengirim pesan dari nomor akunnya
+      description: Jawabannya sama, terdaftar atau tidak, sudah dicek atau belum. Nomor yang belum pernah dicek tidak akan dibalas.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WhatsappRecovery' }
+            example: { phone: "+628120000001" }
+      responses:
+        '200':
+          description: Pesan yang harus dikirim sendiri oleh orangnya
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsappAsk' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/recovery/whatsapp/confirm:
+    post:
+      operationId: confirmWhatsappRecovery
+      summary: Ganti kata sandi pakai kode dari WA. Semua sesi lama mati
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WhatsappRecoveryConfirm' }
+            example: { phone: "+628120000001", request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678", password: "sandi-baru-uji" }
+      responses:
+        '204': { description: Kata sandi diganti. Masuk lagi pakai yang baru. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/invitations/preview:
     post:
       operationId: previewInvitation
@@ -556,6 +609,39 @@ paths:
             example: { request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678" }
       responses:
         '204': { description: Email terpasang }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/phone:
+    post:
+      operationId: askPhone
+      summary: Minta pesan buat membuktikan nomor WA akun ini
+      responses:
+        '200':
+          description: Pesan yang harus dikirim sendiri oleh orangnya
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsappAsk' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/phone/confirm:
+    post:
+      operationId: provePhone
+      summary: Tandai nomor WA-nya sudah dicek setelah kodenya cocok
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailConfirm' }
+            example: { request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678" }
+      responses:
+        '204': { description: Nomornya sudah dicek }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2490,6 +2576,22 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/webhooks/whatsapp:
+    post:
+      operationId: receiveWhatsapp
+      summary: Kabar dari penghubung WA. Sah cuma kalau tanda tangan dan waktunya cocok
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '204': { description: Diterima. Pesan yang tidak punya permintaan didiamkan }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
   /v1/webhooks/payments/{provider}:
@@ -7216,6 +7318,36 @@ components:
         request_id: { type: string, format: uuid }
         code: { type: string, maxLength: 16 }
         password: { type: string, maxLength: 512 }
+    RecoveryOptions:
+      type: object
+      required: [whatsapp, whatsapp_paused, email]
+      properties:
+        whatsapp: { type: boolean, description: Nomor WA-nya tersambung dan jatah hari ini masih ada. }
+        whatsapp_paused: { type: boolean, description: "Biasanya ada, tapi sekarang lagi berhenti. Beda dengan yang memang tidak dipakai." }
+        email: { type: boolean, description: Pengirim emailnya terpasang. }
+    WhatsappRecovery:
+      type: object
+      additionalProperties: false
+      required: [phone]
+      properties:
+        phone: { type: string, maxLength: 32 }
+    WhatsappAsk:
+      type: object
+      required: [request_id, to, message, minutes]
+      properties:
+        request_id: { type: string, format: uuid }
+        to: { type: string, description: Nomor tujuan pesannya. }
+        message: { type: string, description: Harus dikirim apa adanya. }
+        minutes: { type: integer, description: Lama permintaannya menunggu pesan. }
+    WhatsappRecoveryConfirm:
+      type: object
+      additionalProperties: false
+      required: [phone, request_id, code, password]
+      properties:
+        phone: { type: string, maxLength: 32 }
+        request_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 16 }
+        password: { type: string, maxLength: 512 }
     InvitationCode:
       type: object
       additionalProperties: false
@@ -7354,11 +7486,12 @@ components:
       properties:
         user:
           type: object
-          required: [id, name, phone, email, email_verified]
+          required: [id, name, phone, phone_verified, email, email_verified]
           properties:
             id: { type: string, format: uuid }
             name: { type: string }
             phone: { type: string }
+            phone_verified: { type: boolean, description: Nomornya pernah dibuktikan lewat pesan WA. }
             email: { type: string, nullable: true }
             email_verified: { type: boolean }
         csrf_token: { type: string }

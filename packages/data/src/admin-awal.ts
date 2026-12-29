@@ -30,7 +30,7 @@ const setelan = (): Setelan[] => [
   S('trial_hari', 'Pendaftaran', 'Lama masa coba', 'Berlaku buat yang daftar setelah ini.', 'angka', String(PENGATURAN.trialHari), { min: 1, maks: 90, akhiran: 'hari' }),
   S('coba_cepat', 'Pendaftaran', 'Tombol coba cepat', 'Orang bisa lihat usaha contoh tanpa daftar. Matikan sebelum rilis.', 'saklar', 'ya'),
   S('ajukan_jenis', 'Pendaftaran', 'Boleh ajukan jenis usaha', 'Pendaftar bisa minta jenis usaha yang belum ada.', 'saklar', 'ya'),
-  S('kode_lewat', 'Akun pelanggan', 'Kode lupa sandi lewat', 'WA baru bisa dipakai setelah sambungannya nyala.', 'pilih', 'email', { opsi: [{ nilai: 'email', teks: 'Email' }, { nilai: 'wa', teks: 'WA' }], sensitif: true }),
+  S('wa_hari', 'Akun pelanggan', 'Jatah kode WA sehari', 'Makin sedikit makin aman dari pembatasan WhatsApp. Kalau habis, orangnya diarahkan ke email.', 'angka', '50', { min: 10, maks: 200, akhiran: 'kode', sensitif: true }),
   S('kode_menit', 'Akun pelanggan', 'Umur kode', 'Setelah itu kodenya hangus.', 'angka', '15', { min: 5, maks: 30, akhiran: 'menit', sensitif: true }),
   S('coba_masuk', 'Akun pelanggan', 'Batas salah sandi', 'Lebih dari ini akunnya dikunci 15 menit.', 'angka', '10', { min: 5, maks: 20, akhiran: 'kali', sensitif: true }),
   S('sesi_hari', 'Akun pelanggan', 'Tetap masuk selama', 'Kalau nggak dibuka selama ini, harus masuk lagi.', 'angka', '30', { min: 1, maks: 90, akhiran: 'hari', sensitif: true }),

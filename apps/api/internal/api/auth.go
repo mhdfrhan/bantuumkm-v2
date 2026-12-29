@@ -118,6 +118,10 @@ func (s server) ConfirmRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g, err := s.identity.ResetPassword(r.Context(), in.Email, in.RequestId, in.Code, in.Password, s.browser(r, nil))
+	s.recovered(w, r, g, err)
+}
+
+func (s server) recovered(w http.ResponseWriter, r *http.Request, g identity.Granted, err error) {
 	if err == nil && !fromApp(r) {
 		setCookies(w, g)
 		http.SetCookie(w, cookie(cookieName, "", -1))
@@ -150,7 +154,7 @@ func (s server) GetMe(w http.ResponseWriter, r *http.Request) {
 		out.CsrfToken = sessionToken(r).CSRF()
 	}
 	out.User.Id, out.User.Name, out.User.Phone = u.ID, a.Name, a.Phone
-	out.User.Email, out.User.EmailVerified = a.Email, a.EmailVerified
+	out.User.Email, out.User.EmailVerified, out.User.PhoneVerified = a.Email, a.EmailVerified, a.PhoneVerified
 	if err == nil {
 		err = s.db.AsUser(r.Context(), u.ID, func(q *dbgen.Queries) error {
 			rows, err := q.ListMyMemberships(r.Context(), &u.ID)

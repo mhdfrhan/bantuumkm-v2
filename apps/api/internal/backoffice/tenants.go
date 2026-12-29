@@ -407,6 +407,15 @@ func (d *Desk) home() (any, error) {
 			}
 		}
 	}
+	if see("sistem") {
+		note, err := d.waTodo()
+		if err != nil {
+			return nil, err
+		}
+		if note != "" {
+			add("wa", "Kode lewat WA nggak jalan", note, true, "/sistem?bagian=wa")
+		}
+	}
 	if see("tiket") {
 		tickets, err := d.tickets(nil)
 		if err != nil {

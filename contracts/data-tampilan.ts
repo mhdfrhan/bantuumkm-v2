@@ -74,7 +74,7 @@ export interface PeranUsaha { id: string; nama: string; keterangan: string; bawa
 export type IsiPeran = Pick<PeranUsaha, 'nama' | 'keterangan' | 'hak' | 'khusus' | 'batas_diskon'>;
 
 // Akun dan ruang usaha
-export interface Pengguna { id: Id; nama: string; nomor_wa: string; nomor_dicek: boolean; email: string | null; /** Email baru bisa dipakai buat lupa sandi setelah dicek. */ email_dicek?: boolean }
+export interface Pengguna { id: Id; nama: string; nomor_wa: string; /** Nomornya baru bisa dipakai buat lupa sandi setelah dicek. */ nomor_dicek: boolean; email: string | null; /** Email baru bisa dipakai buat lupa sandi setelah dicek. */ email_dicek?: boolean }
 export interface Cabang { /** Lagi diistirahatkan. */ istirahat?: boolean; id: Id; bisnis_id: Id; nama: string; jenis: 'cabang' | 'gudang'; zona_waktu: string; jam?: { buka: string; tutup: string } | null; perangkat?: Perangkat[] }
 /** Perangkat kasir yang dicatat pemilik. `printer` adalah lebar kertasnya dalam milimeter. */
 export interface Perangkat { id: Id; nama: string; printer: '58' | '80' | null; dicatat: Waktu }
@@ -448,6 +448,10 @@ export interface DokumenPublik extends Omit<Dokumen, 'id' | 'oleh' | 'dibagikan'
 export interface AturanDokumen { syarat: string; penanda: string; versi: number }
 export interface KabarTim { id: Id; judul: string; isi: string; nada: 'biasa' | 'penting' }
 
+/** Pesan yang dikirim sendiri sama orangnya. Isinya jangan diubah. */
+export interface PesanWa { nomor: string; pesan: string; menit: number }
+/** Jalan yang beneran bisa ngirim kode sekarang. `wa_berhenti` berarti biasanya ada, tapi lagi putus, dibatasi, atau jatahnya habis. */
+export interface CaraPulih { wa: boolean; wa_berhenti: boolean; email: boolean }
 /** `berubah` menyebut bagiannya, misalnya dapur, meja, atau booking. Bintang berarti ambil semuanya. */
 export type KabarUbah = { berubah: (bagian: string) => void; sambung: (nyambung: boolean) => void };
 export interface Layanan {
@@ -461,6 +465,14 @@ export interface Layanan {
   // Jawabannya selalu sama, terdaftar atau tidak, supaya orang lain tidak bisa menebak akun.
   mintaKodeSandi(email: string): Promise<Hasil<null>>;
   gantiSandi(email: string, kode: string, kataSandi: string): Promise<Hasil<null>>;
+  /** Lewat WA cuma ada kalau nomor tim lagi nyambung. */
+  caraPulih(): Promise<Hasil<CaraPulih>>;
+  /** Kodenya baru dibalas sesudah orangnya ngirim pesan ini dari nomor WA akunnya, dan nomornya udah pernah dicek. */
+  mintaKodeWa(nomorWa: string): Promise<Hasil<PesanWa>>;
+  gantiSandiWa(nomorWa: string, kode: string, kataSandi: string): Promise<Hasil<null>>;
+  /** Buktikan nomor WA akun ini, sekali aja. */
+  buktikanNomor(): Promise<Hasil<PesanWa>>;
+  cekNomor(kode: string): Promise<Hasil<null>>;
   mintaKodeEmail(email: string, kataSandi: string): Promise<Hasil<null>>;
   cekEmail(kode: string): Promise<Hasil<null>>;
   /** Pindah ke usaha lain milik akun yang sama. */

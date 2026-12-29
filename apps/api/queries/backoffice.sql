@@ -471,7 +471,8 @@ DELETE FROM identity.app_sessions WHERE expires_at < now() - interval '7 days' O
 DELETE FROM identity.login_attempts WHERE attempted_at < now() - interval '30 days';
 
 -- name: SweepCodes :execrows
-DELETE FROM identity.email_codes WHERE expires_at < now() - interval '1 day';
+WITH wa AS (DELETE FROM identity.wa_codes WHERE wa_codes.expires_at < now() - interval '7 days')
+DELETE FROM identity.email_codes WHERE email_codes.expires_at < now() - interval '1 day';
 
 -- name: SweepTeamSessions :execrows
 DELETE FROM backoffice.sessions WHERE expires_at < now() - interval '30 days';

@@ -4,8 +4,8 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 ## Perlu keputusan pemilik
 | Hal | Sekarang | Yang ditunggu |
 |---|---|---|
-| Kode untuk lupa kata sandi | Sudah jalan lewat email di server, tapi emailnya belum terkirim karena penyedianya belum ada | Tetap email atau pindah ke WA, lalu pilih penyedia pengirimnya |
-| Nomor WA pendaftar tidak dibuktikan | Sesuai arahan, daftar tanpa OTP | Perlu dicek atau tidak sebelum pilot berbayar |
+| Kode untuk lupa kata sandi | Dua jalan, WA dan email. WA memakai GOWA buat sementara dan belum dipasang. **Email belum punya pengirim**, jadi tidak ditawarkan. Selama dua-duanya mati, orang yang lupa kata sandi tidak bisa ditolong, juga oleh tim | Persetujuan [rencana email dan daftar](../rancangan/rencana-email-dan-daftar.md), nomor WA khusus, izin memasang GOWA, dan penyedia email. Pindah ke WhatsApp resmi waktu usaha aktif 50 atau ada peringatan pertama |
+| Nomor WA pendaftar tidak dibuktikan | Daftar tetap tanpa kode. Nomor yang mau dipakai buat lupa kata sandi dicek sendiri di Akunku | Cukup begitu, atau semua nomor wajib dicek sebelum pilot berbayar |
 | HP dan kode cadangan hilang bersamaan | Belum ada jalannya, tim tidak bisa membuka | Cara membuktikan pemilik akun lewat tim |
 | Foto absen | Disimpan 30 hari. Dilihat pemilik, atasan yang mengurus absensi, dan orangnya sendiri | Setuju atau diubah, dan perlu lokasi atau tidak |
 | Jual tanpa internet | Paling lama 8 jam, 100 nota, dan Rp5.000.000 sekali izin, tunai saja | Setuju atau diubah |
@@ -70,7 +70,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [x] **Sepuluh keputusan** di [rencana-bisnis](../rancangan/rencana-bisnis.md) bagian 7. Disetujui 27 Des 2026
 - [ ] **Payment gateway:** pedagang membayar BantuUMKM sudah diputuskan lewat Midtrans, tinggal cek biaya dan syaratnya. Yang masih dibandingkan: pembeli membayar pedagang, termasuk Midtrans, Xendit, dan DOKU.
 - [ ] **Pengiriman:** bandingkan penyedia ongkir, resi, dan kurir instan, termasuk jangkauan kota kecil.
-- [ ] **WhatsApp resmi:** biaya per pesan, nomor milik siapa, dan apakah dipakai juga untuk OTP.
+- [ ] **WhatsApp resmi:** cocokkan tarif kode ke kartu harga Meta, dan putuskan nomornya milik siapa. Kode wajib templat autentikasi, jadi tetap dihitung kena tarif walau pelanggan chat duluan ([rinciannya](../rancangan/rencana-lupa-sandi-wa.md#pindah-ke-yang-resmi)).
 - [ ] **Perangkat:** pemasok, uji cetak dan pindai tiap model, garansi, sertifikasi, dan harga set.
 - [ ] **Tanda daftar PSE Komdigi:** wajib, gratis, butuh NIB. Lihat [rencana partnership](../rancangan/rencana-partnership.md)
 - [ ] **Marketplace, pesan antar, peta, dan akuntansi:** cek dulu akses mitranya terbuka atau tidak.

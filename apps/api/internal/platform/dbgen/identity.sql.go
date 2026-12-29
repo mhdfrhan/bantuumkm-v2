@@ -167,12 +167,13 @@ func (q *Queries) FindSession(ctx context.Context, arg FindSessionParams) (FindS
 }
 
 const findUser = `-- name: FindUser :one
-SELECT id, phone_e164, display_name, email, email_verified_at, password_hash FROM identity.users WHERE id = $1 AND status = 'active'
+SELECT id, phone_e164, phone_verified_at, display_name, email, email_verified_at, password_hash FROM identity.users WHERE id = $1 AND status = 'active'
 `
 
 type FindUserRow struct {
 	ID              uuid.UUID
 	PhoneE164       string
+	PhoneVerifiedAt *time.Time
 	DisplayName     string
 	Email           *string
 	EmailVerifiedAt *time.Time
@@ -185,6 +186,7 @@ func (q *Queries) FindUser(ctx context.Context, id uuid.UUID) (FindUserRow, erro
 	err := row.Scan(
 		&i.ID,
 		&i.PhoneE164,
+		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Email,
 		&i.EmailVerifiedAt,

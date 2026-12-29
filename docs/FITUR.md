@@ -973,7 +973,8 @@ Jangan ditulis di promosi sebagai "sudah bisa" sebelum syaratnya beres.
 | Kabar di layar HP | Firebase |
 | Aplikasi di Play Store dan App Store | Uji di HP asli dan akun tokonya |
 | Struk dari printer asli | Dicoba di printer 58 dan 80 mm |
-| Kode lupa kata sandi lewat email | Penyedia email |
+| Kode lupa kata sandi lewat WA | Nomor WA khusus, dan penghubungnya dipasang di server |
+| Kode lupa kata sandi lewat email | Pengirim email |
 | Sinkron marketplace | Izin mitra tiap marketplace |
 | Foto barang di kasir dan foto bukti pengeluaran | Tempat simpan berkas. Foto sekarang cuma ada di toko online |
 | Pengingat jadwal otomatis ke pelanggan | WA otomatis |

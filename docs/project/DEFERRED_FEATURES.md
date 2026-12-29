@@ -5,7 +5,7 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 
 | ID | Fitur | Status | Target | Menghambat produksi |
 |---|---|---|---|---|
-| D01 | OTP daftar | PLANNED | P5 | Perlu keputusan |
+| D01 | Kode lewat WA buat lupa kata sandi. Daftar tetap tanpa kode | WAITING_CREDENTIALS, kodenya jadi | P5 | Ya, selama email (D04) juga belum ada |
 | D02 | MFA pemilik dan passkey | DIBATALKAN untuk UMKM, lihat 0016 | - | Tidak |
 | D03 | WhatsApp API | DEFERRED | P4 | Tidak |
 | D04 | Email (SMTP) | MOCK_ONLY | P5 | Ya |
@@ -23,19 +23,19 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 | D16 | Printer, scanner, laci, timbangan | DEFERRED | P2 | Printer: ya untuk pilot kasir |
 | D17 | Alur bulanan, sales keliling, titip jual, bahan pelanggan | TESTED, 28 Des 2026 | Sesudah T07-M | Tidak |
 
-## D01 · OTP daftar
-- **Alasan ditunda:** Pemilik memilih daftar tanpa OTP
-- **Status:** PLANNED
-- **Sudah siap:** Nomor WA disimpan sebagai belum terbukti
-- **Belum tersedia:** Alur kirim dan cek kode
+## D01 · Kode lewat WA
+- **Alasan ditunda:** Menunggu nomor WA khusus dari pemilik dan izin memasang GOWA
+- **Status:** WAITING_CREDENTIALS
+- **Sudah siap:** Server, layar web dan aplikasi HP, pengaturan admin, dan uji bobol dengan GOWA tiruan
+- **Belum tersedia:** GOWA di server, dan percobaan dengan nomor asli
 - **Bergantung pada:** T01-D
-- **Penyedia:** Belum dipilih (email atau WA)
-- **Variabel lingkungan:** `OTP_PROVIDER`
-- **Biaya:** Per pesan
-- **Risiko:** Nomor orang lain bisa dipakai
+- **Penyedia:** GOWA dulu, lalu WhatsApp resmi. Lihat [0029](../decisions/0029-kode-lewat-wa.md)
+- **Variabel lingkungan:** `GOWA_URL`, `GOWA_USER`, `GOWA_PASSWORD`, `GOWA_WEBHOOK_SECRET`
+- **Biaya:** GOWA tidak menagih per pesan. Yang resmi dihitung di [rencananya](../rancangan/rencana-lupa-sandi-wa.md)
+- **Risiko:** GOWA bukan aplikasi resmi, nomornya bisa diblokir
 - **Target fase:** P5
-- **Ingatkan saat:** Sebelum pilot
-- **Menghambat produksi:** Perlu keputusan
+- **Ingatkan saat:** Usaha aktif sampai 50, ada peringatan pertama dari WhatsApp, atau WA mau dipakai buat nota
+- **Menghambat produksi:** Ya, selama email (D04) juga belum ada. Yang lupa kata sandi tidak punya jalan lain
 
 ## D02 · MFA pemilik dan passkey
 - **Alasan ditunda:** TOTP tidak butuh penyedia, passkey menyusul
@@ -68,7 +68,7 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 ## D04 · Email (SMTP)
 - **Alasan ditunda:** Dipakai untuk lupa sandi, ditunda ke akhir
 - **Status:** MOCK_ONLY
-- **Sudah siap:** Layar dan server lupa sandi, cek email, dan kabar perubahan akun. Suratnya menunggu terkunci di `mail_outbox`
+- **Sudah siap:** Layar dan server lupa sandi, cek email, dan kabar perubahan akun. Suratnya menunggu terkunci di `mail_outbox`. Selama `EMAIL_PROVIDER` kosong, jalan email tidak ditawarkan. [Rencananya](../rancangan/rencana-email-dan-daftar.md)
 - **Belum tersedia:** Pengirimnya, domain pengirim
 - **Bergantung pada:** T01-D
 - **Penyedia:** Belum dipilih

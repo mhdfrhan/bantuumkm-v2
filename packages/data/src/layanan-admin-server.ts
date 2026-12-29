@@ -11,7 +11,7 @@ export type KaitAdmin = {
   /** Sesinya habis atau terkunci. */ periksaSesi?: () => void;
 };
 /** Yang kerjanya lama di server. */
-const LAMA = new Set<string>(['buatCadangan', 'cekCadangan', 'rawatSekarang', 'cekBayar', 'unggahGambar', 'unggahPoster', 'siapkanAkun']);
+const LAMA = new Set<string>(['buatCadangan', 'cekCadangan', 'rawatSekarang', 'cekBayar', 'unggahGambar', 'unggahPoster', 'siapkanAkun', 'sambungkanWa']);
 
 export const alamatGambarAdmin = (alamat: string, id: string) => `${alamat}/v1/admin/gambar/${encodeURIComponent(id)}`;
 

@@ -54,6 +54,7 @@ import (
 	"bantuumkm/api/internal/storefront"
 	"bantuumkm/api/internal/support"
 	"bantuumkm/api/internal/tenant"
+	"bantuumkm/api/internal/whatsapp"
 	"bantuumkm/api/internal/workspace"
 
 	. "bantuumkm/api/internal/contract"
@@ -69,34 +70,38 @@ const (
 
 // public adalah satu-satunya jalur yang boleh lewat tanpa sesi. Jalur baru di luar daftar ini otomatis tertutup.
 var public = map[string]bool{
-	"POST /v1/auth/login":            true,
-	"POST /v1/auth/register":         true,
-	"POST /v1/auth/refresh":          true,
-	"POST /v1/auth/key/challenge":    true,
-	"POST /v1/auth/key/login":        true,
-	"POST /v1/auth/recovery":         true,
-	"POST /v1/auth/recovery/confirm": true,
-	"POST /v1/onboarding/assist":     true,
-	"POST /v1/invitations/preview":   true,
-	"POST /v1/invitations/accept":    true,
-	"GET /v1/templates":              true,
-	"GET /v1/config":                 true,
-	"GET /v1/articles":               true,
-	"POST /v1/receipts":              true,
-	"POST /v1/contact":               true,
-	"POST /v1/documents":             true,
-	"POST /v1/documents/accept":      true,
-	"POST /v1/kitchen-screen/code":   true,
-	"GET /v1/kitchen-screen/changes": true,
-	"POST /v1/table-menu":            true,
-	"POST /v1/table-orders":          true,
-	"POST /v1/table-orders/status":   true,
-	"POST /v1/booking-page":          true,
-	"POST /v1/booking-slots":         true,
-	"POST /v1/bookings":              true,
-	"POST /v1/bookings/status":       true,
-	"GET /v1/kitchen-screen":         true,
-	"PUT /v1/kitchen-screen/ticket":  true,
+	"POST /v1/auth/login":                     true,
+	"POST /v1/auth/register":                  true,
+	"POST /v1/auth/refresh":                   true,
+	"POST /v1/auth/key/challenge":             true,
+	"POST /v1/auth/key/login":                 true,
+	"POST /v1/auth/recovery":                  true,
+	"POST /v1/auth/recovery/confirm":          true,
+	"GET /v1/auth/recovery/options":           true,
+	"POST /v1/auth/recovery/whatsapp":         true,
+	"POST /v1/auth/recovery/whatsapp/confirm": true,
+	"POST /v1/onboarding/assist":              true,
+	"POST " + waNoticePath:                    true,
+	"POST /v1/invitations/preview":            true,
+	"POST /v1/invitations/accept":             true,
+	"GET /v1/templates":                       true,
+	"GET /v1/config":                          true,
+	"GET /v1/articles":                        true,
+	"POST /v1/receipts":                       true,
+	"POST /v1/contact":                        true,
+	"POST /v1/documents":                      true,
+	"POST /v1/documents/accept":               true,
+	"POST /v1/kitchen-screen/code":            true,
+	"GET /v1/kitchen-screen/changes":          true,
+	"POST /v1/table-menu":                     true,
+	"POST /v1/table-orders":                   true,
+	"POST /v1/table-orders/status":            true,
+	"POST /v1/booking-page":                   true,
+	"POST /v1/booking-slots":                  true,
+	"POST /v1/bookings":                       true,
+	"POST /v1/bookings/status":                true,
+	"GET /v1/kitchen-screen":                  true,
+	"PUT /v1/kitchen-screen/ticket":           true,
 }
 
 type ctxKey int
@@ -108,7 +113,7 @@ const (
 )
 
 func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
-	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now}
+	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now, WA: whatsapp.New(cfg.WhatsApp), Mail: cfg.Mail}
 	till := sales.Service{DB: d, Box: cfg.Box}
 	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box, Guard: accounts}
 	till.Kitchen = board
@@ -216,7 +221,7 @@ func (s server) baseline(next http.Handler) http.Handler {
 		case http.MethodGet, http.MethodHead:
 		default:
 			// Browser selalu mengirim Origin, jadi halaman orang lain tetap tidak bisa menembak jalur kabar bayar.
-			if !allowed && !(origin == "" && (webhook(r) || shopNotice(r) || fromApp(r))) {
+			if !allowed && !(origin == "" && (webhook(r) || waNotice(r) || shopNotice(r) || fromApp(r))) {
 				fail(rec, r, http.StatusForbidden, "BAD_ORIGIN", "Permintaan ini datang dari alamat yang tidak dikenal.", nil)
 				return
 			}

@@ -5,7 +5,7 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 |---|---|---|---|---|---|---|
 | Inti | core.auth | Masuk dan sesi | Semua | TESTED | T01-B | Server dan dashboard tersambung, dengan ingat saya. Aplikasi HP memakai token sendiri, PIN, dan sidik jari, 27 Des 2026 |
 | Inti | core.mfa | Keamanan pemilik (TOTP) | Pemilik | DIBATALKAN | T01-C | Dihapus dari sisi UMKM 25 Des 2026, lihat 0016 |
-| Inti | core.recovery | Lupa sandi | Semua | PARTIAL | T01-D | Server dan layar teruji. Email belum terkirim sampai D04 |
+| Inti | core.recovery | Lupa sandi | Semua | PARTIAL | T01-D | Lewat WA dan email, server dan layar teruji dengan pengirim tiruan. Di server asli belum ada yang bisa mengirim: WA menunggu D01, email menunggu D04. Nomor WA diatur dari admin |
 | Inti | core.tenant | Ruang usaha dan isolasi | Sistem | TESTED | T01-A | Satu orang bisa punya beberapa usaha, ganti lewat menu akun |
 | Inti | core.industry | Sepuluh kategori terpisah, jeda per kategori | Sistem | PARTIAL | T01-F | Server teruji, aturan khasnya sudah diisi |
 | Inti | core.idempotency | Catatan tidak dobel | Sistem | PARTIAL | T01-F | Teruji di semua perubahan toko. Kategori lain di Fase 5 |

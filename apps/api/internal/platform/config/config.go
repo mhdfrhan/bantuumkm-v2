@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"bantuumkm/api/internal/platform/secret"
+	"bantuumkm/api/internal/whatsapp"
 )
 
 type Config struct {
@@ -33,6 +34,10 @@ type Config struct {
 	StoreDomain, Site, PublicAPI string
 	// StoreCourier dan StorePay kosong berarti belum dibuka, jadi pilihannya tidak ditampilkan di mana pun.
 	StoreCourier, StorePay, StorePayKey string
+	// WhatsApp kosong berarti GOWA belum dipasang, jadi kode lewat WA tidak ditawarkan.
+	WhatsApp whatsapp.Config
+	// Mail berarti email benar-benar bisa dikirim. Selama kosong, kode lewat email tidak ditawarkan.
+	Mail bool
 }
 
 // Payment adalah satu penyedia bayar yang kuncinya sudah dipasang. Token dan Keys jangan pernah ditulis ke log.
@@ -136,6 +141,12 @@ func Load() (Config, error) {
 		return c, err
 	}
 	if err := c.loadStore(); err != nil {
+		return c, err
+	}
+	if err := c.loadWhatsApp(); err != nil {
+		return c, err
+	}
+	if err := c.loadMail(); err != nil {
 		return c, err
 	}
 	for _, p := range split(os.Getenv("TRUSTED_PROXIES")) {
@@ -247,6 +258,42 @@ func (c *Config) loadStore() error {
 	default:
 		return fmt.Errorf("TOKO_BAYAR belum dikenal: %q", c.StorePay)
 	}
+	return nil
+}
+
+// loadMail baru mengenal pengirim tiruan. Suratnya cuma menunggu di database, dibaca lewat cmd/mail, jadi cuma boleh di komputer sendiri.
+func (c *Config) loadMail() error {
+	switch v := env("EMAIL_PROVIDER"); v {
+	case "":
+		return nil
+	case "fake":
+		c.Mail = true
+		return c.onlyHere("EMAIL_PROVIDER=fake")
+	default:
+		return errors.New("EMAIL_PROVIDER belum mengenal " + v)
+	}
+}
+
+// loadWhatsApp cuma menerima GOWA di jaringan dalam atau lewat https, karena kata sandinya ikut di tiap permintaan.
+func (c *Config) loadWhatsApp() error {
+	w := whatsapp.Config{URL: strings.TrimSuffix(env("GOWA_URL"), "/"), User: env("GOWA_USER"), Password: env("GOWA_PASSWORD"), Secret: env("GOWA_WEBHOOK_SECRET")}
+	if w.URL == "" {
+		return nil
+	}
+	u, err := url.Parse(w.URL)
+	if err != nil || u.Host == "" || w.URL != u.Scheme+"://"+u.Host {
+		return errors.New("GOWA_URL harus alamat tanpa nama halaman")
+	}
+	if inside := !strings.Contains(u.Hostname(), ".") || u.Hostname() == "127.0.0.1"; u.Scheme != "https" && (u.Scheme != "http" || !inside) {
+		return errors.New("GOWA_URL harus di jaringan dalam atau https")
+	}
+	if w.User == "" || len(w.Password) < 24 {
+		return errors.New("GOWA_USER harus diisi dan GOWA_PASSWORD minimal 24 huruf")
+	}
+	if len(w.Secret) < 32 || w.Secret == w.Password {
+		return errors.New("GOWA_WEBHOOK_SECRET minimal 32 huruf dan beda dari GOWA_PASSWORD")
+	}
+	c.WhatsApp = w
 	return nil
 }
 

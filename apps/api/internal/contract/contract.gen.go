@@ -4955,6 +4955,9 @@ type Me struct {
 		Id            openapi_types.UUID `json:"id"`
 		Name          string             `json:"name"`
 		Phone         string             `json:"phone"`
+
+		// PhoneVerified Nomornya pernah dibuktikan lewat pesan WA.
+		PhoneVerified bool `json:"phone_verified"`
 	} `json:"user"`
 }
 
@@ -6386,6 +6389,18 @@ type RecoveryConfirm struct {
 	Email     string             `json:"email"`
 	Password  string             `json:"password"`
 	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// RecoveryOptions defines model for RecoveryOptions.
+type RecoveryOptions struct {
+	// Email Pengirim emailnya terpasang.
+	Email bool `json:"email"`
+
+	// Whatsapp Nomor WA-nya tersambung dan jatah hari ini masih ada.
+	Whatsapp bool `json:"whatsapp"`
+
+	// WhatsappPaused Biasanya ada, tapi sekarang lagi berhenti. Beda dengan yang memang tidak dipakai.
+	WhatsappPaused bool `json:"whatsapp_paused"`
 }
 
 // RecoveryRequest defines model for RecoveryRequest.
@@ -8175,6 +8190,32 @@ type UpdateSubscriptionRequest struct {
 // UpdateSubscriptionRequestStatus defines model for UpdateSubscriptionRequest.Status.
 type UpdateSubscriptionRequestStatus string
 
+// WhatsappAsk defines model for WhatsappAsk.
+type WhatsappAsk struct {
+	// Message Harus dikirim apa adanya.
+	Message string `json:"message"`
+
+	// Minutes Lama permintaannya menunggu pesan.
+	Minutes   int                `json:"minutes"`
+	RequestId openapi_types.UUID `json:"request_id"`
+
+	// To Nomor tujuan pesannya.
+	To string `json:"to"`
+}
+
+// WhatsappRecovery defines model for WhatsappRecovery.
+type WhatsappRecovery struct {
+	Phone string `json:"phone"`
+}
+
+// WhatsappRecoveryConfirm defines model for WhatsappRecoveryConfirm.
+type WhatsappRecoveryConfirm struct {
+	Code      string             `json:"code"`
+	Password  string             `json:"password"`
+	Phone     string             `json:"phone"`
+	RequestId openapi_types.UUID `json:"request_id"`
+}
+
 // Wholesale defines model for Wholesale.
 type Wholesale struct {
 	// Min Paling banyak tiga angka di belakang koma
@@ -9015,6 +9056,9 @@ type ListTrashParamsSection string
 // ReceivePaymentJSONBody defines body for ReceivePayment for application/json ContentType.
 type ReceivePaymentJSONBody = map[string]any
 
+// ReceiveWhatsappJSONBody defines body for ReceiveWhatsapp for application/json ContentType.
+type ReceiveWhatsappJSONBody = map[string]any
+
 // AddAppKeyJSONRequestBody defines body for AddAppKey for application/json ContentType.
 type AddAppKeyJSONRequestBody = AppKeyRequest
 
@@ -9035,6 +9079,12 @@ type RequestRecoveryJSONRequestBody = RecoveryRequest
 
 // ConfirmRecoveryJSONRequestBody defines body for ConfirmRecovery for application/json ContentType.
 type ConfirmRecoveryJSONRequestBody = RecoveryConfirm
+
+// RequestWhatsappRecoveryJSONRequestBody defines body for RequestWhatsappRecovery for application/json ContentType.
+type RequestWhatsappRecoveryJSONRequestBody = WhatsappRecovery
+
+// ConfirmWhatsappRecoveryJSONRequestBody defines body for ConfirmWhatsappRecovery for application/json ContentType.
+type ConfirmWhatsappRecoveryJSONRequestBody = WhatsappRecoveryConfirm
 
 // RefreshAppSessionJSONRequestBody defines body for RefreshAppSession for application/json ContentType.
 type RefreshAppSessionJSONRequestBody = RefreshRequest
@@ -9080,6 +9130,9 @@ type RequestEmailJSONRequestBody = EmailRequest
 
 // ConfirmEmailJSONRequestBody defines body for ConfirmEmail for application/json ContentType.
 type ConfirmEmailJSONRequestBody = EmailConfirm
+
+// ProvePhoneJSONRequestBody defines body for ProvePhone for application/json ContentType.
+type ProvePhoneJSONRequestBody = EmailConfirm
 
 // RegisterPushDeviceJSONRequestBody defines body for RegisterPushDevice for application/json ContentType.
 type RegisterPushDeviceJSONRequestBody = PushDeviceRequest
@@ -9566,3 +9619,6 @@ type PreviewTemplateJSONRequestBody = PreviewTemplateRequest
 
 // ReceivePaymentJSONRequestBody defines body for ReceivePayment for application/json ContentType.
 type ReceivePaymentJSONRequestBody = ReceivePaymentJSONBody
+
+// ReceiveWhatsappJSONRequestBody defines body for ReceiveWhatsapp for application/json ContentType.
+type ReceiveWhatsappJSONRequestBody = ReceiveWhatsappJSONBody

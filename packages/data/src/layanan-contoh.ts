@@ -1326,6 +1326,18 @@ export const layananContoh: Layanan = {
     const salah = periksaSandi(kataSandi);
     return salah ? gagal('isian_salah', salah, { kata_sandi: salah }) : ok(null);
   },
+  async caraPulih() { return ok({ wa: true, wa_berhenti: false, email: true }); },
+  async mintaKodeWa(nomorWa) { await tunggu(600); return rapikanWa(nomorWa) ? ok(PESAN_WA) : isianSalah({ nomor_wa: 'Nomornya belum benar.' }); },
+  gantiSandiWa: (_nomor, kode, kataSandi) => layananContoh.gantiSandi('', kode, kataSandi),
+  async buktikanNomor() { await tunggu(300); return ok(PESAN_WA); },
+  async cekNomor(kode) {
+    await tunggu(300);
+    const s = baca();
+    const r = s.aktif ? s.ruang[s.aktif] : undefined;
+    if (!r || kode !== KODE_CONTOH) return gagal('kode_salah', 'Kodenya salah atau udah lewat waktunya.', { kode: 'Kodenya salah atau udah lewat waktunya.' });
+    r.sesi.pengguna.nomor_dicek = true;
+    return simpan(s, null);
+  },
   async mintaKodeEmail(email, kataSandi) {
     await tunggu(300);
     if (!emailBenar(email)) return isianSalah({ email: 'Emailnya belum benar.' });
@@ -4748,6 +4760,8 @@ function aturOrang(bisnisId: string, id: string, cabangId?: string): { i: Izin; 
 
 /* Alat uji coba. Dihapus sebelum rilis, lihat docs/project/SEBELUM_RILIS.md. */
 export const KODE_CONTOH = '123456';
+/** Nomornya sengaja kosong, supaya percobaan nggak pernah ngirim pesan ke orang beneran. */
+const PESAN_WA = { nomor: '', pesan: 'Minta kode BantuUMKM: CONTOH23', menit: 10 };
 export const contoh = {
   usaha: DAFTAR_CONTOH,
   buka: bukaContoh,

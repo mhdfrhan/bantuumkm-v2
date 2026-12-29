@@ -80,7 +80,7 @@ func (s server) team(next http.Handler) http.Handler {
 		}
 		set := settings.Now()
 		// Kabar bayar tetap diterima, supaya uang yang masuk waktu perawatan tidak hilang.
-		if set.On("rawat") && r.URL.Path != "/v1/config" && !webhook(r) && !shopNotice(r) && !published(r) && r.URL.Path != "/v1/articles" {
+		if set.On("rawat") && r.URL.Path != "/v1/config" && !webhook(r) && !waNotice(r) && !shopNotice(r) && !published(r) && r.URL.Path != "/v1/articles" {
 			w.Header().Set("Retry-After", "60")
 			fail(w, r, http.StatusServiceUnavailable, "MAINTENANCE", set.Text("rawat_kabar"), nil)
 			return

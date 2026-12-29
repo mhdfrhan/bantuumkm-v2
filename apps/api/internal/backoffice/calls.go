@@ -451,6 +451,27 @@ func init() {
 			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.maintainNow(ctx, v, c) }
 		}},
 
+		/* Nomor WA buat kode lupa kata sandi */
+		"keadaanWa": {menu: "sistem", need: "lihat", open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waShow(ctx, v, c) }
+		}},
+		"sambungkanWa": {menu: "sistem", need: "atur", code: true, open: func(a *args) plain {
+			phone := a.text(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waPair(ctx, v, c, phone)
+			}
+		}},
+		"lepasWa": {menu: "sistem", need: "atur", code: true, open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waLeave(ctx, v, c) }
+		}},
+		"nyalakanWa": {menu: "sistem", need: "atur", code: true, open: func(a *args) plain {
+			on := a.flag(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waSwitch(ctx, v, c, on) }
+		}},
+		"cobaWa": {menu: "sistem", need: "atur", open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waTry(ctx, v, c) }
+		}},
+
 		"catatUnduh": {special: "unduh", code: true, run: func(a *args) desk {
 			what := cut(a.text(0), 80)
 			return func(d *Desk) (any, error) {

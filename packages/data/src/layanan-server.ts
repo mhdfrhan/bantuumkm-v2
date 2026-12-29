@@ -17,7 +17,7 @@ import { bukaNotif } from './notifikasi';
 import { cariModul, cariSub, peta } from './peta';
 import { batasTunggu, type SesiHp } from './sesi-hp';
 import type { components } from './server.gen';
-import type { AturanNotif, Bisnis, Cabang, GiliranCerita, Hak, Hasil, IsianUsaha, IsiPeran, IzinKhusus, JawabanAi, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, Sesi } from './tipe';
+import type { AturanNotif, Bisnis, Cabang, GiliranCerita, Hak, Hasil, IsianUsaha, IsiPeran, IzinKhusus, JawabanAi, JenisSampah, Karyawan, Langganan, Layanan, Penugasan, PeranUsaha, PesanWa, Sesi } from './tipe';
 import { dengarAliran, type Siaga } from './pendengar';
 
 type S = components['schemas'];
@@ -48,7 +48,7 @@ const ISIAN: Record<string, string> = {
 };
 const KODE: Record<string, string> = {
   LOGIN_REQUIRED: 'belum_masuk', BAD_CREDENTIALS: 'gagal_masuk', FORBIDDEN: 'tidak_diizinkan', NOT_FOUND: 'tidak_ada', MFA_REQUIRED: 'perlu_mfa', PLAN_REQUIRED: 'perlu_paket',
-  SUBSCRIPTION_ENDED: 'masa_habis', BUSINESS_CLOSING: 'lagi_ditutup', STAFF_PAUSED: 'karyawan_ditahan', OUTLET_PAUSED: 'cabang_ditahan', PAYMENT_CLOSED: 'bayar_ditutup', NOT_FOR_SALE: 'belum_dijual', IDEMPOTENCY_CONFLICT: 'berubah', INVALID_INPUT: 'isian_salah', QUOTA_REACHED: 'jatah_habis', STILL_USED: 'masih_dipakai', BAD_CODE: 'kode_salah', VERSION_CONFLICT: 'berubah',
+  SUBSCRIPTION_ENDED: 'masa_habis', BUSINESS_CLOSING: 'lagi_ditutup', STAFF_PAUSED: 'karyawan_ditahan', OUTLET_PAUSED: 'cabang_ditahan', PAYMENT_CLOSED: 'bayar_ditutup', NOT_FOR_SALE: 'belum_dijual', IDEMPOTENCY_CONFLICT: 'berubah', INVALID_INPUT: 'isian_salah', WHATSAPP_OFF: 'wa_mati', EMAIL_OFF: 'email_mati', ALREADY_PROVEN: 'sudah_lewat', QUOTA_REACHED: 'jatah_habis', STILL_USED: 'masih_dipakai', BAD_CODE: 'kode_salah', VERSION_CONFLICT: 'berubah',
   OUTLET_RESTING: 'cabang_istirahat', ALREADY_THERE: 'nama_dipakai', RESTORE_FIRST: 'pulihkan_dulu', NOT_ALLOWED: 'dilarang',
   /* Toko */ PRICE_CHANGED: 'harga_berubah', APPROVAL_NEEDED: 'perlu_persetujuan', REASON_NEEDED: 'perlu_alasan', SHIFT_CLOSED: 'shift_tutup', SHIFT_OPEN: 'shift_buka', OUT_OF_STOCK: 'stok_kurang', EXPIRED: 'kedaluwarsa', CASH_SHORT: 'laci_kurang', DISCOUNT_TOO_BIG: 'diskon_lewat', NOT_ENOUGH: 'uang_kurang',
   SERIAL_SOLD: 'seri_terjual', ALREADY_DONE: 'sudah_lewat', TOO_MANY: 'penuh', HAS_HISTORY: 'ada_riwayat', RECEIPT_NOT_FOUND: 'nota_tidak_ada', SCREEN_NOT_FOUND: 'layar_tidak_ada', TABLE_NOT_FOUND: 'meja_tidak_ada', BOOKING_NOT_FOUND: 'booking_tidak_ada', BOOKING_CLOSED: 'booking_tutup', SLOT_TAKEN: 'jam_penuh', NOT_READY: 'belum_siap', TABLE_CLOSED: 'meja_tutup', TOTAL_CHANGED: 'harga_berubah', TOO_LATE: 'kelamaan', DOCUMENT_NOT_FOUND: 'dokumen_tidak_ada', DOCUMENT_CHANGED: 'dokumen_berubah', DOCUMENT_EXPIRED: 'dokumen_lewat', PRICE_PENDING: 'nunggu_persetujuan', NO_PRICE: 'belum_harga', STOCK_MOVED: 'stok_berubah', FEATURE_OFF: 'fitur_mati', EMPTY_FILE: 'isian_salah', TOO_LARGE: 'isian_salah',
@@ -66,12 +66,14 @@ const BATAS_TUNGGU = 25000;
 /** Pembeli lagi nunggu di depan kasir. Kalau lewat, notanya pindah ke mode tanpa internet dengan nomor yang sama. */
 const BATAS_JUAL = 10000;
 /** Yang jalan sebelum usahanya kebuka, atau yang membukanya sendiri. */
-const TANPA_RUANG = new Set<keyof Layanan>(['dengar', 'sesi', 'masuk', 'daftar', 'keluar', 'pilihUsaha', 'terimaUndangan', 'lihatUndangan', 'mintaKodeSandi', 'gantiSandi', 'hpMasuk', 'keluarkanHp', 'bacaTutup', 'tutupAkun', 'batalTutup', 'cabutPerangkat', 'daftarkanPerangkat', 'cariNotif']);
+const TANPA_RUANG = new Set<keyof Layanan>(['dengar', 'sesi', 'masuk', 'daftar', 'keluar', 'pilihUsaha', 'terimaUndangan', 'lihatUndangan', 'mintaKodeSandi', 'gantiSandi', 'caraPulih', 'mintaKodeWa', 'gantiSandiWa', 'hpMasuk', 'keluarkanHp', 'bacaTutup', 'tutupAkun', 'batalTutup', 'cabutPerangkat', 'daftarkanPerangkat', 'cariNotif']);
 const PILIHAN_USAHA = 'bantuumkm-usaha';
 const ingatanWeb = { baca: () => { try { return localStorage.getItem(PILIHAN_USAHA); } catch { return null; } }, tulis: (id: string) => { try { localStorage.setItem(PILIHAN_USAHA, id); } catch { /* Penyimpanannya dimatikan, jadi dibuka yang pertama. */ } } };
 
 const keHak = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).flatMap(([k, t]) => { const h = petakan<Hak>(TINGKAT, t); return h ? [[k, h]] : []; })) as Record<string, Hak>;
 const keKhusus = (s: string[]) => s.flatMap((k) => petakan<IzinKhusus>(KHUSUS, k) ?? []);
+type MintaWa = { request_id: string; to: string; message: string; minutes: number };
+const kePesanWa = (h: Hasil<MintaWa>): Hasil<PesanWa> => (h.ok ? ok({ nomor: h.data.to, pesan: h.data.message, menit: h.data.minutes }) : h);
 /** Nomor ditulis seperti yang biasa diketik orang. Server menerima dua-duanya. */
 const keWa = (n: string) => n.replace(/^\+62/, '0');
 const URUT_PERAN = [PEMILIK, 'manajer', 'kasir', 'pemesan', 'stok', 'keuangan', 'pelaksana'];
@@ -105,7 +107,7 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
   let ruang = '';
   let isiRuang: S['Workspace'] | null = null;
   let kodeSandi = '';
-  let kodeEmail = '';
+  let kodeEmail = '', kodeWa = '', kodeNomor = '';
   /** Versi terakhir yang dilihat layar. Server menolak kalau datanya sudah diubah orang lain. */
   const versi = new Map<string, number>();
   const kelas = new Map<string, S['Class']>();
@@ -229,7 +231,7 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
     await hp?.kenali({ user: u.id, nama: h.data.name || u.name, usaha: h.data.businesses.find((b) => h.data.duties.some((d) => d.business_id === b.id))?.name ?? '', ruang });
     if (!h.data.businesses.length || !h.data.duties.length) return gagal('tanpa_usaha', 'Kamu belum punya tugas di usaha ini. Hubungi pemiliknya, ya.');
     return ok({
-      pengguna: { id: u.id, nama: h.data.name || u.name, nomor_wa: keWa(u.phone), nomor_dicek: false, email: u.email, email_dicek: u.email_verified },
+      pengguna: { id: u.id, nama: h.data.name || u.name, nomor_wa: keWa(u.phone), nomor_dicek: !!(u as { phone_verified?: boolean }).phone_verified, email: u.email, email_dicek: u.email_verified },
       /* Yang nggak ada tugasnya nggak dibuka. */ bisnis: await lengkapi(h.data.businesses.filter((b) => h.data.duties.some((d) => d.business_id === b.id)).map((b) => keBisnis(ruang, b))), penugasan: h.data.duties.map(keTugas), langganan: keLangganan(h.data.plan),
       hapus_pada: semua.find((x) => x.tenant_id === ruang)?.closes_at ?? null,
       usaha_lain: semua.filter((x) => x.tenant_id !== ruang).map((x) => ({ id: x.tenant_id, nama: x.tenant_name })),
@@ -348,6 +350,19 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
       return kosong(h);
     },
     gantiSandi: async (email, kode, kataSandi) => kosong(await minta('POST', '/v1/auth/recovery/confirm', { isi: { email, request_id: kodeSandi, code: kode, password: kataSandi } satisfies S['RecoveryConfirm'] })),
+    async caraPulih() { const h = await minta<{ whatsapp: boolean; whatsapp_paused: boolean; email: boolean }>('GET', '/v1/auth/recovery/options'); return h.ok ? ok({ wa: h.data.whatsapp, wa_berhenti: h.data.whatsapp_paused, email: h.data.email }) : h; },
+    async mintaKodeWa(nomorWa) {
+      const h = await minta<MintaWa>('POST', '/v1/auth/recovery/whatsapp', { isi: { phone: nomorWa } });
+      if (h.ok) kodeWa = h.data.request_id;
+      return kePesanWa(h);
+    },
+    gantiSandiWa: async (nomorWa, kode, kataSandi) => kosong(await minta('POST', '/v1/auth/recovery/whatsapp/confirm', { isi: { phone: nomorWa, request_id: kodeWa, code: kode, password: kataSandi } })),
+    async buktikanNomor() {
+      const h = await minta<MintaWa>('POST', '/v1/me/phone');
+      if (h.ok) kodeNomor = h.data.request_id;
+      return kePesanWa(h);
+    },
+    cekNomor: async (kode) => kosong(await minta('POST', '/v1/me/phone/confirm', { isi: { request_id: kodeNomor, code: kode } satisfies S['EmailConfirm'] })),
     async mintaKodeEmail(email, kataSandi) {
       const h = await minta<S['CodeSent']>('POST', '/v1/me/email', { isi: { email, password: kataSandi } satisfies S['EmailRequest'] });
       if (h.ok) kodeEmail = h.data.request_id;

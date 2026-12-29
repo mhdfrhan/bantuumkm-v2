@@ -133,7 +133,7 @@ func start(m *testing.M) (int, error) {
 	if box, err = secret.New(base64.StdEncoding.EncodeToString([]byte("kunci-khusus-uji-32-byte-panjang"))); err != nil {
 		return 1, err
 	}
-	handler = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Payments: []config.Payment{{Name: "fake", Keys: []string{payKey}}}}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
+	handler = api.NewHandler(config.Config{AllowedOrigins: map[string]bool{origin: true}, Box: box, Mail: true, Payments: []config.Payment{{Name: "fake", Keys: []string{payKey}}}}, d, industry.NewSet(d.MaxConns(), all.Modules), nil)
 	plainSettings()
 	return m.Run(), nil
 }

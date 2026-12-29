@@ -211,3 +211,52 @@ func TestStoreSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestWhatsApp(t *testing.T) {
+	t.Setenv("DATABASE_URL", "x")
+	t.Setenv("ALLOWED_ORIGINS", "http://localhost:3001")
+	t.Setenv("SECRET_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	pass, secret := strings.Repeat("s", 24), strings.Repeat("r", 32)
+	set := func(x ...string) {
+		for i, k := range []string{"GOWA_URL", "GOWA_USER", "GOWA_PASSWORD", "GOWA_WEBHOOK_SECRET"} {
+			t.Setenv(k, x[i])
+		}
+	}
+	set("", "", "", "")
+	if c, err := Load(); err != nil || c.WhatsApp.URL != "" {
+		t.Error("kosong:", err)
+	}
+	for _, x := range []string{"http://gowa:3000", "https://gowa.contoh.id", "http://127.0.0.1:3000/"} {
+		set(x, "bantu", pass, secret)
+		if c, err := Load(); err != nil || c.WhatsApp.URL != strings.TrimSuffix(x, "/") {
+			t.Error(x, err)
+		}
+	}
+	for _, x := range [][4]string{
+		{"http://gowa.contoh.id", "bantu", pass, secret}, {"https://a:b@gowa.contoh.id", "bantu", pass, secret}, {"http://gowa:3000/send", "bantu", pass, secret},
+		{"http://gowa:3000", "", pass, secret}, {"http://gowa:3000", "bantu", "pendek", secret}, {"http://gowa:3000", "bantu", pass, "pendek"}, {"http://gowa:3000", "bantu", secret, secret},
+	} {
+		set(x[:]...)
+		if _, err := Load(); err == nil || strings.Contains(err.Error(), pass) || strings.Contains(err.Error(), secret) {
+			t.Errorf("diterima atau membocorkan: %v %v", x[0], err)
+		}
+	}
+}
+
+func TestMail(t *testing.T) {
+	t.Setenv("DATABASE_URL", "x")
+	t.Setenv("SECRET_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	for _, x := range []struct {
+		name, origin string
+		on, ok       bool
+	}{
+		{"", "https://app.contoh.id", false, true}, {"fake", "http://localhost:3001", true, true},
+		{"fake", "https://app.contoh.id", false, false}, {"asal", "http://localhost:3001", false, false},
+	} {
+		t.Setenv("EMAIL_PROVIDER", x.name)
+		t.Setenv("ALLOWED_ORIGINS", x.origin)
+		if c, err := Load(); (err == nil) != x.ok || (x.ok && c.Mail != x.on) {
+			t.Errorf("%+v: %v %v", x, c.Mail, err)
+		}
+	}
+}

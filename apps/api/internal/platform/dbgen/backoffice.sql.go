@@ -2789,7 +2789,8 @@ func (q *Queries) SweepAttempts(ctx context.Context) (int64, error) {
 }
 
 const sweepCodes = `-- name: SweepCodes :execrows
-DELETE FROM identity.email_codes WHERE expires_at < now() - interval '1 day'
+WITH wa AS (DELETE FROM identity.wa_codes WHERE wa_codes.expires_at < now() - interval '7 days')
+DELETE FROM identity.email_codes WHERE email_codes.expires_at < now() - interval '1 day'
 `
 
 func (q *Queries) SweepCodes(ctx context.Context) (int64, error) {

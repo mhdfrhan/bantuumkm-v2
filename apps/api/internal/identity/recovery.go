@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,9 @@ const (
 	// Jawaban pemulihan ditahan sampai selama ini supaya email yang terdaftar tidak ketahuan dari cepatnya jawaban.
 	recoveryPad = 700 * time.Millisecond
 )
+
+// MailOff dipakai selama pengirim emailnya belum terpasang, supaya layar tidak bilang kodenya terkirim.
+var MailOff = problem.New(http.StatusServiceUnavailable, "EMAIL_OFF", "Kode lewat email lagi nggak bisa dikirim.")
 
 // Mail menunggu di mail_outbox dalam keadaan terkunci. Pengirimnya dipasang di Fase 9.
 type Mail struct{ To, Subject, Text string }
@@ -95,6 +99,9 @@ func closeOnce(ctx context.Context, q *dbgen.Queries, id uuid.UUID) error {
 
 // RequestEmail mengirim kode ke email yang mau dipasang. Emailnya baru berlaku setelah kodenya dimasukkan.
 func (s Service) RequestEmail(ctx context.Context, user uuid.UUID, email, password string, b Browser) (id uuid.UUID, err error) {
+	if !s.Mail {
+		return id, MailOff
+	}
 	if email, err = NormalizeEmail(email); err != nil {
 		return id, err
 	}
@@ -149,6 +156,9 @@ func pad(ctx context.Context, start time.Time) {
 
 // Recover selalu menjawab sama, ada atau tidak ada akunnya.
 func (s Service) Recover(ctx context.Context, email string, b Browser) (id uuid.UUID, err error) {
+	if !s.Mail {
+		return id, MailOff
+	}
 	if email, err = NormalizeEmail(email); err != nil {
 		return id, err
 	}
@@ -205,43 +215,51 @@ func (s Service) ResetPassword(ctx context.Context, email string, id uuid.UUID, 
 	if err != nil {
 		return g, err
 	}
-	if err := checkPassword(password, user.PhoneE164); err != nil {
+	return s.replacePassword(ctx, user.ID, user.PhoneE164, password, attempt, b, func(q *dbgen.Queries) error { return closeOnce(ctx, q, id) })
+}
+
+// replacePassword dipanggil sesudah pemilik akunnya terbukti. Kode lain yang masih terbuka ikut mati, dari email maupun WA.
+func (s Service) replacePassword(ctx context.Context, user uuid.UUID, phone, password string, attempt int64, b Browser, use func(*dbgen.Queries) error) (g Granted, err error) {
+	if err := checkPassword(password, phone); err != nil {
 		return g, err
 	}
 	hash, err := HashPassword(ctx, password)
 	if err != nil {
 		return g, err
 	}
-	err = s.DB.AsUser(ctx, user.ID, func(q *dbgen.Queries) error {
-		if err := closeOnce(ctx, q, id); err != nil {
+	err = s.DB.AsUser(ctx, user, func(q *dbgen.Queries) error {
+		if err := use(q); err != nil {
 			return err
 		}
-		if err := q.CloseEmailCodes(ctx, dbgen.CloseEmailCodesParams{UserID: user.ID, Purpose: resetPassword}); err != nil {
+		if err := q.CloseEmailCodes(ctx, dbgen.CloseEmailCodesParams{UserID: user, Purpose: resetPassword}); err != nil {
 			return err
 		}
-		if n, err := q.SetPassword(ctx, dbgen.SetPasswordParams{ID: user.ID, PasswordHash: hash}); err != nil || n != 1 {
+		if err := q.CloseWaCodes(ctx, dbgen.CloseWaCodesParams{UserID: user, Purpose: resetPassword}); err != nil {
+			return err
+		}
+		if n, err := q.SetPassword(ctx, dbgen.SetPasswordParams{ID: user, PasswordHash: hash}); err != nil || n != 1 {
 			return errors.Join(err, errIfNot(n))
 		}
-		if err := q.RevokeUserSessions(ctx, user.ID); err != nil {
+		if err := q.RevokeUserSessions(ctx, user); err != nil {
 			return err
 		}
-		if err := q.RevokeKnownDevices(ctx, user.ID); err != nil {
+		if err := q.RevokeKnownDevices(ctx, user); err != nil {
 			return err
 		}
-		if err := q.EndUserKeys(ctx, user.ID); err != nil {
+		if err := q.EndUserKeys(ctx, user); err != nil {
 			return err
 		}
-		if err := s.event(ctx, q, user.ID, "password_reset", b); err != nil {
+		if err := s.event(ctx, q, user, "password_reset", b); err != nil {
 			return err
 		}
-		if err := s.notify(ctx, q, user.ID, "Kata sandimu diganti", "Kata sandi akun BantuUMKM kamu baru aja diganti. Semua perangkat udah dikeluarin."); err != nil {
+		if err := s.notify(ctx, q, user, "Kata sandimu diganti", "Kata sandi akun BantuUMKM kamu baru aja diganti. Semua perangkat udah dikeluarin."); err != nil {
 			return err
 		}
 		// Browser ini baru membuktikan pemilik akunnya, jadi tidak ikut tertahan oleh percobaan orang lain di halaman masuk.
 		if g.Device = b.Device; b.App == nil || g.Device == "" {
 			g.Device = NewToken()
 		}
-		if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.Hash(), UserID: user.ID}); err != nil {
+		if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.Hash(), UserID: user}); err != nil {
 			return err
 		}
 		return q.MarkLoginSucceeded(ctx, attempt)

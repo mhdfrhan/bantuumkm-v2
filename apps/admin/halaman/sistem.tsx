@@ -7,15 +7,16 @@ import type { Sambungan, Setelan } from '@bantu/data/tipe-admin';
 import { Bagian, Judul, Saklar, useBagian } from '@/komponen/alat';
 import { DARI_SERVER } from '@/komponen/layanan';
 import { KelolaKoleksi, type Kolom } from '@/komponen/koleksi';
+import { NomorWa } from './nomor-wa';
 
-const BAGIAN = [{ kunci: 'pengaturan', nama: 'Pengaturan' }, { kunci: 'sambungan', nama: 'Sambungan luar' }];
+const BAGIAN = [{ kunci: 'pengaturan', nama: 'Pengaturan' }, { kunci: 'wa', nama: 'Nomor WA' }, { kunci: 'sambungan', nama: 'Sambungan luar' }];
 export function HalamanSistem() {
   const kini = useBagian(BAGIAN);
   return (
     <>
       <Judul ket="Aturan yang berlaku buat semua usaha.">Pengaturan sistem</Judul>
       <Bagian semua={BAGIAN} kini={kini} />
-      {kini === 'pengaturan' ? <Pengaturan /> : <SemuaSambungan />}
+      {kini === 'pengaturan' ? <Pengaturan /> : kini === 'wa' ? <NomorWa /> : <SemuaSambungan />}
     </>
   );
 }

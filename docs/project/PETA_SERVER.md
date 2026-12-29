@@ -77,7 +77,7 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 ### Dashboard dan aplikasi
 | Fase | Modul server | Fungsi |
 |---|---|---|
-| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `mintaKodeEmail` `cekEmail` `pilihUsaha` |
+| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `mintaKodeEmail` `cekEmail` `caraPulih` `mintaKodeWa` `gantiSandiWa` `buktikanNomor` `cekNomor` `pilihUsaha` |
 | 2 | tenant | `petaUsaha` `modul` `aturFitur` `ubahBisnis` `logoUsaha` `aturLogo` `pratinjauJenis` `gantiJenis` `tambahCabang` `ubahCabang` `hapusCabang` `istirahatkanCabang` `aturCabang` `sampah` `pulihkan` `hapusPermanen` |
 | 2 | access | `daftarPeran` `simpanPeran` `hapusPeran` `karyawan` `tambahKaryawan` `ubahKaryawan` `hapusKaryawan` `gantiPeranKaryawan` `undang` `lihatUndangan` `terimaUndangan` `petugas` |
 | 3 | catalog | `barang` `tambahBarang` `ubahBarang` `hapusBarang` `pulihkanBarang` `imporBarang` `aturHarga` |
@@ -140,6 +140,7 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 | 7+ | admin: toko online | `daftarToko` `barangToko` `fotoToko` `putuskanToko` `cekLaporanToko` |
 | 9 | admin: poster | `unggahPoster` |
 | 7 | admin: server | `keadaanServer` `daftarCadangan` `buatCadangan` `cekCadangan` `daftarPerawatan` `rawatSekarang` |
+| 7+ | admin: nomor WA | `keadaanWa` `sambungkanWa` `lepasWa` `nyalakanWa` `cobaWa` |
 
 ## Titipan dari fase sebelumnya
 | Fase | Yang harus diingat |

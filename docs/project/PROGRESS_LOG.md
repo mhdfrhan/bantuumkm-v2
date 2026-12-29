@@ -1,6 +1,15 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 29 Des 2026 — Lupa kata sandi lewat WA
+- **Permintaan pemilik:** kode lewat GOWA dulu, dengan risiko diblokir sekecil mungkin, pengaturan nomornya lengkap di admin, dan cadangan yang jelas kalau WA mati. [Rencananya](../rancangan/rencana-lupa-sandi-wa.md), [0029](../decisions/0029-kode-lewat-wa.md).
+- **Hasil:** pelanggan mengirim pesan duluan, dibalas kode. Nomor dicek sekali di Akunku. Admin punya bagian Nomor WA di Pengaturan sistem: sambungkan, coba, nyalakan, lepas, jatah, dan petunjuknya. Migrasi 00055.
+- **Cadangan:** halamannya cuma menawarkan jalan yang bisa mengirim, dan memberi tahu kalau WA berhenti waktu orangnya menunggu.
+- **Perubahan perilaku:** kode lewat email dan pasang email ditutup selama pengirimnya belum ada. Dulu layarnya bilang terkirim, padahal suratnya cuma mengantre.
+- **Betulan:** kolom kode email di aplikasi HP cuma menerima 6 angka, padahal kodenya 8.
+- **Bukti:** 252 uji integrasi, termasuk tanda tangan palsu, pesan lama diulang, nomor lain, dan nomor diblokir. Dicoba di browser dengan GOWA tiruan dari menyambungkan nomor sampai masuk dengan sandi baru, juga waktu WA berhenti di tengah jalan. Aplikasi HP dicoba versi webnya.
+- **Belum dibuktikan:** GOWA dan nomor WA asli, HP asli, `-race`. Belum dipasang ke server.
+
 ## 29 Des 2026 — Template toko baru, harga fitur tambahan, dan catatan pengeluaran
 - **Permintaan pemilik:** template lebih modern, mode gelap lebih kontras, harga yang nggak bikin rugi, dan untung serta pengeluaran tercatat di admin. [Rencananya](../rancangan/rencana-template-dan-harga.md), [0028](../decisions/0028-harga-dan-pengeluaran.md).
 - **Template:** sepuluh template disusun ulang. Empat huruf dibawa sendiri. Menu turunan, panel samping, kartu bertumpuk, dan penutup halaman baru. Kunci lama tetap dikenal.

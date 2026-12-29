@@ -56,6 +56,15 @@ type ServerInterface interface {
 	// ConfirmRecovery Ganti kata sandi pakai kode dari email. Semua sesi lama mati
 	// (POST /v1/auth/recovery/confirm)
 	ConfirmRecovery(w http.ResponseWriter, r *http.Request)
+	// RecoveryOptions Cara yang lagi bisa dipakai buat ganti kata sandi
+	// (GET /v1/auth/recovery/options)
+	RecoveryOptions(w http.ResponseWriter, r *http.Request)
+	// RequestWhatsappRecovery Minta ganti kata sandi lewat WA. Kodenya baru dibalas sesudah orangnya mengirim pesan dari nomor akunnya
+	// (POST /v1/auth/recovery/whatsapp)
+	RequestWhatsappRecovery(w http.ResponseWriter, r *http.Request)
+	// ConfirmWhatsappRecovery Ganti kata sandi pakai kode dari WA. Semua sesi lama mati
+	// (POST /v1/auth/recovery/whatsapp/confirm)
+	ConfirmWhatsappRecovery(w http.ResponseWriter, r *http.Request)
 	// RefreshAppSession Putar token aplikasi HP. Sesi yang terkunci butuh PIN orangnya
 	// (POST /v1/auth/refresh)
 	RefreshAppSession(w http.ResponseWriter, r *http.Request)
@@ -131,6 +140,12 @@ type ServerInterface interface {
 	// FindMyNotification Cari usaha dan cabang dari satu notifikasi yang ditekan di HP
 	// (GET /v1/me/notifications/{notificationId})
 	FindMyNotification(w http.ResponseWriter, r *http.Request, notificationId openapi_types.UUID)
+	// AskPhone Minta pesan buat membuktikan nomor WA akun ini
+	// (POST /v1/me/phone)
+	AskPhone(w http.ResponseWriter, r *http.Request)
+	// ProvePhone Tandai nomor WA-nya sudah dicek setelah kodenya cocok
+	// (POST /v1/me/phone/confirm)
+	ProvePhone(w http.ResponseWriter, r *http.Request)
 	// RemovePushDevice Perangkat ini berhenti menerima notifikasi
 	// (DELETE /v1/me/push-device)
 	RemovePushDevice(w http.ResponseWriter, r *http.Request)
@@ -929,6 +944,9 @@ type ServerInterface interface {
 	// ReceivePayment Kabar dari penyedia bayar. Sah cuma kalau tanda tangannya cocok
 	// (POST /v1/webhooks/payments/{provider})
 	ReceivePayment(w http.ResponseWriter, r *http.Request, provider string)
+	// ReceiveWhatsapp Kabar dari penghubung WA. Sah cuma kalau tanda tangan dan waktunya cocok
+	// (POST /v1/webhooks/whatsapp)
+	ReceiveWhatsapp(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -1009,6 +1027,24 @@ func (_ Unimplemented) RequestRecovery(w http.ResponseWriter, r *http.Request) {
 // ConfirmRecovery Ganti kata sandi pakai kode dari email. Semua sesi lama mati
 // (POST /v1/auth/recovery/confirm)
 func (_ Unimplemented) ConfirmRecovery(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RecoveryOptions Cara yang lagi bisa dipakai buat ganti kata sandi
+// (GET /v1/auth/recovery/options)
+func (_ Unimplemented) RecoveryOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RequestWhatsappRecovery Minta ganti kata sandi lewat WA. Kodenya baru dibalas sesudah orangnya mengirim pesan dari nomor akunnya
+// (POST /v1/auth/recovery/whatsapp)
+func (_ Unimplemented) RequestWhatsappRecovery(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmWhatsappRecovery Ganti kata sandi pakai kode dari WA. Semua sesi lama mati
+// (POST /v1/auth/recovery/whatsapp/confirm)
+func (_ Unimplemented) ConfirmWhatsappRecovery(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1159,6 +1195,18 @@ func (_ Unimplemented) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
 // FindMyNotification Cari usaha dan cabang dari satu notifikasi yang ditekan di HP
 // (GET /v1/me/notifications/{notificationId})
 func (_ Unimplemented) FindMyNotification(w http.ResponseWriter, r *http.Request, notificationId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AskPhone Minta pesan buat membuktikan nomor WA akun ini
+// (POST /v1/me/phone)
+func (_ Unimplemented) AskPhone(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ProvePhone Tandai nomor WA-nya sudah dicek setelah kodenya cocok
+// (POST /v1/me/phone/confirm)
+func (_ Unimplemented) ProvePhone(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2758,6 +2806,12 @@ func (_ Unimplemented) ReceivePayment(w http.ResponseWriter, r *http.Request, pr
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ReceiveWhatsapp Kabar dari penghubung WA. Sah cuma kalau tanda tangan dan waktunya cocok
+// (POST /v1/webhooks/whatsapp)
+func (_ Unimplemented) ReceiveWhatsapp(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ServerInterfaceWrapper converts contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler            ServerInterface
@@ -2996,6 +3050,48 @@ func (siw *ServerInterfaceWrapper) ConfirmRecovery(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConfirmRecovery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecoveryOptions operation middleware
+func (siw *ServerInterfaceWrapper) RecoveryOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecoveryOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestWhatsappRecovery operation middleware
+func (siw *ServerInterfaceWrapper) RequestWhatsappRecovery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestWhatsappRecovery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmWhatsappRecovery operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmWhatsappRecovery(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmWhatsappRecovery(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3382,6 +3478,34 @@ func (siw *ServerInterfaceWrapper) FindMyNotification(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FindMyNotification(w, r, notificationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskPhone operation middleware
+func (siw *ServerInterfaceWrapper) AskPhone(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskPhone(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvePhone operation middleware
+func (siw *ServerInterfaceWrapper) ProvePhone(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvePhone(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17204,6 +17328,20 @@ func (siw *ServerInterfaceWrapper) ReceivePayment(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ReceiveWhatsapp operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveWhatsapp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveWhatsapp(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -17379,6 +17517,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/auth/recovery/confirm", wrapper.ConfirmRecovery)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/recovery/options", wrapper.RecoveryOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/recovery/whatsapp", wrapper.RequestWhatsappRecovery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/recovery/whatsapp/confirm", wrapper.ConfirmWhatsappRecovery)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/invitations/preview", wrapper.PreviewInvitation)
 	})
 	r.Group(func(r chi.Router) {
@@ -17410,6 +17557,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/me/email/confirm", wrapper.ConfirmEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/phone", wrapper.AskPhone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/phone/confirm", wrapper.ProvePhone)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/contact", wrapper.SendLetter)
@@ -17668,6 +17821,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/notification-settings", wrapper.SetNotificationSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/webhooks/whatsapp", wrapper.ReceiveWhatsapp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/webhooks/payments/{provider}", wrapper.ReceivePayment)

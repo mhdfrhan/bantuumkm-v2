@@ -238,6 +238,15 @@ export interface KeadaanServer {
 }
 export interface Cadangan { id: Id; mulai: Waktu; selesai: Waktu | null; status: 'jalan' | 'jadi' | 'gagal' | 'dihapus'; ukuran: number; baris: number; tabel: number; sidik: string; dicek: Waktu | null; otomatis: boolean; oleh: string; masalah: string }
 export interface Perawatan { id: Id; waktu: Waktu; otomatis: boolean; oleh: string; ms: number; hasil: { nama: string; jumlah: number }[] }
+/** Nomor WA buat kode lupa kata sandi. `sampai` diisi kalau WhatsApp bilang kapan batasnya habis. */
+export interface KeadaanWa {
+  terpasang: boolean; nyala: boolean; sambungan: 'kosong' | 'jalan' | 'putus'; nomor: string | null; sejak: Waktu; berhenti: { sebab: 'diblokir' | 'dibatasi' | 'keluar' | 'berganti' | 'ditolak'; waktu: Waktu; sampai: Waktu | null } | null;
+  terpakai: number; jatah: number; balasan_terakhir: Waktu | null; tes_terakhir: Waktu | null; akun_dicek: number; akun_semua: number;
+  /** Cadangan waktu WA berhenti. Kalau belum siap, pelanggan cuma bisa diarahkan ke halaman Kontak. */
+  email_siap: boolean;
+}
+export interface SambungWa { gambar: string | null; kode: string | null; detik: number }
+export interface CobaWa { nomor: string; pesan: string }
 /** Yang dihapus tim. Baru benar-benar hilang kalau Admin Utama membuangnya. */
 export interface SampahAdmin { koleksi: Koleksi; id: string; nama: string; waktu: Waktu; oleh: string; bisa_buang: boolean }
 
@@ -366,6 +375,12 @@ export interface LayananAdmin {
   cekCadangan(cadanganId: Id): Promise<Hasil<Cadangan>>;
   daftarPerawatan(): Promise<Hasil<Perawatan[]>>;
   rawatSekarang(): Promise<Hasil<Perawatan>>;
+  keadaanWa(): Promise<Hasil<KeadaanWa>>;
+  /** Kosong berarti lewat QR. Diisi berarti minta kode buat diketik di HP nomor itu. */
+  sambungkanWa(nomor: string): Promise<Hasil<SambungWa>>;
+  lepasWa(): Promise<Hasil<null>>;
+  nyalakanWa(ya: boolean): Promise<Hasil<null>>;
+  cobaWa(): Promise<Hasil<CobaWa>>;
   catatUnduh(apa: string): Promise<Hasil<null>>;
   /** Data satu usaha, langsung tanpa persetujuan pelanggan. Perlu izin khusus dan kode, dan semuanya tercatat. */
   data(usahaId: Id): Layanan;

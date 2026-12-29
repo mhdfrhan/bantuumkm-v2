@@ -1144,6 +1144,30 @@ type IdentityUser struct {
 	EmailVerifiedAt *time.Time
 }
 
+type IdentityWaChannel struct {
+	OnlyOne    bool
+	Enabled    bool
+	Link       string
+	PhoneE164  *string
+	LinkAt     time.Time
+	StopReason *string
+	StoppedAt  *time.Time
+	StopUntil  *time.Time
+}
+
+type IdentityWaCode struct {
+	ID        uuid.UUID
+	Purpose   string
+	UserID    *uuid.UUID
+	PhoneE164 *string
+	CodeHash  []byte
+	Attempts  int16
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	RepliedAt *time.Time
+	ClosedAt  *time.Time
+}
+
 type KitchenScreen struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID

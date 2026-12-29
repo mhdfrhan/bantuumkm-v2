@@ -25,6 +25,10 @@ var allowances = map[string]allowance{
 	"signup":         {time.Hour, 0, 0, 30, 0},
 	"email_code":     {time.Hour, 5, 0, 20, 0},
 	"reset_password": {quarter, 0, 10, 0, 50},
+	// Balasan WA dibatasi per nomor, dan sehari buat semuanya. Batas sehari diatur dari admin.
+	"wa_request":     {time.Hour, 5, 0, 20, 0},
+	"wa_reply":       {time.Hour, 3, 0, 0, 0},
+	"wa_day":         {24 * time.Hour, 0, 0, 0, 0},
 	"invitation":     {quarter, 0, 10, 0, 20},
 	"attendance_pin": {quarter, 0, 5, 0, 60},
 	"app_pin":        {quarter, 0, 5, 0, 60},
@@ -63,6 +67,9 @@ func (s Service) attempt(ctx context.Context, purpose, account string, ip netip.
 	a := allowances[purpose]
 	if purpose == "login" {
 		a.accountFailed = int64(settings.Now().Int("coba_masuk"))
+	}
+	if purpose == "wa_day" {
+		a.accountAll = int64(settings.Now().Int("wa_hari"))
 	}
 	key := sha256.Sum256([]byte(account))
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) error {
