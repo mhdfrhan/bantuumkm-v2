@@ -163,6 +163,9 @@ func BusinessFor(ctx context.Context, q *dbgen.Queries, tenant, id uuid.UUID) (b
 // Commission adalah nama fitur komisi di menu Fitur.
 const Commission = "komisi"
 
+// Storefront membuka pesanan yang tercatat dan chat di toko online. Halaman tokonya sendiri ada di semua paket.
+const Storefront = "storefront"
+
 // StandardReceipt selalu bisa dipakai. Gaya nota lainnya butuh lisensi BrandReceipt.
 const (
 	StandardReceipt = "standard"
@@ -204,13 +207,29 @@ func (s *Space) Alive(ctx context.Context, id uuid.UUID) (b Business, err error)
 		return b, err
 	}
 	rows, err := s.ListEnabledModules(ctx, s.Tenant)
+	if err != nil {
+		return b, err
+	}
 	for _, r := range rows {
 		if r.BusinessID == id {
 			b.Chosen = append(b.Chosen, r.ModuleKey)
 		}
 	}
 	// Fitur yang dibutuhkan alurnya ikut nyala. Itu bukan pilihan pemilik di menu Fitur, jadi tidak dicatat di sana.
-	b.Active = s.Plan.Active(b.Template, append(slices.Clone(b.Chosen), b.FlowModules()...))
+	need := append(slices.Clone(b.Chosen), b.FlowModules()...)
+	if slices.Contains(b.Chosen, catalog.OnlineStore) && b.Template.SellsOnline() && !slices.Contains(need, catalog.OnlineModules()[0]) {
+		// Papannya tetap terbuka sesudah fitur tambahannya habis, selama masih ada pesanan toko yang belum beres.
+		open := s.Plan.Owns(Storefront, b.ID, nil, b.Template)
+		if !open {
+			if open, err = s.HasOpenStoreOrder(ctx, dbgen.HasOpenStoreOrderParams{TenantID: s.Tenant, BusinessID: id}); err != nil {
+				return b, err
+			}
+		}
+		if open {
+			need = append(need, catalog.OnlineModules()...)
+		}
+	}
+	b.Active = s.Plan.Active(b.Template, need)
 	// Fitur yang ditutup tim dari admin ikut mati di sini, jadi menu, izin, dan semua jalurnya menurut.
 	set := settings.Now()
 	b.Active = slices.DeleteFunc(b.Active, func(m string) bool { return !set.Allows(m, s.Tenant.String()) })

@@ -58,6 +58,8 @@ Ditulis sekali di sini, jadi di tiap fitur cuma ditulis bedanya.
 **Syarat khusus:** potongan penyedia ditanggung usaha dan bukan bagian dari Rp39.000. BantuUMKM nggak ambil potongan dari transaksi.
 
 ### 2. Toko online · `storefront` · Rp39.000/bulan · `BIKIN`
+> Rencana lengkapnya, termasuk alamat toko dan arah beli ke WA atau marketplace, ada di [rencana toko online](rencana-toko-online.md). Kalau beda, ikuti yang di sana.
+
 **Buat siapa:** usaha yang mau terima pesanan dari link.
 
 **Kebutuhan:** barang yang udah ada, alamat halaman, jam buka, cara ambil atau kirim, dan penyimpanan foto (disambungkan di Fase 9).

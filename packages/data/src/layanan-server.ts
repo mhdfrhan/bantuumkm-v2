@@ -9,6 +9,7 @@ import { PENGATURAN } from './pengaturan';
 import { PEMILIK } from './peran';
 import { buatToko, dariTambahan, keAturan, type Metode, type Pilihan } from './layanan-server-toko';
 import { buatKerja, keArea, keKelas, kePapan } from './layanan-server-kerja';
+import { buatTokoOnline } from './layanan-server-toko-online';
 import { buatLaporan } from './layanan-server-laporan';
 import { buatBayar, dariHias, GAYA, KE_GAYA, keHias } from './layanan-server-bayar';
 import { khas } from './khas';
@@ -294,9 +295,22 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
     return ok(h.data.assignees.map((x) => { const n = (kali.get(x.name) ?? 0) + 1; kali.set(x.name, n); return { id: x.id, nama: n > 1 ? `${x.name} (${n})` : x.name }; }));
   }
 
+  /** Gambar yang cuma boleh dilihat orangnya sendiri. Hasilnya langsung bisa dipasang, di web maupun aplikasi HP. */
+  async function gambar(jalur: string, lagi = false): Promise<Hasil<string>> {
+    const h = hp ? await hp.kepala(jalur) : null;
+    if (h && 'tolak' in h) return ditolakHp(h.tolak);
+    try {
+      const r = await fetch(alamat + jalur, { headers: { ...h?.kepala }, credentials: hp ? 'omit' : 'include', cache: 'default', redirect: 'error', signal: batasTunggu(BATAS_TUNGGU) });
+      if (r.status === 401 && h?.token && !lagi) { const t = await hp!.ditolak(h.token); return t ? ditolakHp(t) : gambar(jalur, true); }
+      if (!r.ok) return gagal('tidak_ada', 'Fotonya nggak ketemu.');
+      const b = await r.blob();
+      return await new Promise((beres, batal) => { const f = new FileReader(); f.onload = () => beres(ok(String(f.result))); f.onerror = batal; f.readAsDataURL(b); });
+    } catch { return gagal('jaringan', 'Fotonya belum kebuka. Coba lagi, ya.'); }
+  }
   const alat = { minta, di, versi, bisnisDari, petugas, semuaBisnis, gagal };
   const jadi: Partial<Layanan> = {
     ...buatToko(alat),
+    ...buatTokoOnline({ ...alat, gambar }),
     ...buatKerja({ ...alat, cabangTugas, kelas }),
     ...buatLaporan({ minta, di, usahanya }),
     ...buatBayar({ minta, di }),

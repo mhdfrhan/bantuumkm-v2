@@ -227,3 +227,16 @@ Memakai **jam setempat tiap cabang**: WIB, WITA, atau WIT. Ini keputusan terakhi
 - Uji selalu di server dan tampilan. Tampilan yang diuji cuma yang ditambah, diperbaiki, atau dihapus.
 - Layanan luar disambungkan paling akhir, tapi cara menyambung dan tempatnya didaftarkan dari sekarang.
 - Alur beli, pasang, gagal, dan bayar harus sesuai rencana, termasuk kalau ada yang error.
+
+## Toko online (29 Des 2026)
+- Tiap usaha bisa menjual produknya lewat halaman toko di BantuUMKM. Pembelinya bebas diarahkan ke WA, Instagram, Shopee, Tokopedia, Lazada, atau tempat lain, semaunya pemilik usaha.
+- Desainnya konsisten dengan BantuUMKM: modern, enak dilihat, tidak terlalu sederhana.
+- Kurir lewat Biteship, lalu marketplace menyusul.
+- [Rencananya](../rancangan/rencana-toko-online.md) disetujui, semua tahap dikerjakan sekaligus. Alamatnya subdomain, dipasang kalau Cloudflare-nya siap.
+- Pemilik usaha bebas mengatur template, warna, tema, dan tata letak. Templatenya beragam dan modern, setara situs publik.
+- Bayar di halaman toko dan kurir otomatis tidak ditampilkan sama sekali sebelum penyedianya siap.
+- Chat pembeli harus langsung sampai, bukan bertanya terus ke server.
+
+## Pratinjau fitur tambahan (29 Des 2026)
+- **Tiap fitur tambahan, yang lama maupun yang baru, wajib punya pratinjau** berupa gambar atau contoh yang bisa dibuka, walau fiturnya belum bisa dipakai. Orang harus bisa melihat apa yang akan dibeli.
+- Pratinjaunya juga ada di halaman publik, jadi bisa dilihat tanpa daftar atau masuk.

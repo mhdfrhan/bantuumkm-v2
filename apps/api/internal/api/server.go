@@ -31,6 +31,7 @@ import (
 	"bantuumkm/api/internal/reporting"
 	"bantuumkm/api/internal/sales"
 	"bantuumkm/api/internal/staff"
+	"bantuumkm/api/internal/storefront"
 	"bantuumkm/api/internal/support"
 	"bantuumkm/api/internal/tenant"
 	"bantuumkm/api/internal/workspace"
@@ -39,6 +40,7 @@ import (
 )
 
 type server struct {
+	shops                     storefront.Service
 	ai                        ai.Service
 	cfg                       config.Config
 	db                        *db.DB

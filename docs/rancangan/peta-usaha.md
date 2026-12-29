@@ -3,7 +3,7 @@
 
 Dibuat otomatis dari [peta-usaha.json](../../contracts/peta-usaha.json) oleh [peta-usaha.mjs](../../contracts/peta-usaha.mjs). Ubah JSON-nya, lalu jalankan ulang. Kategori, jenis usaha, alur, menu, dan fitur tambahan dicocokkan otomatis dengan [data v2](../blueprint-v2/data/README.md). Status: 2026-12-23, belum diuji ke pemilik usaha.
 
-Isi: **10 kategori, 57 subkategori, 10 pola kerja, 24 menu, 30 fitur di dalam menu, 25 fitur tambahan, 7 peran.**
+Isi: **10 kategori, 57 subkategori, 10 pola kerja, 25 menu, 30 fitur di dalam menu, 25 fitur tambahan, 7 peran.**
 
 ## Cara kerjanya
 1. Pemilik memilih **jenis usaha**, misalnya Laundry kiloan.
@@ -39,6 +39,7 @@ Nama jabatan mengikuti jenis usaha, tetapi haknya selalu memakai salah satu pera
 | Karyawan dan akses | Atur | · | · | · | · | · | · |
 | Absensi | Atur | Atur | Punya sendiri | Punya sendiri | Punya sendiri | Lihat | Punya sendiri |
 | Komisi | Atur | Catat | Punya sendiri | Punya sendiri | Punya sendiri | Lihat | Punya sendiri |
+| Toko online | Atur | Atur | Catat | Catat | · | · | · |
 | Cabang dan perangkat | Atur | Lihat | · | · | · | · | · |
 | Fitur | Atur | · | · | · | · | · | · |
 | Pengaturan | Atur | · | · | · | · | · | · |
@@ -177,6 +178,7 @@ Pembatalan, tidak datang, dan pengembalian uang selalu tersedia sebagai jalur ke
 ### Jualan
 | Modul | Fitur | Layar | Butuh | Tahap |
 |---|---|---|---|---|
+| **Toko online**. Halaman jualan sendiri, bisa ke WA atau marketplace. _Permintaan pemilik, 29 Des 2026. Halamannya ada di semua paket, pesanan dan chat butuh fitur tambahan Toko online._ | Tampilan bebas diatur; Arahkan ke WA, Instagram, atau marketplace; Pesanan tercatat; Chat pembeli | Pesanan; Chat; Barang; Tampilan | · | P4 |
 | **Kasir**. Jual langsung ke pembeli. | Cari dan pindai; Keranjang; Diskon sesuai batas; Simpan sementara; Nota cetak dan digital | Jual; Keranjang; Nota | Barang dan layanan | P1 |
 | **Barang dan layanan**. Daftar yang kamu jual atau kerjakan. _Modal hanya terlihat pemilik, keuangan, dan manajer yang diberi izin. Ubah harga oleh manajer juga butuh izin._ | Barang, jasa, dan paket; Kelompok; Harga per cabang; Foto; Impor dari berkas; Arsip | Daftar; Tambah; Detail | · | P1 |
 | **Pesanan dan uang muka**. Terima pesanan untuk nanti. | Tanggal ambil atau kirim; Uang muka; Status pesanan; Kalender pesanan | Daftar pesanan; Buat pesanan; Kalender | Barang dan layanan; Pelanggan | P3 |

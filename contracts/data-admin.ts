@@ -2,7 +2,7 @@
  * Bentuk data aplikasi admin. Terpisah dari data pedagang: akun, sesi, dan izinnya tidak dipakai bersama.
  * Semua yang bisa diatur tim disimpan sebagai koleksi, supaya bisa diubah, dicatat, dan dibalikin tanpa coding.
  */
-import type { AlasanBalik, Hasil, Id, Layanan, SesiAtur, StatusKhusus, Modul, Pola, Rupiah, Subkategori, Waktu } from './data-tampilan';
+import type { AlasanBalik, BarangTampil, Hasil, Id, IsiToko, Layanan, SesiAtur, StatusKhusus, Modul, Pola, Rupiah, Subkategori, Waktu } from './data-tampilan';
 
 export type MenuAdmin = 'usaha' | 'tiket' | 'jenis' | 'paket' | 'tagihan' | 'perangkat' | 'tulisan' | 'artikel' | 'sistem' | 'tim' | 'catatan' | 'kesehatan';
 /** ubah: menambah dan mengubah. atur: juga menghapus dan memakai pengaturan yang berdampak besar. */
@@ -232,6 +232,12 @@ export interface Perawatan { id: Id; waktu: Waktu; otomatis: boolean; oleh: stri
 /** Yang dihapus tim. Baru benar-benar hilang kalau Admin Utama membuangnya. */
 export interface SampahAdmin { koleksi: Koleksi; id: string; nama: string; waktu: Waktu; oleh: string; bisa_buang: boolean }
 
+export interface TokoTim {
+  id: Id; usaha_id: Id; nama_usaha: string; alamat: string; status: 'menunggu' | 'tampil' | 'ditutup'; catatan: string; dikirim: Waktu | null; tampil_sejak: Waktu | null;
+  /** Bentuknya sama dengan yang dibuat pemilik: IsiToko di data-tampilan.ts. */
+  diajukan: IsiToko | null; tampil: IsiToko | null; laporan: { id: Id; alasan: 'fraud' | 'fake' | 'forbidden' | 'other'; catatan: string; waktu: Waktu }[]; versi: number;
+}
+export interface PutusanToko { putusan: 'setuju' | 'tolak' | 'tutup' | 'buka'; alasan: string; versi: number }
 export interface SuratSitus { id: Id; topik: 'umum' | 'modul'; nama: string; balas: string; usaha: string | null; pesan: string; waktu: Waktu; selesai: { waktu: Waktu; oleh: string } | null }
 export interface LayananAdmin {
   /** Jawaban gagalnya selalu sama, supaya orang luar tidak tahu email mana yang terdaftar. */
@@ -294,6 +300,13 @@ export interface LayananAdmin {
   /** Pesan dari formulir situs. Isinya ditulis orang luar, jadi cuma ditampilkan sebagai teks. */
   daftarSurat(): Promise<Hasil<SuratSitus[]>>;
   tandaiSurat(suratId: Id, selesai: boolean): Promise<Hasil<SuratSitus>>;
+  /** Toko online yang nunggu dicek, lagi tampil, atau ditutup tim. */
+  daftarToko(): Promise<Hasil<TokoTim[]>>;
+  /** Barang yang dipajang, seperti yang dilihat pembeli. */
+  barangToko(tokoId: Id): Promise<Hasil<BarangTampil[]>>;
+  fotoToko(tokoId: Id, fotoId: Id): Promise<Hasil<{ jpeg: string }>>;
+  putuskanToko(tokoId: Id, isi: PutusanToko): Promise<Hasil<TokoTim | null>>;
+  cekLaporanToko(tokoId: Id): Promise<Hasil<null>>;
   daftarPencairan(): Promise<Hasil<DaftarPencairan>>;
   putuskanPencairan(pencairanId: Id, isi: { setuju: boolean; alasan: string; versi: number }): Promise<Hasil<Pencairan>>;
   kirimPencairan(pencairanId: Id, isi: { cara: string; bukti: string; versi: number }): Promise<Hasil<Pencairan>>;

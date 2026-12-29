@@ -1,0 +1,1818 @@
+{
+ "template": [
+  {
+   "kunci": "segar",
+   "nama": "Segar",
+   "ket": "Warna terang dan judul besar. Cocok buat hampir semua jualan.",
+   "tema": {
+    "template": "segar",
+    "primary": "#005c3d",
+    "accent": "#2fe58d",
+    "background": "#ffffff",
+    "card": "#eff5f1",
+    "shape": "round",
+    "font": "friendly",
+    "density": "airy",
+    "header": "floating",
+    "product_card": "tint"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "stage",
+     "tone": "accent",
+     "title": "Yang kamu cari ada di sini",
+     "text": "Pilih, pesan, terus tinggal tunggu.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Lihat barangnya",
+     "button_to": "products"
+    },
+    {
+     "id": "kelompok",
+     "kind": "categories",
+     "style": "round",
+     "tone": "plain",
+     "title": "",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "unggul",
+     "kind": "featured",
+     "style": "spotlight",
+     "tone": "plain",
+     "title": "Paling dicari",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "grid",
+     "tone": "plain",
+     "title": "Semua barang",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "cara",
+     "kind": "steps",
+     "style": "card",
+     "tone": "soft",
+     "title": "Pesannya gampang",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Pilih barangnya",
+       "text": "Tekan yang kamu suka, terus masukin keranjang."
+      },
+      {
+       "title": "Kirim pesanan",
+       "text": "Isi nama dan nomor WA. Nggak perlu bikin akun."
+      },
+      {
+       "title": "Tinggal tunggu",
+       "text": "Kami kabari begitu pesananmu siap."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "info",
+     "kind": "info",
+     "style": "card",
+     "tone": "plain",
+     "title": "Jam buka dan alamat",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "ajak",
+     "kind": "cta",
+     "style": "center",
+     "tone": "primary",
+     "title": "Mau pesan sekarang?",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Pilih barangnya",
+     "button_to": "products"
+    }
+   ]
+  },
+  {
+   "kunci": "bersih",
+   "nama": "Bersih",
+   "ket": "Putih, lapang, dan rapi. Fotomu yang paling menonjol.",
+   "tema": {
+    "template": "bersih",
+    "primary": "#1c4fd8",
+    "accent": "#cfe0ff",
+    "background": "#ffffff",
+    "card": "#f3f5f9",
+    "shape": "soft",
+    "font": "neat",
+    "density": "airy",
+    "header": "floating",
+    "product_card": "plain"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "split",
+     "tone": "soft",
+     "title": "Belanja jadi lebih gampang",
+     "text": "Semua pilihan ada di satu halaman.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Mulai belanja",
+     "button_to": "products"
+    },
+    {
+     "id": "kelompok",
+     "kind": "categories",
+     "style": "pill",
+     "tone": "plain",
+     "title": "",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "grid",
+     "tone": "plain",
+     "title": "Semua barang",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "cerita",
+     "kind": "story",
+     "style": "side",
+     "tone": "plain",
+     "title": "Tentang kami",
+     "text": "Tulis cerita singkat usahamu di sini.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "tanya",
+     "kind": "faq",
+     "style": "split",
+     "tone": "plain",
+     "title": "Yang sering ditanya",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Bisa kirim ke luar kota?",
+       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+      },
+      {
+       "title": "Bayarnya gimana?",
+       "text": "Sesudah pesananmu diterima, kami kabari cara bayarnya."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "belanja",
+     "kind": "links",
+     "style": "tiles",
+     "tone": "soft",
+     "title": "Belanja di tempat lain",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    }
+   ]
+  },
+  {
+   "kunci": "hangat",
+   "nama": "Hangat",
+   "ket": "Krem dan bata, foto melengkung. Cocok buat makanan dan kue.",
+   "tema": {
+    "template": "hangat",
+    "primary": "#a03d17",
+    "accent": "#f6c667",
+    "background": "#fdf5e9",
+    "card": "#ffffff",
+    "shape": "round",
+    "font": "friendly",
+    "density": "airy",
+    "header": "center",
+    "product_card": "raised"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "arch",
+     "tone": "plain",
+     "title": "Dibuat hari ini, dimakan hari ini",
+     "text": "Segar dari dapur kami.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Pesan sekarang",
+     "button_to": "products"
+    },
+    {
+     "id": "kabar",
+     "kind": "notice",
+     "style": "ticker",
+     "tone": "primary",
+     "title": "",
+     "text": "Baru matang tiap pagi",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "unggul",
+     "kind": "featured",
+     "style": "slide",
+     "tone": "plain",
+     "title": "Paling sering dipesan",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "list",
+     "tone": "plain",
+     "title": "Menu",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "cerita",
+     "kind": "story",
+     "style": "overlap",
+     "tone": "plain",
+     "title": "Cerita dari dapur",
+     "text": "Tulis cerita singkat usahamu di sini.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "info",
+     "kind": "info",
+     "style": "card",
+     "tone": "accent",
+     "title": "Jam buka dan alamat",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    }
+   ]
+  },
+  {
+   "kunci": "berani",
+   "nama": "Berani",
+   "ket": "Huruf tinggi dan warna penuh. Cocok buat merek anak muda.",
+   "tema": {
+    "template": "berani",
+    "primary": "#e0245e",
+    "accent": "#ffe14a",
+    "background": "#ffffff",
+    "card": "#fdeef2",
+    "shape": "sharp",
+    "font": "tall",
+    "density": "compact",
+    "header": "left",
+    "product_card": "overlay"
+   },
+   "susunan": [
+    {
+     "id": "kabar",
+     "kind": "notice",
+     "style": "ticker",
+     "tone": "dark",
+     "title": "",
+     "text": "Yang baru udah datang",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "type",
+     "tone": "accent",
+     "title": "Jangan sampai kehabisan",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Lihat koleksi",
+     "button_to": "products"
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "bento",
+     "tone": "plain",
+     "title": "Koleksi",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "foto",
+     "kind": "gallery",
+     "style": "marquee",
+     "tone": "primary",
+     "title": "Dipakai mereka",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "cara",
+     "kind": "steps",
+     "style": "line",
+     "tone": "plain",
+     "title": "Cara dapetinnya",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Pilih barangnya",
+       "text": "Tekan yang kamu suka, terus masukin keranjang."
+      },
+      {
+       "title": "Kirim pesanan",
+       "text": "Isi nama dan nomor WA. Nggak perlu bikin akun."
+      },
+      {
+       "title": "Tinggal tunggu",
+       "text": "Kami kabari begitu pesananmu siap."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "belanja",
+     "kind": "links",
+     "style": "tiles",
+     "tone": "dark",
+     "title": "Belanja di tempat lain",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    }
+   ]
+  },
+  {
+   "kunci": "butik",
+   "nama": "Butik",
+   "ket": "Tenang, huruf klasik, foto besar. Cocok buat baju dan kerajinan.",
+   "tema": {
+    "template": "butik",
+    "primary": "#33402f",
+    "accent": "#d9c7a7",
+    "background": "#f7f4ee",
+    "card": "#ffffff",
+    "shape": "sharp",
+    "font": "classic",
+    "density": "airy",
+    "header": "cover",
+    "product_card": "plain"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "full",
+     "tone": "plain",
+     "title": "Koleksi pilihan",
+     "text": "Dibuat dengan tangan, satu per satu.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Lihat koleksi",
+     "button_to": "products"
+    },
+    {
+     "id": "cerita",
+     "kind": "story",
+     "style": "text",
+     "tone": "plain",
+     "title": "",
+     "text": "Tulis cerita singkat usahamu di sini.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "magazine",
+     "tone": "plain",
+     "title": "Koleksi",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "foto",
+     "kind": "gallery",
+     "style": "mosaic",
+     "tone": "soft",
+     "title": "Dari dekat",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "tanya",
+     "kind": "faq",
+     "style": "split",
+     "tone": "plain",
+     "title": "Yang sering ditanya",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Bisa kirim ke luar kota?",
+       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+      },
+      {
+       "title": "Bayarnya gimana?",
+       "text": "Sesudah pesananmu diterima, kami kabari cara bayarnya."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "ajak",
+     "kind": "cta",
+     "style": "side",
+     "tone": "dark",
+     "title": "Cari yang khusus?",
+     "text": "Ceritain maumu, nanti kami bantu pilihin.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Tanya dulu",
+     "button_to": "whatsapp"
+    }
+   ]
+  },
+  {
+   "kunci": "pasar",
+   "nama": "Pasar",
+   "ket": "Rapat dan cepat dicari. Cocok buat toko yang barangnya banyak.",
+   "tema": {
+    "template": "pasar",
+    "primary": "#d6361f",
+    "accent": "#ffd23c",
+    "background": "#f6f6f4",
+    "card": "#ffffff",
+    "shape": "soft",
+    "font": "neat",
+    "density": "compact",
+    "header": "left",
+    "product_card": "raised"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "slide",
+     "tone": "primary",
+     "title": "Belanja harian, dari rumah aja",
+     "text": "Tinggal ambil atau diantar.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Mulai belanja",
+     "button_to": "products"
+    },
+    {
+     "id": "kelompok",
+     "kind": "categories",
+     "style": "tile",
+     "tone": "plain",
+     "title": "",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "unggul",
+     "kind": "featured",
+     "style": "slide",
+     "tone": "accent",
+     "title": "Lagi banyak dicari",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "grid",
+     "tone": "plain",
+     "title": "Semua barang",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "untung",
+     "kind": "reasons",
+     "style": "row",
+     "tone": "plain",
+     "title": "",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Harganya jelas",
+       "text": "Yang kamu lihat, itu yang kamu bayar."
+      },
+      {
+       "title": "Dekat dari rumahmu",
+       "text": "Bisa diambil atau diantar."
+      },
+      {
+       "title": "Gampang ditanya",
+       "text": "Chat aja, kami balas."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "info",
+     "kind": "info",
+     "style": "card",
+     "tone": "plain",
+     "title": "Jam buka dan alamat",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    }
+   ]
+  },
+  {
+   "kunci": "malam",
+   "nama": "Malam",
+   "ket": "Gelap dan mewah. Cocok buat kopi, gadget, dan barang premium.",
+   "tema": {
+    "template": "malam",
+    "primary": "#f0a92e",
+    "accent": "#7c5cff",
+    "background": "#121315",
+    "card": "#1d1f23",
+    "shape": "round",
+    "font": "friendly",
+    "density": "airy",
+    "header": "cover",
+    "product_card": "overlay"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "full",
+     "tone": "plain",
+     "title": "Dibuat buat yang teliti",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Lihat pilihannya",
+     "button_to": "products"
+    },
+    {
+     "id": "unggul",
+     "kind": "featured",
+     "style": "bento",
+     "tone": "plain",
+     "title": "Pilihan kami",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "grid",
+     "tone": "plain",
+     "title": "Semua barang",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "cerita",
+     "kind": "story",
+     "style": "side",
+     "tone": "soft",
+     "title": "Kenapa beda",
+     "text": "Tulis cerita singkat usahamu di sini.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "foto",
+     "kind": "gallery",
+     "style": "marquee",
+     "tone": "plain",
+     "title": "",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "ajak",
+     "kind": "cta",
+     "style": "center",
+     "tone": "primary",
+     "title": "Ada yang mau ditanya?",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Tanya lewat WA",
+     "button_to": "whatsapp"
+    }
+   ]
+  },
+  {
+   "kunci": "ceria",
+   "nama": "Ceria",
+   "ket": "Penuh warna dan membulat. Cocok buat anak, jajanan, dan hadiah.",
+   "tema": {
+    "template": "ceria",
+    "primary": "#6a35d9",
+    "accent": "#ffb3d1",
+    "background": "#fff9f2",
+    "card": "#ffffff",
+    "shape": "round",
+    "font": "friendly",
+    "density": "airy",
+    "header": "floating",
+    "product_card": "tint"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "collage",
+     "tone": "primary",
+     "title": "Bikin harimu lebih seru",
+     "text": "Pilih yang bikin kamu senyum.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Lihat semuanya",
+     "button_to": "products"
+    },
+    {
+     "id": "kelompok",
+     "kind": "categories",
+     "style": "round",
+     "tone": "plain",
+     "title": "",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "bento",
+     "tone": "plain",
+     "title": "Pilih kesukaanmu",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "untung",
+     "kind": "reasons",
+     "style": "card",
+     "tone": "plain",
+     "title": "Kenapa di sini?",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Dibuat teliti",
+       "text": "Dicek satu-satu sebelum dikirim."
+      },
+      {
+       "title": "Dibungkus rapi",
+       "text": "Siap jadi hadiah."
+      },
+      {
+       "title": "Boleh tanya dulu",
+       "text": "Chat aja kalau bingung milih."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "tanya",
+     "kind": "faq",
+     "style": "fold",
+     "tone": "accent",
+     "title": "Sering ditanya",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Bisa kirim ke luar kota?",
+       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+      },
+      {
+       "title": "Bayarnya gimana?",
+       "text": "Sesudah pesananmu diterima, kami kabari cara bayarnya."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "belanja",
+     "kind": "links",
+     "style": "buttons",
+     "tone": "soft",
+     "title": "Belanja di tempat lain",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    }
+   ]
+  },
+  {
+   "kunci": "studio",
+   "nama": "Studio",
+   "ket": "Hitam putih, huruf ketik, satu warna kejutan. Cocok buat karya dan cetak.",
+   "tema": {
+    "template": "studio",
+    "primary": "#111111",
+    "accent": "#ff5a1f",
+    "background": "#f4f4f1",
+    "card": "#ffffff",
+    "shape": "sharp",
+    "font": "mono",
+    "density": "compact",
+    "header": "left",
+    "product_card": "plain"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "collage",
+     "tone": "dark",
+     "title": "Karya yang dikerjain serius",
+     "text": "Tiap barang dibuat sesuai pesanan.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Lihat karyanya",
+     "button_to": "products"
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "magazine",
+     "tone": "plain",
+     "title": "Karya",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "cara",
+     "kind": "steps",
+     "style": "line",
+     "tone": "accent",
+     "title": "Cara kerjanya",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Kirim maumu",
+       "text": "Ceritain ukuran, bahan, dan jumlahnya."
+      },
+      {
+       "title": "Setuju contohnya",
+       "text": "Kamu lihat dulu sebelum dikerjain."
+      },
+      {
+       "title": "Kami kerjakan",
+       "text": "Dikabari begitu selesai."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "foto",
+     "kind": "gallery",
+     "style": "grid",
+     "tone": "plain",
+     "title": "Di balik meja",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "tanya",
+     "kind": "faq",
+     "style": "split",
+     "tone": "plain",
+     "title": "Tanya jawab",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Bisa kirim ke luar kota?",
+       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+      },
+      {
+       "title": "Bayarnya gimana?",
+       "text": "Sesudah pesananmu diterima, kami kabari cara bayarnya."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "belanja",
+     "kind": "links",
+     "style": "list",
+     "tone": "dark",
+     "title": "Belanja di tempat lain",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    }
+   ]
+  },
+  {
+   "kunci": "rumah",
+   "nama": "Rumah",
+   "ket": "Hijau daun dan tanah liat. Cocok buat tanaman, dekor, dan perawatan.",
+   "tema": {
+    "template": "rumah",
+    "primary": "#3f5b46",
+    "accent": "#e8a77c",
+    "background": "#f6f3ea",
+    "card": "#ffffff",
+    "shape": "round",
+    "font": "classic",
+    "density": "airy",
+    "header": "floating",
+    "product_card": "raised"
+   },
+   "susunan": [
+    {
+     "id": "banner",
+     "kind": "banner",
+     "style": "arch",
+     "tone": "soft",
+     "title": "Bikin rumah lebih adem",
+     "text": "Dipilih dan dirawat satu per satu.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "Lihat pilihannya",
+     "button_to": "products"
+    },
+    {
+     "id": "unggul",
+     "kind": "featured",
+     "style": "spotlight",
+     "tone": "plain",
+     "title": "Lagi kami suka",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "barang",
+     "kind": "products",
+     "style": "slide",
+     "tone": "plain",
+     "title": "Semua barang",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "cerita",
+     "kind": "story",
+     "style": "overlap",
+     "tone": "plain",
+     "title": "Dirawat dari awal",
+     "text": "Tulis cerita singkat usahamu di sini.",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "untung",
+     "kind": "reasons",
+     "style": "card",
+     "tone": "plain",
+     "title": "",
+     "text": "",
+     "images": [],
+     "items": [
+      {
+       "title": "Dibungkus aman",
+       "text": "Sampai di rumahmu tetap utuh."
+      },
+      {
+       "title": "Ada cara rawatnya",
+       "text": "Ditulis di tiap barang."
+      },
+      {
+       "title": "Bisa tanya terus",
+       "text": "Walau udah lama belinya."
+      }
+     ],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    },
+    {
+     "id": "info",
+     "kind": "info",
+     "style": "big",
+     "tone": "accent",
+     "title": "Jam buka dan alamat",
+     "text": "",
+     "images": [],
+     "items": [],
+     "products": [],
+     "button": "",
+     "button_to": ""
+    }
+   ]
+  }
+ ],
+ "modul": [
+  {
+   "kunci": "banner",
+   "nama": "Banner",
+   "ket": "Foto dan kalimat pembuka.",
+   "ikon": "panels-top-left",
+   "gaya": [
+    {
+     "kunci": "stage",
+     "nama": "Panggung"
+    },
+    {
+     "kunci": "collage",
+     "nama": "Kolase"
+    },
+    {
+     "kunci": "type",
+     "nama": "Huruf besar"
+    },
+    {
+     "kunci": "arch",
+     "nama": "Lengkung"
+    },
+    {
+     "kunci": "split",
+     "nama": "Belah dua"
+    },
+    {
+     "kunci": "full",
+     "nama": "Foto penuh"
+    },
+    {
+     "kunci": "big",
+     "nama": "Besar"
+    },
+    {
+     "kunci": "slide",
+     "nama": "Geser"
+    }
+   ],
+   "judul": true,
+   "teks": 200,
+   "foto": 6,
+   "isi": 0,
+   "barang": 0,
+   "tombol": true,
+   "maks": 3
+  },
+  {
+   "kunci": "categories",
+   "nama": "Kelompok barang",
+   "ket": "Tombol buat memilih kelompok.",
+   "ikon": "layout-grid",
+   "gaya": [
+    {
+     "kunci": "pill",
+     "nama": "Pil"
+    },
+    {
+     "kunci": "round",
+     "nama": "Bulatan"
+    },
+    {
+     "kunci": "tile",
+     "nama": "Petak"
+    }
+   ],
+   "judul": true,
+   "teks": 0,
+   "foto": 0,
+   "isi": 0,
+   "barang": 0,
+   "tombol": false,
+   "maks": 1
+  },
+  {
+   "kunci": "products",
+   "nama": "Semua barang",
+   "ket": "Daftar barang yang kamu tampilkan.",
+   "ikon": "shopping-bag",
+   "gaya": [
+    {
+     "kunci": "grid",
+     "nama": "Petak"
+    },
+    {
+     "kunci": "bento",
+     "nama": "Bento"
+    },
+    {
+     "kunci": "list",
+     "nama": "Daftar"
+    },
+    {
+     "kunci": "magazine",
+     "nama": "Majalah"
+    },
+    {
+     "kunci": "slide",
+     "nama": "Geser"
+    }
+   ],
+   "judul": true,
+   "teks": 0,
+   "foto": 0,
+   "isi": 0,
+   "barang": 0,
+   "tombol": false,
+   "maks": 1
+  },
+  {
+   "kunci": "featured",
+   "nama": "Barang pilihan",
+   "ket": "Cuma yang kamu tandai atau pilih.",
+   "ikon": "star",
+   "gaya": [
+    {
+     "kunci": "slide",
+     "nama": "Geser"
+    },
+    {
+     "kunci": "spotlight",
+     "nama": "Sorotan"
+    },
+    {
+     "kunci": "bento",
+     "nama": "Bento"
+    },
+    {
+     "kunci": "grid",
+     "nama": "Petak"
+    }
+   ],
+   "judul": true,
+   "teks": 200,
+   "foto": 0,
+   "isi": 0,
+   "barang": 24,
+   "tombol": false,
+   "maks": 4
+  },
+  {
+   "kunci": "gallery",
+   "nama": "Foto",
+   "ket": "Kumpulan foto produk atau tempatmu.",
+   "ikon": "images",
+   "gaya": [
+    {
+     "kunci": "mosaic",
+     "nama": "Mozaik"
+    },
+    {
+     "kunci": "marquee",
+     "nama": "Berjalan"
+    },
+    {
+     "kunci": "grid",
+     "nama": "Petak"
+    },
+    {
+     "kunci": "slide",
+     "nama": "Geser"
+    }
+   ],
+   "judul": true,
+   "teks": 200,
+   "foto": 12,
+   "isi": 0,
+   "barang": 0,
+   "tombol": false,
+   "maks": 3
+  },
+  {
+   "kunci": "story",
+   "nama": "Cerita",
+   "ket": "Tulisan tentang usahamu.",
+   "ikon": "book-open",
+   "gaya": [
+    {
+     "kunci": "side",
+     "nama": "Foto di samping"
+    },
+    {
+     "kunci": "overlap",
+     "nama": "Kartu di atas foto"
+    },
+    {
+     "kunci": "text",
+     "nama": "Tulisan besar"
+    }
+   ],
+   "judul": true,
+   "teks": 1200,
+   "foto": 1,
+   "isi": 0,
+   "barang": 0,
+   "tombol": true,
+   "maks": 3
+  },
+  {
+   "kunci": "notice",
+   "nama": "Pengumuman",
+   "ket": "Promo atau kabar singkat.",
+   "ikon": "megaphone",
+   "gaya": [
+    {
+     "kunci": "ribbon",
+     "nama": "Pita"
+    },
+    {
+     "kunci": "ticker",
+     "nama": "Teks berjalan"
+    },
+    {
+     "kunci": "card",
+     "nama": "Kartu"
+    }
+   ],
+   "judul": true,
+   "teks": 200,
+   "foto": 0,
+   "isi": 0,
+   "barang": 0,
+   "tombol": true,
+   "maks": 2
+  },
+  {
+   "kunci": "reasons",
+   "nama": "Keunggulan",
+   "ket": "Alasan belanja di tokomu.",
+   "ikon": "badge-check",
+   "gaya": [
+    {
+     "kunci": "card",
+     "nama": "Kartu"
+    },
+    {
+     "kunci": "row",
+     "nama": "Baris"
+    }
+   ],
+   "judul": true,
+   "teks": 0,
+   "foto": 0,
+   "isi": 6,
+   "barang": 0,
+   "tombol": false,
+   "maks": 2
+  },
+  {
+   "kunci": "steps",
+   "nama": "Cara pesan",
+   "ket": "Langkah beli yang gampang diikuti.",
+   "ikon": "list-ordered",
+   "gaya": [
+    {
+     "kunci": "card",
+     "nama": "Kartu"
+    },
+    {
+     "kunci": "line",
+     "nama": "Berurutan"
+    }
+   ],
+   "judul": true,
+   "teks": 0,
+   "foto": 0,
+   "isi": 5,
+   "barang": 0,
+   "tombol": false,
+   "maks": 1
+  },
+  {
+   "kunci": "faq",
+   "nama": "Tanya jawab",
+   "ket": "Yang sering ditanya pembeli.",
+   "ikon": "circle-help",
+   "gaya": [
+    {
+     "kunci": "fold",
+     "nama": "Lipat"
+    },
+    {
+     "kunci": "split",
+     "nama": "Judul di samping"
+    }
+   ],
+   "judul": true,
+   "teks": 0,
+   "foto": 0,
+   "isi": 12,
+   "barang": 0,
+   "tombol": false,
+   "maks": 1
+  },
+  {
+   "kunci": "info",
+   "nama": "Jam dan alamat",
+   "ket": "Kapan buka dan di mana.",
+   "ikon": "map-pin",
+   "gaya": [
+    {
+     "kunci": "card",
+     "nama": "Kartu"
+    },
+    {
+     "kunci": "row",
+     "nama": "Baris"
+    },
+    {
+     "kunci": "big",
+     "nama": "Huruf besar"
+    }
+   ],
+   "judul": true,
+   "teks": 0,
+   "foto": 0,
+   "isi": 0,
+   "barang": 0,
+   "tombol": false,
+   "maks": 1
+  },
+  {
+   "kunci": "links",
+   "nama": "Tempat belanja lain",
+   "ket": "WA, Instagram, dan marketplace.",
+   "ikon": "external-link",
+   "gaya": [
+    {
+     "kunci": "buttons",
+     "nama": "Tombol"
+    },
+    {
+     "kunci": "tiles",
+     "nama": "Petak"
+    },
+    {
+     "kunci": "list",
+     "nama": "Daftar"
+    }
+   ],
+   "judul": true,
+   "teks": 0,
+   "foto": 0,
+   "isi": 0,
+   "barang": 0,
+   "tombol": false,
+   "maks": 1
+  },
+  {
+   "kunci": "cta",
+   "nama": "Ajakan",
+   "ket": "Kalimat penutup dengan satu tombol besar.",
+   "ikon": "mouse-pointer-click",
+   "gaya": [
+    {
+     "kunci": "center",
+     "nama": "Tengah"
+    },
+    {
+     "kunci": "side",
+     "nama": "Menyamping"
+    }
+   ],
+   "judul": true,
+   "teks": 200,
+   "foto": 1,
+   "isi": 0,
+   "barang": 0,
+   "tombol": true,
+   "maks": 2
+  }
+ ],
+ "tautan": [
+  {
+   "kunci": "whatsapp",
+   "nama": "WhatsApp",
+   "domain": [],
+   "contoh": "0812 3456 7890"
+  },
+  {
+   "kunci": "instagram",
+   "nama": "Instagram",
+   "domain": [
+    "instagram.com",
+    "www.instagram.com"
+   ],
+   "contoh": "https://www.instagram.com/tokomu"
+  },
+  {
+   "kunci": "shopee",
+   "nama": "Shopee",
+   "domain": [
+    "shopee.co.id",
+    "id.shp.ee"
+   ],
+   "contoh": "https://shopee.co.id/tokomu"
+  },
+  {
+   "kunci": "tokopedia",
+   "nama": "Tokopedia",
+   "domain": [
+    "tokopedia.com",
+    "www.tokopedia.com",
+    "tk.tokopedia.com",
+    "tokopedia.link"
+   ],
+   "contoh": "https://www.tokopedia.com/tokomu"
+  },
+  {
+   "kunci": "tiktok",
+   "nama": "TikTok Shop",
+   "domain": [
+    "tiktok.com",
+    "www.tiktok.com",
+    "shop-id.tokopedia.com",
+    "vt.tiktok.com"
+   ],
+   "contoh": "https://www.tiktok.com/@tokomu"
+  },
+  {
+   "kunci": "lazada",
+   "nama": "Lazada",
+   "domain": [
+    "lazada.co.id",
+    "www.lazada.co.id",
+    "s.lazada.co.id"
+   ],
+   "contoh": "https://www.lazada.co.id/shop/tokomu"
+  },
+  {
+   "kunci": "blibli",
+   "nama": "Blibli",
+   "domain": [
+    "blibli.com",
+    "www.blibli.com"
+   ],
+   "contoh": "https://www.blibli.com/merchant/tokomu"
+  },
+  {
+   "kunci": "gofood",
+   "nama": "GoFood",
+   "domain": [
+    "gofood.co.id",
+    "gofood.link"
+   ],
+   "contoh": "https://gofood.co.id/..."
+  },
+  {
+   "kunci": "grabfood",
+   "nama": "GrabFood",
+   "domain": [
+    "food.grab.com",
+    "r.grab.com"
+   ],
+   "contoh": "https://food.grab.com/id/id/restaurant/..."
+  },
+  {
+   "kunci": "shopeefood",
+   "nama": "ShopeeFood",
+   "domain": [
+    "shopee.co.id",
+    "spf.shopee.co.id"
+   ],
+   "contoh": "https://spf.shopee.co.id/..."
+  },
+  {
+   "kunci": "facebook",
+   "nama": "Facebook",
+   "domain": [
+    "facebook.com",
+    "www.facebook.com",
+    "web.facebook.com"
+   ],
+   "contoh": "https://www.facebook.com/tokomu"
+  },
+  {
+   "kunci": "telegram",
+   "nama": "Telegram",
+   "domain": [
+    "t.me"
+   ],
+   "contoh": "https://t.me/tokomu"
+  },
+  {
+   "kunci": "youtube",
+   "nama": "YouTube",
+   "domain": [
+    "youtube.com",
+    "www.youtube.com"
+   ],
+   "contoh": "https://www.youtube.com/@tokomu"
+  }
+ ],
+ "tema": {
+  "shape": [
+   {
+    "kunci": "round",
+    "nama": "Bulat"
+   },
+   {
+    "kunci": "soft",
+    "nama": "Sedang"
+   },
+   {
+    "kunci": "sharp",
+    "nama": "Tegas"
+   }
+  ],
+  "font": [
+   {
+    "kunci": "friendly",
+    "nama": "Ramah"
+   },
+   {
+    "kunci": "neat",
+    "nama": "Rapi"
+   },
+   {
+    "kunci": "classic",
+    "nama": "Klasik"
+   },
+   {
+    "kunci": "tall",
+    "nama": "Tinggi"
+   },
+   {
+    "kunci": "mono",
+    "nama": "Ketik"
+   }
+  ],
+  "density": [
+   {
+    "kunci": "airy",
+    "nama": "Lapang"
+   },
+   {
+    "kunci": "compact",
+    "nama": "Rapat"
+   }
+  ],
+  "header": [
+   {
+    "kunci": "floating",
+    "nama": "Mengambang"
+   },
+   {
+    "kunci": "left",
+    "nama": "Kiri"
+   },
+   {
+    "kunci": "center",
+    "nama": "Tengah"
+   },
+   {
+    "kunci": "cover",
+    "nama": "Di atas foto"
+   }
+  ],
+  "product_card": [
+   {
+    "kunci": "tint",
+    "nama": "Alas warna"
+   },
+   {
+    "kunci": "plain",
+    "nama": "Polos"
+   },
+   {
+    "kunci": "raised",
+    "nama": "Berbayang"
+   },
+   {
+    "kunci": "overlay",
+    "nama": "Tulisan di atas foto"
+   }
+  ],
+  "tone": [
+   {
+    "kunci": "plain",
+    "nama": "Ikut latar"
+   },
+   {
+    "kunci": "soft",
+    "nama": "Lembut"
+   },
+   {
+    "kunci": "primary",
+    "nama": "Warna utama"
+   },
+   {
+    "kunci": "accent",
+    "nama": "Warna aksen"
+   },
+   {
+    "kunci": "dark",
+    "nama": "Gelap"
+   }
+  ]
+ },
+ "batas": {
+  "modul": 20,
+  "foto": 120,
+  "tampil_gratis": 30,
+  "tampil": 500
+ },
+ "terlarang": [
+  "www",
+  "app",
+  "admin",
+  "api",
+  "akun",
+  "mail",
+  "email",
+  "smtp",
+  "ftp",
+  "cdn",
+  "status",
+  "bantuan",
+  "help",
+  "support",
+  "blog",
+  "toko",
+  "tokoku",
+  "shop",
+  "store",
+  "login",
+  "masuk",
+  "daftar",
+  "bayar",
+  "pay",
+  "payment",
+  "pembayaran",
+  "dashboard",
+  "panel",
+  "beta",
+  "dev",
+  "test",
+  "staging",
+  "demo",
+  "static",
+  "assets",
+  "img",
+  "images",
+  "server",
+  "ns1",
+  "ns2",
+  "webmail",
+  "root",
+  "system",
+  "sistem",
+  "resmi",
+  "official",
+  "customer-service",
+  "cs"
+ ],
+ "mirip": [
+  "shopee",
+  "tokopedia",
+  "lazada",
+  "blibli",
+  "bukalapak",
+  "tiktok",
+  "instagram",
+  "whatsapp",
+  "facebook",
+  "gofood",
+  "grabfood",
+  "bantuumkm",
+  "bantu-umkm",
+  "bankbca",
+  "klikbca",
+  "mandirionline",
+  "bankbri",
+  "bankbni",
+  "bankmandiri",
+  "bankindonesia",
+  "gopay",
+  "gojek",
+  "shopeepay",
+  "dana-kaget",
+  "danakaget",
+  "linkaja",
+  "midtrans",
+  "paypal",
+  "telkomsel",
+  "indihome",
+  "bpjs",
+  "prakerja",
+  "kemenkeu",
+  "kominfo",
+  "komdigi",
+  "polri",
+  "undian",
+  "hadiah-resmi",
+  "pinjol",
+  "togel",
+  "casino"
+ ],
+ "mirip_kata": [
+  "bca",
+  "bri",
+  "bni",
+  "bsi",
+  "btn",
+  "cimb",
+  "ojk",
+  "ovo",
+  "livin",
+  "judi",
+  "slot",
+  "doku",
+  "pajak",
+  "brimo",
+  "gacor",
+  "bansos"
+ ]
+}

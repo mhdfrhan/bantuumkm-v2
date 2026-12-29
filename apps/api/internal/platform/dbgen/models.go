@@ -1092,6 +1092,14 @@ type IdentitySignup struct {
 	CreatedAt time.Time
 }
 
+type IdentityStoreAddress struct {
+	Slug       string
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	IsCurrent  bool
+	TakenAt    time.Time
+}
+
 type IdentitySweep struct {
 	TenantID uuid.UUID
 	NextAt   time.Time
@@ -1944,6 +1952,171 @@ type StockTransferLine struct {
 	Quantity   money.Qty
 	Received   *money.Qty
 	Cost       money.Cost
+}
+
+type Store struct {
+	TenantID    uuid.UUID
+	BusinessID  uuid.UUID
+	OutletID    uuid.UUID
+	IsOpen      bool
+	Draft       []byte
+	Next        []byte
+	Live        []byte
+	SentAt      *time.Time
+	PublishedAt *time.Time
+	BlockedAt   *time.Time
+	ReviewNote  string
+	Version     int32
+	CreatedAt   time.Time
+}
+
+type StoreChat struct {
+	TenantID    uuid.UUID
+	BusinessID  uuid.UUID
+	OutletID    uuid.UUID
+	ID          uuid.UUID
+	KeyHash     []byte
+	SealedName  []byte
+	CreatedAt   time.Time
+	LastAt      time.Time
+	StaffUnread int32
+	BuyerUnread int32
+	Burst       int32
+	BlockedAt   *time.Time
+}
+
+type StoreClick struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	Day        money.Day
+	Way        string
+	Clicks     int32
+}
+
+type StoreCourier struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	Provider     string
+	SealedKey    []byte
+	OriginArea   string
+	SealedOrigin []byte
+	ConnectedAt  time.Time
+}
+
+type StoreImage struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	Large      []byte
+	Small      []byte
+	Width      int16
+	Height     int16
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+}
+
+type StoreMessage struct {
+	TenantID   uuid.UUID
+	ChatID     uuid.UUID
+	ID         uuid.UUID
+	MemberID   *uuid.UUID
+	SealedText []byte
+	CreatedAt  time.Time
+}
+
+type StorePayment struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	RequestID  uuid.UUID
+	Provider   string
+	Amount     money.Rupiah
+	Status     string
+	Qr         *string
+	ExpiresAt  time.Time
+	CreatedAt  time.Time
+	PaidAt     *time.Time
+	Received   *money.Rupiah
+}
+
+type StoreProduct struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ProductID  uuid.UUID
+	IsShown    bool
+	IsFeatured bool
+	Story      string
+	Images     []uuid.UUID
+	Ways       []byte
+	Weight     *int32
+}
+
+type StoreReport struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	Reason     string
+	Note       string
+	CreatedAt  time.Time
+	DoneAt     *time.Time
+}
+
+type StoreRequest struct {
+	TenantID    uuid.UUID
+	BusinessID  uuid.UUID
+	OutletID    uuid.UUID
+	ID          uuid.UUID
+	Number      string
+	KeyHash     []byte
+	PhoneKey    []byte
+	SealedBuyer []byte
+	Note        string
+	Receive     string
+	Area        string
+	Pay         string
+	Goods       money.Rupiah
+	Extra       money.Rupiah
+	ExtraName   string
+	Shipping    *money.Rupiah
+	Total       money.Rupiah
+	Courier     []byte
+	Status      string
+	CreatedAt   time.Time
+	DecidedBy   *uuid.UUID
+	DecidedAt   *time.Time
+	Reason      *string
+	OrderID     *uuid.UUID
+	ShippedWith *string
+	Tracking    *string
+}
+
+type StoreRequestLine struct {
+	TenantID  uuid.UUID
+	RequestID uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	UnitID    uuid.UUID
+	Name      string
+	Unit      string
+	Quantity  int16
+	Price     money.Rupiah
+	Total     money.Rupiah
+	Note      string
+}
+
+type StoreShipment struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	RequestID  uuid.UUID
+	Provider   string
+	Service    string
+	Status     string
+	Reference  *string
+	Cost       *money.Rupiah
+	BookedBy   uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type Subscription struct {

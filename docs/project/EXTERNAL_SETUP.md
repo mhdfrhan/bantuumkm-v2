@@ -171,7 +171,7 @@ Calonnya **Biteship**.
 - [ ] Verifikasi akun
 - [ ] Sandbox
 - [ ] API
-- [ ] Variabel lingkungan: `SHIPPING_API_KEY`, `SHIPPING_WEBHOOK_SECRET`
+- [x] Variabel lingkungan: `TOKO_KURIR=biteship`. Kuncinya milik tiap usaha
 - [ ] Webhook
 - [ ] Uji sukses: tarif, pesan, lacak
 - [ ] Uji gagal: berat berubah, tidak menjawab, dipesan dua kali
@@ -197,7 +197,7 @@ Calonnya **Biteship**.
 - [ ] Pemantauan
 
 ### Penyimpanan berkas (D10)
-Pindah data dan Toko online menunggu ini.
+Pindah data menunggu ini. Foto toko online sementara di database.
 - [ ] Daftar akun Cloudflare
 - [x] Pilih layanan: Cloudflare R2
 - [ ] Verifikasi akun

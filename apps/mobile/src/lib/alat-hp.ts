@@ -13,6 +13,8 @@ type Modul = {
   kecilkan(berkas: string, maks: number): Promise<string>;
   /** Gambar dari galeri jadi JPEG paling besar 400x400, dibaca sebagai base64. */
   logo(isi: Uint8Array, maks: number): Promise<string>;
+  /** Sisi panjangnya paling besar `sisi`, tanpa keterangan foto aslinya. Belum ada di aplikasi yang dipasang sebelum toko online. */
+  foto?(isi: Uint8Array, sisi: number, maks: number): Promise<string>;
   /** Satu bita tiap titik, 0 hitam sampai 255 putih. */
   abu(jpeg: string, lebar: number, tinggi: number): Promise<Uint8Array | ArrayBuffer>;
   jagaDariCadangan(berkas: string): boolean;
@@ -30,6 +32,19 @@ export async function pilihLogo(): Promise<string | null | undefined> {
     const h = await File.pickFileAsync({ mimeTypes: ['image/png', 'image/jpeg', 'image/webp'] });
     if (h.canceled) return undefined;
     return (h.result.size ?? 0) > 20_000_000 ? null : await alatHp.logo(await h.result.bytes(), 58000);
+  } catch { return null; }
+}
+
+export const ADA_FOTO = typeof alatHp?.foto === 'function';
+/** Foto toko, dua ukuran sekaligus. Batasnya sama dengan apps/api/internal/storefront. undefined berarti nggak jadi milih. */
+export async function pilihFotoToko(): Promise<{ large: string; small: string } | null | undefined> {
+  if (!alatHp?.foto) return undefined;
+  try {
+    const h = await File.pickFileAsync({ mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] });
+    if (h.canceled) return undefined;
+    if ((h.result.size ?? 0) > 25_000_000) return null;
+    const isi = await h.result.bytes();
+    return { large: await alatHp.foto(isi, 1600, 1_190_000), small: await alatHp.foto(isi, 640, 260_000) };
   } catch { return null; }
 }
 

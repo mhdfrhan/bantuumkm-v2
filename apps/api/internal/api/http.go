@@ -51,6 +51,7 @@ import (
 	"bantuumkm/api/internal/reporting"
 	"bantuumkm/api/internal/sales"
 	"bantuumkm/api/internal/staff"
+	"bantuumkm/api/internal/storefront"
 	"bantuumkm/api/internal/support"
 	"bantuumkm/api/internal/tenant"
 	"bantuumkm/api/internal/workspace"
@@ -112,7 +113,18 @@ func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box, Guard: accounts}
 	till.Kitchen = board
 	bills := billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note, Box: cfg.Box}
+	shops := storefront.Service{DB: d, Box: cfg.Box, Guard: accounts, Orders: board, Domain: cfg.StoreDomain, Site: cfg.Site, API: cfg.PublicAPI}
+	switch cfg.StoreCourier {
+	case "biteship":
+		shops.Courier = storefront.NewBiteship()
+	case "fake":
+		shops.Courier = storefront.FakeCourier{}
+	}
+	if cfg.StorePay == "fake" {
+		shops.Pay = storefront.FakePayer{Key: cfg.StorePayKey}
+	}
 	return server{
+		shops:   storefront.New(shops),
 		closing: closing.Service{DB: d, Identity: accounts, Billing: bills},
 		ai:      ai.New(d, ai.NewClient(cfg.AIURL, cfg.AIKey)), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
 		notify: notify.Service{DB: d, Box: cfg.Box}, products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
@@ -183,10 +195,11 @@ func (s server) baseline(next http.Handler) http.Handler {
 
 		origin := r.Header.Get("Origin")
 		letter := r.URL.Path == "/v1/contact" && s.cfg.SiteOrigins[origin]
-		allowed := s.cfg.AllowedOrigins[origin] || letter
+		visitor := letter || s.shopOrigin(r, origin)
+		allowed := s.cfg.AllowedOrigins[origin] || visitor
 		if allowed {
 			h.Set("Access-Control-Allow-Origin", origin)
-			if !letter {
+			if !visitor {
 				h.Set("Access-Control-Allow-Credentials", "true")
 			}
 			h.Set("Access-Control-Expose-Headers", "X-Request-Id, Retry-After")
@@ -203,7 +216,7 @@ func (s server) baseline(next http.Handler) http.Handler {
 		case http.MethodGet, http.MethodHead:
 		default:
 			// Browser selalu mengirim Origin, jadi halaman orang lain tetap tidak bisa menembak jalur kabar bayar.
-			if !allowed && !(origin == "" && (webhook(r) || fromApp(r))) {
+			if !allowed && !(origin == "" && (webhook(r) || shopNotice(r) || fromApp(r))) {
 				fail(rec, r, http.StatusForbidden, "BAD_ORIGIN", "Permintaan ini datang dari alamat yang tidak dikenal.", nil)
 				return
 			}
@@ -247,7 +260,7 @@ func badParameter(w http.ResponseWriter, r *http.Request, err error) {
 // authenticate menolak secara default. Hanya yang ada di public yang boleh lewat tanpa sesi.
 func (s server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if public[r.Method+" "+r.URL.Path] || webhook(r) || published(r) {
+		if public[r.Method+" "+r.URL.Path] || webhook(r) || published(r) || shopPath(r) != "" || shopNotice(r) {
 			next.ServeHTTP(w, r)
 			return
 		}

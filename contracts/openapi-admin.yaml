@@ -411,6 +411,56 @@ paths:
       x-hak: ubah
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarToko:
+    post:
+      operationId: daftarToko
+      summary: 'Toko online yang menunggu dicek, tampil, atau ditutup. Pesanan dan data pembeli tidak ikut.'
+      x-isian: ''
+      x-jawaban: 'TokoTim[]'
+      x-menu: 'usaha'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/barangToko:
+    post:
+      operationId: barangToko
+      summary: 'Barang yang lagi dipajang di satu toko, seperti yang dilihat pembeli. Modal dan stoknya tidak ikut.'
+      x-isian: 'tokoId: Id'
+      x-jawaban: 'BarangTampil[]'
+      x-menu: 'usaha'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/fotoToko:
+    post:
+      operationId: fotoToko
+      summary: 'Satu foto toko, juga yang belum tampil.'
+      x-isian: 'tokoId: Id, fotoId: Id'
+      x-jawaban: '{ jpeg: string }'
+      x-menu: 'usaha'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/putuskanToko:
+    post:
+      operationId: putuskanToko
+      summary: 'Setujui, minta perbaikan, tutup, atau buka lagi. Versinya harus sama dengan yang dilihat.'
+      x-isian: 'tokoId: Id, isi: PutusanToko'
+      x-jawaban: 'TokoTim | null'
+      x-menu: 'usaha'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/cekLaporanToko:
+    post:
+      operationId: cekLaporanToko
+      summary: 'Laporan pembelinya sudah dicek, tokonya tidak diubah.'
+      x-isian: 'tokoId: Id'
+      x-jawaban: 'null'
+      x-menu: 'usaha'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/daftarPencairan:
     post:
       operationId: daftarPencairan

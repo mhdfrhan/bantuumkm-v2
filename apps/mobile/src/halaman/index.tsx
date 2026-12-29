@@ -26,6 +26,7 @@ import Pengaturan from './pengaturan';
 import Perangkat from './perangkat';
 import Stok from './stok';
 import Tambahan from './tambahan';
+import TokoOnline from './toko-online';
 import Transaksi from './transaksi';
 import { Papan } from './papan';
 import { Dapur } from './kerja/dapur';
@@ -41,7 +42,7 @@ import { alurBawa } from '@bantu/data/alur';
 import { bisaBuka } from '@bantu/data/meja';
 import { DenganBawaan } from '@/komponen/bawaan';
 
-const HALAMAN: Record<string, ComponentType> = { ringkasan: Beranda, kasir: Kasir, transaksi: Transaksi, kas: Kas, stok: Stok, pembelian: Pembelian, katalog: Katalog, pelanggan: Pelanggan, pengeluaran: Pengeluaran, laporan: Laporan, karyawan: Karyawan, cabang: Cabang, fitur: Fitur, pengaturan: Pengaturan, perangkat: Perangkat, komisi: Komisi, absensi: Absensi };
+const HALAMAN: Record<string, ComponentType> = { ringkasan: Beranda, kasir: Kasir, transaksi: Transaksi, kas: Kas, stok: Stok, pembelian: Pembelian, katalog: Katalog, pelanggan: Pelanggan, pengeluaran: Pengeluaran, laporan: Laporan, karyawan: Karyawan, cabang: Cabang, fitur: Fitur, pengaturan: Pengaturan, perangkat: Perangkat, komisi: Komisi, absensi: Absensi, toko_online: TokoOnline };
 /* Cuma buat pemilik, dan nggak ikut izin menu. */
 const URUSAN: Record<string, ComponentType> = { paket: Paket, tambahan: Tambahan, alat: Alat, bantuan: Bantuan };
 /* Tiap pola kerja punya layarnya sendiri. Modul `pesanan` dipakai dua pola dengan cara kerja yang beda. */

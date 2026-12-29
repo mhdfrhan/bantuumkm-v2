@@ -709,6 +709,35 @@ export interface Layanan {
   terimaBooking(cabangId: Id, id: Id, isi: { total: Rupiah; petugas: string | null; ruangan: string }): Promise<Hasil<null>>;
   tolakBooking(cabangId: Id, id: Id, alasan: string): Promise<Hasil<null>>;
   tutupHari(cabangId: Id, isi: { hari: string; tutup: boolean; alasan: string }): Promise<Hasil<KabarBooking[]>>;
+  /* Toko online. Barang, pesanan, dan chatnya milik satu cabang yang membuat tokonya. */
+  toko(cabangId: Id): Promise<Hasil<TokoKu>>;
+  simpanToko(cabangId: Id, versi: number, isi: IsiToko): Promise<Hasil<TokoKu>>;
+  alamatToko(cabangId: Id, slug: string): Promise<Hasil<TokoKu>>;
+  /** Terbit pertama dan ganti judul dicek tim dulu, sisanya langsung tampil. */
+  terbitkanToko(cabangId: Id, versi: number): Promise<Hasil<TokoKu>>;
+  bukaToko(cabangId: Id, buka: boolean): Promise<Hasil<TokoKu>>;
+  contohToko(cabangId: Id): Promise<Hasil<HalamanToko>>;
+  daftarFotoToko(cabangId: Id): Promise<Hasil<{ items: FotoToko[]; limit: number }>>;
+  /** Dua-duanya JPEG base64 yang udah dikecilin di perangkat. */
+  tambahFotoToko(cabangId: Id, isi: { large: string; small: string }): Promise<Hasil<FotoToko>>;
+  /** Alamat gambarnya, siap dipasang. */
+  gambarToko(cabangId: Id, fotoId: Id, besar: boolean): Promise<Hasil<string>>;
+  hapusFotoToko(cabangId: Id, fotoId: Id): Promise<Hasil<null>>;
+  barangToko(cabangId: Id, pilihan: { cari: string; lanjut?: string }): Promise<Hasil<{ items: BarangToko[]; next?: string; shown: number; limit: number }>>;
+  aturBarangToko(cabangId: Id, barangId: Id, isi: AturBarangToko): Promise<Hasil<BarangToko>>;
+  pesananToko(cabangId: Id, lanjut?: string): Promise<Hasil<{ items: PesananToko[]; next?: string }>>;
+  /** `shipping` cuma diisi kalau ongkirnya belum pasti waktu dipesan. */
+  terimaPesananToko(cabangId: Id, id: Id, isi: { total: Rupiah; shipping?: Rupiah }): Promise<Hasil<PesananToko>>;
+  tolakPesananToko(cabangId: Id, id: Id, alasan: string): Promise<Hasil<PesananToko>>;
+  resiToko(cabangId: Id, id: Id, isi: { shipped_with: string; tracking: string }): Promise<Hasil<PesananToko>>;
+  kurirToko(cabangId: Id, id: Id, gram: number): Promise<Hasil<PesananToko>>;
+  chatToko(cabangId: Id, lanjut?: string): Promise<Hasil<{ items: ChatToko[]; next?: string }>>;
+  isiChatToko(cabangId: Id, id: Id, lanjut?: string): Promise<Hasil<IsiChatToko>>;
+  balasChatToko(cabangId: Id, id: Id, isi: { id: Id; text: string }): Promise<Hasil<PesanChatToko>>;
+  bacaChatToko(cabangId: Id, id: Id): Promise<Hasil<null>>;
+  blokirChatToko(cabangId: Id, id: Id, blokir: boolean): Promise<Hasil<null>>;
+  sambungKurir(cabangId: Id, isi: AkunKurir): Promise<Hasil<TokoKu>>;
+  lepasKurir(cabangId: Id): Promise<Hasil<null>>;
   gajiCabang(cabangId: Id, bulan: string): Promise<Hasil<GajiCabang>>;
   aturGaji(cabangId: Id, karyawanId: Id, isi: { jenis: JenisGaji; jumlah: Rupiah }): Promise<Hasil<null>>;
   bayarGaji(cabangId: Id, karyawanId: Id, isi: KirimGaji): Promise<Hasil<SlipGaji>>;
@@ -794,3 +823,58 @@ export type NotaPutus = { id: Id; urut: number; waktu: Waktu; total: Rupiah; dit
 /** `dicek` nunggu keputusan pemilik. `bentrok` berarti nomornya udah dipakai isi lain, jadi jangan dihapus dari HP. */
 export type HasilPutus = { id: Id; status: 'masuk' | 'dicek' | 'dibatalkan' | 'bentrok'; nomor: string | null; kode: string | null; pesan: string | null };
 export type HpMasuk = { id: Id; nama: string; jenis: 'android' | 'ios'; terakhir: Waktu; masuk: boolean; sidik_jari: boolean; ini: boolean };
+
+/* Toko online. Nama isiannya sama persis dengan contracts/openapi.yaml, karena susunannya disimpan, dicek tim, dan ditampilkan apa adanya. Pilihannya di contracts/toko.json. */
+export type TautanToko = { kind: string; value: string };
+export type TemaToko = { template: string; primary: string; accent: string; background: string; card: string; shape: string; font: string; density: string; header: string; product_card: string };
+export type BlokToko = { id: string; kind: string; style: string; /** Nada warna alasnya. */ tone: string; title: string; text: string; images: Id[]; items: { title: string; text: string }[]; products: Id[]; button: string; button_to: string };
+export type TerimaToko = { pickup: boolean; courier: boolean; parcel: boolean; areas: { name: string; fee: Rupiah }[] };
+export type IsiToko = {
+  title: string; tagline: string; logo?: Id; theme: TemaToko; blocks: BlokToko[]; links: TautanToko[]; /** Pesanan dicatat di sini, bukan cuma pindah ke WA. */ record: boolean; chat: boolean;
+  receive: TerimaToko; hours: string; address: string; /** Berapa jam biasanya siap. */ ready_hours: number;
+};
+export type BarangTampil = { id: Id; name: string; category: string; story: string; images: Id[]; featured: boolean; links: TautanToko[]; units: { id: Id; name: string; price: Rupiah; available: boolean }[] };
+/** Yang dilihat pembeli. Jumlah stok, modal, dan nama orang nggak pernah ada di sini. */
+export type HalamanToko = { slug: string; business: string; content: IsiToko; open: boolean; orders: boolean; chat: boolean; pay_online: boolean; courier_rates: boolean; items: BarangTampil[] };
+export type TokoKu = {
+  /** Diurus dari cabang yang lagi dibuka. */ here: boolean; outlet: string; slug: string; url: string; status: 'unmade' | 'draft' | 'waiting' | 'live' | 'blocked'; open: boolean; /** Pesan dari tim. */ note: string; draft: IsiToko; live?: IsiToko;
+  /** Ada yang belum diterbitkan. */ changed: boolean; version: number; addon: boolean; /** Pesanannya bisa dicatat buat jenis usaha ini. */ recordable: boolean; pay_online: boolean; courier_ready: boolean; courier_connected: boolean; courier_hook?: string;
+  shown: number; shown_limit: number; images: number; images_limit: number; waiting_orders: number; unread_chats: number; slug_free_at?: Waktu; clicks: { way: string; clicks: number }[];
+};
+export type FotoToko = { id: Id; width: number; height: number; used: boolean; at: Waktu };
+export type BarangToko = { product_id: Id; name: string; category: string; price: Rupiah; shown: boolean; featured: boolean; story: string; images: Id[]; links: TautanToko[]; /** Gram. */ weight?: number };
+export type AturBarangToko = Pick<BarangToko, 'shown' | 'featured' | 'story' | 'images' | 'links' | 'weight'>;
+export type BarisToko = { product_id: Id; unit_id: Id; name: string; unit: string; quantity: number; price: Rupiah; total: Rupiah; note: string };
+export type BayarToko = { status: 'waiting' | 'paid' | 'expired' | 'check'; amount: Rupiah; qr?: string; until: Waktu };
+type StatusPesananToko = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
+export type UangTokoIsi = { lines: BarisToko[]; goods: Rupiah; extra: Rupiah; extra_name: string; /** Kosong berarti ongkirnya belum pasti. */ shipping?: Rupiah; total: Rupiah };
+export type PesananToko = UangTokoIsi & {
+  id: Id; number: string; status: StatusPesananToko; name?: string; phone?: string; address?: string; note: string; receive: string; area: string; pay: string; current_total?: Rupiah; at: Waktu; reason?: string; decider?: string;
+  order_id?: Id; order_number?: string; stage?: string; paid: boolean; shipped_with?: string; tracking?: string; payment?: BayarToko; shipment?: { status: 'asking' | 'booked' | 'picked' | 'moving' | 'done' | 'trouble' | 'failed'; service: string; cost?: Rupiah };
+};
+export type ChatToko = { id: Id; name: string; last: string; mine: boolean; at: Waktu; unread: number; blocked: boolean };
+export type PesanChatToko = { id: Id; from: 'buyer' | 'shop'; sender: string; text: string; at: Waktu };
+export type IsiChatToko = { name: string; blocked: boolean; /** Pembelinya udah baca semuanya. */ seen: boolean; items: PesanChatToko[]; next?: string };
+export type AkunKurir = { key: string; contact: string; phone: string; address: string; postal_code: string };
+
+/** Yang dipakai pembeli di halaman toko, tanpa akun. `Kunci` cuma ada di HP-nya. */
+export type Kunci = { id: Id; key: string };
+export type PilihKurir = { company: string; service: string };
+export type HitungToko = { lines: { product_id: Id; unit_id: Id; quantity: number; note: string }[]; receive: 'pickup' | 'courier' | 'parcel'; area: string; postal_code?: string; courier?: PilihKurir };
+export type HasilHitung = UangTokoIsi & { rates?: (PilihKurir & { name: string; time: string; fee: Rupiah })[] };
+export type KirimPesananToko = HitungToko & Kunci & { name: string; phone: string; address: string; note: string; pay: 'whatsapp' | 'online'; total: Rupiah };
+export type KeadaanPesananToko = UangTokoIsi & { id: Id; number: string; status: StatusPesananToko; reason?: string; stage?: string; stages?: string[]; receive: string; area: string; pay: string; at: Waktu; paid: boolean; shipped_with?: string; tracking?: string; payment?: BayarToko };
+export type ObrolanToko = { messages: { id: Id; from: 'buyer' | 'shop'; text: string; at: Waktu }[]; blocked: boolean };
+export interface LayananPembeli {
+  halaman(): Promise<Hasil<HalamanToko>>;
+  gambar(fotoId: Id, besar?: boolean): string;
+  hitung(isi: HitungToko): Promise<Hasil<HasilHitung>>;
+  pesan(isi: KirimPesananToko): Promise<Hasil<KeadaanPesananToko>>;
+  lihat(kunci: Kunci): Promise<Hasil<KeadaanPesananToko>>;
+  batal(kunci: Kunci): Promise<Hasil<KeadaanPesananToko>>;
+  tekan(tujuan: string): void;
+  lapor(isi: { reason: 'fraud' | 'fake' | 'forbidden' | 'other'; note: string }): Promise<Hasil<null>>;
+  kirimChat(isi: Kunci & { name: string; message_id: Id; text: string }): Promise<Hasil<ObrolanToko>>;
+  bacaChat(kunci: Kunci): Promise<Hasil<ObrolanToko>>;
+  dengarChat(kunci: Kunci, kabar: KabarUbah): () => void;
+}

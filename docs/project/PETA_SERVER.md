@@ -113,6 +113,9 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 | 7+ | layar dapur | `layarDapur` `pasangLayar` `cabutLayar` `mintaKodeLayar` `isiLayar` `geserTiket` `dengar` |
 | 7+ | pesan dari meja | `menuMeja` `pesanMeja` `pesananMeja` `permintaanMeja` `bukaPesanMeja` `terimaMeja` `tolakMeja` `kodeMeja` `gantiKodeMeja` |
 | 7+ | booking online | `halamanBooking` `jamBooking` `kirimBooking` `keadaanBooking` `booking` `aturBooking` `gantiTautanBooking` `terimaBooking` `tolakBooking` `tutupHari` |
+| 7+ | storefront, toko online | `toko` `simpanToko` `alamatToko` `terbitkanToko` `bukaToko` `contohToko` `daftarFotoToko` `tambahFotoToko` `gambarToko` `hapusFotoToko` `barangToko` `aturBarangToko` |
+| 7+ | storefront, pesanan, chat, kurir | `pesananToko` `terimaPesananToko` `tolakPesananToko` `resiToko` `kurirToko` `chatToko` `isiChatToko` `balasChatToko` `bacaChatToko` `blokirChatToko` `sambungKurir` `lepasKurir` |
+| 9 | billing, masa uji | `simulasiBayar` |
 | 8 | identity, HP yang masuk | `hpMasuk` `keluarkanHp` |
 | 8+ | closing, tutup akun | `bacaTutup` `tutupAkun` `batalTutup` |
 | 8 | sales, jual tanpa internet | `izinPutus` `kirimPutus` |
@@ -134,6 +137,8 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 | 7 | admin: fitur tambahan | `pantauTambahan` `pasangTambahan` `aturPunya` `koreksiKuota` `aturSaran` |
 | 7 | admin: alat kasir | `hargaiPesanan` `tolakPesanan` `bikinPesanan` `majukanPesanan` `klaimGaransi` `jawabKlaim` |
 | 7 | admin: artikel | `daftarArtikel` `bukaArtikel` `simpanArtikel` `aturArtikel` `unggahGambar` |
+| 7+ | admin: toko online | `daftarToko` `barangToko` `fotoToko` `putuskanToko` `cekLaporanToko` |
+| 9 | admin: poster | `unggahPoster` |
 | 7 | admin: server | `keadaanServer` `daftarCadangan` `buatCadangan` `cekCadangan` `daftarPerawatan` `rawatSekarang` |
 
 ## Titipan dari fase sebelumnya

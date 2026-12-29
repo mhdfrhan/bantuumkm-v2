@@ -508,6 +508,19 @@ func (d *Desk) home() (any, error) {
 			}
 		}
 	}
+	if see("usaha") {
+		rows, err := d.shops(nil)
+		if err != nil {
+			return nil, err
+		}
+		for _, x := range rows {
+			if x.Status == "menunggu" {
+				add("toko-"+x.ID.String(), "Toko online "+x.Business+" nunggu dicek", "Belum tampil ke pembeli", true, "/usaha?bagian=toko&buka="+x.ID.String())
+			} else if string(x.Reports) != "[]" {
+				add("lapor-"+x.ID.String(), "Toko online "+x.Business+" dilaporin", "Laporan pembeli", true, "/usaha?bagian=toko&buka="+x.ID.String())
+			}
+		}
+	}
 	if see("perangkat") {
 		orders, err := d.orders(nil)
 		if err != nil {

@@ -75,9 +75,14 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Usaha khas | flow.monthly | Langganan bulanan | Pemilik, manajer | TESTED | Sebelum 9 G1 | Kursus, website, kebersihan |
 | Usaha khas | flow.carry | Dibawa sales dan titip jual | Pemilik, manajer, kasir | TESTED | Sebelum 9 G2 | Distributor, roti, minuman |
 | Usaha khas | flow.material | Bahan titipan pelanggan | Pemilik, manajer | TESTED | Sebelum 9 G3 | Konveksi |
+| Toko online | store.page | Halaman toko, template, dan modul | Pemilik, manajer, pembeli | TESTED | TOK-01 | Semua paket, 30 barang |
+| Toko online | store.orders | Pesanan tercatat, lacak, dan kurir manual | Staf, pembeli | TESTED | TOK-01 | Fitur tambahan, belum dibuka dari admin |
+| Toko online | store.chat | Chat langsung | Staf, pembeli | TESTED | TOK-01 | Ikut fitur tambahan yang sama |
+| Toko online | store.pay_courier | Bayar di sini dan Biteship | Pembeli, staf | BACKEND_ONLY | TOK-01 | Tersembunyi, baru diuji dengan tiruan |
+| Admin | admin.stores | Cek toko dan laporan pembeli | Tim | TESTED | TOK-01 | |
 | Inti | account.close | Tutup akun dan usaha | Pemilik | TESTED | Sebelum 9 D1 | Ada masa tunggu, bisa dibatalkan |
 
-Ringkasan: MOCK_IMPLEMENTED 10, TESTED 43, PARTIAL 4, UI_ONLY 2, BACKEND_ONLY 1, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.
+Ringkasan: MOCK_IMPLEMENTED 10, TESTED 47, PARTIAL 4, UI_ONLY 2, BACKEND_ONLY 2, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.
 
 ## Identitas fitur di server
 Setiap fitur nanti terdaftar dengan kode, lapisan, status rilis, izin yang dibutuhkan, kelompok usaha, SKU bila berbayar, dan lokasi di layar. Sumbernya [templates.json](../blueprint-v2/data/templates.json), [addons.json](../blueprint-v2/data/addons.json), dan [rules.json](../blueprint-v2/data/rules.json). Pendaftaran fitur dibuat bersama T02 dan T06.

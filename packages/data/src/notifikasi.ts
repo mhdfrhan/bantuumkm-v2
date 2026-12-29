@@ -15,6 +15,8 @@ export type JenisNotif = {
 };
 const UBAH: Hak[] = ['buat', 'kelola'], ATUR: Hak[] = ['kelola'], SENDIRI: Hak[] = ['sendiri'];
 export const JENIS_NOTIF: JenisNotif[] = [
+  { kunci: 'toko_pesan', nama: 'Pesanan online', tombol: 'Lihat pesanannya', modul: 'toko_online', hak: UBAH, sebab: 'Kamu ngurus toko online.', penting: true },
+  { kunci: 'toko_chat', nama: 'Chat pembeli', tombol: 'Baca chatnya', modul: 'toko_online', hak: UBAH, sebab: 'Kamu ngurus toko online.', penting: true },
   { kunci: 'stok_menipis', nama: 'Barang mau habis', tombol: 'Lihat stok', modul: 'stok', hak: UBAH, sebab: 'Kamu ngurus stok.', penting: true },
   { kunci: 'belanja_datang', nama: 'Belanjaan belum datang', tombol: 'Lihat belanjaan', modul: 'pembelian', hak: UBAH, sebab: 'Kamu ngurus belanja.' },
   { kunci: 'kerja_baru', nama: 'Pesanan baru', tombol: 'Lihat pesanannya', modul: 'papan', hak: UBAH, sebab: 'Kamu ngurus pesanan.' },

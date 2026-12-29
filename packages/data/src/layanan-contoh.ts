@@ -4,6 +4,7 @@
  * pemakainya lewat simpanan.ts. Kata sandi tidak pernah disimpan.
  * Izin tetap diperiksa di tiap fungsi supaya keadaan "tanpa izin" ikut teruji, tapi penjaga aslinya adalah server.
  */
+import { buatTokoContoh } from './layanan-contoh-toko';
 import { daftarHari, jamDitawarkan, jamSah, penuh, type Rentang } from './booking';
 import { alurBaru, alurBulanan, alurCabang, alurKasir, alurSemuaCabang, alurSub, berpaket, bolehBelakangan, cariAlur, modulAlur, rapikanAlur, syaratAlur, tahapKerja, tertahan, tetangga } from './alur';
 import type { LihatNotif } from './notifikasi';
@@ -72,7 +73,13 @@ function cabangTugas(r: Ruang, peran: PeranUsaha, id?: string): string | null {
   return (orang && r.sesi.bisnis.flatMap((b) => b.cabang).find((c) => c.nama === orang.cabang)?.id) ?? null;
 }
 /** Yang nyala tapi nggak kebuka di paketnya dianggap mati. Catatannya tetap ada. */
-const aktifDi = (r: Ruang) => { const b = r.sesi.bisnis[0]!; return new Set([...modulAktif({ pola: b.pola, modul_tambahan: [] }, [...r.tambahan.filter((m) => !terkunci(r.sesi.langganan.paket, m, b.subkategori)), ...modulDariAlur(r)]), ...(adaSisaKomisi(r) ? ['komisi'] : [])]); };
+/** Pesanan toko online butuh papan Pesanan, jadi papannya ikut nyala. Tetap ada sesudah fiturnya habis selama masih ada yang belum beres, sama dengan server. */
+const papanToko = (r: Ruang) => {
+  if (!r.tambahan.includes('toko_online') || !['retail', 'fnb', 'production'].includes(r.sesi.bisnis[0]!.pola)) return [];
+  const jalan = Object.values(r.cabang).flatMap((d) => d.kerjaan).filter((k) => !k.dibatalkan && k.tahap !== alurModul(r.sesi.bisnis[0]!.pola, 'pesanan')?.at(-1)).map((k) => k.id);
+  return r.tambahanku?.punya.some((p) => p.kunci === 'storefront' && masihJalan(p)) || r.toko?.pesanan.some((p) => p.order_id && jalan.includes(p.order_id)) ? ['pesanan', 'kirim'] : [];
+};
+const aktifDi = (r: Ruang) => { const b = r.sesi.bisnis[0]!; return new Set([...modulAktif({ pola: b.pola, modul_tambahan: [] }, [...r.tambahan.filter((m) => !terkunci(r.sesi.langganan.paket, m, b.subkategori)), ...modulDariAlur(r), ...papanToko(r)]), ...(adaSisaKomisi(r) ? ['komisi'] : [])]); };
 /* Komisi. Dihitung ulang dari keadaan notanya, lalu yang ditulis cuma selisihnya, sama dengan server. */
 const komisiNyala = (r: Ruang) => r.tambahan.includes('komisi') && !terkunci(r.sesi.langganan.paket, 'komisi', r.sesi.bisnis[0]!.subkategori);
 const sisaKomisi = (r: Ruang, cabang: string, orang: string) => jumlahkan((r.komisi?.catatan ?? []).filter((x) => x.cabang_id === cabang && x.karyawan_id === orang).map((x) => x.jumlah));
@@ -1249,7 +1256,21 @@ const bolehAturAbsen = (a: BukaAbsen, k: Karyawan) => a.i.hak === 'kelola' && k.
 const pembeli = (i: Izin | null): i is Izin => pemilikAja(i) && !i.s.bantuan;
 const tawar = (i: Izin, isi: MintaTambahan) => tawarkan(isi, { sub: cariSub(i.bisnis.subkategori)!, cabang: i.bisnis.cabang, punya: i.r.tambahanku?.punya ?? [], langganan: i.r.sesi.langganan });
 
+const TOKO_ONLINE = buatTokoContoh<Izin>({
+  izin, tunggu, simpan, ok, gagal, tanpaIzin: TANPA_IZIN, catat, pelaku, punya: (i) => !perluTambahan(i, { nama: '', tambahan: 'storefront' }),
+  /** Ongkirnya udah disepakati di toko, jadi nggak ikut sakelar ongkir kasir. */
+  async tambahKerjaan(cabang, isi) {
+    const atur = (biaya: Bisnis['biaya']) => { const s = baca(), b = s.ruang[s.aktif ?? '']?.sesi.bisnis.find((x) => x.cabang.some((c) => c.id === cabang)), lama = b?.biaya; if (b) { b.biaya = biaya; tulis(s); } return lama; };
+    const lama = atur(undefined);
+    atur({ ...(lama ?? TANPA_ATURAN), ongkir: true });
+    const h = await layananContoh.tambahKerjaan(cabang, 'pesanan', isi);
+    atur(lama);
+    return h;
+  },
+});
+
 export const layananContoh: Layanan = {
+  ...TOKO_ONLINE,
   async petaUsaha() { return ok(peta); },
   async ceritakan(g) {
     await tunggu(700);
@@ -3185,6 +3206,10 @@ export const layananContoh: Layanan = {
     if (kunci) return kunci;
     if (nyala && modul === 'absensi') i.bisnis.absensi = { ...i.bisnis.absensi, toleransi: i.bisnis.absensi?.toleransi ?? TOLERANSI_AWAL, sejak: tanggalDi(zonaDi(i.bisnis)) };
     if (!nyala && modulDariAlur(i.r).includes(modul)) return gagal('masih_dipakai', 'Fitur ini dibutuhin cara usahamu sekarang. Ganti dulu caranya di Pengaturan.');
+    if (!nyala && modul === 'toko_online') {
+      const dari = new Set(i.r.toko?.pesanan.flatMap((p) => p.order_id ?? []));
+      if (Object.values(i.r.cabang).some((d) => d.kerjaan.some((k) => dari.has(k.id) && !k.dibatalkan && (k.status_bayar !== 'lunas' || k.tahap !== alurModul(i.bisnis.pola, 'pesanan')?.at(-1))))) return gagal('masih_dipakai', 'Masih ada pesanan toko online yang belum beres. Beresin dulu, baru dimatiin.');
+    }
     if (!nyala && cariModul(modul)!.halaman && Object.values(i.r.cabang).some((d) => d.kerjaan.some((k) => k.modul === modul && !k.dibatalkan && k.tahap !== alurModul(i.bisnis.pola, modul)?.at(-1)))) return gagal('masih_dipakai', 'Masih ada yang jalan di menu ini. Beresin dulu, baru dimatiin.');
     catat(i, `${nyala ? 'Nyalain' : 'Matiin'} fitur ${cariModul(modul)!.nama}`);
     i.r.tambahan = nyala ? [...new Set([...i.r.tambahan, modul])] : i.r.tambahan.filter((m) => m !== modul);

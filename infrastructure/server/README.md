@@ -48,6 +48,14 @@ Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Serv
 | Pulihkan | `sudo ./bantu.sh daftar-cadangan` lalu `sudo ./bantu.sh pulihkan <berkas>` |
 | Lihat masalah | `sudo ./bantu.sh log api` |
 
+## Alamat sendiri buat toko online
+Selama `TOKO_DOMAIN` kosong, toko dibuka di `domain/toko/nama`. Langkahnya nanti:
+1. Di Cloudflare: DNS jenis A dengan nama `*`, dan sertifikat asal buat `*.domain`.
+2. Tambah blok `*.domain` di Caddy depan dan `Caddyfile`, tujuannya `web` saja. Alamat lain tetap ditulis satu-satu.
+3. Isi `TOKO_DOMAIN`, lalu buat ulang kemasan `web`, karena alamatnya ikut tertanam.
+
+Langkah 2 belum dibuat. Jangan mengisi `TOKO_DOMAIN` sebelum itu, karena tautan tokonya jadi mati.
+
 ## Yang perlu diingat
 - `kembali` tidak memundurkan database. Migrasi harus tetap cocok dengan versi sebelumnya.
 - Cadangan harus dipulihkan dengan versi aplikasi yang sama dengan waktu dibuat. Kalau beda, perintahnya menolak.

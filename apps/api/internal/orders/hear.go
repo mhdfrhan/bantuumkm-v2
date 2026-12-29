@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -12,18 +13,24 @@ import (
 
 // Hears menjawab bagian mana saja yang tandanya boleh didengar orang ini di cabang itu.
 func (s Service) Hears(ctx context.Context, c workspace.Caller, at workspace.At) (wants func(area string) bool, err error) {
-	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Read(access.OrdersRead, access.SalesCreate, access.OrdersCreate), func(_ context.Context, p *workspace.Place) error {
+	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Read(access.OrdersRead, access.SalesCreate, access.OrdersCreate, access.StoreRead), func(_ context.Context, p *workspace.Place) error {
 		tables, bookings := p.Can(access.SalesCreate) || p.Can(access.OrdersCreate), p.Level("jadwal") >= access.Edit
 		levels := map[string]bool{}
 		for _, m := range p.Business.Active {
 			levels[m] = p.Level(m) != access.None
 		}
+		store, chats := p.Can(access.StoreRead), p.Can(access.StoreAnswer)
 		wants = func(area string) bool {
+			if strings.HasPrefix(area, "chat:") {
+				return chats
+			}
 			switch area {
 			case "meja":
 				return tables
 			case "booking":
 				return bookings
+			case "toko":
+				return store
 			}
 			return levels[area]
 		}

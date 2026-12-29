@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- Contoh tampilan toko online, bukan kode jadi. Rencananya di rencana-toko-online.md. Gambar 3D di sini menggantikan foto barang asli. -->
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contoh tampilan toko online</title>
+<style>
+@font-face { font-family: J; font-weight: 500; src: url(../../packages/ui/huruf/jakarta-medium.woff) }
+@font-face { font-family: J; font-weight: 700; src: url(../../packages/ui/huruf/jakarta-bold.woff) }
+@font-face { font-family: J; font-weight: 800; src: url(../../packages/ui/huruf/jakarta-extrabold.woff) }
+:root { --hijau: #005c3d; --mint: #dcf7e7; --krem: #fdf0d5; --peach: #ffe2d8; --biru: #dceffb; --abu: #eff4f0; --teks: #14261f; --sekunder: #476057; --tepi: #7d9388 }
+* { margin: 0; box-sizing: border-box }
+body { background: #dfe8e2; color: var(--teks); font: 500 17px/1.5 J, system-ui, sans-serif; padding: 48px }
+h1, h2, h3, .harga { letter-spacing: -.035em } b { letter-spacing: -.015em } b { font-weight: 700 }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.jajar { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; margin-bottom: 64px }
+.judul { font-size: 24px; font-weight: 800; margin-bottom: 18px }
+.layar { background: var(--abu); overflow: hidden; position: relative }
+.hp { width: 360px; height: 812px; border-radius: 40px }
+.laptop { width: 1280px; border-radius: 32px; padding-bottom: 36px }
+.isi { padding: 16px } .laptop .isi { padding: 28px 36px }
+.alamat { display: flex; justify-content: center; padding: 12px; background: #fff; color: var(--sekunder); font-size: 15px }
+.sampul { background: var(--krem); border-radius: 32px; position: relative; overflow: hidden }
+.hp .sampul { padding: 24px; height: 252px } .laptop .sampul { padding: 48px; height: 340px }
+.sampul h1 { font-weight: 800; letter-spacing: -.055em; line-height: 1 } .hp .sampul h1 { font-size: 42px; padding-top: 14px; width: 190px } .laptop .sampul h1 { font-size: 84px; padding-top: 24px }
+.sampul p { color: var(--sekunder); padding-top: 12px } .hp .sampul p { width: 158px; font-size: 16px; line-height: 1.4 } .laptop .sampul p { font-size: 20px; max-width: 460px }
+.sampul img { position: absolute } .hp .sampul .a { width: 178px; right: -22px; bottom: -12px } .laptop .sampul .a { width: 330px; right: 70px; top: 14px } .laptop .sampul .b { width: 190px; right: 380px; bottom: 6px }
+.tanda { display: inline-flex; align-items: center; gap: 6px; border-radius: 16px; padding: 4px 12px; font-size: 15px; font-weight: 700; background: var(--mint) } .tanda.tunggu { background: var(--krem) } .tanda.putih { background: #fff }
+.pil { display: flex; gap: 8px; margin: 16px 0; overflow: hidden } .pil span { flex: none; min-height: 48px; padding: 0 20px; border-radius: 99px; background: #fff; font-weight: 700; display: flex; align-items: center; gap: 8px } .pil .on { background: var(--hijau); color: #fff } .pil .ikon { width: 48px; padding: 0; justify-content: center }
+.laptop .pil { margin: 24px 0 } .cari { flex: 1 !important; color: var(--sekunder); font-weight: 500 !important }
+.barang > * { min-width: 0 } .barang { display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .laptop .barang { grid-template-columns: repeat(4, 1fr); gap: 20px }
+.kartu { background: #fff; border-radius: 28px; padding: 8px } .laptop .kartu { border-radius: 32px; padding: 10px }
+.foto { border-radius: 22px; height: 136px; display: grid; place-items: center; background: var(--mint) } .laptop .foto { height: 216px; border-radius: 24px } .foto img { height: 108px } .laptop .foto img { height: 172px }
+.krem { background: var(--krem) } .peach { background: var(--peach) } .biru { background: var(--biru) } .mint { background: var(--mint) }
+.ket { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; padding: 10px 4px 6px 8px } .laptop .ket { padding: 16px 8px 10px 12px } .ket b { display: block; line-height: 1.25 } .harga { font-weight: 800; white-space: nowrap } .laptop .harga { font-size: 20px } .laptop .ket b { font-size: 18px } .ket small { display: block; font-size: 15px; color: var(--sekunder) }
+.bulat { width: 44px; height: 44px; border-radius: 99px; background: var(--mint); display: grid; place-items: center; flex: none }
+.tombol { min-height: 58px; border-radius: 99px; background: var(--hijau); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 24px; white-space: nowrap } .tombol.dua { background: var(--mint); color: var(--teks) } .tombol.antara { justify-content: space-between }
+.mengambang { position: absolute; left: 16px; right: 16px; bottom: 16px }
+.panel:not(.krem) { background: #fff } .panel { border-radius: 32px; padding: 20px } .panel + .panel { margin-top: 12px }
+.fotobesar { height: 300px; display: grid; place-items: center; position: relative } .fotobesar img { height: 230px } .kembali { position: absolute; left: 16px; top: 16px; background: #fff }
+.rinci { background: #fff; border-radius: 32px 32px 0 0; margin-top: -28px; position: relative; padding: 24px 20px; height: 540px } .rinci h2 { font-size: 28px; line-height: 1.1; font-weight: 800 } .rinci .harga { font-size: 24px; padding: 6px 0 }
+.pilih { display: flex; gap: 8px; padding: 12px 0 16px } .pilih span { flex: 1; min-height: 48px; border-radius: 24px; background: var(--abu); font-weight: 700; display: grid; place-items: center } .pilih .on { background: var(--hijau); color: #fff }
+.lain { padding-top: 16px } .lain > b { display: block; padding-bottom: 8px } .baris { display: flex; align-items: center; gap: 12px; min-height: 52px } .baris > :nth-child(2) { flex: 1 } .baris small { color: var(--sekunder); font-size: 15px }
+.dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .kotak { background: var(--abu); border-radius: 24px; padding: 0 16px; min-height: 52px; display: flex; align-items: center; gap: 10px; font-weight: 700 }
+.item { display: flex; align-items: center; gap: 12px; padding-bottom: 12px } .item .kecil { width: 60px; height: 60px; border-radius: 20px; display: grid; place-items: center } .item .kecil img { height: 48px } .item > div:nth-child(2) { flex: 1; line-height: 1.3 }
+label { display: block; font-weight: 700; padding: 10px 0 4px; font-size: 16px } .isian { min-height: 50px; border: 2px solid var(--tepi); border-radius: 20px; padding: 0 16px; display: flex; align-items: center }
+.ubah { display: flex; align-items: center; gap: 12px; background: var(--mint); border-radius: 99px; height: 44px; padding: 0 12px } .jumlah { display: flex; justify-content: space-between; padding: 3px 4px } .total { background: var(--krem); border-radius: 24px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px } .total b { font-size: 22px; font-weight: 800 }
+.langkah { display: grid; gap: 14px } .langkah div { display: flex; gap: 12px; align-items: center; color: var(--sekunder) } .langkah i { width: 32px; height: 32px; border-radius: 99px; background: var(--abu); display: grid; place-items: center; font-style: normal; font-weight: 700; flex: none } .langkah .sudah { color: var(--teks); font-weight: 700 } .langkah .sudah i { background: var(--mint) } .langkah .kini i { background: var(--hijau); color: #fff }
+.atur { display: grid; grid-template-columns: 1fr 392px; gap: 28px; padding: 36px; width: 1280px } .atur h1 { font-size: 38px; font-weight: 800; letter-spacing: -.045em } .atur h3 { font-size: 20px; font-weight: 800 } .atur .panel { padding: 26px 28px } .atur .panel + .panel { margin-top: 20px }
+.saklar { width: 52px; height: 32px; border-radius: 99px; background: var(--hijau); position: relative; flex: none } .saklar::after { content: ""; position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; border-radius: 99px; background: #fff } .saklar.mati { background: var(--tepi) } .saklar.mati::after { right: auto; left: 4px }
+.warna { display: flex; gap: 12px; padding-top: 12px } .warna i { width: 52px; height: 52px; border-radius: 20px } .warna .on { outline: 3px solid var(--hijau); outline-offset: 3px }
+.mini { zoom: .92 } .kaki { text-align: center; color: var(--sekunder); font-size: 16px; padding: 28px 0 0; display: flex; gap: 8px; justify-content: center; align-items: center } .kaki img { height: 20px }
+</style></head><body>
+
+<div class="jajar">
+<section><p class="judul">1. Depan toko di laptop</p><div class="layar laptop"><div class="alamat">farhanstore.bantuumkm.id</div><div class="isi">
+  <div class="sampul"><span class="tanda putih">Buka sampai 21.00</span><h1>Farhan Store</h1><p>Kopi, roti, dan kebutuhan harian. Bisa diambil atau diantar.</p><img class="b" src="../../packages/ui/gambar/roti.webp" alt=""><img class="a" src="../../packages/ui/gambar/kopi.webp" alt=""></div>
+  <div class="pil"><span class="on">Semua</span><span>Minuman</span><span>Makanan</span><span>Sembako</span><span>Pakaian</span><span class="cari"><svg viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Cari barang</span></div>
+  <div class="barang">
+    <div class="kartu"><div class="foto krem"><img src="../../packages/ui/gambar/kopi.webp" alt=""></div><div class="ket"><span><b>Kopi susu aren</b><span class="harga">Rp18.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div>
+    <div class="kartu"><div class="foto peach"><img src="../../packages/ui/gambar/roti.webp" alt=""></div><div class="ket"><span><b>Roti sobek cokelat</b><span class="harga">Rp22.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div>
+    <div class="kartu"><div class="foto mint"><img src="../../packages/ui/gambar/baju.webp" alt=""></div><div class="ket"><span><b>Kaos polos</b><span class="harga">Rp65.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span></div></div>
+    <div class="kartu"><div class="foto biru"><img src="../../packages/ui/gambar/beras.webp" alt=""></div><div class="ket"><span><b>Beras 5 kg</b><span class="harga">Rp78.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div>
+  </div><p class="kaki">Dibuat pakai <img src="../../packages/ui/gambar/logo.svg" alt="BantuUMKM"></p></div></div></section>
+</div>
+
+<div class="jajar">
+<section><p class="judul">2. Depan toko di HP</p><div class="layar hp"><div class="isi">
+  <div class="sampul"><span class="tanda putih">Buka sampai 21.00</span><h1>Farhan Store</h1><p>Kopi, roti, dan kebutuhan harian.</p><img class="a" src="../../packages/ui/gambar/kopi.webp" alt=""></div>
+  <div class="pil"><span class="ikon"><svg viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span><span class="on">Semua</span><span>Minuman</span><span>Makanan</span></div>
+  <div class="barang">
+    <div class="kartu"><div class="foto krem"><img src="../../packages/ui/gambar/kopi.webp" alt=""></div><div class="ket"><span><b>Kopi susu aren</b><span class="harga">Rp18.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div>
+    <div class="kartu"><div class="foto peach"><img src="../../packages/ui/gambar/roti.webp" alt=""></div><div class="ket"><span><b>Roti sobek cokelat</b><span class="harga">Rp22.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div>
+    <div class="kartu"><div class="foto mint"><img src="../../packages/ui/gambar/baju.webp" alt=""></div></div>
+    <div class="kartu"><div class="foto biru"><img src="../../packages/ui/gambar/beras.webp" alt=""></div></div>
+  </div></div><div class="mengambang tombol antara"><span>Lihat keranjang (2)</span><span>Rp83.000</span></div></div></section>
+
+<section><p class="judul">3. Rincian barang</p><div class="layar hp"><div class="fotobesar mint"><span class="bulat kembali"><svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span><img src="../../packages/ui/gambar/baju.webp" alt=""></div>
+  <div class="rinci"><h2>Kaos polos</h2><p class="harga">Rp65.000</p><div class="pilih"><span>S</span><span class="on">M</span><span>L</span><span>XL</span></div>
+  <div class="tombol"><svg viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Masukkan keranjang</div>
+  <div class="lain"><b>Beli di tempat lain</b><div class="baris"><svg viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg><span>Shopee<br><small>Rp69.000</small></span><svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></div><div class="baris"><svg viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg><span>Tokopedia<br><small>Harga ikut di Tokopedia</small></span><svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></div><div class="baris"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg><span>Tanya lewat WA</span><svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></div></div></div></div></section>
+
+<section><p class="judul">4. Keranjang</p><div class="layar hp"><div class="isi"><div class="panel">
+  <div class="item"><div class="kecil krem"><img src="../../packages/ui/gambar/kopi-kecil.webp" alt=""></div><div><b>Kopi susu aren</b><br>Rp18.000</div><span class="ubah"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg><b>1</b><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div>
+  <div class="item"><div class="kecil mint"><img src="../../packages/ui/gambar/baju-kecil.webp" alt=""></div><div><b>Kaos polos, M</b><br>Rp65.000</div><span class="ubah"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg><b>1</b><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div>
+  <div class="pilih" style="padding:4px 0 2px"><span>Ambil sendiri</span><span class="on">Diantar</span></div>
+  <label>Nama</label><div class="isian">Rina</div><label>Nomor WA</label><div class="isian">0812 0000 0000</div><label>Alamat</label><div class="isian">Jl. Melati No. 8</div></div>
+  <div class="panel"><div class="jumlah"><span>Barang</span><span>Rp83.000</span></div><div class="jumlah"><span>Ongkir, kurir toko</span><span>Rp10.000</span></div><div class="total">Total<b>Rp93.000</b></div><div class="tombol">Kirim pesanan</div></div></div></div></section>
+
+<section><p class="judul">5. Lacak pesanan</p><div class="layar hp"><div class="isi"><div class="panel krem"><p>Pesanan FS-0127</p><h2 style="font-size:36px;line-height:1.05;font-weight:800;padding:8px 0 10px">Nunggu dibayar</h2><p>Barangnya udah disimpan buat kamu sampai jam 17.30.</p></div>
+  <div class="panel"><div class="jumlah" style="align-items:center"><span>Bayar ke Farhan Store</span></div><div style="font-size:34px;font-weight:800;letter-spacing:-.05em;padding:2px 4px 12px">Rp93.000</div><div class="dua-kolom"><div class="kotak">QRIS</div><div class="kotak">Transfer</div></div></div>
+  <div class="panel"><div class="langkah"><div class="sudah"><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>Pesanan diterima</div><div class="sudah kini"><i>2</i>Nunggu dibayar</div><div><i>3</i>Disiapin</div><div><i>4</i>Diantar</div></div></div>
+  <div class="tombol dua" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Chat toko</div></div></div></section>
+</div>
+
+<div class="jajar"><section><p class="judul">6. Pemilik mengatur tokonya dari dashboard</p><div class="layar" style="border-radius:32px"><div class="atur"><div><h1>Toko online</h1><p style="color:var(--sekunder);padding:6px 0 22px">Yang kamu ubah langsung kelihatan di sebelah.</p>
+  <div class="panel"><h3>Alamat toko</h3><div class="isian" style="margin-top:12px;justify-content:space-between"><b>farhanstore<span style="font-weight:500;color:var(--sekunder)">.bantuumkm.id</span></b><span class="tanda">Bisa dipakai</span></div></div>
+  <div class="panel"><h3>Tempat jualan</h3><p style="color:var(--sekunder);padding-bottom:8px">Nyalakan yang kamu mau. Tiap barang boleh beda.</p>
+    <div class="baris"><svg viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg><span><b>Pesan di sini</b><br><small>Masuk ke Pesanan online, stoknya ikut</small></span><i class="saklar"></i></div>
+    <div class="baris" style="min-height:64px"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg><span><b>WA</b><br><small>Dicatat dulu, baru buka WA</small></span><i class="saklar"></i></div>
+    <div class="baris" style="min-height:64px"><svg viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg><span><b>Shopee</b><br><small>shopee.co.id/farhanstore</small></span><i class="saklar"></i></div>
+    <div class="baris" style="min-height:64px"><svg viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg><span><b>Tokopedia</b><br><small>tokopedia.com/farhanstore</small></span><i class="saklar"></i></div>
+    <div class="baris" style="min-height:64px"><svg viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg><span><b>Instagram</b><br><small>Belum diisi</small></span><i class="saklar mati"></i></div>
+    <div class="tombol dua" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Tambah tempat jualan</div></div>
+  <div class="panel"><h3>Warna alas</h3><div class="warna"><i class="mint"></i><i class="krem on"></i><i class="peach"></i><i class="biru"></i></div></div></div>
+  <div><div class="mini"><div class="layar hp" style="background:#fff;width:392px"><div class="isi">
+  <div class="sampul"><span class="tanda putih">Buka sampai 21.00</span><h1>Farhan Store</h1><p>Kopi, roti, dan kebutuhan harian.</p><img class="a" src="../../packages/ui/gambar/kopi.webp" alt=""></div>
+  <div class="pil"><span class="on">Semua</span><span style="background:var(--abu)">Minuman</span><span style="background:var(--abu)">Makanan</span></div>
+  <div class="barang"><div class="kartu"><div class="foto krem"><img src="../../packages/ui/gambar/kopi.webp" alt=""></div><div class="ket"><span><b>Kopi susu aren</b><span class="harga">Rp18.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div><div class="kartu"><div class="foto peach"><img src="../../packages/ui/gambar/roti.webp" alt=""></div><div class="ket"><span><b>Roti sobek cokelat</b><span class="harga">Rp22.000</span></span><span class="bulat"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div></div></div></div></div>
+  <div class="tombol" style="margin-top:18px">Terbitkan</div></div></div></div></section></div>
+</body></html>

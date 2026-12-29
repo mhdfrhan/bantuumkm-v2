@@ -573,7 +573,7 @@ var (
 	addonScope   = map[string]string{"business": "usaha", "outlet": "cabang", "tenant": "ruang"}
 	addonStatus  = map[string]string{"draft": "draf", "test": "uji", "public": "umum", "stopped": "henti"}
 	// built adalah fitur tambahan yang cara kerjanya sudah jadi di aplikasi. Jasa dikerjakan orang, jadi tidak perlu ada di sini.
-	built      = []string{"brand_receipt"}
+	built      = []string{"brand_receipt", "storefront"}
 	addonQuota = map[string]string{"staff": "karyawan", "outlet": "cabang"}
 )
 

@@ -116,6 +116,13 @@ func (s Service) SetModule(ctx context.Context, c workspace.Caller, tenant, busi
 				return problem.Rule("STILL_USED", "Masih ada belanjaan yang belum datang atau belum lunas. Beresin dulu, ya.")
 			}
 		}
+		if !on && module == catalog.OnlineStore {
+			if open, err := w.HasOpenStoreOrder(ctx, dbgen.HasOpenStoreOrderParams{TenantID: tenant, BusinessID: business}); err != nil {
+				return err
+			} else if open {
+				return problem.Rule("STILL_USED", "Masih ada pesanan toko online yang belum beres. Beresin dulu, baru dimatiin.")
+			}
+		}
 		if !on && len(b.Template.Stages(module)) > 0 {
 			if n, err := w.CountOpenOrders(ctx, dbgen.CountOpenOrdersParams{TenantID: tenant, BusinessID: business, Module: &module}); err != nil {
 				return err

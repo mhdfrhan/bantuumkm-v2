@@ -42,7 +42,7 @@ export function DaftarHarga() {
       </ul>
       <IsiPaket />
       <PaketKhusus><p className="khusus__aksi"><TombolTautan teks="Lihat cara kerjanya" href="/modul-khusus" variant="terang" /></p></PaketKhusus>
-      <p className="pesan"><Gambar nama="label" kecil />Harganya masih rancangan ya, jadi bisa berubah sebelum pendaftaran dibuka.</p>
+      <p className="pesan"><Gambar nama="label" kecil />Sekarang masih masa percobaan, jadi harganya masih bisa berubah.</p>
       <p className="sr-only" role="status">{masa !== '1' && `Harga ${ket} ditampilkan.`}</p>
     </section>
   );

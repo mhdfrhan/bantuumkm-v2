@@ -1,19 +1,25 @@
-import { Gelembung } from '@bantu/ui/components/obrolan';
-import { urut } from '@bantu/ui/lib/urut';
-import { contohFitur, type BagianContoh } from '@bantu/data/contoh-fitur';
+'use client';
+import { lazy, Suspense } from 'react';
+import { contohFitur, type BagianContoh } from '../../../data/src/contoh-fitur';
+import { urut } from '../lib/urut';
+import { Gelembung } from './obrolan';
 
-/** Gambaran fitur yang belum dipunyai, pakai angka karangan. Nggak muncul kalau fiturnya nggak punya contoh. */
+/* Isinya besar, jadi baru diambil waktu dibuka. */
+const PeragaToko = lazy(() => import('../toko/peraga').then((x) => ({ default: x.PeragaToko })));
+
+/** Gambaran fitur yang belum dipunyai, pakai angka karangan. Dipakai di dashboard dan di situs publik. Nggak muncul kalau fiturnya nggak punya contoh. */
 export function ContohFitur({ kunci }: { kunci: string }) {
   const isi = contohFitur(kunci);
   if (!isi) return null;
   return (
-    <section aria-label="Contoh tampilan" className="grid gap-4 rounded-[2rem] bg-abu p-5 sm:p-6">
+    <section aria-label="Contoh tampilan" className="grid min-w-0 gap-4 rounded-[2rem] bg-abu p-5 sm:p-6">
       <div><h3 className="text-xl font-extrabold tracking-[-0.03em]">Nanti tampilannya begini</h3><p className="text-base text-sekunder">Cuma contoh, bukan catatan usahamu.</p></div>
       {isi.map((b, n) => <Bagian key={n} b={b} />)}
     </section>
   );
 }
 function Bagian({ b }: { b: BagianContoh }) {
+  if (b.jenis === 'toko') return <Suspense fallback={<p role="status" className="animate-denyut py-10 text-center font-bold">Lagi nyiapin contohnya</p>}><PeragaToko /></Suspense>;
   if (b.jenis === 'obrolan') return <div className="grid gap-3">{b.isi.map((x) => <Gelembung key={x.teks} dari={x.dari} alas="bg-white">{x.teks}</Gelembung>)}</div>;
   if (b.jenis === 'angka') return <dl className="grid gap-3 min-[26rem]:grid-cols-2">{b.isi.map((x) => <div key={x.nama} className="rounded-3xl bg-white px-5 py-4"><dt className="text-base text-sekunder">{x.nama}</dt><dd className="text-2xl font-extrabold tracking-[-0.04em]">{x.nilai}</dd></div>)}</dl>;
   return (

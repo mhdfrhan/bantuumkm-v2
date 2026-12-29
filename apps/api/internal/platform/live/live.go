@@ -23,6 +23,10 @@ const (
 	// Satu orang boleh membuka di beberapa HP dan tab, tapi tidak bisa menghabiskan jatah semua orang.
 	perPerson = 6
 	perServer = 2000
+	// Pembeli tidak punya akun, jadi jatahnya terpisah dan tidak bisa menghabiskan jatah staf.
+	perGuest   = 3
+	perAddress = 20
+	allGuests  = 800
 )
 
 type Place struct{ Tenant, Outlet uuid.UUID }
@@ -35,6 +39,7 @@ type Seat struct {
 	wants  func(area string) bool
 	areas  []string
 	closed bool
+	guest  string
 	Bell   chan struct{}
 	Gone   chan struct{}
 }
@@ -45,6 +50,7 @@ type Hub struct {
 	closed bool
 	total  int
 	people map[string]int
+	guests int
 	rooms  map[Place]map[*Seat]struct{}
 }
 
@@ -72,6 +78,39 @@ func (h *Hub) Join(at Place, who string, wants func(area string) bool) (*Seat, e
 	return s, nil
 }
 
+// JoinGuest sama dengan Join, buat yang tidak punya akun. address adalah alamat internetnya.
+func (h *Hub) JoinGuest(at Place, who, address string, wants func(area string) bool) (*Seat, error) {
+	who, address = "tamu:"+who, "alamat:"+address
+	h.mu.Lock()
+	if h.guests >= allGuests || h.people[who] >= perGuest || h.people[address] >= perAddress {
+		h.mu.Unlock()
+		return nil, problem.TooFast(time.Minute)
+	}
+	h.guests++
+	h.people[address]++
+	h.mu.Unlock()
+	s, err := h.Join(at, who, wants)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if err != nil {
+		h.guest(address)
+		return nil, err
+	}
+	if s.closed {
+		h.guest(address)
+	} else {
+		s.guest = address
+	}
+	return s, nil
+}
+
+func (h *Hub) guest(address string) {
+	h.guests--
+	if h.people[address]--; h.people[address] == 0 {
+		delete(h.people, address)
+	}
+}
+
 func (s *Seat) Leave() {
 	s.hub.mu.Lock()
 	defer s.hub.mu.Unlock()
@@ -85,6 +124,9 @@ func (h *Hub) drop(s *Seat) {
 	s.closed = true
 	close(s.Gone)
 	h.total--
+	if s.guest != "" {
+		h.guest(s.guest)
+	}
 	if h.people[s.who]--; h.people[s.who] == 0 {
 		delete(h.people, s.who)
 	}

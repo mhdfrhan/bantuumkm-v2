@@ -32,6 +32,8 @@ const (
 	HelpAnswer   = "bantuan_dibalas"
 	NewDevice    = "masuk_baru"
 	WrongPass    = "masuk_salah"
+	StoreOrder   = "toko_pesan"
+	StoreChat    = "toko_chat"
 )
 
 // board berarti menu kerja usaha itu: pesanan, dapur, jadwal, dan lainnya. Menu persisnya ikut kejadiannya.
@@ -63,6 +65,8 @@ var (
 
 // Kinds harus sama dengan JENIS_NOTIF di packages/data/src/notifikasi.ts. Dijaga kinds_test.go.
 var Kinds = []Kind{
+	{Key: StoreOrder, Name: "Pesanan online", Menu: "toko_online", Levels: change, Reason: "Kamu ngurus toko online.", Important: true},
+	{Key: StoreChat, Name: "Chat pembeli", Menu: "toko_online", Levels: change, Reason: "Kamu ngurus toko online.", Important: true},
 	{Key: LowStock, Name: "Barang mau habis", Menu: "stok", Levels: change, Reason: "Kamu ngurus stok.", Important: true},
 	{Key: LatePurchase, Name: "Belanjaan belum datang", Menu: "pembelian", Levels: change, Reason: "Kamu ngurus belanja."},
 	{Key: NewOrder, Name: "Pesanan baru", Menu: board, Levels: change, Reason: "Kamu ngurus pesanan."},

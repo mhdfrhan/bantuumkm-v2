@@ -9,6 +9,7 @@ Kasir cukup melihat tugas di cabangnya. Uji keberhasilan awal: satu toko yang me
 | Untuk | Baca |
 |---|---|
 | Acuan produk dan teknik | **[Blueprint v2](docs/blueprint-v2/README.md)**, [peta kerja](docs/blueprint-v2/MULAI-DI-SINI.md), [10 kategori dan 57 jenis usaha](docs/blueprint-v2/KATEGORI.md) |
+| Penjelasan semua fitur, paket, dan fitur tambahan | **[Semua fitur](docs/FITUR.md)** |
 | Aturan kerja agent | [AGENTS.md](AGENTS.md) |
 | Keputusan pemilik di luar v2 | [Arahan pemilik](docs/project/ARAHAN_PEMILIK.md) |
 | Kondisi sekarang | [Status](docs/project/CURRENT_STATUS.md), [catatan kemajuan](docs/project/PROGRESS_LOG.md) |

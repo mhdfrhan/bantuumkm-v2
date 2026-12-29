@@ -58,6 +58,7 @@ Diperbarui 28 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 | MOB-03 | Sambungan printer thermal Bluetooth | P2 | Tinggi | IMPLEMENTED | Printer asli |
 | T08 | Pembayaran pedagang (sandbox) | P4 | Sedang | DEFERRED | T03, T06, pilihan penyedia |
 | T09 | Pengiriman | P4 | Rendah | DEFERRED | T06, T07 |
+| TOK-01 | Toko online, [rencananya](../rancangan/rencana-toko-online.md) | P4 | Sedang | TESTED | Pemasangan, alamat bintang Cloudflare. Bayar menunggu D06, Biteship menunggu D09 |
 | T10 | Kuota, AI, dan WhatsApp | P4 | Rendah | DEFERRED | T06, T09 |
 | T11 | Uji pilot dan kapasitas | P5 | Tinggi | NOT_STARTED | T04, T05, T06 |
 

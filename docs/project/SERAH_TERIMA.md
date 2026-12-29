@@ -34,6 +34,7 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 | Sebelum 8 | Sebelas fitur yang bisa dibuat sendiri, daftarnya di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md) | Selesai 26 Des 2026 |
 | Sebelum 8 | Tambahan yang bisa diatur, uang balik, alat kasir, Paket Khusus, Syarat: [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md) | Selesai 27 Des 2026 |
 | Sebelum 9 | Bug, celah, dan fitur yang belum ada: [rencana sebelum Fase 9](../rancangan/rencana-sebelum-fase-9.md), keputusannya [0024](../decisions/0024-pembenahan-sebelum-fase-9.md) | Selesai 28 Des 2026. HP asli belum |
+| Sesudah 8 | Toko online tiap usaha, keputusannya [0027](../decisions/0027-toko-online.md) | Selesai di laptop 29 Des 2026, belum di-commit dan belum dipasang. Bayar di halaman dan Biteship tersembunyi |
 | **8** | **Aplikasi HP disambungkan ke server** | Kode selesai 27 Des 2026. HP, printer, dan iPhone asli belum |
 | 9 | Hosting dan layanan luar: [rencana Fase 9](../rancangan/rencana-fase-9.md) | Bagian A ditulis 28 Des 2026, [cara memasangnya](../../infrastructure/server/README.md). Lolos dipasang dari nol di GitHub. B menunggu domain dan server. Konten promosi di sesi lain, `docs/promosi/` |
 | 10 | Siap rilis | Belum |

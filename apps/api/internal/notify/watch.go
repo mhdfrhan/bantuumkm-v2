@@ -115,6 +115,10 @@ func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Tim
 		if err := w.ForgetTold(ctx, tenant); err != nil {
 			return err
 		}
+		// Data pembeli toko online tidak disimpan lebih lama dari yang dijanjikan di halaman tokonya.
+		if err := errors.Join(w.ForgetStoreBuyers(ctx, tenant), w.ForgetStoreChats(ctx, tenant)); err != nil {
+			return err
+		}
 		return errors.Join(planEnding(ctx, w, now), priceRises(ctx, w, now))
 	}); err != nil {
 		return err

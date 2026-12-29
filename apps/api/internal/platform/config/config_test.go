@@ -166,3 +166,48 @@ func TestFakePaymentStaysLocal(t *testing.T) {
 		}
 	}
 }
+
+// Bayar dan kurir toko yang tiruan tidak boleh menyala di server yang dipakai orang, walau lagi masa uji.
+func TestStoreSettings(t *testing.T) {
+	key := strings.Repeat("k", 32)
+	try := func(listen, origins string, more map[string]string) (Config, error) {
+		for _, k := range []string{"TOKO_DOMAIN", "SITUS_URL", "API_URL", "TOKO_KURIR", "TOKO_BAYAR", "TOKO_BAYAR_KEY", "PAYMENT_PROVIDER", "TRUSTED_PROXIES", "MASA_UJI"} {
+			t.Setenv(k, more[k])
+		}
+		t.Setenv("SECRET_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+		t.Setenv("DATABASE_URL", "x")
+		t.Setenv("LISTEN_ADDR", listen)
+		t.Setenv("ALLOWED_ORIGINS", origins)
+		return Load()
+	}
+	const here, local, out, live = "127.0.0.1:8080", "http://localhost:3001", "0.0.0.0:8080", "https://app.contoh.id"
+	if c, err := try(out, live, nil); err != nil || c.StorePay != "" || c.StoreCourier != "" || c.StoreDomain != "" {
+		t.Error("bawaannya harus tertutup:", err)
+	}
+	if c, err := try(out, live, map[string]string{"TOKO_DOMAIN": "contoh.id", "SITUS_URL": "https://contoh.id", "API_URL": "https://api.contoh.id", "TOKO_KURIR": "biteship"}); err != nil || c.StoreDomain != "contoh.id" || c.StoreCourier != "biteship" {
+		t.Error(err)
+	}
+	if _, err := try(here, local, map[string]string{"TOKO_BAYAR": "fake", "TOKO_BAYAR_KEY": key, "TOKO_KURIR": "fake"}); err != nil {
+		t.Error(err)
+	}
+	for _, x := range []struct {
+		listen, origins string
+		more            map[string]string
+	}{
+		{out, live, map[string]string{"TOKO_BAYAR": "fake", "TOKO_BAYAR_KEY": key}},
+		{out, live, map[string]string{"TOKO_BAYAR": "fake", "TOKO_BAYAR_KEY": key, "MASA_UJI": "ya"}},
+		{out, live, map[string]string{"TOKO_KURIR": "fake"}},
+		{out, live, map[string]string{"TOKO_KURIR": "fake", "MASA_UJI": "ya"}},
+		{here, local, map[string]string{"TOKO_BAYAR": "fake", "TOKO_BAYAR_KEY": "pendek"}},
+		{here, local, map[string]string{"TOKO_BAYAR": "midtrans", "TOKO_BAYAR_KEY": key}},
+		{here, local, map[string]string{"TOKO_KURIR": "lain"}},
+		{here, local, map[string]string{"TOKO_DOMAIN": "https://contoh.id"}},
+		{here, local, map[string]string{"TOKO_DOMAIN": "*.contoh.id"}},
+		{here, local, map[string]string{"SITUS_URL": "http://contoh.id"}},
+		{here, local, map[string]string{"API_URL": "https://contoh.id/v1"}},
+	} {
+		if _, err := try(x.listen, x.origins, x.more); err == nil || strings.Contains(err.Error(), key) {
+			t.Errorf("diterima: %v %v", x, err)
+		}
+	}
+}

@@ -375,6 +375,38 @@ func (e entry) text(action string) string {
 		return "Setujui booking " + name
 	case "booking.reject":
 		return "Tolak booking " + name + e.because()
+	case "store.create":
+		return "Bikin toko online " + e.say("title")
+	case "store.address":
+		return "Ganti alamat toko online jadi " + e.say("slug")
+	case "store.publish":
+		return "Terbitin toko online " + e.say("title")
+	case "store.open":
+		if on, _ := e.After["open"].(bool); on {
+			return "Buka toko online"
+		}
+		return "Tutup toko online"
+	case "store.accept":
+		return "Terima pesanan online " + e.say("number")
+	case "store.reject":
+		return "Tolak pesanan online " + e.say("number") + e.because()
+	case "store.track":
+		return "Isi resi pesanan online " + e.say("number")
+	case "store.ship":
+		return "Pesan kurir buat pesanan online " + e.say("number")
+	case "store.courier":
+		if on, _ := e.After["connected"].(bool); on {
+			return "Sambungin akun kurir"
+		}
+		return "Lepas akun kurir"
+	case "store.block":
+		if on, _ := e.After["blocked"].(bool); on {
+			return "Blokir chat pembeli"
+		}
+		return "Buka blokir chat pembeli"
+	case "store.team":
+		text := map[string]string{"setuju": "Toko onlinenya disetujui", "tolak": "Toko onlinenya diminta diperbaiki", "tutup": "Toko onlinenya ditutup sementara", "buka": "Toko onlinenya dibuka lagi"}[e.say("decision")]
+		return text + e.because()
 	case "table.codes":
 		return "Bikin kode baru buat " + e.say("tables") + " meja"
 	case "table.open":

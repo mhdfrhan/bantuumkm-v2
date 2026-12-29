@@ -24,8 +24,23 @@ Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-ma
 - [ ] Kosongkan `MASA_UJI` di rahasia server, lalu pasang penyedia bayar asli.
 - [ ] Matikan poster "Masa uji" di admin, Tulisan, Poster.
 - [ ] Tutup Saldo lagi sampai dicek orang hukum.
+- [ ] Ganti dua tulisan "masa percobaan" di situs: kabar di bawah tombol halaman depan (dari admin, Tulisan) dan catatan di bawah harga (`apps/web/komponen/daftar-harga.tsx`).
+- [ ] Begitu aplikasi HP ada di Play Store, ganti jawaban soal internet mati (`LURING` di `packages/data/src/tulisan.ts`, atau dari admin). Sekarang ditulis belum bisa diunduh.
 - [ ] Ganti kunci NVIDIA. Pendaftaran sekarang terbuka, jadi jatahnya bisa dipakai siapa saja yang mendaftar.
 - [ ] Buat ulang `server.gen.ts` dengan `openapi-typescript`, menunggu izin memasangnya. `simulated` dan `posters` masih ditulis tangan di `packages/data`.
+
+## Toko online
+Selesai di laptop 29 Des 2026, belum dipasang. Rinciannya di [0027](../decisions/0027-toko-online.md).
+- [ ] Tanya orang hukum: kewajiban BantuUMKM sebagai tempat jualan online, dan data pembeli. Tambahkan ke Syarat dan kebijakan privasi, termasuk chat yang disimpan 90 hari.
+- [ ] Tentukan siapa di tim yang mengecek toko baru tiap hari. Toko pertama tidak tampil sebelum disetujui.
+- [ ] Buka penjualan "Katalog dan pesanan online" di admin, Fitur tambahan. Sekarang draf.
+- [ ] Alamat bintang: DNS `*` dan sertifikat asal `*.bantuumkm.id`, satu blok di `depan.caddy` dan `Caddyfile`, baru isi `TOKO_DOMAIN`.
+- [ ] `TOKO_BAYAR` cuma mengenal tiruan. Sambungan Midtrans atau DOKU atas nama usaha dibuat sesudah kerja samanya jadi.
+- [ ] Coba Biteship asli sebelum `TOKO_KURIR` diisi.
+- [ ] Foto toko pindah ke R2.
+- [ ] Aplikasi HP dibangun ulang. Unggah foto toko butuh modul Android dan iPhone yang baru. Yang iPhone belum pernah dikompilasi.
+- [ ] Halaman toko masih `noindex` seperti situs lainnya.
+- [ ] Notifikasi pesanan dan chat baru tampil di dalam aplikasi, sampai Firebase dipasang.
 
 ## Celah fitur tambahan dan alat
 Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../rancangan/rencana-bisnis.md#4-hasil-cek-admin). Belum dibenahi, menunggu persetujuan pemilik.

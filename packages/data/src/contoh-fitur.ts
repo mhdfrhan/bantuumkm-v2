@@ -6,7 +6,9 @@ export type BagianContoh =
   | { jenis: 'angka'; isi: { nama: string; nilai: string }[] }
   | { jenis: 'batang'; judul?: string; isi: { nama: string; nilai: string; /** 0 sampai 100. */ isi: number }[] }
   | { jenis: 'baris'; judul?: string; isi: { nama: string; ket: string; kanan?: string }[] }
-  | { jenis: 'obrolan'; isi: { dari: 'kami' | 'kamu'; teks: string }[] };
+  | { jenis: 'obrolan'; isi: { dari: 'kami' | 'kamu'; teks: string }[] }
+  /** Contoh toko hidup dengan semua templatenya, dari toko-peraga.ts. */
+  | { jenis: 'toko' };
 
 const CONTOH: Record<string, BagianContoh[]> = {
   // Fitur paket
@@ -44,10 +46,12 @@ const CONTOH: Record<string, BagianContoh[]> = {
   layar_dapur: [{ jenis: 'baris', judul: 'Tablet dapur', isi: [{ nama: 'Meja 4', ket: '2 Nasi Goreng, satu nggak pedas', kanan: '12 menit' }, { nama: 'Meja 7', ket: '1 Mie Kuah', kanan: 'Baru masuk' }] }, { jenis: 'baris', judul: 'Siap diantar', isi: [{ nama: 'Meja 2', ket: '1 Es Teh, 1 Soto' }] }],
   // Fitur tambahan
   pay_auto: [{ jenis: 'baris', judul: 'Pembayaran masuk', isi: [{ nama: 'Nota 0128', ket: 'QRIS, Rp45.000', kanan: 'Lunas' }, { nama: 'Nota 0129', ket: 'QRIS, Rp18.000', kanan: 'Nunggu dibayar' }] }],
-  storefront: [{ jenis: 'baris', judul: 'Pesanan online baru', isi: [{ nama: 'Bu Ani', ket: '2 Kue Lapis, 1 Bolu', kanan: 'Rp135.000' }, { nama: 'Pak Budi', ket: '1 Nastar toples', kanan: 'Rp85.000' }] }],
+  storefront: [{ jenis: 'toko' }, { jenis: 'baris', judul: 'Pesanan online baru', isi: [{ nama: 'Bu Ani', ket: '2 Kue Lapis, 1 Bolu', kanan: 'Rp135.000' }, { nama: 'Pak Budi', ket: '1 Nastar toples', kanan: 'Rp85.000' }] }, { jenis: 'obrolan', isi: [{ dari: 'kami', teks: 'Halo, Kue Lapisnya bisa diambil sore ini?' }, { dari: 'kamu', teks: 'Bisa Bu, jam 4 udah siap ya.' }] }],
   multichannel: [{ jenis: 'baris', judul: 'Kaos polos hitam', isi: [{ nama: 'Laku di toko online', ket: '3 potong', kanan: '-3' }, { nama: 'Laku di toko kamu', ket: '2 potong', kanan: '-2' }, { nama: 'Stok di semua tempat', ket: 'Berubah bareng', kanan: '45' }] }],
   delivery: [{ jenis: 'baris', judul: 'Kirim ke Bu Ani', isi: [{ nama: 'Kurir A', ket: 'Sampai hari ini', kanan: 'Rp18.000' }, { nama: 'Kurir B', ket: 'Sampai besok', kanan: 'Rp11.000' }] }],
+  ai_dispatch: [{ jenis: 'obrolan', isi: [{ dari: 'kamu', teks: 'Kirim ke Bu Ani, jangan lebih dari besok' }, { dari: 'kami', teks: 'Kurir A sampai hari ini, Rp18.000. Kurir B sampai besok, Rp11.000. Kurir B lebih hemat Rp7.000 dan masih masuk waktumu.' }] }],
   wa_auto: [{ jenis: 'obrolan', isi: [{ dari: 'kamu', teks: 'Halo Bu Ani, cucianmu udah selesai dan bisa diambil. Totalnya Rp42.000.' }, { dari: 'kami', teks: 'Oke, nanti sore saya ambil.' }] }],
+  wa_credits: [{ jenis: 'batang', judul: 'Kuota pesan', isi: [{ nama: 'Sisa', nilai: '68 dari 100', isi: 68 }] }, { jenis: 'baris', isi: [{ nama: 'Cucian selesai', ket: 'Ke Bu Ani, 10.12', kanan: '-1' }, { nama: 'Nota 0128', ket: 'Ke Pak Budi, 09.40', kanan: '-1' }] }],
   ai_message: [{ jenis: 'obrolan', isi: [{ dari: 'kamu', teks: 'Bikinin pesan buat pelanggan yang udah sebulan nggak datang' }, { dari: 'kami', teks: 'Halo Bu Ani, lama nggak mampir. Minggu ini ada menu baru, ditunggu ya.' }] }],
   ai_summary: [{ jenis: 'obrolan', isi: [{ dari: 'kami', teks: 'Minggu ini hasil jualanmu Rp4.600.000 dari 212 nota. Hari paling ramai Sabtu, 48 nota.' }] }],
   loyalty: [{ jenis: 'batang', judul: 'Bu Ani, 80 poin', isi: [{ nama: 'Menuju gratis 1 kopi', nilai: '80 dari 100', isi: 80 }] }, { jenis: 'baris', isi: [{ nama: 'Belanja Rp50.000', ket: 'Kemarin', kanan: '+5 poin' }] }],
@@ -58,8 +62,13 @@ const CONTOH: Record<string, BagianContoh[]> = {
   commission: [{ jenis: 'baris', judul: 'Komisi bulan ini', isi: [{ nama: 'Rina', ket: '86 layanan', kanan: 'Rp1.290.000' }, { nama: 'Doni', ket: '64 layanan', kanan: 'Rp960.000' }] }],
   advanced_stock: [{ jenis: 'baris', judul: 'Saran belanja', isi: [{ nama: 'Beras 5 kg', ket: 'Sisa 6, habis kira-kira 2 hari', kanan: 'Beli 20' }, { nama: 'Minyak goreng', ket: 'Cabang Pasar masih punya 30', kanan: 'Pindahin 10' }] }],
   labels: [{ jenis: 'baris', judul: 'Siap dicetak', isi: [{ nama: 'Beras Ramos 5 kg', ket: 'Rp78.000, barcode', kanan: '12 label' }, { nama: 'Gula 1 kg', ket: 'Rp18.000, barcode', kanan: '24 label' }] }],
+  scale_link: [{ jenis: 'baris', judul: 'Dari timbangan', isi: [{ nama: 'Apel merah', ket: '1,25 kg × Rp32.000', kanan: 'Rp40.000' }, { nama: 'Jeruk', ket: '0,8 kg × Rp25.000', kanan: 'Rp20.000' }] }],
+  staff5: [{ jenis: 'batang', judul: 'Akun karyawan', isi: [{ nama: 'Sebelum ditambah', nilai: '3 dari 3', isi: 100 }, { nama: 'Sesudah ditambah', nilai: '3 dari 8', isi: 38 }] }],
+  brand_receipt: [{ jenis: 'baris', judul: 'Kopi Teras', isi: [{ nama: 'Logo dan kalimatmu di atas', ket: 'Ngopi santai tiap hari' }, { nama: '2 Es Kopi Susu', ket: 'Rp18.000', kanan: 'Rp36.000' }, { nama: 'Media sosialmu di bawah', ket: '@kopiteras' }] }],
+  setup: [{ jenis: 'baris', judul: 'Satu sesi bareng tim kami', isi: [{ nama: 'Isi daftar barang', ket: 'Bareng kamu, langsung di aplikasi' }, { nama: 'Atur karyawan dan izinnya', ket: 'Siapa boleh apa' }, { nama: 'Coba jual satu', ket: 'Sampai notanya keluar' }] }],
+  migration: [{ jenis: 'angka', isi: [{ nama: 'Baris dari berkasmu', nilai: '842' }, { nama: 'Udah masuk', nilai: '836' }] }, { jenis: 'baris', judul: 'Perlu kamu cek', isi: [{ nama: 'Gula 1 kg', ket: 'Ada dua harga di berkas lama', kanan: '1 barang' }] }],
   outlet1: [{ jenis: 'baris', judul: 'Cabangmu', isi: [{ nama: 'Cabang Pasar', ket: 'Dari paketmu' }, { nama: 'Cabang Kampus', ket: 'Dari tambahan ini', kanan: 'Baru' }] }],
   documents: [{ jenis: 'baris', judul: 'Pakai nama usahamu', isi: [{ nama: 'Penawaran', ket: 'Buat Bu Ani, 100 kaos', kanan: 'Rp6.500.000' }, { nama: 'Surat jalan', ket: 'Kiriman pertama, 60 kaos' }, { nama: 'Tanda terima', ket: 'Uang muka', kanan: 'Rp2.000.000' }] }],
 };
-/** Kosong kalau fiturnya nggak punya tampilan, misalnya bantuan tim atau tambahan jatah. */
+/** Kosong cuma buat fitur buatan tim dari admin. Semua fitur bawaan yang ditawarkan wajib punya contoh, dijaga uji-tambahan.mjs. */
 export const contohFitur = (kunci: string): BagianContoh[] | null => (Object.hasOwn(CONTOH, kunci) ? CONTOH[kunci]! : null);

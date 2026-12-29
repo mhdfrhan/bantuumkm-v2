@@ -12,7 +12,7 @@ import { fiturBaru, naikPaket, type FiturPaket } from '@bantu/data/langganan';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import type { MintaPaket, Pembayaran } from '@bantu/data/tipe';
 import { formatPanjang } from './alat';
-import { ContohFitur } from './contoh-fitur';
+import { ContohFitur } from '@bantu/ui/components/contoh-fitur';
 import { BayarTagihan, MulaiBayar, RincianBayar } from './bayar-tagihan';
 import { GalatUmum } from './galat-umum';
 import { layanan } from './layanan';

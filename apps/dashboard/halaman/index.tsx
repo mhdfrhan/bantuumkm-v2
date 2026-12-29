@@ -21,7 +21,7 @@ const HALAMAN: Record<string, ComponentType> = {
   katalog: muat(() => import('./katalog')), stok: muat(() => import('./stok')), pembelian: muat(() => import('./pembelian')),
   transaksi: muat(() => import('./transaksi')), kas: muat(() => import('./kas')), pengeluaran: muat(() => import('./pengeluaran')),
   pelanggan: muat(() => import('./pelanggan')), laporan: muat(() => import('./laporan')), karyawan: muat(() => import('./karyawan')),
-  cabang: muat(() => import('./cabang')), fitur: muat(() => import('./fitur')), pengaturan: muat(() => import('./pengaturan')), absensi: muat(() => import('./absensi')), komisi: muat(() => import('./komisi')),
+  cabang: muat(() => import('./cabang')), fitur: muat(() => import('./fitur')), pengaturan: muat(() => import('./pengaturan')), absensi: muat(() => import('./absensi')), komisi: muat(() => import('./komisi')), toko_online: muat(() => import('./toko-online')),
 };
 const DenganBawaan = muat<{ children: ReactNode }>(() => import('@/komponen/bawaan').then((m) => m.DenganBawaan));
 const Notifikasi = muat(() => import('./notifikasi'));

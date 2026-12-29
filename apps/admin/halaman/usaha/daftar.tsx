@@ -11,13 +11,19 @@ import { kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import type { StatusUsaha } from '@bantu/data/tipe-admin';
-import { Formulir, Judul, Saring, TombolUnduh } from '@/komponen/alat';
+import { Bagian, Formulir, Judul, Saring, TombolUnduh, useBagian } from '@/komponen/alat';
 import { Huruf } from '@/komponen/koleksi';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil, usePilihan } from '@/komponen/ruang';
 import { STATUS } from './status';
+import { BagianToko } from './toko';
 
-export function DaftarUsaha() {
+const BAGIAN = [{ kunci: 'usaha', nama: 'Daftar usaha' }, { kunci: 'toko', nama: 'Toko online' }];
+export function HalamanUsaha() {
+  const kini = useBagian(BAGIAN);
+  return <><Judul ket={kini === 'toko' ? 'Lihat dulu halaman dan barangnya sebelum tampil ke pembeli.' : 'Cari usahanya, terus tekan buat ngatur langganan atau benerin datanya.'}>Usaha</Judul><Bagian semua={BAGIAN} kini={kini} />{kini === 'toko' ? <BagianToko /> : <DaftarUsaha />}</>;
+}
+function DaftarUsaha() {
   const { boleh } = useAdmin();
   const router = useRouter();
   const awal = useSearchParams().get('status');
@@ -27,7 +33,6 @@ export function DaftarUsaha() {
   const dari = useAmbil('usaha', () => layanan.daftarUsaha());
   return (
     <>
-      <Judul ket="Cari usahanya, terus tekan buat ngatur langganan atau benerin datanya.">Usaha</Judul>
       <Ambil dari={dari}>{(semua) => {
         const t = teks.trim().toLowerCase();
         const isi = semua.filter((u) => (status === 'semua' ? u.status !== 'terhapus' : u.status === status) && (!t || `${u.profil.nama} ${u.profil.pemilik} ${u.profil.nomor_wa} ${u.profil.email} ${u.nama_jenis}`.toLowerCase().includes(t)));

@@ -3,6 +3,7 @@
  * jadi yang diubah di sini belum sampai ke dashboard orang lain. Kata sandi, kode, dan kunci layanan tidak pernah disimpan.
  * Penjaga aslinya nanti server. Yang di sini supaya alur, izin, dan catatannya bisa dicoba.
  */
+import { halamanContoh } from './toko-contoh';
 import { kabarTerlaluCepat, naikHarga, palingCepat } from './harga-naik';
 import { ARTIKEL_CONTOH } from './artikel-contoh';
 import { hargaPaket, isiAwal, KHUSUS_POLOS, KLAIM_POLOS, lengkapiPerangkat, PESANAN_POLOS, type Isi } from './admin-awal';
@@ -18,7 +19,7 @@ import { cariSub, modulAktif, pasangPeta, peta } from './peta';
 import { baca as bacaUsaha, HARI, ruangBaru, sekarang, susunBisnis, tulis as tulisUsaha, type Ruang } from './simpanan';
 import type { Bisnis, Galat, Hasil, Layanan } from './tipe';
 import { formatPanjang } from './waktu';
-import type { SuratSitus, BukaBalik, PengajuanBalik, Anggota, Antrean, ArtikelLengkap, BarisUsaha, Catatan, Dompet, HakAdmin, HasilSimpan, IsiKoleksi, JenisUang, Koleksi, LayananAdmin, MenuAdmin, ModulKhusus, OpsiSimpan, Pendapatan, PeranTim, PesananPerangkat, ProfilUsaha, SampahAdmin, SesiAdmin, StatusUsaha, TagihanAdmin, UsahaAdmin } from './tipe-admin';
+import type { SuratSitus, TokoTim, BukaBalik, PengajuanBalik, Anggota, Antrean, ArtikelLengkap, BarisUsaha, Catatan, Dompet, HakAdmin, HasilSimpan, IsiKoleksi, JenisUang, Koleksi, LayananAdmin, MenuAdmin, ModulKhusus, OpsiSimpan, Pendapatan, PeranTim, PesananPerangkat, ProfilUsaha, SampahAdmin, SesiAdmin, StatusUsaha, TagihanAdmin, UsahaAdmin } from './tipe-admin';
 import { langkahTim, sesiBaru, sesiKini, tiketSesudah } from './atur-usaha';
 
 const KUNCI = 'bantuumkm-admin';
@@ -26,7 +27,7 @@ const KUNCI = 'bantuumkm-admin';
 const perBaris = (b: string[] | undefined, maks: number, banyak: number) => (b ?? []).map((y) => rapi(y, maks)).filter(Boolean).slice(0, banyak);
 const KUNCI_SESI = 'bantuumkm-admin-sesi';
 export { KODE_CONTOH };
-type Simpan = { versi: 3; /** Isi paket 26 Des 2026 udah dipasang. */ paket26?: true; /** Uang balik dan kolom 27 Des 2026 udah dipasang. */ uang27?: true; balik?: PengajuanBalik[]; surat?: SuratSitus[]; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number; sampah?: (Omit<SampahAdmin, 'bisa_buang'> & { isi: unknown })[]; artikel?: ArtikelLengkap[]; gambar?: Record<string, string> };
+type Simpan = { versi: 3; /** Isi paket 26 Des 2026 udah dipasang. */ paket26?: true; /** Uang balik dan kolom 27 Des 2026 udah dipasang. */ uang27?: true; balik?: PengajuanBalik[]; surat?: SuratSitus[]; toko?: TokoTim[]; isi: Isi; catatan: Catatan[]; antrean: Antrean[]; salah: { kali: number; sampai: number }; nomor: number; sampah?: (Omit<SampahAdmin, 'bisa_buang'> & { isi: unknown })[]; artikel?: ArtikelLengkap[]; gambar?: Record<string, string> };
 /** `langkah` kode berarti sandinya sudah benar tapi kodenya belum. */
 type Sesi = { anggota: string; langkah: 'kode' | 'masuk'; mulai: number; terakhir: number; kode: number };
 
@@ -646,7 +647,18 @@ function siapTerbit(x: ArtikelLengkap): Gagal | null {
 }
 const tautanSalah = (b: ArtikelLengkap['isi']): boolean => !!b.marks?.some((m) => m.type === 'link' && !tautanAman(m.attrs?.href ?? '')) || !!b.content?.some(tautanSalah);
 /** Yang hidupnya memang di server dijawab apa adanya, bukan dengan angka karangan. */
-const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'daftarUangBalik' | 'bukaUangBalik' | 'ringkasUangBalik' | 'ambilUangBalik' | 'putuskanUangBalik' | 'bukaRekening' | 'daftarSurat' | 'tandaiSurat' | 'daftarPencairan' | 'putuskanPencairan' | 'kirimPencairan' | 'gagalPencairan' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahPoster' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang'> = {
+/** Dua toko karangan: satu nunggu dicek, satu lagi tampil dan pernah dilaporin. */
+function tokoContoh(s: Simpan): TokoTim[] {
+  if (s.toko) return s.toko;
+  const isi = halamanContoh().content, usaha = s.isi.usaha.slice(0, 2);
+  s.toko = usaha.map((u, n): TokoTim => ({
+    id: `toko-${u.id}`, usaha_id: u.id, nama_usaha: profil(u.id)?.nama ?? 'Usaha contoh', alamat: ['dapur-rani', 'warung-rasa'][n]!, catatan: '', dikirim: n ? null : sekarang(), tampil_sejak: n ? sekarang() : null, versi: 1,
+    status: n ? 'tampil' : 'menunggu', diajukan: n ? null : isi, tampil: n ? { ...isi, title: profil(u.id)?.nama ?? 'Usaha contoh' } : null,
+    laporan: n ? [{ id: 'lapor-1', alasan: 'fake', catatan: 'Fotonya beda sama yang datang.', waktu: sekarang() }] : [],
+  }));
+  return s.toko;
+}
+const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'daftarUangBalik' | 'bukaUangBalik' | 'ringkasUangBalik' | 'ambilUangBalik' | 'putuskanUangBalik' | 'bukaRekening' | 'daftarSurat' | 'tandaiSurat' | 'daftarToko' | 'barangToko' | 'fotoToko' | 'putuskanToko' | 'cekLaporanToko' | 'daftarPencairan' | 'putuskanPencairan' | 'kirimPencairan' | 'gagalPencairan' | 'kirimUangBalik' | 'ulangUangBalik' | 'batalUangBalik' | 'undang' | 'bukaUndangan' | 'siapkanAkun' | 'sampah' | 'pulihkan' | 'buang' | 'pasangUlang' | 'daftarArtikel' | 'bukaArtikel' | 'simpanArtikel' | 'aturArtikel' | 'unggahPoster' | 'unggahGambar' | 'keadaanServer' | 'daftarCadangan' | 'buatCadangan' | 'cekCadangan' | 'daftarPerawatan' | 'rawatSekarang'> = {
   untung: BUTUH_SERVER, aturModal: BUTUH_SERVER, caraBayar: BUTUH_SERVER, ulangUangBalik: BUTUH_SERVER, batalUangBalik: BUTUH_SERVER,
   async kirimUangBalik(id, cara, bukti) {
     await tunggu();
@@ -714,6 +726,41 @@ const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'caraBayar' | 'daftarUan
     b.dibuka_ke = `${b.rekening.bank} ${b.rekening.akhir}`;
     catat(saya.s, saya.a.nama, { menu: 'tagihan', aksi: 'buka', item: id, teks: `Buka nomor rekening ${profil(b.usaha_id)?.nama} buat uang balik ${b.nomor}` });
     return tulisAdmin(saya.s) ? ok({ bank: b.rekening.bank, nomor: `000000${b.rekening.akhir}`, pemilik: profil(b.usaha_id)?.pemilik ?? '', jumlah: b.jumlah! }) : PENUH();
+  },
+  async daftarToko() {
+    await tunggu();
+    const saya = izin('usaha', 'lihat');
+    return 'ok' in saya ? saya : ok(tokoContoh(saya.s));
+  },
+  async barangToko(id) { const saya = izin('usaha', 'lihat'); return 'ok' in saya ? saya : ok(tokoContoh(saya.s).some((t) => t.id === id) ? halamanContoh().items : []); },
+  fotoToko: async () => gagal('tidak_ada', 'Fotonya cuma ada di server.'),
+  async putuskanToko(id, { putusan, alasan, versi }) {
+    await tunggu();
+    const saya = izin('usaha', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const x = tokoContoh(saya.s).find((t) => t.id === id);
+    if (!x) return TIDAK_ADA();
+    const sebab = rapi(alasan, 300);
+    if (['tolak', 'tutup'].includes(putusan) && sebab.length < 5) return salahIsi({ alasan: 'Tulis alasannya, 5 sampai 300 huruf. Pemiliknya bakal baca.' });
+    if (x.versi !== versi || (putusan === 'setuju' && !x.diajukan)) return gagal('sudah_berubah', 'Tokonya barusan berubah. Muat ulang, terus lihat lagi isinya.');
+    if (putusan === 'setuju') Object.assign(x, { tampil: x.diajukan, diajukan: null, status: 'tampil', tampil_sejak: sekarang(), catatan: '' });
+    if (putusan === 'tolak') Object.assign(x, { diajukan: null, status: 'tampil', catatan: sebab });
+    if (putusan === 'tutup') Object.assign(x, { status: 'ditutup', catatan: sebab });
+    if (putusan === 'buka') Object.assign(x, { status: x.diajukan ? 'menunggu' : 'tampil', catatan: '' });
+    x.versi += 1; x.laporan = [];
+    if (!x.tampil && !x.diajukan) saya.s.toko = saya.s.toko!.filter((t) => t.id !== id);
+    catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', item: x.usaha_id, teks: `${{ setuju: 'Setujui', tolak: 'Minta perbaikan', tutup: 'Tutup', buka: 'Buka lagi' }[putusan]} toko online ${x.nama_usaha}` });
+    return tulisAdmin(saya.s) ? ok(saya.s.toko!.find((t) => t.id === id) ?? null) : PENUH();
+  },
+  async cekLaporanToko(id) {
+    await tunggu();
+    const saya = izin('usaha', 'ubah', true);
+    if ('ok' in saya) return saya;
+    const x = tokoContoh(saya.s).find((t) => t.id === id);
+    if (!x) return TIDAK_ADA();
+    x.laporan = [];
+    catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', item: x.usaha_id, teks: `Tandai laporan toko online ${x.nama_usaha} sudah dicek` });
+    return tulisAdmin(saya.s) ? ok(null) : PENUH();
   },
   async daftarSurat() {
     await tunggu();
@@ -914,6 +961,7 @@ export const layananAdminContoh: LayananAdmin = {
       ...(lihat('perangkat') ? s.isi.pesanan.flatMap((x) => [...(x.status === 'diminta' ? [{ id: x.id, teks: `${profil(x.usaha_id)?.nama} pesan perangkat`, ket: 'Nunggu harga dan ongkir', penting: true, tautan: `/perangkat?buka=${x.id}` }] : []), ...(x.status === 'dibayar' || x.status === 'disiapkan' ? [{ id: x.id, teks: `Pesanan ${x.nomor} nunggu ${x.status === 'dibayar' ? 'disiapin' : 'dikirim'}`, ket: profil(x.usaha_id)?.nama ?? '', penting: x.status === 'dibayar', tautan: `/perangkat?buka=${x.id}` }] : []), ...x.klaim.filter((k) => k.status === 'dicek').map((k) => ({ id: k.id, teks: `Klaim garansi ${x.nomor}`, ket: k.masalah, penting: true, tautan: `/perangkat?buka=${x.id}` }))]) : []),
       ...semua.filter((u) => u.status !== 'terhapus' && (u.karyawan > u.jatah.karyawan || u.cabang > u.jatah.cabang)).map((u) => ({ id: `j${u.id}`, teks: `${u.profil.nama} lewat jatah`, ket: u.karyawan > u.jatah.karyawan ? `${u.karyawan} karyawan aktif, jatahnya ${u.jatah.karyawan}` : `${u.cabang} cabang, jatahnya ${u.jatah.cabang}`, penting: false, tautan: `/usaha/${u.id}` })),
       ...(lihat('usaha') ? s.isi.punya.flatMap((x) => { const u = s.isi.usaha.find((y) => y.id === x.usaha_id); const t = s.isi.tambahan.find((y) => y.id === x.tambahan); return u && t && x.sampai && statusPunya(keadaan(s, u), x) === 'aktif' && +new Date(x.sampai) - Date.now() < setelAngka(s, 'ingat_hari') * HARI ? [{ id: x.id, teks: `${t.nama} di ${profil(u.id)?.nama} hampir habis`, ket: 'Fitur tambahan', penting: false, tautan: `/usaha/${u.id}?bagian=tambahan` }] : []; }) : []),
+      ...(lihat('usaha') ? tokoContoh(s).flatMap((x) => (x.status === 'menunggu' || x.laporan.length ? [{ id: x.id, teks: `Toko online ${x.nama_usaha} ${x.status === 'menunggu' ? 'nunggu dicek' : 'dilaporin'}`, ket: x.status === 'menunggu' ? 'Belum tampil ke pembeli' : 'Laporan pembeli', penting: true, tautan: `/usaha?bagian=toko&buka=${x.id}` }] : [])) : []),
       ...(lihat('usaha') ? dompet(s).filter((d) => !d.beku && d.saldo < setelAngka(s, 'kuota_tipis')).map((d) => ({ id: `${d.usaha_id}${d.tambahan}`, teks: `Kuota ${s.isi.tambahan.find((t) => t.id === d.tambahan)?.nama} ${d.nama_usaha} tinggal ${d.saldo}`, ket: 'Kuota tipis', penting: false, tautan: `/usaha/${d.usaha_id}?bagian=tambahan` })) : []),
       ...mauHabis.map((u) => ({ id: u.id, teks: `Masa coba ${u.profil.nama} hampir habis`, ket: u.profil.pemilik, penting: false, tautan: `/usaha/${u.id}` })),
       ...(s.antrean.some((q) => q.menunggu === 'setuju' && q.oleh_id !== saya.a.id) && lihat('paket') ? [{ id: 'antre', teks: 'Ada perubahan harga nunggu kamu setujui', ket: 'Persetujuan', penting: true, tautan: '/catatan?bagian=menunggu' }] : []),

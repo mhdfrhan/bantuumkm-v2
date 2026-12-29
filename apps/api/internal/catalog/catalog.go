@@ -126,6 +126,17 @@ func FindTemplate(key string) (Template, bool) { t, ok := templates[key]; return
 // Before menjawab mana yang lebih dulu di peta, supaya pilihan sementaranya sama dengan layar.
 func Before(a, b string) bool { return order[a] < order[b] }
 
+// OnlineStore adalah nama menu toko online di peta.
+const OnlineStore = "toko_online"
+
+// SellsOnline berarti pesanan dari toko online bisa dicatat di papan Pesanan. Yang lain memakai katalog dan tautan, karena urusannya butuh jadwal, tawar harga, atau batas kredit.
+func (t Template) SellsOnline() bool {
+	return slices.Contains([]string{"retail", "fnb", "production"}, t.Pattern)
+}
+
+// OnlineModules adalah menu yang dibutuhkan pesanan toko online.
+func OnlineModules() []string { return []string{"pesanan", "kirim"} }
+
 // Offered berarti fitur itu memang ada untuk jenis usaha ini, jadi boleh dinyalakan pemilik.
 func (t Template) Offered(module string) bool {
 	return slices.Contains(t.Included, module) || slices.Contains(t.Optional, module) || slices.Contains(file.Opt, module)

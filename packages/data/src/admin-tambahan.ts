@@ -21,7 +21,7 @@ const ATURAN: Record<string, Baris> = {
   wa_credits: ['usaha', 100, 'Pesanan, Pesan', [P, M, O, L], 'Satu pesan yang diterima WA makan satu kredit.', 'Pesan baru ditahan, drafnya disimpan.'],
   ai_summary: ['usaha', 50, 'Ringkasan, Jelaskan angka', [P], 'Penjelasan angka lengkap sama tautan sumbernya.', 'Laporan biasa tetap bisa dibuka.'],
   loyalty: ['usaha', 1, 'Bayar, Poin', [P, M, K], 'Buku poin, hadiah, dan poin yang ikut balik waktu retur.', 'Nggak nambah poin baru. Poin lama tetap bisa ditukar.'],
-  storefront: ['usaha', 1, 'Barang, Terbitkan', [P], 'Halaman toko sendiri dan pesanan masuk terpisah.', 'Toko online ditutup. Pesanan lama tetap diberesin.'],
+  storefront: ['usaha', 1, 'Toko online', [P], 'Halaman toko sendiri dengan 10 template, pesanan yang masuk ke sini, dan chat langsung sama pembeli.', 'Toko online ditutup. Pesanan dan chat lama tetap bisa dibuka.'],
   qr_order: ['cabang', 1, 'Pesanan, Permintaan meja', [P, M, K], 'Pesanan dari meja masuk dulu buat disetujui.', 'Kode QR mati. Pesanan yang udah masuk tetap jalan.'],
   kds: ['cabang', 1, 'Dapur, Layar', [P, M, O, L], 'Layar dapur per bagian dan urutan pesanannya.', 'Balik ke daftar dapur biasa.'],
   booking_online: ['usaha', 1, 'Jadwal, Permintaan', [P, M, O, L], 'Halaman booking dan daftar permintaannya.', 'Pelanggan nggak bisa booking sendiri. Jadwal di dalam tetap jalan.'],

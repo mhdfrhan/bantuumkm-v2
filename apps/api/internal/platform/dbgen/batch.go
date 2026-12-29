@@ -859,6 +859,73 @@ func (b *InsertSaleLinesBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const insertStoreRequestLines = `-- name: InsertStoreRequestLines :batchexec
+INSERT INTO store_request_lines (tenant_id, request_id, position, product_id, unit_id, name, unit, quantity, price, total, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+`
+
+type InsertStoreRequestLinesBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertStoreRequestLinesParams struct {
+	TenantID  uuid.UUID
+	RequestID uuid.UUID
+	Position  int16
+	ProductID uuid.UUID
+	UnitID    uuid.UUID
+	Name      string
+	Unit      string
+	Quantity  int16
+	Price     money.Rupiah
+	Total     money.Rupiah
+	Note      string
+}
+
+func (q *Queries) InsertStoreRequestLines(ctx context.Context, arg []InsertStoreRequestLinesParams) *InsertStoreRequestLinesBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.TenantID,
+			a.RequestID,
+			a.Position,
+			a.ProductID,
+			a.UnitID,
+			a.Name,
+			a.Unit,
+			a.Quantity,
+			a.Price,
+			a.Total,
+			a.Note,
+		}
+		batch.Queue(insertStoreRequestLines, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertStoreRequestLinesBatchResults{br, len(arg), false}
+}
+
+func (b *InsertStoreRequestLinesBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertStoreRequestLinesBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const insertTableRequestLines = `-- name: InsertTableRequestLines :batchexec
 INSERT INTO table_request_lines (tenant_id, request_id, position, product_id, unit_id, name, unit, quantity, total, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 `

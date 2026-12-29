@@ -33,6 +33,13 @@ public class AlatKasirModule: Module {
       return try keJpeg(pas(asli, CGSize(width: 400, height: 400), penuh: false), maks)
     }
 
+    /// Foto toko dari galeri: sisi panjangnya paling besar `sisi`, ditegakkan dulu, dan keterangan fotonya (tempat, jam, HP) nggak ikut.
+    AsyncFunction("foto") { (isi: Data, sisi: Int, maks: Int) -> String in
+      guard (100...1600).contains(sisi), let asli = UIImage(data: isi), asli.size.width > 0, asli.size.height > 0 else { throw FotoGagal() }
+      let kecil = min(CGFloat(sisi), max(asli.size.width, asli.size.height))
+      return try keJpeg(pas(asli, CGSize(width: kecil, height: kecil), penuh: false), maks)
+    }
+
     /// Satu bita tiap titik, 0 hitam sampai 255 putih. Diubah jadi titik cetak di packages/data/src/cetak.ts.
     AsyncFunction("abu") { (jpeg: String, lebar: Int, tinggi: Int) -> Data in
       guard (8...576).contains(lebar), (8...400).contains(tinggi), let isi = Data(base64Encoded: jpeg), let asli = UIImage(data: isi), asli.size.width > 0, asli.size.height > 0,

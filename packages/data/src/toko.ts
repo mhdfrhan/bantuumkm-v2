@@ -1,0 +1,157 @@
+/** Toko online: pilihan modul dan tema, warna yang selalu terbaca, dan pesan yang dibawa ke WA. Pilihannya dari contracts/toko.json, sama dengan yang diperiksa server. */
+import isi from '../../../contracts/toko.json' with { type: 'json' };
+import { tautanWa } from './nota';
+import type { BarangTampil, BlokToko, HalamanToko, IsiToko, PesananToko, TautanToko, TemaToko } from './tipe';
+
+type Pilih = { kunci: string; nama: string };
+export type ModulToko = Pilih & { ket: string; ikon: string; gaya: Pilih[]; judul: boolean; teks: number; foto: number; isi: number; barang: number; tombol: boolean; maks: number };
+export type TemplateToko = Pilih & { ket: string; tema: TemaToko; susunan: BlokToko[] };
+export type TujuanToko = Pilih & { domain: string[]; contoh: string };
+export const ATURAN_TOKO = isi as unknown as { template: TemplateToko[]; modul: ModulToko[]; tautan: TujuanToko[]; tema: Record<'shape' | 'font' | 'density' | 'header' | 'product_card' | 'tone', Pilih[]>; batas: { modul: number; foto: number; tampil_gratis: number; tampil: number } };
+export const modulToko = (kunci: string) => ATURAN_TOKO.modul.find((m) => m.kunci === kunci);
+export const tujuanToko = (kunci: string) => ATURAN_TOKO.tautan.find((t) => t.kunci === kunci);
+/** Nama sebuah tombol tujuan, juga buat hitungan ketukannya. */
+export const namaTujuan = (kunci: string) => tujuanToko(kunci)?.nama ?? ({ order: 'Pesan di sini', chat: 'Chat', products: 'Daftar barang' }[kunci] ?? kunci);
+
+export function blokBaru(kind: string): BlokToko {
+  const m = modulToko(kind)!;
+  return { id: Math.random().toString(36).slice(2, 12), kind, style: m.gaya[0]!.kunci, tone: 'plain', title: m.judul && !['banner', 'notice'].includes(kind) ? m.nama : '', text: '', images: [], items: [], products: [], button: '', button_to: '' };
+}
+/** Ganti template mengganti warna, bentuk, dan susunannya. Foto, tulisan, dan isi yang udah dibuat dibawa ke modul yang sama jenisnya. */
+export function gantiTemplate(t: IsiToko, kunci: string): IsiToko {
+  const baru = ATURAN_TOKO.template.find((x) => x.kunci === kunci)!;
+  const punya = [...t.blocks];
+  const bawaan = (x: BlokToko) => !x.images.length && !x.products.length && ATURAN_TOKO.template.some((y) => y.susunan.some((z) => z.kind === x.kind && z.title === x.title && z.text === x.text && JSON.stringify(z.items) === JSON.stringify(x.items)));
+  const blocks = baru.susunan.map((b) => {
+    const n = punya.findIndex((x) => x.kind === b.kind);
+    if (n < 0) return structuredClone(b);
+    const [lama] = punya.splice(n, 1);
+    /* Kalimat bawaan template lama yang belum disentuh diganti kalimat template barunya. */
+    return bawaan(lama!) ? structuredClone(b) : { ...lama!, style: b.style, tone: b.tone };
+  });
+  /* Yang nggak ada di template baru tetap dibawa kalau udah diisi orangnya. */
+  const sisa = punya.filter((b) => !bawaan(b) && (b.images.length || b.items.length || b.products.length || b.text));
+  return { ...t, theme: { ...baru.tema }, blocks: [...blocks, ...sisa].slice(0, ATURAN_TOKO.batas.modul) };
+}
+
+/* Warna */
+const WARNA = /^#[0-9a-f]{6}$/i;
+const rgb = (w: string) => (WARNA.test(w) ? [1, 3, 5].map((n) => parseInt(w.slice(n, n + 2), 16)) : [255, 255, 255]) as [number, number, number];
+const terang = (w: string) => { const [r, g, b] = rgb(w).map((n) => { const x = n / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export const kontras = (a: string, b: string) => { const [x, y] = [terang(a), terang(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** Berapa bagian `b` dicampur ke `a`. */
+export const campur = (a: string, b: string, bagian: number) => { const [x, y] = [rgb(a), rgb(b)]; return `#${x.map((n, i) => Math.round(n + (y[i]! - n) * bagian).toString(16).padStart(2, '0')).join('')}`; };
+/** Warna tulisan di atas satu alas. Hitam atau putih, mana yang lebih terbaca, jadi nggak pernah kurang dari 4,5. */
+export const tulisanDi = (alas: string) => (kontras('#14261f', alas) >= 4.5 ? '#14261f' : kontras('#ffffff', alas) >= kontras('#000000', alas) ? '#ffffff' : '#000000');
+/** Menggeser satu warna ke arah tulisan sampai terbaca di alasnya. */
+export function terbaca(warna: string, alas: string, paling = 4.5): string {
+  const ke = tulisanDi(alas);
+  for (let n = 0; n <= 10; n++) { const w = campur(warna, ke, n / 10); if (kontras(w, alas) >= paling) return w; }
+  return ke;
+}
+/** Tombol di panel tulisannya selalu putih, jadi warna muda digelapkan dulu. */
+export function tuaKan(warna: string): string { for (let n = 0; n <= 10; n++) { const w = campur(warna, '#000000', n / 10); if (kontras(w, '#ffffff') >= 4.5) return w; } return '#000000'; }
+
+const SUDUT = { round: ['clamp(28px, 4cqw, 52px)', '999px', '22px', '30px'], soft: ['clamp(20px, 2.6cqw, 32px)', '18px', '14px', '20px'], sharp: ['6px', '6px', '4px', '4px'] } as Record<string, [string, string, string, string]>;
+/**
+ * Huruf judul dan cara menulisnya. Semuanya huruf yang udah ada di HP pembeli, jadi halamannya nggak mengunduh apa-apa.
+ * Isinya tetap huruf yang gampang dibaca, yang berkarakter cuma judulnya.
+ */
+const JAKARTA = 'var(--huruf-jakarta), "Plus Jakarta Sans", system-ui, sans-serif';
+const RAPI = 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const HURUF = {
+  friendly: { judul: JAKARTA, isi: JAKARTA, tebal: '800', rapat: '-0.045em', besar: 'none', skala: '1', baris: '1' },
+  neat: { judul: RAPI, isi: RAPI, tebal: '700', rapat: '-0.045em', besar: 'none', skala: '1', baris: '1.02' },
+  classic: { judul: 'Georgia, "Noto Serif", "Times New Roman", serif', isi: JAKARTA, tebal: '400', rapat: '-0.035em', besar: 'none', skala: '1.04', baris: '1.04' },
+  tall: { judul: '"Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", Impact, sans-serif', isi: JAKARTA, tebal: '900', rapat: '-0.025em', besar: 'uppercase', skala: '1.24', baris: '0.92' },
+  mono: { judul: 'ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", Menlo, monospace', isi: JAKARTA, tebal: '700', rapat: '-0.07em', besar: 'none', skala: '0.88', baris: '1.06' },
+} as Record<string, { judul: string; isi: string; tebal: string; rapat: string; besar: string; skala: string; baris: string }>;
+
+/** Alas dan kartu sebuah bagian. Semuanya diturunkan dari empat warna pilihan pemiliknya, jadi warna apa pun tetap serasi. */
+function alas(t: TemaToko, nada: string): [latar: string, kartu: string] {
+  switch (nada) {
+    case 'soft': { const x = campur(t.primary, t.background, 0.89); return [x, kontras(x, t.card) > 1.06 ? t.card : campur(t.background, '#ffffff', 0.6)]; }
+    case 'primary': return [t.primary, campur(t.primary, tulisanDi(t.primary), 0.13)];
+    case 'accent': return [t.accent, campur(t.accent, tulisanDi(t.accent), 0.1)];
+    case 'dark': { const x = campur(t.primary, '#0d0f0e', kontras(t.primary, '#ffffff') > 9 ? 0.55 : 0.8); return [x, campur(x, '#ffffff', 0.09)]; }
+    default: return [t.background, t.card];
+  }
+}
+/** Tombol utama harus menonjol di alasnya: warna utama dulu, lalu aksen, dan kalau dua-duanya tenggelam pakai warna tulisannya. */
+const tombolDi = (t: TemaToko, latar: string) => [t.primary, t.accent].find((x) => kontras(x, latar) >= 3) ?? tulisanDi(latar);
+
+/** Warna satu bagian. Isinya memakai nama yang sama di nada mana pun, jadi modulnya nggak perlu tahu lagi ada di alas apa. */
+export function gayaNada(t: TemaToko, nada = 'plain'): Record<string, string> {
+  const [latar, kartu] = alas(t, nada), utama = tombolDi(t, latar), [diLatar, diKartu] = [tulisanDi(latar), tulisanDi(kartu)];
+  const [lembut, kejut] = [campur(utama, latar, 0.86), campur(t.accent, latar, nada === 'plain' ? 0.35 : 0.7)];
+  return {
+    '--tk-latar': latar, '--tk-di-latar': diLatar, '--tk-redup': terbaca(campur(diLatar, latar, 0.3), latar), '--tk-kartu': kartu, '--tk-di-kartu': diKartu, '--tk-redup-kartu': terbaca(campur(diKartu, kartu, 0.3), kartu),
+    '--tk-utama': utama, '--tk-di-utama': tulisanDi(utama), '--tk-aksen': terbaca(utama, latar), '--tk-aksen-kartu': terbaca(utama, kartu),
+    '--tk-lembut': lembut, '--tk-di-lembut': tulisanDi(lembut), '--tk-kejut': kejut, '--tk-di-kejut': tulisanDi(kejut), '--tk-tepi': campur(latar, diLatar, 0.16),
+  };
+}
+/** Semua warna dan ukuran toko, dipasang sekali di pembungkusnya. Pilihan yang belum dikenal memakai bawaannya. */
+export function gayaToko(t: TemaToko): Record<string, string> {
+  const [sudut, tombol, kecil, isi] = SUDUT[t.shape] ?? SUDUT.soft!, f = HURUF[t.font] ?? HURUF.friendly!, rapat = t.density === 'compact';
+  return {
+    ...gayaNada(t), '--tk-sudut': sudut, '--tk-sudut-tombol': tombol, '--tk-sudut-kecil': kecil, '--tk-sudut-isi': isi,
+    '--tk-huruf': f.isi, '--tk-huruf-judul': f.judul, '--tk-tebal': f.tebal, '--tk-rapat': f.rapat, '--tk-besar': f.besar, '--tk-skala': f.skala, '--tk-baris': f.baris,
+    '--tk-jarak': rapat ? 'clamp(2.5rem, 5.5cqw, 5rem)' : 'clamp(3.75rem, 8.5cqw, 8.5rem)', '--tk-sela': rapat ? 'clamp(8px, 1cqw, 14px)' : 'clamp(10px, 1.5cqw, 22px)', '--tk-tepi-layar': 'clamp(16px, 4.5cqw, 72px)', '--tk-dalam': rapat ? 'clamp(2rem, 5cqw, 4.5rem)' : 'clamp(2.75rem, 7cqw, 6.5rem)',
+  };
+}
+
+/* Isi halaman */
+export const kelompokToko = (barang: BarangTampil[]) => [...new Set(barang.map((b) => b.category).filter(Boolean))];
+export const adaBarang = (b: BarangTampil) => b.units.some((u) => u.available);
+/** Harga yang ditulis di kartu. Kalau satuannya lebih dari satu, yang paling murah. */
+export const hargaTampil = (b: BarangTampil) => ({ harga: Math.min(...b.units.map((u) => Number(u.price))), mulai: new Set(b.units.map((u) => u.price)).size > 1 });
+/** Barang pilihan: yang dipilih di modulnya, atau semua yang ditandai kalau belum dipilih. */
+export const pilihanToko = (h: HalamanToko, b: BlokToko) => (b.products.length ? b.products.flatMap((id) => h.items.find((x) => x.id === id) ?? []) : h.items.filter((x) => x.featured));
+/** Foto pembuka. Yang belum diisi meminjam foto barangnya, jadi toko baru langsung kelihatan jadi. */
+export const fotoPembuka = (h: HalamanToko, b: BlokToko, banyak: number): string[] => (b.images.length ? b.images : [...new Set([...h.items.filter((x) => x.featured), ...h.items].flatMap((x) => x.images.slice(0, 1)))]).slice(0, banyak);
+/** Tautan barang didahulukan, sisanya ikut toko. */
+export const tautanBarang = (h: HalamanToko, b?: BarangTampil): TautanToko[] => [...(b?.links ?? []), ...h.content.links.filter((l) => !b?.links.some((x) => x.kind === l.kind))];
+/** Modul yang belum ada isinya nggak ditampilkan ke pembeli, jadi nggak ada kotak kosong. */
+export function blokBerisi(h: HalamanToko, b: BlokToko): boolean {
+  switch (b.kind) {
+    case 'banner': return !!(b.title || b.text || b.images.length);
+    case 'categories': return kelompokToko(h.items).length > 1;
+    case 'products': return h.items.length > 0;
+    case 'featured': return pilihanToko(h, b).length > 0;
+    case 'gallery': return b.images.length > 0;
+    case 'story': case 'notice': return !!(b.text || b.images.length);
+    case 'reasons': case 'faq': case 'steps': return b.items.length > 0;
+    case 'info': return !!(h.content.hours || h.content.address);
+    case 'links': return h.content.links.length > 0;
+    case 'cta': return !!(b.title || b.text) && !!b.button && (['products'].includes(b.button_to) ? h.items.length > 0 : b.button_to === 'chat' ? h.chat : h.content.links.some((l) => l.kind === b.button_to));
+    default: return false;
+  }
+}
+export type BarisKeranjang = { product_id: string; unit_id: string; quantity: number; note: string };
+const uang = (n: number) => `Rp${String(n).replace(/\B(?=(\d{3})+$)/g, '.')}`;
+export type SebutBaris = { nama: string; jumlah: number; harga: number; catatan: string };
+/** Pesan WA buat toko yang pesanannya nggak dicatat di sini. Totalnya perkiraan, karena yang menentukan tokonya. */
+export function pesanWaToko(h: HalamanToko, baris: SebutBaris[]): string {
+  const total = baris.reduce((n, b) => n + b.harga * b.jumlah, 0);
+  return [`Halo ${h.content.title}, aku mau pesan:`, ...baris.map((b) => `- ${b.nama}, ${b.jumlah} x ${uang(b.harga)}${b.catatan ? ` (${b.catatan})` : ''}`), '', `Kira-kira ${uang(total)}, belum sama ongkir.`].join('\n');
+}
+/** Alamat yang dibuka satu tombol. WA dibuka dengan pesan yang tinggal dikirim. */
+export const bukaTautan = (l: TautanToko, pesan: string) => (l.kind === 'whatsapp' ? tautanWa(l.value, pesan) : l.value);
+export const CARA_TERIMA: Record<string, string> = { pickup: 'Ambil sendiri', courier: 'Diantar kurir toko', parcel: 'Dikirim lewat ekspedisi' };
+/* Kata-kata layar pengaturannya, dipakai dashboard dan aplikasi HP. */
+/** Usul alamat dari nama toko. */
+export const usulAlamat = (nama: string) => nama.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+export const STATUS_TOKO = { unmade: ['biasa', 'Belum dibuat'], draft: ['biasa', 'Belum terbit'], waiting: ['tunggu', 'Lagi dicek tim'], live: ['aman', 'Udah tayang'], blocked: ['penting', 'Ditutup tim'] } as const;
+export const STATUS_PESANAN_TOKO = { pending: ['tunggu', 'Nunggu dijawab'], accepted: ['aman', 'Diterima'], rejected: ['penting', 'Ditolak'], cancelled: ['biasa', 'Dibatalin pembeli'], expired: ['biasa', 'Kelewat waktunya'] } as const;
+export const KURIR_TOKO = { asking: 'Lagi panggil kurir', booked: 'Kurirnya udah dipesan', picked: 'Udah diambil kurir', moving: 'Lagi di jalan', done: 'Udah sampai', trouble: 'Ada kendala di kurir', failed: 'Kurirnya batal' } as const;
+/** Isian mana yang ada di tab Info toko. Sisanya di tab Tampilan. */
+export const DI_INFO_TOKO = /^(title|tagline|hours|address|ready_hours|links|areas|receive|slug|logo)/;
+/** Kenapa satu bagian belum tampil. */
+export const KURANG_BLOK: Record<string, string> = { categories: 'Bagian ini tampil kalau barangmu ada di lebih dari satu kelompok.', products: 'Bagian ini tampil sesudah ada barang yang ditampilkan.', info: 'Isi dulu jam buka atau alamatnya di tab Info toko.', links: 'Isi dulu tempat jualanmu di tab Info toko.', featured: 'Pilih barangnya di bawah, atau tandai sebagai pilihan di tab Barang.' };
+export const WARNA_TOKO = [['primary', 'Utama', 'Tombol dan tanda'], ['accent', 'Aksen', 'Panel dan kejutan'], ['background', 'Latar', 'Seluruh halaman'], ['card', 'Kartu', 'Alas isian']] as const;
+export const BENTUK_TOKO = [['shape', 'Sudut'], ['font', 'Huruf judul'], ['density', 'Jarak'], ['header', 'Kepala toko'], ['product_card', 'Kartu barang']] as const;
+/** Yang bisa dibuka sebuah tombol di toko ini. */
+export const tujuanTombol = (isi: IsiToko, addon: boolean) => ['products', ...(addon && isi.chat ? ['chat'] : []), ...isi.links.filter((l) => l.value.trim() && tujuanToko(l.kind)).map((l) => l.kind)];
+export const barisPesananToko = (p: Pick<PesananToko, 'lines'>) => p.lines.map((l) => `${l.quantity} ${l.name}`).join(', ');
+export const terimaPesananToko = (p: Pick<PesananToko, 'receive' | 'area'>) => `${CARA_TERIMA[p.receive] ?? p.receive}${p.area ? `, ${p.area}` : ''}`;
+export const JAWAB_TOKO = 'Pembelinya baca ini di HP-nya.';

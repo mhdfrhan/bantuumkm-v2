@@ -14,7 +14,7 @@ import { tanggalDi } from '@bantu/data/absensi';
 import { bulanGaji, hitungGaji, KATA_CARA, namaBulan, pokokSlip, TANPA_PAJAK } from '@bantu/data/gaji';
 import type { GajiCabang, JenisGaji, OrangGaji, SlipGaji } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, formatPanjang, PilihCara, type CaraUang } from './alat';
-import { ContohFitur } from './contoh-fitur';
+import { ContohFitur } from '@bantu/ui/components/contoh-fitur';
 import { layanan } from './layanan';
 import { Ambil, useAmbil, useRuang } from './ruang';
 import { TombolFitur } from './tombol-fitur';

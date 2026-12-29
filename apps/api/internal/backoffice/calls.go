@@ -142,6 +142,26 @@ func init() {
 			return func(d *Desk) (any, error) { return d.settleLetter(id, done) }
 		}},
 
+		/* Toko online */
+		"daftarToko": {menu: "usaha", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.shops(nil) } }},
+		"barangToko": {menu: "usaha", need: "lihat", run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.shopItems(id) }
+		}},
+		"fotoToko": {menu: "usaha", need: "lihat", run: func(a *args) desk {
+			id, image := a.id(0), a.id(1)
+			return func(d *Desk) (any, error) { return d.shopPicture(id, image) }
+		}},
+		"putuskanToko": {menu: "usaha", need: "ubah", write: true, run: func(a *args) desk {
+			id, in := a.id(0), shopDecision{}
+			a.into(1, &in)
+			return func(d *Desk) (any, error) { return d.decideShop(id, in) }
+		}},
+		"cekLaporanToko": {menu: "usaha", need: "ubah", write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.ignoreReports(id) }
+		}},
+
 		/* Usaha */
 		"daftarUsaha": {menu: "usaha|tagihan|tiket|paket|perangkat", need: "lihat", run: func(*args) desk { return func(d *Desk) (any, error) { return d.tenants(nil) } }},
 		"buatUsaha": {menu: "usaha", need: "ubah", write: true, run: func(a *args) desk {

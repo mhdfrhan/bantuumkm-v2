@@ -12,7 +12,7 @@ function muat<P = object>(ambil: () => Promise<ComponentType<P> | { default: Com
 /** Semua layar diambil duluan waktu browser senggang, jadi pindah menu tinggal tampil. */
 const siapkanLayar = () => siapkan(SEMUA);
 const HALAMAN = {
-  beranda: muat(() => import('./beranda').then((m) => m.Beranda)), usaha: muat(() => import('./usaha/daftar').then((m) => m.DaftarUsaha)), tiket: muat(() => import('./tiket').then((m) => m.HalamanTiket)),
+  beranda: muat(() => import('./beranda').then((m) => m.Beranda)), usaha: muat(() => import('./usaha/daftar').then((m) => m.HalamanUsaha)), tiket: muat(() => import('./tiket').then((m) => m.HalamanTiket)),
   tagihan: muat(() => import('./tagihan').then((m) => m.HalamanTagihan)), jenis: muat(() => import('./jenis').then((m) => m.HalamanJenis)), paket: muat(() => import('./paket').then((m) => m.HalamanPaket)),
   tulisan: muat(() => import('./tulisan').then((m) => m.HalamanTulisan)), sistem: muat(() => import('./sistem').then((m) => m.HalamanSistem)), tim: muat(() => import('./tim').then((m) => m.HalamanTim)),
   perangkat: muat(() => import('./perangkat').then((m) => m.HalamanPerangkat)),

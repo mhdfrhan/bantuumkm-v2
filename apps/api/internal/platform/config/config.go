@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -28,6 +29,10 @@ type Config struct {
 	Payments []Payment
 	// PaymentBack adalah halaman dashboard yang dibuka sesudah membayar di halaman penyedianya.
 	PaymentBack string
+	// StoreDomain adalah alamat bintang buat toko online, misalnya bantuumkm.id. Kosong berarti tokonya dibuka lewat Site + "/toko/".
+	StoreDomain, Site, PublicAPI string
+	// StoreCourier dan StorePay kosong berarti belum dibuka, jadi pilihannya tidak ditampilkan di mana pun.
+	StoreCourier, StorePay, StorePayKey string
 }
 
 // Payment adalah satu penyedia bayar yang kuncinya sudah dipasang. Token dan Keys jangan pernah ditulis ke log.
@@ -130,6 +135,9 @@ func Load() (Config, error) {
 	if err := c.loadPayment(); err != nil {
 		return c, err
 	}
+	if err := c.loadStore(); err != nil {
+		return c, err
+	}
 	for _, p := range split(os.Getenv("TRUSTED_PROXIES")) {
 		prefix, err := netip.ParsePrefix(p)
 		if err != nil {
@@ -202,6 +210,47 @@ func (c *Config) loadPayment() error {
 	}
 	return nil
 }
+
+// loadStore membaca pengaturan toko online. Bayar tiruan tidak ikut MASA_UJI, karena pembeli sungguhan bisa melunasi pesanan tanpa uang.
+func (c *Config) loadStore() error {
+	c.StoreDomain, c.Site, c.PublicAPI = env("TOKO_DOMAIN"), env("SITUS_URL"), env("API_URL")
+	if c.StoreDomain != "" && !storeDomain.MatchString(c.StoreDomain) {
+		return errors.New("TOKO_DOMAIN cuma nama domainnya, contoh bantuumkm.id")
+	}
+	if c.Site == "" {
+		c.Site = "http://localhost:3000"
+	}
+	if c.PublicAPI == "" {
+		c.PublicAPI = "http://localhost:8080"
+	}
+	for name, v := range map[string]string{"SITUS_URL": c.Site, "API_URL": c.PublicAPI} {
+		if u, err := url.Parse(v); err != nil || u.Host == "" || v != u.Scheme+"://"+u.Host || (u.Scheme != "https" && u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
+			return fmt.Errorf("%s harus alamat https tanpa garis miring di belakang", name)
+		}
+	}
+	switch c.StoreCourier = env("TOKO_KURIR"); c.StoreCourier {
+	case "", "biteship":
+	case "fake":
+		if err := c.onlyHere("TOKO_KURIR=fake"); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("TOKO_KURIR belum dikenal: %q", c.StoreCourier)
+	}
+	switch c.StorePay = env("TOKO_BAYAR"); c.StorePay {
+	case "":
+	case "fake":
+		if c.StorePayKey = env("TOKO_BAYAR_KEY"); len(c.StorePayKey) < 32 {
+			return errors.New("TOKO_BAYAR_KEY minimal 32 huruf")
+		}
+		return c.onlyHere("TOKO_BAYAR=fake")
+	default:
+		return fmt.Errorf("TOKO_BAYAR belum dikenal: %q", c.StorePay)
+	}
+	return nil
+}
+
+var storeDomain = regexp.MustCompile(`^([a-z0-9-]+\.)+[a-z]{2,}$`)
 
 func env(name string) string { return strings.TrimSpace(os.Getenv(name)) }
 

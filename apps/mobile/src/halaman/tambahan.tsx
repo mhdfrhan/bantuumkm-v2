@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { cariSub } from '@bantu/data/peta';
-import { aturanBalik, bisaDibeli, bisaDitambah, cariTambahan, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, satuanHarga, sisaBeli, type TambahanJual } from '@bantu/data/tambahan';
+import { aturanBalik, bisaDibeli, bisaDitambah, cariTambahan, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, saranTambahan, satuanHarga, sisaBeli, type TambahanJual } from '@bantu/data/tambahan';
 import type { Pembayaran, TambahanKu, TambahanUsaha } from '@bantu/data/tipe';
 import { ContohFitur } from '@/komponen/contoh-fitur';
 import { formatPanjang } from '@/lib/format';
@@ -54,7 +54,7 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
   const { tepi } = useLayar();
   const sub = cariSub(bisnis.subkategori)!;
   const cocok = katalogTambahan().filter((t) => layakTampil(t, dijual) && cocokBuat(t, sub));
-  const saran = sub.disarankan.map(cari).filter((t) => bisaDibeli(dijual, t.kunci) && !punya.some((p) => p.kunci === t.kunci)).slice(0, 3);
+  const saran = saranTambahan(sub, dijual, punya.map((p) => p.kunci));
   /* Yang udah bisa dibeli didahulukan, yang masih disiapin di bawahnya. */
   const nanti = (t: TambahanJual) => Number(!bisaDibeli(dijual, t.kunci));
   const isi = perKelompok([...cocok].sort((a, b) => nanti(a) - nanti(b))).sort((a, b) => nanti(a.isi[0]!) - nanti(b.isi[0]!));
@@ -70,7 +70,7 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
     {saran.length > 0 && <View style={{ gap: 12 }}><Judul style={{ paddingHorizontal: 12, paddingTop: 4 }}>Cocok buat {sub.nama}</Judul>
       <Petak kolom={lebar >= 900 ? saran.length : lebar >= 600 ? 2 : 1}>{saran.map((t, n) => <Kartu key={t.kunci} n={n} alas={ALAS[n]} judul={t.nama} kanan={<Gambar nama={kelompokTambahan(t.kunci).gambar} u={52} />}><T>{t.guna}</T><Kotak baris antara lipat gap={12} style={{ marginTop: 'auto' }}><View><T x s={26} angka>{rupiah(t.harga)}</T><T s={16}>{satuanHarga(t)}</T></View><Tombol gaya="putih" teks="Lihat" label={`Lihat ${t.nama}`} onTekan={() => onLihat(t)} /></Kotak></Kartu>)}</Petak></View>}
     <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>Semua fitur tambahan</Judul>
-    <Keping label="Kelompok" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, ...isi.map((k) => ({ nilai: k.kunci as string, teks: k.nama }))]} nilai={kelompok} onUbah={aturKelompok} />
+    <Keping label="Kelompok" tepi={tepi} nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, ...isi.map((k) => ({ nilai: k.kunci as string, teks: k.singkat }))]} nilai={kelompok} onUbah={aturKelompok} />
     <Susun dua={dua} isi={tampil.map((k) => ({ kunci: k.kunci, berat: k.isi.length, kartu: kartu(k) }))} />
     <T s={16} w="sekunder" style={{ paddingHorizontal: 12 }}>Kasir, stok, untung, nota, dan ekspor data nggak pernah dijual terpisah.</T>
   </>;

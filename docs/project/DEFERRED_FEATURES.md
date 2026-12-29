@@ -10,10 +10,10 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 | D03 | WhatsApp API | DEFERRED | P4 | Tidak |
 | D04 | Email (SMTP) | MOCK_ONLY | P5 | Ya |
 | D05 | Payment gateway langganan (SumoPod dan Midtrans) | PARTIAL, mode uji | P4 | Ya, untuk rilis berbayar |
-| D06 | QRIS dinamis pedagang | DEFERRED | P4 | Tidak |
+| D06 | QRIS dinamis pedagang, termasuk bayar di toko online | WAITING_PROVIDER | P4 | Tidak |
 | D07 | Masuk dengan Google | PLANNED | P4 | Tidak |
 | D08 | AI pendaftaran dan ringkasan | PARTIAL, sudah dicoba dengan NVIDIA asli | P4 | Tidak, ada formulir biasa |
-| D09 | Kurir | DEFERRED | P4 | Tidak |
+| D09 | Kurir (Biteship) | WAITING_CREDENTIALS | P4 | Tidak |
 | D10 | Penyimpanan berkas | DEFERRED | P2 | Ya, kalau ada unggahan |
 | D11 | Redis produksi | DEFERRED | P5 | Tidak |
 | D12 | Pemantauan error | DEFERRED | P5 | Ya |
@@ -95,8 +95,8 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 
 ## D06 · QRIS dinamis pedagang
 - **Alasan ditunda:** Uang pembeli harus masuk akun pedagang
-- **Status:** DEFERRED
-- **Sudah siap:** Catat QRIS manual di layar kasir
+- **Status:** WAITING_PROVIDER
+- **Sudah siap:** Catat QRIS manual di layar kasir. Alur "Bayar di sini" di toko online, diuji dengan penyedia tiruan dan tersembunyi
 - **Belum tersedia:** Intent, webhook merchant, pencocokan
 - **Bergantung pada:** T03, T08
 - **Penyedia:** Belum dipilih. Akunnya harus terpisah dari D05
@@ -136,13 +136,13 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Menghambat produksi:** Tidak, ada formulir biasa
 
 ## D09 · Kurir
-- **Alasan ditunda:** Butuh pesanan dan alamat
-- **Status:** DEFERRED
-- **Sudah siap:** Status pengiriman di v2
-- **Belum tersedia:** Adapter tarif, pesan, lacak
+- **Alasan ditunda:** Butuh akun, dan izin memakai akun milik banyak usaha
+- **Status:** WAITING_CREDENTIALS
+- **Sudah siap:** Sambungan Biteship buat ongkir dan pesan kurir di toko online, tersembunyi. Ditulis dari dokumentasinya, belum pernah dicoba ke layanan asli
+- **Belum tersedia:** Bukti dari Biteship asli. Kabar statusnya sudah ada, dan selalu ditanya balik ke Biteship sebelum dipercaya
 - **Bergantung pada:** T09
-- **Penyedia:** Belum dipilih
-- **Variabel lingkungan:** `SHIPPING_API_KEY`, `SHIPPING_WEBHOOK_SECRET`
+- **Penyedia:** Biteship
+- **Variabel lingkungan:** `TOKO_KURIR=biteship`. Kuncinya diisi tiap usaha dan disimpan terkunci
 - **Biaya:** Per kiriman. Belum dicek. Riset ke sumber resmi saat waktunya
 - **Risiko:** Kurir dipesan dua kali
 - **Target fase:** P4

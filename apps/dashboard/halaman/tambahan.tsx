@@ -10,7 +10,7 @@ import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Susun } from '@bantu/ui/components/susun';
-import { ContohFitur } from '@/komponen/contoh-fitur';
+import { ContohFitur } from '@bantu/ui/components/contoh-fitur';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { Switch } from '@bantu/ui/components/switch';
 import { rupiah } from '@bantu/ui/gerak';
@@ -18,7 +18,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { cariSub } from '@bantu/data/peta';
-import { aturanBalik, bisaDitambah, cariTambahan, bisaDibeli, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, satuanHarga, sisaBeli, type TambahanJual } from '@bantu/data/tambahan';
+import { aturanBalik, bisaDitambah, cariTambahan, bisaDibeli, cocokBuat, induknya, katalogTambahan, kelompokTambahan, layakTampil, masihJalan, perKelompok, saranTambahan, satuanHarga, sisaBeli, type TambahanJual } from '@bantu/data/tambahan';
 import type { Pembayaran, TambahanKu, TambahanUsaha } from '@bantu/data/tipe';
 import { formatPanjang } from '@/komponen/alat';
 import { BayarDitutup, BayarTagihan, MulaiBayar, RincianBayar } from '@/komponen/bayar-tagihan';
@@ -52,7 +52,7 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
   const [kelompok, aturKelompok] = useState<string>('semua');
   const sub = cariSub(bisnis.subkategori)!;
   const cocok = katalogTambahan().filter((t) => layakTampil(t, dijual) && cocokBuat(t, sub));
-  const saran = sub.disarankan.map(cari).filter((t) => bisaDibeli(dijual, t.kunci) && !punya.some((p) => p.kunci === t.kunci)).slice(0, 3);
+  const saran = saranTambahan(sub, dijual, punya.map((p) => p.kunci));
   /* Yang udah bisa dibeli didahulukan, yang masih disiapin di bawahnya. */
   const nanti = (t: TambahanJual) => Number(!bisaDibeli(dijual, t.kunci));
   const isi = perKelompok([...cocok].sort((a, b) => nanti(a) - nanti(b))).sort((a, b) => nanti(a.isi[0]!) - nanti(b.isi[0]!));
@@ -66,7 +66,7 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
         </li>
       ))}</ul></section>}
     <section><h2 className="px-2 pt-5 pb-4 text-2xl font-extrabold tracking-[-0.035em]">Semua fitur tambahan</h2>
-      <div role="group" aria-label="Kelompok" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">{[{ kunci: 'semua', nama: 'Semua' }, ...isi].map((k) => <button key={k.kunci} type="button" aria-pressed={kelompok === k.kunci} onClick={() => aturKelompok(k.kunci)} className="min-h-11 shrink-0 rounded-full bg-white px-5 font-bold transition-colors aria-pressed:bg-hijau aria-pressed:text-white">{k.nama}</button>)}</div>
+      <div role="group" aria-label="Kelompok" className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">{[{ kunci: 'semua', singkat: 'Semua' }, ...isi].map((k) => <button key={k.kunci} type="button" aria-pressed={kelompok === k.kunci} onClick={() => aturKelompok(k.kunci)} className="min-h-11 shrink-0 rounded-full bg-white px-4 font-bold transition-colors aria-pressed:bg-hijau aria-pressed:text-white">{k.singkat}</button>)}</div>
       <Susun key={kelompok}>{isi.filter((k) => kelompok === 'semua' || k.kunci === kelompok).map((k) => (
         <div key={k.kunci} className="rounded-[2rem] bg-white pt-4"><h3 className="mx-4 flex items-center gap-4 rounded-3xl bg-abu px-5 py-3 text-xl font-extrabold tracking-[-0.03em]"><Gambar nama={k.gambar} kecil className="size-12 object-contain" /><span className="min-w-0 flex-1">{k.nama}</span><span className="text-base font-medium tracking-normal text-sekunder">{k.isi.length} fitur</span></h3>
           <Daftar className="*:not-first:border-t *:not-first:border-garis *:not-first:pt-1">{k.isi.map((t, n) => <Baris key={t.kunci} n={n} judul={t.nama} ket={t.guna} kanan={<><b className="text-lg whitespace-nowrap">{rupiah(t.harga)}</b><span className="text-base text-sekunder">{satuanHarga(t)}</span>{punya.some((p) => p.kunci === t.kunci) ? <Lencana nada="aman">Punyamu</Lencana> : !bisaDibeli(dijual, t.kunci) && <Lencana nada="biasa">Segera</Lencana>}</>} onTekan={() => onLihat(t)} />)}</Daftar></div>

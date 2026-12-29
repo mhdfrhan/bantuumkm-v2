@@ -21,7 +21,18 @@ cek(katalog.length === 25 && rencana.length === 25, 'jumlah fiturnya bukan 25');
 for (const r of rencana) { const t = katalog.find((x) => x.kunci === r.id); cek(t && t.harga === r.price_idr && t.tagihan === r.billing && t.nama === r.name, `beda dari rencana: ${r.id}`); }
 const masuk = T.KELOMPOK_TAMBAHAN.flatMap((k) => k.isi);
 cek(masuk.length === 25 && new Set(masuk).size === 25 && katalog.every((t) => masuk.includes(t.kunci)), 'kelompoknya bolong atau dobel');
+const { contohFitur } = await import('./contoh-fitur.ts');
+for (const t of katalog) if (T.layakTampil(t)) cek(contohFitur(t.kunci)?.length, `${t.kunci} dijual tanpa contoh tampilan`);
 cek(katalog.every((t) => t.hasil && t.berhenti && t.guna), 'ada yang belum dijelasin');
+/* Fitur yang udah ada di paket nggak boleh ditawarin bayar lagi, di daftar maupun di saran. Kembarannya ditulis di sini supaya fitur paket baru ikut dicek. */
+const KEMBAR = { komisi: 'commission', pesan_meja: 'qr_order', booking: 'booking_online', stok_lanjutan: 'advanced_stock', dokumen: 'documents', layar_dapur: 'kds', laporan_detail: 'reports_plus', tanya_ai: 'ai_summary' };
+for (const [paket, kunci] of Object.entries(KEMBAR)) { cek(PENGATURAN.fiturPaket.some((f) => f.kunci === paket), `${paket} nggak ada di paket`); cek(!T.layakTampil({ kunci, dibuka: true }, [kunci]), `${kunci} udah masuk paket tapi masih dijual`); }
+for (const s of semuaSub) for (const dijual of [undefined, katalog.map((t) => t.kunci)]) cek(T.saranTambahan(s, dijual, []).every((t) => T.layakTampil(t, dijual)), `saran ${s.kunci} nawarin yang udah masuk paket`);
+cek(T.saranTambahan(semuaSub.find((s) => s.disarankan.includes('storefront')), ['storefront'], []).map((t) => t.kunci).join() === 'storefront' && !T.saranTambahan(semuaSub.find((s) => s.disarankan.includes('storefront')), ['storefront'], ['storefront']).length, 'saran yang udah dipunya');
+/* Tulisan situs harus cocok sama yang udah jalan, dan tetap benar waktu pendaftaran dibuka atau ditutup. */
+const { TANYA_AWAL, TULISAN } = await import('./tulisan.ts');
+for (const x of [...TANYA_AWAL.map((t) => t.jawab), ...TULISAN.map((t) => t.nilai)]) cek(!/sekarang belum|rencananya|nanti pas dibuka|begitu pendaftaran dibuka|tanggal bukanya|browser yang kamu pakai/i.test(x), `tulisan lama: ${x}`);
+cek(['t4xay5q', 't1lv04zs', 'ttuojtq', 't1igtvpb', 'twgba91', 't1bts57h', 'tubfm08'].every((id) => TANYA_AWAL.some((t) => t.id === id)), 'nomor pertanyaannya berubah, suntingan tim jadi nyasar');
 for (const s of semuaSub) { cek(s.disarankan.length <= 3, `saran ${s.kunci} lebih dari tiga`); for (const k of s.disarankan) cek(T.cocokBuat(katalog.find((t) => t.kunci === k), s), `saran ${k} nggak cocok buat ${s.kunci}`); }
 
 let b;

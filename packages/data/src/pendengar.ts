@@ -96,7 +96,7 @@ export function buatPusat(dengar: (cabang: string, kabar: KabarUbah) => () => vo
         const baru: Ruang = { ikut: new Set(), lepas: () => {}, putus: false };
         r = baru; ruang.set(cabang, baru);
         baru.lepas = dengar(cabang, {
-          berubah: (b) => { for (const x of [...baru.ikut]) if (b === SEMUA || x.bagian === b) x.f(); },
+          berubah: (b) => { for (const x of [...baru.ikut]) if (b === SEMUA || x.bagian === b || b.startsWith(`${x.bagian}:`)) x.f(); },
           sambung: (ya) => { if (baru.putus === ya) { baru.putus = !ya; pemantau.forEach((g) => g()); } },
         });
       }

@@ -26,17 +26,17 @@ export const cariTambahan = (kunci: string): TambahanJual => katalogTambahan().f
 export const KELOMPOK_TAMBAHAN = [
   { kunci: 'jualan', nama: 'Jualan dan pembayaran', singkat: 'Jualan', gambar: 'koin', alas: 'krem', isi: ['pay_auto', 'storefront', 'multichannel', 'delivery', 'ai_dispatch'] },
   { kunci: 'pelanggan', nama: 'Bikin pelanggan balik lagi', singkat: 'Pelanggan', gambar: 'label', alas: 'peach', isi: ['wa_auto', 'wa_credits', 'ai_message', 'loyalty', 'service_plan', 'booking_online'] },
-  { kunci: 'tempat', nama: 'Meja, dapur, dan timbangan', singkat: 'Tempat', gambar: 'kopi', alas: 'mint', isi: ['qr_order', 'kds', 'scale_link'] },
+  { kunci: 'tempat', nama: 'Timbangan', singkat: 'Timbangan', gambar: 'timbangan', alas: 'mint', isi: ['qr_order', 'kds', 'scale_link'] },
   { kunci: 'stok', nama: 'Stok dan label', singkat: 'Stok', gambar: 'dus', alas: 'biru', isi: ['advanced_stock', 'labels'] },
-  { kunci: 'tim', nama: 'Karyawan, cabang, dan laporan', singkat: 'Tim', gambar: 'baju', alas: 'krem', isi: ['commission', 'staff5', 'outlet1', 'reports_plus', 'ai_summary'] },
-  { kunci: 'nota', nama: 'Nota dan surat', singkat: 'Nota', gambar: 'laptop', alas: 'biru', isi: ['brand_receipt', 'documents'] },
+  { kunci: 'tim', nama: 'Karyawan dan cabang', singkat: 'Tim', gambar: 'baju', alas: 'krem', isi: ['commission', 'staff5', 'outlet1', 'reports_plus', 'ai_summary'] },
+  { kunci: 'nota', nama: 'Nota', singkat: 'Nota', gambar: 'laptop', alas: 'biru', isi: ['brand_receipt', 'documents'] },
   { kunci: 'bantu', nama: 'Dibantu tim kami', singkat: 'Bantuan', gambar: 'servis', alas: 'mint', isi: ['setup', 'migration'] },
 ] as const;
 /** Buatan tim dari admin belum punya kelompok: tambahan jatah ikut Karyawan dan cabang, sisanya "Dibantu tim kami". */
 export const kelompokTambahan = (kunci: string) => KELOMPOK_TAMBAHAN.find((k) => (k.isi as readonly string[]).includes(kunci) || (k.kunci === 'tim' && kunci.startsWith('jatah_'))) ?? KELOMPOK_TAMBAHAN.at(-1)!;
 const BAWAAN = new Set<string>(KELOMPOK_TAMBAHAN.flatMap((k) => k.isi));
 /** Keputusan pemilik 26 Des 2026: kebutuhan harian yang modalnya kecil masuk paket, jadi nggak ditawarin terpisah lagi. Yang belum jadi nggak dijanjiin di mana pun. */
-export const MASUK_PAKET: ReadonlySet<string> = new Set(['loyalty', 'commission', 'kds', 'documents', 'labels', 'advanced_stock', 'reports_plus', 'ai_summary', 'service_plan']);
+export const MASUK_PAKET: ReadonlySet<string> = new Set(['loyalty', 'commission', 'kds', 'documents', 'labels', 'advanced_stock', 'reports_plus', 'ai_summary', 'service_plan', 'qr_order', 'booking_online']);
 /** Buatan tim cuma muncul kalau udah bisa dibeli. Yang bawaan tetap kelihatan sebagai "Segera". */
 /** Server mengirim daftar yang udah dibuka. Yang belum ada di situ tampil sebagai Segera dan nggak disarankan. */
 export const bisaDibeli = (dijual: string[] | undefined, kunci: string) => !dijual || dijual.includes(kunci);
@@ -44,6 +44,8 @@ export const layakTampil = (t: Pick<TambahanJual, 'kunci' | 'dibuka'>, dijual?: 
 export const perKelompok = <T extends { kunci: string }>(fitur: T[]) => KELOMPOK_TAMBAHAN.map((k) => ({ ...k, isi: fitur.filter((t) => kelompokTambahan(t.kunci).kunci === k.kunci) })).filter((k) => k.isi.length);
 
 export const cocokBuat = (t: TambahanJual, sub: Pick<Subkategori, 'kemampuan'>) => t.butuh.every((b) => !KEMAMPUAN[b] || sub.kemampuan.includes(b));
+/** Paling banyak tiga yang cocok buat jenis usahanya, cuma yang bisa dibeli sekarang dan belum dipunya. */
+export const saranTambahan = (sub: Pick<Subkategori, 'disarankan'>, dijual: string[] | undefined, punya: string[]) => sub.disarankan.map(cariTambahan).filter((t) => layakTampil(t, dijual) && bisaDibeli(dijual, t.kunci) && !punya.includes(t.kunci)).slice(0, 3);
 /** Fitur tambahan lain yang harus aktif dulu. */
 export const induknya = (t: TambahanJual) => t.butuh.filter((b) => !KEMAMPUAN[b]);
 /** "per bulan", "sekali bayar, tiap cabang", atau "buat 100 pesan". */

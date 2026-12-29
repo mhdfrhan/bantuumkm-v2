@@ -23,6 +23,7 @@ import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -83,6 +84,18 @@ class AlatKasirModule : Module() {
     /** Logo dari galeri: dimuat utuh dalam 400x400 di atas putih, tanpa keterangan foto aslinya. */
     AsyncFunction("logo") Coroutine { isi: ByteArray, maks: Int ->
       withContext(Dispatchers.Default) { keJpeg(pas(baca(isi, 400), 400, 400, false), maks) }
+    }
+
+    /** Foto toko dari galeri: sisi panjangnya paling besar `sisi`, ditegakkan dulu, dan keterangan fotonya (tempat, jam, HP) nggak ikut. */
+    AsyncFunction("foto") Coroutine { isi: ByteArray, sisi: Int, maks: Int ->
+      withContext(Dispatchers.Default) {
+        if (sisi !in 100..1600) throw FotoGagal("Ukurannya nggak wajar")
+        val asli = baca(isi, sisi)
+        val putar = putaran(ExifInterface(ByteArrayInputStream(isi)))
+        val tegak = if (putar == 0f) asli else Bitmap.createBitmap(asli, 0, 0, asli.width, asli.height, Matrix().apply { postRotate(putar) }, true)
+        val kecil = min(sisi, max(tegak.width, tegak.height))
+        keJpeg(pas(tegak, kecil, kecil, false), maks)
+      }
     }
 
     /** Satu bita tiap titik, 0 hitam sampai 255 putih. Diubah jadi titik cetak di packages/data/src/cetak.ts. */
@@ -153,12 +166,7 @@ class AlatKasirModule : Module() {
       BitmapFactory.decodeFile(berkas.path, ukuran)
       if (ukuran.outWidth <= 0 || ukuran.outHeight <= 0) throw FotoGagal("Fotonya nggak kebaca")
       val asli = BitmapFactory.decodeFile(berkas.path, BitmapFactory.Options().apply { inSampleSize = max(1, min(ukuran.outWidth, ukuran.outHeight) / 720) }) ?: throw FotoGagal("Fotonya nggak kebaca")
-      val putar = when (ExifInterface(berkas.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-        else -> 0f
-      }
+      val putar = putaran(ExifInterface(berkas.path))
       val tegak = if (putar == 0f) asli else Bitmap.createBitmap(asli, 0, 0, asli.width, asli.height, Matrix().apply { postRotate(putar) }, true)
       /* Bagian tengah, 3 banding 4. Sama persis dengan yang kelihatan di layar. */
       val w = min(tegak.width, tegak.height * 3 / 4)
@@ -169,6 +177,13 @@ class AlatKasirModule : Module() {
     } finally {
       berkas.delete()
     }
+  }
+
+  private fun putaran(e: ExifInterface): Float = when (e.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+    else -> 0f
   }
 
   private fun keJpeg(gambar: Bitmap, maks: Int): String {

@@ -765,6 +765,302 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    get:
+      operationId: openShop
+      summary: Halaman toko buat pembeli. Alamat lama dijawab dengan alamat barunya.
+      security: []
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/images/{imageId}:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+      - { $ref: '#/components/parameters/ShopImageId' }
+    get:
+      operationId: getShopImage
+      summary: Foto di toko yang lagi tampil
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/ShopImageSize' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/quote:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: quoteShopOrder
+      summary: Hitung total sebelum dikirim. Semua angkanya dari server.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopQuoteRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopQuote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/orders:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: sendShopOrder
+      summary: Kirim pesanan. Stok belum dipotong sebelum diterima toko.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendShopOrderRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopOrderState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/orders/status:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: getShopOrder
+      summary: Keadaan satu pesanan. Butuh nomor dan kunci yang cuma ada di HP pembelinya.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopKeyRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopOrderState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/orders/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: cancelShopOrder
+      summary: Batalkan pesanan yang belum dijawab dan belum dibayar
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopKeyRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopOrderState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/clicks:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: countShopClick
+      summary: Catat satu tombol yang ditekan. Bukan jumlah laku.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopClickRequest' }
+      responses:
+        '204':
+          description: Berhasil
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/reports:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: reportShop
+      summary: Laporkan toko ke tim BantuUMKM
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopReportRequest' }
+      responses:
+        '204':
+          description: Berhasil
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/chats:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: sendShopMessage
+      summary: Kirim pesan. Percakapannya dibuat waktu pesan pertama.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendShopMessageRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopChat' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/chats/read:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: readShopChat
+      summary: Isi percakapan sendiri, sekaligus tanda sudah dibaca
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopKeyRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopChat' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/chats/changes:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: listenShopChat
+      summary: Aliran tanda ada pesan baru. Isinya tidak pernah ikut.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopKeyRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shop-payments/{provider}:
+    parameters:
+      - { $ref: '#/components/parameters/ShopProvider' }
+    post:
+      operationId: receiveShopPayment
+      summary: Kabar bayar dari penyedia. Tanda tangannya diperiksa sebelum isinya dibaca.
+      security: []
+      responses:
+        '204':
+          description: Berhasil
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shop-couriers/{hook}:
+    parameters:
+      - { $ref: '#/components/parameters/ShopHook' }
+    post:
+      operationId: receiveShopCourier
+      summary: Kabar dari kurir. Isinya tidak dipercaya, statusnya ditanyakan balik ke kurirnya.
+      security: []
+      responses:
+        '204':
+          description: Berhasil
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/booking-page:
     post:
       operationId: openBookingPage
@@ -2908,6 +3204,582 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PayslipList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: getStore
+      summary: Keadaan toko online usaha ini
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    put:
+      operationId: saveStore
+      summary: Simpan susunan yang lagi dibuat. Pembeli belum melihatnya.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveStoreRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/address:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    post:
+      operationId: setStoreAddress
+      summary: Pilih alamat toko
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoreAddressRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/publish:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    post:
+      operationId: publishStore
+      summary: Tampilkan ke pembeli. Yang pertama dan ganti nama toko dicek tim dulu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoreVersionRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/open:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    post:
+      operationId: openStore
+      summary: Buka atau tutup sementara
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoreOpenRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/preview:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: previewStore
+      summary: Isi toko dari susunan yang lagi dibuat, sama bentuknya dengan yang dilihat pembeli
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/images:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: listStoreImages
+      summary: Foto yang sudah diunggah
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreImages' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: addStoreImage
+      summary: Unggah satu foto JPEG. Selalu digambar ulang server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddStoreImageRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreImage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/images/{imageId}:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/ShopImageId' }
+    get:
+      operationId: getStoreImage
+      summary: Satu foto buat layar pengaturan
+      parameters:
+        - { $ref: '#/components/parameters/ShopImageSize' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: deleteStoreImage
+      summary: Hapus foto yang tidak dipakai
+      responses:
+        '204':
+          description: Berhasil
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/products:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: listStoreProducts
+      summary: Barang di cabang tokonya dan mana yang ditampilkan
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Search' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreProducts' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/products/{productId}:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/ProductId' }
+    put:
+      operationId: setStoreProduct
+      summary: Atur satu barang di toko
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoreProductRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreProduct' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: listStoreOrders
+      summary: Pesanan dari toko online
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreOrders' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/accept:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/RequestId' }
+    post:
+      operationId: acceptStoreOrder
+      summary: Terima. Stoknya langsung ditahan dan masuk papan Pesanan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcceptStoreOrderRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/reject:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/RequestId' }
+    post:
+      operationId: rejectStoreOrder
+      summary: Tolak dengan alasan yang dibaca pembeli
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectStoreOrderRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/tracking:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/RequestId' }
+    put:
+      operationId: trackStoreOrder
+      summary: Isi kurir dan nomor resinya
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrackStoreOrderRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/shipment:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/RequestId' }
+    post:
+      operationId: shipStoreOrder
+      summary: Pesan kurir lewat akun kurir milik usahanya
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShipStoreOrderRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/chats:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    get:
+      operationId: listStoreChats
+      summary: Percakapan pembeli dari yang terbaru
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreChats' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/chats/{chatId}/messages:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/ChatId' }
+    get:
+      operationId: readStoreChat
+      summary: Isi satu percakapan
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreChatMessages' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: answerStoreChat
+      summary: Balas pembeli
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnswerStoreChatRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/chats/{chatId}/read:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/ChatId' }
+    post:
+      operationId: markStoreChatRead
+      summary: Tandai sudah dibaca
+      responses:
+        '204':
+          description: Berhasil
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/chats/{chatId}/block:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/ChatId' }
+    post:
+      operationId: blockStoreChat
+      summary: Blokir atau buka lagi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlockStoreChatRequest' }
+      responses:
+        '204':
+          description: Berhasil
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/courier:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+    put:
+      operationId: connectStoreCourier
+      summary: Sambungkan akun kurir milik usahanya
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnectStoreCourierRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: disconnectStoreCourier
+      summary: Putuskan akun kurirnya
+      responses:
+        '204':
+          description: Berhasil
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -6112,6 +6984,12 @@ components:
     SubscriptionId: { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
     CarryId: { name: carryId, in: path, required: true, schema: { type: string, format: uuid } }
     ClassId: { name: classId, in: path, required: true, schema: { type: string, format: uuid } }
+    ShopSlug: { name: slug, in: path, required: true, schema: { type: string, maxLength: 40 } }
+    ShopImageId: { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+    ShopImageSize: { name: size, in: query, required: false, schema: { type: string, enum: [small, large] } }
+    ShopProvider: { name: provider, in: path, required: true, schema: { type: string, maxLength: 20 } }
+    ShopHook: { name: hook, in: path, required: true, schema: { type: string, maxLength: 60 } }
+    ChatId: { name: chatId, in: path, required: true, schema: { type: string, format: uuid } }
     OrderModule: { name: module, in: query, required: true, description: Papan kerjanya misalnya dapur atau jadwal, schema: { type: string, maxLength: 20 } }
     OrderState: { name: state, in: query, required: true, description: open untuk yang masih jalan atau belum lunas, schema: { type: string, enum: [open, done] } }
     Cursor: { name: cursor, in: query, required: false, description: Isi next dari halaman sebelumnya, schema: { type: string, maxLength: 80 } }
@@ -8023,6 +8901,513 @@ components:
         name: { type: string }
         category: { type: string }
         units: { type: array, items: { $ref: '#/components/schemas/MenuUnit' } }
+    StoreLink:
+      type: object
+      additionalProperties: false
+      required: [kind, value]
+      properties:
+        kind: { type: string, maxLength: 20 }
+        value: { type: string, maxLength: 300 }
+    StoreTheme:
+      type: object
+      additionalProperties: false
+      required: [template, primary, accent, background, card, shape, font, density, header, product_card]
+      properties:
+        template: { type: string, maxLength: 20 }
+        primary: { type: string, maxLength: 7 }
+        accent: { type: string, maxLength: 7 }
+        background: { type: string, maxLength: 7 }
+        card: { type: string, maxLength: 7 }
+        shape: { type: string, maxLength: 20 }
+        font: { type: string, maxLength: 20 }
+        density: { type: string, maxLength: 20 }
+        header: { type: string, maxLength: 20 }
+        product_card: { type: string, maxLength: 20 }
+    StoreBlockItem:
+      type: object
+      additionalProperties: false
+      required: [title, text]
+      properties:
+        title: { type: string, maxLength: 100 }
+        text: { type: string, maxLength: 600 }
+    StoreBlock:
+      type: object
+      additionalProperties: false
+      required: [id, kind, style, tone, title, text, images, items, products, button, button_to]
+      properties:
+        id: { type: string, maxLength: 16 }
+        kind: { type: string, maxLength: 20 }
+        style: { type: string, maxLength: 20 }
+        tone: { type: string, maxLength: 20 }
+        title: { type: string, maxLength: 80 }
+        text: { type: string, maxLength: 1500 }
+        images: { type: array, maxItems: 12, items: { type: string, format: uuid } }
+        items: { type: array, maxItems: 12, items: { $ref: '#/components/schemas/StoreBlockItem' } }
+        products: { type: array, maxItems: 24, items: { type: string, format: uuid } }
+        button: { type: string, maxLength: 30 }
+        button_to: { type: string, maxLength: 20 }
+    StoreArea:
+      type: object
+      additionalProperties: false
+      required: [name, fee]
+      properties:
+        name: { type: string, maxLength: 60 }
+        fee: { type: string, maxLength: 20 }
+    StoreReceive:
+      type: object
+      additionalProperties: false
+      required: [pickup, courier, parcel, areas]
+      properties:
+        pickup: { type: boolean }
+        courier: { type: boolean }
+        parcel: { type: boolean }
+        areas: { type: array, maxItems: 60, items: { $ref: '#/components/schemas/StoreArea' } }
+    StoreContent:
+      type: object
+      additionalProperties: false
+      required: [title, tagline, theme, blocks, links, record, chat, receive, hours, address, ready_hours]
+      properties:
+        title: { type: string, maxLength: 40 }
+        tagline: { type: string, maxLength: 100 }
+        logo: { type: string, format: uuid }
+        theme: { $ref: '#/components/schemas/StoreTheme' }
+        blocks: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/StoreBlock' } }
+        links: { type: array, maxItems: 14, items: { $ref: '#/components/schemas/StoreLink' } }
+        record: { type: boolean }
+        chat: { type: boolean }
+        receive: { $ref: '#/components/schemas/StoreReceive' }
+        hours: { type: string, maxLength: 200 }
+        address: { type: string, maxLength: 200 }
+        ready_hours: { type: integer, format: int32 }
+    ShopUnit:
+      type: object
+      required: [id, name, price, available]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        price: { $ref: '#/components/schemas/Rupiah' }
+        available: { type: boolean }
+    ShopItem:
+      type: object
+      required: [id, name, category, story, images, featured, links, units]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        category: { type: string }
+        story: { type: string }
+        images: { type: array, items: { type: string, format: uuid } }
+        featured: { type: boolean }
+        links: { type: array, items: { $ref: '#/components/schemas/StoreLink' } }
+        units: { type: array, items: { $ref: '#/components/schemas/ShopUnit' } }
+    ShopPage:
+      type: object
+      required: [slug, business, content, open, orders, chat, pay_online, courier_rates, items]
+      properties:
+        slug: { type: string }
+        business: { type: string }
+        content: { $ref: '#/components/schemas/StoreContent' }
+        open: { type: boolean }
+        orders: { type: boolean }
+        chat: { type: boolean }
+        pay_online: { type: boolean }
+        courier_rates: { type: boolean }
+        items: { type: array, items: { $ref: '#/components/schemas/ShopItem' } }
+    ShopLineInput:
+      type: object
+      additionalProperties: false
+      required: [product_id, unit_id, quantity, note]
+      properties:
+        product_id: { type: string, format: uuid }
+        unit_id: { type: string, format: uuid }
+        quantity: { type: integer, format: int32 }
+        note: { type: string, maxLength: 400 }
+    ShopCourierPick:
+      type: object
+      additionalProperties: false
+      required: [company, service]
+      properties:
+        company: { type: string, maxLength: 30 }
+        service: { type: string, maxLength: 40 }
+    ShopQuoteRequest:
+      type: object
+      additionalProperties: false
+      required: [lines, receive, area]
+      properties:
+        lines: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/ShopLineInput' } }
+        receive: { type: string, enum: [pickup, courier, parcel] }
+        area: { type: string, maxLength: 60 }
+        postal_code: { type: string, maxLength: 5 }
+        courier: { $ref: '#/components/schemas/ShopCourierPick' }
+    ShopLine:
+      type: object
+      required: [product_id, unit_id, name, unit, quantity, price, total, note]
+      properties:
+        product_id: { type: string, format: uuid }
+        unit_id: { type: string, format: uuid }
+        name: { type: string }
+        unit: { type: string }
+        quantity: { type: integer, format: int32 }
+        price: { $ref: '#/components/schemas/Rupiah' }
+        total: { $ref: '#/components/schemas/Rupiah' }
+        note: { type: string }
+    ShopRate:
+      type: object
+      required: [company, service, name, time, fee]
+      properties:
+        company: { type: string }
+        service: { type: string }
+        name: { type: string }
+        time: { type: string }
+        fee: { $ref: '#/components/schemas/Rupiah' }
+    ShopQuote:
+      type: object
+      required: [lines, goods, extra, extra_name, total]
+      properties:
+        lines: { type: array, items: { $ref: '#/components/schemas/ShopLine' } }
+        goods: { $ref: '#/components/schemas/Rupiah' }
+        extra: { $ref: '#/components/schemas/Rupiah' }
+        extra_name: { type: string }
+        shipping: { $ref: '#/components/schemas/Rupiah' }
+        total: { $ref: '#/components/schemas/Rupiah' }
+        rates: { type: array, items: { $ref: '#/components/schemas/ShopRate' } }
+    SendShopOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [id, key, name, phone, address, note, receive, area, pay, lines, total]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, maxLength: 60 }
+        name: { type: string, maxLength: 120 }
+        phone: { type: string, maxLength: 30 }
+        address: { type: string, maxLength: 400 }
+        note: { type: string, maxLength: 400 }
+        receive: { type: string, enum: [pickup, courier, parcel] }
+        area: { type: string, maxLength: 60 }
+        postal_code: { type: string, maxLength: 5 }
+        courier: { $ref: '#/components/schemas/ShopCourierPick' }
+        pay: { type: string, enum: [whatsapp, online] }
+        lines: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/ShopLineInput' } }
+        total: { type: string, maxLength: 20 }
+    ShopKeyRequest:
+      type: object
+      additionalProperties: false
+      required: [id, key]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, maxLength: 60 }
+    ShopPaymentState:
+      type: object
+      required: [status, amount, until]
+      properties:
+        status: { type: string, enum: [waiting, paid, expired, check] }
+        amount: { $ref: '#/components/schemas/Rupiah' }
+        qr: { type: string }
+        until: { type: string, format: date-time }
+    ShopOrderState:
+      type: object
+      required: [id, number, status, receive, area, pay, lines, goods, extra, extra_name, total, at, paid]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        status: { type: string, enum: [pending, accepted, rejected, cancelled, expired] }
+        reason: { type: string }
+        stage: { type: string }
+        stages: { type: array, items: { type: string } }
+        receive: { type: string }
+        area: { type: string }
+        pay: { type: string }
+        lines: { type: array, items: { $ref: '#/components/schemas/ShopLine' } }
+        goods: { $ref: '#/components/schemas/Rupiah' }
+        extra: { $ref: '#/components/schemas/Rupiah' }
+        extra_name: { type: string }
+        shipping: { $ref: '#/components/schemas/Rupiah' }
+        total: { $ref: '#/components/schemas/Rupiah' }
+        at: { type: string, format: date-time }
+        paid: { type: boolean }
+        shipped_with: { type: string }
+        tracking: { type: string }
+        payment: { $ref: '#/components/schemas/ShopPaymentState' }
+    ShopClickRequest:
+      type: object
+      additionalProperties: false
+      required: [way]
+      properties:
+        way: { type: string, maxLength: 20 }
+    ShopReportRequest:
+      type: object
+      additionalProperties: false
+      required: [reason, note]
+      properties:
+        reason: { type: string, enum: [fraud, fake, forbidden, other] }
+        note: { type: string, maxLength: 600 }
+    SendShopMessageRequest:
+      type: object
+      additionalProperties: false
+      required: [id, key, name, message_id, text]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, maxLength: 60 }
+        name: { type: string, maxLength: 120 }
+        message_id: { type: string, format: uuid }
+        text: { type: string, maxLength: 2000 }
+    ShopMessage:
+      type: object
+      required: [id, from, text, at]
+      properties:
+        id: { type: string, format: uuid }
+        from: { type: string, enum: [buyer, shop] }
+        text: { type: string }
+        at: { type: string, format: date-time }
+    ShopChat:
+      type: object
+      required: [messages, blocked]
+      properties:
+        messages: { type: array, items: { $ref: '#/components/schemas/ShopMessage' } }
+        blocked: { type: boolean }
+    StoreClicks:
+      type: object
+      required: [way, clicks]
+      properties:
+        way: { type: string }
+        clicks: { type: integer, format: int32 }
+    Store:
+      type: object
+      required: [here, outlet, slug, url, status, open, note, draft, changed, version, addon, recordable, pay_online, courier_ready, courier_connected, shown, shown_limit, images, images_limit, waiting_orders, unread_chats, clicks]
+      properties:
+        here: { type: boolean }
+        outlet: { type: string }
+        slug: { type: string }
+        url: { type: string }
+        status: { type: string, enum: [unmade, draft, waiting, live, blocked] }
+        open: { type: boolean }
+        note: { type: string }
+        draft: { $ref: '#/components/schemas/StoreContent' }
+        live: { $ref: '#/components/schemas/StoreContent' }
+        changed: { type: boolean }
+        version: { type: integer, format: int32 }
+        addon: { type: boolean }
+        recordable: { type: boolean }
+        pay_online: { type: boolean }
+        courier_ready: { type: boolean }
+        courier_connected: { type: boolean }
+        shown: { type: integer, format: int32 }
+        shown_limit: { type: integer, format: int32 }
+        images: { type: integer, format: int32 }
+        images_limit: { type: integer, format: int32 }
+        waiting_orders: { type: integer, format: int32 }
+        unread_chats: { type: integer, format: int32 }
+        slug_free_at: { type: string, format: date-time }
+        clicks: { type: array, items: { $ref: '#/components/schemas/StoreClicks' } }
+        courier_hook: { type: string, description: Alamat kabar yang dipasang pemilik di akun kurirnya }
+    SaveStoreRequest:
+      type: object
+      additionalProperties: false
+      required: [version, draft]
+      properties:
+        version: { type: integer, format: int32 }
+        draft: { $ref: '#/components/schemas/StoreContent' }
+    StoreVersionRequest:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, format: int32 }
+    StoreAddressRequest:
+      type: object
+      additionalProperties: false
+      required: [slug]
+      properties:
+        slug: { type: string, maxLength: 40 }
+    StoreOpenRequest:
+      type: object
+      additionalProperties: false
+      required: [open]
+      properties:
+        open: { type: boolean }
+    StoreImage:
+      type: object
+      required: [id, width, height, used, at]
+      properties:
+        id: { type: string, format: uuid }
+        width: { type: integer, format: int32 }
+        height: { type: integer, format: int32 }
+        used: { type: boolean }
+        at: { type: string, format: date-time }
+    StoreImages:
+      type: object
+      required: [items, limit]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/StoreImage' } }
+        limit: { type: integer, format: int32 }
+    AddStoreImageRequest:
+      type: object
+      additionalProperties: false
+      required: [large, small]
+      properties:
+        large: { type: string }
+        small: { type: string }
+    StoreProduct:
+      type: object
+      required: [product_id, name, category, price, shown, featured, story, images, links]
+      properties:
+        weight: { type: integer, format: int32 }
+        product_id: { type: string, format: uuid }
+        name: { type: string }
+        category: { type: string }
+        price: { $ref: '#/components/schemas/Rupiah' }
+        shown: { type: boolean }
+        featured: { type: boolean }
+        story: { type: string }
+        images: { type: array, items: { type: string, format: uuid } }
+        links: { type: array, items: { $ref: '#/components/schemas/StoreLink' } }
+    StoreProducts:
+      type: object
+      required: [items, shown, limit]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/StoreProduct' } }
+        next: { type: string }
+        shown: { type: integer, format: int32 }
+        limit: { type: integer, format: int32 }
+    StoreProductRequest:
+      type: object
+      additionalProperties: false
+      required: [shown, featured, story, images, links]
+      properties:
+        weight: { type: integer, format: int32, description: Gram }
+        shown: { type: boolean }
+        featured: { type: boolean }
+        story: { type: string, maxLength: 1600 }
+        images: { type: array, maxItems: 6, items: { type: string, format: uuid } }
+        links: { type: array, maxItems: 14, items: { $ref: '#/components/schemas/StoreLink' } }
+    StoreShipment:
+      type: object
+      required: [status, service]
+      properties:
+        status: { type: string, enum: [asking, booked, picked, moving, done, trouble, failed] }
+        service: { type: string }
+        cost: { $ref: '#/components/schemas/Rupiah' }
+    StoreOrder:
+      type: object
+      required: [id, number, status, note, receive, area, pay, lines, goods, extra, extra_name, total, at, paid]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        status: { type: string, enum: [pending, accepted, rejected, cancelled, expired] }
+        name: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        note: { type: string }
+        receive: { type: string }
+        area: { type: string }
+        pay: { type: string }
+        lines: { type: array, items: { $ref: '#/components/schemas/ShopLine' } }
+        goods: { $ref: '#/components/schemas/Rupiah' }
+        extra: { $ref: '#/components/schemas/Rupiah' }
+        extra_name: { type: string }
+        shipping: { $ref: '#/components/schemas/Rupiah' }
+        total: { $ref: '#/components/schemas/Rupiah' }
+        current_total: { $ref: '#/components/schemas/Rupiah' }
+        at: { type: string, format: date-time }
+        reason: { type: string }
+        decider: { type: string }
+        order_id: { type: string, format: uuid }
+        order_number: { type: string }
+        stage: { type: string }
+        paid: { type: boolean }
+        shipped_with: { type: string }
+        tracking: { type: string }
+        payment: { $ref: '#/components/schemas/ShopPaymentState' }
+        shipment: { $ref: '#/components/schemas/StoreShipment' }
+    StoreOrders:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/StoreOrder' } }
+        next: { type: string }
+    AcceptStoreOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [total]
+      properties:
+        total: { type: string, maxLength: 20 }
+        shipping: { type: string, maxLength: 20 }
+    RejectStoreOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 320 }
+    TrackStoreOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [shipped_with, tracking]
+      properties:
+        shipped_with: { type: string, maxLength: 80 }
+        tracking: { type: string, maxLength: 120 }
+    ShipStoreOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [weight_grams]
+      properties:
+        weight_grams: { type: integer, format: int32 }
+    StoreChatSummary:
+      type: object
+      required: [id, name, last, mine, at, unread, blocked]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        last: { type: string }
+        mine: { type: boolean }
+        at: { type: string, format: date-time }
+        unread: { type: integer, format: int32 }
+        blocked: { type: boolean }
+    StoreChats:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/StoreChatSummary' } }
+        next: { type: string }
+    StoreMessage:
+      type: object
+      required: [id, from, sender, text, at]
+      properties:
+        id: { type: string, format: uuid }
+        from: { type: string, enum: [buyer, shop] }
+        sender: { type: string }
+        text: { type: string }
+        at: { type: string, format: date-time }
+    StoreChatMessages:
+      type: object
+      required: [name, blocked, seen, items]
+      properties:
+        name: { type: string }
+        blocked: { type: boolean }
+        seen: { type: boolean }
+        items: { type: array, items: { $ref: '#/components/schemas/StoreMessage' } }
+        next: { type: string }
+    AnswerStoreChatRequest:
+      type: object
+      additionalProperties: false
+      required: [id, text]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string, maxLength: 2000 }
+    BlockStoreChatRequest:
+      type: object
+      additionalProperties: false
+      required: [blocked]
+      properties:
+        blocked: { type: boolean }
+    ConnectStoreCourierRequest:
+      type: object
+      additionalProperties: false
+      required: [key, contact, phone, address, postal_code]
+      properties:
+        key: { type: string, maxLength: 200 }
+        contact: { type: string, maxLength: 120 }
+        phone: { type: string, maxLength: 30 }
+        address: { type: string, maxLength: 400 }
+        postal_code: { type: string, maxLength: 5 }
     TableMenu:
       type: object
       required: [business, outlet, table, items, charges]

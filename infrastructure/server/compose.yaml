@@ -29,6 +29,7 @@ x-alamat: &alamat
   NEXT_PUBLIC_ALAMAT_API: https://api.${DOMAIN}
   NEXT_PUBLIC_ALAMAT_API_ADMIN: https://api-admin.${DOMAIN}
   NEXT_PUBLIC_ALAMAT_CONTOH: https://app.${DOMAIN}/contoh
+  NEXT_PUBLIC_TOKO_DOMAIN: ${TOKO_DOMAIN:-}
 
 x-api-env: &api-env
   DATABASE_URL: postgres://bantu_app:${SANDI_DB_APP:?}@db:5432/${NAMA_DB:?}?sslmode=disable&pool_max_conns=20
@@ -36,6 +37,10 @@ x-api-env: &api-env
   LISTEN_ADDR: 0.0.0.0:8080
   ALLOWED_ORIGINS: https://app.${DOMAIN}
   SITE_ORIGINS: https://${DOMAIN}
+  SITUS_URL: https://${DOMAIN}
+  API_URL: https://api.${DOMAIN}
+  TOKO_DOMAIN: ${TOKO_DOMAIN:-}
+  TOKO_KURIR: ${TOKO_KURIR:-}
   NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
   AI_BASE_URL: ${AI_BASE_URL:-}
   AI_API_KEY: ${AI_API_KEY:-}

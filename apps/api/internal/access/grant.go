@@ -128,6 +128,9 @@ const (
 	CommissionsRead  = "commissions.read"
 	CommissionsOwn   = "commissions.read_own"
 	CommissionsWrite = "commissions.manage"
+	StoreRead        = "store.read"
+	StoreAnswer      = "store.answer"
+	StoreManage      = "store.manage"
 	RevenueRead      = "revenue.read"
 	CostRead         = "cost.read"
 )
@@ -165,6 +168,9 @@ var (
 		{"komisi", CommissionsOwn, any_},
 		{"komisi", CommissionsRead, []Level{View, Edit, Manage}},
 		{"komisi", CommissionsWrite, shared},
+		{"toko_online", StoreRead, any_},
+		{"toko_online", StoreAnswer, shared},
+		{"toko_online", StoreManage, []Level{Manage}},
 		{"katalog", CatalogRead, any_},
 		{"katalog", CatalogWrite, shared},
 		{"stok", StockRead, any_},

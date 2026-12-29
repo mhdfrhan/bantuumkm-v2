@@ -1913,6 +1913,45 @@ func (e SellRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for SendShopOrderRequestPay.
+const (
+	Online   SendShopOrderRequestPay = "online"
+	Whatsapp SendShopOrderRequestPay = "whatsapp"
+)
+
+// Valid indicates whether the value is a known member of the SendShopOrderRequestPay enum.
+func (e SendShopOrderRequestPay) Valid() bool {
+	switch e {
+	case Online:
+		return true
+	case Whatsapp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SendShopOrderRequestReceive.
+const (
+	SendShopOrderRequestReceiveCourier SendShopOrderRequestReceive = "courier"
+	SendShopOrderRequestReceiveParcel  SendShopOrderRequestReceive = "parcel"
+	SendShopOrderRequestReceivePickup  SendShopOrderRequestReceive = "pickup"
+)
+
+// Valid indicates whether the value is a known member of the SendShopOrderRequestReceive enum.
+func (e SendShopOrderRequestReceive) Valid() bool {
+	switch e {
+	case SendShopOrderRequestReceiveCourier:
+		return true
+	case SendShopOrderRequestReceiveParcel:
+		return true
+	case SendShopOrderRequestReceivePickup:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetupSessionStatus.
 const (
 	SetupSessionStatusCancelled SetupSessionStatus = "cancelled"
@@ -1943,6 +1982,120 @@ func (e SetupSessionStatus) Valid() bool {
 	case SetupSessionStatusRunning:
 		return true
 	case SetupSessionStatusSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShopMessageFrom.
+const (
+	ShopMessageFromBuyer ShopMessageFrom = "buyer"
+	ShopMessageFromShop  ShopMessageFrom = "shop"
+)
+
+// Valid indicates whether the value is a known member of the ShopMessageFrom enum.
+func (e ShopMessageFrom) Valid() bool {
+	switch e {
+	case ShopMessageFromBuyer:
+		return true
+	case ShopMessageFromShop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShopOrderStateStatus.
+const (
+	ShopOrderStateStatusAccepted  ShopOrderStateStatus = "accepted"
+	ShopOrderStateStatusCancelled ShopOrderStateStatus = "cancelled"
+	ShopOrderStateStatusExpired   ShopOrderStateStatus = "expired"
+	ShopOrderStateStatusPending   ShopOrderStateStatus = "pending"
+	ShopOrderStateStatusRejected  ShopOrderStateStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the ShopOrderStateStatus enum.
+func (e ShopOrderStateStatus) Valid() bool {
+	switch e {
+	case ShopOrderStateStatusAccepted:
+		return true
+	case ShopOrderStateStatusCancelled:
+		return true
+	case ShopOrderStateStatusExpired:
+		return true
+	case ShopOrderStateStatusPending:
+		return true
+	case ShopOrderStateStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShopPaymentStateStatus.
+const (
+	ShopPaymentStateStatusCheck   ShopPaymentStateStatus = "check"
+	ShopPaymentStateStatusExpired ShopPaymentStateStatus = "expired"
+	ShopPaymentStateStatusPaid    ShopPaymentStateStatus = "paid"
+	ShopPaymentStateStatusWaiting ShopPaymentStateStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the ShopPaymentStateStatus enum.
+func (e ShopPaymentStateStatus) Valid() bool {
+	switch e {
+	case ShopPaymentStateStatusCheck:
+		return true
+	case ShopPaymentStateStatusExpired:
+		return true
+	case ShopPaymentStateStatusPaid:
+		return true
+	case ShopPaymentStateStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShopQuoteRequestReceive.
+const (
+	ShopQuoteRequestReceiveCourier ShopQuoteRequestReceive = "courier"
+	ShopQuoteRequestReceiveParcel  ShopQuoteRequestReceive = "parcel"
+	ShopQuoteRequestReceivePickup  ShopQuoteRequestReceive = "pickup"
+)
+
+// Valid indicates whether the value is a known member of the ShopQuoteRequestReceive enum.
+func (e ShopQuoteRequestReceive) Valid() bool {
+	switch e {
+	case ShopQuoteRequestReceiveCourier:
+		return true
+	case ShopQuoteRequestReceiveParcel:
+		return true
+	case ShopQuoteRequestReceivePickup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShopReportRequestReason.
+const (
+	ShopReportRequestReasonFake      ShopReportRequestReason = "fake"
+	ShopReportRequestReasonForbidden ShopReportRequestReason = "forbidden"
+	ShopReportRequestReasonFraud     ShopReportRequestReason = "fraud"
+	ShopReportRequestReasonOther     ShopReportRequestReason = "other"
+)
+
+// Valid indicates whether the value is a known member of the ShopReportRequestReason enum.
+func (e ShopReportRequestReason) Valid() bool {
+	switch e {
+	case ShopReportRequestReasonFake:
+		return true
+	case ShopReportRequestReasonForbidden:
+		return true
+	case ShopReportRequestReasonFraud:
+		return true
+	case ShopReportRequestReasonOther:
 		return true
 	default:
 		return false
@@ -2000,6 +2153,111 @@ func (e StepReturnRequestTarget) Valid() bool {
 	case StepReturnRequestTargetBalance:
 		return true
 	case StepReturnRequestTargetBank:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreStatus.
+const (
+	StoreStatusBlocked StoreStatus = "blocked"
+	StoreStatusDraft   StoreStatus = "draft"
+	StoreStatusLive    StoreStatus = "live"
+	StoreStatusUnmade  StoreStatus = "unmade"
+	StoreStatusWaiting StoreStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the StoreStatus enum.
+func (e StoreStatus) Valid() bool {
+	switch e {
+	case StoreStatusBlocked:
+		return true
+	case StoreStatusDraft:
+		return true
+	case StoreStatusLive:
+		return true
+	case StoreStatusUnmade:
+		return true
+	case StoreStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreMessageFrom.
+const (
+	StoreMessageFromBuyer StoreMessageFrom = "buyer"
+	StoreMessageFromShop  StoreMessageFrom = "shop"
+)
+
+// Valid indicates whether the value is a known member of the StoreMessageFrom enum.
+func (e StoreMessageFrom) Valid() bool {
+	switch e {
+	case StoreMessageFromBuyer:
+		return true
+	case StoreMessageFromShop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreOrderStatus.
+const (
+	StoreOrderStatusAccepted  StoreOrderStatus = "accepted"
+	StoreOrderStatusCancelled StoreOrderStatus = "cancelled"
+	StoreOrderStatusExpired   StoreOrderStatus = "expired"
+	StoreOrderStatusPending   StoreOrderStatus = "pending"
+	StoreOrderStatusRejected  StoreOrderStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the StoreOrderStatus enum.
+func (e StoreOrderStatus) Valid() bool {
+	switch e {
+	case StoreOrderStatusAccepted:
+		return true
+	case StoreOrderStatusCancelled:
+		return true
+	case StoreOrderStatusExpired:
+		return true
+	case StoreOrderStatusPending:
+		return true
+	case StoreOrderStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreShipmentStatus.
+const (
+	StoreShipmentStatusAsking  StoreShipmentStatus = "asking"
+	StoreShipmentStatusBooked  StoreShipmentStatus = "booked"
+	StoreShipmentStatusDone    StoreShipmentStatus = "done"
+	StoreShipmentStatusFailed  StoreShipmentStatus = "failed"
+	StoreShipmentStatusMoving  StoreShipmentStatus = "moving"
+	StoreShipmentStatusPicked  StoreShipmentStatus = "picked"
+	StoreShipmentStatusTrouble StoreShipmentStatus = "trouble"
+)
+
+// Valid indicates whether the value is a known member of the StoreShipmentStatus enum.
+func (e StoreShipmentStatus) Valid() bool {
+	switch e {
+	case StoreShipmentStatusAsking:
+		return true
+	case StoreShipmentStatusBooked:
+		return true
+	case StoreShipmentStatusDone:
+		return true
+	case StoreShipmentStatusFailed:
+		return true
+	case StoreShipmentStatusMoving:
+		return true
+	case StoreShipmentStatusPicked:
+		return true
+	case StoreShipmentStatusTrouble:
 		return true
 	default:
 		return false
@@ -2378,6 +2636,24 @@ func (e PhotoMoment) Valid() bool {
 	}
 }
 
+// Defines values for ShopImageSize.
+const (
+	ShopImageSizeLarge ShopImageSize = "large"
+	ShopImageSizeSmall ShopImageSize = "small"
+)
+
+// Valid indicates whether the value is a known member of the ShopImageSize enum.
+func (e ShopImageSize) Valid() bool {
+	switch e {
+	case ShopImageSizeLarge:
+		return true
+	case ShopImageSizeSmall:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TrashSection.
 const (
 	TrashSectionShop TrashSection = "shop"
@@ -2396,6 +2672,24 @@ func (e TrashSection) Valid() bool {
 	}
 }
 
+// Defines values for GetShopImageParamsSize.
+const (
+	GetShopImageParamsSizeLarge GetShopImageParamsSize = "large"
+	GetShopImageParamsSizeSmall GetShopImageParamsSize = "small"
+)
+
+// Valid indicates whether the value is a known member of the GetShopImageParamsSize enum.
+func (e GetShopImageParamsSize) Valid() bool {
+	switch e {
+	case GetShopImageParamsSizeLarge:
+		return true
+	case GetShopImageParamsSizeSmall:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListOrdersParamsState.
 const (
 	ListOrdersParamsStateDone ListOrdersParamsState = "done"
@@ -2408,6 +2702,24 @@ func (e ListOrdersParamsState) Valid() bool {
 	case ListOrdersParamsStateDone:
 		return true
 	case ListOrdersParamsStateOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetStoreImageParamsSize.
+const (
+	GetStoreImageParamsSizeLarge GetStoreImageParamsSize = "large"
+	GetStoreImageParamsSizeSmall GetStoreImageParamsSize = "small"
+)
+
+// Valid indicates whether the value is a known member of the GetStoreImageParamsSize enum.
+func (e GetStoreImageParamsSize) Valid() bool {
+	switch e {
+	case GetStoreImageParamsSizeLarge:
+		return true
+	case GetStoreImageParamsSizeSmall:
 		return true
 	default:
 		return false
@@ -2503,6 +2815,12 @@ type AcceptInvitation struct {
 	Code     string `json:"code"`
 	Password string `json:"password"`
 	Remember *bool  `json:"remember,omitempty"`
+}
+
+// AcceptStoreOrderRequest defines model for AcceptStoreOrderRequest.
+type AcceptStoreOrderRequest struct {
+	Shipping *string `json:"shipping,omitempty"`
+	Total    string  `json:"total"`
 }
 
 // Activity defines model for Activity.
@@ -2628,6 +2946,12 @@ type AddStaffRequest struct {
 	Title    string             `json:"title"`
 }
 
+// AddStoreImageRequest defines model for AddStoreImageRequest.
+type AddStoreImageRequest struct {
+	Large string `json:"large"`
+	Small string `json:"small"`
+}
+
 // AddonGrant defines model for AddonGrant.
 type AddonGrant struct {
 	BoughtAt time.Time           `json:"bought_at"`
@@ -2646,6 +2970,12 @@ type AddonGrant struct {
 type AddonNotice struct {
 	Price    string    `json:"price"`
 	StartsAt time.Time `json:"starts_at"`
+}
+
+// AnswerStoreChatRequest defines model for AnswerStoreChatRequest.
+type AnswerStoreChatRequest struct {
+	Id   openapi_types.UUID `json:"id"`
+	Text string             `json:"text"`
 }
 
 // AppChallenge defines model for AppChallenge.
@@ -3165,6 +3495,11 @@ type BillingRequest struct {
 	Plan     *string               `json:"plan,omitempty"`
 	Remind   *bool                 `json:"remind,omitempty"`
 	TicketId *openapi_types.UUID   `json:"ticket_id,omitempty"`
+}
+
+// BlockStoreChatRequest defines model for BlockStoreChatRequest.
+type BlockStoreChatRequest struct {
+	Blocked bool `json:"blocked"`
 }
 
 // Board defines model for Board.
@@ -3849,6 +4184,15 @@ type CommissionSplitRequest struct {
 		Percent int                `json:"percent"`
 		StaffId openapi_types.UUID `json:"staff_id"`
 	} `json:"people"`
+}
+
+// ConnectStoreCourierRequest defines model for ConnectStoreCourierRequest.
+type ConnectStoreCourierRequest struct {
+	Address    string `json:"address"`
+	Contact    string `json:"contact"`
+	Key        string `json:"key"`
+	Phone      string `json:"phone"`
+	PostalCode string `json:"postal_code"`
 }
 
 // Container defines model for Container.
@@ -6108,6 +6452,11 @@ type RejectPurchaseRequest struct {
 	Note string `json:"note"`
 }
 
+// RejectStoreOrderRequest defines model for RejectStoreOrderRequest.
+type RejectStoreOrderRequest struct {
+	Reason string `json:"reason"`
+}
+
 // RejectedItem defines model for RejectedItem.
 type RejectedItem struct {
 	Name   string `json:"name"`
@@ -6562,6 +6911,12 @@ type SalesShare struct {
 	Share Rupiah `json:"share"`
 }
 
+// SaveStoreRequest defines model for SaveStoreRequest.
+type SaveStoreRequest struct {
+	Draft   StoreContent `json:"draft"`
+	Version int32        `json:"version"`
+}
+
 // ScreenCode defines model for ScreenCode.
 type ScreenCode struct {
 	Code      string    `json:"code"`
@@ -6643,6 +6998,38 @@ type SendBookingRequest struct {
 	Total  string             `json:"total"`
 	UnitId openapi_types.UUID `json:"unit_id"`
 }
+
+// SendShopMessageRequest defines model for SendShopMessageRequest.
+type SendShopMessageRequest struct {
+	Id        openapi_types.UUID `json:"id"`
+	Key       string             `json:"key"`
+	MessageId openapi_types.UUID `json:"message_id"`
+	Name      string             `json:"name"`
+	Text      string             `json:"text"`
+}
+
+// SendShopOrderRequest defines model for SendShopOrderRequest.
+type SendShopOrderRequest struct {
+	Address    string                      `json:"address"`
+	Area       string                      `json:"area"`
+	Courier    *ShopCourierPick            `json:"courier,omitempty"`
+	Id         openapi_types.UUID          `json:"id"`
+	Key        string                      `json:"key"`
+	Lines      []ShopLineInput             `json:"lines"`
+	Name       string                      `json:"name"`
+	Note       string                      `json:"note"`
+	Pay        SendShopOrderRequestPay     `json:"pay"`
+	Phone      string                      `json:"phone"`
+	PostalCode *string                     `json:"postal_code,omitempty"`
+	Receive    SendShopOrderRequestReceive `json:"receive"`
+	Total      string                      `json:"total"`
+}
+
+// SendShopOrderRequestPay defines model for SendShopOrderRequest.Pay.
+type SendShopOrderRequestPay string
+
+// SendShopOrderRequestReceive defines model for SendShopOrderRequest.Receive.
+type SendShopOrderRequestReceive string
 
 // SendStockRequest defines model for SendStockRequest.
 type SendStockRequest struct {
@@ -6787,6 +7174,201 @@ type ShiftState struct {
 	Shift *Shift `json:"shift,omitempty"`
 }
 
+// ShipStoreOrderRequest defines model for ShipStoreOrderRequest.
+type ShipStoreOrderRequest struct {
+	WeightGrams int32 `json:"weight_grams"`
+}
+
+// ShopChat defines model for ShopChat.
+type ShopChat struct {
+	Blocked  bool          `json:"blocked"`
+	Messages []ShopMessage `json:"messages"`
+}
+
+// ShopClickRequest defines model for ShopClickRequest.
+type ShopClickRequest struct {
+	Way string `json:"way"`
+}
+
+// ShopCourierPick defines model for ShopCourierPick.
+type ShopCourierPick struct {
+	Company string `json:"company"`
+	Service string `json:"service"`
+}
+
+// ShopItem defines model for ShopItem.
+type ShopItem struct {
+	Category string               `json:"category"`
+	Featured bool                 `json:"featured"`
+	Id       openapi_types.UUID   `json:"id"`
+	Images   []openapi_types.UUID `json:"images"`
+	Links    []StoreLink          `json:"links"`
+	Name     string               `json:"name"`
+	Story    string               `json:"story"`
+	Units    []ShopUnit           `json:"units"`
+}
+
+// ShopKeyRequest defines model for ShopKeyRequest.
+type ShopKeyRequest struct {
+	Id  openapi_types.UUID `json:"id"`
+	Key string             `json:"key"`
+}
+
+// ShopLine defines model for ShopLine.
+type ShopLine struct {
+	Name string `json:"name"`
+	Note string `json:"note"`
+
+	// Price Rupiah bulat
+	Price     Rupiah             `json:"price"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	Quantity  int32              `json:"quantity"`
+
+	// Total Rupiah bulat
+	Total  Rupiah             `json:"total"`
+	Unit   string             `json:"unit"`
+	UnitId openapi_types.UUID `json:"unit_id"`
+}
+
+// ShopLineInput defines model for ShopLineInput.
+type ShopLineInput struct {
+	Note      string             `json:"note"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	Quantity  int32              `json:"quantity"`
+	UnitId    openapi_types.UUID `json:"unit_id"`
+}
+
+// ShopMessage defines model for ShopMessage.
+type ShopMessage struct {
+	At   time.Time          `json:"at"`
+	From ShopMessageFrom    `json:"from"`
+	Id   openapi_types.UUID `json:"id"`
+	Text string             `json:"text"`
+}
+
+// ShopMessageFrom defines model for ShopMessage.From.
+type ShopMessageFrom string
+
+// ShopOrderState defines model for ShopOrderState.
+type ShopOrderState struct {
+	Area string    `json:"area"`
+	At   time.Time `json:"at"`
+
+	// Extra Rupiah bulat
+	Extra     Rupiah `json:"extra"`
+	ExtraName string `json:"extra_name"`
+
+	// Goods Rupiah bulat
+	Goods       Rupiah             `json:"goods"`
+	Id          openapi_types.UUID `json:"id"`
+	Lines       []ShopLine         `json:"lines"`
+	Number      string             `json:"number"`
+	Paid        bool               `json:"paid"`
+	Pay         string             `json:"pay"`
+	Payment     *ShopPaymentState  `json:"payment,omitempty"`
+	Reason      *string            `json:"reason,omitempty"`
+	Receive     string             `json:"receive"`
+	ShippedWith *string            `json:"shipped_with,omitempty"`
+
+	// Shipping Rupiah bulat
+	Shipping *Rupiah              `json:"shipping,omitempty"`
+	Stage    *string              `json:"stage,omitempty"`
+	Stages   *[]string            `json:"stages,omitempty"`
+	Status   ShopOrderStateStatus `json:"status"`
+
+	// Total Rupiah bulat
+	Total    Rupiah  `json:"total"`
+	Tracking *string `json:"tracking,omitempty"`
+}
+
+// ShopOrderStateStatus defines model for ShopOrderState.Status.
+type ShopOrderStateStatus string
+
+// ShopPage defines model for ShopPage.
+type ShopPage struct {
+	Business     string       `json:"business"`
+	Chat         bool         `json:"chat"`
+	Content      StoreContent `json:"content"`
+	CourierRates bool         `json:"courier_rates"`
+	Items        []ShopItem   `json:"items"`
+	Open         bool         `json:"open"`
+	Orders       bool         `json:"orders"`
+	PayOnline    bool         `json:"pay_online"`
+	Slug         string       `json:"slug"`
+}
+
+// ShopPaymentState defines model for ShopPaymentState.
+type ShopPaymentState struct {
+	// Amount Rupiah bulat
+	Amount Rupiah                 `json:"amount"`
+	Qr     *string                `json:"qr,omitempty"`
+	Status ShopPaymentStateStatus `json:"status"`
+	Until  time.Time              `json:"until"`
+}
+
+// ShopPaymentStateStatus defines model for ShopPaymentState.Status.
+type ShopPaymentStateStatus string
+
+// ShopQuote defines model for ShopQuote.
+type ShopQuote struct {
+	// Extra Rupiah bulat
+	Extra     Rupiah `json:"extra"`
+	ExtraName string `json:"extra_name"`
+
+	// Goods Rupiah bulat
+	Goods Rupiah      `json:"goods"`
+	Lines []ShopLine  `json:"lines"`
+	Rates *[]ShopRate `json:"rates,omitempty"`
+
+	// Shipping Rupiah bulat
+	Shipping *Rupiah `json:"shipping,omitempty"`
+
+	// Total Rupiah bulat
+	Total Rupiah `json:"total"`
+}
+
+// ShopQuoteRequest defines model for ShopQuoteRequest.
+type ShopQuoteRequest struct {
+	Area       string                  `json:"area"`
+	Courier    *ShopCourierPick        `json:"courier,omitempty"`
+	Lines      []ShopLineInput         `json:"lines"`
+	PostalCode *string                 `json:"postal_code,omitempty"`
+	Receive    ShopQuoteRequestReceive `json:"receive"`
+}
+
+// ShopQuoteRequestReceive defines model for ShopQuoteRequest.Receive.
+type ShopQuoteRequestReceive string
+
+// ShopRate defines model for ShopRate.
+type ShopRate struct {
+	Company string `json:"company"`
+
+	// Fee Rupiah bulat
+	Fee     Rupiah `json:"fee"`
+	Name    string `json:"name"`
+	Service string `json:"service"`
+	Time    string `json:"time"`
+}
+
+// ShopReportRequest defines model for ShopReportRequest.
+type ShopReportRequest struct {
+	Note   string                  `json:"note"`
+	Reason ShopReportRequestReason `json:"reason"`
+}
+
+// ShopReportRequestReason defines model for ShopReportRequest.Reason.
+type ShopReportRequestReason string
+
+// ShopUnit defines model for ShopUnit.
+type ShopUnit struct {
+	Available bool               `json:"available"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+
+	// Price Rupiah bulat
+	Price Rupiah `json:"price"`
+}
+
 // SimulatePaymentRequest defines model for SimulatePaymentRequest.
 type SimulatePaymentRequest struct {
 	Result SimulatePaymentRequestResult `json:"result"`
@@ -6857,6 +7439,283 @@ type StepReturnRequestAction string
 
 // StepReturnRequestTarget defines model for StepReturnRequest.Target.
 type StepReturnRequestTarget string
+
+// Store defines model for Store.
+type Store struct {
+	Addon            bool          `json:"addon"`
+	Changed          bool          `json:"changed"`
+	Clicks           []StoreClicks `json:"clicks"`
+	CourierConnected bool          `json:"courier_connected"`
+
+	// CourierHook Alamat kabar yang dipasang pemilik di akun kurirnya
+	CourierHook   *string       `json:"courier_hook,omitempty"`
+	CourierReady  bool          `json:"courier_ready"`
+	Draft         StoreContent  `json:"draft"`
+	Here          bool          `json:"here"`
+	Images        int32         `json:"images"`
+	ImagesLimit   int32         `json:"images_limit"`
+	Live          *StoreContent `json:"live,omitempty"`
+	Note          string        `json:"note"`
+	Open          bool          `json:"open"`
+	Outlet        string        `json:"outlet"`
+	PayOnline     bool          `json:"pay_online"`
+	Recordable    bool          `json:"recordable"`
+	Shown         int32         `json:"shown"`
+	ShownLimit    int32         `json:"shown_limit"`
+	Slug          string        `json:"slug"`
+	SlugFreeAt    *time.Time    `json:"slug_free_at,omitempty"`
+	Status        StoreStatus   `json:"status"`
+	UnreadChats   int32         `json:"unread_chats"`
+	Url           string        `json:"url"`
+	Version       int32         `json:"version"`
+	WaitingOrders int32         `json:"waiting_orders"`
+}
+
+// StoreStatus defines model for Store.Status.
+type StoreStatus string
+
+// StoreAddressRequest defines model for StoreAddressRequest.
+type StoreAddressRequest struct {
+	Slug string `json:"slug"`
+}
+
+// StoreArea defines model for StoreArea.
+type StoreArea struct {
+	Fee  string `json:"fee"`
+	Name string `json:"name"`
+}
+
+// StoreBlock defines model for StoreBlock.
+type StoreBlock struct {
+	Button   string               `json:"button"`
+	ButtonTo string               `json:"button_to"`
+	Id       string               `json:"id"`
+	Images   []openapi_types.UUID `json:"images"`
+	Items    []StoreBlockItem     `json:"items"`
+	Kind     string               `json:"kind"`
+	Products []openapi_types.UUID `json:"products"`
+	Style    string               `json:"style"`
+	Text     string               `json:"text"`
+	Title    string               `json:"title"`
+	Tone     string               `json:"tone"`
+}
+
+// StoreBlockItem defines model for StoreBlockItem.
+type StoreBlockItem struct {
+	Text  string `json:"text"`
+	Title string `json:"title"`
+}
+
+// StoreChatMessages defines model for StoreChatMessages.
+type StoreChatMessages struct {
+	Blocked bool           `json:"blocked"`
+	Items   []StoreMessage `json:"items"`
+	Name    string         `json:"name"`
+	Next    *string        `json:"next,omitempty"`
+	Seen    bool           `json:"seen"`
+}
+
+// StoreChatSummary defines model for StoreChatSummary.
+type StoreChatSummary struct {
+	At      time.Time          `json:"at"`
+	Blocked bool               `json:"blocked"`
+	Id      openapi_types.UUID `json:"id"`
+	Last    string             `json:"last"`
+	Mine    bool               `json:"mine"`
+	Name    string             `json:"name"`
+	Unread  int32              `json:"unread"`
+}
+
+// StoreChats defines model for StoreChats.
+type StoreChats struct {
+	Items []StoreChatSummary `json:"items"`
+	Next  *string            `json:"next,omitempty"`
+}
+
+// StoreClicks defines model for StoreClicks.
+type StoreClicks struct {
+	Clicks int32  `json:"clicks"`
+	Way    string `json:"way"`
+}
+
+// StoreContent defines model for StoreContent.
+type StoreContent struct {
+	Address    string              `json:"address"`
+	Blocks     []StoreBlock        `json:"blocks"`
+	Chat       bool                `json:"chat"`
+	Hours      string              `json:"hours"`
+	Links      []StoreLink         `json:"links"`
+	Logo       *openapi_types.UUID `json:"logo,omitempty"`
+	ReadyHours int32               `json:"ready_hours"`
+	Receive    StoreReceive        `json:"receive"`
+	Record     bool                `json:"record"`
+	Tagline    string              `json:"tagline"`
+	Theme      StoreTheme          `json:"theme"`
+	Title      string              `json:"title"`
+}
+
+// StoreImage defines model for StoreImage.
+type StoreImage struct {
+	At     time.Time          `json:"at"`
+	Height int32              `json:"height"`
+	Id     openapi_types.UUID `json:"id"`
+	Used   bool               `json:"used"`
+	Width  int32              `json:"width"`
+}
+
+// StoreImages defines model for StoreImages.
+type StoreImages struct {
+	Items []StoreImage `json:"items"`
+	Limit int32        `json:"limit"`
+}
+
+// StoreLink defines model for StoreLink.
+type StoreLink struct {
+	Kind  string `json:"kind"`
+	Value string `json:"value"`
+}
+
+// StoreMessage defines model for StoreMessage.
+type StoreMessage struct {
+	At     time.Time          `json:"at"`
+	From   StoreMessageFrom   `json:"from"`
+	Id     openapi_types.UUID `json:"id"`
+	Sender string             `json:"sender"`
+	Text   string             `json:"text"`
+}
+
+// StoreMessageFrom defines model for StoreMessage.From.
+type StoreMessageFrom string
+
+// StoreOpenRequest defines model for StoreOpenRequest.
+type StoreOpenRequest struct {
+	Open bool `json:"open"`
+}
+
+// StoreOrder defines model for StoreOrder.
+type StoreOrder struct {
+	Address *string   `json:"address,omitempty"`
+	Area    string    `json:"area"`
+	At      time.Time `json:"at"`
+
+	// CurrentTotal Rupiah bulat
+	CurrentTotal *Rupiah `json:"current_total,omitempty"`
+	Decider      *string `json:"decider,omitempty"`
+
+	// Extra Rupiah bulat
+	Extra     Rupiah `json:"extra"`
+	ExtraName string `json:"extra_name"`
+
+	// Goods Rupiah bulat
+	Goods       Rupiah              `json:"goods"`
+	Id          openapi_types.UUID  `json:"id"`
+	Lines       []ShopLine          `json:"lines"`
+	Name        *string             `json:"name,omitempty"`
+	Note        string              `json:"note"`
+	Number      string              `json:"number"`
+	OrderId     *openapi_types.UUID `json:"order_id,omitempty"`
+	OrderNumber *string             `json:"order_number,omitempty"`
+	Paid        bool                `json:"paid"`
+	Pay         string              `json:"pay"`
+	Payment     *ShopPaymentState   `json:"payment,omitempty"`
+	Phone       *string             `json:"phone,omitempty"`
+	Reason      *string             `json:"reason,omitempty"`
+	Receive     string              `json:"receive"`
+	Shipment    *StoreShipment      `json:"shipment,omitempty"`
+	ShippedWith *string             `json:"shipped_with,omitempty"`
+
+	// Shipping Rupiah bulat
+	Shipping *Rupiah          `json:"shipping,omitempty"`
+	Stage    *string          `json:"stage,omitempty"`
+	Status   StoreOrderStatus `json:"status"`
+
+	// Total Rupiah bulat
+	Total    Rupiah  `json:"total"`
+	Tracking *string `json:"tracking,omitempty"`
+}
+
+// StoreOrderStatus defines model for StoreOrder.Status.
+type StoreOrderStatus string
+
+// StoreOrders defines model for StoreOrders.
+type StoreOrders struct {
+	Items []StoreOrder `json:"items"`
+	Next  *string      `json:"next,omitempty"`
+}
+
+// StoreProduct defines model for StoreProduct.
+type StoreProduct struct {
+	Category string               `json:"category"`
+	Featured bool                 `json:"featured"`
+	Images   []openapi_types.UUID `json:"images"`
+	Links    []StoreLink          `json:"links"`
+	Name     string               `json:"name"`
+
+	// Price Rupiah bulat
+	Price     Rupiah             `json:"price"`
+	ProductId openapi_types.UUID `json:"product_id"`
+	Shown     bool               `json:"shown"`
+	Story     string             `json:"story"`
+	Weight    *int32             `json:"weight,omitempty"`
+}
+
+// StoreProductRequest defines model for StoreProductRequest.
+type StoreProductRequest struct {
+	Featured bool                 `json:"featured"`
+	Images   []openapi_types.UUID `json:"images"`
+	Links    []StoreLink          `json:"links"`
+	Shown    bool                 `json:"shown"`
+	Story    string               `json:"story"`
+
+	// Weight Gram
+	Weight *int32 `json:"weight,omitempty"`
+}
+
+// StoreProducts defines model for StoreProducts.
+type StoreProducts struct {
+	Items []StoreProduct `json:"items"`
+	Limit int32          `json:"limit"`
+	Next  *string        `json:"next,omitempty"`
+	Shown int32          `json:"shown"`
+}
+
+// StoreReceive defines model for StoreReceive.
+type StoreReceive struct {
+	Areas   []StoreArea `json:"areas"`
+	Courier bool        `json:"courier"`
+	Parcel  bool        `json:"parcel"`
+	Pickup  bool        `json:"pickup"`
+}
+
+// StoreShipment defines model for StoreShipment.
+type StoreShipment struct {
+	// Cost Rupiah bulat
+	Cost    *Rupiah             `json:"cost,omitempty"`
+	Service string              `json:"service"`
+	Status  StoreShipmentStatus `json:"status"`
+}
+
+// StoreShipmentStatus defines model for StoreShipment.Status.
+type StoreShipmentStatus string
+
+// StoreTheme defines model for StoreTheme.
+type StoreTheme struct {
+	Accent      string `json:"accent"`
+	Background  string `json:"background"`
+	Card        string `json:"card"`
+	Density     string `json:"density"`
+	Font        string `json:"font"`
+	Header      string `json:"header"`
+	Primary     string `json:"primary"`
+	ProductCard string `json:"product_card"`
+	Shape       string `json:"shape"`
+	Template    string `json:"template"`
+}
+
+// StoreVersionRequest defines model for StoreVersionRequest.
+type StoreVersionRequest struct {
+	Version int32 `json:"version"`
+}
 
 // StoryRequest defines model for StoryRequest.
 type StoryRequest struct {
@@ -7141,6 +8000,12 @@ type TicketMessageSender string
 // Timezone defines model for Timezone.
 type Timezone string
 
+// TrackStoreOrderRequest defines model for TrackStoreOrderRequest.
+type TrackStoreOrderRequest struct {
+	ShippedWith string `json:"shipped_with"`
+	Tracking    string `json:"tracking"`
+}
+
 // Transfer defines model for Transfer.
 type Transfer struct {
 	Actor        string             `json:"actor"`
@@ -7385,6 +8250,9 @@ type BusinessId = openapi_types.UUID
 // CarryId defines model for CarryId.
 type CarryId = openapi_types.UUID
 
+// ChatId defines model for ChatId.
+type ChatId = openapi_types.UUID
+
 // ClaimId defines model for ClaimId.
 type ClaimId = openapi_types.UUID
 
@@ -7481,6 +8349,21 @@ type ScreenId = openapi_types.UUID
 // Search defines model for Search.
 type Search = string
 
+// ShopHook defines model for ShopHook.
+type ShopHook = string
+
+// ShopImageId defines model for ShopImageId.
+type ShopImageId = openapi_types.UUID
+
+// ShopImageSize defines model for ShopImageSize.
+type ShopImageSize string
+
+// ShopProvider defines model for ShopProvider.
+type ShopProvider = string
+
+// ShopSlug defines model for ShopSlug.
+type ShopSlug = string
+
 // StaffId defines model for StaffId.
 type StaffId = openapi_types.UUID
 
@@ -7537,6 +8420,14 @@ type ListArticlesParams struct {
 	Topic *string `form:"topic,omitempty" json:"topic,omitempty"`
 	Page  *int    `form:"page,omitempty" json:"page,omitempty"`
 }
+
+// GetShopImageParams defines parameters for GetShopImage.
+type GetShopImageParams struct {
+	Size *GetShopImageParamsSize `form:"size,omitempty" json:"size,omitempty"`
+}
+
+// GetShopImageParamsSize defines parameters for GetShopImage.
+type GetShopImageParamsSize string
 
 // ListActivityParams defines parameters for ListActivity.
 type ListActivityParams struct {
@@ -7971,6 +8862,39 @@ type ListMovementsParams struct {
 	ProductId *ProductFilter `form:"product_id,omitempty" json:"product_id,omitempty"`
 }
 
+// ListStoreChatsParams defines parameters for ListStoreChats.
+type ListStoreChatsParams struct {
+	// Cursor Isi next dari halaman sebelumnya
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ReadStoreChatParams defines parameters for ReadStoreChat.
+type ReadStoreChatParams struct {
+	// Cursor Isi next dari halaman sebelumnya
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// GetStoreImageParams defines parameters for GetStoreImage.
+type GetStoreImageParams struct {
+	Size *GetStoreImageParamsSize `form:"size,omitempty" json:"size,omitempty"`
+}
+
+// GetStoreImageParamsSize defines parameters for GetStoreImage.
+type GetStoreImageParamsSize string
+
+// ListStoreOrdersParams defines parameters for ListStoreOrders.
+type ListStoreOrdersParams struct {
+	// Cursor Isi next dari halaman sebelumnya
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListStoreProductsParams defines parameters for ListStoreProducts.
+type ListStoreProductsParams struct {
+	// Cursor Isi next dari halaman sebelumnya
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Search *Search `form:"search,omitempty" json:"search,omitempty"`
+}
+
 // ListSubscriptionsParams defines parameters for ListSubscriptions.
 type ListSubscriptionsParams struct {
 	// Module Papan kerjanya misalnya dapur atau jadwal
@@ -8165,6 +9089,33 @@ type AssistOnboardingJSONRequestBody = StoryRequest
 
 // OpenReceiptJSONRequestBody defines body for OpenReceipt for application/json ContentType.
 type OpenReceiptJSONRequestBody = OpenReceiptRequest
+
+// SendShopMessageJSONRequestBody defines body for SendShopMessage for application/json ContentType.
+type SendShopMessageJSONRequestBody = SendShopMessageRequest
+
+// ListenShopChatJSONRequestBody defines body for ListenShopChat for application/json ContentType.
+type ListenShopChatJSONRequestBody = ShopKeyRequest
+
+// ReadShopChatJSONRequestBody defines body for ReadShopChat for application/json ContentType.
+type ReadShopChatJSONRequestBody = ShopKeyRequest
+
+// CountShopClickJSONRequestBody defines body for CountShopClick for application/json ContentType.
+type CountShopClickJSONRequestBody = ShopClickRequest
+
+// SendShopOrderJSONRequestBody defines body for SendShopOrder for application/json ContentType.
+type SendShopOrderJSONRequestBody = SendShopOrderRequest
+
+// CancelShopOrderJSONRequestBody defines body for CancelShopOrder for application/json ContentType.
+type CancelShopOrderJSONRequestBody = ShopKeyRequest
+
+// GetShopOrderJSONRequestBody defines body for GetShopOrder for application/json ContentType.
+type GetShopOrderJSONRequestBody = ShopKeyRequest
+
+// QuoteShopOrderJSONRequestBody defines body for QuoteShopOrder for application/json ContentType.
+type QuoteShopOrderJSONRequestBody = ShopQuoteRequest
+
+// ReportShopJSONRequestBody defines body for ReportShop for application/json ContentType.
+type ReportShopJSONRequestBody = ShopReportRequest
 
 // OpenTableMenuJSONRequestBody defines body for OpenTableMenu for application/json ContentType.
 type OpenTableMenuJSONRequestBody = TableMenuRequest
@@ -8498,6 +9449,45 @@ type CloseShiftJSONRequestBody = CloseShiftRequest
 
 // CountStockJSONRequestBody defines body for CountStock for application/json ContentType.
 type CountStockJSONRequestBody = CountRequest
+
+// SaveStoreJSONRequestBody defines body for SaveStore for application/json ContentType.
+type SaveStoreJSONRequestBody = SaveStoreRequest
+
+// SetStoreAddressJSONRequestBody defines body for SetStoreAddress for application/json ContentType.
+type SetStoreAddressJSONRequestBody = StoreAddressRequest
+
+// BlockStoreChatJSONRequestBody defines body for BlockStoreChat for application/json ContentType.
+type BlockStoreChatJSONRequestBody = BlockStoreChatRequest
+
+// AnswerStoreChatJSONRequestBody defines body for AnswerStoreChat for application/json ContentType.
+type AnswerStoreChatJSONRequestBody = AnswerStoreChatRequest
+
+// ConnectStoreCourierJSONRequestBody defines body for ConnectStoreCourier for application/json ContentType.
+type ConnectStoreCourierJSONRequestBody = ConnectStoreCourierRequest
+
+// AddStoreImageJSONRequestBody defines body for AddStoreImage for application/json ContentType.
+type AddStoreImageJSONRequestBody = AddStoreImageRequest
+
+// OpenStoreJSONRequestBody defines body for OpenStore for application/json ContentType.
+type OpenStoreJSONRequestBody = StoreOpenRequest
+
+// AcceptStoreOrderJSONRequestBody defines body for AcceptStoreOrder for application/json ContentType.
+type AcceptStoreOrderJSONRequestBody = AcceptStoreOrderRequest
+
+// RejectStoreOrderJSONRequestBody defines body for RejectStoreOrder for application/json ContentType.
+type RejectStoreOrderJSONRequestBody = RejectStoreOrderRequest
+
+// ShipStoreOrderJSONRequestBody defines body for ShipStoreOrder for application/json ContentType.
+type ShipStoreOrderJSONRequestBody = ShipStoreOrderRequest
+
+// TrackStoreOrderJSONRequestBody defines body for TrackStoreOrder for application/json ContentType.
+type TrackStoreOrderJSONRequestBody = TrackStoreOrderRequest
+
+// SetStoreProductJSONRequestBody defines body for SetStoreProduct for application/json ContentType.
+type SetStoreProductJSONRequestBody = StoreProductRequest
+
+// PublishStoreJSONRequestBody defines body for PublishStore for application/json ContentType.
+type PublishStoreJSONRequestBody = StoreVersionRequest
 
 // AddSubscriptionJSONRequestBody defines body for AddSubscription for application/json ContentType.
 type AddSubscriptionJSONRequestBody = SubscriptionInput

@@ -137,7 +137,8 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Kabar langsung lagi putus | `Terputus` |
 | Menutup usaha atau akun | `TutupAkun` |
 | Tombol angka | `PapanAngka`. Tingginya mengecil sendiri di layar pendek, supaya angka 0 tetap kelihatan |
-| Fitur yang belum dipunyai | `ContohFitur`, isinya di `packages/data/src/contoh-fitur.ts`. Fitur baru yang dikunci atau dijual wajib punya contoh, kecuali memang tidak punya tampilan |
+| Fitur yang belum dipunyai | `ContohFitur`, isinya di `packages/data/src/contoh-fitur.ts`. Fitur baru yang dikunci atau dijual wajib punya contoh, kecuali memang tidak punya tampilan. **Contohnya tampil di tiga tempat: dashboard, aplikasi HP, dan halaman Fitur tambahan di situs tanpa masuk akun.** Berlaku juga buat fitur yang belum dibuka |
+| Halaman toko online | `Etalase`, dibungkus `BingkaiToko` buat pratinjau dan `PeragaToko` buat contoh. Gayanya cuma dari `contracts/toko.json`. Template baru wajib punya potret di `packages/ui/gambar/toko` dan toko peraga di `toko-peraga.ts` |
 | Tombol buat kemampuan paket tertentu | `TombolFitur`. Yang terkunci cuma kelihatan pemilik, isinya contoh dan ajakan naik paket |
 | Memilih hari dan jam | `PilihWaktu`. Hari dulu, baru jam yang masih kosong |
 | Dokumen usaha | `LembarDokumen` |
