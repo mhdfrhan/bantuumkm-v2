@@ -122,6 +122,12 @@ bantuumkm admin-pertama uji@uji.test "Orang Uji" > /dev/null
 bantuumkm masa-uji
 sleep 12
 sama "pendaftaran dibuka dan poster terpasang" "$(isi_config)" "ya 1"
+# Yang diatur dari admin harus berlaku sejak permintaan pertama, dan tidak ada bawaan yang keburu tersimpan jadi halaman.
+j docker restart bantuumkm-api-1 bantuumkm-web-1 > /dev/null
+for _ in $(seq 60); do [ "$(lewat $LUAR https://api.$D/readyz)" = 204 ] && break; sleep 0.5; done
+sama "pengaturan admin berlaku sejak awal" "$(isi_config)" "ya 1"
+for _ in $(seq 40); do [ "$(j docker inspect -f '{{.State.Health.Status}}' bantuumkm-web-1)" = healthy ] && break; sleep 1; done
+for h in "" cara-daftar; do sama "situs /$h tidak memakai bawaan" "$(curl -sk -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" "https://$D/$h" | grep -c 'belum dibuka' || true)" 0; done
 GAMBAR=$(curl -sk -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" https://api.$D/v1/config | python3 -c "import json,sys; print(json.load(sys.stdin)['posters'][0]['image'])")
 sama "gambar poster terbuka" "$(lewat $LUAR https://api.$D/v1/article-images/$GAMBAR)" 200
 sama "dashboard boleh memuat gambar poster" "$(kepala "https://app.$D/masuk" | grep -io "img-src [^;]*" | grep -c "https://api.$D")" 1

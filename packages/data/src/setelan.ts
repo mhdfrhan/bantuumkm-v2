@@ -80,10 +80,16 @@ let ambilan: { waktu: number; isi: Setelan | null } | null = null;
 export async function siapkanSetelan(): Promise<Setelan | null> {
   if (ambilan && Date.now() - ambilan.waktu < 15000) return ambilan.isi;
   let isi = ambilan?.isi ?? null;
-  try {
-    const r = await fetch(`${process.env.ALAMAT_API_DALAM ?? ALAMAT.api}/v1/config`, { signal: AbortSignal.timeout(3000), next: { revalidate: 30 } } as RequestInit);
-    if (r.ok) isi = (await r.json()) as Setelan;
-  } catch { /* Dicoba lagi sebentar lagi. */ }
+  /* Waktu servernya baru dinyalakan bareng, server datanya bisa telat beberapa detik. Ditunggu sebentar, supaya bawaannya nggak keburu tersimpan jadi halaman. */
+  const batas = !ambilan && process.env.ALAMAT_API_DALAM ? Date.now() + 5000 : 0;
+  for (;;) {
+    try {
+      const r = await fetch(`${process.env.ALAMAT_API_DALAM ?? ALAMAT.api}/v1/config`, { signal: AbortSignal.timeout(3000), next: { revalidate: 30 } } as RequestInit);
+      if (r.ok) isi = (await r.json()) as Setelan;
+    } catch { /* Dicoba lagi sebentar lagi. */ }
+    if (isi || Date.now() >= batas) break;
+    await new Promise((lanjut) => { setTimeout(lanjut, 500); });
+  }
   ambilan = { waktu: Date.now(), isi };
   pasangSetelan(isi);
   return isi;

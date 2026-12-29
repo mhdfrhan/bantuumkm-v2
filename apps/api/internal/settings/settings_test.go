@@ -1,8 +1,13 @@
 package settings
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestDefaults(t *testing.T) {
@@ -61,5 +66,43 @@ func TestOlder(t *testing.T) {
 		if Older(x.a, x.b) != x.want {
 			t.Error(x)
 		}
+	}
+}
+
+// Server yang baru menyala tidak boleh melayani dengan bawaan, termasuk permintaan yang datang waktu pembacaan pertamanya masih jalan.
+func TestFirstRequestsWaitForDatabase(t *testing.T) {
+	live.Store(unread())
+	t.Cleanup(func() { Use(nil) })
+	var reads atomic.Int32
+	read := func(context.Context) ([]Edit, error) {
+		reads.Add(1)
+		time.Sleep(50 * time.Millisecond)
+		return []Edit{{Collection: "sistem", ID: "daftar_buka", Body: []byte(`{"nilai":"ya"}`)}}, nil
+	}
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			Refresh(t.Context(), read)
+			if !Now().On("daftar_buka") {
+				t.Error("dilayani dengan bawaan")
+			}
+		})
+	}
+	wg.Wait()
+	if n := reads.Load(); n != 1 {
+		t.Error("database dibaca", n, "kali")
+	}
+}
+
+// Database yang sakit sejak awal tidak menahan server, dan tidak ditanya terus.
+func TestSickDatabaseAtStart(t *testing.T) {
+	live.Store(unread())
+	t.Cleanup(func() { Use(nil) })
+	reads := 0
+	for range 3 {
+		Refresh(t.Context(), func(context.Context) ([]Edit, error) { reads++; return nil, errors.New("mati") })
+	}
+	if reads != 1 || Now().On("daftar_buka") {
+		t.Error("dibaca", reads, "kali, pendaftaran terbuka:", Now().On("daftar_buka"))
 	}
 }

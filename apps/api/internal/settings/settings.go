@@ -32,7 +32,14 @@ func init() {
 	if err := json.Unmarshal(raw, &defaults); err != nil {
 		panic("isi bawaan admin rusak: " + err.Error())
 	}
-	live.Store(build(nil))
+	live.Store(unread())
+}
+
+// unread adalah bawaan yang belum pernah dicocokkan dengan database.
+func unread() *Snapshot {
+	s := build(nil)
+	s.at = time.Time{}
+	return s
 }
 
 func Menus() []string                   { return defaults.Menus }
@@ -304,12 +311,20 @@ var (
 	Fresh = 10 * time.Second
 )
 
-// Refresh membaca ulang kalau sudah basi. Database yang sedang sakit tidak menghentikan server, pengaturan terakhir tetap dipakai.
+// Refresh membaca ulang kalau sudah basi. Yang pertama ditunggu semua permintaan, supaya server yang baru menyala tidak melayani dengan bawaan. Database yang sedang sakit tidak menghentikan server, pengaturan terakhir tetap dipakai.
 func Refresh(ctx context.Context, read func(context.Context) ([]Edit, error)) {
-	if time.Since(Now().at) < Fresh || !reading.TryLock() {
+	if time.Since(Now().at) < Fresh {
+		return
+	}
+	if first := Now().at.IsZero(); first {
+		reading.Lock()
+	} else if !reading.TryLock() {
 		return
 	}
 	defer reading.Unlock()
+	if time.Since(Now().at) < Fresh {
+		return
+	}
 	edits, err := read(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "pengaturan belum terbaca, pakai yang terakhir", "error", err)
