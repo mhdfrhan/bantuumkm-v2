@@ -9,7 +9,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Perubahan perilaku:** server menolak fitur tambahan yang dijual di bawah modal dan biaya QRIS.
 - **Bukti:** 247 uji integrasi, semua uji data, dan bangun tiga aplikasi web lolos. Simulasi bayar 123 cek di server percobaan. Catat, batalkan, dan untung bersih dicoba lewat layar admin sampai database. Sepuluh template dilihat di 390 dan 1440, dan dicek tidak ada yang meluber di tujuh lebar dari 320 sampai 2000. Menu, panel samping, saringan, dan keranjang dicoba dengan gerakan menyala dan dimatikan.
 - **Belum dibuktikan:** HP asli, Safari, toko dengan foto asli dari akun sungguhan, dan `-race`. Aplikasi HP belum dibangun ulang, potret templatenya sudah diganti.
-- **Belum dipasang.**
+- **Terpasang:** versi `0f332e1ee443` di `bantuumkm.id`, 29 Des 2026. [Uji pemasangan dan saling membobol lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52496187730). Data dicadangkan dulu. Template dan harga baru dilihat dari luar di 390 dan 1440. Dua proyek lain di server itu tidak berubah. Layar Pengeluaran di admin asli belum dibuka, karena butuh akun tim.
 
 ## 29 Des 2026 — Penjelasan semua fitur, dan layar yang salah tulis
 - **Baru:** [FITUR.md](../FITUR.md), penjelasan semua paket, fitur, dan fitur tambahan.
