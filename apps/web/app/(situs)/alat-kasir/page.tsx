@@ -7,7 +7,8 @@ export const metadata: Metadata = { title: 'Alat kasir', description: 'Printer s
 
 const GAMBAR: Record<string, NamaGambar> = { ringkas: 'gunting', toko: 'toko', timbang: 'beras', kafe: 'kopi', laundry: 'cuci', bengkel: 'servis', gudang: 'truk', layanan: 'kamera' };
 const ISI_ULANG = /^kertas/;
-const jumlahAlat = (nama: string, n: number) => (n > 1 ? `${n} ${nama[0]!.toLowerCase()}${nama.slice(1)}` : nama);
+/* Angka dan satuannya nggak boleh kepisah baris, misalnya "80 mm". */
+const jumlahAlat = (nama: string, n: number) => (n > 1 ? `${n} ${nama[0]!.toLowerCase()}${nama.slice(1)}` : nama).replace(/(\d) mm/, '$1\u00a0mm');
 
 export default function AlatKasir() {
   return (
@@ -18,7 +19,7 @@ export default function AlatKasir() {
         <ul className="kartu-info kartu-info--alat">
           {SET_ALAT.map((s) => (
             <li key={s.kunci} data-masuk="naik">
-              <Gambar nama={GAMBAR[s.kunci] ?? 'dus'} kecil /><h3>{s.nama}</h3><p>{s.untuk}</p>
+              <Gambar nama={GAMBAR[s.kunci] ?? 'dus'} sizes="(max-width: 979px) 104px, 148px" /><h3>{s.nama}</h3><p>{s.untuk}</p>
               <ul>{Object.entries(s.isi).map(([k, n]) => <li key={k}>{jumlahAlat(cariAlat(k)?.nama ?? k, n)}</li>)}</ul>
             </li>
           ))}

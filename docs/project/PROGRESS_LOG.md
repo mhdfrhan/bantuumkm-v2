@@ -8,6 +8,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Patah-patah:** gerak yang ikut guliran sekarang mengukur semuanya dulu baru mengubah. Di HP 360 dengan prosesor diperlambat 4 kali, waktu tengah tiap bingkai turun dari 60 ms jadi 6 ms, tugas panjang dari 399 jadi 0 sampai 1.
 - **Kecepatan:** huruf dipindah ke woff2 (70 KB jadi 50 KB) dan tulisan pembuka mulai dari 1%, bukan 0, jadi langsung dihitung tampil. Lighthouse di komputer ini: HP 97 sampai 100, desktop 100. Angkanya turun kalau kartu grafis komputer ini lagi dipakai program lain.
 - **Dicek:** potret seluruh beranda sebelum dan sesudah di 360, 800, dan 1440 dibandingkan. Tinggi halaman sama persis, yang beda cuma bagian empat langkah dan gerakan yang lagi berjalan.
+- **Terpasang:** versi `f500af0fe4ac`, 30 Des 2026, tanpa migrasi baru. Nilai resmi PageSpeed HP untuk beranda: kecepatan, aksesibilitas, praktik terbaik, dan SEO semuanya 100. Halaman Harga di komputer ini 95. Uji di GitHub sempat gagal sekali karena port 443 mesinnya terpakai, diulang tanpa mengubah ujinya.
+- **Alat kasir:** kartu set dari empat kolom sempit jadi dua kolom lega, atas masukan pemilik. Dicek di 360, 800, 980, 1100, dan 1440.
 
 ## 30 Des 2026 — Situs dibuka ke Google dan dipercepat
 - **Permintaan pemilik:** hasil Lighthouse jelek, SEO dibuat 100 sekarang juga.
