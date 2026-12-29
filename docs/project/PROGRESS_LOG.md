@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 29 Des 2026 — Halaman bawaan di situs, dan pengaturan yang terabaikan
+- **Yang kelihatan:** tiap server dinyalakan ulang, situs menulis "Pendaftarannya belum dibuka" padahal sudah dibuka. Sebabnya dua.
+- **Pertama, halaman bawaan ikut terkemas.** Halaman dibuat waktu server datanya belum ada. 15 halaman situs dan 41 halaman dashboard kena. Sekarang dibuang dari kemasan (`infrastructure/server/buang-bawaan.mjs`), dan salinan yang baru punya tempat simpan.
+- **Kedua, 10 detik pertama server data mengabaikan semua pengaturan admin.** Pendaftaran dianggap tutup dan mode perawatan tidak berlaku. Situs lalu menyimpan jawaban itu jadi halaman. Sekarang permintaan pertama menunggu database (`settings.Refresh`), dan situs menunggu paling lama 5 detik kalau server datanya belum bangun.
+- **Bukti:** uji baru gagal di kode lama, 20 dari 20 permintaan dilayani bawaan, dan lolos sesudahnya. Uji pemasangan sekarang menyalakan ulang layanannya dan mengecek permintaan pertama, [lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52539471713). 21 uji server yang berhubungan lolos, yang lain tidak diulang.
+- **Terpasang:** versi `295a5ba1b5b8`, 29 Des 2026. Enam halaman yang dicek dari luar langsung benar sejak pembuka pertama, dan dua proyek lain tidak berubah.
+- **Membatalkan:** `sudo bantuumkm kembali`.
+
 ## 29 Des 2026 — Lupa kata sandi lewat WA
 - **Permintaan pemilik:** kode lewat GOWA dulu, dengan risiko diblokir sekecil mungkin, pengaturan nomornya lengkap di admin, dan cadangan yang jelas kalau WA mati. [Rencananya](../rancangan/rencana-lupa-sandi-wa.md), [0029](../decisions/0029-kode-lewat-wa.md).
 - **Hasil:** pelanggan mengirim pesan duluan, dibalas kode. Nomor dicek sekali di Akunku. Admin punya bagian Nomor WA di Pengaturan sistem: sambungkan, coba, nyalakan, lepas, jatah, dan petunjuknya. Migrasi 00055.
@@ -10,7 +18,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Bukti:** 252 uji integrasi, termasuk tanda tangan palsu, pesan lama diulang, nomor lain, dan nomor diblokir. Dicoba di browser dengan GOWA tiruan dari menyambungkan nomor sampai masuk dengan sandi baru, juga waktu WA berhenti di tengah jalan. Aplikasi HP dicoba versi webnya.
 - **Belum dibuktikan:** GOWA dan nomor WA asli, HP asli.
 - **Terpasang:** versi `4f8945bab0da` di `bantuumkm.id`, 29 Des 2026. [Uji pemasangan dan saling membobol lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52535154370). Data dicadangkan dulu. Dua proyek lain di server itu tidak berubah. Halaman Lupa kata sandi dilihat dari luar di 375: "Kodenya belum bisa dikirim", karena WA dan email memang belum ada.
-- **Ketemu sebabnya waktu memasang:** salinan halaman situs yang baru gagal ditulis, karena `/app/apps/web/.next/server/route-cache` tidak ada dan kemasannya tidak bisa ditulisi. Salinannya cuma ada di memori, jadi tiap layanan `web` dinyalakan ulang, pengunjung pertama melihat halaman bawaan. Kali ini dibuka satu-satu lagi. Belum dibetulkan.
+- **Ketemu sebabnya waktu memasang:** salinan halaman situs yang baru gagal ditulis, karena `/app/apps/web/.next/server/route-cache` tidak ada dan kemasannya tidak bisa ditulisi. Salinannya cuma ada di memori, jadi tiap layanan `web` dinyalakan ulang, pengunjung pertama melihat halaman bawaan. Dibetulkan di catatan di atas.
 
 ## 29 Des 2026 — Template toko baru, harga fitur tambahan, dan catatan pengeluaran
 - **Permintaan pemilik:** template lebih modern, mode gelap lebih kontras, harga yang nggak bikin rugi, dan untung serta pengeluaran tercatat di admin. [Rencananya](../rancangan/rencana-template-dan-harga.md), [0028](../decisions/0028-harga-dan-pengeluaran.md).

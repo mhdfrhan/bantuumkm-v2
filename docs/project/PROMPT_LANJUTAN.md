@@ -7,7 +7,7 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (29 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `4f8945b`, migrasi 00055.
+- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `295a5ba`, migrasi 00055.
 - Server itu dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan jangan mengganggu mereka.
 
 ## Yang selesai hari ini
@@ -26,10 +26,9 @@ Sudah terpasang, **tapi belum bisa mengirim kode** sampai GoWA dan nomornya ada 
 ## Yang dikerjakan berikutnya
 Tanya aku dulu mau yang mana. Aku belum memilih dan belum menyetujui rencana email.
 1. **Email, lalu daftar dan masuk lewat email atau WA.** Rencananya di `docs/rancangan/rencana-email-dan-daftar.md`. Daftar pakai email wajib mengisi nomor WA. Daftar pakai WA nggak wajib mengisi email, cukup diajak. Format 08, 62, dan +62 dirapikan otomatis. Kode jangan sampai gampang masuk spam.
-2. **Betulkan salinan halaman situs.** Tiap servernya dinyalakan ulang, pengunjung pertama melihat halaman bawaan ("Pendaftarannya belum dibuka"). Sebabnya ada di `PROGRESS_LOG.md`, 29 Des 2026.
-3. **Alamat toko `nama.bantuumkm.id`.** Kodenya siap, tapi satu blok Caddy, DNS, dan sertifikatnya belum. Langkahnya di `infrastructure/server/README.md`. Jangan isi `TOKO_DOMAIN` sebelum tiga-tiganya siap.
-4. **Pasang GoWA** sesudah nomor barunya ada. Harus punya sendiri, terpisah dari GoWA proyek lain.
-5. **Cara tim menolong orang yang lupa kata sandi** kalau WA dan email mati. Usulannya di rencana email bagian 4, tunggu persetujuanku.
+2. **Alamat toko `nama.bantuumkm.id`.** Kodenya siap, tapi satu blok Caddy, DNS, dan sertifikatnya belum. Langkahnya di `infrastructure/server/README.md`. Jangan isi `TOKO_DOMAIN` sebelum tiga-tiganya siap.
+3. **Pasang GoWA** sesudah nomor barunya ada. Harus punya sendiri, terpisah dari GoWA proyek lain.
+4. **Cara tim menolong orang yang lupa kata sandi** kalau WA dan email mati. Usulannya di rencana email bagian 4, tunggu persetujuanku.
 
 ## Ingatkan aku, ini harus kusetel atau kuurus sendiri
 Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana yang sudah. Jangan diulang di tiap jawaban.

@@ -30,7 +30,7 @@ Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-ma
 - [ ] Buat ulang `server.gen.ts` dengan `openapi-typescript`, menunggu izin memasangnya. `simulated` dan `posters` masih ditulis tangan di `packages/data`.
 
 ## Situs
-- [ ] Salinan halaman situs harus bertahan sesudah layanan `web` dinyalakan ulang. Sekarang pengunjung pertama melihat "Pendaftarannya belum dibuka".
+- [x] Pengunjung pertama sesudah layanan dinyalakan ulang tidak lagi melihat halaman bawaan. 29 Des 2026, dijaga `uji-berbagi.sh`.
 
 ## Toko online
 Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).
