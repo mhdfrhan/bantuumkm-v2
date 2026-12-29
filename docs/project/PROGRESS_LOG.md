@@ -6,7 +6,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Perubahan perilaku:** Pesan dari meja dan Booking online nggak ditawarkan terpisah lagi di situs, dashboard, dan aplikasi HP, karena sudah masuk paket Tumbuh. Saran "Cocok buat usahamu" juga nggak bisa menawarkan yang sudah masuk paket (`saranTambahan`).
 - **Tulisan situs:** jawaban soal internet mati, waktu daftar, masa coba, laptop, jualan barang sekalian jasa, dan ganti nomor HP disamakan dengan yang ada sekarang. Halaman Privasi menulis apa yang benar-benar dikirim ke AI: tulisan dan suara, bukan foto.
 - **Bukti:** `uji-tambahan.mjs` menangkap salahnya dulu, lalu 424 cek lolos. Situs dan dashboard dilihat di 360 sampai 1280.
-- **Belum dipasang** di server. Tulisan yang sudah diganti tim dari admin tetap menang.
+- **Terpasang:** versi `d96241869efc` di `bantuumkm.id`, bareng toko online. [Uji pemasangan dan saling membobol lolos](https://github.com/mhdfrhan/bantuumkm-v2/actions/runs/52470291313). Dilihat dari luar di 360 dan 1280, dan dua proyek lain di server itu tidak berubah. Tulisan yang sudah diganti tim dari admin tetap menang.
+- **Ketemu waktu memasang:** sesudah dipasang, pengunjung pertama tiap halaman situs masih melihat halaman bawaan ("Pendaftarannya belum dibuka") sampai halamannya dibuat ulang. Kali ini dibuka satu-satu dengan tangan. Belum dibuat otomatis di `bantu.sh`.
 
 ## 29 Des 2026 — Toko online
 - **Permintaan pemilik:** tiap usaha punya halaman jualan yang bebas diatur, arah beli bebas, pesanan, kurir, dan chat langsung. [Rencananya](../rancangan/rencana-toko-online.md), [0027](../decisions/0027-toko-online.md).
@@ -17,7 +18,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Perubahan perilaku:** papan Pesanan ikut nyala buat usaha yang memakai toko online. Toko online tidak bisa dimatikan selama ada pesanan yang belum beres.
 - **Bukti:** 244 uji integrasi, 108 cek lewat server dari layar pemilik, tim, dan pembeli (`uji-server-toko-online.mjs`), 181 cek data contoh (`uji-toko.mjs`). Uji lama diulang: bayar 82, toko 222, admin 148, dan 12 alur usaha. Layar dilihat di 320, 360, 800, dan 1280. Modul Android berhasil dikompilasi.
 - **Belum dibuktikan:** Biteship asli, bayar asli, HP asli, modul iPhone, alamat `nama.bantuumkm.id`, dan `-race`.
-- **Membatalkan:** belum dipasang di server. Caranya di 0027.
+- **Membatalkan:** `kembali` ke versi `9a0c8f87aa76`, atau tutup tokonya saja. Caranya di 0027.
 
 ## 28 Des 2026 — Masa uji: pendaftaran, simulasi bayar, dan poster
 - **Permintaan pemilik:** semua fitur bisa dicoba, pembayaran tidak disambungkan dulu, dan ada poster yang diatur dari admin. [Rencananya](../rancangan/rencana-masa-uji.md).

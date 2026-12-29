@@ -30,7 +30,7 @@ Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-ma
 - [ ] Buat ulang `server.gen.ts` dengan `openapi-typescript`, menunggu izin memasangnya. `simulated` dan `posters` masih ditulis tangan di `packages/data`.
 
 ## Toko online
-Selesai di laptop 29 Des 2026, belum dipasang. Rinciannya di [0027](../decisions/0027-toko-online.md).
+Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).
 - [ ] Tanya orang hukum: kewajiban BantuUMKM sebagai tempat jualan online, dan data pembeli. Tambahkan ke Syarat dan kebijakan privasi, termasuk chat yang disimpan 90 hari.
 - [ ] Tentukan siapa di tim yang mengecek toko baru tiap hari. Toko pertama tidak tampil sebelum disetujui.
 - [ ] Buka penjualan "Katalog dan pesanan online" di admin, Fitur tambahan. Sekarang draf.

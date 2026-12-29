@@ -40,7 +40,7 @@ Yang membedakan: layarnya ikut jenis usaha. Laundry melihat loket timbang dan ra
 | Tanda | Artinya |
 |---|---|
 | **Jalan** | Sudah jadi dan sudah terpasang. Sekarang masih masa uji, jadi belum menerima uang sungguhan |
-| **Jadi, belum dipasang** | Sudah jadi dan diuji di laptop, tinggal dipasang ke server |
+| **Terpasang, belum dijual** | Sudah ada di server. Penjualannya tinggal dibuka tim dari admin |
 | **Disiapkan** | Pasti ada, tapi menunggu akun penyedia atau izin dari luar |
 | **Ditahan** | Ada di daftar, belum dijual sampai syaratnya beres |
 
@@ -322,7 +322,7 @@ Buat usaha yang alurnya beda sendiri dan nggak cocok dengan 57 jenis yang ada. T
 Kalau tim nggak sanggup, uangnya balik penuh. Lewat tanggal jadi, pelanggan juga boleh minta balik penuh.
 
 ## 8. Toko online
-**Jadi, belum dipasang.** Halaman jualan milik usaha sendiri yang tampilannya bisa diatur bebas, tanpa coding. Barang dan harganya ikut kasir, jadi nggak perlu diketik dua kali.
+**Jalan.** Halaman jualan milik usaha sendiri yang tampilannya bisa diatur bebas, tanpa coding. Barang dan harganya ikut kasir, jadi nggak perlu diketik dua kali.
 
 | | Semua paket | Dengan fitur tambahan, Rp39.000 per bulan |
 |---|:-:|:-:|
@@ -435,7 +435,7 @@ Nggak wajib. Dibeli satu-satu sesuai kebutuhan, dan bisa berhenti kapan saja.
 | Fitur | Harga | Keadaan |
 |---|---|---|
 | [Pembayaran otomatis](#pembayaran-otomatis) | Rp39.000 per bulan | Disiapkan |
-| [Katalog dan pesanan online](#katalog-dan-pesanan-online) | Rp39.000 per bulan | Jadi, belum dipasang |
+| [Katalog dan pesanan online](#katalog-dan-pesanan-online) | Rp39.000 per bulan | Terpasang, belum dijual |
 | [Kurir terhubung](#kurir-terhubung) | Rp29.000 per bulan | Disiapkan |
 | [Asisten kirim AI](#asisten-kirim-ai) | Rp25.000 buat 100 saran | Disiapkan, sesudah kurir |
 | [Sinkron toko online](#sinkron-toko-online) | Rp59.000 per bulan | Ditahan, menunggu izin marketplace |
@@ -482,7 +482,7 @@ Harga yang belum dijual masih bisa berubah sebelum dibuka.
 **Nanti juga dipakai di:** toko online, supaya pembeli bisa bayar langsung di halamannya.
 
 #### Katalog dan pesanan online
-**Rp39.000 per bulan. Jadi, belum dipasang.** Membuka pesanan tercatat, chat langsung, dan 500 barang di [toko online](#8-toko-online). Penjualannya dibuka tim dari admin sesudah dipasang.
+**Rp39.000 per bulan. Terpasang, belum dijual.** Membuka pesanan tercatat, chat langsung, dan 500 barang di [toko online](#8-toko-online). Penjualannya dibuka tim dari admin.
 
 **Kalau berhenti:** pesanan dan chat lama tetap bisa dibuka, dan pesanan yang jalan tetap diselesaikan.
 

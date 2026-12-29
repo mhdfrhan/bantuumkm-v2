@@ -34,14 +34,14 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 | Sebelum 8 | Sebelas fitur yang bisa dibuat sendiri, daftarnya di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md) | Selesai 26 Des 2026 |
 | Sebelum 8 | Tambahan yang bisa diatur, uang balik, alat kasir, Paket Khusus, Syarat: [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md) | Selesai 27 Des 2026 |
 | Sebelum 9 | Bug, celah, dan fitur yang belum ada: [rencana sebelum Fase 9](../rancangan/rencana-sebelum-fase-9.md), keputusannya [0024](../decisions/0024-pembenahan-sebelum-fase-9.md) | Selesai 28 Des 2026. HP asli belum |
-| Sesudah 8 | Toko online tiap usaha, keputusannya [0027](../decisions/0027-toko-online.md) | Selesai di laptop 29 Des 2026, belum di-commit dan belum dipasang. Bayar di halaman dan Biteship tersembunyi |
+| Sesudah 8 | Toko online tiap usaha, keputusannya [0027](../decisions/0027-toko-online.md) | Terpasang 29 Des 2026, penjualannya masih ditutup. Bayar di halaman dan Biteship tersembunyi |
 | **8** | **Aplikasi HP disambungkan ke server** | Kode selesai 27 Des 2026. HP, printer, dan iPhone asli belum |
 | 9 | Hosting dan layanan luar: [rencana Fase 9](../rancangan/rencana-fase-9.md) | Bagian A ditulis 28 Des 2026, [cara memasangnya](../../infrastructure/server/README.md). Lolos dipasang dari nol di GitHub. B menunggu domain dan server. Konten promosi di sesi lain, `docs/promosi/` |
 | 10 | Siap rilis | Belum |
 
 Uji terakhir 28 Des 2026: 233 uji integrasi server, uji unit Go, 39 uji data, kasir HP lawan server asli, cek tipe, dan uji penerjemah layar ke server sungguhan lulus, kecuali bikin cadangan yang tempatnya tidak dipasang di server uji. Simulasi semua pembayaran lulus dengan penyedia tiruan. Di sandbox SumoPod dan Midtrans asli terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM dan alur uang balik baru. Ulangi begitu kuncinya ada.
 
-**Git:** sampai migrasi 00050 dan Fase 9 bagian A sudah di GitHub `main`, 28 Des 2026. `docs/promosi/` sengaja **belum di-commit**, menunggu pemilik. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
+**Git:** sampai migrasi 00050 dan Fase 9 bagian A sudah di GitHub `main`, 28 Des 2026. Yang sesudahnya, sampai migrasi 00052, ada di cabang `server-berbagi`, dan itu yang terpasang di server. `docs/promosi/` sengaja **belum di-commit**, menunggu pemilik. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
 
 Yang belum: aplikasi HP belum dicoba di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
 

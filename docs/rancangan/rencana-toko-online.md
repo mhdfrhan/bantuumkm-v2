@@ -8,7 +8,7 @@ Tiap usaha punya halaman jualan sendiri. Pembeli lihat barangnya di situ, lalu b
 
 | Bagian | Keadaan |
 |---|---|
-| Toko, pesanan, chat, kurir manual | Selesai di laptop, belum dipasang di server. Keputusannya di [0027](../decisions/0027-toko-online.md) |
+| Toko, pesanan, chat, kurir manual | Terpasang di server 29 Des 2026. Keputusannya di [0027](../decisions/0027-toko-online.md) |
 | Bayar di sini | Alurnya jadi, tersembunyi sampai penyedia bayarnya ada |
 | Biteship | Sambungannya jadi, tersembunyi. **Belum pernah dicoba ke Biteship asli** |
 | Sinkron marketplace | Belum dibuat. Tautannya sudah |

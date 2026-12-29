@@ -1,7 +1,7 @@
 # Status sekarang
 Diperbarui 29 Des 2026.
 
-**Baru selesai di laptop, belum di-commit dan belum dipasang:** toko online, 29 Des 2026 ([0027](../decisions/0027-toko-online.md)).
+**Baru dipasang:** toko online, 29 Des 2026 ([0027](../decisions/0027-toko-online.md)). Halaman tokonya bisa dipakai. Penjualan "Katalog dan pesanan online" masih ditutup di admin.
 
 **Server asli:** terpasang 28 Des 2026 di server bersama, `bantuumkm.id` sudah online. Masa uji: pendaftaran terbuka, pembayaran simulasi, AI memakai kunci uji, dan posternya diatur dari admin. Usaha contoh ada di halaman masuk.
 
