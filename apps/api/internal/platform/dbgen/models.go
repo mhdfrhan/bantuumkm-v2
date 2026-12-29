@@ -1075,6 +1075,29 @@ type IdentityReceiptLink struct {
 	DocumentID *uuid.UUID
 }
 
+type IdentityRecoveryHelp struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	AskedTenant   uuid.UUID
+	AskedBusiness uuid.UUID
+	AskedBy       uuid.UUID
+	AskedName     string
+	Reason        string
+	Solo          bool
+	AskedAt       time.Time
+	ApprovedBy    *uuid.UUID
+	ApprovedName  *string
+	ApprovedAt    *time.Time
+	ReadyAt       *time.Time
+	EndsAt        time.Time
+	CodeHash      []byte
+	CodeAt        *time.Time
+	CodeEndsAt    *time.Time
+	Attempts      int16
+	ClosedAt      *time.Time
+	ClosedWhy     *string
+}
+
 type IdentityScreenKey struct {
 	TokenHash     []byte
 	CodeHash      []byte
@@ -1142,6 +1165,7 @@ type IdentityUser struct {
 	CreatedAt       time.Time
 	Email           *string
 	EmailVerifiedAt *time.Time
+	PhoneMovedAt    *time.Time
 }
 
 type IdentityWaChannel struct {

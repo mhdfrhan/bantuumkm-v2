@@ -80,6 +80,8 @@ var public = map[string]bool{
 	"GET /v1/auth/recovery/options":           true,
 	"POST /v1/auth/recovery/whatsapp":         true,
 	"POST /v1/auth/recovery/whatsapp/confirm": true,
+	"POST /v1/auth/recovery/help":             true,
+	"POST /v1/auth/recovery/check":            true,
 	"POST /v1/onboarding/assist":              true,
 	"POST " + waNoticePath:                    true,
 	"POST /v1/invitations/preview":            true,

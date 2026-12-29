@@ -18,6 +18,7 @@ import { layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil, usePilihan } from '@/komponen/ruang';
 import { StatusTagihan } from '../tagihan-bagian';
 import { TambahanUsaha } from '../tambahan/usaha';
+import { BantuanMasukPemilik } from './bantuan-masuk';
 import { DataUsaha } from './data';
 import { STATUS } from './status';
 
@@ -117,8 +118,8 @@ function Pemilik({ u, onUbah }: { u: BarisUsaha; onUbah: () => void }) {
         <h2 className="text-xl font-extrabold tracking-[-0.03em]">Bantu pemilik masuk</h2>
         <p className="text-sekunder">Pastiin dulu kalau ini beneran pemiliknya. Kami nggak pernah bisa lihat atau minta kata sandinya.</p>
         <Button variant="secondary" onClick={() => void keluarkan()}>Keluarin semua perangkat</Button>
-        <p className="rounded-2xl bg-abu px-5 py-4 text-base">Lupa kata sandi? Pemiliknya bisa ganti sendiri dari halaman masuk. Kodenya dikirim ke email yang tercatat, jadi betulin dulu emailnya kalau salah.</p>
         {u.sesi_dicabut && <p className="text-base text-sekunder">Terakhir dikeluarin {kapan(u.sesi_dicabut)}.</p>}
+        <BantuanMasukPemilik id={u.id} />
       </section>}
     </div>
   );

@@ -96,13 +96,8 @@ const findAppSession = `-- name: FindAppSession :one
 SELECT s.id, s.user_id, u.display_name, s.salt, s.generation, s.settled, s.pin_hash, (s.locked_at IS NOT NULL)::boolean AS locked, (s.access_until > now())::boolean AS fresh,
   (s.last_seen_at < now() - interval '1 minute')::boolean AS needs_touch
 FROM identity.app_sessions s JOIN identity.users u ON u.id = s.user_id
-WHERE s.id = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND s.last_seen_at > now() - make_interval(days => $2::integer) AND u.status = 'active'
+WHERE s.id = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'
 `
-
-type FindAppSessionParams struct {
-	ID       uuid.UUID
-	IdleDays int32
-}
 
 type FindAppSessionRow struct {
 	ID          uuid.UUID
@@ -117,8 +112,8 @@ type FindAppSessionRow struct {
 	NeedsTouch  bool
 }
 
-func (q *Queries) FindAppSession(ctx context.Context, arg FindAppSessionParams) (FindAppSessionRow, error) {
-	row := q.db.QueryRow(ctx, findAppSession, arg.ID, arg.IdleDays)
+func (q *Queries) FindAppSession(ctx context.Context, id uuid.UUID) (FindAppSessionRow, error) {
+	row := q.db.QueryRow(ctx, findAppSession, id)
 	var i FindAppSessionRow
 	err := row.Scan(
 		&i.ID,
@@ -365,7 +360,7 @@ func (q *Queries) TakeAppChallenge(ctx context.Context, arg TakeAppChallengePara
 }
 
 const touchAppSession = `-- name: TouchAppSession :execrows
-UPDATE identity.app_sessions SET settled = true, last_seen_at = now() WHERE id = $1 AND generation = $2 AND revoked_at IS NULL AND locked_at IS NULL
+UPDATE identity.app_sessions SET settled = true, last_seen_at = now(), expires_at = CASE WHEN remember THEN now() + interval '180 days' ELSE expires_at END WHERE id = $1 AND generation = $2 AND revoked_at IS NULL AND locked_at IS NULL
 `
 
 type TouchAppSessionParams struct {
@@ -373,6 +368,7 @@ type TouchAppSessionParams struct {
 	Generation int32
 }
 
+// Tiap dipakai masanya mulai lagi dari awal. Cuma 180 hari tanpa dibuka sama sekali yang membuatnya habis.
 func (q *Queries) TouchAppSession(ctx context.Context, arg TouchAppSessionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, touchAppSession, arg.ID, arg.Generation)
 	if err != nil {
@@ -382,7 +378,8 @@ func (q *Queries) TouchAppSession(ctx context.Context, arg TouchAppSessionParams
 }
 
 const turnAppSession = `-- name: TurnAppSession :one
-UPDATE identity.app_sessions SET generation = $2, settled = false, locked_at = NULL, last_seen_at = now(), access_until = now() + make_interval(secs => $3::integer)
+UPDATE identity.app_sessions SET generation = $2, settled = false, locked_at = NULL, last_seen_at = now(), access_until = now() + make_interval(secs => $3::integer),
+  expires_at = CASE WHEN remember THEN now() + interval '180 days' ELSE expires_at END
 WHERE id = $1 AND revoked_at IS NULL RETURNING access_until
 `
 

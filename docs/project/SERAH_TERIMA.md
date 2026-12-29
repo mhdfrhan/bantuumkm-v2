@@ -35,7 +35,7 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 | Sebelum 8 | Tambahan yang bisa diatur, uang balik, alat kasir, Paket Khusus, Syarat: [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md) | Selesai 27 Des 2026 |
 | Sebelum 9 | Bug, celah, dan fitur yang belum ada: [rencana sebelum Fase 9](../rancangan/rencana-sebelum-fase-9.md), keputusannya [0024](../decisions/0024-pembenahan-sebelum-fase-9.md) | Selesai 28 Des 2026. HP asli belum |
 | Sesudah 8 | Toko online tiap usaha, keputusannya [0027](../decisions/0027-toko-online.md) | Terpasang 29 Des 2026, penjualannya masih ditutup. Bayar di halaman dan Biteship tersembunyi |
-| Sesudah 8 | Lupa kata sandi lewat WA, keputusannya [0029](../decisions/0029-kode-lewat-wa.md) | Terpasang 29 Des 2026, belum menyala: menunggu GOWA dan nomornya. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan |
+| Sesudah 8 | Lupa kata sandi lewat WA, keputusannya [0029](../decisions/0029-kode-lewat-wa.md) | Terpasang 29 Des 2026, belum menyala: menunggu GOWA dan nomornya. Bantuan masuk dari tim dan langsung masuk sesudah ganti sandi sudah teruji, belum terpasang. [AI penjawab WA](../rancangan/rencana-ai-wa.md) menunggu persetujuan. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan |
 | **8** | **Aplikasi HP disambungkan ke server** | Kode selesai 27 Des 2026. HP, printer, dan iPhone asli belum |
 | 9 | Hosting dan layanan luar: [rencana Fase 9](../rancangan/rencana-fase-9.md) | Bagian A ditulis 28 Des 2026, [cara memasangnya](../../infrastructure/server/README.md). Lolos dipasang dari nol di GitHub. B menunggu domain dan server. Konten promosi di sesi lain, `docs/promosi/` |
 | 10 | Siap rilis | Belum |

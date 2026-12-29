@@ -45,7 +45,7 @@ export function HalamanModul({ modul }: { modul: string }) {
   useEffect(siapkanLayar, []);
   const { hak, bisnis, cabang, urusan } = useRuang();
   const kini = useMenuKini();
-  if (modul === 'notifikasi') return contoh ? <Notifikasi /> : <TanpaIzin />;
+  if (modul === 'notifikasi') return <Notifikasi />;
   const U = URUSAN[modul];
   if (U) return urusan.length ? <U /> : <TanpaIzin />;
   if (!bisaBuka(bisnis.pola, modul, hak)) return <TanpaIzin />;

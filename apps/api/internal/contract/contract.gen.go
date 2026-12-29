@@ -1661,6 +1661,27 @@ func (e ReceiveOrderRequestRefundMethod) Valid() bool {
 	}
 }
 
+// Defines values for RecoveryCodeCheckVia.
+const (
+	ViaEmail    RecoveryCodeCheckVia = "email"
+	ViaHelp     RecoveryCodeCheckVia = "help"
+	ViaWhatsapp RecoveryCodeCheckVia = "whatsapp"
+)
+
+// Valid indicates whether the value is a known member of the RecoveryCodeCheckVia enum.
+func (e RecoveryCodeCheckVia) Valid() bool {
+	switch e {
+	case ViaEmail:
+		return true
+	case ViaHelp:
+		return true
+	case ViaWhatsapp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RecurringEvery.
 const (
 	RecurringEveryMonth RecurringEvery = "month"
@@ -6383,12 +6404,45 @@ type RecipeInput struct {
 	Yield string      `json:"yield"`
 }
 
+// RecoveryCodeCheck defines model for RecoveryCodeCheck.
+type RecoveryCodeCheck struct {
+	// Account Emailnya kalau lewat email. Selain itu nomor WA-nya.
+	Account string `json:"account"`
+	Code    string `json:"code"`
+
+	// RequestId Tidak ada kalau kodenya dari tim.
+	RequestId *openapi_types.UUID  `json:"request_id,omitempty"`
+	Via       RecoveryCodeCheckVia `json:"via"`
+}
+
+// RecoveryCodeCheckVia defines model for RecoveryCodeCheck.Via.
+type RecoveryCodeCheckVia string
+
 // RecoveryConfirm defines model for RecoveryConfirm.
 type RecoveryConfirm struct {
 	Code      string             `json:"code"`
 	Email     string             `json:"email"`
 	Password  string             `json:"password"`
 	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// RecoveryHelp defines model for RecoveryHelp.
+type RecoveryHelp struct {
+	AskedAt *time.Time `json:"asked_at"`
+
+	// Coded Kodenya sudah dibuat.
+	Coded bool `json:"coded"`
+	Open  bool `json:"open"`
+
+	// ReadyAt Kapan kodenya boleh dibuat. Kosong berarti masih menunggu disetujui.
+	ReadyAt *time.Time `json:"ready_at"`
+}
+
+// RecoveryHelpConfirm defines model for RecoveryHelpConfirm.
+type RecoveryHelpConfirm struct {
+	Code     string `json:"code"`
+	Password string `json:"password"`
+	Phone    string `json:"phone"`
 }
 
 // RecoveryOptions defines model for RecoveryOptions.
@@ -9077,8 +9131,14 @@ type SetAppPinJSONRequestBody = AppPinRequest
 // RequestRecoveryJSONRequestBody defines body for RequestRecovery for application/json ContentType.
 type RequestRecoveryJSONRequestBody = RecoveryRequest
 
+// CheckRecoveryCodeJSONRequestBody defines body for CheckRecoveryCode for application/json ContentType.
+type CheckRecoveryCodeJSONRequestBody = RecoveryCodeCheck
+
 // ConfirmRecoveryJSONRequestBody defines body for ConfirmRecovery for application/json ContentType.
 type ConfirmRecoveryJSONRequestBody = RecoveryConfirm
+
+// ConfirmRecoveryHelpJSONRequestBody defines body for ConfirmRecoveryHelp for application/json ContentType.
+type ConfirmRecoveryHelpJSONRequestBody = RecoveryHelpConfirm
 
 // RequestWhatsappRecoveryJSONRequestBody defines body for RequestWhatsappRecovery for application/json ContentType.
 type RequestWhatsappRecoveryJSONRequestBody = WhatsappRecovery

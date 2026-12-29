@@ -41,10 +41,10 @@ export function Formulir<T>({ kirim, onBeres, tombol, children }: { kirim: (d: (
 }
 
 /** Tindakan yang susah dibalikin selalu minta ditekan dua kali. */
-export function TombolYakin({ teks, yakin, onYakin }: { teks: string; yakin: string; onYakin: () => Promise<unknown> | void }) {
+export function TombolYakin({ teks, yakin, onYakin, variant = 'secondary' }: { teks: string; yakin: string; onYakin: () => Promise<unknown> | void; variant?: 'secondary' | 'putih' }) {
   const [tanya, aturTanya] = useState(false);
   const [sibuk, aturSibuk] = useState(false);
-  return <Button type="button" variant="secondary" className="shrink py-2.5 leading-snug whitespace-normal" disabled={sibuk} onBlur={() => aturTanya(false)} onClick={async () => { if (!tanya) { aturTanya(true); return; } aturSibuk(true); await onYakin(); aturSibuk(false); aturTanya(false); }}>{tanya ? yakin : teks}</Button>;
+  return <Button type="button" variant={variant} className="shrink py-2.5 leading-snug whitespace-normal" disabled={sibuk} onBlur={() => aturTanya(false)} onClick={async () => { if (!tanya) { aturTanya(true); return; } aturSibuk(true); await onYakin(); aturSibuk(false); aturTanya(false); }}>{tanya ? yakin : teks}</Button>;
 }
 
 const CARA_UANG = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }, { nilai: 'transfer', teks: 'Transfer' }] as const;

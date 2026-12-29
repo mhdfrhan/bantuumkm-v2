@@ -4,7 +4,7 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 ## Perlu keputusan pemilik
 | Hal | Sekarang | Yang ditunggu |
 |---|---|---|
-| Kode untuk lupa kata sandi | Dua jalan, WA dan email. WA memakai GOWA buat sementara. Kodenya terpasang 29 Des 2026, GOWA dan nomornya belum. **Email belum punya pengirim**, jadi tidak ditawarkan. Selama dua-duanya mati, orang yang lupa kata sandi tidak bisa ditolong, juga oleh tim | Persetujuan [rencana email dan daftar](../rancangan/rencana-email-dan-daftar.md), nomor WA khusus, izin memasang GOWA, dan penyedia email. Pindah ke WhatsApp resmi waktu usaha aktif 50 atau ada peringatan pertama |
+| Kode untuk lupa kata sandi | Dua jalan, WA dan email. WA memakai GOWA buat sementara. Kodenya terpasang 29 Des 2026, GOWA dan nomornya belum. **Email belum punya pengirim**, jadi tidak ditawarkan. Selama dua-duanya mati, tim bisa menolong dengan kode sekali pakai. Itu sudah teruji, tapi belum terpasang di server | Persetujuan [rencana email dan daftar](../rancangan/rencana-email-dan-daftar.md), nomor WA khusus, izin memasang GOWA, dan penyedia email. Pindah ke WhatsApp resmi waktu usaha aktif 50 atau ada peringatan pertama |
 | Nomor WA pendaftar tidak dibuktikan | Daftar tetap tanpa kode. Nomor yang mau dipakai buat lupa kata sandi dicek sendiri di Akunku | Cukup begitu, atau semua nomor wajib dicek sebelum pilot berbayar |
 | HP dan kode cadangan hilang bersamaan | Belum ada jalannya, tim tidak bisa membuka | Cara membuktikan pemilik akun lewat tim |
 | Foto absen | Disimpan 30 hari. Dilihat pemilik, atasan yang mengurus absensi, dan orangnya sendiri | Setuju atau diubah, dan perlu lokasi atau tidak |
@@ -90,7 +90,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] CSP dengan nonce, HSTS, dan cookie sesi khusus tiap alamat.
 
 ## Yang masih pura-pura
-- [ ] Notifikasi: riwayat, lonceng, dan ajakan masih data contoh. Tidak ada yang dikirim sampai N1 sampai N3 di [notifikasi](../rancangan/notifikasi.md) selesai, termasuk uji di HP asli.
+- [ ] Notifikasi: riwayat dan lonceng sudah dari server. Yang dikirim ke layar HP belum ada, sampai N1 sampai N3 di [notifikasi](../rancangan/notifikasi.md) selesai, termasuk uji di HP asli.
 - [ ] `apps/api/cmd/ai-lokal` cuma buat laptop. Jangan ikut dipasang di server.
 - [ ] `layananContoh` diganti `layananServer` di dashboard. Akun, karyawan, peran, cabang, fitur, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server. Layar kerja semua kategori, paket, fitur tambahan, alat kasir, dan bantuan juga sudah, 25 Des 2026.
 - [ ] Usaha contoh di aplikasi HP. Di web sudah ada di halaman masuk ([rencananya](../rancangan/rencana-mode-coba.md)).

@@ -13,7 +13,7 @@ Diminta pemilik 29 Des 2026. Lanjutan dari [lupa sandi lewat WA](rencana-lupa-sa
 
 **Dua lubang yang ketemu waktu mengerjakannya:**
 - Server belum punya pengirim email. Dulu halamannya bilang kodenya terkirim, padahal suratnya cuma mengantre. Sekarang email tidak ditawarkan selama pengirimnya belum ada.
-- Tim belum punya cara membantu orang yang lupa kata sandi. Jadi "Hubungi tim" belum menyelesaikan masalahnya. Usulannya di bagian 4.
+- Tim sudah punya cara membantu, lihat bagian 4. Selesai dan teruji 29 Des 2026, belum terpasang di server.
 
 ## 2. Pengirim email
 **Email Routing dari Cloudflare cuma buat menerima.** Surat ke `halo@bantuumkm.id` diteruskan ke Gmail pemilik, gratis. Mengirim kode butuh layanan lain.
@@ -52,11 +52,34 @@ Tidak ada yang bisa menjamin 100%. Yang dikerjakan mengikuti [aturan Gmail](http
 - Karyawan yang diundang tetap memakai nomor WA.
 
 ## 4. Bantuan tim, jalan terakhir
-Dipakai kalau WA dan email dua-duanya tidak bisa. Ini paling rawan, karena penipu bisa mengaku jadi pemilik.
+**Disetujui 29 Des 2026.** Dipakai kalau WA dan email dua-duanya tidak bisa. Ini paling rawan, karena penipu bisa mengaku jadi pemilik.
 - Tim membuat **kode bantuan sekali pakai** yang berlaku 30 menit. Tim tidak pernah melihat atau membuat kata sandinya.
 - Butuh izin khusus, kode keamanan, alasan, dan **persetujuan orang kedua**. Selama timnya cuma satu orang, diganti jeda 24 jam.
 - Pemilik dikabari di semua perangkat yang masih masuk, dan bisa menolak.
 - Semua sesi lama mati, dan tercatat di Aktivitas usahanya.
+
+### Urutannya
+1. Pemilik menghubungi tim. Tim membuka usahanya di admin, bagian Pemilik, lalu menekan **Minta bantuan masuk** dan menulis cara ia memastikan orangnya.
+2. Ada orang kedua: menunggu disetujui, paling lama 24 jam. Sendirian: menunggu 24 jam. Orang kedua yang datang belakangan boleh mempercepat.
+3. Pemilik dapat notifikasi dan kotak di semua halaman: "Ada yang minta masuk ke akunmu", dengan tombol **Bukan aku, tolak**.
+4. Sesudah siap, tim menekan **Buat kodenya**. Kodenya tampil sekali. Boleh dibuat ulang selama 24 jam, dan yang lama langsung mati.
+5. Pemilik membuka Lupa kata sandi, menekan **Cara lain**, lalu **Punya kode dari tim**. Nomor WA dan kodenya dicek dulu, baru dia bikin kata sandi dan langsung masuk.
+
+### Celah yang ditutup
+| Cara membobol | Penjaganya |
+|---|---|
+| Tim yang akunnya dibajak mengundang orang kedua, lalu menyetujui sendiri | Orang kedua baru dihitung sesudah akunnya siap lebih dari 24 jam |
+| Nomor pemilik diganti dulu ke nomor penipu | Permintaan yang jalan langsung mati, dan yang baru ditolak selama 24 jam |
+| Pemilik dikeluarkan dari semua perangkat supaya tidak sempat menolak | Tidak bisa selama permintaannya jalan |
+| Jam atau persetujuannya dipalsukan dari server admin | Semua waktu diisi database, dan kodenya ditolak database sebelum waktunya |
+| Kodenya ditebak | 10 huruf dan angka acak, 10 percobaan, ditambah batas per nomor dan per alamat |
+| Menebak nomor mana yang terdaftar | Jawaban dan lamanya sama |
+| Ditolak pemilik, lalu diminta lagi | Harus menunggu 24 jam |
+
+### Batasnya
+- Cuma buat pemilik. Karyawan tetap lewat WA atau email.
+- HP-nya hilang: keluarkan dulu semua perangkatnya, baru minta bantuan. Kalau kebalik, pencurinya yang bisa menolak.
+- Pemilik yang tidak masuk di perangkat mana pun tidak dapat kabar sampai email jalan. Kabar lewat email ditambah di tahap email.
 
 ## 5. Keamanan yang diuji
 Menebak email terdaftar, mendaftar pakai email orang lain, kode email dipakai di akun lain, menyisipkan penerima, membanjiri satu kotak surat, masuk pakai email yang belum dicek, satu email buat dua akun, dan tim yang menyetujui permintaannya sendiri.
@@ -72,4 +95,4 @@ Tahap 1 dan 2 bisa dibuat dan diuji dulu dengan pengirim tiruan. Akun aslinya ba
 ## Yang dibutuhkan dari pemilik
 - Setuju biaya US$5 sebulan, atau minta penyedia lain dibandingkan dulu.
 - Setuju nomor WA diminta waktu daftar, bukan sesudah masuk.
-- Setuju cara bantuan tim di bagian 4.
+- ~~Setuju cara bantuan tim di bagian 4.~~ Disetujui 29 Des 2026: kode sekali pakai, dan jeda 24 jam selama timnya satu orang.

@@ -77,7 +77,7 @@ Daftar ini diperiksa `node contracts/cek-peta-server.mjs` terhadap `contracts/da
 ### Dashboard dan aplikasi
 | Fase | Modul server | Fungsi |
 |---|---|---|
-| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `mintaKodeEmail` `cekEmail` `caraPulih` `mintaKodeWa` `gantiSandiWa` `buktikanNomor` `cekNomor` `pilihUsaha` |
+| 2 | identity | `daftar` `masuk` `keluar` `sesi` `mintaKodeSandi` `gantiSandi` `mintaKodeEmail` `cekEmail` `caraPulih` `mintaKodeWa` `gantiSandiWa` `gantiSandiTim` `cekKode` `bantuanMasuk` `tolakBantuanMasuk` `buktikanNomor` `cekNomor` `pilihUsaha` |
 | 2 | tenant | `petaUsaha` `modul` `aturFitur` `ubahBisnis` `logoUsaha` `aturLogo` `pratinjauJenis` `gantiJenis` `tambahCabang` `ubahCabang` `hapusCabang` `istirahatkanCabang` `aturCabang` `sampah` `pulihkan` `hapusPermanen` |
 | 2 | access | `daftarPeran` `simpanPeran` `hapusPeran` `karyawan` `tambahKaryawan` `ubahKaryawan` `hapusKaryawan` `gantiPeranKaryawan` `undang` `lihatUndangan` `terimaUndangan` `petugas` |
 | 3 | catalog | `barang` `tambahBarang` `ubahBarang` `hapusBarang` `pulihkanBarang` `imporBarang` `aturHarga` |
@@ -129,7 +129,7 @@ repair, production, project, dan digital memakai fungsi dasar kerjaan. Aturan kh
 |---|---|---|
 | 7 | admin: akun tim | `masuk` `kodeMasuk` `kodeBaru` `sesi` `sentuh` `keluar` `undang` `bukaUndangan` `siapkanAkun` `pasangUlang` |
 | 7 | admin: isi dan catatan | `beranda` `semua` `simpan` `hapus` `kembalikan` `catatan` `antrean` `putuskan` `catatUnduh` `sampah` `pulihkan` `buang` |
-| 7 | admin: usaha | `daftarUsaha` `buatUsaha` `pindahPaket` `perpanjang` `hentikan` `lanjutkan` `hapusUsaha` `pulihkanUsaha` `bantuAkun` `data` |
+| 7 | admin: usaha | `daftarUsaha` `buatUsaha` `pindahPaket` `perpanjang` `hentikan` `lanjutkan` `hapusUsaha` `pulihkanUsaha` `bantuAkun` `bantuanMasuk` `mintaBantuanMasuk` `putuskanBantuanMasuk` `kodeBantuanMasuk` `data` |
 | 7 | admin: tagihan | `terbitkan` `lunasi` `cekBayar` `batalkanTagihan` `pendapatan` `majukanKhusus` |
 | 7+ | admin: uang balik dan pencairan | `kirimUangBalik` `ulangUangBalik` `batalUangBalik` `daftarUangBalik` `bukaUangBalik` `ambilUangBalik` `ringkasUangBalik` `putuskanUangBalik` `bukaRekening` `daftarPencairan` `putuskanPencairan` `kirimPencairan` `gagalPencairan` |
 | 7+ | admin: pesan dari situs | `daftarSurat` `tandaiSurat` |

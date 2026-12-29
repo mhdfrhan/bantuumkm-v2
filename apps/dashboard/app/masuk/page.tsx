@@ -29,14 +29,14 @@ export default function Masuk() {
     <RuangAkun judul="Halo lagi!" ket="Masuk buat lanjut ngurus usahamu." gambar={['toko', 'koin', 'label']} alas="bg-terang">
       <form onSubmit={kirim} noValidate className="grid gap-5">
         <Isian label="Nomor WA" name="wa" type="tel" inputMode="tel" autoComplete="username" placeholder="0812 0000 0000" required />
-        <IsianSandi label="Kata sandi" name="sandi" autoComplete="current-password" required />
+        <div className="grid">
+          <IsianSandi label="Kata sandi" name="sandi" autoComplete="current-password" required />
+          <Link href="/lupa-sandi" className="inline-flex min-h-11 items-center justify-self-end font-bold underline-offset-4 hover:underline">Lupa kata sandi?</Link>
+        </div>
         <label className="flex min-h-16 cursor-pointer items-center justify-between gap-5 rounded-3xl bg-abu px-5 py-3 transition-colors has-data-checked:bg-mint"><span><b className="block">Ingat saya</b><span className="text-base text-sekunder">{ingat ? 'Besok-besok langsung kebuka.' : 'Perlu masuk lagi kalau browsernya ditutup.'}</span></span><Switch checked={ingat} onCheckedChange={aturIngat} /></label>
         <GalatUmum pesan={galat} />
         <Tombol type="submit" size="lg" disabled={sibuk} teks={sibuk ? 'Lagi dicek' : 'Masuk'} />
-        <div className="flex flex-wrap justify-between gap-x-6 font-bold">
-          <Link href="/lupa-sandi" className="inline-flex min-h-11 items-center underline underline-offset-4">Lupa kata sandi?</Link>
-          <Link href="/daftar" className="inline-flex min-h-11 items-center underline underline-offset-4">Belum punya akun? Daftar</Link>
-        </div>
+        <p className="text-center text-sekunder">Belum punya akun? <Link href="/daftar" className="inline-flex min-h-11 items-center px-1 font-bold text-teks underline underline-offset-4">Daftar</Link></p>
       </form>
       {(contoh || ALAMAT.contoh) && <CobaCepat alat={contoh} className="mt-6 border-t-2 border-garis pt-6" />}
     </RuangAkun>

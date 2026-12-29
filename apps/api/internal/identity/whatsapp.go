@@ -168,32 +168,32 @@ func closeWaOnce(ctx context.Context, q *dbgen.Queries, id uuid.UUID) error {
 	return err
 }
 
-// ResetByWhatsApp cuma berlaku buat nomor yang sudah pernah dibuktikan dan masih dipakai akunnya.
-func (s Service) ResetByWhatsApp(ctx context.Context, phone string, id uuid.UUID, code, password string, b Browser) (g Granted, err error) {
-	if phone, err = NormalizePhone(phone); err != nil {
-		return g, err
-	}
-	attempt, err := s.attempt(ctx, resetPassword, phone, b.IP)
-	if err != nil {
-		return g, err
-	}
-	start := time.Now()
-	user, err := s.findByProvenPhone(ctx, phone)
-	if err == nil {
-		var sent string
-		if sent, err = s.checkWaCode(ctx, user.ID, id, resetPassword, code); err == nil && sent != phone {
+// ByWhatsApp cuma berlaku buat nomor yang sudah pernah dibuktikan dan masih dipakai akunnya.
+func (s Service) ByWhatsApp(phone string, id uuid.UUID, code string) prover {
+	return func(ctx context.Context, b Browser) (p proof, err error) {
+		if phone, err = NormalizePhone(phone); err != nil {
+			return p, err
+		}
+		if p.attempt, err = s.attempt(ctx, resetPassword, phone, b.IP); err != nil {
+			return p, err
+		}
+		start := time.Now()
+		user, err := s.findByProvenPhone(ctx, phone)
+		if err == nil {
+			var sent string
+			if sent, err = s.checkWaCode(ctx, user.ID, id, resetPassword, code); err == nil && sent != phone {
+				err = BadCode
+			}
+		} else if errors.Is(err, pgx.ErrNoRows) {
 			err = BadCode
 		}
-	} else if errors.Is(err, pgx.ErrNoRows) {
-		err = BadCode
+		if errors.Is(err, BadCode) {
+			pad(ctx, start)
+		}
+		p.user, p.phone = user.ID, phone
+		p.use = func(ctx context.Context, q *dbgen.Queries) error { return closeWaOnce(ctx, q, id) }
+		return p, err
 	}
-	if errors.Is(err, BadCode) {
-		pad(ctx, start)
-	}
-	if err != nil {
-		return g, err
-	}
-	return s.replacePassword(ctx, user.ID, phone, password, attempt, b, func(q *dbgen.Queries) error { return closeWaOnce(ctx, q, id) })
 }
 
 // AskPhone meminta orangnya mengirim pesan dari nomor akunnya sendiri. Nomornya tidak pernah diambil dari layar.

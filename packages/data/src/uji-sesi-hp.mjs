@@ -33,6 +33,12 @@ let jam = 1e12;
 const buat = (g) => buatSesiHp({ alamat: 'https://x', jenis: 'android', nama: 'HP Kasir', versi: '1', gudang: g, jam: () => jam });
 const bearer = (k) => k.kepala?.Authorization;
 
+{ // Penyimpanan amannya gagal dibaca sesaat waktu aplikasi dibuka. Orangnya tetap masuk.
+  const S = server(), g = laci(); await buat(g).terima(S.masuk('A'), 'hp1');
+  let rewel = 2; const asli = g.ambil; g.ambil = async (k) => { if (rewel-- > 0) throw new Error('terkunci'); return asli(k); };
+  const h = buat(g);
+  cek('tetap masuk walau penyimpanan rewel', !!(await h.kepala('/v1/me')).token && h.keadaan().aktif?.id === 'A');
+}
 { // Masuk, terus sepuluh permintaan barengan sesudah aksesnya basi.
   const S = server(), g = laci(), h = buat(g);
   cek('belum masuk ditolak', (await h.kepala('/v1/me')).tolak?.kode === 'belum_masuk');

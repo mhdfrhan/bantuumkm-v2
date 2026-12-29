@@ -275,6 +275,53 @@ paths:
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/bantuanMasuk:
+    post:
+      operationId: bantuanMasuk
+      summary: 'Permintaan bantuan masuk terakhir buat pemilik usaha ini.'
+      x-isian: 'usahaId: Id'
+      x-jawaban: 'BantuanMasuk | null'
+      x-menu: 'usaha'
+      x-hak: lihat
+      x-khusus: data_usaha
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/mintaBantuanMasuk:
+    post:
+      operationId: mintaBantuanMasuk
+      summary: 'Pemilik lupa kata sandi dan tidak bisa lewat WA atau email.'
+      x-isian: 'usahaId: Id, alasan: string'
+      x-jawaban: 'BantuanMasuk'
+      x-menu: 'usaha'
+      x-hak: lihat
+      x-khusus: data_usaha
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/putuskanBantuanMasuk:
+    post:
+      operationId: putuskanBantuanMasuk
+      summary: 'Setujui, tolak, atau batalkan punya sendiri.'
+      x-isian: 'usahaId: Id, setuju: boolean'
+      x-jawaban: 'BantuanMasuk'
+      x-menu: 'usaha'
+      x-hak: lihat
+      x-khusus: data_usaha
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/kodeBantuanMasuk:
+    post:
+      operationId: kodeBantuanMasuk
+      summary: 'Kodenya cuma tampil sekali di jawaban ini. Yang lama langsung mati.'
+      x-isian: 'usahaId: Id'
+      x-jawaban: 'KodeBantuan'
+      x-menu: 'usaha'
+      x-hak: lihat
+      x-khusus: data_usaha
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/terbitkan:
     post:
       operationId: terbitkan

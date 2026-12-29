@@ -198,6 +198,22 @@ func init() {
 			id, what := a.id(0), a.text(1)
 			return func(d *Desk) (any, error) { return d.helpAccount(id, what) }
 		}},
+		"bantuanMasuk": {menu: "usaha", need: "lihat", special: "data_usaha", run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.showRescue(id) }
+		}},
+		"mintaBantuanMasuk": {menu: "usaha", need: "lihat", special: "data_usaha", code: true, write: true, run: func(a *args) desk {
+			id, why := a.id(0), a.text(1)
+			return func(d *Desk) (any, error) { return d.askRescue(id, why) }
+		}},
+		"putuskanBantuanMasuk": {menu: "usaha", need: "lihat", special: "data_usaha", code: true, write: true, run: func(a *args) desk {
+			id, yes := a.id(0), a.flag(1)
+			return func(d *Desk) (any, error) { return d.decideRescue(id, yes) }
+		}},
+		"kodeBantuanMasuk": {menu: "usaha", need: "lihat", special: "data_usaha", code: true, write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return d.rescueCode(id) }
+		}},
 
 		/* Uang */
 		"terbitkan": {menu: "tagihan", need: "ubah", write: true, run: func(a *args) desk {

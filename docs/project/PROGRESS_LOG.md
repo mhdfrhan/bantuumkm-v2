@@ -1,6 +1,17 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 29 Des 2026 — Bantuan masuk dari tim, langsung masuk, dan tes WA asli
+- **Permintaan pemilik:** tim bisa menolong yang lupa kata sandi, coba WA sungguhan, habis ganti sandi atau daftar langsung masuk, aplikasi HP jangan minta masuk terus, kode dulu baru kata sandi, dan tulisan di bawah tombol dirapikan.
+- **Bantuan tim:** kode sekali pakai, disetujui orang kedua. Selama timnya satu orang ada jeda 24 jam, dan pemiliknya dikabari serta bisa menolak. Migrasi 00056.
+- **Lupa kata sandi:** kodenya dicek server dulu lewat `POST /v1/auth/recovery/check`, baru kolom sandinya muncul. Kodenya dicek lagi waktu disimpan, jadi langkah pertama tidak bisa dilompati. Sesudah itu langsung masuk, dan semua sesi lama keluar.
+- **Aplikasi HP:** sesi dihitung 180 hari dari terakhir dipakai, buat semua peran. Migrasi 00057. Di browser aturannya tetap.
+- **Tampilan:** pilihan cadangan jadi satu tautan (`JalanLain`), halaman Masuk dirapikan, dan pindah langkahnya memakai gerakan baru.
+- **Betulan:** halaman Notifikasi yang rusak, juga di versi yang sekarang terpasang. QR nomor WA kelamaan ditunggu, sekarang 14 detik dan memperbarui sendiri.
+- **Bukti:** uji server yang berhubungan lolos, termasuk kode salah, kode orang lain, dan kode yang dipakai dua kali. Alur lupa sandi dan daftar dicoba di web dan aplikasi versi web sampai Ringkasan. Kode lewat WA dicoba dengan GOWA dan nomor asli, lalu nomornya dilepas.
+- **Belum dibuktikan:** Android dan iPhone asli.
+- **Belum terpasang di server.**
+
 ## 29 Des 2026 — Halaman bawaan di situs, dan pengaturan yang terabaikan
 - **Yang kelihatan:** tiap server dinyalakan ulang, situs menulis "Pendaftarannya belum dibuka" padahal sudah dibuka. Sebabnya dua.
 - **Pertama, halaman bawaan ikut terkemas.** Halaman dibuat waktu server datanya belum ada. 15 halaman situs dan 41 halaman dashboard kena. Sekarang dibuang dari kemasan (`infrastructure/server/buang-bawaan.mjs`), dan salinan yang baru punya tempat simpan.

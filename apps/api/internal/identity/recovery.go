@@ -189,38 +189,72 @@ func (s Service) findByEmail(ctx context.Context, email string) (u dbgen.FindUse
 	return u, err
 }
 
-// ResetPassword mematikan semua sesi dan perangkat yang dikenal.
-func (s Service) ResetPassword(ctx context.Context, email string, id uuid.UUID, code, password string, b Browser) (g Granted, err error) {
-	if email, err = NormalizeEmail(email); err != nil {
-		return g, err
-	}
-	attempt, err := s.attempt(ctx, resetPassword, email, b.IP)
-	if err != nil {
-		return g, err
-	}
-	start := time.Now()
-	user, err := s.findByEmail(ctx, email)
-	if err == nil {
-		var sent string
-		// Kode yang dikirim ke email lama tidak berlaku lagi setelah emailnya diganti.
-		if sent, err = s.checkEmailCode(ctx, user.ID, id, resetPassword, code); err == nil && sent != email {
-			err = BadCode
-		}
-	} else if errors.Is(err, pgx.ErrNoRows) {
-		err = BadCode
-	}
-	if errors.Is(err, BadCode) {
-		pad(ctx, start)
-	}
-	if err != nil {
-		return g, err
-	}
-	return s.replacePassword(ctx, user.ID, user.PhoneE164, password, attempt, b, func(q *dbgen.Queries) error { return closeOnce(ctx, q, id) })
+// proof adalah pemilik akun yang kodenya sudah terbukti benar. use memakai kodenya, dan cuma bisa berhasil sekali.
+type proof struct {
+	user    uuid.UUID
+	phone   string
+	attempt int64
+	use     func(context.Context, *dbgen.Queries) error
 }
 
-// replacePassword dipanggil sesudah pemilik akunnya terbukti. Kode lain yang masih terbuka ikut mati, dari email maupun WA.
-func (s Service) replacePassword(ctx context.Context, user uuid.UUID, phone, password string, attempt int64, b Browser, use func(*dbgen.Queries) error) (g Granted, err error) {
-	if err := checkPassword(password, phone); err != nil {
+// prover memeriksa satu jenis kode. Percobaannya selalu dihitung, termasuk yang cuma mau mengecek.
+type prover func(context.Context, Browser) (proof, error)
+
+// ByEmail, ByWhatsApp, dan ByHelp memilih dari mana kodenya datang.
+func (s Service) ByEmail(email string, id uuid.UUID, code string) prover {
+	return func(ctx context.Context, b Browser) (p proof, err error) {
+		if email, err = NormalizeEmail(email); err != nil {
+			return p, err
+		}
+		if p.attempt, err = s.attempt(ctx, resetPassword, email, b.IP); err != nil {
+			return p, err
+		}
+		start := time.Now()
+		user, err := s.findByEmail(ctx, email)
+		if err == nil {
+			var sent string
+			// Kode yang dikirim ke email lama tidak berlaku lagi setelah emailnya diganti.
+			if sent, err = s.checkEmailCode(ctx, user.ID, id, resetPassword, code); err == nil && sent != email {
+				err = BadCode
+			}
+		} else if errors.Is(err, pgx.ErrNoRows) {
+			err = BadCode
+		}
+		if errors.Is(err, BadCode) {
+			pad(ctx, start)
+		}
+		p.user, p.phone = user.ID, user.PhoneE164
+		p.use = func(ctx context.Context, q *dbgen.Queries) error { return closeOnce(ctx, q, id) }
+		return p, err
+	}
+}
+
+// CheckCode cuma memberi tahu kodenya benar atau tidak, supaya kata sandi baru ditanya belakangan. Kodenya belum terpakai, dan tetap diperiksa lagi waktu kata sandinya diganti.
+func (s Service) CheckCode(ctx context.Context, prove prover, b Browser) error {
+	p, err := prove(ctx, b)
+	if err != nil {
+		return err
+	}
+	return s.DB.Identity(ctx, func(q *dbgen.Queries) error { return q.MarkLoginSucceeded(ctx, p.attempt) })
+}
+
+// ResetPassword mematikan semua sesi dan perangkat yang dikenal, lalu langsung memasukkan yang menggantinya.
+func (s Service) ResetPassword(ctx context.Context, prove prover, password string, b Browser) (g Granted, err error) {
+	// Kata sandi yang ditolak tidak ikut menghabiskan jatah salah kodenya.
+	if err := checkPassword(password, ""); err != nil {
+		return g, err
+	}
+	p, err := prove(ctx, b)
+	if err != nil {
+		return g, err
+	}
+	return s.replacePassword(ctx, p, password, b)
+}
+
+// replacePassword dipanggil sesudah pemilik akunnya terbukti, lalu langsung memasukkannya. Kode lain yang masih terbuka ikut mati, dari email, WA, maupun tim.
+func (s Service) replacePassword(ctx context.Context, p proof, password string, b Browser) (g Granted, err error) {
+	user := p.user
+	if err := checkPassword(password, p.phone); err != nil {
 		return g, err
 	}
 	hash, err := HashPassword(ctx, password)
@@ -228,13 +262,16 @@ func (s Service) replacePassword(ctx context.Context, user uuid.UUID, phone, pas
 		return g, err
 	}
 	err = s.DB.AsUser(ctx, user, func(q *dbgen.Queries) error {
-		if err := use(q); err != nil {
+		if err := p.use(ctx, q); err != nil {
 			return err
 		}
 		if err := q.CloseEmailCodes(ctx, dbgen.CloseEmailCodesParams{UserID: user, Purpose: resetPassword}); err != nil {
 			return err
 		}
 		if err := q.CloseWaCodes(ctx, dbgen.CloseWaCodesParams{UserID: user, Purpose: resetPassword}); err != nil {
+			return err
+		}
+		if err := q.DropHelps(ctx, user); err != nil {
 			return err
 		}
 		if n, err := q.SetPassword(ctx, dbgen.SetPasswordParams{ID: user, PasswordHash: hash}); err != nil || n != 1 {
@@ -256,13 +293,17 @@ func (s Service) replacePassword(ctx context.Context, user uuid.UUID, phone, pas
 			return err
 		}
 		// Browser ini baru membuktikan pemilik akunnya, jadi tidak ikut tertahan oleh percobaan orang lain di halaman masuk.
-		if g.Device = b.Device; b.App == nil || g.Device == "" {
-			g.Device = NewToken()
+		if b.App == nil || b.Device == "" {
+			b.Device = NewToken()
 		}
-		if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: g.Device.Hash(), UserID: user}); err != nil {
+		if err := q.SaveKnownDevice(ctx, dbgen.SaveKnownDeviceParams{TokenHash: b.Device.Hash(), UserID: user}); err != nil {
 			return err
 		}
-		return q.MarkLoginSucceeded(ctx, attempt)
+		// Langsung masuk di sini saja. Semua sesi lama sudah dicabut di atas.
+		if g, err = s.open(ctx, q, user, b); err != nil {
+			return err
+		}
+		return q.MarkLoginSucceeded(ctx, p.attempt)
 	})
 	if err != nil {
 		return Granted{}, err

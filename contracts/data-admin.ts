@@ -257,6 +257,10 @@ export interface TokoTim {
 }
 export interface PutusanToko { putusan: 'setuju' | 'tolak' | 'tutup' | 'buka'; alasan: string; versi: number }
 export interface SuratSitus { id: Id; topik: 'umum' | 'modul'; nama: string; balas: string; usaha: string | null; pesan: string; waktu: Waktu; selesai: { waktu: Waktu; oleh: string } | null }
+/** `menunggu` orang kedua, `jeda` 24 jam karena timnya sendirian, `siap` berarti kodenya boleh dibuat. Sisanya udah selesai. */
+export type KeadaanBantuan = 'menunggu' | 'jeda' | 'siap' | 'lewat' | 'dipakai' | 'ditolak' | 'nggak_disetujui' | 'batal' | 'ganti_nomor' | 'udah_masuk';
+export interface BantuanMasuk { keadaan: KeadaanBantuan; alasan: string; oleh: string; punyaku: boolean; diminta: Waktu; siap: Waktu | null; sampai: Waktu; disetujui: string | null; kode_sampai: Waktu | null; selesai: Waktu | null }
+export interface KodeBantuan { kode: string; sampai: Waktu }
 export interface LayananAdmin {
   /** Jawaban gagalnya selalu sama, supaya orang luar tidak tahu email mana yang terdaftar. */
   masuk(email: string, kataSandi: string): Promise<Hasil<null>>;
@@ -292,6 +296,13 @@ export interface LayananAdmin {
   hapusUsaha(usahaId: Id, alasan: string): Promise<Hasil<BarisUsaha>>;
   pulihkanUsaha(usahaId: Id): Promise<Hasil<BarisUsaha>>;
   bantuAkun(usahaId: Id, apa: 'keluarkan'): Promise<Hasil<null>>;
+  /** Pemilik lupa kata sandi dan nggak bisa lewat WA atau email. Timnya nggak pernah lihat kata sandinya. */
+  bantuanMasuk(usahaId: Id): Promise<Hasil<BantuanMasuk | null>>;
+  mintaBantuanMasuk(usahaId: Id, alasan: string): Promise<Hasil<BantuanMasuk>>;
+  /** Setujui, tolak, atau batalin punya sendiri. */
+  putuskanBantuanMasuk(usahaId: Id, setuju: boolean): Promise<Hasil<BantuanMasuk>>;
+  /** Cuma tampil sekali. Bikin baru berarti yang lama mati. */
+  kodeBantuanMasuk(usahaId: Id): Promise<Hasil<KodeBantuan>>;
   terbitkan(isi: KirimTagihan): Promise<Hasil<TagihanAdmin>>;
   lunasi(tagihanId: Id, cara: string): Promise<Hasil<TagihanAdmin>>;
   /** Tanya status terakhirnya ke penyedia bayar, buat yang kabarnya nggak sampai atau ditahan. */

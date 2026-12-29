@@ -54,7 +54,7 @@ export default function HalamanNotifikasi() {
       {contoh && <p className="px-2 text-sekunder">Selama percobaan, isi notifikasinya karangan.</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Saring" className="flex gap-2">{([['semua', 'Semua'], ['belum', belum ? `Belum dibaca (${belum})` : 'Belum dibaca']] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={saring === k} onClick={() => aturSaring(k)} className="min-h-11 rounded-full bg-white px-5 font-bold transition-colors aria-pressed:bg-hijau aria-pressed:text-white">{t}</button>)}</div>
-        <div className="flex flex-wrap gap-1">{belum > 0 && <Button variant="ghost" onClick={() => { const atas = data?.isi[0]?.waktu; if (atas) void tandai({ sampai: atas }, (n) => n.waktu <= atas); }}><CheckCheckIcon aria-hidden />Tandai udah dibaca</Button>}<Button variant="ghost" onClick={() => aturPilih(true)}><SlidersHorizontalIcon aria-hidden />Atur</Button></div>
+        <div className="flex flex-wrap gap-1">{belum > 0 && <Button variant="ghost" onClick={() => { const atas = data?.isi[0]?.waktu; if (atas) void tandai({ sampai: atas }, (n) => n.waktu <= atas); }}><CheckCheckIcon aria-hidden />Udah dibaca</Button>}<Button variant="ghost" onClick={() => aturPilih(true)}><SlidersHorizontalIcon aria-hidden />Atur</Button></div>
       </div>
       <Ambil dari={dari}>{(d) => {
         const isi = [...d.isi, ...(sisa?.isi ?? [])];

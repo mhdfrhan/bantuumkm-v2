@@ -15,6 +15,7 @@ import { Ikon } from './ikon';
 import { contoh, layanan, MODE_CONTOH } from './layanan';
 import { AjakNotifikasi, Lonceng } from './notifikasi';
 import { keluarAkun, useMenuKini, useRuang, type MenuItem } from './ruang';
+import { KabarBantuan } from './kabar-bantuan';
 import { KabarLangganan } from './kabar-langganan';
 
 const SEMUA_CABANG = new Set(['ringkasan', 'laporan', 'pelanggan', 'karyawan', 'cabang', 'fitur', 'pengaturan']);
@@ -93,7 +94,7 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
           )}
         </header>
         {MODE_CONTOH && <p className="mb-4 rounded-3xl bg-krem px-5 py-3.5 text-base"><b>Ini usaha contoh.</b> Isinya karangan, dan yang kamu ubah cuma tersimpan di perangkat ini.</p>}
-        <main id="isi" ref={isi} tabIndex={-1} className="outline-none">{kini !== 'paket' && <KabarLangganan />}{children}</main>
+        <main id="isi" ref={isi} tabIndex={-1} className="outline-none"><KabarBantuan />{kini !== 'paket' && <KabarLangganan />}{children}</main>
       </div>
       <nav ref={bawah} aria-label="Menu ponsel" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-[1.75rem] bg-white p-1.5 shadow-[0_6px_28px_rgb(16_38_29/0.16)] lg:hidden">
         <Penanda />

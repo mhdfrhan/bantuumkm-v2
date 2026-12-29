@@ -334,9 +334,16 @@ func TestRecovery(t *testing.T) {
 	code = digits.FindString(lastMail(t).Text)
 	want(t, "kode dipasangkan ke email lain", reset(c, "tidak-ada@contoh.id", id, code, otherPass), 422, "BAD_CODE")
 	want(t, "sandi baru lemah", reset(c, mail, id, code, "abc"), 400, "INVALID_INPUT")
-	if w := reset(c, mail, id, code, otherPass); w.Code != 204 {
-		t.Fatal("ganti sandi:", w.Code, w.Body)
+	alerts := scalar[int](t, `SELECT count(*) FROM notifications WHERE tenant_id = $1 AND title = 'Akunmu masuk di perangkat baru'`, o.tenant)
+	done := reset(c, mail, id, code, otherPass)
+	if done.Code != 200 {
+		t.Fatal("ganti sandi:", done.Code, done.Body)
 	}
+	// Yang mengganti langsung masuk, ke akunnya sendiri saja, tanpa dikira perangkat asing.
+	now := c.enter(t, done)
+	is(t, "langsung masuk", now.do("GET", o.at("/staff"), "").Code, 200)
+	want(t, "usaha orang lain", now.do("GET", other.at("/staff"), ""), 404, "NOT_FOUND")
+	is(t, "pemberitahuan perangkat baru", scalar[int](t, `SELECT count(*) FROM notifications WHERE tenant_id = $1 AND title = 'Akunmu masuk di perangkat baru'`, o.tenant), alerts)
 	want(t, "kode dua kali", reset(c, mail, id, code, goodPass), 422, "BAD_CODE")
 	want(t, "sesi lama", o.do("GET", "/v1/me", ""), 401, "LOGIN_REQUIRED")
 	try := func(pass string) *httptest.ResponseRecorder {
@@ -352,6 +359,62 @@ func TestRecovery(t *testing.T) {
 	code = digits.FindString(lastMail(t).Text)
 	admin.Exec(ctx, `UPDATE identity.email_codes SET expires_at = now() - interval '1 second' WHERE id = $1`, id)
 	want(t, "kode kedaluwarsa", reset(c, mail, id, code, goodPass), 422, "BAD_CODE")
+}
+
+func checkCode(c client, via, account string, id uuid.UUID, code string) *httptest.ResponseRecorder {
+	return c.do("POST", "/v1/auth/recovery/check", fmt.Sprintf(`{"via":%q,"account":%q,"request_id":%q,"code":%q}`, via, account, id, code))
+}
+
+// Mengecek kode dulu tidak boleh jadi jalan pintas: tidak memakai kodenya, tidak menambah jatah menebak, dan tidak membocorkan akun.
+func TestRecoveryCodeCheck(t *testing.T) {
+	o, other := signup(t, "kelontong", 1), signup(t, "kelontong", 1)
+	mailOf := func(o owner) string { return strings.TrimPrefix(o.phone, "+") + "@contoh.id" }
+	for _, x := range []owner{o, other} {
+		force(t, `UPDATE identity.users SET email = $1, email_verified_at = now() WHERE phone_e164 = $2`, mailOf(x), x.phone)
+	}
+	mail := mailOf(o)
+	ask := func() (uuid.UUID, string) {
+		t.Helper()
+		id := read[contract.CodeSent](t, client{ip: newIP()}.do("POST", "/v1/auth/recovery", fmt.Sprintf(`{"email":%q}`, mail))).RequestId
+		return id, digits.FindString(lastMail(t).Text)
+	}
+	reset := func(id uuid.UUID, code, pass string) *httptest.ResponseRecorder {
+		return client{ip: newIP()}.do("POST", "/v1/auth/recovery/confirm", fmt.Sprintf(`{"email":%q,"request_id":%q,"code":%q,"password":%q}`, mail, id, code, pass))
+	}
+	c := client{ip: newIP()}
+	id, code := ask()
+	want(t, "cara ngawur", checkCode(c, "burung", mail, id, code), 400, "INVALID_INPUT")
+	want(t, "kode salah", checkCode(c, "email", mail, id, "00000000"), 422, "BAD_CODE")
+	want(t, "akun orang lain", checkCode(c, "email", mailOf(other), id, code), 422, "BAD_CODE")
+	want(t, "tidak terdaftar", checkCode(c, "email", "tidak-ada@contoh.id", id, code), 422, "BAD_CODE")
+	want(t, "kode email dibilang dari WA", checkCode(c, "whatsapp", o.phone, id, code), 422, "BAD_CODE")
+	want(t, "kode email dibilang dari tim", checkCode(c, "help", o.phone, id, code), 422, "BAD_CODE")
+	w := checkCode(c, "email", mail, id, code)
+	if w.Code != 204 || len(w.Result().Cookies()) != 0 || w.Body.Len() != 0 {
+		t.Fatal("kode benar:", w.Code, w.Body, w.Result().Cookies())
+	}
+	is(t, "kata sandinya belum berubah", signIn(o.phone, goodPass), 200)
+	is(t, "sesi lama belum mati", o.do("GET", "/v1/me", "").Code, 200)
+	for range 6 {
+		want(t, "kata sandi gampang", reset(id, code, "12345678"), 400, "INVALID_INPUT")
+	}
+	is(t, "kode yang sama dipakai mengganti", reset(id, code, otherPass).Code, 200)
+	want(t, "kode yang sudah dipakai", checkCode(c, "email", mail, id, code), 422, "BAD_CODE")
+
+	// Mengecek dan mengganti memakai jatah salah yang sama.
+	id, code = ask()
+	for range 3 {
+		want(t, "tebak lewat cek", checkCode(client{ip: newIP()}, "email", mail, id, "00000000"), 422, "BAD_CODE")
+	}
+	for range 2 {
+		want(t, "tebak lewat ganti", reset(id, "00000000", goodPass), 422, "BAD_CODE")
+	}
+	want(t, "cek sesudah lima tebakan", checkCode(client{ip: newIP()}, "email", mail, id, code), 422, "BAD_CODE")
+	want(t, "ganti sesudah lima tebakan", reset(id, code, goodPass), 422, "BAD_CODE")
+	for range 3 {
+		checkCode(client{ip: newIP()}, "email", mail, id, "00000000")
+	}
+	want(t, "dibatasi per akun", checkCode(client{ip: newIP()}, "email", mail, id, code), 429, "TOO_MANY_ATTEMPTS")
 }
 
 // Orang iseng yang menebak-nebak sandi tidak bisa mengunci pemilik nomornya di perangkat yang biasa dia pakai.

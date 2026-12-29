@@ -1,5 +1,4 @@
 import type { ComponentType, CSSProperties, ReactNode } from 'react';
-import { flushSync } from 'react-dom';
 import { ArrowRightIcon, PlusIcon } from 'lucide-react';
 import { adaBarang, bukaTautan, hargaTampil, namaTujuan, tautanBarang } from '../../../data/src/toko';
 import type { BarangTampil, BlokToko, HalamanToko, TautanToko } from '../../../data/src/tipe';
@@ -21,11 +20,7 @@ export const TEPI = 'px-(--tk-tepi-layar)';
 export const GESER = '-mx-(--tk-tepi-layar) flex snap-x snap-mandatory scroll-px-(--tk-tepi-layar) gap-(--tk-sela) overflow-x-auto overscroll-x-contain px-(--tk-tepi-layar) pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 const gulirKe = (dari: HTMLElement) => dari.closest('[data-toko]')?.querySelector('[data-semua-barang]')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 export { gulirKe };
-/** Mengubah isi sambil barangnya bergeser halus ke tempat barunya. Browser lama langsung berubah. */
-export function halus(ubah: () => void, sesudah?: () => void) {
-  if (typeof document.startViewTransition !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) { flushSync(ubah); sesudah?.(); return; }
-  document.startViewTransition(() => flushSync(ubah)).finished.then(sesudah, sesudah);
-}
+export { halus } from '../lib/halus';
 /** Judul yang datang kata demi kata. */
 export const Kata = ({ teks, mulai = 0 }: { teks: string; mulai?: number }) => teks.split(/\s+/).filter(Boolean).map((k, n) => <span key={n}>{n > 0 && ' '}<span className="tk-kata" style={{ '--u': n + mulai } as CSSProperties}>{k}</span></span>);
 const tengahDi = (h: HalamanToko) => ['center', 'floating'].includes(h.content.theme.header);

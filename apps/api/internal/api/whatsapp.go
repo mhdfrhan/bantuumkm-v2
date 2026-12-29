@@ -57,8 +57,8 @@ func (s server) ConfirmWhatsappRecovery(w http.ResponseWriter, r *http.Request) 
 	if !decode(w, r, &in) {
 		return
 	}
-	g, err := s.identity.ResetByWhatsApp(r.Context(), in.Phone, in.RequestId, in.Code, in.Password, s.browser(r, nil))
-	s.recovered(w, r, g, err)
+	g, err := s.identity.ResetPassword(r.Context(), s.identity.ByWhatsApp(in.Phone, in.RequestId, in.Code), in.Password, s.browser(r, nil))
+	entered(w, r, g, err)
 }
 
 func (s server) AskPhone(w http.ResponseWriter, r *http.Request) {

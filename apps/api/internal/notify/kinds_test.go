@@ -17,7 +17,7 @@ func TestKindsMatchTheScreen(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := regexp.MustCompile(`(?m)^  \{ kunci: .*\},\r?$`).FindAllString(string(raw), -1)
-	if len(rows) != len(Kinds) || len(rows) != 21 {
+	if len(rows) != len(Kinds) || len(rows) != 22 {
 		t.Fatalf("layar punya %d jenis, server %d", len(rows), len(Kinds))
 	}
 	text := func(s, key string) string {

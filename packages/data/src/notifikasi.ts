@@ -36,6 +36,7 @@ export const JENIS_NOTIF: JenisNotif[] = [
   { kunci: 'bantuan_dibalas', nama: 'Bantuan dibalas', tombol: 'Baca jawabannya', modul: null, cuma: 'pemilik', sebab: 'Kamu pemilik usaha ini.' },
   { kunci: 'masuk_baru', nama: 'Masuk dari perangkat baru', modul: null, sebab: 'Ini akunmu sendiri.', penting: true },
   { kunci: 'masuk_salah', nama: 'Ada yang salah kata sandi', modul: null, sebab: 'Ini akunmu sendiri.', penting: true },
+  { kunci: 'bantuan_masuk', nama: 'Minta bantuan masuk', modul: null, cuma: 'pemilik', sebab: 'Ini akunmu sendiri.', penting: true },
 ];
 /** Halaman yang dibuka dipilih dari daftar tetap, jadi kiriman dari luar nggak bisa mengarahkan ke tempat lain. */
 export const bukaNotif = (kunci: string, modul: string | null | undefined): Notifikasi['buka'] => { const teks = JENIS_NOTIF.find((j) => j.kunci === kunci)?.tombol; return teks && modul && (cariModul(modul)?.halaman || ['paket', 'bantuan'].includes(modul)) ? { modul, teks } : null; };

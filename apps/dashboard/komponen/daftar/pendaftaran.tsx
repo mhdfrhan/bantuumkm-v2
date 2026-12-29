@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowLeftIcon } from 'lucide-react';
 import { Gambar, Logo } from '@bantu/ui/components/gambar';
 import { cn } from '@bantu/ui/lib/utils';
@@ -9,8 +10,9 @@ import { alurSub } from '@bantu/data/alur';
 import { ALAMAT } from '@bantu/data/pengaturan';
 import { cariSub } from '@bantu/data/peta';
 import { isiSetelan } from '@bantu/data/setelan';
-import type { IsianUsaha, KirimDaftar, Sesi } from '@bantu/data/tipe';
+import type { IsianUsaha, KirimDaftar } from '@bantu/data/tipe';
 import { Button } from '@bantu/ui/components/button';
+import { kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { CobaCepat } from '@/komponen/coba-cepat';
 import { contoh, AI_ASLI, layanan } from '@/komponen/layanan';
@@ -19,13 +21,12 @@ import { PilihCara } from './pilih-cara';
 import { PilihUsaha } from './pilih-usaha';
 import { CekUsaha } from './cek-usaha';
 import { BuatAkun } from './buat-akun';
-import { Siap } from './siap';
 
 export type Pengajuan = NonNullable<KirimDaftar['pengajuan']>;
-type Layar = 'mulai' | 'cerita' | 'pilih' | 'alur' | 'cek' | 'akun' | 'siap';
+type Layar = 'mulai' | 'cerita' | 'pilih' | 'alur' | 'cek' | 'akun';
 const KOSONG: IsianUsaha = { nama_usaha: null, subkategori: null, modul_tambahan: [], kota: null, jumlah_cabang: null, jumlah_karyawan: null };
 const MUNDUR: Partial<Record<Layar, Layar>> = { cerita: 'mulai', pilih: 'mulai', alur: 'pilih', cek: 'mulai', akun: 'cek' };
-const TAHAP: Record<Layar, number> = { mulai: 0, cerita: 1, pilih: 1, alur: 2, cek: 2, akun: 3, siap: 3 };
+const TAHAP: Record<Layar, number> = { mulai: 0, cerita: 1, pilih: 1, alur: 2, cek: 2, akun: 3 };
 
 /** Cara yang butuh fitur tambahan baru bisa dipilih sesudah fiturnya aktif, di Pengaturan. */
 const caraSub = (sub: string | null) => alurSub(sub).filter((a) => !a.tambahan).map((a) => a.kunci);
@@ -34,7 +35,7 @@ export function Pendaftaran() {
   const [layar, aturLayar] = useState<Layar>('mulai');
   const [usaha, aturUsaha] = useState(KOSONG);
   const [pengajuan, aturPengajuan] = useState<Pengajuan | null>(null);
-  const [sesi, aturSesi] = useState<Sesi | null>(null);
+  const router = useRouter();
   /** Jenis usaha yang udah dibuka server. null selama belum tahu, jadi semuanya tampil dulu dan server yang mutusin. */
   const [dibuka, aturDibuka] = useState<ReadonlySet<string> | null>(null);
   useEffect(() => { void layanan.petaUsaha().then((h) => { if (h.ok) aturDibuka(new Set(h.data.kategori.flatMap((k) => k.subkategori.map((s) => s.kunci)))); }); }, []);
@@ -66,12 +67,12 @@ export function Pendaftaran() {
         {mundur
           ? <button type="button" onClick={() => aturLayar(mundur)} className="grid size-12 shrink-0 place-items-center rounded-full bg-abu transition-[scale] ease-pegas active:scale-90" aria-label="Kembali"><ArrowLeftIcon className="size-6" aria-hidden /></button>
           : <a href={ALAMAT.web} aria-label="Ke halaman depan BantuUMKM" className="inline-flex min-h-12 items-center"><Logo className="h-8 w-auto" /></a>}
-        {layar !== 'mulai' && layar !== 'siap' && (
+        {layar !== 'mulai' && (
           <div role="progressbar" aria-label="Langkah pendaftaran" aria-valuemin={0} aria-valuemax={3} aria-valuenow={TAHAP[layar]} aria-valuetext={`Langkah ${TAHAP[layar]} dari 3`} className="mx-auto grid w-full max-w-sm grid-cols-3 gap-2">
             {[1, 2, 3].map((n) => <span key={n} className="h-2.5 overflow-hidden rounded-full bg-abu"><span className={cn('block h-full origin-left rounded-full bg-terang transition-transform duration-700 ease-lepas', TAHAP[layar] < n && 'scale-x-0')} /></span>)}
           </div>
         )}
-        {layar !== 'siap' && <Link href="/masuk" className="ml-auto inline-flex min-h-11 shrink-0 items-center font-bold underline-offset-4 hover:underline">Masuk</Link>}
+        <Link href="/masuk" className="ml-auto inline-flex min-h-11 shrink-0 items-center font-bold underline-offset-4 hover:underline">Masuk</Link>
       </header>
       <main ref={isi} tabIndex={-1} key={layar} className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-5 pt-4 pb-16 outline-none sm:px-8">
         {layar === 'mulai' && (isiSetelan('daftar_buka') === 'tidak' ? <Tutup /> : <Mulai onPilih={aturLayar} />)}
@@ -79,8 +80,7 @@ export function Pendaftaran() {
         {layar === 'pilih' && <PilihUsaha dibuka={dibuka} onPilih={pilih} onAjukan={(p) => { aturPengajuan(p); aturUsaha((u) => ({ ...u, subkategori: null, alur: [], modul_tambahan: [] })); aturLayar('cek'); }} />}
         {layar === 'alur' && usaha.subkategori && <PilihCara sub={usaha.subkategori} nilai={usaha.alur ?? []} onUbah={(alur) => aturUsaha((u) => ({ ...u, alur }))} onGanti={() => aturLayar('pilih')} onLanjut={() => aturLayar('cek')} />}
         {layar === 'cek' && <CekUsaha usaha={usaha} pengajuan={pengajuan} onUbah={aturUsaha} onGanti={() => aturLayar('pilih')} onCara={bertanya ? () => aturLayar('alur') : undefined} onLanjut={() => aturLayar('akun')} />}
-        {layar === 'akun' && <BuatAkun usaha={usaha} pengajuan={pengajuan} onSelesai={(s) => { aturSesi(s); aturLayar('siap'); }} />}
-        {layar === 'siap' && sesi && <Siap sesi={sesi} pengajuan={pengajuan} />}
+        {layar === 'akun' && <BuatAkun usaha={usaha} pengajuan={pengajuan} onSelesai={(s) => { kabari(pengajuan ? 'Usulan jenis usahamu udah kecatat' : `${s.bisnis[0]!.nama} udah siap`); router.replace('/ringkasan'); }} />}
       </main>
     </div>
   );

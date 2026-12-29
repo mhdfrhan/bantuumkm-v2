@@ -532,6 +532,10 @@ func (e entry) text(action string) string {
 		return "Tim BantuUMKM betulin data usaha " + name
 	case "team.account":
 		return "Tim BantuUMKM betulin akun pemilik, " + name
+	case "account.help_used":
+		return "Kata sandi pemilik diganti pakai kode dari tim BantuUMKM"
+	case "account.help_refused":
+		return "Nolak bantuan masuk dari tim BantuUMKM"
 	case "team.active":
 		return "Tim BantuUMKM aktifin lagi " + name
 	case "team.suspended":

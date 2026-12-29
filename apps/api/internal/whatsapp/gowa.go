@@ -52,7 +52,7 @@ func New(cfg Config) *Client {
 	}
 	return &Client{
 		cfg: cfg, turn: make(chan struct{}, 1),
-		http: &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 	}
 }
 
@@ -201,7 +201,14 @@ func (c *Client) call(ctx context.Context, method, path string, in, out any, hea
 }
 
 func (c *Client) do(ctx context.Context, method, path string, body io.Reader, head ...string) ([]byte, int, error) {
-	r, err := http.NewRequestWithContext(ctx, method, c.cfg.URL+path, body)
+	// Menyiapkan QR atau kode sambung harus tersambung dulu ke WhatsApp, jadi bisa lebih dari 8 detik.
+	wait := 8 * time.Second
+	if strings.Contains(path, "/login") {
+		wait = 14 * time.Second
+	}
+	short, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	r, err := http.NewRequestWithContext(short, method, c.cfg.URL+path, body)
 	if err != nil {
 		return nil, 0, errors.New("alamat GOWA tidak bisa dipakai")
 	}

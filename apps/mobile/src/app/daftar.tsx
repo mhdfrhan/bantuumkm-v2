@@ -16,12 +16,13 @@ import { B, Judul, Kotak, Petak, T, Tautan, Tekan, Tombol, TombolIkon } from '@/
 import { Gambar } from '@/ui/gambar';
 import { Batang, Lompat, Naik, Samping } from '@/ui/gerak';
 import { Cari, Formulir, GalatUmum, Isian, IsianSandi } from '@/ui/isian';
+import { kabari } from '@/ui/kabar';
 import { Centang, Saklar } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
 
-type Layar = 'pilih' | 'alur' | 'cek' | 'akun' | 'siap';
-const TAHAP: Record<Layar, number> = { pilih: 1, alur: 2, cek: 2, akun: 3, siap: 3 };
-const JUDUL: Record<Layar, [string, string]> = { pilih: ['Usahamu apa?', 'Menunya kami siapin sesuai pilihanmu.'], alur: ['Biasanya jalannya gimana?', 'Pilih yang paling mirip. Yang ada tanda uangnya itu waktunya terima bayaran.'], cek: ['Udah pas belum?', 'Isi nama usahanya, sisanya bisa diubah kapan aja.'], akun: ['Terakhir, akunmu', 'Nggak ada kode yang harus ditunggu.'], siap: ['', ''] };
+type Layar = 'pilih' | 'alur' | 'cek' | 'akun';
+const TAHAP: Record<Layar, number> = { pilih: 1, alur: 2, cek: 2, akun: 3 };
+const JUDUL: Record<Layar, [string, string]> = { pilih: ['Usahamu apa?', 'Menunya kami siapin sesuai pilihanmu.'], alur: ['Biasanya jalannya gimana?', 'Pilih yang paling mirip. Yang ada tanda uangnya itu waktunya terima bayaran.'], cek: ['Udah pas belum?', 'Isi nama usahanya, sisanya bisa diubah kapan aja.'], akun: ['Terakhir, akunmu', 'Nggak ada kode yang harus ditunggu.'] };
 /** Cara yang butuh fitur tambahan baru bisa dipilih sesudah fiturnya aktif, di Pengaturan. */
 const caraSub = (sub: string | null) => alurSub(sub).filter((a) => !a.tambahan).map((a) => a.kunci);
 const SEMUA = peta.kategori.flatMap((k) => k.subkategori);
@@ -34,7 +35,6 @@ export default function Pendaftaran() {
   useEffect(() => { void segarkanSetelan(); }, []);
   const [layar, aturLayar] = useState<Layar>('pilih');
   const [usaha, aturUsaha] = useState<IsianUsaha>({ nama_usaha: null, subkategori: null, modul_tambahan: [], kota: null, jumlah_cabang: 1, jumlah_karyawan: null });
-  const [sesi, aturSesi] = useState<Sesi | null>(null);
   const [cari, aturCari] = useState('');
   const [kelompok, aturKelompok] = useState<string | null>(null);
   const [salahNama, aturSalahNama] = useState<string>();
@@ -54,18 +54,18 @@ export default function Pendaftaran() {
     ubah({ subkategori: s.kunci, modul_tambahan: usaha.modul_tambahan.filter((m) => s.modul_opsional.includes(m)), alur: (s.kunci === usaha.subkategori && usaha.alur) || cara.slice(0, 1) });
     aturLayar(cara.length > 1 ? 'alur' : 'cek');
   };
-  const atas = layar === 'siap' ? undefined : (
+  const atas = (
     <Kotak baris gap={16}><TombolIkon Ikon={ArrowLeftIcon} label="Kembali" bulat onTekan={() => (layar === 'pilih' ? (kelompok || cari ? (aturKelompok(null), aturCari('')) : router.replace('/masuk')) : aturLayar(layar === 'akun' ? 'cek' : layar === 'cek' && bertanya ? 'alur' : 'pilih'))} /><Kotak isi baris gap={8} accessibilityLabel={`Langkah ${TAHAP[layar]} dari 3`}>{[1, 2, 3].map((n) => <View key={n} style={{ flex: 1 }}><Batang bagian={TAHAP[layar] >= n ? 1 : 0} warna="terang" t={10} /></View>)}</Kotak></Kotak>
   );
   const aktif = sub ? modulAktif(sub, [...usaha.modul_tambahan, ...dariAlur]) : [];
   const cabang = usaha.jumlah_cabang ?? 1;
-  if (tutup && layar !== 'siap') return (
+  if (tutup) return (
     <RuangAkun alas="krem" gambar={['toko', 'koin', 'label']} judul="Pendaftarannya lagi ditutup" ket="Udah punya akun? Masuk aja seperti biasa.">
       <Tombol u="besar" teks="Masuk" onTekan={() => router.replace('/masuk')} />
     </RuangAkun>
   );
   return (
-    <RuangAkun key={layar} atas={atas} alas={layar === 'pilih' ? 'krem' : 'terang'} gambar={layar === 'pilih' ? ['label', 'baju', 'beras'] : ['toko', 'koin', 'beras']} judul={sesi && layar === 'siap' ? `${sesi.bisnis[0]!.nama} udah siap!` : JUDUL[layar][0]} ket={sesi && layar === 'siap' ? `Halo ${sesi.pengguna.nama}, menunya udah kami susun sesuai usahamu.` : JUDUL[layar][1]}>
+    <RuangAkun key={layar} atas={atas} alas={layar === 'pilih' ? 'krem' : 'terang'} gambar={layar === 'pilih' ? ['label', 'baju', 'beras'] : ['toko', 'koin', 'beras']} judul={JUDUL[layar][0]} ket={JUDUL[layar][1]}>
       {layar === 'pilih' && (
         <View style={{ gap: 8 }}>
           <Cari nilai={cari} onUbah={aturCari} teks="Cari, misalnya: laundry" alas="abu" style={{ flexGrow: 0, flexBasis: 54, marginBottom: 6 }} />
@@ -101,7 +101,7 @@ export default function Pendaftaran() {
         </View>
       )}
       {layar === 'akun' && (
-        <Formulir<Sesi> tombol="Bikin akunku" onBeres={(s) => { aturSesi(s); aturLayar('siap'); }} kirim={async (d) => {
+        <Formulir<Sesi> tombol="Bikin akunku" onBeres={(s) => { kabari(`${s.bisnis[0]!.nama} udah siap`); router.replace('/ringkasan'); }} kirim={async (d) => {
           if (!setuju) { aturSalahSetuju('Centang dulu kalau kamu setuju.'); return { ok: false, galat: { kode: 'isian_salah', pesan: 'Syarat pemakaiannya belum kamu setujui.', isian: {}, request_id: '' } }; }
           return layanan.daftar({ usaha, pengajuan: null, nama: d('nama'), nomor_wa: d('nomor_wa'), email: d('email') || null, kata_sandi: d('kata_sandi'), setuju_syarat: true });
         }}>
@@ -116,7 +116,6 @@ export default function Pendaftaran() {
           </>}
         </Formulir>
       )}
-      {layar === 'siap' && <View style={{ gap: 8, alignItems: 'stretch' }}><Tombol u="besar" teks="Buka usahaku" onTekan={() => router.replace('/ringkasan')} /><View style={{ alignSelf: 'center' }}><Tautan teks="Isi yang kamu jual dulu" onTekan={() => router.replace('/katalog')} /></View></View>}
     </RuangAkun>
   );
 }

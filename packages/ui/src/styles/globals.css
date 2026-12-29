@@ -45,6 +45,7 @@
   --ease-lepas: var(--lepas); --ease-pegas: var(--pegas);
   /* Pendek, supaya pindah halaman terasa langsung. Isi kedua dan seterusnya menyusul sedikit. */
   --animate-naik: naik 340ms var(--lepas) calc(min(var(--u, 0), 6) * 24ms) backwards;
+  --animate-maju: maju 460ms var(--lepas) calc(120ms + min(var(--u, 0), 6) * 45ms) backwards;
   --animate-samping: samping 300ms var(--lepas) calc(min(var(--u, 0), 8) * 20ms) backwards;
   --animate-lompat: lompat 380ms var(--pegas) calc(min(var(--u, 0), 6) * 24ms) backwards;
   --animate-tumbuh: tumbuh 480ms var(--lepas) calc(min(var(--u, 0), 12) * 18ms) backwards;
@@ -58,6 +59,9 @@
 }
 @keyframes naik { from { opacity: 0; translate: 0 14px; } }
 @keyframes tunda { from { visibility: hidden; } }
+/* Pindah langkah. --arah 1 maju, -1 mundur, diatur pindahLangkah di lib/halus.ts. */
+@keyframes maju { from { opacity: 0; translate: calc(var(--arah, 1) * 72px) 0; scale: 0.97; } }
+@keyframes pergi { to { opacity: 0; translate: calc(var(--arah, 1) * -56px) 0; scale: 0.95; } }
 @keyframes samping { from { opacity: 0; translate: -24px 0; } }
 @keyframes lompat { from { opacity: 0; scale: 0.6; translate: 0 18px; } }
 @keyframes tumbuh { from { transform: scaleY(0); } }
@@ -200,4 +204,8 @@
 @keyframes tk-baca { from { opacity: 0.2; } }
 /* Barang yang disaring pindah ke tempat barunya, bukan meloncat. */
 ::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: var(--lepas); }
+::view-transition { pointer-events: none; }
+/* Yang lama pergi utuh, yang baru datang satu-satu lewat animate-maju. */
+::view-transition-group(langkah), ::view-transition-new(langkah) { animation: none; }
+::view-transition-old(langkah) { animation: pergi 170ms cubic-bezier(0.4, 0, 0.7, 0.6) both; mix-blend-mode: normal; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

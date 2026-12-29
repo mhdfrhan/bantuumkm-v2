@@ -28,7 +28,9 @@ Tanya aku dulu mau yang mana. Aku belum memilih dan belum menyetujui rencana ema
 1. **Email, lalu daftar dan masuk lewat email atau WA.** Rencananya di `docs/rancangan/rencana-email-dan-daftar.md`. Daftar pakai email wajib mengisi nomor WA. Daftar pakai WA nggak wajib mengisi email, cukup diajak. Format 08, 62, dan +62 dirapikan otomatis. Kode jangan sampai gampang masuk spam.
 2. **Alamat toko `nama.bantuumkm.id`.** Kodenya siap, tapi satu blok Caddy, DNS, dan sertifikatnya belum. Langkahnya di `infrastructure/server/README.md`. Jangan isi `TOKO_DOMAIN` sebelum tiga-tiganya siap.
 3. **Pasang GoWA** sesudah nomor barunya ada. Harus punya sendiri, terpisah dari GoWA proyek lain.
-4. **Cara tim menolong orang yang lupa kata sandi** kalau WA dan email mati. Usulannya di rencana email bagian 4, tunggu persetujuanku.
+4. **AI penjawab WA.** Rencananya di `docs/rancangan/rencana-ai-wa.md`. Tunggu persetujuanku soal nomornya dan batasnya.
+
+Sudah jadi dan teruji tapi **belum terpasang di server**, migrasi 00056 dan 00057: bantuan masuk dari tim, langsung masuk sesudah ganti sandi dan daftar, aplikasi HP tetap masuk, dan halaman Notifikasi yang dibetulkan. Kode lewat WA sudah dicoba dengan nomor asli.
 
 ## Ingatkan aku, ini harus kusetel atau kuurus sendiri
 Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana yang sudah. Jangan diulang di tiap jawaban.

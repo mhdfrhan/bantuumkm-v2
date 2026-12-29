@@ -117,19 +117,26 @@ function useTunggu(ulang: () => void, jalan: boolean) {
   const cek = useEffectEvent(ulang);
   useEffect(() => { if (!jalan) return; const t = setInterval(() => cek(), 4000); return () => clearInterval(t); }, [jalan]);
 }
+/** QR-nya cuma hidup sebentar, jadi diganti sendiri. Dibatasi supaya halaman yang ditinggal nggak nanya WhatsApp terus. */
+const QR_ULANG = 6;
 const CARA = [{ nilai: 'qr', teks: 'Pindai QR' }, { nilai: 'kode', teks: 'Pakai kode' }] as const;
 function Sambung({ ulang, jalan, onBeres }: { ulang: () => void; jalan: boolean; onBeres: () => void }) {
   const [cara, aturCara] = useState<'qr' | 'kode'>('qr');
   const [isi, aturIsi] = useState<SambungWa | null>(null);
   const [basi, aturBasi] = useState(false);
+  const [sisa, aturSisa] = useState(QR_ULANG);
+  const { jalankan } = useAdmin();
   useTunggu(ulang, !!isi);
   const beres = useEffectEvent(onBeres);
   useEffect(() => { if (jalan) beres(); }, [jalan]);
   useEffect(() => { if (!isi) return; const t = setTimeout(() => aturBasi(true), isi.detik * 1000); return () => clearTimeout(t); }, [isi]);
   const mulai = (x: SambungWa) => { aturBasi(false); aturIsi(x); };
+  const ganti = basi && cara === 'qr' && sisa > 0;
+  const ambil = useEffectEvent(async (dipakai: () => boolean) => { const h = await jalankan(() => layanan.sambungkanWa('')); if (!dipakai()) return; aturSisa((n) => (h.ok ? n - 1 : 0)); if (h.ok) mulai(h.data); });
+  useEffect(() => { if (!ganti) return; let hidup = true; void ambil(() => hidup); return () => { hidup = false; }; }, [ganti]);
   return (
     <div className="grid gap-5">
-      <Saring label="Cara nyambungin" opsi={[...CARA]} nilai={cara} onUbah={(c) => { aturCara(c); aturIsi(null); }} />
+      <Saring label="Cara nyambungin" opsi={[...CARA]} nilai={cara} onUbah={(c) => { aturCara(c); aturIsi(null); aturSisa(QR_ULANG); }} />
       {isi?.gambar && !basi && <div className="grid justify-items-center gap-4 rounded-3xl bg-abu p-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={isi.gambar} alt="Kode QR buat dipindai dari WhatsApp" className="w-full max-w-72 rounded-2xl bg-white p-3" />
@@ -139,8 +146,8 @@ function Sambung({ ulang, jalan, onBeres }: { ulang: () => void; jalan: boolean;
         <p className="text-[clamp(2rem,8vw,2.75rem)] leading-tight font-extrabold tracking-[0.06em]">{isi.kode}</p>
         <p>Di HP nomor itu, buka WhatsApp, pilih <b>Perangkat tertaut</b>, <b>Tautkan perangkat</b>, terus <b>Tautkan dengan nomor telepon</b>. Ketik kode ini.</p>
       </div>}
-      {isi && !basi ? <p role="status" className="text-base text-sekunder">Nunggu nomornya nyambung. Halaman ini berubah sendiri.</p> : (
-        <Formulir key={cara} tombol={basi ? (cara === 'qr' ? 'Ambil QR baru' : 'Minta kode baru') : cara === 'qr' ? 'Tampilkan QR' : 'Minta kodenya'} kirim={(d) => layanan.sambungkanWa(cara === 'qr' ? '' : d('nomor'))} onBeres={mulai}>
+      {ganti ? <p role="status" className="grid min-h-72 place-items-center rounded-3xl bg-abu p-6 text-center">Lagi ambil QR baru. Tunggu sebentar, ya.</p> : isi && !basi ? <p role="status" className="text-base text-sekunder">Nunggu nomornya nyambung. Halaman ini berubah sendiri.</p> : (
+        <Formulir key={cara} tombol={basi ? (cara === 'qr' ? 'Ambil QR baru' : 'Minta kode baru') : cara === 'qr' ? 'Tampilkan QR' : 'Minta kodenya'} kirim={(d) => layanan.sambungkanWa(cara === 'qr' ? '' : d('nomor'))} onBeres={(x) => { aturSisa(QR_ULANG); mulai(x); }}>
           {(salah) => <>
             {basi && <p className="rounded-2xl bg-krem px-5 py-4">{cara === 'qr' ? 'QR-nya udah lewat waktunya.' : 'Kodenya udah lewat waktunya.'}</p>}
             {cara === 'qr' ? <p>QR-nya cuma sebentar, jadi siapin HP-nya dulu di menu <b>Perangkat tertaut</b>.</p> : <Isian label="Nomor WA yang disambungkan" name="nomor" type="tel" autoComplete="off" placeholder="0812 3456 7890" bantu="Dipakai kalau halaman ini dibuka di HP yang sama, jadi QR-nya nggak bisa dipindai." salah={salah.nomor} />}

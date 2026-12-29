@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/money"
@@ -119,7 +120,7 @@ func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Tim
 		if err := errors.Join(w.ForgetStoreBuyers(ctx, tenant), w.ForgetStoreChats(ctx, tenant)); err != nil {
 			return err
 		}
-		return errors.Join(planEnding(ctx, w, now), priceRises(ctx, w, now))
+		return errors.Join(helpAsked(ctx, w), planEnding(ctx, w, now), priceRises(ctx, w, now))
 	}); err != nil {
 		return err
 	}
@@ -208,6 +209,34 @@ func priceRises(ctx context.Context, w *workspace.Space, now time.Time) error {
 }
 
 var jakarta = time.FixedZone("WIB", 7*60*60)
+
+// helpAsked mengabari pemilik kalau tim lagi dimintai bantuan buat masuk ke akunnya, dan sekali lagi waktu kodenya dibuat.
+func helpAsked(ctx context.Context, w *workspace.Space) error {
+	users, err := ownersOf(ctx, w)
+	if err != nil {
+		return err
+	}
+	for _, u := range users {
+		if err = w.SetScope(ctx, dbgen.SetScopeParams{UserID: u.String(), TenantID: w.Tenant.String()}); err != nil {
+			return err
+		}
+		x, err := w.MyHelp(ctx, u)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		e := Event{Kind: HelpAsked, Key: x.ID.String(), Title: "Ada yang minta dibantu masuk ke akunmu", Summary: "Kalau bukan kamu, tolak sekarang", Details: []Detail{{Label: "Dimintain ke", Value: "Tim BantuUMKM"}, {Label: "Kalau bukan kamu", Value: "Tekan Bukan aku, tolak, di kotak paling atas"}}}
+		if x.CodeAt != nil {
+			e.Key, e.Title = x.ID.String()+":kode", "Kode buat masuk ke akunmu udah dibuat"
+		}
+		if err = write(ctx, w.Queries, w.Tenant, nil, nil, []uuid.UUID{u}, e); err != nil {
+			return err
+		}
+	}
+	return w.SetScope(ctx, dbgen.SetScopeParams{UserID: uuid.Nil.String(), TenantID: w.Tenant.String()})
+}
 
 func planEnding(ctx context.Context, w *workspace.Space, now time.Time) error {
 	// Yang sudah bayar paket berikutnya tidak ditakut-takuti.

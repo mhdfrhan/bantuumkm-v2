@@ -33,7 +33,7 @@ const setelan = (): Setelan[] => [
   S('wa_hari', 'Akun pelanggan', 'Jatah kode WA sehari', 'Makin sedikit makin aman dari pembatasan WhatsApp. Kalau habis, orangnya diarahkan ke email.', 'angka', '50', { min: 10, maks: 200, akhiran: 'kode', sensitif: true }),
   S('kode_menit', 'Akun pelanggan', 'Umur kode', 'Setelah itu kodenya hangus.', 'angka', '15', { min: 5, maks: 30, akhiran: 'menit', sensitif: true }),
   S('coba_masuk', 'Akun pelanggan', 'Batas salah sandi', 'Lebih dari ini akunnya dikunci 15 menit.', 'angka', '10', { min: 5, maks: 20, akhiran: 'kali', sensitif: true }),
-  S('sesi_hari', 'Akun pelanggan', 'Tetap masuk selama', 'Kalau nggak dibuka selama ini, harus masuk lagi.', 'angka', '30', { min: 1, maks: 90, akhiran: 'hari', sensitif: true }),
+  S('sesi_hari', 'Akun pelanggan', 'Tetap masuk selama', 'Buat yang masuk lewat browser. Aplikasi HP tetap masuk selama masih dipakai.', 'angka', '30', { min: 1, maks: 90, akhiran: 'hari', sensitif: true }),
   S('diskon_kasir', 'Aturan awal usaha baru', 'Batas diskon kasir', 'Pemilik usaha tetap bisa menggantinya sendiri.', 'angka', '5', { min: 0, maks: 100, akhiran: '%' }),
   S('diskon_manajer', 'Aturan awal usaha baru', 'Batas diskon manajer', 'Pemilik usaha tetap bisa menggantinya sendiri.', 'angka', '20', { min: 0, maks: 100, akhiran: '%' }),
   S('penutup_nota', 'Aturan awal usaha baru', 'Kalimat penutup nota', 'Muncul di bagian bawah struk.', 'teks', 'Makasih, datang lagi ya', { maks: 60 }),

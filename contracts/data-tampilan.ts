@@ -452,6 +452,8 @@ export interface KabarTim { id: Id; judul: string; isi: string; nada: 'biasa' | 
 export interface PesanWa { nomor: string; pesan: string; menit: number }
 /** Jalan yang beneran bisa ngirim kode sekarang. `wa_berhenti` berarti biasanya ada, tapi lagi putus, dibatasi, atau jatahnya habis. */
 export interface CaraPulih { wa: boolean; wa_berhenti: boolean; email: boolean }
+/** `siap` kosong berarti timnya masih nunggu disetujui. `kode` berarti kodenya udah dibuat. */
+export interface BantuanMasuk { diminta: Waktu; siap: Waktu | null; kode: boolean }
 /** `berubah` menyebut bagiannya, misalnya dapur, meja, atau booking. Bintang berarti ambil semuanya. */
 export type KabarUbah = { berubah: (bagian: string) => void; sambung: (nyambung: boolean) => void };
 export interface Layanan {
@@ -464,12 +466,20 @@ export interface Layanan {
   sesi(): Promise<Hasil<Sesi>>;
   // Jawabannya selalu sama, terdaftar atau tidak, supaya orang lain tidak bisa menebak akun.
   mintaKodeSandi(email: string): Promise<Hasil<null>>;
-  gantiSandi(email: string, kode: string, kataSandi: string): Promise<Hasil<null>>;
+  /** Kodenya dicek server dulu sebelum kata sandi baru ditanya. Kodenya belum terpakai. */
+  cekKode(dari: 'wa' | 'email' | 'tim', akun: string, kode: string): Promise<Hasil<null>>;
+  /** Begitu berhasil langsung masuk. Semua perangkat lain keluar. Begitu juga dua cara di bawah. */
+  gantiSandi(email: string, kode: string, kataSandi: string): Promise<Hasil<Sesi>>;
   /** Lewat WA cuma ada kalau nomor tim lagi nyambung. */
   caraPulih(): Promise<Hasil<CaraPulih>>;
   /** Kodenya baru dibalas sesudah orangnya ngirim pesan ini dari nomor WA akunnya, dan nomornya udah pernah dicek. */
   mintaKodeWa(nomorWa: string): Promise<Hasil<PesanWa>>;
-  gantiSandiWa(nomorWa: string, kode: string, kataSandi: string): Promise<Hasil<null>>;
+  gantiSandiWa(nomorWa: string, kode: string, kataSandi: string): Promise<Hasil<Sesi>>;
+  /** Kodenya dikasih tim, waktu WA dan email dua-duanya nggak bisa. */
+  gantiSandiTim(nomorWa: string, kode: string, kataSandi: string): Promise<Hasil<Sesi>>;
+  /** Ada yang lagi minta tim buat dibantu masuk ke akun ini. Null berarti nggak ada. */
+  bantuanMasuk(): Promise<Hasil<BantuanMasuk | null>>;
+  tolakBantuanMasuk(): Promise<Hasil<null>>;
   /** Buktikan nomor WA akun ini, sekali aja. */
   buktikanNomor(): Promise<Hasil<PesanWa>>;
   cekNomor(kode: string): Promise<Hasil<null>>;

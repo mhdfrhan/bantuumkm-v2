@@ -117,16 +117,31 @@ func (s server) ConfirmRecovery(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	g, err := s.identity.ResetPassword(r.Context(), in.Email, in.RequestId, in.Code, in.Password, s.browser(r, nil))
-	s.recovered(w, r, g, err)
+	g, err := s.identity.ResetPassword(r.Context(), s.identity.ByEmail(in.Email, in.RequestId, in.Code), in.Password, s.browser(r, nil))
+	entered(w, r, g, err)
 }
 
-func (s server) recovered(w http.ResponseWriter, r *http.Request, g identity.Granted, err error) {
-	if err == nil && !fromApp(r) {
-		setCookies(w, g)
-		http.SetCookie(w, cookie(cookieName, "", -1))
+func (s server) CheckRecoveryCode(w http.ResponseWriter, r *http.Request) {
+	var in RecoveryCodeCheck
+	if !decode(w, r, &in) {
+		return
 	}
-	s.done(w, r, err)
+	var id uuid.UUID
+	if in.RequestId != nil {
+		id = *in.RequestId
+	}
+	prove := s.identity.ByHelp(in.Account, in.Code)
+	switch in.Via {
+	case ViaEmail:
+		prove = s.identity.ByEmail(in.Account, id, in.Code)
+	case ViaWhatsapp:
+		prove = s.identity.ByWhatsApp(in.Account, id, in.Code)
+	case ViaHelp:
+	default:
+		respond(w, r, problem.Field("via", "Cara ini nggak dikenal."), nil)
+		return
+	}
+	s.done(w, r, s.identity.CheckCode(r.Context(), prove, s.browser(r, nil)))
 }
 
 func (s server) RequestEmail(w http.ResponseWriter, r *http.Request) {

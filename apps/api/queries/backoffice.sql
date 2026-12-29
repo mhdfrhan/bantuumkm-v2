@@ -465,13 +465,14 @@ SELECT * FROM backoffice.upkeep ORDER BY at DESC LIMIT 100;
 DELETE FROM identity.sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days' OR last_seen_at < now() - interval '100 days';
 
 -- name: SweepAppSessions :execrows
-DELETE FROM identity.app_sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days' OR last_seen_at < now() - interval '100 days';
+DELETE FROM identity.app_sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days';
 
 -- name: SweepAttempts :execrows
 DELETE FROM identity.login_attempts WHERE attempted_at < now() - interval '30 days';
 
 -- name: SweepCodes :execrows
-WITH wa AS (DELETE FROM identity.wa_codes WHERE wa_codes.expires_at < now() - interval '7 days')
+WITH wa AS (DELETE FROM identity.wa_codes WHERE wa_codes.expires_at < now() - interval '7 days'),
+  helps AS (DELETE FROM identity.recovery_helps WHERE recovery_helps.ends_at < now() - interval '90 days')
 DELETE FROM identity.email_codes WHERE email_codes.expires_at < now() - interval '1 day';
 
 -- name: SweepTeamSessions :execrows

@@ -9,7 +9,7 @@ import { contoh, layanan, type contoh as Percobaan } from '@/lib/layanan';
 import { useOrang } from '@/lib/orang';
 import { masukSidik, useSidik } from '@/lib/sidik';
 import { LayarPetugas } from '@/komponen/kunci-layar';
-import { B, Judul, Kotak, T, Tautan, Tekan, Tombol } from '@/ui/dasar';
+import { B, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Gambar } from '@/ui/gambar';
 import { Formulir, GalatUmum, Isian, IsianSandi } from '@/ui/isian';
 import { W } from '@/ui/warna';
@@ -23,11 +23,14 @@ export default function Masuk() {
   return (
     <RuangAkun judul="Halo lagi!" ket="Masuk buat lanjut ngurus usahamu." gambar={['toko', 'koin', 'label']} alas="terang">
       <Formulir tombol="Masuk" kirim={(d) => layanan.masuk(d('wa'), d('sandi'))} onBeres={() => router.replace('/ringkasan')}>
-        {() => <><Isian label="Nomor WA" name="wa" jenis="tel" isiOtomatis="tel" contoh="0812 0000 0000" /><IsianSandi label="Kata sandi" name="sandi" /></>}
+        {() => <><Isian label="Nomor WA" name="wa" jenis="tel" isiOtomatis="tel" contoh="0812 0000 0000" /><View><IsianSandi label="Kata sandi" name="sandi" /><View style={{ alignSelf: 'flex-end' }}><Tekan peran="link" onTekan={() => router.push('/lupa-sandi')} style={{ minHeight: 44, justifyContent: 'center' }}><B>Lupa kata sandi?</B></Tekan></View></View></>}
       </Formulir>
       {dikenal > 0 && <Tombol gaya="kedua" luar={{ marginTop: 12 }} teks="Masuk pakai PIN" onTekan={() => aturPin(true)} />}
       <PakaiSidik />
-      <Kotak baris antara lipat style={{ columnGap: 24, paddingTop: 10 }}><Tautan teks="Lupa kata sandi?" onTekan={() => router.push('/lupa-sandi')} /><Tautan teks="Belum punya akun? Daftar" onTekan={() => router.push('/daftar')} /><Tautan teks="Punya undangan kerja?" onTekan={() => router.push('/undangan' as never)} /></Kotak>
+      <View style={{ paddingTop: 22, gap: 10 }}>
+        <T rata="center" w="sekunder">Belum punya akun?</T>
+        <Kotak baris gap={10}><Tombol gaya="kedua" luar={{ flex: 1 }} teks="Daftar" onTekan={() => router.push('/daftar')} /><Tombol gaya="kedua" luar={{ flex: 1 }} teks="Undangan" label="Punya undangan kerja" onTekan={() => router.push('/undangan' as never)} /></Kotak>
+      </View>
       {!!contoh && <CobaCepat contoh={contoh} />}
     </RuangAkun>
   );

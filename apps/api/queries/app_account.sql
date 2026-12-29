@@ -11,18 +11,20 @@ UPDATE identity.app_sessions SET revoked_at = now(), revoked_for = 'replaced' WH
 SELECT s.id, s.user_id, u.display_name, s.salt, s.generation, s.settled, s.pin_hash, (s.locked_at IS NOT NULL)::boolean AS locked, (s.access_until > now())::boolean AS fresh,
   (s.last_seen_at < now() - interval '1 minute')::boolean AS needs_touch
 FROM identity.app_sessions s JOIN identity.users u ON u.id = s.user_id
-WHERE s.id = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND s.last_seen_at > now() - make_interval(days => sqlc.arg(idle_days)::integer) AND u.status = 'active';
+WHERE s.id = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active';
 
 -- name: LockAppSession :one
 -- Penyegaran bersamaan antre di baris ini, jadi putarannya tidak pernah naik dua kali.
 SELECT s.generation, s.settled, (s.locked_at IS NOT NULL)::boolean AS locked FROM identity.app_sessions s WHERE s.id = $1 AND s.revoked_at IS NULL FOR UPDATE;
 
 -- name: TurnAppSession :one
-UPDATE identity.app_sessions SET generation = $2, settled = false, locked_at = NULL, last_seen_at = now(), access_until = now() + make_interval(secs => sqlc.arg(access_seconds)::integer)
+UPDATE identity.app_sessions SET generation = $2, settled = false, locked_at = NULL, last_seen_at = now(), access_until = now() + make_interval(secs => sqlc.arg(access_seconds)::integer),
+  expires_at = CASE WHEN remember THEN now() + interval '180 days' ELSE expires_at END
 WHERE id = $1 AND revoked_at IS NULL RETURNING access_until;
 
 -- name: TouchAppSession :execrows
-UPDATE identity.app_sessions SET settled = true, last_seen_at = now() WHERE id = $1 AND generation = $2 AND revoked_at IS NULL AND locked_at IS NULL;
+-- Tiap dipakai masanya mulai lagi dari awal. Cuma 180 hari tanpa dibuka sama sekali yang membuatnya habis.
+UPDATE identity.app_sessions SET settled = true, last_seen_at = now(), expires_at = CASE WHEN remember THEN now() + interval '180 days' ELSE expires_at END WHERE id = $1 AND generation = $2 AND revoked_at IS NULL AND locked_at IS NULL;
 
 -- name: ShutAppSession :execrows
 -- Yang meninggalkan HP ini berhenti dikirimi di sini. HP-nya didaftarkan lagi waktu dia balik.

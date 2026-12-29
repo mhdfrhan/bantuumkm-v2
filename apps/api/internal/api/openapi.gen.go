@@ -53,9 +53,15 @@ type ServerInterface interface {
 	// RequestRecovery Minta kode ganti kata sandi. Jawabannya sama, terdaftar atau tidak
 	// (POST /v1/auth/recovery)
 	RequestRecovery(w http.ResponseWriter, r *http.Request)
+	// CheckRecoveryCode Cek kode dulu, sebelum kata sandi barunya ditanya. Kodenya belum terpakai
+	// (POST /v1/auth/recovery/check)
+	CheckRecoveryCode(w http.ResponseWriter, r *http.Request)
 	// ConfirmRecovery Ganti kata sandi pakai kode dari email. Semua sesi lama mati
 	// (POST /v1/auth/recovery/confirm)
 	ConfirmRecovery(w http.ResponseWriter, r *http.Request)
+	// ConfirmRecoveryHelp Ganti kata sandi pakai kode yang dikasih tim. Semua sesi lama mati
+	// (POST /v1/auth/recovery/help)
+	ConfirmRecoveryHelp(w http.ResponseWriter, r *http.Request)
 	// RecoveryOptions Cara yang lagi bisa dipakai buat ganti kata sandi
 	// (GET /v1/auth/recovery/options)
 	RecoveryOptions(w http.ResponseWriter, r *http.Request)
@@ -152,6 +158,12 @@ type ServerInterface interface {
 	// RegisterPushDevice Daftarkan perangkat yang lagi dipakai buat menerima notifikasi. Token yang dulu punya orang lain pindah ke orang ini
 	// (PUT /v1/me/push-device)
 	RegisterPushDevice(w http.ResponseWriter, r *http.Request)
+	// RefuseRecoveryHelp Bukan pemiliknya yang minta. Permintaannya langsung mati
+	// (DELETE /v1/me/recovery-help)
+	RefuseRecoveryHelp(w http.ResponseWriter, r *http.Request)
+	// GetRecoveryHelp Permintaan bantuan masuk ke akun ini yang lagi jalan
+	// (GET /v1/me/recovery-help)
+	GetRecoveryHelp(w http.ResponseWriter, r *http.Request)
 	// AssistOnboarding Baca cerita orang yang mau daftar jadi usulan isian. Ceritanya tidak disimpan
 	// (POST /v1/onboarding/assist)
 	AssistOnboarding(w http.ResponseWriter, r *http.Request)
@@ -1024,9 +1036,21 @@ func (_ Unimplemented) RequestRecovery(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CheckRecoveryCode Cek kode dulu, sebelum kata sandi barunya ditanya. Kodenya belum terpakai
+// (POST /v1/auth/recovery/check)
+func (_ Unimplemented) CheckRecoveryCode(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ConfirmRecovery Ganti kata sandi pakai kode dari email. Semua sesi lama mati
 // (POST /v1/auth/recovery/confirm)
 func (_ Unimplemented) ConfirmRecovery(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmRecoveryHelp Ganti kata sandi pakai kode yang dikasih tim. Semua sesi lama mati
+// (POST /v1/auth/recovery/help)
+func (_ Unimplemented) ConfirmRecoveryHelp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1219,6 +1243,18 @@ func (_ Unimplemented) RemovePushDevice(w http.ResponseWriter, r *http.Request) 
 // RegisterPushDevice Daftarkan perangkat yang lagi dipakai buat menerima notifikasi. Token yang dulu punya orang lain pindah ke orang ini
 // (PUT /v1/me/push-device)
 func (_ Unimplemented) RegisterPushDevice(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefuseRecoveryHelp Bukan pemiliknya yang minta. Permintaannya langsung mati
+// (DELETE /v1/me/recovery-help)
+func (_ Unimplemented) RefuseRecoveryHelp(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetRecoveryHelp Permintaan bantuan masuk ke akun ini yang lagi jalan
+// (GET /v1/me/recovery-help)
+func (_ Unimplemented) GetRecoveryHelp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3045,11 +3081,39 @@ func (siw *ServerInterfaceWrapper) RequestRecovery(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// CheckRecoveryCode operation middleware
+func (siw *ServerInterfaceWrapper) CheckRecoveryCode(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckRecoveryCode(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ConfirmRecovery operation middleware
 func (siw *ServerInterfaceWrapper) ConfirmRecovery(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConfirmRecovery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmRecoveryHelp operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmRecoveryHelp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmRecoveryHelp(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3534,6 +3598,34 @@ func (siw *ServerInterfaceWrapper) RegisterPushDevice(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RegisterPushDevice(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefuseRecoveryHelp operation middleware
+func (siw *ServerInterfaceWrapper) RefuseRecoveryHelp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefuseRecoveryHelp(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRecoveryHelp operation middleware
+func (siw *ServerInterfaceWrapper) GetRecoveryHelp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRecoveryHelp(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17517,6 +17609,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/auth/recovery/confirm", wrapper.ConfirmRecovery)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/recovery/check", wrapper.CheckRecoveryCode)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/auth/recovery/options", wrapper.RecoveryOptions)
 	})
 	r.Group(func(r chi.Router) {
@@ -17524,6 +17619,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/auth/recovery/whatsapp/confirm", wrapper.ConfirmWhatsappRecovery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/recovery/help", wrapper.ConfirmRecoveryHelp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/invitations/preview", wrapper.PreviewInvitation)
@@ -17563,6 +17661,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/me/phone/confirm", wrapper.ProvePhone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/me/recovery-help", wrapper.RefuseRecoveryHelp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/recovery-help", wrapper.GetRecoveryHelp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/contact", wrapper.SendLetter)

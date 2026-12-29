@@ -121,6 +121,7 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Pilih satu dari daftar panjang, misalnya bank | `IsianCari`, ada pencariannya. Di aplikasi HP cukup `IsianPilih` |
 | Pilih satu dari beberapa | `Pilihan` |
 | Centang, saklar | `Centang`, `Switch` |
+| Pilihan cadangan di bawah tombol utama | Satu tautan saja, isinya dibuka di `Panel`. Contohnya `JalanLain`. Jangan menumpuk tautan |
 | Pilih satu tindakan dari tombol, misalnya unduh | `MenuTurun`. Menu yang isinya lebih bebas: `DropdownMenu`. Isian kecil yang menempel ke tombol: `Popover` |
 | Konfirmasi, isian pendek | `Panel` dengan `tengah` |
 | Isian panjang, rincian | `Panel` biasa, dari samping |
@@ -176,6 +177,7 @@ Halus dan cepat, sekali jalan.
 | Menu turun dan popover | `MUNCUL` di `packages/ui/src/lib/muncul.ts` | masuk 220ms, keluar 140ms |
 | Batang dan grafik tumbuh dari 0 | `animate-tumbuh`, `animate-panjang` | 480ms |
 | Salah isi | `animate-goyang` | 420ms |
+| Pindah langkah di satu layar, misalnya kode lalu kata sandi | `pindahLangkah` di `packages/ui/src/lib/halus.ts` dan `animate-maju`. Di aplikasi HP `Langkah` dan `Maju` | yang lama pergi 170ms, yang baru masuk 460ms |
 | Tombol ditekan | `active:scale-95` | 200ms |
 
 - Masuk berurutan dengan `urut(n)`, paling banyak sembilan langkah, sisanya masuk bareng.

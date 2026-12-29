@@ -288,6 +288,11 @@ func (d *Desk) helpAccount(id uuid.UUID, what string) (any, error) {
 	if s.owner == uuid.Nil {
 		return nil, forbid("Pemilik usahanya belum ada.")
 	}
+	if _, x, err := d.rescue(id); err != nil {
+		return nil, err
+	} else if d.rescueRunning(x) {
+		return nil, forbid("Lagi ada permintaan bantuan masuk. Perangkatnya jangan dikeluarin dulu, biar pemiliknya bisa nolak.")
+	}
 	const text = "keluarin pemilik dari semua perangkat"
 	if err = errors.Join(d.cutOwner(id, s.owner), d.audit(id, s.business, "team.account", s.business, map[string]any{"name": text})); err != nil {
 		return nil, err
@@ -414,6 +419,22 @@ func (d *Desk) home() (any, error) {
 		}
 		if note != "" {
 			add("wa", "Kode lewat WA nggak jalan", note, true, "/sistem?bagian=wa")
+		}
+	}
+	if see("usaha") && d.special("data_usaha") {
+		rows, err := d.OpenHelps(d.ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, x := range rows {
+			note := "Nunggu disetujui orang kedua"
+			switch {
+			case x.ReadyAt == nil && x.AskedBy == d.me.ID, x.ReadyAt != nil && x.ReadyAt.After(d.now):
+				continue
+			case x.ReadyAt != nil:
+				note = "Kodenya udah boleh dibuat"
+			}
+			add(x.ID.String(), "Bantuan masuk "+names[x.AskedTenant], note, true, "/usaha/"+x.AskedTenant.String()+"?bagian=pemilik")
 		}
 	}
 	if see("tiket") {

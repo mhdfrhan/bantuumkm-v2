@@ -20,7 +20,6 @@ import (
 	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
-	"bantuumkm/api/internal/settings"
 )
 
 // AccessAge pendek supaya token akses yang bocor cepat tidak berguna.
@@ -100,7 +99,7 @@ func (s Service) findApp(ctx context.Context, kind, token string) (r dbgen.FindA
 		return r, 0, ErrNoSession
 	}
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) (err error) {
-		r, err = q.FindAppSession(ctx, dbgen.FindAppSessionParams{ID: id, IdleDays: int32(settings.Now().Int("sesi_hari"))})
+		r, err = q.FindAppSession(ctx, id)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !hmac.Equal([]byte(token), []byte(s.appToken(kind, id, turn, r.Salt)))) {
@@ -254,7 +253,7 @@ func (s Service) SetPIN(ctx context.Context, u User, pin string, password *strin
 	}
 	var had bool
 	err := s.DB.Identity(ctx, func(q *dbgen.Queries) error {
-		r, err := q.FindAppSession(ctx, dbgen.FindAppSessionParams{ID: u.App, IdleDays: int32(settings.Now().Int("sesi_hari"))})
+		r, err := q.FindAppSession(ctx, u.App)
 		had = r.PinHash != nil
 		return err
 	})

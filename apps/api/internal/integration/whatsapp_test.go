@@ -324,7 +324,9 @@ func TestWhatsAppRecovery(t *testing.T) {
 	want(t, "kode di permintaan orang lain", g.reset(other.phone, b.RequestId, code, otherPass), 422, "BAD_CODE")
 	want(t, "kode di permintaan lain", g.reset(o.phone, b.RequestId, code, otherPass), 422, "BAD_CODE")
 	want(t, "sandi lemah", g.reset(o.phone, a.RequestId, code, "abc"), 400, "INVALID_INPUT")
-	if w := g.reset(o.phone, a.RequestId, code, otherPass); w.Code != 204 {
+	want(t, "cek kode salah", checkCode(client{ip: newIP(), on: g.on}, "whatsapp", o.phone, a.RequestId, "00000000"), 422, "BAD_CODE")
+	is(t, "cek kode dulu", checkCode(client{ip: newIP(), on: g.on}, "whatsapp", o.phone, a.RequestId, code).Code, 204)
+	if w := g.reset(o.phone, a.RequestId, code, otherPass); w.Code != 200 {
 		t.Fatal("ganti sandi:", w.Code, w.Body)
 	}
 	want(t, "kode dua kali", g.reset(o.phone, a.RequestId, code, goodPass), 422, "BAD_CODE")
@@ -580,7 +582,7 @@ func TestRecoveryFallback(t *testing.T) {
 	g.hear("device.temporary_ban", jidOf(waNumber), m{"expires_at": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
 	is(t, "lagi berhenti", ways(g.on), contract.RecoveryOptions{WhatsappPaused: true})
 	want(t, "minta lagi", client{ip: newIP(), on: g.on}.do("POST", "/v1/auth/recovery/whatsapp", fmt.Sprintf(`{"phone":%q}`, o.phone)), 503, "WHATSAPP_OFF")
-	if w := g.reset(o.phone, a.RequestId, code, otherPass); w.Code != 204 {
+	if w := g.reset(o.phone, a.RequestId, code, otherPass); w.Code != 200 {
 		t.Error("kode yang sudah sampai ikut mati:", w.Code, w.Body)
 	}
 	if w := (client{ip: newIP(), on: g.on}).do("POST", "/v1/auth/login", fmt.Sprintf(`{"phone":%q,"password":%q}`, o.phone, otherPass)); w.Code != 200 {

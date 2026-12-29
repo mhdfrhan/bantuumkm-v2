@@ -42,6 +42,8 @@ func text(kind string, id uuid.UUID) Push {
 	switch kind {
 	case NewDevice:
 		p.Body = "Akunmu masuk di perangkat baru. Cek sekarang, ya."
+	case HelpAsked:
+		p.Body = "Ada yang minta dibantu masuk ke akunmu. Kalau bukan kamu, tolak sekarang."
 	case WrongPass:
 		p.Body = "Ada yang beberapa kali salah kata sandi di akunmu. Cek sekarang, ya."
 	}

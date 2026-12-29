@@ -66,7 +66,7 @@ const BATAS_TUNGGU = 25000;
 /** Pembeli lagi nunggu di depan kasir. Kalau lewat, notanya pindah ke mode tanpa internet dengan nomor yang sama. */
 const BATAS_JUAL = 10000;
 /** Yang jalan sebelum usahanya kebuka, atau yang membukanya sendiri. */
-const TANPA_RUANG = new Set<keyof Layanan>(['dengar', 'sesi', 'masuk', 'daftar', 'keluar', 'pilihUsaha', 'terimaUndangan', 'lihatUndangan', 'mintaKodeSandi', 'gantiSandi', 'caraPulih', 'mintaKodeWa', 'gantiSandiWa', 'hpMasuk', 'keluarkanHp', 'bacaTutup', 'tutupAkun', 'batalTutup', 'cabutPerangkat', 'daftarkanPerangkat', 'cariNotif']);
+const TANPA_RUANG = new Set<keyof Layanan>(['dengar', 'sesi', 'masuk', 'daftar', 'keluar', 'pilihUsaha', 'terimaUndangan', 'lihatUndangan', 'mintaKodeSandi', 'cekKode', 'gantiSandi', 'caraPulih', 'mintaKodeWa', 'gantiSandiWa', 'gantiSandiTim', 'bantuanMasuk', 'tolakBantuanMasuk', 'hpMasuk', 'keluarkanHp', 'bacaTutup', 'tutupAkun', 'batalTutup', 'cabutPerangkat', 'daftarkanPerangkat', 'cariNotif']);
 const PILIHAN_USAHA = 'bantuumkm-usaha';
 const ingatanWeb = { baca: () => { try { return localStorage.getItem(PILIHAN_USAHA); } catch { return null; } }, tulis: (id: string) => { try { localStorage.setItem(PILIHAN_USAHA, id); } catch { /* Penyimpanannya dimatikan, jadi dibuka yang pertama. */ } } };
 
@@ -349,14 +349,18 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
       if (h.ok) kodeSandi = h.data.request_id;
       return kosong(h);
     },
-    gantiSandi: async (email, kode, kataSandi) => kosong(await minta('POST', '/v1/auth/recovery/confirm', { isi: { email, request_id: kodeSandi, code: kode, password: kataSandi } satisfies S['RecoveryConfirm'] })),
+    cekKode: async (dari, akun, kode) => kosong(await minta('POST', '/v1/auth/recovery/check', { isi: dari === 'tim' ? { via: 'help', account: akun, code: kode } : { via: dari === 'wa' ? 'whatsapp' : 'email', account: akun, request_id: dari === 'wa' ? kodeWa : kodeSandi, code: kode } })),
+    gantiSandi: async (email, kode, kataSandi) => masukKe(await minta('POST', '/v1/auth/recovery/confirm', { isi: { email, request_id: kodeSandi, code: kode, password: kataSandi } satisfies S['RecoveryConfirm'] })),
     async caraPulih() { const h = await minta<{ whatsapp: boolean; whatsapp_paused: boolean; email: boolean }>('GET', '/v1/auth/recovery/options'); return h.ok ? ok({ wa: h.data.whatsapp, wa_berhenti: h.data.whatsapp_paused, email: h.data.email }) : h; },
     async mintaKodeWa(nomorWa) {
       const h = await minta<MintaWa>('POST', '/v1/auth/recovery/whatsapp', { isi: { phone: nomorWa } });
       if (h.ok) kodeWa = h.data.request_id;
       return kePesanWa(h);
     },
-    gantiSandiWa: async (nomorWa, kode, kataSandi) => kosong(await minta('POST', '/v1/auth/recovery/whatsapp/confirm', { isi: { phone: nomorWa, request_id: kodeWa, code: kode, password: kataSandi } })),
+    gantiSandiWa: async (nomorWa, kode, kataSandi) => masukKe(await minta('POST', '/v1/auth/recovery/whatsapp/confirm', { isi: { phone: nomorWa, request_id: kodeWa, code: kode, password: kataSandi } })),
+    gantiSandiTim: async (nomorWa, kode, kataSandi) => masukKe(await minta('POST', '/v1/auth/recovery/help', { isi: { phone: nomorWa, code: kode, password: kataSandi } })),
+    async bantuanMasuk() { const h = await minta<{ open: boolean; asked_at: string | null; ready_at: string | null; coded: boolean }>('GET', '/v1/me/recovery-help'); return h.ok ? ok(h.data.open ? { diminta: h.data.asked_at!, siap: h.data.ready_at, kode: h.data.coded } : null) : h; },
+    tolakBantuanMasuk: async () => kosong(await minta('DELETE', '/v1/me/recovery-help')),
     async buktikanNomor() {
       const h = await minta<MintaWa>('POST', '/v1/me/phone');
       if (h.ok) kodeNomor = h.data.request_id;

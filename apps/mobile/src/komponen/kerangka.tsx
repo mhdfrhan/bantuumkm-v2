@@ -12,6 +12,7 @@ import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { LEBAR_REL, useLayar, W } from '@/ui/warna';
 import { ikonModul } from './ikon';
+import { KabarBantuan } from './kabar-bantuan';
 import { KabarLangganan } from './kabar-langganan';
 import { BISA_GANTI, useKunci } from './kunci-layar';
 import { Akunku } from './akunku';
@@ -86,6 +87,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
           <Lonceng />
           {avatar}
         </Kotak>
+        <KabarBantuan />
         <KabarLangganan />
         <View style={{ flex: 1 }}>{children}</View>
       </View>

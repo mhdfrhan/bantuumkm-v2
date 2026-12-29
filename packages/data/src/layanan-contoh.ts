@@ -1320,15 +1320,23 @@ export const layananContoh: Layanan = {
     return ok({ ...r.sesi, hapus_pada: r.tutup ?? null, pengguna: { ...r.sesi.pengguna, nama: pelaku({ r, peran, s: { ...s, bantuan: undefined } }) }, penugasan: r.sesi.penugasan.map((p) => ({ ...p, cabang_id: s.bantuan ? null : cabangTugas(r, peran, s.orang), peran: peran.id, jabatan: peran.nama, khusus: peran.khusus, batas_diskon: batasDiskon(peran) })) });
   },
   async mintaKodeSandi(email) { await tunggu(600); return emailBenar(email) ? ok(null) : gagal('isian_salah', 'Emailnya belum benar.', { email: 'Emailnya belum benar.' }); },
+  async cekKode(_dari, _akun, kode) { await tunggu(500); return kode === KODE_CONTOH ? ok(null) : gagal('kode_salah', 'Kodenya salah atau udah lewat waktunya.', { kode: 'Kodenya salah atau udah lewat waktunya.' }); },
   async gantiSandi(_email, kode, kataSandi) {
     await tunggu(700);
     if (kode !== KODE_CONTOH) return gagal('kode_salah', 'Kodenya salah atau udah lewat waktunya.', { kode: 'Kodenya salah atau udah lewat waktunya.' });
     const salah = periksaSandi(kataSandi);
-    return salah ? gagal('isian_salah', salah, { kata_sandi: salah }) : ok(null);
+    if (salah) return gagal('isian_salah', salah, { kata_sandi: salah });
+    const s = baca(), r = Object.values(s.ruang).find((x) => !x.contoh);
+    if (!r) return gagal('kode_salah', 'Belum ada akun di browser ini. Daftar dulu, ya.');
+    s.aktif = r.sesi.bisnis[0]!.id; s.peran = PEMILIK;
+    return simpan(s, r.sesi);
   },
   async caraPulih() { return ok({ wa: true, wa_berhenti: false, email: true }); },
   async mintaKodeWa(nomorWa) { await tunggu(600); return rapikanWa(nomorWa) ? ok(PESAN_WA) : isianSalah({ nomor_wa: 'Nomornya belum benar.' }); },
   gantiSandiWa: (_nomor, kode, kataSandi) => layananContoh.gantiSandi('', kode, kataSandi),
+  gantiSandiTim: (_nomor, kode, kataSandi) => layananContoh.gantiSandi('', kode, kataSandi),
+  async bantuanMasuk() { return ok(null); },
+  async tolakBantuanMasuk() { return ok(null); },
   async buktikanNomor() { await tunggu(300); return ok(PESAN_WA); },
   async cekNomor(kode) {
     await tunggu(300);

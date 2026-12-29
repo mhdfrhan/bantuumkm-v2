@@ -364,7 +364,31 @@ paths:
             schema: { $ref: '#/components/schemas/RecoveryConfirm' }
             example: { email: "sari@example.com", request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678", password: "sandi-baru-uji" }
       responses:
-        '204': { description: Kata sandi diganti. Masuk lagi pakai yang baru. }
+        '200':
+          description: Kata sandi diganti dan langsung masuk. Cookie sesi dipasang.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+              example: { csrf_token: "J1c0x9w2Qm" }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/recovery/check:
+    post:
+      operationId: checkRecoveryCode
+      summary: Cek kode dulu, sebelum kata sandi barunya ditanya. Kodenya belum terpakai
+      description: Salahnya dihitung sama seperti waktu mengganti kata sandi, dan kodenya diperiksa lagi di sana. Jadi langkah ini tidak bisa dilewati dan tidak menambah jatah menebak.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryCodeCheck' }
+            example: { via: whatsapp, account: "+628120000001", request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678" }
+      responses:
+        '204': { description: Kodenya benar }
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Rule' }
@@ -417,7 +441,36 @@ paths:
             schema: { $ref: '#/components/schemas/WhatsappRecoveryConfirm' }
             example: { phone: "+628120000001", request_id: "0b0e7a52-7f0e-4b0e-9a56-2a3a8a0c9001", code: "12345678", password: "sandi-baru-uji" }
       responses:
-        '204': { description: Kata sandi diganti. Masuk lagi pakai yang baru. }
+        '200':
+          description: Kata sandi diganti dan langsung masuk. Cookie sesi dipasang.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+              example: { csrf_token: "J1c0x9w2Qm" }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/auth/recovery/help:
+    post:
+      operationId: confirmRecoveryHelp
+      summary: Ganti kata sandi pakai kode yang dikasih tim. Semua sesi lama mati
+      description: Jawabannya sama untuk nomor yang tidak terdaftar, yang tidak punya permintaan, dan kode yang salah.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryHelpConfirm' }
+            example: { phone: "+628120000001", code: "ABCDE-FGH23", password: "sandi-baru-uji" }
+      responses:
+        '200':
+          description: Kata sandi diganti dan langsung masuk. Cookie sesi dipasang.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+              example: { csrf_token: "J1c0x9w2Qm" }
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Rule' }
@@ -646,6 +699,29 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/me/recovery-help:
+    get:
+      operationId: getRecoveryHelp
+      summary: Permintaan bantuan masuk ke akun ini yang lagi jalan
+      responses:
+        '200':
+          description: open false berarti tidak ada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryHelp' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: refuseRecoveryHelp
+      summary: Bukan pemiliknya yang minta. Permintaannya langsung mati
+      responses:
+        '204': { description: Ditolak }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
   /v1/contact:
@@ -7318,6 +7394,15 @@ components:
         request_id: { type: string, format: uuid }
         code: { type: string, maxLength: 16 }
         password: { type: string, maxLength: 512 }
+    RecoveryCodeCheck:
+      type: object
+      additionalProperties: false
+      required: [via, account, code]
+      properties:
+        via: { type: string, enum: [email, whatsapp, help], x-enum-varnames: [ViaEmail, ViaWhatsapp, ViaHelp] }
+        account: { type: string, maxLength: 254, description: Emailnya kalau lewat email. Selain itu nomor WA-nya. }
+        request_id: { type: string, format: uuid, description: Tidak ada kalau kodenya dari tim. }
+        code: { type: string, maxLength: 24 }
     RecoveryOptions:
       type: object
       required: [whatsapp, whatsapp_paused, email]
@@ -7348,6 +7433,22 @@ components:
         request_id: { type: string, format: uuid }
         code: { type: string, maxLength: 16 }
         password: { type: string, maxLength: 512 }
+    RecoveryHelpConfirm:
+      type: object
+      additionalProperties: false
+      required: [phone, code, password]
+      properties:
+        phone: { type: string, maxLength: 32 }
+        code: { type: string, maxLength: 24 }
+        password: { type: string, maxLength: 512 }
+    RecoveryHelp:
+      type: object
+      required: [open, asked_at, ready_at, coded]
+      properties:
+        open: { type: boolean }
+        asked_at: { type: string, format: date-time, nullable: true }
+        ready_at: { type: string, format: date-time, nullable: true, description: "Kapan kodenya boleh dibuat. Kosong berarti masih menunggu disetujui." }
+        coded: { type: boolean, description: Kodenya sudah dibuat. }
     InvitationCode:
       type: object
       additionalProperties: false

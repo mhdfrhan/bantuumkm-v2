@@ -32,6 +32,7 @@ const (
 	HelpAnswer   = "bantuan_dibalas"
 	NewDevice    = "masuk_baru"
 	WrongPass    = "masuk_salah"
+	HelpAsked    = "bantuan_masuk"
 	StoreOrder   = "toko_pesan"
 	StoreChat    = "toko_chat"
 )
@@ -87,6 +88,7 @@ var Kinds = []Kind{
 	{Key: HelpAnswer, Name: "Bantuan dibalas", Who: owners, Reason: "Kamu pemilik usaha ini."},
 	{Key: NewDevice, Name: "Masuk dari perangkat baru", Reason: "Ini akunmu sendiri.", Important: true},
 	{Key: WrongPass, Name: "Ada yang salah kata sandi", Reason: "Ini akunmu sendiri.", Important: true},
+	{Key: HelpAsked, Name: "Minta bantuan masuk", Who: owners, Reason: "Ini akunmu sendiri.", Important: true},
 }
 
 func find(key string) (Kind, bool) {

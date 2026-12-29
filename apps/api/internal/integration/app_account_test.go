@@ -201,6 +201,31 @@ func TestAppDoorIsSeparate(t *testing.T) {
 	is(t, "token tersimpan di database", leaked, 0)
 }
 
+// Peran apa pun tetap masuk selama aplikasinya masih dipakai, juga sesudah lama ditinggal.
+func TestAppStaysSignedIn(t *testing.T) {
+	o := signup(t, "kelontong", 1)
+	k := o.hire(t, "Rina", o.role(t, "cashier"), o.outlets[0])
+	for name, p := range map[string]*handset{"pemilik": newApp("HP Pemilik").login(t, o.phone, goodPass), "kasir": newApp("HP Kasir").login(t, k.phone, otherPass)} {
+		left := func(set string) int {
+			t.Helper()
+			if set != "" {
+				force(t, `UPDATE identity.app_sessions SET `+set+` WHERE id = $1`, p.tokens.SessionId)
+			}
+			return scalar[int](t, `SELECT round(extract(epoch FROM expires_at - now()) / 86400)::int FROM identity.app_sessions WHERE id = $1`, p.tokens.SessionId)
+		}
+		left(`last_seen_at = now() - interval '100 days', expires_at = now() + interval '1 day', access_until = now() - interval '1 second'`)
+		p.tokens = read[contract.AppTokens](t, p.refresh(p.tokens.RefreshToken, ""))
+		is(t, name+" dibuka lagi sesudah 100 hari", left(""), 180)
+		left(`last_seen_at = now() - interval '2 minutes', expires_at = now() + interval '1 day'`)
+		is(t, name+" memakai aplikasinya", p.do("GET", "/v1/me", nil).Code, 200)
+		is(t, name+" masanya mulai lagi", left(""), 180)
+		// Yang memilih tidak diingat tetap habis pada waktunya.
+		left(`remember = false, last_seen_at = now() - interval '2 minutes', expires_at = now() + interval '1 day'`)
+		p.do("GET", "/v1/me", nil)
+		is(t, name+" yang tidak diingat", left(""), 1)
+	}
+}
+
 func TestAppSessionEnds(t *testing.T) {
 	o := signup(t, "kelontong", 1)
 	k := o.hire(t, "Rina", o.role(t, "cashier"), o.outlets[0])
@@ -217,8 +242,7 @@ func TestAppSessionEnds(t *testing.T) {
 	}
 	dead("keluar", p)
 	for name, sql := range map[string]string{
-		"lama menganggur": `UPDATE identity.app_sessions SET last_seen_at = now() - interval '31 days' WHERE revoked_at IS NULL AND user_id = $1`,
-		"kedaluwarsa":     `UPDATE identity.app_sessions SET expires_at = now() - interval '1 second' WHERE revoked_at IS NULL AND user_id = $1`,
+		"kedaluwarsa": `UPDATE identity.app_sessions SET expires_at = now() - interval '1 second' WHERE revoked_at IS NULL AND user_id = $1`,
 	} {
 		p := enter()
 		if _, err := admin.Exec(context.Background(), sql, user); err != nil {
@@ -358,11 +382,16 @@ func TestFingerprintLogin(t *testing.T) {
 	want(t, "sesudah dimatikan", q.touch(g, q.challenge(t, g.id)), 401, "BAD_KEY")
 	admin.Exec(context.Background(), `UPDATE identity.users SET email = 'jari@example.com', email_verified_at = now() WHERE phone_e164 = $1`, o.phone)
 	id := read[contract.CodeSent](t, o.do("POST", "/v1/auth/recovery", `{"email":"jari@example.com"}`)).RequestId
-	if w := o.do("POST", "/v1/auth/recovery/confirm", fmt.Sprintf(`{"email":"jari@example.com","request_id":%q,"code":%q,"password":%q}`, id, digits.FindString(lastMail(t).Text), otherPass)); w.Code != 204 {
+	if w := o.do("POST", "/v1/auth/recovery/confirm", fmt.Sprintf(`{"email":"jari@example.com","request_id":%q,"code":%q,"password":%q}`, id, digits.FindString(lastMail(t).Text), otherPass)); w.Code != 200 {
 		t.Fatal("ganti sandi:", w.Code, w.Body)
 	}
 	want(t, "sidik jari sesudah ganti sandi", p.touch(f, p.challenge(t, f.id)), 401, "BAD_KEY")
 	want(t, "sesi HP sesudah ganti sandi", p.refresh(p.tokens.RefreshToken, ""), 401, "LOGIN_REQUIRED")
+
+	// Dari aplikasi juga langsung masuk, lewat token di badan jawaban dan tanpa cookie.
+	id = read[contract.CodeSent](t, p.do("POST", "/v1/auth/recovery", `{"email":"jari@example.com"}`)).RequestId
+	p.take(t, p.with("", "POST", "/v1/auth/recovery/confirm", fmt.Sprintf(`{"email":"jari@example.com","request_id":%q,"code":%q,"password":%q}`, id, digits.FindString(lastMail(t).Text), goodPass+"-hp")))
+	is(t, "langsung masuk", p.do("GET", "/v1/me", nil).Code, 200)
 }
 
 func TestRemovingALostPhone(t *testing.T) {

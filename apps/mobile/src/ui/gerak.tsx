@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { W, type Warna } from './warna';
 
 export const LEPAS = Easing.bezier(0.16, 1, 0.3, 1);
@@ -32,6 +32,19 @@ const buat = (jenis: Jenis, lama: number) => function Masuk({ n = 0, style, chil
 export const Naik = buat('naik', 340);
 export const Samping = buat('samping', 300);
 export const Lompat = buat('lompat', 380);
+
+/* Pindah langkah: yang lama pergi utuh, yang baru datang satu-satu. Sama dengan `animate-maju` di web. */
+const DATANG = (arah: number) => new Keyframe({ 0: { opacity: 0, transform: [{ translateX: arah * 72 }, { scale: 0.97 }] }, 100: { opacity: 1, transform: [{ translateX: 0 }, { scale: 1 }], easing: LEPAS } });
+const PERGI = (arah: number) => new Keyframe({ 0: { opacity: 1, transform: [{ translateX: 0 }, { scale: 1 }] }, 100: { opacity: 0, transform: [{ translateX: arah * -56 }, { scale: 0.95 }], easing: Easing.in(Easing.quad) } });
+/** Bungkus satu langkah. Beri `key` langkahnya, dan `arah` -1 waktu mundur. */
+export function Langkah({ arah = 1, style, children }: { arah?: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  const diam = useReducedMotion();
+  return <Animated.View exiting={diam ? undefined : PERGI(arah).duration(180)} style={style}>{children}</Animated.View>;
+}
+export function Maju({ arah = 1, n = 0, style, children }: Gerak & { arah?: number }) {
+  const diam = useReducedMotion();
+  return <Animated.View entering={diam ? undefined : DATANG(arah).duration(460).delay(110 + n * 45)} style={style}>{children}</Animated.View>;
+}
 
 /** Kotak yang berdenyut selama data diambil. */
 export function Denyut({ style, children }: Gerak) {

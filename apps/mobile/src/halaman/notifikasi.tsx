@@ -53,7 +53,7 @@ export default function HalamanNotifikasi() {
       {(izin === 'belum' || izin === 'diblokir') && <Kartu alas="krem" judul="Notifikasi di HP ini mati"><T>{izin === 'diblokir' ? 'HP-mu memblokirnya. Nyalain dari pengaturan HP.' : 'Nyalain biar langsung tahu tanpa harus buka halaman ini.'}</T><Tombol gaya="putih" teks={izin === 'diblokir' ? 'Buka pengaturan' : 'Nyalain'} luar={{ alignSelf: 'flex-start' }} onTekan={() => { if (izin === 'diblokir') void Linking.openSettings(); else void nyalain().then(aturIzin); }} /></Kartu>}
       {!!contoh && <T s={16} w="sekunder" style={{ paddingHorizontal: 12 }}>Selama percobaan, isi notifikasinya karangan.</T>}
       <Keping label="Saring" nyala="hijau" opsi={[{ nilai: 'semua', teks: 'Semua' }, { nilai: 'belum', teks: belum ? `Belum dibaca (${belum})` : 'Belum dibaca' }] as const} nilai={saring} onUbah={aturSaring} />
-      <Kotak baris lipat antara gap={4}><Tombol gaya="polos" Ikon={SlidersHorizontalIcon} teks="Atur" onTekan={() => aturPilih(true)} />{belum > 0 && <Tombol gaya="polos" teks="Tandai udah dibaca" onTekan={() => { const atas = data?.isi[0]?.waktu; if (atas) void tandai({ sampai: atas }, (n) => n.waktu <= atas); }} />}</Kotak>
+      <Kotak baris lipat antara gap={4}><Tombol gaya="polos" Ikon={SlidersHorizontalIcon} teks="Atur" onTekan={() => aturPilih(true)} />{belum > 0 && <Tombol gaya="polos" teks="Udah dibaca" onTekan={() => { const atas = data?.isi[0]?.waktu; if (atas) void tandai({ sampai: atas }, (n) => n.waktu <= atas); }} />}</Kotak>
       <Ambil dari={dari}>{(d) => {
         const isi = [...d.isi, ...(sisa?.isi ?? [])];
         return <>

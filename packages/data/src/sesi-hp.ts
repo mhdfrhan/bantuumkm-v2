@@ -44,12 +44,14 @@ export function buatSesiHp({ alamat, jenis, nama, versi, gudang, jam = Date.now 
   };
   const tulisBuku = async (baru: Partial<Buku>) => { const jadi = { ...buku, ...baru }; await gudang.taruh(BUKU, JSON.stringify(jadi)); buku = jadi; };
   const tulisAkun = async (x: Simpan) => { await gudang.taruh(LACI(x.id), JSON.stringify(x)); akun.set(x.id, x); };
+  /** Penyimpanan aman kadang gagal sesaat, misalnya HP-nya baru kebuka. Dicoba lagi dulu, supaya orangnya nggak disuruh masuk ulang. */
+  const baca = async (kunci: string) => { for (let n = 0; ; n += 1) try { return await gudang.ambil(kunci); } catch (e) { if (n === 3) throw e; await new Promise((r) => setTimeout(r, 200 * 2 ** n)); } };
   let pembukaan: Promise<void> | null = null;
   const siap = () => (pembukaan ??= (async () => {
     try {
-      const b = await gudang.ambil(BUKU);
+      const b = await baca(BUKU);
       if (b) buku = { ...buku, ...(JSON.parse(b) as Buku) };
-      for (const id of buku.akun) { const x = await gudang.ambil(LACI(id)); if (x) akun.set(id, JSON.parse(x) as Simpan); }
+      for (const id of buku.akun) { const x = await baca(LACI(id)); if (x) akun.set(id, JSON.parse(x) as Simpan); }
     } catch { /* Penyimpanan amannya diganti OS, misalnya habis pindah HP. Orangnya masuk lagi. */ }
     buku = { ...buku, akun: buku.akun.filter((id) => akun.has(id)) };
     if (buku.aktif && !akun.has(buku.aktif)) buku.aktif = null;
