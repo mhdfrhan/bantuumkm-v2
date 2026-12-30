@@ -1,18 +1,50 @@
 package backoffice
 
 import (
+	"encoding/json"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
+
+	"bantuumkm/api/internal/settings"
 )
 
 /* Nomor WA buat obrolan. Sambungannya diurus di whatsapp.go, sama dengan nomor kode. */
 
 type ChatState struct {
 	WAState
-	AI      bool  `json:"ai_siap"`
-	Open    int64 `json:"belum_terjawab"`
-	Waiting int64 `json:"nunggu_tim"`
+	AI      bool      `json:"ai_siap"`
+	Open    int64     `json:"belum_terjawab"`
+	Waiting int64     `json:"nunggu_tim"`
+	Hours   ChatHours `json:"jam"`
+	// Now benar kalau sekarang masuk jam menjawabnya.
+	Now bool `json:"jam_jawab"`
+}
+
+type ChatHours struct {
+	From int    `json:"mulai"`
+	To   int    `json:"sampai"`
+	Off  string `json:"libur"`
+}
+
+// chatHours menyimpan ketiganya sekaligus. Kalau satu ditolak, tidak ada yang berubah.
+func (d *Desk) chatHours(h ChatHours, always bool) (any, error) {
+	if always {
+		h = ChatHours{0, 0, "tidak"}
+	} else if h.From == h.To {
+		return nil, wrong("sampai", "Jam mulai dan berhentinya harus beda.")
+	}
+	for _, x := range [][2]string{{"obrolan_mulai", strconv.Itoa(h.From)}, {"obrolan_sampai", strconv.Itoa(h.To)}, {"obrolan_libur", h.Off}} {
+		value, err := json.Marshal(x[1])
+		if err != nil {
+			return nil, err
+		}
+		if _, err = d.save("sistem", &x[0], settings.Object{"nilai": value}, saveOptions{}); err != nil {
+			return nil, err
+		}
+	}
+	return nil, nil
 }
 
 // ChatQuestion adalah pertanyaan yang belum terjawab. Phone cuma ada kalau orangnya minta dibalas, dan cuma kelihatan buat yang mengurus tiket.
@@ -46,7 +78,8 @@ func (d *Desk) chatState() (out ChatState, err error) {
 	if err = d.wakeAI(); err != nil {
 		return out, err
 	}
-	out = ChatState{AI: d.svc.AI.Ready(), Open: n.Open, Waiting: n.Waiting, WAState: WAState{
+	h := d.set.ChatHours()
+	out = ChatState{Hours: ChatHours{h.From, h.To, h.Off}, Now: h.Open(d.now), AI: d.svc.AI.Ready(), Open: n.Open, Waiting: n.Waiting, WAState: WAState{
 		Installed: d.svc.WA != nil, On: c.Enabled, Link: waLinks[c.Link], Phone: c.PhoneE164, Since: c.LinkAt, Stop: waStop(c), Used: day.Used, Limit: d.set.Int("obrolan_hari"),
 	}}
 	if day.Used > 0 {

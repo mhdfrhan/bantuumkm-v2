@@ -519,6 +519,12 @@ func init() {
 				return s.waSwitch(ctx, v, c, s.chatLine(), on)
 			}
 		}},
+		"aturJamObrolan": {menu: "sistem", need: "ubah", write: true, run: func(a *args) desk {
+			always := a.flag(0)
+			var h ChatHours
+			a.into(1, &h)
+			return func(d *Desk) (any, error) { return d.chatHours(h, always) }
+		}},
 		"cobaObrolan": {menu: "sistem", need: "atur", open: func(*args) plain {
 			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
 				return s.waTry(ctx, v, c, s.chatLine())

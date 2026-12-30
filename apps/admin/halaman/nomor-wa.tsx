@@ -1,15 +1,16 @@
 'use client';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { CopyIcon, MessageCircleIcon, QrCodeIcon, RefreshCwIcon } from 'lucide-react';
+import { ClockIcon, CopyIcon, MessageCircleIcon, QrCodeIcon, RefreshCwIcon } from 'lucide-react';
 import { tautanWa } from '@bantu/data/nota';
-import type { CobaWa, KeadaanObrolan, KeadaanWa, SambungWa } from '@bantu/data/tipe-admin';
+import type { CobaWa, JamObrolan, KeadaanObrolan, KeadaanWa, SambungWa } from '@bantu/data/tipe-admin';
 import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
-import { Isian } from '@bantu/ui/components/isian';
+import { Isian, IsianPilih } from '@bantu/ui/components/isian';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
+import { Pilihan } from '@bantu/ui/components/pilihan';
 import { cn } from '@bantu/ui/lib/utils';
 import { Formulir, Saklar, Saring, TombolYakin } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
@@ -39,6 +40,7 @@ function baca(k: Keadaan): { judul: string; ket: string; nada: Nada; label: stri
   if ('ai_siap' in k) {
     if (!k.ai_siap) return { judul: 'Kunci AI belum dipasang', ket: 'Pasang dulu kuncinya di Sambungan luar, baru jawabannya bisa dinyalain.', nada: 'tunggu', label: 'Belum siap' };
     if (!k.nyala) return { judul: 'Udah nyambung, belum dinyalain', ket: 'Selama mati, nggak ada chat yang dibalas otomatis.', nada: 'tunggu', label: 'Siap' };
+    if (!k.jam_jawab) return { judul: 'AI lagi istirahat', ket: 'Sekarang di luar jam yang kamu atur. Chat yang masuk nunggu dibalas tim dari HP-nya.', nada: 'biasa', label: 'Istirahat' };
     return k.terpakai >= k.jatah ? { judul: 'Jatah hari ini habis', ket: 'Chat yang masuk nggak dibalas otomatis sampai jatahnya ada lagi. Cek langsung di HP-nya.', nada: 'tunggu', label: 'Jatah habis' } : { judul: 'Jawaban AI jalan', ket: 'Chat ke nomor ini dijawab dari bahan yang udah kamu siapin.', nada: 'aman', label: 'Nyala' };
   }
   if (!k.nyala) return { judul: 'Udah nyambung, belum dinyalain', ket: 'Coba dulu nomornya. Kalau dibalas, baru nyalain buat pelanggan.', nada: 'tunggu', label: 'Siap' };
@@ -52,7 +54,7 @@ export function NomorWa({ nomor = 'kode' }: { nomor?: Nomor }) {
   const N = NOMOR[nomor];
   const { boleh, jalankan } = useAdmin();
   const dari = useAmbil<Keadaan>(`nomor-wa-${nomor}`, () => N.keadaan());
-  const [buka, aturBuka] = useState<'sambung' | 'coba' | null>(null);
+  const [buka, aturBuka] = useState<'sambung' | 'coba' | 'jam' | null>(null);
   const [sibuk, aturSibuk] = useState(false);
   const bisa = boleh('sistem', 'atur');
   async function kerjakan(f: () => ReturnType<typeof N.lepas>, jadi: string) {
@@ -94,6 +96,10 @@ export function NomorWa({ nomor = 'kode' }: { nomor?: Nomor }) {
               </dl>
               <div className="grid gap-3 sm:flex sm:items-center"><Button variant="secondary" onClick={dari.ulang}><RefreshCwIcon />Cek lagi</Button><p className="text-center text-base text-sekunder">{k.sambungan === 'kosong' ? 'Belum ada nomor' : `${k.sambungan === 'jalan' ? 'Nyambung' : 'Putus'} sejak ${kapan(k.sejak).toLowerCase()}`}</p></div>
             </section>}
+            {k.terpasang && obrolan && <section aria-label="Jam menjawab" className="grid gap-5 rounded-[2rem] bg-white p-6 sm:p-8">
+              <div className="grid gap-1.5"><h2 className="text-lg font-extrabold">Kapan AI menjawab</h2><p className="text-2xl font-extrabold tracking-[-0.03em]">{sebutJam(obrolan.jam).judul}</p><p className="text-sekunder">{sebutJam(obrolan.jam).ket}</p></div>
+              {boleh('sistem', 'ubah') && <div className="grid sm:flex"><Button variant="secondary" onClick={() => aturBuka('jam')}><ClockIcon />Atur jamnya</Button></div>}
+            </section>}
           </div>
           <div className="grid gap-5">
             <Petunjuk judul="Nyiapin nomornya" isi={[
@@ -120,10 +126,38 @@ export function NomorWa({ nomor = 'kode' }: { nomor?: Nomor }) {
           </div>
           {!bisa && <p className="text-sekunder">Peranmu cuma bisa lihat. Yang bisa ngatur punya izin penuh di Pengaturan sistem.</p>}
           <Panel buka={buka === 'sambung'} onBuka={(b) => { aturBuka(b ? 'sambung' : null); dari.ulang(); }} tengah judul="Sambungkan nomor">{buka === 'sambung' && <Sambung mulaiSambung={N.sambung} ulang={dari.ulang} jalan={k.sambungan === 'jalan'} onBeres={() => { aturBuka(null); kabari('Nomornya udah nyambung'); }} />}</Panel>
+          <Panel buka={buka === 'jam'} onBuka={(b) => aturBuka(b ? 'jam' : null)} tengah judul="Kapan AI menjawab">{buka === 'jam' && obrolan && <AturJam kini={obrolan.jam} onBeres={() => { aturBuka(null); kabari('Jamnya udah diganti'); dari.ulang(); }} />}</Panel>
           <Panel buka={buka === 'coba'} onBuka={(b) => aturBuka(b ? 'coba' : null)} tengah judul="Coba nomornya">{buka === 'coba' && <Coba mulaiCoba={N.coba} ulang={dari.ulang} terakhir={k.tes_terakhir} />}</Panel>
         </div>
       );
     }}</Ambil>
+  );
+}
+type Cara = 'terus' | 'luar' | 'jam';
+const CARA_JAWAB = [{ nilai: 'terus', teks: 'Nyala terus' }, { nilai: 'luar', teks: 'Di luar jam kerja aja' }, { nilai: 'jam', teks: 'Di jam tertentu' }] as const;
+/** Yang disimpan cuma jam mulai dan berhentinya AI. Yang lewat tengah malam ditampilkan sebagai di luar jam kerja. */
+const caraJam = (j: JamObrolan): Cara => (j.mulai === j.sampai ? 'terus' : j.mulai > j.sampai || j.libur !== 'tidak' ? 'luar' : 'jam');
+const pukul = (n: number) => `${String(n).padStart(2, '0')}.00`;
+const LIBUR = { tidak: 'Nggak ada', minggu: 'Minggu', akhir_pekan: 'Sabtu dan Minggu' } as const;
+function sebutJam(j: JamObrolan) {
+  const cara = caraJam(j);
+  if (cara === 'terus') return { judul: 'Nyala terus', ket: 'Siang malam, setiap hari.' };
+  return { judul: cara === 'luar' ? 'Di luar jam kerja' : 'Di jam tertentu', ket: `Jam ${pukul(j.mulai)} sampai ${pukul(j.sampai)} WIB.${j.libur === 'tidak' ? '' : ` Hari ${LIBUR[j.libur]} seharian.`}` };
+}
+function AturJam({ kini, onBeres }: { kini: JamObrolan; onBeres: () => void }) {
+  const [cara, aturCara] = useState<Cara>(caraJam(kini));
+  const awal = kini.mulai === kini.sampai ? { ...kini, mulai: 17, sampai: 8 } : kini;
+  const jam = (name: string, label: string, nilai: number, salah?: string) => <IsianPilih label={label} name={name} defaultValue={nilai} salah={salah}>{Array.from({ length: 24 }, (_, n) => <option key={n} value={n}>{pukul(n)}</option>)}</IsianPilih>;
+  return (
+    <Formulir tombol="Simpan" onBeres={onBeres} kirim={(d) => layanan.aturJamObrolan(cara === 'terus', cara === 'terus' ? { mulai: 0, sampai: 0, libur: 'tidak' } : { mulai: Number(d('mulai')), sampai: Number(d('sampai')), libur: cara === 'luar' ? d('libur') as JamObrolan['libur'] : 'tidak' })}>
+      {(salah) => <>
+        <Pilihan nama="cara" label="Kapan AI menjawab" labelTersembunyi opsi={CARA_JAWAB} nilai={cara} onUbah={aturCara} />
+        {cara === 'terus' && <p>Paling cepat dibalas, tapi nomornya paling sering dipakai. Jatah hariannya tetap berlaku.</p>}
+        {cara === 'luar' && <div key="luar" className="grid gap-6"><div className="grid grid-cols-2 items-start gap-3">{jam('sampai', 'Tim mulai kerja', awal.sampai, salah.sampai)}{jam('mulai', 'Tim selesai', awal.mulai, salah.mulai)}</div><IsianPilih label="Hari libur tim" name="libur" defaultValue={kini.libur} salah={salah.libur} bantu="Di hari libur, AI menjawab seharian.">{Object.entries(LIBUR).map(([n, teks]) => <option key={n} value={n}>{teks}</option>)}</IsianPilih></div>}
+        {cara === 'jam' && <div key="jam" className="grid grid-cols-2 items-start gap-3">{jam('mulai', 'AI mulai', awal.mulai, salah.mulai)}{jam('sampai', 'AI berhenti', awal.sampai, salah.sampai)}</div>}
+        {cara !== 'terus' && <p className="text-base text-sekunder">Jamnya WIB. Di luar itu, chat nunggu dibalas tim dari HP nomornya.</p>}
+      </>}
+    </Formulir>
   );
 }
 const Fakta = ({ nama, children }: { nama: string; children: ReactNode }) => <div><dt className="text-base text-sekunder">{nama}</dt><dd className="font-bold">{children}</dd></div>;

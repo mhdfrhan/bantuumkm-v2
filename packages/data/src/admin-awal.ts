@@ -36,6 +36,7 @@ const setelan = (): Setelan[] => [
   S('obrolan_orang', 'WA obrolan', 'Paling banyak balasan per orang', 'Dihitung tiap jam. Lewat dari ini, AI diam dulu buat orang itu.', 'angka', '8', { min: 2, maks: 20, akhiran: 'balasan', sensitif: true }),
   S('obrolan_mulai', 'WA obrolan', 'AI mulai menjawab', 'Jam WIB, 0 sampai 23. Kalau sama dengan jam berhentinya, AI menjawab seharian.', 'angka', '0', { min: 0, maks: 23, akhiran: 'WIB' }),
   S('obrolan_sampai', 'WA obrolan', 'AI berhenti menjawab', 'Jam WIB, 0 sampai 23. Misalnya mulai 17 berhenti 8, berarti cuma di luar jam kerja.', 'angka', '0', { min: 0, maks: 23, akhiran: 'WIB' }),
+  S('obrolan_libur', 'WA obrolan', 'Hari libur tim', 'Di hari libur, AI menjawab seharian. Nggak ngaruh kalau AI-nya memang menjawab terus.', 'pilih', 'tidak', { opsi: [{ nilai: 'tidak', teks: 'Nggak ada' }, { nilai: 'minggu', teks: 'Minggu' }, { nilai: 'akhir_pekan', teks: 'Sabtu dan Minggu' }] }),
   S('kode_menit', 'Akun pelanggan', 'Umur kode', 'Setelah itu kodenya hangus.', 'angka', '15', { min: 5, maks: 30, akhiran: 'menit', sensitif: true }),
   S('coba_masuk', 'Akun pelanggan', 'Batas salah sandi', 'Lebih dari ini akunnya dikunci 15 menit.', 'angka', '10', { min: 5, maks: 20, akhiran: 'kali', sensitif: true }),
   S('sesi_hari', 'Akun pelanggan', 'Tetap masuk selama', 'Buat yang masuk lewat browser. Aplikasi HP tetap masuk selama masih dipakai.', 'angka', '30', { min: 1, maks: 90, akhiran: 'hari', sensitif: true }),

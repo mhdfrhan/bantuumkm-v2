@@ -19,6 +19,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -45,6 +46,8 @@ type Client struct {
 	name string
 	http *http.Client
 	turn chan struct{}
+	// typing menghitung orang yang sedang dijawab.
+	typing atomic.Int32
 }
 
 // Pause adalah jeda sebelum membalas, supaya balasannya tidak beruntun. Cuma diganti waktu uji.
@@ -257,6 +260,57 @@ func (c *Client) do(ctx context.Context, method, path string, body io.Reader, he
 // Send mengirim satu pesan. Dengan key yang sama, GOWA tidak mengirimnya dua kali.
 func (c *Client) Send(ctx context.Context, phone, text, key string) error {
 	return c.call(ctx, http.MethodPost, "/send/message", map[string]string{"phone": strings.TrimPrefix(phone, "+") + "@s.whatsapp.net", "message": text}, nil, "Idempotency-Key", key)
+}
+
+// Typing menampilkan "sedang mengetik" di HP orangnya sampai pesannya dikirim. Gagal pun dibiarkan, karena jawabannya lebih penting.
+type Typing struct {
+	c     *Client
+	phone string
+	stop  context.CancelFunc
+	idle  chan struct{}
+}
+
+// Tandanya hilang sendiri di HP sesudah beberapa detik, jadi diulang.
+const again = 8 * time.Second
+
+func (c *Client) Type(ctx context.Context, phone string) *Typing {
+	ctx, stop := context.WithCancel(ctx)
+	t := &Typing{c, phone, stop, make(chan struct{})}
+	c.typing.Add(1)
+	go func() {
+		defer close(t.idle)
+		_ = c.presence(ctx, "available")
+		for ctx.Err() == nil {
+			_ = c.compose(ctx, phone, "start")
+			select {
+			case <-ctx.Done():
+			case <-time.After(again):
+			}
+		}
+	}()
+	return t
+}
+
+// Hold berhenti mengulang tandanya. Dipanggil tepat sebelum pesannya dikirim, supaya tandanya tidak muncul lagi sesudahnya.
+func (t *Typing) Hold() { t.stop(); <-t.idle }
+
+// End mengembalikan nomornya ke tidak aktif. Selama nomornya aktif, HP tim tidak dapat pemberitahuan pesan.
+func (t *Typing) End() {
+	t.Hold()
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	_ = t.c.compose(ctx, t.phone, "stop")
+	if t.c.typing.Add(-1) == 0 {
+		_ = t.c.presence(ctx, "unavailable")
+	}
+}
+
+func (c *Client) presence(ctx context.Context, kind string) error {
+	return c.call(ctx, http.MethodPost, "/send/presence", map[string]string{"type": kind}, nil)
+}
+
+func (c *Client) compose(ctx context.Context, phone, action string) error {
+	return c.call(ctx, http.MethodPost, "/send/chat-presence", map[string]string{"phone": strings.TrimPrefix(phone, "+") + "@s.whatsapp.net", "action": action}, nil)
 }
 
 // State adalah keadaan nomornya. Phone kosong berarti belum ada nomor yang tersambung.

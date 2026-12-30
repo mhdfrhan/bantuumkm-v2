@@ -8,7 +8,7 @@
 - **Server pelanggan tidak bisa membaca antrean surat.** Yang bisa diambil cuma surat yang sudah gilirannya, lewat dua fungsi database. Isinya dibuang begitu selesai.
 - **Surat yang kodenya sudah mati tidak dikirim.** Kabar tanpa kode berlaku sehari.
 - **Email ditawarkan cuma kalau pengirimnya menjawab.** Kunci salah, penyedia mati, atau jatah habis langsung menutup pilihannya, lalu dibuka lagi sendiri.
-- **Logonya ditempel di dalam surat,** tidak diambil dari internet. Tanpa tautan sama sekali.
+- **Logonya ditempel di dalam surat,** tidak diambil dari internet. Tautannya cuma satu, tombol ke halaman Kontak, diminta pemilik 30 Des 2026. Kodenya tetap diketik, nggak pernah berupa tautan. Nama orangnya nggak disebut, karena surat kode bisa dikirim ke alamat siapa saja dan namanya bisa dipakai menitip pesan tipuan.
 
 - **Email pertama tanpa kata sandi, cuma sejam sesudah mendaftar.** Lebih dari itu, orang yang memegang HP pemiliknya bisa memasang emailnya sendiri lalu mengambil akunnya. Satu kotak surat paling banyak lima kode sejam.
 

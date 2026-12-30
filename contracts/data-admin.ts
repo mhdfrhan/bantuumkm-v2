@@ -254,7 +254,13 @@ export interface KeadaanWa {
   email_siap: boolean;
 }
 /** Nomor WA buat obrolan. AI yang menjawab, dan nomornya selalu beda dari nomor kode. */
-export interface KeadaanObrolan extends Omit<KeadaanWa, 'akun_dicek' | 'akun_semua' | 'email_siap'> { ai_siap: boolean; belum_terjawab: number; nunggu_tim: number }
+export interface KeadaanObrolan extends Omit<KeadaanWa, 'akun_dicek' | 'akun_semua' | 'email_siap'> {
+  ai_siap: boolean; belum_terjawab: number; nunggu_tim: number; jam: JamObrolan;
+  /** Sekarang masuk jam menjawabnya. */
+  jam_jawab: boolean;
+}
+/** Kapan AI menjawab, jam WIB 0 sampai 23. Mulai sama dengan sampai berarti terus. Di hari libur tim, AI menjawab seharian. */
+export interface JamObrolan { mulai: number; sampai: number; libur: 'tidak' | 'minggu' | 'akhir_pekan' }
 /** Pertanyaan yang belum terjawab AI, udah disamarkan. `nomor` cuma ada kalau orangnya minta dibalas tim. */
 export interface TanyaWa { id: Id; tanya: string; sebab: 'minta_tim' | 'belum_tahu' | 'ai_mati'; nomor: string | null; waktu: Waktu }
 export interface SambungWa { gambar: string | null; kode: string | null; detik: number }
@@ -410,6 +416,8 @@ export interface LayananAdmin {
   lepasObrolan(): Promise<Hasil<null>>;
   nyalakanObrolan(ya: boolean): Promise<Hasil<null>>;
   cobaObrolan(): Promise<Hasil<CobaWa>>;
+  /** `terus` mengabaikan jamnya. */
+  aturJamObrolan(terus: boolean, jam: JamObrolan): Promise<Hasil<null>>;
   daftarTanyaWa(): Promise<Hasil<TanyaWa[]>>;
   /** Nomornya langsung dibuang begitu diberesin. */
   beresTanyaWa(tanyaId: Id): Promise<Hasil<null>>;

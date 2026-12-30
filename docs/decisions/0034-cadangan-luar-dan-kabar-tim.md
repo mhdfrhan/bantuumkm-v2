@@ -1,6 +1,6 @@
 # 0034. Cadangan di luar server, kabar ke tim, dan menutup masa uji
 
-Tanggal: 30 Desember 2026. Status: dibuat atas perintah pemilik, belum dipasang.
+Tanggal: 30 Desember 2026. Status: dibuat atas perintah pemilik, terpasang di server.
 
 ## Cadangan di luar server
 - Tempatnya Cloudflare R2, dipilih pemilik 25 Des 2026. Berkasnya sudah terkunci sebelum dikirim, dan kuncinya tidak ikut.

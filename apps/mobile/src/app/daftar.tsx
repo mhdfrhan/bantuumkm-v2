@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon } from 'lucide-react-native';
 import { alurSub, cariAlur, modulAlur } from '@bantu/data/alur';
+import { aturan, catatanAturan } from '@bantu/data/aturan';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import { cariModul, cariPola, cariSub, modulAktif, peta } from '@bantu/data/peta';
 import { isiSetelan } from '@bantu/data/setelan';
@@ -17,6 +18,7 @@ import { Gambar } from '@/ui/gambar';
 import { Batang, Lompat, Naik, Samping } from '@/ui/gerak';
 import { Cari, Formulir, GalatUmum, Isian, IsianSandi } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
+import { Panel } from '@/ui/panel';
 import { Centang, Saklar } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
 
@@ -38,6 +40,7 @@ export default function Pendaftaran() {
   const [cari, aturCari] = useState('');
   const [kelompok, aturKelompok] = useState<string | null>(null);
   const [salahNama, aturSalahNama] = useState<string>();
+  const [baca, aturBaca] = useState<'syarat' | 'privasi' | null>(null);
   const [setuju, aturSetuju] = useState(false);
   const [salahSetuju, aturSalahSetuju] = useState<string | null>(null);
   const ubah = (isi: Partial<IsianUsaha>) => aturUsaha((u) => ({ ...u, ...isi }));
@@ -64,6 +67,8 @@ export default function Pendaftaran() {
       <Tombol u="besar" teks="Masuk" onTekan={() => router.replace('/masuk')} />
     </RuangAkun>
   );
+  const naskah = baca && aturan(baca);
+  const tautan = (yang: 'syarat' | 'privasi', teks: string) => <T b accessibilityRole="link" style={{ textDecorationLine: 'underline' }} onPress={() => aturBaca(yang)}>{teks}</T>;
   return (
     <RuangAkun key={layar} atas={atas} alas={layar === 'pilih' ? 'krem' : 'terang'} gambar={layar === 'pilih' ? ['label', 'baju', 'beras'] : ['toko', 'koin', 'beras']} judul={JUDUL[layar][0]} ket={JUDUL[layar][1]}>
       {layar === 'pilih' && (
@@ -110,12 +115,16 @@ export default function Pendaftaran() {
             <Isian label="Nomor WA" name="nomor_wa" jenis="tel" isiOtomatis="tel" contoh="0812 0000 0000" bantu="Dipakai buat masuk, jadi pastikan benar." salah={salah.nomor_wa} />
             <Isian label="Email" opsional name="email" jenis="email" isiOtomatis="email" bantu="Berguna kalau suatu hari kamu lupa kata sandi." salah={salah.email} />
             <IsianSandi label="Kata sandi" name="kata_sandi" baru bantu="Minimal 8 karakter. Gabungan beberapa kata lebih gampang diingat." salah={salah.kata_sandi} />
-            <Centang alas="kosong" judul={<T>Aku setuju sama syarat pemakaian dan aturan privasi BantuUMKM.</T>} nyala={setuju} onUbah={(ya) => { aturSetuju(ya); aturSalahSetuju(null); }} />
+            <Centang alas="kosong" judul={<T>Aku setuju sama {tautan('syarat', 'syarat pemakaian')} dan {tautan('privasi', 'aturan privasi')}.</T>} nyala={setuju} onUbah={(ya) => { aturSetuju(ya); aturSalahSetuju(null); }} />
             <GalatUmum pesan={salahSetuju} />
             <T s={16} w="sekunder">Coba gratis {PENGATURAN.trialHari} hari. Nggak perlu bayar apa-apa dulu.</T>
           </>}
         </Formulir>
       )}
+      <Panel buka={!!naskah} onBuka={(b) => { if (!b) aturBaca(null); }} judul={naskah?.judul ?? ''} ket={naskah?.ringkas}>
+        {naskah?.bab.map(([a, b]) => <View key={a} style={{ gap: 2 }}><B s={18}>{a}</B><T>{b}</T></View>)}
+        <T s={16} w="sekunder">{naskah && catatanAturan(naskah.versi)}</T>
+      </Panel>
     </RuangAkun>
   );
 }

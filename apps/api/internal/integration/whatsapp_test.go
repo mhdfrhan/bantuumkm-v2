@@ -48,6 +48,8 @@ type gowa struct {
 	keys   []string
 	chat   gowaLine // nomor obrolan
 	said   []string // yang dikirim dari nomor obrolan
+	signs  []string // tanda mengetik dan pesannya, berurutan
+	shy    bool     // tanda mengetiknya gagal
 }
 
 type gowaLine struct {
@@ -101,11 +103,23 @@ func (g *gowa) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case route == "POST "+at+"/logout":
 		n.phone, n.up = "", false
 		ok(m{})
+	case route == "POST /send/presence", route == "POST /send/chat-presence":
+		var in struct{ Phone, Action, Type string }
+		json.NewDecoder(r.Body).Decode(&in)
+		if !chat {
+			g.t.Error("nomor kode ikut mengetik")
+		}
+		g.signs = append(g.signs, in.Type+in.Action)
+		if g.shy {
+			w.WriteHeader(500)
+			return
+		}
+		ok(m{})
 	case route == "POST /send/message":
 		var in struct{ Phone, Message string }
 		json.NewDecoder(r.Body).Decode(&in)
 		if chat {
-			g.said = append(g.said, in.Phone+"|"+in.Message)
+			g.said, g.signs = append(g.said, in.Phone+"|"+in.Message), append(g.signs, "pesan")
 			ok(m{"message_id": "X"})
 			return
 		}

@@ -108,11 +108,12 @@ Email Routing cuma menerima. Membalas atas nama alamat itu, dan mengirim kode, b
 - [ ] Daftar akun
 - [x] Pilih layanan: Resend, paket gratis, 30 Des 2026
 - [ ] Resend: tambah domain `bantuumkm.id`. Penerimaan surat (receiving), pelacak buka, dan pelacak klik dibiarkan mati
-- [ ] DNS jenis TXT bernama `_dmarc`, dan alamat `kode@` di Email Routing
+- [x] DNS jenis TXT bernama `_dmarc`, terlihat 30 Des 2026
+- [ ] Alamat `kode@` di Email Routing, supaya balasan orang ke surat kode tidak mental
 - [x] Halaman Privasi menyebut Resend, sebelum dinyalakan
-- [ ] Kunci API `Sending access`, dibatasi ke `bantuumkm.id`, diketik sendiri lewat `sudo bantuumkm email-pasang`
+- [ ] Kunci API `Sending access`, dibatasi ke `bantuumkm.id`, diketik sendiri lewat `sudo bantuumkm email-pasang`. Terpasang 30 Des 2026, izinnya dilihat pemilik
 - – Sandbox
-- [ ] Variabel lingkungan: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, terisi sendiri oleh `email-pasang`
+- [x] Variabel lingkungan: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, terisi sendiri oleh `email-pasang`
 - [ ] Coba kirim ke Gmail sungguhan, lalu cek masuk kotak utama dan tertulis SPF, DKIM, DMARC lolos
 - [x] Pengirim yang mengosongkan `mail_outbox`, dibuat 30 Des 2026. Kode cek email, kode lupa sandi, dan kabar perubahan akun sudah menunggu di sana sejak Fase 2
 - [ ] Webhook

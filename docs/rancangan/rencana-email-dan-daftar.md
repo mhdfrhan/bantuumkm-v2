@@ -30,7 +30,7 @@ Servernya memakai SMTP biasa, jadi tidak terkunci ke satu penyedia.
 Tidak ada yang bisa menjamin 100%. Yang dikerjakan mengikuti [aturan Gmail](https://support.google.com/a/answer/81126):
 - SPF, DKIM, dan DMARC dipasang. Ini tanda bahwa suratnya memang dari kita.
 - **Alamat dipisah.** Kode dari `kode@bantuumkm.id`, pengumuman dari `kabar.bantuumkm.id`. Kalau pengumumannya dilaporkan spam, kodenya tidak ikut kena.
-- Isi surat kode pendek, gambarnya cuma logo kecil, tanpa promo, dan tanpa tautan. **Kode, bukan tautan,** supaya orang tidak terbiasa menekan tautan di email.
+- Isi surat kode singkat tapi lengkap: buat apa kodenya, berlaku berapa lama, dan harus apa kalau bukan dia yang minta. Gambarnya cuma logo kecil, tanpa promo. Satu-satunya tautan adalah tombol ke halaman Kontak. **Kode, bukan tautan,** supaya orang tidak terbiasa menekan tautan di email.
 - Pengumuman cuma ke yang mau, dengan tombol berhenti langganan sekali tekan. Pengingat tagihan dan keamanan tetap dikirim.
 - Alamat yang mental tidak dikirimi lagi. Laporan spam dijaga di bawah 0,1%.
 - Pengumuman dikirim bertahap, tidak sekaligus.

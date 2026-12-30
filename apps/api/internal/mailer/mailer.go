@@ -151,7 +151,10 @@ var logo []byte
 
 var codeLine = regexp.MustCompile(`^[0-9]{4,10}$`)
 
-// page menyusun tampilan suratnya dari tulisan biasa, jadi isinya tidak pernah beda. Tanpa tautan dan tanpa gambar dari luar.
+// Contact ditulis di paragrafnya sendiri, lalu tampil sebagai tombol. Cuma alamat ini yang bisa ditekan, jadi tulisan dari orang tidak pernah jadi tautan.
+const Contact = "https://bantuumkm.id/kontak"
+
+// page menyusun tampilan suratnya dari tulisan biasa, jadi isinya tidak pernah beda. Tautannya cuma ke halaman Kontak, dan tanpa gambar dari luar.
 func page(text string) string {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><html lang="id"><body style="margin:0;background:#eff4f0;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#14261f">` +
@@ -160,6 +163,8 @@ func page(text string) string {
 	for _, p := range strings.Split(text, "\n\n") {
 		if p = strings.TrimSpace(p); codeLine.MatchString(p) {
 			b.WriteString(`<p style="margin:0 0 16px;padding:16px;background:#dcf7e7;border-radius:14px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:4px;color:#005c3d">` + p + `</p>`)
+		} else if p == Contact {
+			b.WriteString(`<p style="margin:0 0 20px"><a href="` + Contact + `" style="display:inline-block;padding:14px 22px;background:#005c3d;border-radius:999px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none">Hubungi tim BantuUMKM</a></p>`)
 		} else if p != "" {
 			b.WriteString(`<p style="margin:0 0 16px;font-size:16px;line-height:1.6">` + strings.ReplaceAll(html.EscapeString(p), "\n", "<br>") + `</p>`)
 		}

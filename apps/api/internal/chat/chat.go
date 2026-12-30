@@ -26,10 +26,10 @@ import (
 )
 
 const (
-	intro    = "Ini dijawab otomatis sama asisten BantuUMKM. Mau ngobrol sama orangnya? Tulis \"tim\".\n\n"
-	textTeam = "Oke, kuterusin ke tim. Nanti dibalas di chat ini, ya. Selama nunggu, aku diam dulu."
-	textMiss = "Aku belum tahu pastinya, jadi nggak mau nebak. Pertanyaannya kucatat buat tim. Kalau mau dibalas orangnya, tulis \"tim\"."
-	textDown = "Aku lagi nggak bisa jawab. Pertanyaannya kucatat buat tim. Kalau mau dibalas orangnya, tulis \"tim\"."
+	intro    = "Halo! Ini dijawab otomatis sama asisten BantuUMKM. Kalau mau ngobrol sama orangnya, tulis \"tim\" aja, ya.\n\n"
+	textTeam = "Siap, kuterusin ke tim, ya. Nanti dibalas di chat ini. Selama nunggu, aku diam dulu biar nggak ganggu."
+	textMiss = "Waduh, yang ini aku belum tahu pastinya, jadi nggak berani nebak. Pertanyaannya udah kucatat buat tim. Kalau mau dibalas orangnya langsung, tulis \"tim\" aja, ya."
+	textDown = "Maaf ya, aku lagi nggak bisa jawab. Pertanyaannya udah kucatat buat tim. Kalau mau dibalas orangnya langsung, tulis \"tim\" aja, ya."
 	// work adalah waktu paling lama buat satu balasan, dari mencari bahan sampai terkirim.
 	work = time.Minute
 )
@@ -123,8 +123,7 @@ func (s *Service) ready(ctx context.Context, phone string) (ok bool, err error) 
 	if s.WA == nil {
 		return false, nil
 	}
-	set := settings.Now()
-	if !within(s.Now(), set.Int("obrolan_mulai"), set.Int("obrolan_sampai")) {
+	if !settings.Now().ChatHours().Open(s.Now()) {
 		return false, nil
 	}
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) error {
@@ -140,20 +139,6 @@ func (s *Service) ready(ctx context.Context, phone string) (ok bool, err error) 
 		return nil
 	})
 	return ok, err
-}
-
-var wib = time.FixedZone("WIB", 7*60*60)
-
-// within menghitung jam menjawab. Sampai yang lebih kecil dari mulai berarti lewat tengah malam, dan jam yang sama berarti seharian.
-func within(now time.Time, from, to int) bool {
-	h := now.In(wib).Hour()
-	switch {
-	case from == to:
-		return true
-	case from < to:
-		return h >= from && h < to
-	}
-	return h >= from || h < to
 }
 
 var askTeam = regexp.MustCompile(`(?i)^\W*(?:tim|admin|cs|operator|orang(?:nya)?|manusia)\W*$|\b(?:ngobrol|bicara|ngomong|chat|dihubungi|disambungin|sambungin|sambungkan|hubungkan|dibalas|dibales)\s+(?:(?:langsung|sama|dengan|ke|sm|dgn|oleh)\s+)*(?:tim|admin|cs|operator|orang(?:nya)?|manusia)\b`)
@@ -172,16 +157,18 @@ func (s *Service) reply(ctx context.Context, phone, text string, ip netip.Addr) 
 			return err
 		}
 	}
+	typing := s.WA.Type(ctx, phone)
+	defer typing.End()
 	if askTeam.MatchString(text) {
 		if err := s.DB.Identity(ctx, func(q *dbgen.Queries) error { return q.InsertQuestion(ctx, question(text, "asked", &phone)) }); err != nil {
 			return err
 		}
-		if err := s.send(ctx, phone, textTeam); err != nil {
+		if err := s.send(ctx, phone, textTeam, typing); err != nil {
 			return err
 		}
 		return s.DB.Identity(ctx, func(q *dbgen.Queries) error { return q.QuietPerson(ctx, s.person(phone)) })
 	}
-	out, reason, hello := s.think(ctx, text)
+	out, reason, got := s.think(ctx, text)
 	if reason != "" {
 		if err := s.DB.Identity(ctx, func(q *dbgen.Queries) error { return q.InsertQuestion(ctx, question(text, reason, nil)) }); err != nil {
 			return err
@@ -197,11 +184,15 @@ func (s *Service) reply(ctx context.Context, phone, text string, ip netip.Addr) 
 		return err
 	}
 	first := known.GreetedAt == nil || s.Now().Sub(*known.GreetedAt) > 24*time.Hour
-	// Balasan salam sudah memperkenalkan diri.
-	if first && !hello {
+	// Balasan salam sudah memperkenalkan diri. Yang menyapa lagi tidak diajak kenalan dua kali.
+	hello := got.Outcome == ai.Greeted && !got.Thanks
+	switch {
+	case first && !hello:
 		out = intro + out
+	case !first && hello:
+		out = ai.TextAgain
 	}
-	if err := s.send(ctx, phone, out); err != nil || !first {
+	if err := s.send(ctx, phone, out, typing); err != nil || !first {
 		return err
 	}
 	return s.DB.Identity(ctx, func(q *dbgen.Queries) error { return q.GreetPerson(ctx, s.person(phone)) })
@@ -214,7 +205,7 @@ func question(text, reason string, phone *string) dbgen.InsertQuestionParams {
 }
 
 // think mengembalikan jawabannya. reason diisi kalau pertanyaannya harus dibaca tim.
-func (s *Service) think(ctx context.Context, text string) (answer, reason string, hello bool) {
+func (s *Service) think(ctx context.Context, text string) (answer, reason string, got ai.Guided) {
 	var facts []ai.Fact
 	err := s.DB.Identity(ctx, func(q *dbgen.Queries) (err error) {
 		facts, err = ai.Gather(ctx, q, settings.Now())
@@ -223,22 +214,21 @@ func (s *Service) think(ctx context.Context, text string) (answer, reason string
 	if err == nil && !s.AI.Ready() {
 		err = errors.New("kunci AI belum dipasang")
 	}
-	var got ai.Guided
 	if err == nil {
 		got, err = s.AI.Guide(ctx, facts, text)
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "obrolan tidak terjawab AI", "error", err)
-		return textDown, "ai_down", false
+		return textDown, "ai_down", ai.Guided{}
 	}
 	if got.Outcome == ai.ToTeam {
-		return textMiss, "unknown", false
+		return textMiss, "unknown", got
 	}
-	return got.Text, "", got.Outcome == ai.Greeted
+	return got.Text, "", got
 }
 
 // send menunggu giliran, lalu mengecek lagi. Bisa saja tim baru membalas sendiri atau saklarnya baru dimatikan.
-func (s *Service) send(ctx context.Context, phone, text string) error {
+func (s *Service) send(ctx context.Context, phone, text string, typing *whatsapp.Typing) error {
 	done, err := s.WA.Turn(ctx)
 	if err != nil {
 		return err
@@ -249,6 +239,7 @@ func (s *Service) send(ctx context.Context, phone, text string) error {
 	}
 	// Nomor kirimnya sama, jadi yang dicoba lagi tidak sampai dua kali.
 	key := uuid.NewString()
+	typing.Hold()
 	for range 2 {
 		if err = s.WA.Send(ctx, phone, text, key); err == nil {
 			return nil

@@ -1,7 +1,7 @@
 # Status sekarang
 Diperbarui 30 Des 2026.
 
-**Menunggu dipasang:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2, email kabar tim, dan beban di server asli belum terbukti.
+**Terpasang 30 Des 2026, versi `e7b2e509d7ad`:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2, email kabar tim, dan beban di server asli belum terbukti.
 
 **Baru dipasang, tapi belum menyala:** kode lupa kata sandi lewat WA, pengaturan nomornya di admin, dan cadangan waktu WA berhenti ([0029](../decisions/0029-kode-lewat-wa.md)), 29 Des 2026. Menunggu nomor WA khusus dan izin memasang GOWA. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan.
 

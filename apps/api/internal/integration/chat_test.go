@@ -183,6 +183,60 @@ func TestChatAnswers(t *testing.T) {
 	is(t, "tidak ada yang dikirim dari nomor kode", len(c.sent), n)
 }
 
+// Yang bilang terima kasih tidak disapa dari awal lagi, dan tidak menghabiskan AI.
+func TestChatKnowsManners(t *testing.T) {
+	c := newChat(t)
+	c.turnOn()
+	c.r.says(`{"jenis":"sapa","bahan":[],"pembuka":"tanpa","jawaban":""}`)
+	p := person()
+	c.say(p, "Halo")
+	if x := c.reply("salam", p, 0); !strings.Contains(x, "Salam kenal") || strings.Contains(x, "dijawab otomatis") {
+		t.Error("salam pertama:", x)
+	}
+	c.say(p, "halo min")
+	if x := c.reply("salam lagi", p, 1); x != ai.TextAgain {
+		t.Error("salam kedua:", x)
+	}
+	asked := len(c.r.heard())
+	c.say(p, "oke terimakasih ya")
+	if x := c.reply("terima kasih", p, 2); !strings.HasPrefix(x, "Sama-sama") {
+		t.Error("terima kasih dijawab:", x)
+	}
+	is(t, "terima kasih tidak sampai ke AI", len(c.r.heard()), asked)
+	is(t, "tidak dicatat buat tim", questions(t), 0)
+}
+
+func TestChatShowsTyping(t *testing.T) {
+	c := newChat(t)
+	c.turnOn()
+	signs := func() string {
+		time.Sleep(200 * time.Millisecond)
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		s := strings.Join(c.signs, " ")
+		c.signs = nil
+		return s
+	}
+	p := person()
+	c.say(p, "Masa coba berapa hari?")
+	c.reply("mengetik", p, 0)
+	is(t, "urutan tandanya", signs(), "available start pesan stop unavailable")
+
+	// Tandanya gagal: jawabannya tetap sampai.
+	c.mu.Lock()
+	c.shy = true
+	c.mu.Unlock()
+	c.say(p, "Masa coba berapa hari?")
+	c.reply("tanda mengetik gagal", p, 1)
+	signs()
+
+	// Yang tidak akan dibalas tidak dikasih harapan.
+	force(t, `UPDATE identity.chat_channel SET enabled = false`)
+	c.say(p, "Masa coba berapa hari?")
+	c.silent("saklar mati", 2, len(c.r.heard()))
+	is(t, "tidak mengetik waktu mati", signs(), "")
+}
+
 func TestChatCannotBeAbused(t *testing.T) {
 	c := newChat(t)
 	c.turnOn()
@@ -303,6 +357,26 @@ func TestChatHandsOverAndLimits(t *testing.T) {
 	a.setting("obrolan_mulai", "0")
 	a.setting("obrolan_sampai", "0")
 
+	// Jam yang dipilih dari layar berlaku sekaligus, dan yang salah tidak mengubah apa pun.
+	type jam struct {
+		Jam struct {
+			Mulai, Sampai int
+			Libur         string
+		}
+		Jam_jawab bool
+	}
+	got[any](a, "aturJamObrolan", false, m{"mulai": (hour + 2) % 24, "sampai": (hour + 3) % 24, "libur": "tidak"})
+	c.say(person(), "Masa coba berapa hari?")
+	c.silent("di luar jam pilihannya", 2, 1)
+	before := got[jam](a, "keadaanObrolan")
+	is(t, "keadaannya istirahat", before.Jam_jawab, false)
+	a.no("isian_salah", "aturJamObrolan", false, m{"mulai": 9, "sampai": 9, "libur": "tidak"})
+	a.no("isian_salah", "aturJamObrolan", false, m{"mulai": 1, "sampai": 24, "libur": "tidak"})
+	a.no("isian_salah", "aturJamObrolan", false, m{"mulai": 1, "sampai": 2, "libur": "senin"})
+	is(t, "yang ditolak tidak mengubah apa pun", got[jam](a, "keadaanObrolan"), before)
+	got[any](a, "aturJamObrolan", true, m{"mulai": 1, "sampai": 2, "libur": "minggu"})
+	is(t, "nyala terus", got[jam](a, "keadaanObrolan").Jam_jawab, true)
+
 	// Jatah per orang, lalu jatah sehari. Yang lewat jatah tidak menghabiskan AI.
 	a.setting("obrolan_orang", "2")
 	who := person()
@@ -331,7 +405,7 @@ func TestChatOffice(t *testing.T) {
 	a.no("dilarang", "sambungkanObrolan", "")
 	o.svc.WA = whatsapp.New(c.c.WhatsApp)
 	helper := a.invite("dukungan")
-	for _, x := range [][]any{{"keadaanObrolan"}, {"sambungkanObrolan", ""}, {"lepasObrolan"}, {"nyalakanObrolan", true}, {"cobaObrolan"}} {
+	for _, x := range [][]any{{"keadaanObrolan"}, {"sambungkanObrolan", ""}, {"lepasObrolan"}, {"nyalakanObrolan", true}, {"cobaObrolan"}, {"aturJamObrolan", true, m{}}} {
 		helper.no("tidak_diizinkan", x[0].(string), x[1:]...)
 	}
 	force(t, `UPDATE backoffice.sessions SET code_at = NULL`)

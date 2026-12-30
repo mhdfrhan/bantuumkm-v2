@@ -26,9 +26,11 @@ var models = []string{
 }
 
 const (
-	perModel  = 8 * time.Second
-	overall   = 15 * time.Second
-	restTime  = time.Minute
+	perModel = 8 * time.Second
+	overall  = 15 * time.Second
+	restTime = time.Minute
+	// busyTime buat model yang cuma kebanyakan permintaan. Cadangannya lebih sering salah paham, jadi yang utama cepat dicoba lagi.
+	busyTime  = 15 * time.Second
 	maxAnswer = 256 << 10
 	maxTokens = 3000
 )
@@ -127,7 +129,7 @@ func (c *Client) ask(ctx context.Context, system string, data any, schema json.R
 			return false, errDown // Kehabisan waktu, bukan salah modelnya.
 		}
 		if !errors.Is(err, errShape) {
-			c.rest(model)
+			c.rest(model, status)
 		}
 	}
 	return false, errDown
@@ -195,8 +197,12 @@ func (c *Client) isResting(model string) bool {
 	return c.now().Before(c.resting[model])
 }
 
-func (c *Client) rest(model string) {
+func (c *Client) rest(model string, status int) {
+	long := restTime
+	if status == http.StatusTooManyRequests {
+		long = busyTime
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.resting[model] = c.now().Add(restTime)
+	c.resting[model] = c.now().Add(long)
 }

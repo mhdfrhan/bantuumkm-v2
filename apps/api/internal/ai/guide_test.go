@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -64,6 +65,33 @@ func TestFindSurvivesTyposAndSlang(t *testing.T) {
 	}
 	if n := len(s.find("zzzz qqqq", 5)); n != 0 {
 		t.Error("yang tidak ada malah ketemu", n)
+	}
+}
+
+func TestClosingIsNotAQuestion(t *testing.T) {
+	for ask, want := range map[string]string{
+		"oke terimakasih ya": textThanks, "Makasih banyak kak 🙏": textThanks, "terima kasih atas infonya": textThanks, "sip": textOkay, "Oke kak, paham": textOkay,
+		"makasih, kalau harganya?": "", "oke terus caranya gimana": "", "terima kasih, mau daftar": "", "terima transfer": "", "kak": "", "halo": "", "???": "", "iya bisa bayar qris": "",
+	} {
+		if got, ok := closing(ask); ok != (want != "") || (ok && (got.Text != want || !got.Thanks)) {
+			t.Errorf("%q: %v %q", ask, ok, got.Text)
+		}
+	}
+}
+
+// Pembuka tidak boleh menjawab ya atau tidak, menyebut angka, atau berjanji.
+func TestOpenersPromiseNothing(t *testing.T) {
+	for k, s := range openers {
+		if promise.MatchString(s) || digits.MatchString(s) || regexp.MustCompile(`(?i)\b(bisa|boleh|ada|gratis|murah|belum|nggak)\b`).MatchString(s) {
+			t.Error(k, s)
+		}
+	}
+	found := []Fact{{ID: "a", Title: "Nota", Text: "Nota bisa dicetak."}}
+	for open, want := range map[string]string{"tenang": openers["tenang"] + " Nota bisa dicetak.", "Semua gratis!": "Nota bisa dicetak.", "": "Nota bisa dicetak."} {
+		out, err := readGuide([]byte(`{"jenis":"jawab","bahan":["a"],"pembuka":"`+open+`","jawaban":"Nota bisa dicetak."}`), found)
+		if err != nil || out.warm().Text != want {
+			t.Errorf("%q: %q %v", open, out.warm().Text, err)
+		}
 	}
 }
 

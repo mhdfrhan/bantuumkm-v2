@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/plan"
@@ -128,6 +129,22 @@ func (k Known) Facts() []Fact {
 	return out
 }
 
+// spoken membuat nama usaha enak dibaca di tengah kalimat. Singkatan dibiarkan.
+func spoken(name string) string {
+	if r := []rune(name); len(r) > 1 && unicode.IsLower(r[1]) {
+		name = strings.ToLower(name[:1]) + name[1:]
+	}
+	return strings.ReplaceAll(name, " & ", " dan ")
+}
+
+// either menyambung pilihan terakhir pakai "atau".
+func either(s string) string {
+	if i := strings.LastIndex(s, ", "); i >= 0 {
+		return s[:i] + " atau " + s[i+2:]
+	}
+	return s
+}
+
 func (k Known) prices(add func(Fact)) {
 	type feature struct {
 		ID   string `json:"id"`
@@ -140,14 +157,14 @@ func (k Known) prices(add func(Fact)) {
 	slices.SortStableFunc(sold, func(a, b plan.Plan) int { return cmp.Compare(a.Rank, b.Rank) })
 	brief := make([]string, 0, len(sold))
 	for _, p := range sold {
-		brief = append(brief, fmt.Sprintf("%s %s sebulan", p.Name, p.Prices[1].Text()))
+		brief = append(brief, fmt.Sprintf("- %s, %s sebulan", p.Name, p.Prices[1].Text()))
 		text := fmt.Sprintf("Paket %s %s sebulan", p.Name, p.Prices[1].Text())
 		for _, m := range []int{6, 12} {
 			if p.Prices[m] > 0 {
 				text += fmt.Sprintf(", %s buat %d bulan", p.Prices[m].Text(), m)
 			}
 		}
-		text += fmt.Sprintf(". Bisa sampai %d cabang dan %d karyawan.", p.OutletLimit, p.StaffLimit)
+		text += fmt.Sprintf(".\nBisa dipakai sampai %d cabang dan %d karyawan.", p.OutletLimit, p.StaffLimit)
 		extra := []string{}
 		for _, f := range features {
 			if f.Plan == p.Key {
@@ -155,12 +172,12 @@ func (k Known) prices(add func(Fact)) {
 			}
 		}
 		if len(extra) > 0 {
-			text += " Yang baru ada mulai paket ini: " + strings.Join(extra, ", ") + "."
+			text += "\nMulai paket ini kamu juga dapat: " + strings.Join(extra, ", ") + "."
 		}
 		add(Fact{"paket." + p.Key, "Harga paket", "Harga dan isi paket " + p.Name, text, "harga biaya tarif langganan per bulan setahun fitur isi batas cabang karyawan " + p.Name, true, placePlans})
 	}
 	if len(brief) > 1 {
-		add(Fact{"paket.semua", "Harga paket", "Semua harga paket", "Ada " + strconv.Itoa(len(brief)) + " paket: " + strings.Join(brief, ", ") + ". Bayar 6 atau 12 bulan sekaligus lebih hemat. Kasir, stok, uang, pelanggan, dan laporan ada di semua paket.",
+		add(Fact{"paket.semua", "Harga paket", "Semua harga paket", "Paketnya ada " + strconv.Itoa(len(brief)) + ":\n" + strings.Join(brief, "\n") + "\nKasir, stok, uang, pelanggan, dan laporan udah ada di semua paket. Kalau bayar 6 atau 12 bulan sekaligus, jadi lebih hemat.",
 			"berapa harganya, biayanya berapa, bayar berapa, tarif langganan, murah, mahal, pricelist, daftar harga, paket apa aja, bedanya paket", true, placePlans})
 	}
 	for _, f := range features {
@@ -234,14 +251,14 @@ func (k Known) kinds(add func(Fact)) {
 				continue
 			}
 			shown++
-			text := fmt.Sprintf("BantuUMKM bisa dipakai buat usaha %s, kelompok %s.", x.Name, g.Name)
+			text := fmt.Sprintf("BantuUMKM bisa dipakai buat usaha %s.", spoken(x.Name))
 			if i := slices.IndexFunc(ways, func(w way) bool { return w.ID == x.Way }); i >= 0 && len(ways[i].Steps) > 0 {
-				text += " Urutan kerjanya: " + strings.ToLower(strings.Join(ways[i].Steps, ", ")) + "."
+				text += " Menunya ngikutin cara kerja usahamu: " + strings.ToLower(strings.Join(ways[i].Steps, ", ")) + "."
 			}
 			if x.Per != "" {
-				text += " Harganya bisa dihitung per " + x.Per + "."
+				text += " Harganya bisa kamu atur per " + either(x.Per) + "."
 			}
-			add(Fact{"jenis." + x.ID, "Jenis usaha", "Usaha " + x.Name, text, "usaha " + strings.Join(x.Words, ", "), false, placeKinds})
+			add(Fact{"jenis." + x.ID, "Jenis usaha", "Usaha " + x.Name, text, "usaha " + g.Name + ", " + strings.Join(x.Words, ", "), false, placeKinds})
 		}
 	}
 	if shown > 0 {

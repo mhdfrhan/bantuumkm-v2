@@ -8,8 +8,13 @@
 - Pesan beruntun digabung sesudah 5 detik. Kabar yang sama tidak dijawab dua kali.
 - Permintaan kode dan pesan percobaan tidak pernah sampai ke AI, dan kode akun tidak pernah keluar dari nomor ini.
 - Orang yang menulis "tim" dicatat dengan nomornya, lalu AI diam 12 jam buat dia. AI juga diam kalau tim membalas dari HP nomor itu.
-- Jatah: 40 balasan sehari dan 8 per orang tiap jam, dengan jam menjawab. Semuanya diatur dari admin.
+- Jatah: 40 balasan sehari dan 8 per orang tiap jam. Jam menjawabnya terus, di luar jam kerja, atau jam tertentu, dan hari libur tim dijawab seharian. Semuanya diatur dari admin.
 - Berhenti sendiri kalau diblokir, dibatasi, keluar, atau nomornya berganti. Menyalakannya lagi cuma dari admin, dijaga juga di database.
+
+## Gaya jawabannya
+- Hangat dan santai, tanpa emoji. Kalimat pembuka dipilih AI dari daftar di `internal/ai/guide.go`. Kalimatnya tidak boleh memuat ya, tidak, harga, atau janji.
+- Terima kasih dan "oke" dibalas penutup, tanpa bertanya ke AI.
+- Tanda "sedang mengetik" tampil selama jawabannya disusun. Nomornya cuma dibuat aktif selama itu, karena nomor yang aktif terus membuat HP tim tidak dapat pemberitahuan.
 
 ## Data orang
 Isi chat tidak disimpan di server dan tidak masuk log. Pertanyaan yang tidak terjawab disimpan tersamar tanpa nomor, paling lama 30 hari. Nomor cuma dicatat kalau orangnya minta dibalas tim, kelihatan buat yang mengurus Tiket saja, dan dibuang begitu ditandai selesai. Halaman Privasi sudah menyebutnya.

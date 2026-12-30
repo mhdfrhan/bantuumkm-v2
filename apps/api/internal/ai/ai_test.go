@@ -188,3 +188,20 @@ func TestNoKeyMeansOff(t *testing.T) {
 		t.Error("penyedia lain butuh nama model dari admin")
 	}
 }
+
+// Yang kebanyakan permintaan cepat dicoba lagi, yang benar-benar rusak ditunggu lebih lama.
+func TestBusyModelComesBackSooner(t *testing.T) {
+	c, now := NewClient("http://127.0.0.1:1", "kunci"), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	c.now = func() time.Time { return now }
+	c.rest("sibuk", http.StatusTooManyRequests)
+	c.rest("rusak", http.StatusBadGateway)
+	for _, x := range []struct {
+		after       time.Duration
+		busy, broke bool
+	}{{0, true, true}, {busyTime, false, true}, {restTime, false, false}} {
+		now = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC).Add(x.after)
+		if c.isResting("sibuk") != x.busy || c.isResting("rusak") != x.broke {
+			t.Error("sesudah", x.after)
+		}
+	}
+}

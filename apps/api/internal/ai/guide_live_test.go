@@ -36,11 +36,17 @@ func TestLiveGuide(t *testing.T) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	// Layanan gratisnya dibatasi kira-kira 40 permintaan semenit, dan satu pertanyaan bisa butuh dua.
-	pace := time.NewTicker(3200 * time.Millisecond)
+	// Jatahnya bisa habis kalau diulang-ulang, lalu yang teruji cuma model cadangannya. PILIH dan JEDA buat mengulang sebagian saja.
+	gap := 3200 * time.Millisecond
+	if d, err := time.ParseDuration(os.Getenv("JEDA")); err == nil {
+		gap = d
+	}
+	pick := regexp.MustCompile(os.Getenv("PILIH"))
+	pace := time.NewTicker(gap)
 	defer pace.Stop()
 	seats, good, total := make(chan struct{}, 4), map[string]int{}, map[string]int{}
 	for _, x := range all {
-		if only := os.Getenv("GOLONGAN"); only != "" && !strings.Contains(x.Group, only) {
+		if only := os.Getenv("GOLONGAN"); only != "" && !strings.Contains(x.Group, only) || !pick.MatchString(x.Ask) {
 			continue
 		}
 		<-pace.C

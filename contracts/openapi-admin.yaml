@@ -1049,6 +1049,16 @@ paths:
       x-kode: true
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/aturJamObrolan:
+    post:
+      operationId: aturJamObrolan
+      summary: 'Kapan AI menjawab obrolan WA: terus, di luar jam kerja, atau di jam tertentu.'
+      x-isian: 'terus: boolean, jam: JamObrolan'
+      x-jawaban: 'null'
+      x-menu: 'sistem'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/cobaObrolan:
     post:
       operationId: cobaObrolan

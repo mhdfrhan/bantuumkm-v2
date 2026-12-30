@@ -1,7 +1,18 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
-## 30 Des 2026 — Sisa MVP, task 1 sampai 8, belum dipasang
+## 30 Des 2026 — Jawaban WA lebih hangat, belum dipasang
+- **Dari percobaan pemilik di nomor asli:** jawabannya kaku, terima kasih dibalas salam dari awal, dan tidak ada tanda mengetik.
+- **Isi:** bahasa lebih hangat, terima kasih dan "oke" dikenali tanpa AI, yang menyapa lagi tidak diajak kenalan dua kali, dan tanda "sedang mengetik" selama jawabannya disusun.
+- **Keamanan:** kalimat pembukanya dipilih AI dari daftar yang ditulis tim, jadi tidak bisa memuat harga atau janji karangan.
+- **Email menyala di server:** kode sungguhan masuk kotak surat Gmail. Isi suratnya ditambah penjelasan dan tombol ke halaman Kontak, belum dipasang.
+- **Syarat dan privasi waktu daftar:** terbuka di `Panel`, tidak pindah halaman. Isinya satu sumber di `packages/data/src/aturan.ts`, dipakai situs, web, dan aplikasi.
+- **Jam menjawab:** diatur dari admin, Pengaturan sistem, WA obrolan. Pilihannya nyala terus, di luar jam kerja (dengan hari libur tim), atau jam tertentu.
+- **Diuji:** urutan tanda mengetik, tandanya gagal, saklar mati, batas jam dan hari WIB, serta pertanyaan ke AI asli: 120 dari 121 benar waktu model utama menjawab, 100 dari 121 waktu jatah gratisnya habis dan model cadangan yang menjawab. Tidak ada harga salah atau data bocor. Layarnya dilihat di 360 dan 1280.
+
+## 30 Des 2026 — Sisa MVP, task 1 sampai 8, terpasang
+- **Terpasang:** versi `e7b2e509d7ad`, 30 Des 2026, migrasi 00061. Proyek lain tidak tersentuh.
+
 [Rencananya](../rancangan/rencana-sisa-mvp.md), [keputusannya](../decisions/0034-cadangan-luar-dan-kabar-tim.md). Migrasi baru 00060 dan 00061.
 - **Cadangan ke R2:** dikirim, dibaca ulang, gagalnya tampil di admin, dan bisa diambil lagi. **R2 sungguhan belum dicoba**, baru tiruan.
 - **Kabar ke tim:** email ke Admin Utama kalau server bermasalah. Belum jalan sampai kunci Resend dipasang.

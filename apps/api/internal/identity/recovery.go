@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"bantuumkm/api/internal/mailer"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
 	"bantuumkm/api/internal/platform/secret"
@@ -35,6 +36,9 @@ var MailOff = problem.New(http.StatusServiceUnavailable, "EMAIL_OFF", "Kode lewa
 type Mail struct{ To, Subject, Text string }
 
 const mailPurpose = "mail"
+
+// mailEnd menutup semua surat. Nama orangnya sengaja tidak disebut: surat kode bisa dikirim ke alamat siapa saja, jadi namanya bisa dipakai menitip pesan tipuan.
+const mailEnd = "\n\nAda yang aneh atau butuh bantuan? Kabarin tim kami, ya.\n\n" + mailer.Contact + "\n\nSalam,\nTim BantuUMKM"
 
 // noticeMinutes adalah umur kabar yang tidak memuat kode.
 const noticeMinutes = 24 * 60
@@ -63,16 +67,16 @@ func (s Service) notify(ctx context.Context, q *dbgen.Queries, user uuid.UUID, s
 	if err != nil || u.Email == nil || u.EmailVerifiedAt == nil {
 		return err
 	}
-	return s.send(ctx, q, Mail{*u.Email, subject, text + "\n\nKalau bukan kamu, ganti kata sandimu sekarang lewat Lupa kata sandi."}, noticeMinutes)
+	return s.send(ctx, q, Mail{*u.Email, subject, "Halo,\n\n" + text + "\n\nKalau bukan kamu, ganti kata sandimu sekarang lewat Lupa kata sandi." + mailEnd}, noticeMinutes)
 }
 
-func (s Service) newEmailCode(ctx context.Context, q *dbgen.Queries, user uuid.UUID, purpose, email, subject, intro string) (uuid.UUID, error) {
+func (s Service) newEmailCode(ctx context.Context, q *dbgen.Queries, user uuid.UUID, purpose, email, subject, intro, stranger string) (uuid.UUID, error) {
 	code, minutes := secret.Digits(emailCodeLength), settings.Now().Int("kode_menit")
 	id, err := q.InsertEmailCode(ctx, dbgen.InsertEmailCodeParams{UserID: user, Purpose: purpose, Email: email, CodeHash: s.Box.Fingerprint(purpose+":"+user.String(), code), Minutes: int32(minutes)})
 	if err != nil {
 		return id, err
 	}
-	return id, s.send(ctx, q, Mail{email, subject, intro + "\n\n" + code + "\n\nBerlaku " + strconv.Itoa(minutes) + " menit dan cuma bisa dipakai sekali. Tim BantuUMKM nggak pernah minta kode ini."}, minutes)
+	return id, s.send(ctx, q, Mail{email, subject, "Halo,\n\n" + intro + "\n\n" + code + "\n\nKodenya berlaku " + strconv.Itoa(minutes) + " menit dan cuma bisa dipakai sekali.\n\nJangan kasih kode ini ke siapa pun. Tim BantuUMKM nggak pernah memintanya, lewat WA, telepon, atau apa pun.\n\n" + stranger + mailEnd}, minutes)
 }
 
 // checkEmailCode menyimpan percobaannya walau kodenya salah, jadi harus berjalan di transaksi sendiri.
@@ -139,7 +143,7 @@ func (s Service) RequestEmail(ctx context.Context, user uuid.UUID, email, passwo
 		if err := q.CloseEmailCodes(ctx, dbgen.CloseEmailCodesParams{UserID: user, Purpose: verifyEmail}); err != nil {
 			return err
 		}
-		id, err = s.newEmailCode(ctx, q, user, verifyEmail, email, "Kode cek email BantuUMKM", "Masukkan kode ini buat memasang email di akunmu:")
+		id, err = s.newEmailCode(ctx, q, user, verifyEmail, email, "Kode cek email BantuUMKM", "Email ini mau dipasang di akun BantuUMKM, supaya kalau suatu hari kata sandinya lupa, kodenya bisa kami kirim ke sini. Masukkan kode ini di aplikasi:", "Bukan kamu yang minta? Abaikan aja surat ini. Tanpa kodenya, emailmu nggak akan terpasang di akun mana pun.")
 		return err
 	})
 	return id, err
@@ -202,7 +206,7 @@ func (s Service) Recover(ctx context.Context, email string, b Browser) (id uuid.
 		if err := s.event(ctx, q, user.ID, "reset_requested", b); err != nil {
 			return err
 		}
-		id, err = s.newEmailCode(ctx, q, user.ID, resetPassword, email, "Kode ganti kata sandi BantuUMKM", "Masukkan kode ini buat bikin kata sandi baru:")
+		id, err = s.newEmailCode(ctx, q, user.ID, resetPassword, email, "Kode ganti kata sandi BantuUMKM", "Ada yang minta ganti kata sandi akun BantuUMKM kamu. Kalau itu kamu, masukkan kode ini di aplikasi buat bikin kata sandi baru:", "Bukan kamu yang minta? Abaikan aja surat ini. Kata sandimu nggak berubah selama kodenya nggak kamu kasih ke orang lain.")
 		return err
 	})
 	return id, err

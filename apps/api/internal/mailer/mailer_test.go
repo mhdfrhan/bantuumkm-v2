@@ -156,6 +156,18 @@ func TestPageIsPlain(t *testing.T) {
 	}
 }
 
+// Tombolnya cuma ke halaman Kontak. Alamat lain, atau alamat kita yang dicampur tulisan orang, tetap tulisan biasa.
+func TestOnlyContactIsALink(t *testing.T) {
+	if h := page("Halo\n\n" + Contact + "\n\nSalam"); strings.Count(h, "<a ") != 1 || !strings.Contains(h, `href="`+Contact+`"`) {
+		t.Errorf("tombolnya: %s", h)
+	}
+	for _, x := range []string{"https://jahat.example/kontak", Contact + ".jahat.example", "Buka " + Contact, Contact + `" onclick="x`} {
+		if h := page(x); strings.Contains(h, "<a ") {
+			t.Errorf("%q jadi tautan", x)
+		}
+	}
+}
+
 func TestNothingIsSmuggled(t *testing.T) {
 	c, got := server(t, nil)
 	for _, to := range []string{"a@b.id\r\nBcc: x@y.id", "a@b.id, x@y.id", "Nama <a@b.id>", "a@b.id>\r\nRCPT TO:<x@y.id", "", "a"} {
