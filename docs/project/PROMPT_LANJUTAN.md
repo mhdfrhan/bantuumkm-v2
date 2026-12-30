@@ -19,7 +19,18 @@ Yang terbukti di server asli hari ini:
 - Kabar ke tim: suratnya tercatat terkirim. Tanya aku apakah masuk ke kotak suratku.
 - Email Routing Cloudflare: enam alamat aktif. `halo@`, `bantuan@`, dan `kerjasama@` bisa dipakai membalas dari Gmail lewat Resend.
 
-## Yang sedang dikerjakan: task 9, foto disimpan di R2
+## Tanda semua task sisa MVP
+| Task | Keadaan |
+|---|---|
+| 1 sampai 8, cadangan luar, kabar tim, dan lainnya | ✅ Selesai dan terpasang |
+| 9. Foto di R2 | 🟡 Foto toko asli lolos. Foto absen asli belum dicoba |
+| 10. Notifikasi ke HP Android | ✅ Muncul di HP asliku. Ikon dan sambungan sudah dibetulkan. iPhone dan browser belum ada |
+| 11. Alamat toko `nama.bantuumkm.id` | 🟡 Menyala dan terbukti dari luar. Toko sungguhan belum dibuka dan dipesan |
+| 12. Aplikasi Android siap rilis | ⬜ Belum dimulai. Rencananya dulu, tunggu persetujuanku |
+
+Tidak ada kode yang setengah jadi. Yang perlu dicek pertama: uji GitHub `Pemasangan` nomor 52745431090 (menguji ulang `depan.sh`) lolos atau tidak. Server tidak perlu dipasang ulang, karena sesudah `b9bf1cd077b2` yang berubah cuma `depan.sh`, ujinya, dan catatan.
+
+## Task 9, foto disimpan di R2
 Kodenya teruji dengan R2 tiruan dan sudah terpasang, 30 Des 2026. R2 sudah tersambung, akun Cloudflare-nya terpisah dari akun domain. Keputusannya di `docs/decisions/0035-foto-di-r2.md`. Foto toko asli sudah dicoba dan lolos. Sisanya satu foto absen asli.
 
 ## Task 10, kabar ke layar HP
@@ -37,6 +48,7 @@ Sesudahnya task 12 rilis Android. Aplikasi HP wajib menampilkan lisensi OpenCV s
 
 ## Masih terbuka
 Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana yang sudah. Jangan diulang di tiap jawaban.
+- [ ] Hapus berkas kunci Firebase dari folder Downloads. Proyek Google `kirim-notifikasi` yang kosong boleh dihapus, jangan `bantuumkm-aa68f`.
 - [ ] Hapus kunci Resend lama yang pernah masuk chat. Jangan sampai yang dipakai server ikut terhapus.
 - [ ] Ganti Server Key dan Signature Key Midtrans sandbox, karena sempat masuk chat, lalu hapus berkas unduhannya.
 - [ ] Tes balas surat dari `kerjasama@`, dan pilihan balas di Gmail diganti ke "alamat yang sama dengan tujuan pesan".
