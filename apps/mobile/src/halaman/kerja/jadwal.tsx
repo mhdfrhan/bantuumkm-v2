@@ -65,7 +65,7 @@ export function Jadwal({ bagian }: { bagian: string | null }) {
   return (
     <Halaman>
       <PermintaanBooking onMasuk={kerja.dari.ulang} />
-      {opsi.length > 1 && bagian !== 'antrean' && <Pilihan label="Tampilkan" tanpaLabel alas="putih" kolom={opsi.length > 3 && lebar < 600 ? 2 : opsi.length} opsi={opsi} nilai={lihat} onUbah={aturLihat} style={{ maxWidth: 160 * opsi.length }} />}
+      {opsi.length > 1 && bagian !== 'antrean' && <Pilihan label="Tampilkan" tanpaLabel alas="putih" kolom={opsi.length > 3 && lebar < 600 ? 2 : opsi.length} opsi={opsi} nilai={lihat} onUbah={aturLihat} style={{ maxWidth: lebar < 600 ? undefined : 160 * opsi.length }} />}
       <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'antrean' ? <Antrean isi={lepas(isi)} kerja={kerja} /> : lihat === 'kelas' ? <DaftarKelas isi={isi} kerja={kerja} /> : lihat === 'paket' ? <DaftarPaket isi={isi} kerja={kerja} /> : lihat === 'langganan' ? <DaftarBulanan isi={isi} kerja={kerja} /> : <KalenderJanji isi={lepas(isi)} kerja={kerja} />)}</Ambil>
       <PanelKerja kerja={kerja} atas={(k) => <Aksi k={k} kerja={kerja} />} />
     </Halaman>
