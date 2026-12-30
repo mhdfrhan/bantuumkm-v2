@@ -47,6 +47,7 @@ Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Serv
 | Cadangkan sekarang | `sudo ./bantu.sh cadangkan` |
 | Pulihkan | `sudo ./bantu.sh daftar-cadangan` lalu `sudo ./bantu.sh pulihkan <berkas>` |
 | Pasang atau copot penghubung WA | `sudo ./bantu.sh wa-pasang` atau `wa-copot` |
+| Pasang atau copot pengirim email | `sudo ./bantu.sh email-pasang` atau `email-copot`. Kuncinya ditempel waktu diminta, tidak tampil |
 | Lihat masalah | `sudo ./bantu.sh log api` |
 
 ## Alamat sendiri buat toko online

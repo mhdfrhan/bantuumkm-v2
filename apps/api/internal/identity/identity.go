@@ -37,8 +37,8 @@ type Service struct {
 	DB  *db.DB
 	Box *secret.Box
 	Now func() time.Time
-	// Mail berarti pengirim emailnya terpasang. Tanpa itu kodenya tidak pernah sampai, jadi tidak boleh ditawarkan.
-	Mail bool
+	// Mail berarti pengirim emailnya menjawab sekarang. Tanpa itu kodenya tidak pernah sampai, jadi tidak boleh ditawarkan.
+	Mail func() bool
 	// WA kosong berarti nomor WA-nya belum disiapkan di server ini.
 	WA *whatsapp.Client
 }

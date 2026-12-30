@@ -81,7 +81,7 @@ func (s Service) WhatsApp(ctx context.Context) (to string, err error) {
 type Ways struct{ WhatsApp, Paused, Email bool }
 
 func (s Service) Ways(ctx context.Context) (w Ways, err error) {
-	w.Email = s.Mail
+	w.Email = s.mailOn()
 	if _, err = s.WhatsApp(ctx); err == nil {
 		w.WhatsApp = true
 		return w, nil

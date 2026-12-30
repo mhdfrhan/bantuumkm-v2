@@ -497,7 +497,7 @@ DELETE FROM idempotency_keys WHERE created_at < now() - interval '60 days';
 
 -- name: SweepMail :execrows
 -- Kode di surat yang seminggu tidak terkirim sudah lama mati, jadi mengirimnya cuma membingungkan.
-DELETE FROM identity.mail_outbox WHERE sent_at < now() - interval '30 days' OR (sent_at IS NULL AND created_at < now() - interval '7 days');
+DELETE FROM identity.mail_outbox WHERE sent_at < now() - interval '30 days' OR failed_at < now() - interval '30 days' OR (sent_at IS NULL AND created_at < now() - interval '7 days');
 
 -- name: SweepLetters :execrows
 DELETE FROM backoffice.letters WHERE done_at < now() - interval '180 days';
@@ -512,7 +512,7 @@ SELECT * FROM backoffice.letters WHERE (sqlc.narg(id)::uuid IS NULL OR id = sqlc
 UPDATE backoffice.letters SET done_at = CASE WHEN sqlc.arg(done)::boolean THEN now() END, done_by = CASE WHEN sqlc.arg(done)::boolean THEN sqlc.arg(by_name)::text END WHERE id = $1 AND (done_at IS NULL) = sqlc.arg(done)::boolean;
 
 -- name: WaitingMail :one
-SELECT count(*) AS waiting, coalesce(min(created_at), now())::timestamptz AS oldest FROM identity.mail_outbox WHERE sent_at IS NULL;
+SELECT count(*) AS waiting, coalesce(min(created_at), now())::timestamptz AS oldest FROM identity.mail_outbox WHERE sent_at IS NULL AND failed_at IS NULL AND expires_at > now();
 
 -- name: LastUpkeep :one
 SELECT (max(at) IS NOT NULL)::boolean AS any, coalesce(max(at), 'epoch')::timestamptz AS at FROM backoffice.upkeep WHERE auto;

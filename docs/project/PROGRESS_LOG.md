@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — Pengirim email jadi, belum dipasang
+- **Isi:** server bisa mengirim surat lewat SMTP, dengan logo dan kode besar di dalamnya. Perintahnya `email-pasang` dan `email-copot`. Migrasi baru 00059.
+- **Keamanan:** antreannya tidak bisa dibaca server pelanggan, isinya dibuang sesudah terkirim, dan penerima tidak bisa disisipkan.
+- **Diuji:** penyedia tiruan, sertifikat asing, sambungan tanpa kunci, kunci salah, jatah habis, dan surat yang ditolak. Perintah pasangnya memakai Docker tiruan.
+- **Penyedianya:** Resend, paket gratis, 100 surat sehari. Pemilik tidak mau yang berbayar dulu.
+- **Belum:** akun Resend, percobaan ke Gmail sungguhan, dan alur cek email yang tidak merepotkan. Belum di-commit.
+- **Pemilik:** lima alamat Email Routing aktif.
+
 ## 30 Des 2026 — Penghubung WA terpasang di server
 - **Permintaan pemilik:** lupa kata sandi lewat WA didahulukan, email menyusul. AI WA disetel paling akhir.
 - **Isi:** layanan `gowa` milik BantuUMKM sendiri, dengan perintah `wa-pasang` dan `wa-copot`. Mati selama belum dipasang. Kalau gagal menyala, semuanya dibalikkan sendiri.

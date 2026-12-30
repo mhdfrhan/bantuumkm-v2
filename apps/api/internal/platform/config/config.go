@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"bantuumkm/api/internal/mailer"
 	"bantuumkm/api/internal/platform/secret"
 	"bantuumkm/api/internal/whatsapp"
 )
@@ -38,6 +39,10 @@ type Config struct {
 	WhatsApp whatsapp.Config
 	// Mail berarti email benar-benar bisa dikirim. Selama kosong, kode lewat email tidak ditawarkan.
 	Mail bool
+	// SMTP kosong berarti memakai pengirim tiruan atau belum ada pengirim.
+	SMTP *mailer.Client
+	// MailReady mengikuti keadaan pengirimnya sekarang. Kosong berarti sama dengan Mail.
+	MailReady func() bool
 }
 
 // Payment adalah satu penyedia bayar yang kuncinya sudah dipasang. Token dan Keys jangan pernah ditulis ke log.
@@ -261,14 +266,18 @@ func (c *Config) loadStore() error {
 	return nil
 }
 
-// loadMail baru mengenal pengirim tiruan. Suratnya cuma menunggu di database, dibaca lewat cmd/mail, jadi cuma boleh di komputer sendiri.
-func (c *Config) loadMail() error {
+// loadMail. Surat dari pengirim tiruan cuma menunggu di database, dibaca lewat cmd/mail, jadi cuma boleh di komputer sendiri.
+func (c *Config) loadMail() (err error) {
 	switch v := env("EMAIL_PROVIDER"); v {
 	case "":
 		return nil
 	case "fake":
 		c.Mail = true
 		return c.onlyHere("EMAIL_PROVIDER=fake")
+	case "smtp":
+		c.Mail = true
+		c.SMTP, err = mailer.New(mailer.Config{Host: env("SMTP_HOST"), User: env("SMTP_USER"), Password: env("SMTP_PASSWORD"), From: env("MAIL_FROM")})
+		return err
 	default:
 		return errors.New("EMAIL_PROVIDER belum mengenal " + v)
 	}

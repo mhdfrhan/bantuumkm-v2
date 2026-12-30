@@ -123,6 +123,12 @@ echo bbb222 > "$T/versi"; : > "$T/log"; b pasang; cek "perbarui dengan wa" "$kod
 b wa-copot; cek "wa copot" "$kode" 0; cek "alamat wa kosong" "$(isi GOWA_URL)" ""; ada "wadahnya dibuang" 'rm -sf gowa' "$(cat "$T/log")"; cek "datanya tidak dibuang" "$(grep -c 'volume' "$T/log")" 0; b wa-copot; cek "copot dua kali" "$kode" 1
 siap; b pasang; echo 'profile wa.*wait-timeout' > "$T/rusak"; b wa-pasang; cek "wa gagal" "$kode" 1; cek "wa dibalikkan" "$(isi GOWA_URL)" ""; cek "yang terakhir tanpa wa" "$(grep wait-timeout "$T/log" | tail -n1 | grep -c 'profile wa')" 0
 siap; b pasang; sed -i 's#^GOWA_URL=.*#GOWA_URL=https://lain.id#' "$T/rumah/rahasia.env"; b wa-pasang; cek "alamat wa lain tidak ditimpa" "$(isi GOWA_URL)" https://lain.id
+# Pengirim email
+siap; b pasang; for x in '' pendek 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;reboot' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#x'; do echo "$x" > "$T/kunci"; MASUK=$T/kunci b email-pasang; cek "kunci email ditolak: $x" "$kode" 1; cek "email tetap kosong: $x" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""; done
+K=$(printf 'k%.0s' $(seq 40)); echo "$K" > "$T/kunci"; : > "$T/log"; MASUK=$T/kunci b email-pasang; cek "email pasang" "$kode" 0; cek "kunci email" "$(isi SMTP_PASSWORD)" "$K"; cek "alamat pengirim email" "$(isi SMTP_HOST) $(isi SMTP_USER)" "smtp.resend.com:465 resend"; cek "pengirim email" "$(isi MAIL_FROM)" '"BantuUMKM <kode@contoh.id>"'
+if grep -qF -- "$K" <<< "$keluar$(cat "$T/log")"; then cek "kunci email tidak tampil" tampil diam; fi
+b email-copot; cek "email copot" "$kode" 0; cek "kunci email dibuang" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""
+echo 'wait-timeout' > "$T/rusak"; MASUK=$T/kunci b email-pasang; cek "email gagal" "$kode" 1; cek "email dibalikkan" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""
 }
 case $1 in 5) bagian5; bagian5b ;; [1-7]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 7"; exit 1 ;; esac
 echo "bagian $1: $lolos lolos, $salah salah"; [ $salah = 0 ]

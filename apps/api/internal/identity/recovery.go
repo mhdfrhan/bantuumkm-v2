@@ -31,17 +31,22 @@ const (
 // MailOff dipakai selama pengirim emailnya belum terpasang, supaya layar tidak bilang kodenya terkirim.
 var MailOff = problem.New(http.StatusServiceUnavailable, "EMAIL_OFF", "Kode lewat email lagi nggak bisa dikirim.")
 
-// Mail menunggu di mail_outbox dalam keadaan terkunci. Pengirimnya dipasang di Fase 9.
+// Mail menunggu di mail_outbox dalam keadaan terkunci sampai diambil Sender.
 type Mail struct{ To, Subject, Text string }
 
 const mailPurpose = "mail"
 
-func (s Service) send(ctx context.Context, q *dbgen.Queries, m Mail) error {
+// noticeMinutes adalah umur kabar yang tidak memuat kode.
+const noticeMinutes = 24 * 60
+
+func (s Service) mailOn() bool { return s.Mail != nil && s.Mail() }
+
+func (s Service) send(ctx context.Context, q *dbgen.Queries, m Mail, minutes int) error {
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return err
 	}
-	return q.InsertMail(ctx, s.Box.Seal(mailPurpose, raw))
+	return q.InsertMail(ctx, dbgen.InsertMailParams{SealedMessage: s.Box.Seal(mailPurpose, raw), Minutes: int32(minutes)})
 }
 
 func OpenMail(box *secret.Box, sealed []byte) (m Mail, err error) {
@@ -58,7 +63,7 @@ func (s Service) notify(ctx context.Context, q *dbgen.Queries, user uuid.UUID, s
 	if err != nil || u.Email == nil || u.EmailVerifiedAt == nil {
 		return err
 	}
-	return s.send(ctx, q, Mail{*u.Email, subject, text + "\n\nKalau bukan kamu, ganti kata sandimu sekarang lewat Lupa kata sandi."})
+	return s.send(ctx, q, Mail{*u.Email, subject, text + "\n\nKalau bukan kamu, ganti kata sandimu sekarang lewat Lupa kata sandi."}, noticeMinutes)
 }
 
 func (s Service) newEmailCode(ctx context.Context, q *dbgen.Queries, user uuid.UUID, purpose, email, subject, intro string) (uuid.UUID, error) {
@@ -67,7 +72,7 @@ func (s Service) newEmailCode(ctx context.Context, q *dbgen.Queries, user uuid.U
 	if err != nil {
 		return id, err
 	}
-	return id, s.send(ctx, q, Mail{email, subject, intro + "\n\n" + code + "\n\nBerlaku " + strconv.Itoa(minutes) + " menit dan cuma bisa dipakai sekali. Tim BantuUMKM nggak pernah minta kode ini."})
+	return id, s.send(ctx, q, Mail{email, subject, intro + "\n\n" + code + "\n\nBerlaku " + strconv.Itoa(minutes) + " menit dan cuma bisa dipakai sekali. Tim BantuUMKM nggak pernah minta kode ini."}, minutes)
 }
 
 // checkEmailCode menyimpan percobaannya walau kodenya salah, jadi harus berjalan di transaksi sendiri.
@@ -99,7 +104,7 @@ func closeOnce(ctx context.Context, q *dbgen.Queries, id uuid.UUID) error {
 
 // RequestEmail mengirim kode ke email yang mau dipasang. Emailnya baru berlaku setelah kodenya dimasukkan.
 func (s Service) RequestEmail(ctx context.Context, user uuid.UUID, email, password string, b Browser) (id uuid.UUID, err error) {
-	if !s.Mail {
+	if !s.mailOn() {
 		return id, MailOff
 	}
 	if email, err = NormalizeEmail(email); err != nil {
@@ -156,7 +161,7 @@ func pad(ctx context.Context, start time.Time) {
 
 // Recover selalu menjawab sama, ada atau tidak ada akunnya.
 func (s Service) Recover(ctx context.Context, email string, b Browser) (id uuid.UUID, err error) {
-	if !s.Mail {
+	if !s.mailOn() {
 		return id, MailOff
 	}
 	if email, err = NormalizeEmail(email); err != nil {

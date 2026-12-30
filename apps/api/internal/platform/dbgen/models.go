@@ -1063,6 +1063,9 @@ type IdentityMailOutbox struct {
 	SealedMessage []byte
 	CreatedAt     time.Time
 	SentAt        *time.Time
+	ExpiresAt     time.Time
+	NextAt        time.Time
+	FailedAt      *time.Time
 }
 
 type IdentityPushDevice struct {

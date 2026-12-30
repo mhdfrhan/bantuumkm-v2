@@ -138,6 +138,42 @@ wa_copot() {
   bilang "Penghubung WA dicopot. Sambungan nomornya masih tersimpan di volume data-gowa"
 }
 
+# Kuncinya diketik sendiri di sini, tidak tampil di layar, dan tidak lewat baris perintah.
+email_pasang() {
+  butuh_rahasia
+  local kini kunci_email
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  read -rsp "Tempel kunci pengirim email dari Resend, lalu Enter: " kunci_email || true
+  echo
+  [[ "$kunci_email" =~ ^[A-Za-z0-9_-]{20,200}$ ]] || gagal "Kuncinya kosong atau ada huruf asing. Tidak ada yang diubah"
+  kunci
+  tulis SMTP_HOST smtp.resend.com:465
+  tulis SMTP_USER resend
+  tulis SMTP_PASSWORD "$kunci_email"
+  tulis MAIL_FROM "\"BantuUMKM <kode@$(nilai DOMAIN)>\""
+  tulis EMAIL_PROVIDER smtp
+  if ! nyalakan "$kini"; then
+    tulis EMAIL_PROVIDER ""
+    tulis SMTP_PASSWORD ""
+    nyalakan "$kini" || true
+    gagal "Server tidak mau menyala dengan isian itu. Dibalikkan seperti semula"
+  fi
+  bilang "Pengirim email terpasang. Selama Resend menolak kuncinya, kode lewat email tidak ditawarkan ke pelanggan"
+}
+
+email_copot() {
+  butuh_rahasia
+  local kini
+  kini=$(versi_kini)
+  [ -n "$(nilai EMAIL_PROVIDER)" ] || gagal "Pengirim email tidak terpasang"
+  kunci
+  tulis EMAIL_PROVIDER ""
+  tulis SMTP_PASSWORD ""
+  nyalakan "$kini" || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
+  bilang "Pengirim email dicopot. Kuncinya di Resend sebaiknya ikut dicabut"
+}
+
 # Nyala menurut Docker belum tentu bisa dibuka orang, jadi dicek lagi dari pintu depan.
 periksa() {
   butuh_rahasia
@@ -313,6 +349,8 @@ case ${1:-} in
   masa-uji) masa_uji ;;
   wa-pasang) wa_pasang ;;
   wa-copot) wa_copot ;;
+  email-pasang) email_pasang ;;
+  email-copot) email_copot ;;
   cadangkan) butuh_rahasia; [ -n "$(versi_kini)" ] || gagal "Belum ada yang terpasang"; cadangkan ;;
   daftar-cadangan) butuh_rahasia; VERSI=$(versi_kini) kerja --entrypoint ls restore -lh /cadangan ;;
   pulihkan) shift; pulihkan "$@" ;;
@@ -334,6 +372,7 @@ Pakai: ./bantu.sh <perintah>
   admin-pertama <email> <nama>            tautan buat Admin Utama pertama
   masa-uji                                simulasi bayar, pendaftaran dibuka, dan poster masa uji
   wa-pasang, wa-copot                     penghubung WA buat kode lupa kata sandi
+  email-pasang, email-copot               pengirim kode lewat email
   status, log [layanan]                   lihat keadaannya
 DAFTAR
     ;;

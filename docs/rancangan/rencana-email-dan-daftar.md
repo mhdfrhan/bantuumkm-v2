@@ -1,7 +1,7 @@
 # Email, dan daftar lewat email atau WA
 Diminta pemilik 29 Des 2026. Lanjutan dari [lupa sandi lewat WA](rencana-lupa-sandi-wa.md).
 
-> Status: **rencana, menunggu persetujuan.** Yang sudah dibuat cuma cadangan yang jujur waktu WA berhenti, di bagian 1.
+> Status: **rencana, menunggu persetujuan.** Yang sudah dibuat: cadangan yang jujur waktu WA berhenti di bagian 1, dan [pengirimnya](../decisions/0032-pengirim-email.md), yang belum dipasang.
 
 ## 1. Kalau WA berhenti
 | Keadaan | Yang dilihat pelanggan | Sekarang |
@@ -20,7 +20,8 @@ Diminta pemilik 29 Des 2026. Lanjutan dari [lupa sandi lewat WA](rencana-lupa-sa
 
 | Pilihan | Biaya | Catatan |
 |---|---|---|
-| **Cloudflare Email Sending (saran)** | [Mulai US$5 sebulan](https://developers.cloudflare.com/workers/platform/pricing/), sudah termasuk [3.000 surat](https://developers.cloudflare.com/email-service/platform/pricing/). Sesudahnya US$0,35 tiap 1.000 | Domainnya sudah di sana, dan bisa berdampingan dengan Email Routing. Masih beta, dan [batas harian akun baru](https://developers.cloudflare.com/email-service/platform/limits/) tidak ditulis angkanya |
+| **Resend, dipilih 30 Des 2026** | Gratis, [3.000 surat sebulan dan 100 sehari](https://resend.com/pricing) | Bisa berdampingan dengan Email Routing. Isi surat disimpan di sana 30 hari, jadi harus ditulis di halaman Privasi |
+| Cloudflare Email Sending | [Mulai US$5 sebulan](https://developers.cloudflare.com/workers/platform/pricing/), sudah termasuk [3.000 surat](https://developers.cloudflare.com/email-service/platform/pricing/). Sesudahnya US$0,35 tiap 1.000 | Domainnya sudah di sana, dan bisa berdampingan dengan Email Routing. Masih beta, dan [batas harian akun baru](https://developers.cloudflare.com/email-service/platform/limits/) tidak ditulis angkanya |
 | Penyedia lain lewat SMTP | Belum dibandingkan | Pindahnya cukup mengganti isian server |
 
 Servernya memakai SMTP biasa, jadi tidak terkunci ke satu penyedia.
@@ -28,8 +29,8 @@ Servernya memakai SMTP biasa, jadi tidak terkunci ke satu penyedia.
 ### Supaya tidak masuk spam
 Tidak ada yang bisa menjamin 100%. Yang dikerjakan mengikuti [aturan Gmail](https://support.google.com/a/answer/81126):
 - SPF, DKIM, dan DMARC dipasang. Ini tanda bahwa suratnya memang dari kita.
-- **Alamat dipisah.** Kode dari `akun.bantuumkm.id`, pengumuman dari `kabar.bantuumkm.id`. Kalau pengumumannya dilaporkan spam, kodenya tidak ikut kena.
-- Isi surat kode pendek, tanpa gambar besar, tanpa promo, dan tanpa tautan. **Kode, bukan tautan,** supaya orang tidak terbiasa menekan tautan di email.
+- **Alamat dipisah.** Kode dari `kode@bantuumkm.id`, pengumuman dari `kabar.bantuumkm.id`. Kalau pengumumannya dilaporkan spam, kodenya tidak ikut kena.
+- Isi surat kode pendek, gambarnya cuma logo kecil, tanpa promo, dan tanpa tautan. **Kode, bukan tautan,** supaya orang tidak terbiasa menekan tautan di email.
 - Pengumuman cuma ke yang mau, dengan tombol berhenti langganan sekali tekan. Pengingat tagihan dan keamanan tetap dikirim.
 - Alamat yang mental tidak dikirimi lagi. Laporan spam dijaga di bawah 0,1%.
 - Pengumuman dikirim bertahap, tidak sekaligus.
@@ -93,6 +94,6 @@ Menebak email terdaftar, mendaftar pakai email orang lain, kode email dipakai di
 Tahap 1 dan 2 bisa dibuat dan diuji dulu dengan pengirim tiruan. Akun aslinya baru dibutuhkan waktu dipasang.
 
 ## Yang dibutuhkan dari pemilik
-- Setuju biaya US$5 sebulan, atau minta penyedia lain dibandingkan dulu.
+- ~~Setuju biaya US$5 sebulan.~~ 30 Des 2026: yang gratis dulu.
 - Setuju nomor WA diminta waktu daftar, bukan sesudah masuk.
 - ~~Setuju cara bantuan tim di bagian 4.~~ Disetujui 29 Des 2026: kode sekali pakai, dan jeda 24 jam selama timnya satu orang.

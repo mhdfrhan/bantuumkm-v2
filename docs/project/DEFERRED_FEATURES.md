@@ -97,7 +97,7 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Alasan ditunda:** Dipakai untuk lupa sandi, ditunda ke akhir
 - **Status:** MOCK_ONLY
 - **Sudah siap:** Layar dan server lupa sandi, cek email, dan kabar perubahan akun. Suratnya menunggu terkunci di `mail_outbox`. Selama `EMAIL_PROVIDER` kosong, jalan email tidak ditawarkan. [Rencananya](../rancangan/rencana-email-dan-daftar.md)
-- **Belum tersedia:** Pengirimnya, domain pengirim
+- **Belum tersedia:** Akun pengirimnya. Programnya jadi 30 Des 2026, [keputusannya](../decisions/0032-pengirim-email.md)
 - **Bergantung pada:** T01-D
 - **Penyedia:** Belum dipilih
 - **Variabel lingkungan:** `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`

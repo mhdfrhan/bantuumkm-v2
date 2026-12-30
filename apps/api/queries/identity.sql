@@ -94,7 +94,13 @@ RETURNING email, code_hash;
 UPDATE identity.email_codes SET closed_at = now() WHERE id = $1 AND closed_at IS NULL;
 
 -- name: InsertMail :exec
-INSERT INTO identity.mail_outbox (sealed_message) VALUES ($1);
+INSERT INTO identity.mail_outbox (sealed_message, expires_at) VALUES ($1, now() + make_interval(mins => sqlc.arg(minutes)::int));
+
+-- name: ClaimMail :many
+SELECT letter::bigint AS letter, body::bytea AS body FROM identity.claim_mail(sqlc.arg(most)::int);
+
+-- name: SettleMail :exec
+SELECT identity.settle_mail(sqlc.arg(letter)::bigint, sqlc.arg(sent)::boolean);
 
 -- name: InsertSecurityEvent :exec
 INSERT INTO identity.security_events (user_id, event, request_id) VALUES ($1, $2, $3);

@@ -12,6 +12,7 @@ import (
 
 	"bantuumkm/api/internal/api"
 	"bantuumkm/api/internal/billing"
+	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/modules/industry"
 	"bantuumkm/api/internal/modules/industry/all"
 	"bantuumkm/api/internal/notify"
@@ -58,6 +59,11 @@ func run() error {
 	// Pengirim aslinya dipasang di Fase 9. Sampai itu, riwayatnya jalan dan antreannya dibuang tanpa dikirim ke mana pun.
 	rooms := industry.NewSet(d.MaxConns(), all.Modules)
 	go notify.Service{DB: d, Box: cfg.Box, Months: orders.Service{DB: d, Rooms: rooms, Box: cfg.Box}.BillMonths}.Watch(ctx)
+	if cfg.SMTP != nil {
+		post := &identity.Sender{DB: d, Box: cfg.Box, Post: cfg.SMTP}
+		cfg.MailReady = post.Ready
+		go post.Watch(ctx)
+	}
 	hub := live.New()
 	go hub.Run(ctx, d)
 	srv := &http.Server{

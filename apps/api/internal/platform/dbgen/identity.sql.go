@@ -13,6 +13,35 @@ import (
 	"github.com/google/uuid"
 )
 
+const claimMail = `-- name: ClaimMail :many
+SELECT letter::bigint AS letter, body::bytea AS body FROM identity.claim_mail($1::int)
+`
+
+type ClaimMailRow struct {
+	Letter int64
+	Body   []byte
+}
+
+func (q *Queries) ClaimMail(ctx context.Context, most int32) ([]ClaimMailRow, error) {
+	rows, err := q.db.Query(ctx, claimMail, most)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimMailRow{}
+	for rows.Next() {
+		var i ClaimMailRow
+		if err := rows.Scan(&i.Letter, &i.Body); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const closeEmailCode = `-- name: CloseEmailCode :execrows
 UPDATE identity.email_codes SET closed_at = now() WHERE id = $1 AND closed_at IS NULL
 `
@@ -271,11 +300,16 @@ func (q *Queries) InsertLoginAttempt(ctx context.Context, arg InsertLoginAttempt
 }
 
 const insertMail = `-- name: InsertMail :exec
-INSERT INTO identity.mail_outbox (sealed_message) VALUES ($1)
+INSERT INTO identity.mail_outbox (sealed_message, expires_at) VALUES ($1, now() + make_interval(mins => $2::int))
 `
 
-func (q *Queries) InsertMail(ctx context.Context, sealedMessage []byte) error {
-	_, err := q.db.Exec(ctx, insertMail, sealedMessage)
+type InsertMailParams struct {
+	SealedMessage []byte
+	Minutes       int32
+}
+
+func (q *Queries) InsertMail(ctx context.Context, arg InsertMailParams) error {
+	_, err := q.db.Exec(ctx, insertMail, arg.SealedMessage, arg.Minutes)
 	return err
 }
 
@@ -494,6 +528,20 @@ func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const settleMail = `-- name: SettleMail :exec
+SELECT identity.settle_mail($1::bigint, $2::boolean)
+`
+
+type SettleMailParams struct {
+	Letter int64
+	Sent   bool
+}
+
+func (q *Queries) SettleMail(ctx context.Context, arg SettleMailParams) error {
+	_, err := q.db.Exec(ctx, settleMail, arg.Letter, arg.Sent)
+	return err
 }
 
 const touchSession = `-- name: TouchSession :exec

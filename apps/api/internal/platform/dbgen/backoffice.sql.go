@@ -2841,7 +2841,7 @@ func (q *Queries) SweepLetters(ctx context.Context) (int64, error) {
 }
 
 const sweepMail = `-- name: SweepMail :execrows
-DELETE FROM identity.mail_outbox WHERE sent_at < now() - interval '30 days' OR (sent_at IS NULL AND created_at < now() - interval '7 days')
+DELETE FROM identity.mail_outbox WHERE sent_at < now() - interval '30 days' OR failed_at < now() - interval '30 days' OR (sent_at IS NULL AND created_at < now() - interval '7 days')
 `
 
 // Kode di surat yang seminggu tidak terkirim sudah lama mati, jadi mengirimnya cuma membingungkan.
@@ -3976,7 +3976,7 @@ func (q *Queries) UseMemberStep(ctx context.Context, arg UseMemberStepParams) (i
 }
 
 const waitingMail = `-- name: WaitingMail :one
-SELECT count(*) AS waiting, coalesce(min(created_at), now())::timestamptz AS oldest FROM identity.mail_outbox WHERE sent_at IS NULL
+SELECT count(*) AS waiting, coalesce(min(created_at), now())::timestamptz AS oldest FROM identity.mail_outbox WHERE sent_at IS NULL AND failed_at IS NULL AND expires_at > now()
 `
 
 type WaitingMailRow struct {

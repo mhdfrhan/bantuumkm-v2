@@ -37,8 +37,8 @@ Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana ya
 
 **Cloudflare**
 - [ ] DNS jenis A bernama `*` dan sertifikat asal `*.bantuumkm.id`, buat alamat toko. Tunggu blok Caddy-nya dibuat dulu.
-- [ ] **Email Routing buat email profesional** (`halo@`, `bantuan@`, `tagihan@`, `kerjasama@`, `privasi@`), gratis. Aku minta diingatkan. Daftarnya di `EXTERNAL_SETUP.md`, bagian Email.
-- [ ] Email Sending buat mengirim email, mulai US$5 sebulan. Tunggu aku setuju.
+- [x] Email Routing: `halo@`, `bantuan@`, `tagihan@`, `kerjasama@`, `privasi@` aktif sejak 30 Des 2026.
+- [ ] Resend buat mengirim email, paket gratis dulu. Programnya sudah jadi, tinggal akun, DNS, dan kuncinya.
 - [ ] R2 buat menyimpan foto.
 
 **Nomor, kunci, dan admin**

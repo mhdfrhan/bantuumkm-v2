@@ -116,7 +116,10 @@ const (
 )
 
 func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
-	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now, WA: whatsapp.New(cfg.WhatsApp), Mail: cfg.Mail}
+	if cfg.MailReady == nil {
+		cfg.MailReady = func() bool { return cfg.Mail }
+	}
+	accounts := identity.Service{DB: d, Box: cfg.Box, Now: time.Now, WA: whatsapp.New(cfg.WhatsApp), Mail: cfg.MailReady}
 	till := sales.Service{DB: d, Box: cfg.Box}
 	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box, Guard: accounts}
 	till.Kitchen = board

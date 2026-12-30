@@ -95,23 +95,26 @@ Calonnya **DOKU dan Midtrans**, dua-duanya didaftarkan. Pertanyaan yang harus di
 
 ### Email (D04)
 **Menerima dulu, gratis, lewat Cloudflare Email Routing.** Dikerjakan pemilik, diminta diingatkan 29 Des 2026. Semuanya diteruskan ke kotak surat pemilik. Alamat kotak suratnya jangan ditulis di repo.
-- [ ] `halo@bantuumkm.id` buat umum dan kontak di situs
-- [ ] `bantuan@bantuumkm.id` buat pelanggan yang butuh ditolong
-- [ ] `tagihan@bantuumkm.id` buat pembayaran dan uang balik
-- [ ] `kerjasama@bantuumkm.id` buat mendaftar ke Midtrans, DOKU, Meta, dan lainnya
-- [ ] `privasi@bantuumkm.id` buat permintaan soal data pribadi
+- [x] `halo@bantuumkm.id` buat umum dan kontak di situs
+- [x] `bantuan@bantuumkm.id` buat pelanggan yang butuh ditolong
+- [x] `tagihan@bantuumkm.id` buat pembayaran dan uang balik
+- [x] `kerjasama@bantuumkm.id` buat mendaftar ke Midtrans, DOKU, Meta, dan lainnya
+- [x] `privasi@bantuumkm.id` buat permintaan soal data pribadi
 - [ ] Kirim surat percobaan ke tiap alamat dari email lain, lalu isi kontaknya di admin, Pengaturan
 
 Email Routing cuma menerima. Membalas atas nama alamat itu, dan mengirim kode, butuh pengirim di bawah.
 
 - [ ] Siapkan domainnya dulu, karena email dikirim atas nama domain itu
 - [ ] Daftar akun
-- [ ] Pilih layanan
-- [ ] Verifikasi akun
+- [x] Pilih layanan: Resend, paket gratis, 30 Des 2026
+- [ ] Resend: tambah domain `bantuumkm.id`. Penerimaan surat (receiving), pelacak buka, dan pelacak klik dibiarkan mati
+- [ ] DNS jenis TXT bernama `_dmarc`, dan alamat `kode@` di Email Routing
+- [ ] Halaman Privasi menyebut Resend, sebelum dinyalakan
+- [ ] Kunci API `Sending access`, dibatasi ke `bantuumkm.id`, diketik sendiri lewat `sudo bantuumkm email-pasang`
 - – Sandbox
-- [ ] API
-- [ ] Variabel lingkungan: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`
-- [ ] Pasang pengirim yang mengosongkan `mail_outbox`. Kode cek email, kode lupa sandi, dan kabar perubahan akun sudah menunggu di sana sejak Fase 2
+- [ ] Variabel lingkungan: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, terisi sendiri oleh `email-pasang`
+- [ ] Coba kirim ke Gmail sungguhan, lalu cek masuk kotak utama dan tertulis SPF, DKIM, DMARC lolos
+- [x] Pengirim yang mengosongkan `mail_outbox`, dibuat 30 Des 2026. Kode cek email, kode lupa sandi, dan kabar perubahan akun sudah menunggu di sana sejak Fase 2
 - [ ] Webhook
 - [ ] Uji sukses: kode lupa sandi sampai
 - [ ] Uji gagal: alamat salah, penyedia mati

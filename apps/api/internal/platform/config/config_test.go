@@ -243,6 +243,21 @@ func TestWhatsApp(t *testing.T) {
 	}
 }
 
+func TestRealMail(t *testing.T) {
+	const pass = "kunci-percobaan-yang-panjang"
+	for k, v := range map[string]string{"DATABASE_URL": "x", "SECRET_KEY": base64.StdEncoding.EncodeToString(make([]byte, 32)), "ALLOWED_ORIGINS": "https://app.contoh.id",
+		"EMAIL_PROVIDER": "smtp", "SMTP_HOST": "smtp.contoh.id:465", "SMTP_USER": "api_token", "SMTP_PASSWORD": pass, "MAIL_FROM": "BantuUMKM <kode@akun.contoh.id>"} {
+		t.Setenv(k, v)
+	}
+	if c, err := Load(); err != nil || !c.Mail || c.SMTP == nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SMTP_HOST", "smtp.contoh.id:587")
+	if _, err := Load(); err == nil || strings.Contains(err.Error(), pass) {
+		t.Errorf("diterima atau bocor: %v", err)
+	}
+}
+
 func TestMail(t *testing.T) {
 	t.Setenv("DATABASE_URL", "x")
 	t.Setenv("SECRET_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
