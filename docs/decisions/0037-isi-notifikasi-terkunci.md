@@ -1,6 +1,6 @@
 # 0037. Notifikasi menampilkan nama dan isinya
 
-Tanggal: 30 Desember 2026. Status: diminta pemilik, dibuat dan servernya teruji di laptop. Belum dipasang. Melanjutkan [0036](0036-notifikasi-hp.md).
+Tanggal: 30 Desember 2026. Status: diminta pemilik, terpasang di server versi `545c285ff80a`. Tampilannya terbukti di HP tiruan, belum di HP asli. Melanjutkan [0036](0036-notifikasi-hp.md).
 
 ## Keputusan
 - Semua notifikasi HP langsung menampilkan nama, isi, dan rinciannya, seperti WA. Riwayat di aplikasi juga.

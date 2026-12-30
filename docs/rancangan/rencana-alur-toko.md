@@ -103,8 +103,8 @@ Jadi pesanan iseng yang belum diterima tidak memotong stok dan tidak masuk lapor
 
 | Catatan | Sekarang | Usulnya |
 |---|---|---|
-| Notifikasi | 60 hari, dibuat di laptop, belum dipasang | Tetap |
-| Kejadian keamanan akun dan perawatan server | 60 hari, dibuat di laptop, belum dipasang | Tetap |
+| Notifikasi | 60 hari, terpasang 30 Des 2026 | Tetap |
+| Kejadian keamanan akun dan perawatan server | 60 hari, terpasang 30 Des 2026 | Tetap |
 | Percobaan masuk | 30 hari | Tetap |
 | Nama, nomor, dan alamat pembeli di pesanan toko | 30 hari | Tetap |
 | Aktivitas biasa di usaha: ganti nama barang, ganti foto, ubah meja, buka toko | Selamanya | **60 hari** |

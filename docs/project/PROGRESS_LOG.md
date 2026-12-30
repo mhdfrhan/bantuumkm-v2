@@ -1,6 +1,15 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — Revisi dari percobaan toko sungguhan, terpasang versi 545c285ff80a
+Migrasi baru 00064 sampai 00066. [Keputusan notifikasinya](../decisions/0037-isi-notifikasi-terkunci.md), [daftar ujinya](UJI_MENYELURUH.md).
+- **Toko online:** halaman pesanan pembeli berubah sendiri, terima lawan batal tidak bentrok, pesanan dan chat tetap bunyi malam, pengirim chat beruntun disuruh menunggu 15 detik sampai 60 menit.
+- **Notifikasi:** nama dan isinya tampil, dikunci per HP. Bisa dihapus. Angka belum diurus ada di tiap menu dan di Perlu dicek.
+- **Ketemu waktu diuji:** expo-notifications mendiamkan kiriman yang cuma berisi data waktu aplikasinya terbuka. Sekarang `KabarService` menampilkannya sendiri.
+- **Aplikasi HP:** halaman menu, formulir, tampilan karyawan, dan halaman masuk dilihat di HP tiruan. Lebar 360 dan huruf besar dilihat di sebagian usaha saja.
+- **Dibuktikan:** uji pemasangan GitHub lolos, tiga migrasi masuk, semua layanan sehat, dan dua proyek tetangga tidak berubah. Kiriman notifikasinya baru tiruan, di HP tiruan.
+- **Belum:** aplikasi baru dipasang di HP asli pemilik dan notifikasi lewat Google sungguhan dilihat di sana. Kiriman berkunci lolos di uji server dengan Google tiruan.
+
 ## 30 Des 2026 — Task 11, alamat toko `nama.bantuumkm.id`
 - **Jadi:** `toko.caddy` (yang boleh dibuka lewat alamat toko), `depan.sh` (mengurus Caddy bersama dan membalikkan diri kalau ada alamat yang berubah), `toko-pasang` dan `toko-copot`. Nama sistem seperti `api-admin` tidak bisa lagi dipilih toko.
 - **Dibuktikan:** uji pemasangan di GitHub lolos dengan Caddy versi server, termasuk pengaman yang sengaja dirusak. Di server asli semua alamat menjawab sama, dan Goodman serta Sikuli tidak berubah.

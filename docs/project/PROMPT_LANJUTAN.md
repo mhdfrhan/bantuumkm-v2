@@ -8,7 +8,7 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (30 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Versi yang terpasang `b9bf1cd077b2`, migrasi sampai 00063. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
+- Cabang kerja `server-berbagi`. Versi yang terpasang `545c285ff80a`, migrasi sampai 00066. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
 - Servernya dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan tidak boleh mengganggu mereka.
 - Task 1 sampai 10 sisa MVP sudah terpasang. Task 11 menyala, tinggal dicoba dengan toko sungguhan. Task 12 belum.
 
@@ -28,7 +28,7 @@ Yang terbukti di server asli hari ini:
 | 11. Alamat toko `nama.bantuumkm.id` | 🟡 Menyala dan terbukti dari luar. Toko sungguhan belum dibuka dan dipesan |
 | 12. Aplikasi Android siap rilis | ⬜ Belum dimulai. Rencananya dulu, tunggu persetujuanku |
 
-Tidak ada kode yang setengah jadi. Yang perlu dicek pertama: uji GitHub `Pemasangan` nomor 52745431090 (menguji ulang `depan.sh`) lolos atau tidak. Server tidak perlu dipasang ulang, karena sesudah `b9bf1cd077b2` yang berubah cuma `depan.sh`, ujinya, dan catatan.
+Tidak ada kode yang setengah jadi. Revisi dari percobaan toko sungguhan sudah terpasang di server. Urutan berikutnya: pasang aplikasi baru di HP asliku dan coba notifikasinya, tanya lima keputusan di `docs/rancangan/rencana-alur-toko.md`, pandu satu foto absen asli, lalu tulis rencana task 12 dan berhenti menunggu persetujuanku. Semua fitur diuji lagi memakai `docs/project/UJI_MENYELURUH.md` sesudah MVP selesai.
 
 ## Task 9, foto disimpan di R2
 Kodenya teruji dengan R2 tiruan dan sudah terpasang, 30 Des 2026. R2 sudah tersambung, akun Cloudflare-nya terpisah dari akun domain. Keputusannya di `docs/decisions/0035-foto-di-r2.md`. Foto toko asli sudah dicoba dan lolos. Sisanya satu foto absen asli.
@@ -72,7 +72,7 @@ Yang lebih jauh, seperti Midtrans, DOKU, Biteship, NIB, PSE, orang hukum, dan HP
 - Fitur tambahan baru wajib punya contoh tampilan yang bisa dilihat tanpa masuk.
 - Kunci rahasia, kata sandi, dan kode jangan ditulis di chat, dokumen, atau Git, dan jangan minta aku mengirimnya lewat chat. Alamat Gmail, nomor HP, dan alamat IP juga jangan ditulis di repo.
 - Jangan matikan program yang bukan kamu nyalakan. Jangan memasang perangkat baru tanpa izinku. Hasil uji besar ditaruh di `D:\Herd\bantuumkm\uji-sementara`, karena disk C hampir penuh.
-- Migrasi 00001 sampai 00063 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
+- Migrasi 00001 sampai 00066 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
 - Port: 3000 situs, 3001 dashboard, 3002 admin, 3003 aplikasi HP, juga waktu uji.
 
 ## Alat yang sudah ada
