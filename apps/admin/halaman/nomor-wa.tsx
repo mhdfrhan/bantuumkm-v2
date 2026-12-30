@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { CopyIcon, MessageCircleIcon, QrCodeIcon, RefreshCwIcon } from 'lucide-react';
 import { tautanWa } from '@bantu/data/nota';
-import type { CobaWa, KeadaanWa, SambungWa } from '@bantu/data/tipe-admin';
+import type { CobaWa, KeadaanObrolan, KeadaanWa, SambungWa } from '@bantu/data/tipe-admin';
 import { kapan } from '@bantu/data/waktu';
 import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
@@ -24,25 +24,38 @@ const SEBAB = {
   berganti: { judul: 'Nomornya berganti', ket: 'Yang nyambung sekarang beda dari sebelumnya. Pastiin ini nomormu, terus nyalain lagi.' },
   ditolak: { judul: 'Sambungannya ditolak WhatsApp', ket: 'Bisa jadi penghubungnya perlu diperbarui di server. Kabari yang ngurus server.' },
 } as const;
-function baca(k: KeadaanWa): { judul: string; ket: string; nada: Nada; label: string } {
+type Keadaan = KeadaanWa | KeadaanObrolan;
+/** Nomor kode dan nomor obrolan pakai layar yang sama, tapi nomor dan catatannya selalu terpisah. */
+const NOMOR = {
+  kode: { keadaan: () => layanan.keadaanWa(), sambung: (n: string) => layanan.sambungkanWa(n), lepas: () => layanan.lepasWa(), nyala: (ya: boolean) => layanan.nyalakanWa(ya), coba: () => layanan.cobaWa(), sebut: 'Kode lewat WA', yakin: 'Yakin? Kodenya ikut mati' },
+  obrolan: { keadaan: () => layanan.keadaanObrolan(), sambung: (n: string) => layanan.sambungkanObrolan(n), lepas: () => layanan.lepasObrolan(), nyala: (ya: boolean) => layanan.nyalakanObrolan(ya), coba: () => layanan.cobaObrolan(), sebut: 'Jawaban AI di WA', yakin: 'Yakin? Jawabannya ikut mati' },
+} as const;
+type Nomor = keyof typeof NOMOR;
+function baca(k: Keadaan): { judul: string; ket: string; nada: Nada; label: string } {
   if (!k.terpasang) return { judul: 'Penghubungnya belum dipasang', ket: 'Program penghubung WA harus dipasang dulu di server. Sesudah itu nomornya disambungkan dari halaman ini.', nada: 'biasa', label: 'Belum siap' };
   if (k.berhenti) return { ...SEBAB[k.berhenti.sebab], nada: 'penting', label: 'Berhenti' };
   if (k.sambungan === 'kosong') return { judul: 'Belum ada nomor', ket: 'Siapin satu nomor khusus, terus sambungkan di sini.', nada: 'biasa', label: 'Belum ada' };
   if (k.sambungan === 'putus') return { judul: 'Sambungannya putus', ket: 'Biasanya nyambung sendiri. Kalau lama, cek HP-nya nyala dan ada internet.', nada: 'tunggu', label: 'Putus' };
+  if ('ai_siap' in k) {
+    if (!k.ai_siap) return { judul: 'Kunci AI belum dipasang', ket: 'Pasang dulu kuncinya di Sambungan luar, baru jawabannya bisa dinyalain.', nada: 'tunggu', label: 'Belum siap' };
+    if (!k.nyala) return { judul: 'Udah nyambung, belum dinyalain', ket: 'Selama mati, nggak ada chat yang dibalas otomatis.', nada: 'tunggu', label: 'Siap' };
+    return k.terpakai >= k.jatah ? { judul: 'Jatah hari ini habis', ket: 'Chat yang masuk nggak dibalas otomatis sampai jatahnya ada lagi. Cek langsung di HP-nya.', nada: 'tunggu', label: 'Jatah habis' } : { judul: 'Jawaban AI jalan', ket: 'Chat ke nomor ini dijawab dari bahan yang udah kamu siapin.', nada: 'aman', label: 'Nyala' };
+  }
   if (!k.nyala) return { judul: 'Udah nyambung, belum dinyalain', ket: 'Coba dulu nomornya. Kalau dibalas, baru nyalain buat pelanggan.', nada: 'tunggu', label: 'Siap' };
   return k.terpakai >= k.jatah ? { judul: 'Jatah hari ini habis', ket: 'Pelanggan diarahkan ke email sampai jatahnya ada lagi.', nada: 'tunggu', label: 'Jatah habis' } : { judul: 'Kode lewat WA jalan', ket: 'Pelanggan bisa minta kode lupa kata sandi lewat nomor ini.', nada: 'aman', label: 'Nyala' };
 }
 /** Selama batas dari WhatsApp belum habis, jangan ngirim apa pun. Server juga nolak. */
-const dibatasi = (k: KeadaanWa) => !!k.berhenti?.sampai && new Date(k.berhenti.sampai) > new Date();
+const dibatasi = (k: Keadaan) => !!k.berhenti?.sampai && new Date(k.berhenti.sampai) > new Date();
 const ALAS: Record<Nada, string> = { aman: 'bg-mint', tunggu: 'bg-krem', penting: 'bg-peach', biasa: 'bg-white' };
 
-export function NomorWa() {
+export function NomorWa({ nomor = 'kode' }: { nomor?: Nomor }) {
+  const N = NOMOR[nomor];
   const { boleh, jalankan } = useAdmin();
-  const dari = useAmbil('nomor-wa', () => layanan.keadaanWa());
+  const dari = useAmbil<Keadaan>(`nomor-wa-${nomor}`, () => N.keadaan());
   const [buka, aturBuka] = useState<'sambung' | 'coba' | null>(null);
   const [sibuk, aturSibuk] = useState(false);
   const bisa = boleh('sistem', 'atur');
-  async function kerjakan(f: () => ReturnType<typeof layanan.lepasWa>, jadi: string) {
+  async function kerjakan(f: () => ReturnType<typeof N.lepas>, jadi: string) {
     aturSibuk(true);
     const h = await jalankan(f);
     aturSibuk(false);
@@ -52,6 +65,7 @@ export function NomorWa() {
   return (
     <Ambil dari={dari}>{(k) => {
       const s = baca(k);
+      const obrolan = 'ai_siap' in k ? k : null;
       return (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="grid gap-5">
@@ -64,16 +78,18 @@ export function NomorWa() {
               {k.terpasang && bisa && <div className="grid gap-3 sm:flex sm:items-center">
                 {k.sambungan === 'kosong'
                   ? <Button size="lg" onClick={() => aturBuka('sambung')}><QrCodeIcon />Sambungkan nomor</Button>
-                  : <><Button size="lg" disabled={k.sambungan !== 'jalan' || dibatasi(k)} onClick={() => aturBuka('coba')}><MessageCircleIcon />Coba nomornya</Button><TombolYakin teks="Lepas nomor" yakin="Yakin? Kodenya ikut mati" disabled={sibuk} onYakin={() => kerjakan(() => layanan.lepasWa(), 'Nomornya udah dilepas')} /></>}
+                  : <><Button size="lg" disabled={k.sambungan !== 'jalan' || dibatasi(k)} onClick={() => aturBuka('coba')}><MessageCircleIcon />Coba nomornya</Button><TombolYakin teks="Lepas nomor" yakin={N.yakin} disabled={sibuk} onYakin={() => kerjakan(() => N.lepas(), 'Nomornya udah dilepas')} /></>}
               </div>}
             </section>
             {k.terpasang && <section aria-label="Pemakaian" className="grid gap-5 rounded-[2rem] bg-white p-6 sm:p-8">
-              <Saklar nama="Kode lupa kata sandi lewat WA" ket={k.sambungan === 'kosong' ? 'Sambungkan nomornya dulu.' : k.nyala ? 'Kelihatan di halaman Lupa kata sandi.' : 'Pelanggan cuma lihat pilihan email.'} nyala={k.nyala} disabled={!bisa || sibuk || (!k.nyala && (k.sambungan !== 'jalan' || dibatasi(k)))} onUbah={(ya) => void kerjakan(() => layanan.nyalakanWa(ya), ya ? 'Kode lewat WA udah nyala' : 'Kode lewat WA udah mati')} />
+              <Saklar nama={obrolan ? 'Jawab otomatis pakai AI' : 'Kode lupa kata sandi lewat WA'} ket={k.sambungan === 'kosong' ? 'Sambungkan nomornya dulu.' : obrolan ? (k.nyala ? 'Yang nggak ada bahannya diterusin ke tim.' : 'Chat yang masuk cuma kelihatan di HP nomornya.') : k.nyala ? 'Kelihatan di halaman Lupa kata sandi.' : 'Pelanggan cuma lihat pilihan email.'} nyala={k.nyala} disabled={!bisa || sibuk || (!k.nyala && (k.sambungan !== 'jalan' || dibatasi(k) || (!!obrolan && !obrolan.ai_siap)))} onUbah={(ya) => void kerjakan(() => N.nyala(ya), `${N.sebut} udah ${ya ? 'nyala' : 'mati'}`)} />
               <dl className="grid gap-4 sm:grid-cols-2">
-                <Fakta nama="Kode sehari terakhir">{k.terpakai} dari {k.jatah}{boleh('sistem') && <> <Link href="/sistem?cari=Jatah%20kode%20WA" className="font-bold text-hijau underline underline-offset-4">Ubah</Link></>}</Fakta>
-                <Fakta nama="Akun yang nomornya udah dicek">{k.akun_dicek} dari {k.akun_semua}</Fakta>
+                <Fakta nama={obrolan ? 'Balasan sehari terakhir' : 'Kode sehari terakhir'}>{k.terpakai} dari {k.jatah} <Link href={obrolan ? '/sistem?cari=WA%20obrolan' : '/sistem?cari=Jatah%20kode%20WA'} className="font-bold text-hijau underline underline-offset-4">Ubah</Link></Fakta>
+                {!obrolan && 'akun_dicek' in k && <Fakta nama="Akun yang nomornya udah dicek">{k.akun_dicek} dari {k.akun_semua}</Fakta>}
+                {obrolan && <Fakta nama="Nunggu dibalas tim">{obrolan.nunggu_tim ? `${obrolan.nunggu_tim} orang` : 'Nggak ada'}{obrolan.nunggu_tim > 0 && boleh('tiket') && <> <Link href="/tiket?bagian=wa" className="font-bold text-hijau underline underline-offset-4">Lihat</Link></>}</Fakta>}
                 <Fakta nama="Balasan terakhir ke pelanggan">{k.balasan_terakhir ? kapan(k.balasan_terakhir) : 'Belum pernah'}</Fakta>
-                <Fakta nama="Cadangan kalau WA berhenti">{k.email_siap ? 'Email' : 'Halaman Kontak aja, pengirim emailnya belum dipasang'}</Fakta>
+                {!obrolan && 'email_siap' in k && <Fakta nama="Cadangan kalau WA berhenti">{k.email_siap ? 'Email' : 'Halaman Kontak aja, pengirim emailnya belum dipasang'}</Fakta>}
+                {obrolan && <Fakta nama="Pertanyaan belum terjawab">{obrolan.belum_terjawab || 'Nggak ada'}{obrolan.belum_terjawab > 0 && boleh('tulisan') && <> <Link href="/tulisan?bagian=ai" className="font-bold text-hijau underline underline-offset-4">Lihat</Link></>}</Fakta>}
                 <Fakta nama="Terakhir dicoba tim">{k.tes_terakhir ? kapan(k.tes_terakhir) : 'Belum pernah'}</Fakta>
               </dl>
               <div className="grid gap-3 sm:flex sm:items-center"><Button variant="secondary" onClick={dari.ulang}><RefreshCwIcon />Cek lagi</Button><p className="text-center text-base text-sekunder">{k.sambungan === 'kosong' ? 'Belum ada nomor' : `${k.sambungan === 'jalan' ? 'Nyambung' : 'Putus'} sejak ${kapan(k.sejak).toLowerCase()}`}</p></div>
@@ -81,23 +97,30 @@ export function NomorWa() {
           </div>
           <div className="grid gap-5">
             <Petunjuk judul="Nyiapin nomornya" isi={[
-              <>Beli satu nomor baru, khusus buat ini. Jangan pakai nomor pribadi atau nomor bantuan pelanggan.</>,
+              nomor === 'obrolan' ? <>Siapin satu nomor buat obrolan. Harus beda dari nomor kode, dan jangan pakai nomor pribadi.</> : <>Beli satu nomor baru, khusus buat ini. Jangan pakai nomor pribadi atau nomor bantuan pelanggan.</>,
               <>Pasang WhatsApp atau WhatsApp Business di HP, terus isi nama dan foto BantuUMKM.</>,
               <>Pakai wajar dulu beberapa hari. Nomor yang baru banget lebih gampang dibatasi.</>,
               <>Tekan <b>Sambungkan nomor</b>, terus pindai QR-nya dari HP itu.</>,
-              <>Tekan <b>Coba nomornya</b>. Kalau dibalas, nyalain kodenya.</>,
+              <>Tekan <b>Coba nomornya</b>. Kalau dibalas, nyalain {nomor === 'obrolan' ? 'jawabannya' : 'kodenya'}.</>,
             ]} />
+            {nomor === 'obrolan' && <Petunjuk judul="Cara AI ngebalas" bulat isi={[
+              <>Cuma ngebalas orang yang chat duluan, nggak pernah ngirim promo dan nggak masuk grup.</>,
+              <>Jawabannya cuma dari bahan di Tulisan, bagian Jawaban AI. Kalau nggak ada bahannya, AI nggak nebak.</>,
+              <>Kalau orangnya tulis <b>tim</b>, AI diam 12 jam dan nomornya muncul di Tiket.</>,
+              <>Kalau kamu balas sendiri dari HP nomor itu, AI juga diam 12 jam buat orang itu.</>,
+              <>Isi chatnya nggak kami simpan. Yang dicatat cuma pertanyaan yang belum terjawab.</>,
+            ]} />}
             <Petunjuk judul="Biar nomornya awet" bulat isi={[
               <>HP-nya tetap nyala dan nyambung internet. Kalau 14 hari nggak kebuka, sambungannya lepas sendiri.</>,
               <>Jangan dipakai ngirim promo, nota, atau pesan massal.</>,
-              <>Kami cuma balas orang yang ngirim duluan, paling banyak tiga kali sejam tiap nomor.</>,
-              <>Begitu ada peringatan dari WhatsApp, kodenya mati sendiri dan muncul di Beranda.</>,
+              ...(nomor === 'kode' ? [<>Kami cuma balas orang yang ngirim duluan, paling banyak tiga kali sejam tiap nomor.</>] : []),
+              <>Begitu ada peringatan dari WhatsApp, {nomor === 'obrolan' ? 'jawabannya' : 'kodenya'} mati sendiri dan muncul di Beranda.</>,
               <>Ganti nomor: tekan <b>Lepas nomor</b>, terus sambungkan yang baru.</>,
             ]} />
           </div>
           {!bisa && <p className="text-sekunder">Peranmu cuma bisa lihat. Yang bisa ngatur punya izin penuh di Pengaturan sistem.</p>}
-          <Panel buka={buka === 'sambung'} onBuka={(b) => { aturBuka(b ? 'sambung' : null); dari.ulang(); }} tengah judul="Sambungkan nomor">{buka === 'sambung' && <Sambung ulang={dari.ulang} jalan={k.sambungan === 'jalan'} onBeres={() => { aturBuka(null); kabari('Nomornya udah nyambung'); }} />}</Panel>
-          <Panel buka={buka === 'coba'} onBuka={(b) => aturBuka(b ? 'coba' : null)} tengah judul="Coba nomornya">{buka === 'coba' && <Coba ulang={dari.ulang} terakhir={k.tes_terakhir} />}</Panel>
+          <Panel buka={buka === 'sambung'} onBuka={(b) => { aturBuka(b ? 'sambung' : null); dari.ulang(); }} tengah judul="Sambungkan nomor">{buka === 'sambung' && <Sambung mulaiSambung={N.sambung} ulang={dari.ulang} jalan={k.sambungan === 'jalan'} onBeres={() => { aturBuka(null); kabari('Nomornya udah nyambung'); }} />}</Panel>
+          <Panel buka={buka === 'coba'} onBuka={(b) => aturBuka(b ? 'coba' : null)} tengah judul="Coba nomornya">{buka === 'coba' && <Coba mulaiCoba={N.coba} ulang={dari.ulang} terakhir={k.tes_terakhir} />}</Panel>
         </div>
       );
     }}</Ambil>
@@ -120,7 +143,7 @@ function useTunggu(ulang: () => void, jalan: boolean) {
 /** QR-nya cuma hidup sebentar, jadi diganti sendiri. Dibatasi supaya halaman yang ditinggal nggak nanya WhatsApp terus. */
 const QR_ULANG = 6;
 const CARA = [{ nilai: 'qr', teks: 'Pindai QR' }, { nilai: 'kode', teks: 'Pakai kode' }] as const;
-function Sambung({ ulang, jalan, onBeres }: { ulang: () => void; jalan: boolean; onBeres: () => void }) {
+function Sambung({ mulaiSambung, ulang, jalan, onBeres }: { mulaiSambung: (nomor: string) => ReturnType<typeof layanan.sambungkanWa>; ulang: () => void; jalan: boolean; onBeres: () => void }) {
   const [cara, aturCara] = useState<'qr' | 'kode'>('qr');
   const [isi, aturIsi] = useState<SambungWa | null>(null);
   const [basi, aturBasi] = useState(false);
@@ -132,7 +155,7 @@ function Sambung({ ulang, jalan, onBeres }: { ulang: () => void; jalan: boolean;
   useEffect(() => { if (!isi) return; const t = setTimeout(() => aturBasi(true), isi.detik * 1000); return () => clearTimeout(t); }, [isi]);
   const mulai = (x: SambungWa) => { aturBasi(false); aturIsi(x); };
   const ganti = basi && cara === 'qr' && sisa > 0;
-  const ambil = useEffectEvent(async (dipakai: () => boolean) => { const h = await jalankan(() => layanan.sambungkanWa('')); if (!dipakai()) return; aturSisa((n) => (h.ok ? n - 1 : 0)); if (h.ok) mulai(h.data); });
+  const ambil = useEffectEvent(async (dipakai: () => boolean) => { const h = await jalankan(() => mulaiSambung('')); if (!dipakai()) return; aturSisa((n) => (h.ok ? n - 1 : 0)); if (h.ok) mulai(h.data); });
   useEffect(() => { if (!ganti) return; let hidup = true; void ambil(() => hidup); return () => { hidup = false; }; }, [ganti]);
   return (
     <div className="grid gap-5">
@@ -147,7 +170,7 @@ function Sambung({ ulang, jalan, onBeres }: { ulang: () => void; jalan: boolean;
         <p>Di HP nomor itu, buka WhatsApp, pilih <b>Perangkat tertaut</b>, <b>Tautkan perangkat</b>, terus <b>Tautkan dengan nomor telepon</b>. Ketik kode ini.</p>
       </div>}
       {ganti ? <p role="status" className="grid min-h-72 place-items-center rounded-3xl bg-abu p-6 text-center">Lagi ambil QR baru. Tunggu sebentar, ya.</p> : isi && !basi ? <p role="status" className="text-base text-sekunder">Nunggu nomornya nyambung. Halaman ini berubah sendiri.</p> : (
-        <Formulir key={cara} tombol={basi ? (cara === 'qr' ? 'Ambil QR baru' : 'Minta kode baru') : cara === 'qr' ? 'Tampilkan QR' : 'Minta kodenya'} kirim={(d) => layanan.sambungkanWa(cara === 'qr' ? '' : d('nomor'))} onBeres={(x) => { aturSisa(QR_ULANG); mulai(x); }}>
+        <Formulir key={cara} tombol={basi ? (cara === 'qr' ? 'Ambil QR baru' : 'Minta kode baru') : cara === 'qr' ? 'Tampilkan QR' : 'Minta kodenya'} kirim={(d) => mulaiSambung(cara === 'qr' ? '' : d('nomor'))} onBeres={(x) => { aturSisa(QR_ULANG); mulai(x); }}>
           {(salah) => <>
             {basi && <p className="rounded-2xl bg-krem px-5 py-4">{cara === 'qr' ? 'QR-nya udah lewat waktunya.' : 'Kodenya udah lewat waktunya.'}</p>}
             {cara === 'qr' ? <p>QR-nya cuma sebentar, jadi siapin HP-nya dulu di menu <b>Perangkat tertaut</b>.</p> : <Isian label="Nomor WA yang disambungkan" name="nomor" type="tel" autoComplete="off" placeholder="0812 3456 7890" bantu="Dipakai kalau halaman ini dibuka di HP yang sama, jadi QR-nya nggak bisa dipindai." salah={salah.nomor} />}
@@ -157,13 +180,13 @@ function Sambung({ ulang, jalan, onBeres }: { ulang: () => void; jalan: boolean;
     </div>
   );
 }
-function Coba({ ulang, terakhir }: { ulang: () => void; terakhir: string | null }) {
+function Coba({ mulaiCoba, ulang, terakhir }: { mulaiCoba: () => ReturnType<typeof layanan.cobaWa>; ulang: () => void; terakhir: string | null }) {
   const [isi, aturIsi] = useState<CobaWa | null>(null);
   const [awal] = useState(terakhir);
   const dibalas = !!isi && terakhir !== awal;
   useTunggu(ulang, !!isi && !dibalas);
   if (dibalas) return <p role="status" className="rounded-3xl bg-mint p-6"><b className="block text-lg">Jalan!</b>Pesannya sampai dan udah kami balas. Cek balasannya di WA-mu. Kalau balasannya nggak masuk, jangan dinyalain dulu.</p>;
-  if (!isi) return <Formulir tombol="Mulai coba" kirim={() => layanan.cobaWa()} onBeres={aturIsi}>{() => <p>Caranya sama kayak pelanggan: kamu kirim satu pesan dari WA pribadimu, terus nomor ini balas.</p>}</Formulir>;
+  if (!isi) return <Formulir tombol="Mulai coba" kirim={mulaiCoba} onBeres={aturIsi}>{() => <p>Caranya sama kayak pelanggan: kamu kirim satu pesan dari WA pribadimu, terus nomor ini balas.</p>}</Formulir>;
   return (
     <div className="grid gap-4">
       <div className="flex items-center gap-2 rounded-2xl bg-abu py-2 pr-2 pl-4"><p className="min-w-0 flex-1 font-bold break-words">{isi.pesan}</p><button type="button" aria-label="Salin pesannya" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-mint" onClick={() => void navigator.clipboard.writeText(isi.pesan).then(() => kabari('Pesannya udah disalin'), () => ingatkan('Belum kesalin. Salin manual, ya.'))}><CopyIcon className="size-5" aria-hidden /></button></div>

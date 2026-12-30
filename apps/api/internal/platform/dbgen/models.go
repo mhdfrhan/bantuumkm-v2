@@ -985,6 +985,33 @@ type IdentityBookingLink struct {
 	RevokedAt  *time.Time
 }
 
+type IdentityChatChannel struct {
+	OnlyOne    bool
+	Enabled    bool
+	Link       string
+	PhoneE164  *string
+	LinkAt     time.Time
+	StopReason *string
+	StoppedAt  *time.Time
+	StopUntil  *time.Time
+}
+
+type IdentityChatPerson struct {
+	Person     []byte
+	GreetedAt  *time.Time
+	QuietUntil *time.Time
+	SeenAt     time.Time
+}
+
+type IdentityChatQuestion struct {
+	ID        uuid.UUID
+	Question  string
+	Reason    string
+	PhoneE164 *string
+	CreatedAt time.Time
+	DoneAt    *time.Time
+}
+
 type IdentityEmailCode struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

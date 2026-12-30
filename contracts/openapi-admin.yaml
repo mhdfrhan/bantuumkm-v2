@@ -1006,6 +1006,79 @@ paths:
       x-hak: atur
       requestBody: { $ref: '#/components/requestBodies/Isian' }
       responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/keadaanObrolan:
+    post:
+      operationId: keadaanObrolan
+      summary: 'Keadaan nomor WA buat obrolan.'
+      x-isian: ''
+      x-jawaban: 'KeadaanObrolan'
+      x-menu: 'sistem'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/sambungkanObrolan:
+    post:
+      operationId: sambungkanObrolan
+      summary: 'Mulai menyambungkan nomor. Nomor kosong berarti lewat QR. Buat nomor obrolan.'
+      x-isian: 'nomor: string'
+      x-jawaban: 'SambungWa'
+      x-menu: 'sistem'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/lepasObrolan:
+    post:
+      operationId: lepasObrolan
+      summary: 'Lepas nomor obrolan. Jawabannya ikut mati.'
+      x-isian: ''
+      x-jawaban: 'null'
+      x-menu: 'sistem'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/nyalakanObrolan:
+    post:
+      operationId: nyalakanObrolan
+      summary: 'Nyalakan atau matikan jawaban AI di WA.'
+      x-isian: 'ya: boolean'
+      x-jawaban: 'null'
+      x-menu: 'sistem'
+      x-hak: atur
+      x-kode: true
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/cobaObrolan:
+    post:
+      operationId: cobaObrolan
+      summary: 'Pesan yang dikirim tim buat mencoba nomornya. Buat nomor obrolan.'
+      x-isian: ''
+      x-jawaban: 'CobaWa'
+      x-menu: 'sistem'
+      x-hak: atur
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/daftarTanyaWa:
+    post:
+      operationId: daftarTanyaWa
+      summary: 'Pertanyaan WA yang belum terjawab. Nomornya cuma kelihatan buat yang bisa buka Tiket.'
+      x-isian: ''
+      x-jawaban: 'TanyaWa[]'
+      x-menu: 'tiket|tulisan'
+      x-hak: lihat
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
+  /v1/admin/beresTanyaWa:
+    post:
+      operationId: beresTanyaWa
+      summary: 'Tandai pertanyaannya beres. Nomornya dibuang.'
+      x-isian: 'tanyaId: Id'
+      x-jawaban: 'null'
+      x-menu: 'tiket|tulisan'
+      x-hak: ubah
+      requestBody: { $ref: '#/components/requestBodies/Isian' }
+      responses: { default: { $ref: '#/components/responses/Hasil' } }
   /v1/admin/bahanAi:
     post:
       operationId: bahanAi

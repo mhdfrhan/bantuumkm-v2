@@ -120,7 +120,7 @@ func (q *Queries) InsertWaTest(ctx context.Context) (uuid.UUID, error) {
 }
 
 const lastWaReplies = `-- name: LastWaReplies :many
-SELECT DISTINCT ON (purpose = 'test') (purpose = 'test')::boolean AS test, replied_at FROM identity.wa_codes WHERE replied_at IS NOT NULL ORDER BY purpose = 'test', replied_at DESC
+SELECT DISTINCT ON (purpose = 'test') (purpose = 'test')::boolean AS test, replied_at FROM identity.wa_codes WHERE replied_at IS NOT NULL AND NOT (purpose = 'test' AND closed_at IS NOT NULL) ORDER BY purpose = 'test', replied_at DESC
 `
 
 type LastWaRepliesRow struct {

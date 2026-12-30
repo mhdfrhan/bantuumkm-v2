@@ -420,6 +420,21 @@ func (d *Desk) home() (any, error) {
 		if note != "" {
 			add("wa", "Kode lewat WA nggak jalan", note, true, "/sistem?bagian=wa")
 		}
+		if note, err = d.chatTodo(); err != nil {
+			return nil, err
+		}
+		if note != "" {
+			add("obrolan", "Jawaban AI di WA berhenti", note, true, "/sistem?bagian=obrolan")
+		}
+	}
+	if see("tiket") {
+		n, err := d.CountQuestions(d.ctx)
+		if err != nil {
+			return nil, err
+		}
+		if n.Waiting > 0 {
+			add("tanya-wa", "Ada yang nunggu dibalas di WA", fmt.Sprintf("%d orang minta dibalas tim", n.Waiting), true, "/tiket?bagian=wa")
+		}
 	}
 	if see("usaha") && d.special("data_usaha") {
 		rows, err := d.OpenHelps(d.ctx)

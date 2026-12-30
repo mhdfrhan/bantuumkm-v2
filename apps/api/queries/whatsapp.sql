@@ -68,4 +68,4 @@ SELECT count(*) FILTER (WHERE phone_verified_at IS NOT NULL) AS proven, count(*)
 
 -- name: LastWaReplies :many
 -- Balasan terakhir buat pelanggan, dan buat percobaan dari tim.
-SELECT DISTINCT ON (purpose = 'test') (purpose = 'test')::boolean AS test, replied_at FROM identity.wa_codes WHERE replied_at IS NOT NULL ORDER BY purpose = 'test', replied_at DESC;
+SELECT DISTINCT ON (purpose = 'test') (purpose = 'test')::boolean AS test, replied_at FROM identity.wa_codes WHERE replied_at IS NOT NULL AND NOT (purpose = 'test' AND closed_at IS NOT NULL) ORDER BY purpose = 'test', replied_at DESC;

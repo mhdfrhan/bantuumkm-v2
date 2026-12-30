@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — AI penjawab WA tahap 2: sambungan ke nomor obrolan
+- **Isi:** chat ke nomor obrolan dijawab AI dari bahan yang sama dengan Coba tanya. Ada saklar, jatah, jam menjawab, oper ke tim, dan daftar pertanyaan yang belum terjawab. Keputusannya [0031](../decisions/0031-obrolan-wa-ai.md).
+- **Admin:** Pengaturan sistem bagian WA obrolan, Tiket bagian Dari WA, dan Tulisan bagian Jawaban AI. Beranda mengingatkan kalau berhenti atau ada yang menunggu dibalas.
+- **Situs:** halaman Privasi menyebut layanan AI pihak lain buat chat WA.
+- **Database/API:** migrasi 00058 (tiga tabel baru), 7 fungsi admin baru.
+- **Diuji:** empat uji integrasi baru, termasuk kabar palsu, permintaan kode, suruhan ke AI, jatah, izin tiap peran, dan server pelanggan yang mencoba menyalakan. Uji nomor kode tetap lulus. Dicoba juga dengan AI asli dan penghubung tiruan, layar dilihat di 360 dan 1440.
+- **Belum:** nomor WA asli. Belum di-commit dan belum terpasang. Saklarnya mati.
+
 ## 30 Des 2026 — Guliran halus, bagian empat langkah penuh, dan kecepatan dikejar ke 100
 - **Permintaan pemilik:** kecepatan 100 tanpa mengubah gaya dan animasi, bagian "Mulainya cuma empat langkah" penuh tanpa putih di kiri kanan, dan guliran pakai Lenis tanpa patah-patah.
 - **Lenis 1.3.32** (izin pemilik) dipasang di situs publik, cuma dimuat di perangkat dengan mouse atau touchpad. Berhenti sendiri selagi poster atau panel terbuka, dan mati kalau perangkatnya minta gerak dikurangi.
@@ -9,7 +17,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Kecepatan:** huruf dipindah ke woff2 (70 KB jadi 50 KB) dan tulisan pembuka mulai dari 1%, bukan 0, jadi langsung dihitung tampil. Lighthouse di komputer ini: HP 97 sampai 100, desktop 100. Angkanya turun kalau kartu grafis komputer ini lagi dipakai program lain.
 - **Dicek:** potret seluruh beranda sebelum dan sesudah di 360, 800, dan 1440 dibandingkan. Tinggi halaman sama persis, yang beda cuma bagian empat langkah dan gerakan yang lagi berjalan.
 - **Terpasang:** versi `f500af0fe4ac`, 30 Des 2026, tanpa migrasi baru. Nilai resmi PageSpeed HP untuk beranda: kecepatan, aksesibilitas, praktik terbaik, dan SEO semuanya 100. Halaman Harga di komputer ini 95. Uji di GitHub sempat gagal sekali karena port 443 mesinnya terpakai, diulang tanpa mengubah ujinya.
-- **Alat kasir:** kartu set dari empat kolom sempit jadi dua kolom lega, atas masukan pemilik. Dicek di 360, 800, 980, 1100, dan 1440.
+- **Alat kasir:** kartu set dari empat kolom sempit jadi dua kolom lega, atas masukan pemilik. Dicek di 360, 800, 980, 1100, dan 1440. Terpasang di versi `dfe4c7572bce`, 30 Des 2026.
 
 ## 30 Des 2026 — Situs dibuka ke Google dan dipercepat
 - **Permintaan pemilik:** hasil Lighthouse jelek, SEO dibuat 100 sekarang juga.

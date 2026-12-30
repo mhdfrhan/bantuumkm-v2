@@ -11,6 +11,7 @@ import (
 	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/chat"
 	"bantuumkm/api/internal/closing"
 	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/customer"
@@ -40,6 +41,7 @@ import (
 )
 
 type server struct {
+	chat                      *chat.Service
 	shops                     storefront.Service
 	ai                        ai.Service
 	cfg                       config.Config

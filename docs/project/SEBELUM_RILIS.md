@@ -179,7 +179,8 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 
 ## Teknis
 - [ ] Bahan jawaban AI "Masih masa uji" dihapus atau diganti di admin, menu Tulisan, Jawaban AI.
-- [ ] Halaman Privasi menyebut penyedia AI sebelum AI menjawab pelanggan lewat WA.
+- [x] Halaman Privasi menyebut penyedia AI sebelum AI menjawab pelanggan lewat WA. 30 Des 2026.
+- [ ] AI obrolan WA dicoba dengan nomor asli dan jatah kecil dulu, dan pakai layanan AI berbayar sebelum ramai.
 - [x] `noindex` dilepas hanya di situs publik, 30 Des 2026, atas permintaan pemilik walau masih masa uji. Dashboard, admin, dan halaman toko tetap `noindex`.
 - [ ] Alamat antar aplikasi diisi lewat `NEXT_PUBLIC_ALAMAT_WEB`, `NEXT_PUBLIC_ALAMAT_DASHBOARD`, dan `NEXT_PUBLIC_ALAMAT_ADMIN`.
 - [ ] Sitemap untuk situs publik, termasuk artikelnya. Canonical dan gambar berbagi artikel sudah ada, 25 Des 2026.

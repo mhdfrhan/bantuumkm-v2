@@ -60,6 +60,9 @@ var (
 	webLink = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+`)
 )
 
+// Hush menyamarkan nomor, email, rekening, dan tautan sebelum tulisannya disimpan atau dikirim ke AI.
+func Hush(s string) string { return hush(s) }
+
 func hush(s string) string {
 	return anyNo.ReplaceAllString(redact(webLink.ReplaceAllString(s, "(tautan)")), "(nomor)")
 }

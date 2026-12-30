@@ -1,15 +1,16 @@
 'use client';
 import { useState } from 'react';
-import { BookOpenIcon, ChevronRightIcon } from 'lucide-react';
+import { BookOpenIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
 import type { BahanAdmin, BahanDipakai, JawabanAi, KeadaanBahan } from '@bantu/data/tipe-admin';
 import { Cari } from '@bantu/ui/components/alat';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
 import { Gelembung, KetikPesan, Mikir } from '@bantu/ui/components/obrolan';
 import { Panel } from '@bantu/ui/components/panel';
-import { KelolaKoleksi, type Kolom } from '@/komponen/koleksi';
+import { FormKoleksi, KelolaKoleksi, type Kolom } from '@/komponen/koleksi';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil, usePilihan } from '@/komponen/ruang';
+import { PertanyaanWa } from './tanya-wa';
 
 const HASIL: Record<JawabanAi['hasil'], { teks: string; nada: 'aman' | 'tunggu' | 'biasa' }> = {
   jawab: { teks: 'Dijawab', nada: 'aman' }, sapa: { teks: 'Salam aja', nada: 'biasa' }, luar: { teks: 'Di luar topik', nada: 'biasa' }, tim: { teks: 'Diterusin ke tim', nada: 'tunggu' },
@@ -22,6 +23,7 @@ export function JawabanAiAdmin() {
   return (
     <div className="grid gap-9">
       <Ambil dari={dari}>{(k) => <CobaTanya k={k} />}</Ambil>
+      <BelumTerjawab onUbah={dari.ulang} />
       <BahanTim onUbah={dari.ulang} />
     </div>
   );
@@ -96,20 +98,41 @@ function DaftarBahan({ isi }: { isi: BahanDipakai[] }) {
   );
 }
 
-function BahanTim({ onUbah }: { onUbah: () => void }) {
+const BAHAN_KOSONG = { judul: '', isi: '', kata: '', kelompok: '', apa_adanya: true };
+/** Pertanyaan dari WA yang nggak ada bahannya. Dari sini bisa langsung dibikinin. */
+function BelumTerjawab({ onUbah }: { onUbah: () => void }) {
+  const { boleh } = useAdmin();
+  const kolom = useKolomBahan();
+  const [tanya, aturTanya] = useState<string | null>(null);
+  return (
+    <section aria-label="Belum terjawab">
+      <h2 className="pb-1 text-2xl font-extrabold tracking-[-0.03em]">Belum terjawab</h2>
+      <p className="max-w-[60ch] pb-5 text-sekunder">Pertanyaan di WA yang nggak bisa dijawab AI. Bikinin bahannya biar lain kali kejawab.</p>
+      <PertanyaanWa pilih={(x) => x.sebab !== 'minta_tim'} kosong={<p className="rounded-3xl bg-white px-6 py-5">Nggak ada pertanyaan yang nyangkut.</p>}
+        tambahan={(x, tutup) => boleh('tulisan', 'ubah') && <Button onClick={() => { tutup(); aturTanya(x.tanya); }}><PlusIcon />Bikin bahannya</Button>} />
+      <Panel buka={tanya !== null} onBuka={() => aturTanya(null)} judul="Tambah bahan">{tanya !== null && <FormKoleksi koleksi="bahan" awal={null} kosong={{ ...BAHAN_KOSONG, kata: tanya.slice(0, 400) }} kolom={kolom} onBeres={() => { aturTanya(null); onUbah(); }} />}</Panel>
+    </section>
+  );
+}
+
+function useKolomBahan(): Kolom<BahanAdmin>[] {
   const kelompok = [...new Set(usePilihan('bahan').map((b) => b.kelompok))];
-  const kolom: Kolom<BahanAdmin>[] = [
+  return [
     { n: 'judul', label: 'Judul', jenis: 'teks', maks: 80, bantu: 'Topiknya apa, misalnya Cara daftar.' },
     { n: 'isi', label: 'Isinya', jenis: 'panjang', maks: 600, bantu: 'Tulis yang udah pasti aja, AI cuma tahu dari sini. {trial_hari} dan {tenggang_hari} diganti angka dari Pengaturan sistem.' },
     { n: 'kata', label: 'Cara lain orang nanyain', jenis: 'panjang', maks: 400, opsional: true, bantu: 'Pisahin pakai koma. Ini nggak ikut dikirim.' },
     { n: 'kelompok', label: 'Kelompok', jenis: 'teks', maks: 40, bantu: kelompok.length ? `Yang udah ada: ${kelompok.join(', ')}.` : undefined },
     { n: 'apa_adanya', label: 'Kirim persis, jangan ditulis ulang AI', jenis: 'saklar', bantu: 'Nyalain buat soal uang, akun, dan janji.' },
   ];
+}
+
+function BahanTim({ onUbah }: { onUbah: () => void }) {
+  const kolom = useKolomBahan();
   return (
     <section aria-label="Bahan dari tim">
       <h2 className="pb-1 text-2xl font-extrabold tracking-[-0.03em]">Bahan dari tim</h2>
       <p className="max-w-[60ch] pb-5 text-sekunder">Begitu disimpan, AI langsung pakai yang baru. Yang dihapus masuk Sampah.</p>
-      <KelolaKoleksi koleksi="bahan" tambah="Tambah bahan" kosong={{ judul: '', isi: '', kata: '', kelompok: '', apa_adanya: true }} kolom={() => kolom} cari={(b) => `${b.judul} ${b.isi} ${b.kata}`} kelompok={(b) => b.kelompok} onUbah={onUbah}
+      <KelolaKoleksi koleksi="bahan" tambah="Tambah bahan" kosong={BAHAN_KOSONG} kolom={() => kolom} cari={(b) => `${b.judul} ${b.isi} ${b.kata}`} kelompok={(b) => b.kelompok} onUbah={onUbah}
         tabel={[{ judul: 'Judul', isi: (b) => b.judul, lebar: 'w-1/3' }, { judul: 'Isinya', isi: (b) => b.isi }]} />
     </section>
   );

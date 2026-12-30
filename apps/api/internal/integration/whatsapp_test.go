@@ -46,6 +46,13 @@ type gowa struct {
 	device bool
 	sent   []string // "nomor|isi"
 	keys   []string
+	chat   gowaLine // nomor obrolan
+	said   []string // yang dikirim dari nomor obrolan
+}
+
+type gowaLine struct {
+	phone      string
+	up, device bool
 }
 
 func (g *gowa) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -60,20 +67,31 @@ func (g *gowa) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ok := func(v any) { json.NewEncoder(w).Encode(m{"code": "SUCCESS", "results": v}) }
-	at := "/devices/" + whatsapp.Device
+	at, n := "/devices/"+whatsapp.Device, gowaLine{g.phone, g.up, g.device}
+	chat := r.Header.Get("X-Device-Id") == whatsapp.ChatDevice
+	if chat {
+		at, n = "/devices/"+whatsapp.ChatDevice, g.chat
+	}
+	defer func() {
+		if chat {
+			g.chat = n
+		} else {
+			g.phone, g.up, g.device = n.phone, n.up, n.device
+		}
+	}()
 	switch route := r.Method + " " + r.URL.Path; {
 	case route == "POST /devices":
-		g.device = true
+		n.device = true
 		ok(m{})
-	case strings.HasPrefix(r.URL.Path, at) && !g.device:
+	case strings.HasPrefix(r.URL.Path, at) && !n.device:
 		w.WriteHeader(404)
 		fmt.Fprint(w, `{"code":"DEVICE_NOT_FOUND"}`)
 	case route == "GET "+at+"/status":
 		id := ""
-		if g.phone != "" {
-			id = strings.TrimPrefix(g.phone, "+") + "@s.whatsapp.net"
+		if n.phone != "" {
+			id = strings.TrimPrefix(n.phone, "+") + "@s.whatsapp.net"
 		}
-		ok(m{"is_connected": g.up, "is_logged_in": g.up, "jid": id})
+		ok(m{"is_connected": n.up, "is_logged_in": n.up, "jid": id})
 	case route == "GET "+at+"/login":
 		ok(m{"qr_link": "http://alamat-lain.test/statics/qrcode/scan.png?tanda=1", "qr_duration": 30})
 	case route == "GET /statics/qrcode/scan.png":
@@ -81,11 +99,16 @@ func (g *gowa) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case route == "POST "+at+"/login/code":
 		ok(m{"pair_code": "ABCD-1234"})
 	case route == "POST "+at+"/logout":
-		g.phone, g.up = "", false
+		n.phone, n.up = "", false
 		ok(m{})
 	case route == "POST /send/message":
 		var in struct{ Phone, Message string }
 		json.NewDecoder(r.Body).Decode(&in)
+		if chat {
+			g.said = append(g.said, in.Phone+"|"+in.Message)
+			ok(m{"message_id": "X"})
+			return
+		}
 		g.sent, g.keys = append(g.sent, in.Phone+"|"+in.Message), append(g.keys, r.Header.Get("Idempotency-Key"))
 		ok(m{"message_id": "X"})
 	default:
@@ -111,7 +134,9 @@ func newGowa(t *testing.T) *gowa {
 		d.Close()
 		whatsapp.Pause = pause
 		force(t, `UPDATE identity.wa_channel SET enabled = false, link = 'empty', phone_e164 = NULL, stop_reason = NULL, stopped_at = NULL, stop_until = NULL`)
-		force(t, `DELETE FROM identity.login_attempts WHERE purpose LIKE 'wa_%'`)
+		force(t, `DELETE FROM identity.login_attempts WHERE purpose LIKE 'wa_%' OR purpose LIKE 'chat_%'`)
+		force(t, `UPDATE identity.chat_channel SET enabled = false, link = 'empty', phone_e164 = NULL, stop_reason = NULL, stopped_at = NULL, stop_until = NULL`)
+		force(t, `DELETE FROM identity.chat_questions`)
 	})
 	return g
 }

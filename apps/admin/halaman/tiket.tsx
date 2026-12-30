@@ -20,6 +20,7 @@ import { FormKoleksi } from '@/komponen/koleksi';
 import { SesiAturUsaha } from '@/komponen/sesi-atur';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, useAdmin, useAmbil, useKoleksi, usePilihan } from '@/komponen/ruang';
+import { PertanyaanWa } from './tanya-wa';
 
 const STATUS = { baru: ['Baru', 'penting'], proses: ['Ditangani', 'tunggu'], tunggu: ['Nunggu pelanggan', 'biasa'], selesai: ['Selesai', 'aman'] } as const;
 /** Sama dengan pilihan di dashboard pelanggan, ditambah Jasa yang dibikin sistem. */
@@ -29,7 +30,7 @@ export function HalamanTiket() {
   const { boleh } = useAdmin();
   const dari = useKoleksi('tiket');
   const usaha = useAmbil('usaha', () => layanan.daftarUsaha()).data ?? [];
-  const [status, aturStatus] = useState<'aktif' | 'punyaku' | 'situs' | Tiket['status']>('aktif');
+  const [status, aturStatus] = useState<'aktif' | 'punyaku' | 'situs' | 'wa' | Tiket['status']>(useSearchParams().get('bagian') === 'wa' ? 'wa' : 'aktif');
   const surat = useAmbil('surat', () => layanan.daftarSurat());
   const [teks, aturTeks] = useState('');
   const [buka, aturBuka] = useState<string | null>(useSearchParams().get('buka'));
@@ -47,8 +48,8 @@ export function HalamanTiket() {
         return (
           <>
             <Bilah><Cari nilai={teks} onUbah={aturTeks} teks="Judul, nomor, atau usaha" />{boleh('tiket', 'ubah') && <Button onClick={() => aturBaru(true)}><PlusIcon />Catat keluhan</Button>}</Bilah>
-            <Saring label="Status tiket" nilai={status} onUbah={aturStatus} opsi={[{ nilai: 'aktif', teks: 'Belum selesai' }, { nilai: 'punyaku', teks: 'Punyaku' }, ...(Object.keys(STATUS) as Tiket['status'][]).map((s) => ({ nilai: s, teks: STATUS[s][0] })), { nilai: 'situs', teks: 'Dari situs' }]} />
-            {status === 'situs' ? <DariSitus dari={surat} teks={t} /> : isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={x.judul} ket={`${nama(x.usaha_id)}, ${kapan(x.pesan.at(-1)?.waktu ?? x.dibuat)}`} kanan={<><Lencana nada={STATUS[x.status][1]}>{STATUS[x.status][0]}</Lencana>{x.status !== 'selesai' && (x.tingkat === 'penting' ? <Lencana nada="penting">Mendesak</Lencana> : duluan(x) && <Lencana nada="biasa">Didahulukan</Lencana>)}</>} />)}</Daftar> : <Keadaan gambar="kopi" judul="Nggak ada tiket">Belum ada yang perlu dibalas di sini.</Keadaan>}
+            <Saring label="Status tiket" nilai={status} onUbah={aturStatus} opsi={[{ nilai: 'aktif', teks: 'Belum selesai' }, { nilai: 'punyaku', teks: 'Punyaku' }, ...(Object.keys(STATUS) as Tiket['status'][]).map((s) => ({ nilai: s, teks: STATUS[s][0] })), { nilai: 'situs', teks: 'Dari situs' }, { nilai: 'wa', teks: 'Dari WA' }]} />
+            {status === 'situs' ? <DariSitus dari={surat} teks={t} /> : status === 'wa' ? <PertanyaanWa pilih={(x) => x.sebab === 'minta_tim' && (!t || `${x.tanya} ${x.nomor ?? ''}`.toLowerCase().includes(t))} kosong={<Keadaan gambar="label" judul={t ? 'Nggak ketemu' : 'Nggak ada yang nunggu'}>{t ? 'Coba kata lain.' : 'Orang yang minta dibalas tim di WA muncul di sini.'}</Keadaan>} /> : isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={x.judul} ket={`${nama(x.usaha_id)}, ${kapan(x.pesan.at(-1)?.waktu ?? x.dibuat)}`} kanan={<><Lencana nada={STATUS[x.status][1]}>{STATUS[x.status][0]}</Lencana>{x.status !== 'selesai' && (x.tingkat === 'penting' ? <Lencana nada="penting">Mendesak</Lencana> : duluan(x) && <Lencana nada="biasa">Didahulukan</Lencana>)}</>} />)}</Daftar> : <Keadaan gambar="kopi" judul="Nggak ada tiket">Belum ada yang perlu dibalas di sini.</Keadaan>}
             <Panel buka={!!dibuka} onBuka={() => aturBuka(null)} judul={dibuka?.judul ?? 'Tiket'} ket={dibuka ? `${dibuka.nomor}, ${dibuka.kelompok}` : undefined}>{dibuka && <IsiTiket key={dibuka.id} t={dibuka} nama={nama(dibuka.usaha_id)} onUbah={dari.ulang} />}</Panel>
           </>
         );

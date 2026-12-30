@@ -8,8 +8,6 @@ import (
 	"unicode/utf8"
 
 	"bantuumkm/api/internal/ai"
-	"bantuumkm/api/internal/plan"
-	"bantuumkm/api/internal/platform/dbgen"
 )
 
 // GuideFact adalah satu bahan jawaban AI. Place adalah menu tempat isinya diubah.
@@ -48,21 +46,7 @@ func guideFacts(facts []ai.Fact) []GuideFact {
 	return out
 }
 
-// guideFacts cuma membaca yang memang boleh dilihat siapa saja: harga yang dijual, artikel yang terbit, dan bahan dari tim.
-func (d *Desk) guideFacts() ([]ai.Fact, error) {
-	k := ai.Known{Set: d.set}
-	var err error
-	if k.Plans, err = plan.Plans(d.ctx, d.Queries); err != nil {
-		return nil, err
-	}
-	if k.Addons, err = d.ListAddonRows(d.ctx); err != nil {
-		return nil, err
-	}
-	if k.Articles, err = d.PublicArticles(d.ctx, dbgen.PublicArticlesParams{Size: 200}); err != nil {
-		return nil, err
-	}
-	return k.Facts(), nil
-}
+func (d *Desk) guideFacts() ([]ai.Fact, error) { return ai.Gather(d.ctx, d.Queries, d.set) }
 
 func (d *Desk) guideState() (any, error) {
 	facts, err := d.guideFacts()

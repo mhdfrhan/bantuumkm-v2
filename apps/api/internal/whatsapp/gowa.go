@@ -22,8 +22,12 @@ import (
 	"time"
 )
 
-// Device adalah nama tempat nomornya di GOWA. Satu GOWA cuma dipakai BantuUMKM, jadi namanya tetap.
-const Device = "bantuumkm"
+// Device dan ChatDevice adalah nama tempat nomornya di GOWA. Satu GOWA cuma dipakai BantuUMKM, jadi namanya tetap.
+// Nomor kode dan nomor obrolan selalu terpisah.
+const (
+	Device     = "bantuumkm"
+	ChatDevice = "bantuumkm-obrolan"
+)
 
 // maxAge menolak kabar lama yang direkam lalu dikirim ulang.
 const maxAge = 5 * time.Minute
@@ -38,6 +42,7 @@ type Config struct{ URL, User, Password, Secret string }
 
 type Client struct {
 	cfg  Config
+	name string
 	http *http.Client
 	turn chan struct{}
 }
@@ -51,9 +56,17 @@ func New(cfg Config) *Client {
 		return nil
 	}
 	return &Client{
-		cfg: cfg, turn: make(chan struct{}, 1),
+		cfg: cfg, name: Device, turn: make(chan struct{}, 1),
 		http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 	}
+}
+
+// Chat memakai GOWA yang sama buat nomor obrolan. Antreannya sendiri, jadi obrolan tidak memperlambat kode.
+func (c *Client) Chat() *Client {
+	if c == nil {
+		return nil
+	}
+	return &Client{cfg: c.cfg, name: ChatDevice, turn: make(chan struct{}, 1), http: c.http}
 }
 
 // Turn menunggu giliran, jadi pesannya keluar satu-satu. Panggil done kalau sudah selesai.
@@ -88,11 +101,15 @@ const (
 	LoggedOut
 	Banned
 	Limited
+	// Team berarti tim membalas sendiri dari HP nomor itu.
+	Team
 )
 
 type Event struct {
 	Kind Kind
-	// Phone adalah pengirim pesannya, atau nomor yang tersambung kalau Kind-nya Up. Selalu diawali +.
+	// Device adalah nomor mana yang dapat kabar, dan ID nomor pesannya.
+	Device, ID string
+	// Phone adalah pengirim pesannya, orang yang dibalas kalau Kind-nya Team, atau nomor yang tersambung kalau Kind-nya Up. Selalu diawali +.
 	Phone, Text string
 	Until       *time.Time
 }
@@ -126,6 +143,8 @@ func (c *Client) Read(h http.Header, raw []byte, now time.Time) (e Event, err er
 		Device    string `json:"device_id"`
 		DeviceJID string `json:"device_jid"`
 		Payload   struct {
+			ID        string     `json:"id"`
+			Source    string     `json:"source"`
 			From      string     `json:"from"`
 			Chat      string     `json:"chat_id"`
 			Body      string     `json:"body"`
@@ -136,14 +155,19 @@ func (c *Client) Read(h http.Header, raw []byte, now time.Time) (e Event, err er
 			Ends      *time.Time `json:"ends_at"`
 		} `json:"payload"`
 	}
-	if json.Unmarshal(raw, &in) != nil || in.Device != Device {
+	if json.Unmarshal(raw, &in) != nil || (in.Device != Device && in.Device != ChatDevice) {
 		return e, nil
 	}
+	defer func() { e.Device = in.Device }()
 	p := in.Payload
 	switch in.Event {
 	case "message":
 		if from := phoneOf(p.From); from != "" && !p.Mine && !strings.HasSuffix(p.Chat, "@g.us") && !strings.HasSuffix(p.Chat, "@broadcast") && !strings.HasSuffix(p.Chat, "@newsletter") {
-			return Event{Kind: Message, Phone: from, Text: p.Body}, nil
+			return Event{Kind: Message, ID: p.ID, Phone: from, Text: p.Body}, nil
+		}
+		// Yang dikirim server sendiri bertanda api, jadi bukan balasan tim.
+		if to := phoneOf(p.Chat); to != "" && p.Mine && p.Source != "api" {
+			return Event{Kind: Team, Phone: to}, nil
 		}
 	case "device.connected":
 		if phone := phoneOf(in.DeviceJID); phone != "" {
@@ -214,7 +238,7 @@ func (c *Client) do(ctx context.Context, method, path string, body io.Reader, he
 	}
 	r.SetBasicAuth(c.cfg.User, c.cfg.Password)
 	r.Header.Set("Content-Type", "application/json")
-	r.Header.Set("X-Device-Id", Device)
+	r.Header.Set("X-Device-Id", c.name)
 	for i := 0; i+1 < len(head); i += 2 {
 		r.Header.Set(head[i], head[i+1])
 	}
@@ -247,7 +271,7 @@ func (c *Client) State(ctx context.Context) (s State, err error) {
 		LoggedIn  bool   `json:"is_logged_in"`
 		JID       string `json:"jid"`
 	}
-	if err = c.call(ctx, http.MethodGet, "/devices/"+Device+"/status", nil, &out); errors.Is(err, errNoDevice) {
+	if err = c.call(ctx, http.MethodGet, "/devices/"+c.name+"/status", nil, &out); errors.Is(err, errNoDevice) {
 		return s, nil
 	}
 	if err != nil {
@@ -260,9 +284,9 @@ func (c *Client) State(ctx context.Context) (s State, err error) {
 }
 
 func (c *Client) ready(ctx context.Context) error {
-	err := c.call(ctx, http.MethodGet, "/devices/"+Device+"/status", nil, nil)
+	err := c.call(ctx, http.MethodGet, "/devices/"+c.name+"/status", nil, nil)
 	if errors.Is(err, errNoDevice) {
-		return c.call(ctx, http.MethodPost, "/devices", map[string]string{"device_id": Device}, nil)
+		return c.call(ctx, http.MethodPost, "/devices", map[string]string{"device_id": c.name}, nil)
 	}
 	return err
 }
@@ -276,7 +300,7 @@ func (c *Client) QR(ctx context.Context) (image string, life int, err error) {
 		Link string `json:"qr_link"`
 		Life int    `json:"qr_duration"`
 	}
-	if err = c.call(ctx, http.MethodGet, "/devices/"+Device+"/login", nil, &out); err != nil {
+	if err = c.call(ctx, http.MethodGet, "/devices/"+c.name+"/login", nil, &out); err != nil {
 		return "", 0, err
 	}
 	// Alamatnya selalu GOWA sendiri. Yang dipakai dari jawabannya cuma nama berkasnya.
@@ -302,7 +326,7 @@ func (c *Client) PairCode(ctx context.Context, phone string) (string, error) {
 	var out struct {
 		Code string `json:"pair_code"`
 	}
-	err := c.call(ctx, http.MethodPost, "/devices/"+Device+"/login/code", map[string]string{"phone": strings.TrimPrefix(phone, "+")}, &out)
+	err := c.call(ctx, http.MethodPost, "/devices/"+c.name+"/login/code", map[string]string{"phone": strings.TrimPrefix(phone, "+")}, &out)
 	if err == nil && (out.Code == "" || len(out.Code) > 20) {
 		err = errors.New("GOWA tidak memberi kode sambung")
 	}
@@ -310,7 +334,7 @@ func (c *Client) PairCode(ctx context.Context, phone string) (string, error) {
 }
 
 func (c *Client) Logout(ctx context.Context) error {
-	err := c.call(ctx, http.MethodPost, "/devices/"+Device+"/logout", nil, nil)
+	err := c.call(ctx, http.MethodPost, "/devices/"+c.name+"/logout", nil, nil)
 	if errors.Is(err, errNoDevice) {
 		return nil
 	}

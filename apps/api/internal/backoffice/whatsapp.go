@@ -11,6 +11,7 @@ import (
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/settings"
+	"bantuumkm/api/internal/whatsapp"
 )
 
 /* Nomor WA buat kode lupa kata sandi */
@@ -56,6 +57,34 @@ var (
 	waSilent  = refuse("gangguan", "Penghubung WA-nya nggak jawab. Coba lagi sebentar, ya.")
 )
 
+// waLine adalah satu nomor WA. Nomor kode dan nomor obrolan diurus dengan cara yang sama, tapi catatannya terpisah.
+type waLine struct {
+	item, name string
+	client     *whatsapp.Client
+	read       func(*dbgen.Queries, context.Context) (dbgen.IdentityWaChannel, error)
+	link       func(*dbgen.Queries, context.Context, dbgen.LinkWaParams) error
+	down       func(*dbgen.Queries, context.Context) error
+	toggle     func(*dbgen.Queries, context.Context, bool) (int64, error)
+	unlink     func(*dbgen.Queries, context.Context) error
+	// other adalah nomor satunya. Dua-duanya tidak boleh memakai nomor yang sama.
+	other func(*dbgen.Queries, context.Context) (dbgen.IdentityWaChannel, error)
+}
+
+func readChat(q *dbgen.Queries, ctx context.Context) (dbgen.IdentityWaChannel, error) {
+	c, err := q.ReadChat(ctx)
+	return dbgen.IdentityWaChannel(c), err
+}
+
+func (s *Service) codeLine() waLine {
+	return waLine{"wa", "kode lewat WA", s.WA, (*dbgen.Queries).ReadWa, (*dbgen.Queries).LinkWa, (*dbgen.Queries).WaDown, (*dbgen.Queries).SwitchWa, (*dbgen.Queries).UnlinkWa, readChat}
+}
+
+func (s *Service) chatLine() waLine {
+	return waLine{"obrolan", "jawaban AI di WA", s.WA.Chat(), readChat, func(q *dbgen.Queries, ctx context.Context, in dbgen.LinkWaParams) error {
+		return q.LinkChat(ctx, dbgen.LinkChatParams(in))
+	}, (*dbgen.Queries).ChatDown, (*dbgen.Queries).SwitchChat, (*dbgen.Queries).UnlinkChat, (*dbgen.Queries).ReadWa}
+}
+
 func waStop(c dbgen.IdentityWaChannel) *WAStop {
 	if c.StopReason == nil || c.StoppedAt == nil {
 		return nil
@@ -92,14 +121,14 @@ func (d *Desk) waState() (out WAState, err error) {
 }
 
 // syncWA mencocokkan catatan dengan keadaan aslinya, karena kabar dari GOWA bisa saja tidak pernah sampai.
-func (s *Service) syncWA(ctx context.Context) error {
-	if s.WA == nil {
+func (s *Service) syncWA(ctx context.Context, n waLine) error {
+	if n.client == nil {
 		return nil
 	}
-	now, err := s.WA.State(ctx)
+	now, err := n.client.State(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "penghubung WA tidak menjawab", "error", err)
-		return s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error { return q.WaDown(ctx) })
+		return s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error { return n.down(q, ctx) })
 	}
 	in := dbgen.LinkWaParams{Link: "empty"}
 	if now.Phone != "" {
@@ -107,7 +136,7 @@ func (s *Service) syncWA(ctx context.Context) error {
 			in.Link = "up"
 		}
 	}
-	return s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error { return q.LinkWa(ctx, in) })
+	return s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error { return n.link(q, ctx, in) })
 }
 
 // waAllowed memeriksa izinnya dulu, sebelum server ini bicara ke GOWA.
@@ -115,24 +144,31 @@ func (s *Service) waAllowed(ctx context.Context, v *Visit, c call, passive bool)
 	return s.enter(ctx, v, rule{passive: passive}, func(d *Desk, _ bool) error { return c.allowed(d) })
 }
 
-func (s *Service) waShow(ctx context.Context, v *Visit, c call) (any, error) {
+func (s *Service) waShow(ctx context.Context, v *Visit, c call, n waLine) (any, error) {
 	if err := s.waAllowed(ctx, v, c, true); err != nil {
 		return nil, err
 	}
-	if err := s.syncWA(ctx); err != nil {
+	if err := s.syncWA(ctx, n); err != nil {
 		return nil, err
 	}
-	var out WAState
-	err := s.enter(ctx, v, rule{passive: true}, func(d *Desk, _ bool) (err error) { out, err = d.waState(); return err })
+	var out any
+	err := s.enter(ctx, v, rule{passive: true}, func(d *Desk, _ bool) (err error) {
+		if n.item == "obrolan" {
+			out, err = d.chatState()
+		} else {
+			out, err = d.waState()
+		}
+		return err
+	})
 	return out, err
 }
 
 // waPair memulai penyambungan. Nomor kosong berarti lewat QR.
-func (s *Service) waPair(ctx context.Context, v *Visit, c call, phone string) (any, error) {
+func (s *Service) waPair(ctx context.Context, v *Visit, c call, n waLine, phone string) (any, error) {
 	if err := s.waAllowed(ctx, v, c, false); err != nil {
 		return nil, err
 	}
-	if s.WA == nil {
+	if n.client == nil {
 		return nil, waMissing
 	}
 	if phone != "" {
@@ -142,7 +178,7 @@ func (s *Service) waPair(ctx context.Context, v *Visit, c call, phone string) (a
 		}
 		phone = p
 	}
-	now, err := s.WA.State(ctx)
+	now, err := n.client.State(ctx)
 	if err != nil {
 		return nil, s.waFailed(ctx, err)
 	}
@@ -151,19 +187,19 @@ func (s *Service) waPair(ctx context.Context, v *Visit, c call, phone string) (a
 	}
 	var out WAPair
 	if phone == "" {
-		image, life, err := s.WA.QR(ctx)
+		image, life, err := n.client.QR(ctx)
 		if err != nil {
 			return nil, s.waFailed(ctx, err)
 		}
 		out.Image, out.Life = &image, life
 	} else {
-		code, err := s.WA.PairCode(ctx, phone)
+		code, err := n.client.PairCode(ctx, phone)
 		if err != nil {
 			return nil, s.waFailed(ctx, err)
 		}
 		out.Code, out.Life = &code, 120
 	}
-	return out, s.waLog(ctx, v, c, "Mulai menyambungkan nomor WA", nil)
+	return out, s.waLog(ctx, v, c, n, "Mulai menyambungkan nomor "+n.name, nil)
 }
 
 func (s *Service) waFailed(ctx context.Context, err error) error {
@@ -172,7 +208,7 @@ func (s *Service) waFailed(ctx context.Context, err error) error {
 }
 
 // waLog memeriksa izinnya sekali lagi di transaksi yang sama dengan perubahannya.
-func (s *Service) waLog(ctx context.Context, v *Visit, c call, text string, change func(*Desk) error) error {
+func (s *Service) waLog(ctx context.Context, v *Visit, c call, n waLine, text string, change func(*Desk) error) error {
 	return s.enter(ctx, v, rule{write: true}, func(d *Desk, _ bool) error {
 		if err := c.allowed(d); err != nil {
 			return err
@@ -182,58 +218,73 @@ func (s *Service) waLog(ctx context.Context, v *Visit, c call, text string, chan
 				return err
 			}
 		}
-		_, err := d.log(line{menu: "sistem", item: "wa", action: "ubah", text: text})
+		_, err := d.log(line{menu: "sistem", item: n.item, action: "ubah", text: text})
 		return err
 	})
 }
 
 // waLeave mematikan kodenya dulu, baru melepas nomornya. Kalau GOWA gagal, kodenya tetap sudah mati.
-func (s *Service) waLeave(ctx context.Context, v *Visit, c call) (any, error) {
+func (s *Service) waLeave(ctx context.Context, v *Visit, c call, n waLine) (any, error) {
 	if err := s.waAllowed(ctx, v, c, false); err != nil {
 		return nil, err
 	}
-	if s.WA == nil {
+	if n.client == nil {
 		return nil, waMissing
 	}
-	if err := s.waLog(ctx, v, c, "Lepas nomor WA", func(d *Desk) error {
-		_, err := d.SwitchWa(ctx, false)
+	if err := s.waLog(ctx, v, c, n, "Lepas nomor "+n.name, func(d *Desk) error {
+		_, err := n.toggle(d.Queries, ctx, false)
 		return err
 	}); err != nil {
 		return nil, err
 	}
-	if err := s.WA.Logout(ctx); err != nil {
+	if err := n.client.Logout(ctx); err != nil {
 		return nil, s.waFailed(ctx, err)
 	}
-	return nil, s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error { return q.UnlinkWa(ctx) })
+	return nil, s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error { return n.unlink(q, ctx) })
 }
 
-func (s *Service) waSwitch(ctx context.Context, v *Visit, c call, on bool) (any, error) {
+func (s *Service) waSwitch(ctx context.Context, v *Visit, c call, n waLine, on bool) (any, error) {
 	if err := s.waAllowed(ctx, v, c, false); err != nil {
 		return nil, err
 	}
-	text := "Matikan kode lewat WA"
+	text := "Matikan " + n.name
 	if on {
-		if s.WA == nil {
+		if n.client == nil {
 			return nil, waMissing
 		}
-		if err := s.syncWA(ctx); err != nil {
+		if err := s.syncWA(ctx, n); err != nil {
 			return nil, err
 		}
-		text = "Nyalakan kode lewat WA"
+		text = "Nyalakan " + n.name
 	}
-	return nil, s.waLog(ctx, v, c, text, func(d *Desk) error {
+	return nil, s.waLog(ctx, v, c, n, text, func(d *Desk) error {
 		if on {
 			// Larangan dari WhatsApp yang belum habis jangan dilawan, karena itu yang membuat nomornya diblokir selamanya.
-			now, err := d.ReadWa(ctx)
+			now, err := n.read(d.Queries, ctx)
 			if err != nil {
 				return err
 			}
 			if now.StopUntil != nil && now.StopUntil.After(d.now) {
 				return waHeld
 			}
+			other, err := n.other(d.Queries, ctx)
+			if err != nil {
+				return err
+			}
+			if now.PhoneE164 != nil && other.PhoneE164 != nil && *now.PhoneE164 == *other.PhoneE164 {
+				return forbid("Nomor kode sama nomor obrolan harus beda. Lepas nomor ini, terus sambungin nomor lain.")
+			}
+			if n.item == "obrolan" {
+				if err = d.wakeAI(); err != nil {
+					return err
+				}
+				if !d.svc.AI.Ready() {
+					return forbid("Kunci AI-nya belum dipasang. Pasang dulu di Sambungan luar.")
+				}
+			}
 		}
-		n, err := d.SwitchWa(ctx, on)
-		if err == nil && n != 1 {
+		changed, err := n.toggle(d.Queries, ctx, on)
+		if err == nil && changed != 1 {
 			return forbid("Sambungin dulu nomornya.")
 		}
 		return err
@@ -241,8 +292,8 @@ func (s *Service) waSwitch(ctx context.Context, v *Visit, c call, on bool) (any,
 }
 
 // waTry dicoba dengan cara yang sama seperti pelanggan: timnya mengirim pesan, lalu dibalas.
-func (s *Service) waTry(ctx context.Context, v *Visit, c call) (any, error) {
-	if s.WA == nil {
+func (s *Service) waTry(ctx context.Context, v *Visit, c call, n waLine) (any, error) {
+	if n.client == nil {
 		return nil, waMissing
 	}
 	var out WATest
@@ -250,7 +301,7 @@ func (s *Service) waTry(ctx context.Context, v *Visit, c call) (any, error) {
 		if err := c.allowed(d); err != nil {
 			return err
 		}
-		now, err := d.ReadWa(ctx)
+		now, err := n.read(d.Queries, ctx)
 		if err != nil {
 			return err
 		}
@@ -270,6 +321,11 @@ func (s *Service) waTry(ctx context.Context, v *Visit, c call) (any, error) {
 	return out, err
 }
 
+var stopNotes = map[string]string{
+	"diblokir": "Nomornya diblokir sementara sama WhatsApp", "dibatasi": "Nomornya lagi dibatasi WhatsApp", "keluar": "Nomornya keluar dari sambungan",
+	"berganti": "Nomor yang tersambung berganti", "ditolak": "WhatsApp menolak sambungannya",
+}
+
 // waTodo memberi tahu di Beranda kalau kodenya berhenti sendiri.
 func (d *Desk) waTodo() (note string, err error) {
 	c, err := d.ReadWa(d.ctx)
@@ -277,10 +333,7 @@ func (d *Desk) waTodo() (note string, err error) {
 		return "", err
 	}
 	if stop := waStop(c); stop != nil {
-		return map[string]string{
-			"diblokir": "Nomornya diblokir sementara sama WhatsApp", "dibatasi": "Nomornya lagi dibatasi WhatsApp", "keluar": "Nomornya keluar dari sambungan",
-			"berganti": "Nomor yang tersambung berganti", "ditolak": "WhatsApp menolak sambungannya",
-		}[stop.Reason], nil
+		return stopNotes[stop.Reason], nil
 	}
 	if c.Enabled && c.Link == "down" && d.now.Sub(c.LinkAt) > 10*time.Minute {
 		return "Sambungannya putus lebih dari 10 menit", nil

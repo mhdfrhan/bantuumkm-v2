@@ -26,9 +26,12 @@ var allowances = map[string]allowance{
 	"email_code":     {time.Hour, 5, 0, 20, 0},
 	"reset_password": {quarter, 0, 10, 0, 50},
 	// Balasan WA dibatasi per nomor, dan sehari buat semuanya. Batas sehari diatur dari admin.
-	"wa_request":     {time.Hour, 5, 0, 20, 0},
-	"wa_reply":       {time.Hour, 3, 0, 0, 0},
-	"wa_day":         {24 * time.Hour, 0, 0, 0, 0},
+	"wa_request": {time.Hour, 5, 0, 20, 0},
+	"wa_reply":   {time.Hour, 3, 0, 0, 0},
+	"wa_day":     {24 * time.Hour, 0, 0, 0, 0},
+	// Balasan AI di nomor obrolan. Dua-duanya diatur dari admin.
+	"chat_reply":     {time.Hour, 8, 0, 0, 0},
+	"chat_day":       {24 * time.Hour, 0, 0, 0, 0},
 	"invitation":     {quarter, 0, 10, 0, 20},
 	"attendance_pin": {quarter, 0, 5, 0, 60},
 	"app_pin":        {quarter, 0, 5, 0, 60},
@@ -68,8 +71,8 @@ func (s Service) attempt(ctx context.Context, purpose, account string, ip netip.
 	if purpose == "login" {
 		a.accountFailed = int64(settings.Now().Int("coba_masuk"))
 	}
-	if purpose == "wa_day" {
-		a.accountAll = int64(settings.Now().Int("wa_hari"))
+	if id := map[string]string{"wa_day": "wa_hari", "chat_day": "obrolan_hari", "chat_reply": "obrolan_orang"}[purpose]; id != "" {
+		a.accountAll = int64(settings.Now().Int(id))
 	}
 	key := sha256.Sum256([]byte(account))
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) error {

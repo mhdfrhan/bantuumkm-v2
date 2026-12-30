@@ -252,6 +252,10 @@ export interface KeadaanWa {
   /** Cadangan waktu WA berhenti. Kalau belum siap, pelanggan cuma bisa diarahkan ke halaman Kontak. */
   email_siap: boolean;
 }
+/** Nomor WA buat obrolan. AI yang menjawab, dan nomornya selalu beda dari nomor kode. */
+export interface KeadaanObrolan extends Omit<KeadaanWa, 'akun_dicek' | 'akun_semua' | 'email_siap'> { ai_siap: boolean; belum_terjawab: number; nunggu_tim: number }
+/** Pertanyaan yang belum terjawab AI, udah disamarkan. `nomor` cuma ada kalau orangnya minta dibalas tim. */
+export interface TanyaWa { id: Id; tanya: string; sebab: 'minta_tim' | 'belum_tahu' | 'ai_mati'; nomor: string | null; waktu: Waktu }
 export interface SambungWa { gambar: string | null; kode: string | null; detik: number }
 export interface CobaWa { nomor: string; pesan: string }
 /** Yang dihapus tim. Baru benar-benar hilang kalau Admin Utama membuangnya. */
@@ -399,6 +403,15 @@ export interface LayananAdmin {
   lepasWa(): Promise<Hasil<null>>;
   nyalakanWa(ya: boolean): Promise<Hasil<null>>;
   cobaWa(): Promise<Hasil<CobaWa>>;
+  /** Lima yang ini sama dengan nomor kode, tapi buat nomor obrolan. */
+  keadaanObrolan(): Promise<Hasil<KeadaanObrolan>>;
+  sambungkanObrolan(nomor: string): Promise<Hasil<SambungWa>>;
+  lepasObrolan(): Promise<Hasil<null>>;
+  nyalakanObrolan(ya: boolean): Promise<Hasil<null>>;
+  cobaObrolan(): Promise<Hasil<CobaWa>>;
+  daftarTanyaWa(): Promise<Hasil<TanyaWa[]>>;
+  /** Nomornya langsung dibuang begitu diberesin. */
+  beresTanyaWa(tanyaId: Id): Promise<Hasil<null>>;
   bahanAi(): Promise<Hasil<KeadaanBahan>>;
   /** Mencoba jawaban AI tanpa mengirim WA. Pertanyaannya nggak disimpan. */
   cobaAi(pertanyaan: string): Promise<Hasil<JawabanAi>>;

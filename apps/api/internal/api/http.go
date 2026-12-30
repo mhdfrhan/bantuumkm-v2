@@ -29,6 +29,7 @@ import (
 	"bantuumkm/api/internal/attendance"
 	"bantuumkm/api/internal/billing"
 	"bantuumkm/api/internal/cash"
+	"bantuumkm/api/internal/chat"
 	"bantuumkm/api/internal/closing"
 	"bantuumkm/api/internal/commission"
 	"bantuumkm/api/internal/customer"
@@ -130,10 +131,12 @@ func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 	if cfg.StorePay == "fake" {
 		shops.Pay = storefront.FakePayer{Key: cfg.StorePayKey}
 	}
+	brain := ai.NewClient(cfg.AIURL, cfg.AIKey)
 	return server{
+		chat:    chat.New(chat.Service{DB: d, Box: cfg.Box, WA: accounts.WA.Chat(), AI: brain, Guard: accounts, Now: time.Now}),
 		shops:   storefront.New(shops),
 		closing: closing.Service{DB: d, Identity: accounts, Billing: bills},
-		ai:      ai.New(d, ai.NewClient(cfg.AIURL, cfg.AIKey)), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
+		ai:      ai.New(d, brain), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
 		notify: notify.Service{DB: d, Box: cfg.Box}, products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
 		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, commissions: commission.Service{DB: d}, payroll: payroll.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
 		billing: bills, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},

@@ -364,6 +364,7 @@ var sweeps = []struct {
 	{"Sesi aplikasi HP yang udah lama mati", (*dbgen.Queries).SweepAppSessions},
 	{"Catatan percobaan masuk", (*dbgen.Queries).SweepAttempts},
 	{"Kode yang kedaluwarsa", (*dbgen.Queries).SweepCodes},
+	{"Pertanyaan WA yang lama", (*dbgen.Queries).SweepChat},
 	{"Sesi tim yang udah mati", (*dbgen.Queries).SweepTeamSessions},
 	{"Percobaan masuk admin", (*dbgen.Queries).SweepTeamAttempts},
 	{"Catatan pantauan server", (*dbgen.Queries).SweepSamples},
@@ -471,7 +472,7 @@ func (s *Service) tick(ctx context.Context) error {
 	if err := errors.Join(s.installDue(ctx), s.QuietOrders(ctx), s.QuietOffers(ctx)); err != nil {
 		return err
 	}
-	if err := s.syncWA(ctx); err != nil {
+	if err := errors.Join(s.syncWA(ctx, s.codeLine()), s.syncWA(ctx, s.chatLine())); err != nil {
 		return err
 	}
 	set, now := settings.Now(), s.Now()

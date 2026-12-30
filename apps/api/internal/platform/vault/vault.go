@@ -74,7 +74,7 @@ type tail struct {
 }
 
 // Yang tidak ikut: sesi dan kode sekali pakai, supaya cadangan lama tidak menghidupkan lagi sesi yang sudah dicabut. Catatan versinya disimpan di kepala berkas.
-var skipped = []string{"identity.sessions", "identity.app_sessions", "identity.app_keys", "identity.app_challenges", "identity.push_devices", "identity.push_outbox", "identity.email_codes", "identity.wa_codes", "identity.recovery_helps", "identity.login_attempts", "identity.mail_outbox", "backoffice.sessions", "backoffice.attempts", "backoffice.invites", "backoffice.samples"}
+var skipped = []string{"identity.sessions", "identity.app_sessions", "identity.app_keys", "identity.app_challenges", "identity.push_devices", "identity.push_outbox", "identity.email_codes", "identity.wa_codes", "identity.chat_people", "identity.chat_questions", "identity.recovery_helps", "identity.login_attempts", "identity.mail_outbox", "backoffice.sessions", "backoffice.attempts", "backoffice.invites", "backoffice.samples"}
 
 const tables = `SELECT format('%I.%I', n.nspname, c.relname), string_agg(format('%I', a.attname), ', ' ORDER BY a.attnum), n.nspname || '.' || c.relname = ANY($1)
 	FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid

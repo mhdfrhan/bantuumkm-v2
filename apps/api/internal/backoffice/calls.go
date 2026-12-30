@@ -469,23 +469,66 @@ func init() {
 
 		/* Nomor WA buat kode lupa kata sandi */
 		"keadaanWa": {menu: "sistem", need: "lihat", open: func(*args) plain {
-			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waShow(ctx, v, c) }
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waShow(ctx, v, c, s.codeLine())
+			}
 		}},
 		"sambungkanWa": {menu: "sistem", need: "atur", code: true, open: func(a *args) plain {
 			phone := a.text(0)
 			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
-				return s.waPair(ctx, v, c, phone)
+				return s.waPair(ctx, v, c, s.codeLine(), phone)
 			}
 		}},
 		"lepasWa": {menu: "sistem", need: "atur", code: true, open: func(*args) plain {
-			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waLeave(ctx, v, c) }
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waLeave(ctx, v, c, s.codeLine())
+			}
 		}},
 		"nyalakanWa": {menu: "sistem", need: "atur", code: true, open: func(a *args) plain {
 			on := a.flag(0)
-			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waSwitch(ctx, v, c, on) }
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waSwitch(ctx, v, c, s.codeLine(), on)
+			}
 		}},
 		"cobaWa": {menu: "sistem", need: "atur", open: func(*args) plain {
-			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) { return s.waTry(ctx, v, c) }
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waTry(ctx, v, c, s.codeLine())
+			}
+		}},
+
+		/* Nomor WA buat obrolan, dijawab AI */
+		"keadaanObrolan": {menu: "sistem", need: "lihat", open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waShow(ctx, v, c, s.chatLine())
+			}
+		}},
+		"sambungkanObrolan": {menu: "sistem", need: "atur", code: true, open: func(a *args) plain {
+			phone := a.text(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waPair(ctx, v, c, s.chatLine(), phone)
+			}
+		}},
+		"lepasObrolan": {menu: "sistem", need: "atur", code: true, open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waLeave(ctx, v, c, s.chatLine())
+			}
+		}},
+		"nyalakanObrolan": {menu: "sistem", need: "atur", code: true, open: func(a *args) plain {
+			on := a.flag(0)
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waSwitch(ctx, v, c, s.chatLine(), on)
+			}
+		}},
+		"cobaObrolan": {menu: "sistem", need: "atur", open: func(*args) plain {
+			return func(ctx context.Context, s *Service, v *Visit, c call) (any, error) {
+				return s.waTry(ctx, v, c, s.chatLine())
+			}
+		}},
+
+		"daftarTanyaWa": {menu: "tiket|tulisan", need: "lihat", run: func(*args) desk { return (*Desk).chatQuestions }},
+		"beresTanyaWa": {menu: "tiket|tulisan", need: "ubah", write: true, run: func(a *args) desk {
+			id := a.id(0)
+			return func(d *Desk) (any, error) { return nil, d.settleQuestion(id) }
 		}},
 
 		/* Jawaban AI */

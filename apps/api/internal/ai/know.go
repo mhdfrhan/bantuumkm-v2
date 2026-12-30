@@ -2,6 +2,7 @@ package ai
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"regexp"
 	"slices"
@@ -34,6 +35,22 @@ type Known struct {
 	Plans    []plan.Plan
 	Addons   []dbgen.AddonVersion
 	Articles []dbgen.PublicArticlesRow
+}
+
+// Gather membaca bahannya dari database. Semuanya memang terbuka buat umum: harga yang dijual, artikel yang terbit, dan bahan dari tim.
+func Gather(ctx context.Context, q *dbgen.Queries, set *settings.Snapshot) ([]Fact, error) {
+	k := Known{Set: set}
+	var err error
+	if k.Plans, err = plan.Plans(ctx, q); err != nil {
+		return nil, err
+	}
+	if k.Addons, err = q.ListAddonRows(ctx); err != nil {
+		return nil, err
+	}
+	if k.Articles, err = q.PublicArticles(ctx, dbgen.PublicArticlesParams{Size: 200}); err != nil {
+		return nil, err
+	}
+	return k.Facts(), nil
 }
 
 const (

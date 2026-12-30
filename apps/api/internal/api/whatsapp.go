@@ -25,7 +25,15 @@ func (s server) ReceiveWhatsapp(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, http.StatusBadRequest, "INVALID_INPUT", "Isian tidak bisa dibaca.", nil)
 		return
 	}
-	err = s.identity.HearWhatsApp(r.Context(), r.Header, raw, ClientIP(r, s.cfg.TrustedProxies))
+	e, ip := whatsapp.Event{}, ClientIP(r, s.cfg.TrustedProxies)
+	if err = whatsapp.ErrBadSignature; s.identity.WA != nil {
+		e, err = s.identity.WA.Read(r.Header, raw, s.identity.Now())
+	}
+	if err == nil && e.Device == whatsapp.ChatDevice {
+		err = s.chat.Hear(r.Context(), e, ip)
+	} else if err == nil {
+		err = s.identity.HearWhatsApp(r.Context(), e, ip)
+	}
 	if errors.Is(err, whatsapp.ErrBadSignature) {
 		slog.WarnContext(r.Context(), "kabar WA palsu ditolak", "request_id", requestID(r))
 		fail(w, r, http.StatusForbidden, "BAD_SIGNATURE", "Tanda tangannya tidak cocok.", nil)

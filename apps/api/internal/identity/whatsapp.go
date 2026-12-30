@@ -242,15 +242,8 @@ func (s Service) ProvePhone(ctx context.Context, user, id uuid.UUID, code string
 
 /* Kabar dari GOWA */
 
-// HearWhatsApp menerima kabar yang tanda tangannya cocok. Pesan yang tidak punya permintaan didiamkan.
-func (s Service) HearWhatsApp(ctx context.Context, h http.Header, raw []byte, ip netip.Addr) error {
-	if s.WA == nil {
-		return whatsapp.ErrBadSignature
-	}
-	e, err := s.WA.Read(h, raw, s.Now())
-	if err != nil {
-		return err
-	}
+// HearWhatsApp menerima kabar nomor kode yang tanda tangannya sudah dicek. Pesan yang tidak punya permintaan didiamkan.
+func (s Service) HearWhatsApp(ctx context.Context, e whatsapp.Event, ip netip.Addr) error {
 	stop := func(reason string) error {
 		slog.ErrorContext(ctx, "kode lewat WA berhenti", "reason", reason)
 		return s.DB.Identity(ctx, func(q *dbgen.Queries) error {
@@ -313,6 +306,35 @@ func (s Service) waRequest(ctx context.Context, e whatsapp.Event) (id uuid.UUID,
 		return err
 	})
 	return id, purpose, u.ID, err
+}
+
+// AnswerChatTest membalas percobaan tim di nomor obrolan. mine berarti pesannya memang meminta kode atau tes, jadi jangan diteruskan ke AI.
+// Kode akun tidak pernah dikirim dari nomor obrolan.
+func (s Service) AnswerChatTest(ctx context.Context, wa *whatsapp.Client, e whatsapp.Event) (mine bool, err error) {
+	m := asked.FindStringSubmatch(e.Text)
+	if m == nil {
+		return false, nil
+	}
+	return true, s.DB.Identity(ctx, func(q *dbgen.Queries) error {
+		tests, err := q.OpenWaTests(ctx)
+		if err != nil {
+			return err
+		}
+		for _, t := range tests {
+			if subtle.ConstantTimeCompare([]byte(s.waTag(t.ID)), []byte(strings.ToUpper(m[1]))) != 1 {
+				continue
+			}
+			won, err := q.AnswerWaCode(ctx, dbgen.AnswerWaCodeParams{ID: t.ID, Minutes: 1})
+			if err != nil || won != 1 {
+				return err
+			}
+			if _, err = q.CloseWaCode(ctx, t.ID); err != nil {
+				return err
+			}
+			return wa.Send(ctx, e.Phone, "Nomor ini udah tersambung ke BantuUMKM. Jawaban otomatis siap dinyalain dari admin.", t.ID.String())
+		}
+		return nil
+	})
 }
 
 func (s Service) answer(ctx context.Context, e whatsapp.Event, ip netip.Addr) error {
