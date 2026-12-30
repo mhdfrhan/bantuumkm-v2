@@ -25,10 +25,10 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 | D18 | AI penjawab WA dengan nomor asli | DEFERRED, kodenya terpasang dan saklarnya mati | Paling akhir, bukan MVP | Tidak |
 
 ## D01 · Kode lewat WA
-- **Alasan ditunda:** Menunggu nomor WA khusus dari pemilik dan izin memasang GOWA
+- **Alasan ditunda:** Menunggu nomor WA khusus dari pemilik
 - **Status:** WAITING_CREDENTIALS
 - **Sudah siap:** Server, layar web dan aplikasi HP, pengaturan admin, dan uji bobol dengan GOWA tiruan
-- **Belum tersedia:** GOWA di server (perintahnya sudah ada, `wa-pasang`), dan nomor khususnya. Percobaan dengan nomor asli sudah di komputer, 29 Des 2026
+- **Belum tersedia:** Nomor khususnya. GOWA terpasang di server 30 Des 2026. Percobaan dengan nomor asli sudah di komputer, 29 Des 2026
 - **Bergantung pada:** T01-D
 - **Penyedia:** GOWA dulu, lalu WhatsApp resmi. Lihat [0029](../decisions/0029-kode-lewat-wa.md)
 - **Variabel lingkungan:** `GOWA_URL`, `GOWA_USER`, `GOWA_PASSWORD`, `GOWA_WEBHOOK_SECRET`

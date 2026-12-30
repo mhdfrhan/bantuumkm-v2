@@ -7,7 +7,7 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (29 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `d98c432`, migrasi 00058.
+- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `3fd39ed`, migrasi 00058.
 - Server itu dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan jangan mengganggu mereka.
 
 ## Yang selesai hari ini
@@ -17,7 +17,7 @@ Sudah di GitHub dan terpasang:
 - Harga fitur tambahan yang nggak rugi, catatan pengeluaran, dan untung bersih di admin.
 - Contoh tampilan semua fitur tambahan, penjelasan semua fitur di `docs/FITUR.md`, dan tulisan situs yang salah.
 
-Sudah terpasang, **tapi belum bisa mengirim kode** sampai GoWA dan nomornya ada (migrasi 00055, keputusan 0029):
+Sudah terpasang, **tapi belum bisa mengirim kode** sampai nomornya ada (migrasi 00055, keputusan 0029):
 - Lupa kata sandi lewat WA memakai GoWA. Pelanggan yang mengirim pesan duluan, kita cuma membalas kode, supaya risiko diblokir kecil.
 - Cek nomor WA di Akunku, dan bagian Nomor WA di admin, Pengaturan sistem.
 - Cadangan yang jelas kalau WA mati, dan kode lewat email nggak ditawarkan selama pengirimnya belum ada.
@@ -27,7 +27,7 @@ Sudah terpasang, **tapi belum bisa mengirim kode** sampai GoWA dan nomornya ada 
 Tanya aku dulu mau yang mana. Aku belum memilih dan belum menyetujui rencana email.
 1. **Email, lalu daftar dan masuk lewat email atau WA.** Rencananya di `docs/rancangan/rencana-email-dan-daftar.md`. Daftar pakai email wajib mengisi nomor WA. Daftar pakai WA nggak wajib mengisi email, cukup diajak. Format 08, 62, dan +62 dirapikan otomatis. Kode jangan sampai gampang masuk spam.
 2. **Alamat toko `nama.bantuumkm.id`.** Kodenya siap, tapi satu blok Caddy, DNS, dan sertifikatnya belum. Langkahnya di `infrastructure/server/README.md`. Jangan isi `TOKO_DOMAIN` sebelum tiga-tiganya siap.
-3. **Lupa kata sandi lewat WA di server, ini yang didahulukan.** Email menyusul. Penghubungnya siap dipasang dengan `sudo bantuumkm wa-pasang`, dicopot dengan `wa-copot`. Sesudah itu aku menyambungkan nomor khusus kode dari admin.
+3. **Lupa kata sandi lewat WA di server, ini yang didahulukan.** Email menyusul. Penghubungnya terpasang 30 Des 2026, dicopot dengan `sudo bantuumkm wa-copot`. Tinggal aku menyambungkan nomor khusus kode dari admin, lalu dicoba dan dinyalakan.
 4. **AI penjawab WA: disetel paling akhir, bukan MVP.** Kodenya sudah terpasang dan saklarnya mati. Yang disiapkan dan langkah setup-nya di `DEFERRED_FEATURES.md`, D18. Jangan ditagih tiap sesi.
 
 Terpasang 29 Des 2026, migrasi 00056 dan 00057: bantuan masuk dari tim, langsung masuk sesudah ganti sandi dan daftar, aplikasi HP tetap masuk, dan halaman Notifikasi yang dibetulkan. Kode lewat WA sudah dicoba dengan nomor asli.
