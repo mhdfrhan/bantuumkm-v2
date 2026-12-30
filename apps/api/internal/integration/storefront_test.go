@@ -641,6 +641,13 @@ func TestStoreOrigins(t *testing.T) {
 	}
 	w := knock(x.door, newIP(), "https://"+x.slug+".toko.test", "GET", "/v1/me", "")
 	is(t, "alamat toko ke jalur lain", w.Header().Get("Access-Control-Allow-Origin"), "")
+	// Toko satu tidak boleh menyentuh toko lain atau jalur masuk, walau di domain yang sama.
+	for _, path := range []string{"/v1/auth/login", "/v1/shops/toko-lain/clicks", "/v1/contact"} {
+		w := knock(x.door, newIP(), "https://"+x.slug+".toko.test", "POST", path, `{}`)
+		is(t, "alamat toko ke "+path, []any{w.Code, w.Header().Get("Access-Control-Allow-Origin")}, []any{403, ""})
+	}
+	// Jalur yang naik satu tingkat tidak sampai ke toko mana pun.
+	is(t, "naik tingkat", knock(x.door, newIP(), "https://"+x.slug+".toko.test", "POST", "/v1/shops/"+x.slug+"/../toko-lain/clicks", `{"way":"whatsapp"}`).Code, 404)
 	want(t, "tombol ngawur", x.buyer("POST", "/clicks", m{"way": "jahat"}), 400, "INVALID_INPUT")
 	is(t, "terhitung", scalar[int](t, `SELECT clicks FROM store_clicks WHERE tenant_id = $1`, x.tenant), 2)
 }

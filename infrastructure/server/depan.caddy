@@ -3,11 +3,24 @@
 bantuumkm.id, www.bantuumkm.id, app.bantuumkm.id, api.bantuumkm.id, admin.bantuumkm.id, api-admin.bantuumkm.id {
 	# Selama domain belum diarahkan ke sini, dipakai sertifikat sementara. Yang asli dicoba lagi sendiri.
 	tls {
+		# Tanpa ini Caddy berhenti mengurus sertifikat alamat-alamat ini, karena ikut tercakup sertifikat bintang di bawah.
+		force_automate
 		issuer acme
 		issuer internal
 	}
 	request_body {
 		max_size 12MB
+	}
+	reverse_proxy unix//srv/bantuumkm/situs.sock {
+		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+	}
+}
+
+# Alamat sendiri tiap toko. Sertifikatnya dari Cloudflare dan dipasang depan.sh. Alamat yang ditulis satu-satu di atas selalu menang.
+*.bantuumkm.id {
+	tls /etc/caddy/bantuumkm-toko.pem /etc/caddy/bantuumkm-toko.key
+	request_body {
+		max_size 1MB
 	}
 	reverse_proxy unix//srv/bantuumkm/situs.sock {
 		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}

@@ -317,6 +317,10 @@ periksa() {
     cek "usaha contoh" "https://app.$d/contoh?buka=warung" "302"
     cek "API dan database" "https://api.$d/readyz" "204"
     cek "daftar harga" "https://api.$d/v1/config" "200"
+    if [ -n "$(nilai TOKO_DOMAIN)" ]; then
+      cek "alamat toko" "https://toko-tidak-ada.$d/" "200"
+      cek "alamat toko yang lama dialihkan" "https://$d/toko/toko-tidak-ada" "302"
+    fi
   else
     # Server sendiri bukan alamat tim, jadi percobaan memang harus menolaknya.
     tertutup "situs percobaan" "https://$d/"
@@ -335,6 +339,21 @@ periksa() {
 }
 
 cadangkan() { VERSI=$(versi_kini) kerja backup; }
+
+# Alamat sendiri tiap toko, nama.domain. Sertifikat bintangnya diurus depan.sh dulu.
+toko_alamat() { # domainnya, atau kosong buat balik ke domain/toko/nama
+  butuh_rahasia
+  local kini lama
+  kini=$(versi_kini); lama=$(nilai TOKO_DOMAIN)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  [ -z "$1" ] || berbagi || gagal "Alamat toko baru didukung di server bersama"
+  kunci
+  tulis TOKO_DOMAIN "$1"
+  if nyalakan "$kini" && sabar; then return 0; fi
+  tulis TOKO_DOMAIN "$lama"
+  nyalakan "$kini" || true
+  gagal "Tidak sehat. Dibalikkan seperti sebelumnya"
+}
 
 pasang() {
   butuh_rahasia
@@ -508,6 +527,8 @@ case ${1:-} in
   periksa) periksa ;;
   kembali) shift; kembali "$@" ;;
   alamat-tim) shift; alamat_tim "$@" ;;
+  toko-pasang) butuh_berkas; toko_alamat "$(nilai DOMAIN)"; bilang "Toko sekarang dibuka di nama.$(nilai DOMAIN)" ;;
+  toko-copot) toko_alamat ""; bilang "Toko balik ke $(nilai DOMAIN)/toko/nama" ;;
   masa-uji) masa_uji ;;
   masa-uji-tutup) shift; masa_uji_tutup "$@" ;;
   wa-pasang) wa_pasang ;;
@@ -548,6 +569,7 @@ Pakai: ./bantu.sh <perintah>
   admin-pertama <email> <nama>            tautan buat Admin Utama pertama
   masa-uji                                simulasi bayar, pendaftaran dibuka, dan poster masa uji
   masa-uji-tutup [HAPUS]                  hitung data percobaan, atau hapus semuanya
+  toko-pasang, toko-copot                 alamat sendiri tiap toko, nama.domain
   wa-pasang, wa-copot                     penghubung WA buat kode lupa kata sandi
   email-pasang, email-copot               pengirim kode lewat email
   status, log [layanan]                   lihat keadaannya

@@ -51,7 +51,7 @@ Urutan dari pemilik, 30 Des 2026.
 |---|---|---|---|
 | 9 | Foto disimpan di R2 | Akun R2 | 🟡 Terpasang dan R2 tersambung 30 Des 2026. Foto toko asli lolos, foto absen asli belum dicoba |
 | 10 | Notifikasi ke layar HP | Proyek Firebase, HP asli | ✅ Terpasang versi `ed63bc2aaac1`, 30 Des 2026, teruji dengan Google tiruan. Kabarnya sampai di HP asli pemilik hari itu juga |
-| 11 | Alamat toko `nama.bantuumkm.id` | Izin mengubah Caddy, DNS, dan sertifikat | ⬜ Belum |
+| 11 | Alamat toko `nama.bantuumkm.id` | Izin mengubah Caddy, DNS, dan sertifikat | 🟡 [Rencananya](rencana-alamat-toko.md) ditulis 30 Des 2026, menunggu persetujuan |
 | 12 | Aplikasi Android siap rilis | HP asli, printer asli, akun Play Store | ⬜ Belum |
 
 ## Menunggu pihak lain, jangan dibuat tebakan

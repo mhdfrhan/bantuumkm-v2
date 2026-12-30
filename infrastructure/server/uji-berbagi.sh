@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 [ "${CI:-}" = true ] && [ "$(id -u)" = 0 ] || { echo "Cuma boleh di mesin uji, sebagai root"; exit 1; }
 D=bantuumkm.id; TIM=203.0.113.7; LUAR=198.51.100.9; KEMASAN=${KEMASAN:-/tmp/kemasan.tar.zst}
 sama() { if [ "$2" = "$3" ]; then echo "  beres  $1"; else echo "  SALAH  $1: dapat '$2', harusnya '$3'"; exit 1; fi; }
-AK=(--resolve "$D:443:127.0.0.1"); for h in www app api admin api-admin; do AK+=(--resolve "$h.$D:443:127.0.0.1"); done
+AK=(--resolve "$D:443:127.0.0.1"); for h in www app api admin api-admin toko-uji contoh-kafe a.b; do AK+=(--resolve "$h.$D:443:127.0.0.1"); done
 # Seperti datang lewat Cloudflare: dari siapa, alamat, sisanya
 lewat() { curl -sk -o /dev/null -m 20 -w '%{http_code}' "${AK[@]}" -H "CF-Connecting-IP: $1" "${@:2}" || true; }
 tetangga() { curl -sk -m 10 --resolve tetangga.test:443:127.0.0.1 https://tetangga.test/ || true; }
@@ -72,13 +72,34 @@ zstd -dc "$KEMASAN" | j docker load -q
 bantuumkm pasang
 
 echo "== Sambungkan ke Caddy bersama"
-install -m 644 depan.caddy /etc/caddy/bantuumkm.caddy; echo 'import /etc/caddy/bantuumkm.caddy' >> /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1
-systemctl reload caddy
+echo '# kosong' > /etc/caddy/bantuumkm.caddy; echo 'import /etc/caddy/bantuumkm.caddy' >> /etc/caddy/Caddyfile
+tolak() { if "$@" > /tmp/tolak 2>&1; then echo menerima; else echo menolak; fi; }
+sama "tanpa sertifikat ditolak" "$(tolak ./depan.sh pasang)" menolak
+# Pengganti Cloudflare: penanda tangan sekali pakai.
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout /tmp/ca.key -out /tmp/ca.pem -subj "/CN=Uji Cloudflare" -days 90 2> /dev/null
+./depan.sh minta > /tmp/minta.csr
+tanda() { openssl x509 -req -in "$1" -CA /tmp/ca.pem -CAkey /tmp/ca.key -CAcreateserial -days "$3" -extfile <(echo "subjectAltName=DNS:$2") 2> /dev/null; }
+sama "kunci tokonya cuma buat root dan Caddy" "$(stat -c '%a %U %G' /etc/caddy/bantuumkm-toko.key)" "640 root caddy"
+sama "suratnya tanpa kunci" "$(grep -c 'PRIVATE KEY' /tmp/minta.csr || true)" 0
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout /tmp/lain.key -subj "/CN=*.$D" -out /tmp/lain.csr 2> /dev/null
+sama "sertifikat pasangan kunci lain ditolak" "$(tolak ./depan.sh sertifikat < <(tanda /tmp/lain.csr "*.$D" 90))" menolak
+sama "sertifikat domain lain ditolak" "$(tolak ./depan.sh sertifikat < <(tanda /tmp/minta.csr "*.jahat.test" 90))" menolak
+sama "sertifikat hampir lewat ditolak" "$(tolak ./depan.sh sertifikat < <(tanda /tmp/minta.csr "*.$D" 5))" menolak
+sama "kunci ikut terkirim ditolak" "$(tolak ./depan.sh sertifikat < <(tanda /tmp/minta.csr "*.$D" 90; cat /tmp/lain.key))" menolak
+tanda /tmp/minta.csr "*.$D" 90 | ./depan.sh sertifikat
+./depan.sh minta | cmp -s <(openssl req -in /tmp/minta.csr -noout -pubkey) <(openssl req -noout -pubkey) || { echo "  SALAH  kuncinya berganti waktu diminta lagi"; exit 1; }
+./depan.sh pasang
 # Sertifikat tiap alamat jadi sendiri-sendiri. 000 berarti belum ada.
 for h in "" www. app. api. admin. api-admin.; do for _ in $(seq 40); do [ "$(lewat $LUAR "https://$h$D/")" != 000 ] && break; sleep 2; done; done
 sama "Caddy bersama tidak dimatikan" "$(systemctl show caddy -p MainPID --value)" "$pid_caddy"
 sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"
+penerbit() { openssl s_client -connect 127.0.0.1:443 -servername "$1" < /dev/null 2> /dev/null | openssl x509 -noout -issuer; }
+sama "alamat lain tetap memakai sertifikatnya sendiri" "$(for h in "" app. api. admin.; do penerbit "$h$D"; done | grep -c 'Uji Cloudflare' || true)" 0
+sama "alamat toko memakai sertifikat bintang" "$(penerbit "toko-uji.$D" | grep -c 'Uji Cloudflare')" 1
+utuh=$(sha256sum < /etc/caddy/bantuumkm.caddy)
+echo 'ngawur {' > /tmp/rusak.caddy; sama "setelan rusak dibalikkan" "$(tolak ./depan.sh pasang /tmp/rusak.caddy) $(sha256sum < /etc/caddy/bantuumkm.caddy)" "menolak $utuh"
+sed 's/max_size 12MB/max_size 12MB\n\t}\n\thandle {\n\t\trespond 418/' depan.caddy > /tmp/rusak.caddy; sama "alamat yang jadi salah dibalikkan" "$(tolak ./depan.sh pasang /tmp/rusak.caddy) $(sha256sum < /etc/caddy/bantuumkm.caddy)" "menolak $utuh"
+sama "sebabnya disebut" "$(grep -c 'Ada alamat yang berubah' /tmp/tolak)" 1
 sama situs "$(lewat $LUAR https://$D/)" 200
 sama dashboard "$(lewat $LUAR https://app.$D/masuk)" 200
 kepala() { curl -sk -D - -o /dev/null -m 20 "${AK[@]}" -H "CF-Connecting-IP: ${DARI:-$LUAR}" "$@" | tr -d '\r'; }
@@ -111,6 +132,43 @@ for x in "dashboard https://app.$D/masuk $LUAR" "contoh https://app.$D/masuk?buk
   sama "$s, halamannya tidak disimpan" "$(kepala "${minta[@]}" | grep -i '^cache-control' | grep -c 'no-store')" 1
 done
 unset DARI
+
+echo "== Alamat tiap toko"
+isi_toko() { lewat $LUAR "https://$1.$D${2:-/}" "${@:3}"; }
+ke() { kepala "$@" | sed -n 's/^location: //Ip'; }
+sama "mati sebelum dinyalakan" "$(isi_toko toko-uji) $(ke https://$D/toko/toko-uji)" "404 "
+bantuumkm toko-pasang
+sama "halaman toko" "$(isi_toko toko-uji)" 200
+sama "isinya toko, bukan situs" "$(curl -sk -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" "https://toko-uji.$D/" | grep -c '<title>Toko online</title>')" 1
+berkas=$(curl -sk -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" "https://toko-uji.$D/" | grep -oE '/_next/static/[^"\\]+\.(js|css)' | sort -u)
+sama "semua berkas tampilannya terbuka" "$([ -n "$berkas" ] && for b in $berkas; do isi_toko toko-uji "$b"; echo; done | sort -u)" 200
+sama "alamat lama dialihkan" "$(ke https://$D/toko/toko-uji) $(ke https://$D/toko/toko-uji/)" "https://toko-uji.$D/ https://toko-uji.$D/"
+sama "toko contoh tetap di situs" "$(lewat $LUAR https://$D/toko/contoh-kafe) $(ke https://contoh-kafe.$D/)" "200 https://$D/toko/contoh-kafe"
+for x in /harga /masuk /toko/lain /v1/config /v1/admin/beranda /_next/image /..%2fharga //jahat.test; do sama "alamat toko tidak membuka $x" "$(isi_toko toko-uji "$x" --path-as-is) $(ke --path-as-is "https://toko-uji.$D$x")" "302 /"; done
+sama "tidak bisa dialihkan ke situs lain" "$(ke --path-as-is https://$D/toko/jahat.test) $(ke --path-as-is https://$D/toko//jahat.test) $(ke --path-as-is https://$D/toko/a%2f.jahat.test)" "  "
+sama "nama bertingkat" "$(isi_toko a.b)" 000
+mengaku() { curl -sk -o /dev/null -m 20 -w '%{http_code}' "${AK[@]}" -H "CF-Connecting-IP: $LUAR" -H "Host: $1" "https://toko-uji.$D/masuk" || true; }
+sama "mengaku admin lewat alamat toko" "$(mengaku admin.$D)" 502
+sama "mengaku alamat ngawur" "$(mengaku "-a.$D") $(mengaku "a%2fb.$D")" "404 404"
+minta_dari() { curl -sk -o /dev/null -m 20 -w '%{http_code}' "${AK[@]}" -H "CF-Connecting-IP: $LUAR" -H "Origin: https://$1.$D" -H 'Content-Type: application/json' -d '{}' "https://$2" || true; }
+sama "toko tidak bisa memanggil jalur masuk, toko lain, dan admin" "$(minta_dari toko-uji api.$D/v1/auth/login) $(minta_dari toko-uji api.$D/v1/shops/toko-lain/clicks)" "403 403"
+sama "toko bisa memanggil jalurnya sendiri" "$(minta_dari toko-uji api.$D/v1/shops/toko-uji/clicks | grep -cx 403 || true)" 0
+sama "alamat yang ditulis tetap menang" "$(lewat $LUAR https://app.$D/masuk) $(lewat $LUAR https://api.$D/readyz) $(lewat $LUAR https://admin.$D/)" "200 204 502"
+# Pengamannya dirusak satu-satu. Kalau jawabannya tetap sama, berarti uji di atas tidak menjaga apa-apa.
+rusak() { # nama, berkas, cari, ganti, jawaban yang benar, perintah
+  local f=/home/bantuumkm/kode/infrastructure/server/$2 asli kini; asli=$(cat "$f"); kini=${asli/"$3"/"$4"}
+  [ "$kini" != "$asli" ] || { echo "  SALAH  $1: yang mau dirusak tidak ketemu"; exit 1; }
+  printf '%s\n' "$kini" > "$f"; j docker restart -t 1 bantuumkm-caddy-1 > /dev/null; sleep 2
+  kini=$("${@:6}"); printf '%s\n' "$asli" > "$f"; j docker restart -t 1 bantuumkm-caddy-1 > /dev/null; sleep 2
+  [ "$kini" != "$5" ] && [ "$kini" != 502 ] && [ "$kini" != 000 ] && [ "$("${@:6}")" = "$5" ] && echo "  beres  $1, dirusak jadi $kini" || { echo "  SALAH  $1 lolos walau dirusak: $kini"; exit 1; }
+}
+rusak "berkas yang boleh dibuka" toko.caddy '@berkas path' '@berkas path /harga' 302 isi_toko toko-uji /harga
+rusak "bentuk nama toko" toko.caddy '^([a-z0-9][a-z0-9-]{1,28}[a-z0-9])' '^([^.]*)' 404 mengaku "-a.$D"
+rusak "toko contoh tidak dialihkan" Caddyfile 'not path /toko/contoh*' '' 200 lewat $LUAR "https://$D/toko/contoh-kafe"
+sama "kodenya kembali utuh" "$(j git -C /home/bantuumkm/kode status --porcelain)" ""
+bantuumkm toko-copot
+sama "bisa dicopot" "$(isi_toko toko-uji) $(ke https://$D/toko/toko-uji) $(lewat $LUAR https://$D/toko/toko-uji)" "404  200"
+bantuumkm toko-pasang
 
 echo "== Admin cuma buat tim"
 for h in admin api-admin; do

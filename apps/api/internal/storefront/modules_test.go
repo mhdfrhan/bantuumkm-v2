@@ -66,6 +66,12 @@ func TestSampleShopNamesAreReserved(t *testing.T) {
 			t.Errorf("%q lolos", s)
 		}
 	}
+	// Alamat toko jadi nama.domain, jadi nama yang dipakai sistem sekarang atau nanti tidak boleh diambil.
+	for _, s := range []string{"api-admin", "admin", "app", "kode", "send", "kabar", "percobaan", "API-Admin", " www ", "xn-abc", "a--b"} {
+		if _, message := cleanSlug(s); message == "" {
+			t.Errorf("%q lolos", s)
+		}
+	}
 	if _, message := cleanSlug("tokocontoh"); message != "" {
 		t.Errorf("tokocontoh ikut ditolak: %s", message)
 	}

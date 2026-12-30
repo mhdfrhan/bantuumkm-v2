@@ -33,7 +33,7 @@ Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Serv
 3. Taruh kodenya di `/home/bantuumkm/kode`, versinya sama dengan kemasan.
 4. `sudo bantuumkm siapkan produksi <domain> berbagi`, lalu `sudo bantuumkm alamat-tim <alamat>`.
 5. `zstd -dc kemasan.tar.zst | sudo bantuumkm jalankan docker load`, lalu `sudo bantuumkm pasang`.
-6. Salin `depan.caddy` ke `/etc/caddy/bantuumkm.caddy`, impor dari `Caddyfile`, periksa dengan `caddy validate`, baru muat ulang.
+6. Buat `/etc/caddy/bantuumkm.caddy` kosong dan impor dari `Caddyfile`, lalu isi lewat `depan.sh` seperti di bagian alamat toko. Ia memeriksa dan memuat ulang.
 
 `sudo bantuumkm periksa` mengecek lewat pintu dalam, jadi bisa dipakai sebelum domainnya diarahkan. Perintah di tabel bawah sama saja, tinggal ganti `./bantu.sh` jadi `bantuumkm`.
 
@@ -53,12 +53,16 @@ Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Serv
 | Lihat masalah | `sudo ./bantu.sh log api` |
 
 ## Alamat sendiri buat toko online
-Selama `TOKO_DOMAIN` kosong, toko dibuka di `domain/toko/nama`. Langkahnya nanti:
-1. Di Cloudflare: DNS jenis A dengan nama `*`, dan sertifikat asal buat `*.domain`.
-2. Tambah blok `*.domain` di Caddy depan dan `Caddyfile`, tujuannya `web` saja. Alamat lain tetap ditulis satu-satu.
-3. Isi `TOKO_DOMAIN`, lalu buat ulang kemasan `web`, karena alamatnya ikut tertanam.
+Cuma di server bersama. Selama `TOKO_DOMAIN` kosong, toko dibuka di `domain/toko/nama`.
+1. `sudo ./depan.sh minta` mencetak surat permintaan. Tempel di Cloudflare: SSL/TLS, Origin Server, Create Certificate, **Use my private key and CSR**. Kuncinya tetap di server.
+2. Sertifikat dari Cloudflare dimasukkan lewat `sudo ./depan.sh sertifikat`.
+3. `sudo ./depan.sh pasang` memasang `depan.caddy`, lalu membandingkan semua alamat di server dengan sebelumnya. Kalau ada yang berubah, setelan lama dipakai lagi.
+4. `./bantu.sh toko-pasang`. Tidak perlu membuat ulang kemasan.
+5. Terakhir di Cloudflare: DNS jenis A dengan nama `*`, awan oranye.
 
-Langkah 2 belum dibuat. Jangan mengisi `TOKO_DOMAIN` sebelum itu, karena tautan tokonya jadi mati.
+Membalikkannya: hapus DNS `*`, lalu `./bantu.sh toko-copot`, lalu `sudo ./depan.sh kembali`.
+
+Isi `toko.caddy` menentukan apa yang boleh dibuka lewat alamat toko: halaman tokonya dan berkas tampilannya, tidak lebih. Nama yang dipakai sistem ada di `terlarang` di `contracts/toko.json`. **Tiap alamat sistem baru wajib ditambahkan ke sana.**
 
 ## Penghubung WA buat kode lupa kata sandi
 Alasannya di [0029](../../docs/decisions/0029-kode-lewat-wa.md). Mati sampai dipasang, dan tidak membuka port apa pun.

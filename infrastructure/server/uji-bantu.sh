@@ -26,7 +26,7 @@ tiru ss 'cat "$T/port" 2>/dev/null; exit 0'
 tiru stat 'cat "$T/izin"'
 tiru curl 'u=${!#}; if [ -e "$T/curl-mati" ]; then printf 000; exit 7; fi
 case $u in http*://admin.*|http*://api-admin.*) if [ -e "$T/admin-buka" ]; then case $u in *readyz) printf 204 ;; *) printf 200 ;; esac; else printf 000; exit 52; fi ;; *webhooks*) printf 405 ;;
- *percobaan*) printf 000; exit 92 ;; *readyz) printf 204 ;; *buka=*) printf 302 ;; *) printf 200 ;; esac'
+ *percobaan*) printf 000; exit 92 ;; */toko/*) printf 302 ;; *readyz) printf 204 ;; *buka=*) printf 302 ;; *) printf 200 ;; esac'
 export PATH="$T/bin:$PATH"
 mulai() { rm -rf "$T/rumah" "$T/log" "$T/rusak" "$T/kotor" "$T/port" "$T/curl-mati" "$T/admin-buka" "$T/dikunci"; : > "$T/log"; echo 600 > "$T/izin"; echo aaa111 > "$T/versi"; export BANTU_RUMAH=$T/rumah; }
 b() { keluar=$(bash ./bantu.sh "$@" 2>&1 < "${MASUK:-/dev/null}"); kode=$?; }
@@ -130,6 +130,10 @@ b alamat-tim 203.0.113.8 2001:db8:1::/64; cek "dua alamat" "$(isi ALAMAT_TIM)" "
 siap; b alamat-tim semua; cek "semua alamat" "$kode" 0; cek "tersimpan" "$(isi ALAMAT_TIM)" "0.0.0.0/0 ::/0"; b periksa; cek "admin harusnya terbuka" "$kode" 1; ada "yang salah adminnya" 'SALAH  admin' "$keluar"
 touch "$T/admin-buka"; b periksa; cek "admin terbuka" "$kode" 0; b pasang; cek "pasang dengan pagar lepas" "$kode" 0
 b alamat-tim 203.0.113.7; cek "pagar dipasang lagi" "$(isi ALAMAT_TIM)" 203.0.113.7; b periksa; cek "admin bocor ketahuan" "$kode" 1
+siap; b pasang; b toko-pasang; cek "alamat toko di server sendiri" "$kode" 1; cek "tetap mati" "$(isi TOKO_DOMAIN)" ""
+siap; sed -i 's/^BERBAGI=.*/BERBAGI=ya/' "$T/rumah/rahasia.env"; b toko-pasang; cek "alamat toko sebelum dipasang" "$kode" 1; cek "belum menyala" "$(isi TOKO_DOMAIN)" ""; b pasang
+echo 'up -d --wait --wait-timeout' > "$T/rusak"; b toko-pasang; cek "alamat toko tidak sehat" "$kode" 1; cek "dibalikkan" "$(isi TOKO_DOMAIN)" ""; rm "$T/rusak"
+b toko-pasang; cek "alamat toko menyala" "$kode $(isi TOKO_DOMAIN)" "0 contoh.id"; ada "ikut diperiksa" 'beres  alamat toko yang lama' "$keluar"; b toko-copot; cek "alamat toko dicopot" "$kode $(isi TOKO_DOMAIN)" "0 "
 siap percobaan percobaan.contoh.id; b alamat-tim semua; cek "percobaan tetap berpagar" "$kode" 1; cek "alamat percobaan tetap" "$(isi ALAMAT_TIM)" 203.0.113.7
 siap; b masa-uji; cek "masa uji sebelum dipasang" "$kode" 1
 b pasang; sed -i '/^MASA_UJI=/d' "$T/rumah/rahasia.env"; b masa-uji; cek "masa uji" "$kode" 0; cek "MASA_UJI terisi" "$(isi MASA_UJI)" ya; ada "perintah masa uji" 'run.*admin masa-uji' "$(cat "$T/log")"

@@ -1,0 +1,33 @@
+# Alamat sendiri tiap toko, nama.domain. Cuma ikut dibaca di server yang sertifikat bintangnya dipegang Caddy depan, dan mati selama TOKO_DOMAIN kosong.
+# Alamat yang ditulis satu-satu di Caddyfile selalu menang dari yang di sini.
+{$SKEMA}*.{$DOMAIN} {
+	import umum
+	route {
+		import pagar_{$LINGKUNGAN}
+		@nama {
+			expression `"{$TOKO_DOMAIN}" == "{$DOMAIN}"`
+			header_regexp nama Host ^([a-z0-9][a-z0-9-]{1,28}[a-z0-9])\.
+		}
+		handle @nama {
+			# Toko contoh tinggal di situs.
+			@contoh header_regexp Host ^contoh
+			redir @contoh https://{$DOMAIN}/toko/{re.nama.1} 302
+
+			# Yang bisa dibuka cuma halaman tokonya dan berkas tampilannya. Halaman situs lain tidak ikut muncul di alamat toko.
+			handle / {
+				rewrite * /toko/{re.nama.1}
+				import ke web:3000
+			}
+			@berkas path /_next/static/* /favicon.ico /icon.svg /apple-icon.png
+			handle @berkas {
+				import ke web:3000
+			}
+			handle {
+				redir * / 302
+			}
+		}
+		handle {
+			respond 404
+		}
+	}
+}

@@ -59,9 +59,19 @@
 	header X-Robots-Tag "noindex, nofollow"
 }
 
+# Alamat tiap toko, cuma ada di server bersama.
+import toko*.caddy
+
 {$SKEMA}{$DOMAIN} {
 	import umum
 	import pagar_{$LINGKUNGAN}
+	# Begitu toko punya alamat sendiri, yang lama diarahkan ke sana. Sengaja 302, supaya browser tidak mengingatnya kalau nanti dibalikkan.
+	@pindah {
+		expression `"{$TOKO_DOMAIN}" == "{$DOMAIN}"`
+		path_regexp pindah ^/toko/([a-z0-9][a-z0-9-]{1,28}[a-z0-9])/?$
+		not path /toko/contoh*
+	}
+	redir @pindah https://{re.pindah.1}.{$DOMAIN}/ 302
 	import ke web:3000
 }
 

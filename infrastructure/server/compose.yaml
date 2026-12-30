@@ -29,7 +29,6 @@ x-alamat: &alamat
   NEXT_PUBLIC_ALAMAT_API: https://api.${DOMAIN}
   NEXT_PUBLIC_ALAMAT_API_ADMIN: https://api-admin.${DOMAIN}
   NEXT_PUBLIC_ALAMAT_CONTOH: https://app.${DOMAIN}/contoh
-  NEXT_PUBLIC_TOKO_DOMAIN: ${TOKO_DOMAIN:-}
 
 x-api-env: &api-env
   DATABASE_URL: postgres://bantu_app:${SANDI_DB_APP:?}@db:5432/${NAMA_DB:?}?sslmode=disable&pool_max_conns=20
@@ -267,6 +266,7 @@ services:
       LINGKUNGAN: ${LINGKUNGAN:?}
       ALAMAT_TIM: ${ALAMAT_TIM:?}
       SERTIFIKAT: ${SERTIFIKAT:-acme}
+      TOKO_DOMAIN: ${TOKO_DOMAIN:-}
       # Bukan buat Caddy. Supaya tiap versi baru membuat ulang wadahnya, dan Caddyfile yang baru ikut dibaca.
       VERSI: ${VERSI}
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
