@@ -140,7 +140,7 @@ bantuumkm wa-pasang
 W=bantuumkm-gowa-1; g() { j docker exec "$W" "$@"; }
 db_wa() { g sqlite3 -cmd '.timeout 5000' storages/chatstorage.db "$1"; }
 sama "API bisa menghubungi" "$(j docker exec bantuumkm-api-1 wget -q -T 5 -O - http://gowa:3000/health)" OK
-sama "tanpa sandi ditolak" "$(j docker exec bantuumkm-api-1 wget -S -T 5 -O /dev/null http://gowa:3000/devices 2>&1 | grep -c ' 401 ')" 1
+sama "tanpa sandi ditolak" "$(j docker exec bantuumkm-api-1 wget -S -T 5 -O /dev/null http://gowa:3000/devices 2>&1 | grep -oE 'HTTP/1\.1 [0-9]+' | sort -u)" "HTTP/1.1 401"
 for s in web dashboard contoh admin; do sama "$s tidak bisa menghubungi" "$(j docker exec "bantuumkm-$s-1" node -e "fetch('http://gowa:3000/health').then(()=>console.log('bisa'),()=>console.log('tidak'))")" tidak; done
 sama "penghubung tidak bisa ke database" "$(g nc -z -w 3 db 5432 > /dev/null 2>&1 && echo bisa || echo tidak)" tidak
 # GOWA mengirim kabar percobaan dengan rahasia yang dipasang, lalu dengan rahasia tebakan.
@@ -152,7 +152,7 @@ db_wa "INSERT INTO devices (device_id) VALUES ('uji'); INSERT INTO chats (jid, n
 sleep 66
 sama "isi chat lama dibuang, nomornya tetap" "$(db_wa "SELECT (SELECT group_concat(id) FROM messages), (SELECT count(*) FROM chats), (SELECT count(*) FROM devices WHERE device_id = 'uji')")" "baru|0|1"
 sama "isinya tidak tersisa di berkas" "$(g sh -c 'cat storages/* 2>/dev/null | grep -c RAHASIACHAT' || true)" 0
-sama "server admin sudah mengecek nomornya" "$(j docker logs bantuumkm-api-admin-1 2>&1 | grep -c 'penghubung WA tidak menjawab' || true)" 0
+sama "server admin sudah mengecek nomornya" "$(j docker logs --since 40s bantuumkm-api-admin-1 2>&1 | grep -c 'penghubung WA tidak menjawab' || true)" 0
 sama "sandinya tidak tertulis di log" "$(j docker logs "$W" 2>&1 | grep -cF -e "$(sed -n 's/^GOWA_PASSWORD=//p' /home/bantuumkm/rumah/rahasia.env)" -e "$(sed -n 's/^GOWA_WEBHOOK_SECRET=//p' /home/bantuumkm/rumah/rahasia.env)" || true)" 0
 bantuumkm wa-copot
 sama "bisa dicopot" "$(j docker ps -a --format '{{.Names}}' | grep -c gowa || true) $(lewat $LUAR https://api.$D/readyz)" "0 204"
