@@ -94,7 +94,10 @@ for h in "" www. app. api. admin. api-admin.; do for _ in $(seq 40); do [ "$(lew
 sama "Caddy bersama tidak dimatikan" "$(systemctl show caddy -p MainPID --value)" "$pid_caddy"
 sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"
 penerbit() { openssl s_client -connect 127.0.0.1:443 -servername "$1" < /dev/null 2> /dev/null | openssl x509 -noout -issuer; }
-sama "alamat lain tetap memakai sertifikatnya sendiri" "$(for h in "" app. api. admin.; do penerbit "$h$D"; done | grep -c 'Uji Cloudflare' || true)" 0
+# Selama sertifikatnya sendiri belum jadi, yang dipakai sertifikat bintang. Jadi ditunggu, dan harus berganti sendiri.
+bintang() { for h in "" www. app. api. admin. api-admin.; do penerbit "$h$D"; done | grep -c 'Uji Cloudflare' || true; }
+for _ in $(seq 60); do [ "$(bintang)" = 0 ] && break; sleep 2; done
+sama "alamat lain tetap memakai sertifikatnya sendiri" "$(bintang)" 0
 sama "alamat toko memakai sertifikat bintang" "$(penerbit "toko-uji.$D" | grep -c 'Uji Cloudflare')" 1
 utuh=$(sha256sum < /etc/caddy/bantuumkm.caddy)
 echo 'ngawur {' > /tmp/rusak.caddy; sama "setelan rusak dibalikkan" "$(tolak ./depan.sh pasang /tmp/rusak.caddy) $(sha256sum < /etc/caddy/bantuumkm.caddy)" "menolak $utuh"
