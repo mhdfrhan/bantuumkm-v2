@@ -1,12 +1,13 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
-## 30 Des 2026 — Pengirim email jadi, belum dipasang
+## 30 Des 2026 — Pengirim email terpasang, masih mati
 - **Isi:** server bisa mengirim surat lewat SMTP, dengan logo dan kode besar di dalamnya. Perintahnya `email-pasang` dan `email-copot`. Migrasi baru 00059.
 - **Keamanan:** antreannya tidak bisa dibaca server pelanggan, isinya dibuang sesudah terkirim, dan penerima tidak bisa disisipkan.
 - **Diuji:** penyedia tiruan, sertifikat asing, sambungan tanpa kunci, kunci salah, jatah habis, dan surat yang ditolak. Perintah pasangnya memakai Docker tiruan.
 - **Penyedianya:** Resend, paket gratis, 100 surat sehari. Pemilik tidak mau yang berbayar dulu.
-- **Belum:** akun Resend, percobaan ke Gmail sungguhan, dan alur cek email yang tidak merepotkan. Belum di-commit.
+- **Belum:** akun Resend, percobaan ke Gmail sungguhan, dan alur cek email yang tidak merepotkan.
+- **Terpasang:** versi `dfac98f19c1e`, 30 Des 2026, migrasi 00059. Pilihan email belum ditawarkan karena kuncinya belum ada. Proyek lain tidak tersentuh.
 - **Pemilik:** lima alamat Email Routing aktif.
 
 ## 30 Des 2026 — Penghubung WA terpasang di server

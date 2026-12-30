@@ -1,5 +1,5 @@
 # 0032 · Pengirim kode lewat email
-**Tanggal:** 30 Des 2026. Belum dipasang. Rencana lengkapnya di [email dan daftar](../rancangan/rencana-email-dan-daftar.md).
+**Tanggal:** 30 Des 2026. Terpasang di server, tapi masih mati sampai kuncinya ada. Rencana lengkapnya di [email dan daftar](../rancangan/rencana-email-dan-daftar.md).
 
 ## Pilihan
 - **Resend, paket gratis,** diminta pemilik: [3.000 surat sebulan, 100 sehari](https://resend.com/pricing). Catatan DNS-nya di `send.`, jadi [tidak bentrok](https://resend.com/docs/knowledge-base/how-do-I-avoid-conflicting-with-my-MX-records) dengan Email Routing. Isi surat [disimpan Resend 30 hari](https://resend.com/pricing) di Amerika. Cloudflare Email Sending mulai US$5 sebulan jadi pilihan kalau jatahnya kurang.
