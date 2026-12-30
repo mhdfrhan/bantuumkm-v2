@@ -114,6 +114,8 @@ type Service struct {
 	Vault *vault.Vault
 	// Outside kosong berarti cadangannya belum dikirim ke luar server.
 	Outside *vault.Remote
+	// Photos berarti foto disimpan di R2. Pemindahnya jalan di server pelanggan, di sini cuma dipantau.
+	Photos bool
 	// AI kosong berarti ringkasannya tidak ada. Memutuskan tetap bisa tanpa itu.
 	AI *ai.Client
 	// WA kosong berarti penghubung WA belum dipasang di server.

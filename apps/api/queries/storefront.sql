@@ -39,7 +39,8 @@ SELECT id, width, height, created_at FROM store_images WHERE tenant_id = $1 AND 
 INSERT INTO store_images (tenant_id, business_id, id, large, small, width, height, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING created_at;
 
 -- name: FindStoreImage :one
-SELECT CASE WHEN sqlc.arg(big)::boolean THEN large ELSE small END::bytea AS body FROM store_images WHERE tenant_id = $1 AND business_id = $2 AND id = $3;
+-- body versi kecil kalau yang besar sudah pindah, jadi selalu ada yang bisa ditampilkan. stored cuma berguna kalau yang besar yang diminta.
+SELECT CASE WHEN sqlc.arg(big)::boolean THEN coalesce(large, small) ELSE small END::bytea AS body, stored FROM store_images WHERE tenant_id = $1 AND business_id = $2 AND id = $3;
 
 -- name: DeleteStoreImage :execrows
 DELETE FROM store_images WHERE tenant_id = $1 AND business_id = $2 AND id = $3;

@@ -69,7 +69,7 @@ function Riwayat({ titik }: { titik: TitikServer[] }) {
   });
   const persen = apa === 'cpu' || apa === 'ram' || apa === 'disk';
   return (
-    <section aria-label="Sehari terakhir" className="rounded-[2rem] bg-white p-6 sm:p-8">
+    <section aria-label="Sehari terakhir" className="flex flex-col rounded-[2rem] bg-white p-6 *:last:grow sm:p-8">
       <div role="group" aria-label="Yang dilihat" className="mb-6 flex flex-wrap gap-2">{GRAFIK.map((g) => <button key={g.nilai} type="button" aria-pressed={g.nilai === apa} onClick={() => aturApa(g.nilai)} className="min-h-11 rounded-full bg-abu px-4 text-base font-bold transition-[background-color,scale] duration-200 ease-pegas active:scale-94 aria-pressed:bg-mint">{g.teks}</button>)}</div>
       <Tren key={apa} judul="Sehari terakhir" titik={isi} penuh={persen ? 100 : undefined} kosong="Belum ada catatan" tulis={(n) => (persen ? `${angka(n)}%` : apa === 'lambat' ? `${angka(n)} ms` : `${angka(n)} kali`)} />
     </section>
@@ -92,14 +92,12 @@ function Keadaannya() {
             <Ukur nama="Prosesor" persen={k.cpu} besar={k.cpu === null ? 'Lagi diukur' : `${angka(k.cpu)}%`} ket={`${k.inti} inti, ${k.sistem}`} />
             <Ukur nama="Database" persen={k.database.batas ? (k.database.sambungan / k.database.batas) * 100 : null} besar={ukuran(k.database.ukuran)} ket={`${angka(k.database.sambungan)} dari ${angka(k.database.batas)} sambungan`} />
           </div>
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-rows-[1fr_auto]">
             <Riwayat titik={k.riwayat} />
-            <section aria-labelledby="dipantau"><h2 id="dipantau" className="px-3 pb-2 text-lg font-extrabold">Yang dipantau</h2><Daftar>{cek.map((c, n) => <Baris key={c.nama} n={n} judul={c.nama} ket={c.ket} kanan={<Lencana nada={c.aman ? 'aman' : 'penting'}>{c.aman ? 'Aman' : 'Perlu dilihat'}</Lencana>} />)}{luar.map((s) => <Baris key={s.id} judul={s.nama} ket={s.penyedia} kanan={<Lencana nada={s.status === 'nyala' ? 'aman' : 'tunggu'}>{s.status === 'nyala' ? 'Nyala' : 'Uji coba'}</Lencana>} />)}</Daftar></section>
-          </div>
-          <div className="grid items-start gap-5 xl:grid-cols-2">
+            <section aria-labelledby="dipantau" className="flex flex-col xl:col-start-2 xl:row-span-2 xl:row-start-1"><h2 id="dipantau" className="px-3 pb-2 text-lg font-extrabold">Yang dipantau</h2><Daftar className="flex grow flex-col justify-between">{cek.map((c, n) => <Baris key={c.nama} n={n} judul={c.nama} ket={c.ket} kanan={<Lencana nada={c.aman ? 'aman' : 'penting'}>{c.aman ? 'Aman' : 'Perlu dilihat'}</Lencana>} />)}{luar.map((s) => <Baris key={s.id} judul={s.nama} ket={s.penyedia} kanan={<Lencana nada={s.status === 'nyala' ? 'aman' : 'tunggu'}>{s.status === 'nyala' ? 'Nyala' : 'Uji coba'}</Lencana>} />)}</Daftar></section>
             <section aria-labelledby="program"><h2 id="program" className="px-3 pb-2 text-lg font-extrabold">Program yang jalan</h2>{k.program.length ? <Daftar>{k.program.map((p) => <Baris key={p.nama} judul={NAMA_PROGRAM[p.nama] ?? p.nama} ket={`RAM ${ukuran(p.ram)}, ${angka(p.permintaan)} permintaan, ${angka(p.gagal)} gagal`} kanan={<b className="tabular-nums">{angka(p.lambat)} ms</b>} />)}</Daftar> : <p className="rounded-3xl bg-white p-5 text-sekunder">Belum ada yang lapor.</p>}</section>
-            <section aria-labelledby="tabel"><h2 id="tabel" className="px-3 pb-2 text-lg font-extrabold">Isi database yang paling besar</h2><Daftar>{k.database.terbesar.map((t) => <Baris key={t.nama} judul={t.nama} ket={`${angka(t.baris)} baris`} kanan={<b className="tabular-nums">{ukuran(t.ukuran)}</b>} />)}</Daftar></section>
           </div>
+          <section aria-labelledby="tabel"><h2 id="tabel" className="px-3 pb-2 text-lg font-extrabold">Isi database yang paling besar</h2><Daftar className="xl:grid xl:grid-cols-2 xl:gap-y-1 xl:*:mt-0!">{k.database.terbesar.map((t) => <Baris key={t.nama} judul={t.nama} ket={`${angka(t.baris)} baris`} kanan={<b className="tabular-nums">{ukuran(t.ukuran)}</b>} />)}</Daftar></section>
           <div className="flex flex-wrap items-center gap-3"><Button variant="secondary" onClick={dari.ulang}><RefreshCwIcon />Ukur lagi</Button>{boleh('sistem') && <Button asChild variant="secondary"><Link href="/sistem?cari=Batas%20pantauan">Atur batas peringatannya</Link></Button>}<p className="text-base text-sekunder">Diukur {kapan(k.waktu)}. Nyala terus {lama(k.nyala_sejak)}. {k.database.versi}.</p></div>
         </div>
       );
@@ -117,6 +115,7 @@ function periksa(k: KeadaanServer, s: Setelan[]): { nama: string; ket: string; a
     { nama: 'Antrean pesan', ket: k.surat_antre ? `${angka(k.surat_antre)} nunggu, paling lama ${lama(k.surat_tertua!)}` : 'Nggak ada yang nunggu', aman: !k.surat_tertua || umur(k.surat_tertua, 60000) <= batas(s, 'alarm_antrean', 15) },
     { nama: 'Cadangan data', ket: jam === null ? 'Belum pernah dibikin' : `Terakhir ${lama(k.cadangan_terakhir!)} yang lalu`, aman: jam !== null && jam <= batas(s, 'alarm_cadangan', 26) },
     { nama: 'Cadangan di luar server', ket: !k.cadangan_luar ? 'Belum dipasang' : k.cadangan_luar.terakhir ? `Terakhir ${lama(k.cadangan_luar.terakhir)} yang lalu` : k.cadangan_luar.masalah || 'Belum ada yang sampai', aman: !!k.cadangan_luar?.terakhir && umur(k.cadangan_luar.terakhir, 3600000) <= batas(s, 'alarm_cadangan', 26) },
+    { nama: 'Foto di R2', ket: !k.foto_luar ? 'Belum dipasang, fotonya masih di database' : k.foto_luar.masalah || (k.foto_luar.menunggu ? `${angka(k.foto_luar.menunggu)} lagi dipindah` : 'Semua udah dipindah'), aman: !k.foto_luar?.masalah },
     { nama: 'Kabar ke tim', ket: k.kabar_tim ? 'Admin Utama dapat email kalau ada masalah' : 'Belum jalan, emailnya belum disambung', aman: k.kabar_tim },
   ];
 }

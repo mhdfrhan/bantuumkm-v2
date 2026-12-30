@@ -36,6 +36,7 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | Laporan cuma memuat cabang yang boleh dilihat, untungnya cuma ke yang berhak | ADA | `TestReportShowsOnlyWhatTheRoleMay`, 24 Des 2026 |
 | PIN absen: disimpan sebagai hash, salah lima kali ditahan 15 menit | ADA | `TestClockWithPinOnly`, 24 Des 2026 |
 | Foto wajah: perlu persetujuan, terkunci di database, dibatasi ukurannya, dan cuma dilihat yang berhak | ADA | `TestClockWithPhoto`, 24 Des 2026. Bukan bukti identitas: orang masih bisa mengakali layar dengan foto orang lain, jadi pemilik perlu sesekali melihat fotonya |
+| Foto di R2: terkunci sebelum dikirim, tanpa tautan langsung, izin diperiksa sebelum R2 disentuh, dan terhapus di sana juga | ADA, dengan R2 tiruan | `TestShopPhotosMoveOutside`, `TestFacesMoveOutside`, `TestPhotosComeBack`, `TestPhotosStayApartFromBackups`, 30 Des 2026. R2 asli belum dicoba |
 | Tidak ada yang menyetujui izin atau membetulkan jamnya sendiri | ADA | `TestLeaveAndFixes`, 24 Des 2026 |
 | Nota tanpa internet: masuk sekali, perlu izin yang terbatas, yang janggal menunggu pemilik | ADA | `TestOfflineNoteIsPostedOnce`, `TestOddOfflineNotesWaitForTheOwner`, `TestOfflineAfterTheDrawerIsClosed`. 29 pengaman Fase 4 sengaja dirusak di salinan, semuanya ketahuan |
 | Akun aplikasi HP: token pendek, penyegar yang dipakai dua pihak mematikan sesinya, pintu aplikasi dan browser terpisah | ADA | `TestAppSessionRotates`, `TestAppRefreshInParallel`, `TestAppDoorIsSeparate`, `TestAppSessionEnds`, 27 Des 2026 |

@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"bantuumkm/api/internal/mailer"
+	"bantuumkm/api/internal/photos"
 	"bantuumkm/api/internal/platform/secret"
 	"bantuumkm/api/internal/whatsapp"
 )
@@ -43,6 +44,9 @@ type Config struct {
 	SMTP *mailer.Client
 	// MailReady mengikuti keadaan pengirimnya sekarang. Kosong berarti sama dengan Mail.
 	MailReady func() bool
+	// Photos kosong berarti foto tetap di database. PhotoHold menahan pemindahannya selama R2 mau dilepas.
+	Photos    *photos.Store
+	PhotoHold bool
 }
 
 // Payment adalah satu penyedia bayar yang kuncinya sudah dipasang. Token dan Keys jangan pernah ditulis ke log.
@@ -157,6 +161,9 @@ func Load() (Config, error) {
 		return c, err
 	}
 	if err := c.loadMail(); err != nil {
+		return c, err
+	}
+	if err := c.loadPhotos(); err != nil {
 		return c, err
 	}
 	for _, p := range split(os.Getenv("TRUSTED_PROXIES")) {
@@ -286,6 +293,21 @@ func (c *Config) loadMail() (err error) {
 	default:
 		return errors.New("EMAIL_PROVIDER belum mengenal " + v)
 	}
+}
+
+// loadPhotos. Server foto memang harus bisa menghapus, jadi embernya dan kuncinya tidak boleh sama dengan cadangan.
+func (c *Config) loadPhotos() (err error) {
+	if c.Photos, err = photos.NewStore(env("FOTO_R2_URL"), env("FOTO_R2_BUCKET"), env("FOTO_R2_ID"), env("FOTO_R2_SECRET")); err != nil || c.Photos == nil {
+		return err
+	}
+	if c.Photos.Bucket == env("BACKUP_R2_BUCKET") || c.Photos.ID == env("BACKUP_R2_ID") {
+		return errors.New("ember dan kunci foto harus beda dari punya cadangan")
+	}
+	v := env("FOTO_R2_TAHAN")
+	if c.PhotoHold = v == "ya"; v != "" && !c.PhotoHold {
+		return errors.New("FOTO_R2_TAHAN cuma boleh ya atau kosong")
+	}
+	return nil
 }
 
 // loadWhatsApp cuma menerima GOWA di jaringan dalam atau lewat https, karena kata sandinya ikut di tiap permintaan.

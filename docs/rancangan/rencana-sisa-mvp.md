@@ -15,7 +15,7 @@
 | No | Task | Kerugian yang dicegah | Selesai bila | Keadaan |
 |---|---|---|---|---|
 | 1 | Cadangan data ke luar server (R2) | Server rusak atau dibobol, data semua usaha hilang | Terkirim, dibaca ulang dan sama, gagal kirim ketahuan, bisa diambil lagi lalu dipulihkan ke database kosong | ✅ Terpasang. Belum terbukti: R2 sungguhan, menunggu akunnya |
-| 2 | Tim dikabari kalau server bermasalah | Gangguan baru ketahuan sesudah pelanggan rugi | Kabar terkirim sekali per masalah, tidak membanjiri, tanpa data pelanggan | ✅ Terpasang. Belum terbukti: email sungguhan, menunggu kunci Resend |
+| 2 | Tim dikabari kalau server bermasalah | Gangguan baru ketahuan sesudah pelanggan rugi | Kabar terkirim sekali per masalah, tidak membanjiri, tanpa data pelanggan | ✅ Terpasang. Suratnya terkirim dari server asli 30 Des 2026, menunggu pemilik memastikan masuk |
 | 3 | Hitungan yang masih bolong: poin untuk yang dibayar belakangan, retur paket yang isinya sudah diubah, nota dobel kalau jawaban server hilang | Stok, poin, atau uang usaha salah | Tiap kasus punya uji, termasuk diulang dan bersamaan | ✅ Terpasang |
 | 4 | Halaman yang belum lengkap: masa simpan cadangan di Privasi, lisensi OpenCV | Janji ke pelanggan tidak sesuai kenyataan | Isinya cocok dengan kode | ✅ Terpasang di situs. Aplikasi HP belum menampilkan lisensi |
 | 5 | Pelayan mencatat pesanan tanpa hak menerima uang | Pelayan terpaksa diberi hak kasir | Pelayan tidak bisa menyentuh uang lewat jalan mana pun | ✅ Terpasang. Ternyata sudah jalan sebelumnya |
@@ -23,7 +23,7 @@
 | 7 | Uji beban dan cek keamanan menyeluruh | Server jatuh di jam ramai | Batas kemampuannya terukur dan ditulis | ✅ Diukur di laptop. Belum terbukti: server asli dan membuka laporan |
 | 8 | Alat menutup masa uji: menghapus data percobaan dengan aman | Data asli ikut terhapus | Bawaannya cuma menghitung, dan menolak kalau ada uang sungguhan | ✅ Terpasang. Belum pernah dijalankan di server asli |
 
-**Keadaan 30 Des 2026:** task 1 sampai 8 sudah terpasang di server. Yang belum terbukti: kiriman ke R2 sungguhan, email kabar tim lewat Resend, dan batas kemampuan server asli.
+**Keadaan 30 Des 2026:** task 1 sampai 8 sudah terpasang di server. Yang belum terbukti: kiriman ke R2 sungguhan dan batas kemampuan server asli.
 
 ## Sebelum task 9 sampai 12
 Urutan dari pemilik, 30 Des 2026.
@@ -41,23 +41,23 @@ Urutan dari pemilik, 30 Des 2026.
 - [ ] Email: balasan sungguhan dites sampai terbaca dari alamat domain. `tagihan@` dan `privasi@` menyusul, belum perlu sekarang
 - [ ] Email: akun Google memakai alamat `kode@` dengan foto logo. Tertunda, Google membatasi verifikasi dari HP pemilik
 - [x] Daftar: syarat dan privasi terbuka di `Panel`. Terpasang dan dicek di situs asli 30 Des 2026. Di aplikasi baru dicoba lewat browser
-- [ ] Kode email dan WA jadi 6 angka. Dibuat dan lolos uji, belum dipasang
-- [ ] Email: lupa kata sandi lewat email dicoba sampai berhasil masuk
+- [x] Kode email dan WA jadi 6 angka, terpasang 30 Des 2026
+- [x] Email: lupa kata sandi lewat email dicoba pemilik di server asli sampai berhasil masuk, 30 Des 2026
 - [ ] Email Routing Cloudflare: kelima alamatnya dites satu per satu sampai masuk ke Gmail pemilik, dan tetap jalan sesudah Resend menyala
-- [ ] Email: kabar ke tim menyala di admin, menu Server
+- [x] Email: kabar ke tim menyala dan suratnya terkirim dari server asli, 30 Des 2026. Belum dilihat pemilik di kotak suratnya
 
 ## Kodenya bisa disiapkan, menyalanya menunggu pemilik
 | No | Task | Yang ditunggu | Keadaan |
 |---|---|---|---|
-| 9 | Foto disimpan di R2 | Akun R2 | ⬜ Belum |
+| 9 | Foto disimpan di R2 | Akun R2 | 🟡 Teruji di komputer 30 Des 2026. Menunggu dipasang dan akun R2 |
 | 10 | Notifikasi ke layar HP | Proyek Firebase, HP asli | ⬜ Belum |
 | 11 | Alamat toko `nama.bantuumkm.id` | Izin mengubah Caddy, DNS, dan sertifikat | ⬜ Belum |
 | 12 | Aplikasi Android siap rilis | HP asli, printer asli, akun Play Store | ⬜ Belum |
 
 ## Menunggu pihak lain, jangan dibuat tebakan
-Kode email (kunci Resend), kode WA (nomor khusus), pembayaran asli (Midtrans atau SumoPod), uang pembeli langsung ke usaha (Midtrans dan DOKU), kurir (Biteship), iPhone (Mac dan akun Apple), WA resmi, NIB, PSE, dan orang hukum.
+Pembayaran asli (Midtrans atau SumoPod), uang pembeli langsung ke usaha (Midtrans dan DOKU), kurir (Biteship), iPhone (Mac dan akun Apple), WA resmi, NIB, PSE, dan orang hukum.
 
-AI penjawab WA dinyalakan dan dicoba pemilik di nomor asli, 30 Des 2026. Bahasanya, tanda mengetik, dan pengaturan jamnya sedang dibetulkan.
+AI penjawab WA dinyalakan dan dicoba pemilik di nomor asli, 30 Des 2026. Bahasanya, tanda mengetik, dan pengaturan jamnya sudah dibetulkan dan terpasang.
 
 ## Task 1. Cadangan di luar server
 **Alurnya:** cadangan dibuat dan dikunci di server seperti sekarang, dikirim ke R2, lalu dibaca lagi dari sana dan dicocokkan. Baru sesudah cocok ditulis "ada di luar server".
@@ -73,3 +73,33 @@ AI penjawab WA dinyalakan dan dicoba pemilik di nomor asli, 30 Des 2026. Bahasan
 | Disk R2 penuh | R2 membuang yang lama lewat aturan umur, bukan lewat server |
 
 **Yang diisi pemilik:** ember R2, aturan kunci 30 hari, aturan buang 90 hari, dan kunci "Object Read & Write" khusus ember itu, lewat `sudo bantuumkm cadangan-pasang`.
+
+## Task 9. Foto disimpan di R2
+Disetujui pemilik 30 Desember 2026, dibuat dan diuji di laptop dulu. Server belum disentuh.
+
+| Foto | Tempatnya nanti |
+|---|---|
+| Foto muka absen | R2 |
+| Foto toko online | Yang besar di R2, yang kecil tetap di database |
+| Logo nota | Tetap di database, supaya nota tidak bergantung ke R2 |
+| Gambar artikel dan poster | Tetap di database, cuma tim yang mengisi |
+
+**Alurnya:** foto disimpan di database seperti sekarang, lalu dipindah di belakang layar satu per satu. Isinya dikunci, dikirim, dibaca lagi, dan dicocokkan. Baru sesudah cocok salinan di database dibuang. Foto lama lewat jalan yang sama. Layar tidak pernah mendapat alamat R2, fotonya tetap lewat server.
+
+| Ancaman | Penjaganya |
+|---|---|
+| Foto usaha lain dibuka orang | Embernya tertutup, izinnya diperiksa server tiap kali dibuka, dan tiap foto dikunci memakai nama usaha dan nomornya sendiri, jadi yang tertukar tidak bisa dibuka |
+| Isi R2 bocor | Semua foto dikunci sebelum dikirim. Kuncinya tidak pernah ikut, dan nama berkasnya acak |
+| Foto absen lewat 30 hari | Server menolak membukanya tepat waktu dan membuangnya paling lama beberapa menit kemudian. Aturan umur di R2 jadi penjaga kedua |
+| Foto lama hilang waktu dipindah | Salinan lama dibuang di langkah yang sama dengan pencatatan tempat barunya, sesudah isinya terbukti sama |
+| Server mati di tengah pemindahan | Nama berkasnya dicatat sebelum dikirim. Yang tidak jadi dipakai dihapus sendiri |
+| R2 mati atau lambat | Absen, unggah foto, dan kasir tidak menunggu R2. Foto toko turun ke yang kecil, foto absen bilang coba lagi |
+| Hapus di R2 gagal | Antreannya tetap ada, diulang, dan tampil di admin |
+| Usaha ditutup permanen | Semua fotonya di R2 ikut dihapus |
+| Foto toko terhapus, lalu cadangan lama dipulihkan | Foto besar yang dihapus biasa ditahan 30 hari |
+| Kunci foto dipakai merusak cadangan | Ember dan kunci cadangan harus beda, server menolak menyala kalau sama |
+| Masa uji ditutup | Foto percobaan di R2 ikut dihapus |
+
+**Tidak bisa dijaga penuh:** server yang dibobol bisa menghapus foto besar toko. Yang kecil masih ada di cadangan. Foto yang dipindah sesudah sebuah cadangan dibuat, lalu cadangan itu dipulihkan, meninggalkan berkas terkunci yang tidak terpakai di R2.
+
+**Yang diisi pemilik nanti:** ember khusus foto, aturan buang 31 hari untuk awalan `absen/`, dan kunci "Object Read & Write" khusus ember itu, lewat `sudo bantuumkm foto-pasang`.

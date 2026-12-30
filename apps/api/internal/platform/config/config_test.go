@@ -275,3 +275,34 @@ func TestMail(t *testing.T) {
 		}
 	}
 }
+
+// Server foto bisa menghapus, jadi tidak boleh memegang ember atau kunci milik cadangan.
+func TestPhotosStayApartFromBackups(t *testing.T) {
+	account := "https://" + strings.Repeat("a", 32) + ".r2.cloudflarestorage.com"
+	for k, v := range map[string]string{"DATABASE_URL": "x", "ALLOWED_ORIGINS": "http://localhost:3001", "SECRET_KEY": base64.StdEncoding.EncodeToString(make([]byte, 32)), "BACKUP_R2_BUCKET": "cadangan", "BACKUP_R2_ID": "kunci-cadangan"} {
+		t.Setenv(k, v)
+	}
+	for _, x := range []struct {
+		url, bucket, id, secret, hold string
+		on, ok                        bool
+	}{
+		{ok: true},
+		{account, "foto", "kunci-foto", "s", "", true, true},
+		{account, "foto", "kunci-foto", "s", "ya", true, true},
+		{account, "foto", "kunci-foto", "s", "mungkin", true, false},
+		{account, "cadangan", "kunci-foto", "s", "", true, false},
+		{account, "foto", "kunci-cadangan", "s", "", true, false},
+		{account, "foto", "kunci-foto", "", "", false, false},
+		{"https://jahat.test", "foto", "kunci-foto", "s", "", false, false},
+	} {
+		t.Setenv("FOTO_R2_URL", x.url)
+		t.Setenv("FOTO_R2_BUCKET", x.bucket)
+		t.Setenv("FOTO_R2_ID", x.id)
+		t.Setenv("FOTO_R2_SECRET", x.secret)
+		t.Setenv("FOTO_R2_TAHAN", x.hold)
+		c, err := Load()
+		if (err == nil) != x.ok || (c.Photos != nil) != x.on || (x.ok && c.PhotoHold != (x.hold == "ya")) {
+			t.Error(x.bucket, x.id, x.hold, err)
+		}
+	}
+}

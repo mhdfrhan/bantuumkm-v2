@@ -106,6 +106,7 @@ Kelipatan 4. Yang dipakai: 4, 8, 12, 16, 20, 24, 28, 36.
 
 - Patokan wajib: HP 320 dan 360, tablet Advan A10 tidur (1280x800) dan berdiri (800x1280). **Lihat dengan mata**, bukan cuma cek geser mendatar.
 - Ingat, menu samping mengambil 288px. Di layar 1200, isinya tinggal sekitar 860px, jadi jangan buru-buru membagi kolom.
+- **Tidak boleh ada ruang kosong di antara kartu.** Diminta pemilik 30 Des 2026, berlaku di semua halaman. Kalau dua kolom tingginya beda, naikkan kartu pendek ke bawah kolom yang pendek, lalu regangkan satu kartu sampai ujung bawah kedua kolom rata. Contohnya halaman Server di admin (`xl:grid-rows-[1fr_auto]` dan `xl:row-span-2`). Kartu yang jumlahnya berubah-ubah pakai `Susun`. Jangan membiarkan `items-start` menyisakan lubang.
 - Isi paling bawah harus lolos dari menu bawah. Kepala dan tombol tutup panel selalu kelihatan.
 - Di aplikasi HP, bentuk ditentukan `useLayar()`, bukan merek perangkat.
 
@@ -257,6 +258,7 @@ Lebih berani dari dashboard: latar putih, judul sangat besar rata tengah, bagian
 - [ ] Ada keadaan dimuat, kosong, gagal, dan tanpa izin
 - [ ] Dicoba dengan nama panjang, uang miliaran, dan daftar 50 baris
 - [ ] Dilihat di 320, 360, 800x1280, dan 1280x800. Tidak ada tulisan patah, kejepit, atau ketutup
+- [ ] Tidak ada lubang kosong di antara kartu, dan ujung bawah kolomnya rata
 - [ ] Bisa ditekan dengan jempol, dan bisa dipakai lewat papan ketik
 - [ ] Tidak ada kotak bergaris yang tidak perlu
 - [ ] Halaman yang sama di aplikasi HP dan admin tetap serasi

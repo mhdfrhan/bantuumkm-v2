@@ -386,7 +386,7 @@ func (q *Queries) FindStoreCourier(ctx context.Context, arg FindStoreCourierPara
 }
 
 const findStoreImage = `-- name: FindStoreImage :one
-SELECT CASE WHEN $4::boolean THEN large ELSE small END::bytea AS body FROM store_images WHERE tenant_id = $1 AND business_id = $2 AND id = $3
+SELECT CASE WHEN $4::boolean THEN coalesce(large, small) ELSE small END::bytea AS body, stored FROM store_images WHERE tenant_id = $1 AND business_id = $2 AND id = $3
 `
 
 type FindStoreImageParams struct {
@@ -396,16 +396,22 @@ type FindStoreImageParams struct {
 	Big        bool
 }
 
-func (q *Queries) FindStoreImage(ctx context.Context, arg FindStoreImageParams) ([]byte, error) {
+type FindStoreImageRow struct {
+	Body   []byte
+	Stored *string
+}
+
+// body versi kecil kalau yang besar sudah pindah, jadi selalu ada yang bisa ditampilkan. stored cuma berguna kalau yang besar yang diminta.
+func (q *Queries) FindStoreImage(ctx context.Context, arg FindStoreImageParams) (FindStoreImageRow, error) {
 	row := q.db.QueryRow(ctx, findStoreImage,
 		arg.TenantID,
 		arg.BusinessID,
 		arg.ID,
 		arg.Big,
 	)
-	var body []byte
-	err := row.Scan(&body)
-	return body, err
+	var i FindStoreImageRow
+	err := row.Scan(&i.Body, &i.Stored)
+	return i, err
 }
 
 const findStoreRequestPlace = `-- name: FindStoreRequestPlace :one

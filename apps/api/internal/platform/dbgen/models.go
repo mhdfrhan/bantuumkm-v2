@@ -105,6 +105,7 @@ type AttendancePhoto struct {
 	Moment    string
 	Sealed    []byte
 	ExpiresAt time.Time
+	Stored    *string
 }
 
 type AttendanceRecord struct {
@@ -1085,6 +1086,24 @@ type IdentityMailOutbox struct {
 	ExpiresAt     time.Time
 	NextAt        time.Time
 	FailedAt      *time.Time
+}
+
+type IdentityPhotoDrop struct {
+	Name    string
+	Place   uuid.UUID
+	After   time.Time
+	NextAt  time.Time
+	Problem string
+}
+
+type IdentityPhotoMove struct {
+	TenantID uuid.UUID
+	Photo    string
+	Item     uuid.UUID
+	Moment   string
+	Since    time.Time
+	NextAt   time.Time
+	Problem  string
 }
 
 type IdentityPushDevice struct {
@@ -2127,6 +2146,7 @@ type StoreImage struct {
 	Height     int16
 	CreatedBy  uuid.UUID
 	CreatedAt  time.Time
+	Stored     *string
 }
 
 type StoreMessage struct {

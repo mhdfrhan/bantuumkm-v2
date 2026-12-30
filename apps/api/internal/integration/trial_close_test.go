@@ -69,6 +69,12 @@ func TestTrialClosesSafely(t *testing.T) {
 	for _, x := range safe {
 		before[x] = num("SELECT count(*) FROM " + x)
 	}
+	// Foto yang sudah di R2 tidak ikut terhapus bersama tabelnya, jadi berkasnya harus terdaftar buat dihapus.
+	run(`SET session_replication_role = replica`)
+	run(`INSERT INTO attendance_photos (tenant_id, record_id, moment, stored, expires_at) VALUES (gen_random_uuid(), gen_random_uuid(), 'in', 'absen/' || repeat('a', 32), now() + interval '9 days')`)
+	run(`INSERT INTO store_images (tenant_id, business_id, small, stored, width, height, created_by) VALUES (gen_random_uuid(), gen_random_uuid(), '\x00', 'toko/' || repeat('b', 32), 300, 300, gen_random_uuid())`)
+	run(`SET session_replication_role = origin`)
+	run(`INSERT INTO identity.photo_drops (name, place, after) VALUES ('toko/' || repeat('c', 32), gen_random_uuid(), now() + interval '20 days')`)
 	shops := num(`SELECT count(*) FROM tenants`)
 	if shops == 0 || before["public.plan_versions"] == 0 {
 		t.Fatal("contohnya kosong, jadi ujinya tidak membuktikan apa-apa")
@@ -130,6 +136,7 @@ func TestTrialClosesSafely(t *testing.T) {
 	for _, x := range safe {
 		is(t, x+" utuh", num("SELECT count(*) FROM "+x), before[x])
 	}
+	is(t, "foto di R2 menunggu dihapus", num(`SELECT count(*) FROM identity.photo_drops WHERE after <= now()`), 3)
 	is(t, "tercatat", num(`SELECT count(*) FROM backoffice.log WHERE request_id = 'masa-uji'`), 1)
 	// Databasenya masih bisa dipakai mendaftar lagi.
 	if err = sample.Insert(ctx, boss, password); err != nil {

@@ -225,7 +225,7 @@ func (q *Queries) FindAttendanceOn(ctx context.Context, arg FindAttendanceOnPara
 }
 
 const findAttendancePhoto = `-- name: FindAttendancePhoto :one
-SELECT sealed FROM attendance_photos WHERE tenant_id = $1 AND record_id = $2 AND moment = $3 AND expires_at > now()
+SELECT sealed, stored FROM attendance_photos WHERE tenant_id = $1 AND record_id = $2 AND moment = $3 AND expires_at > now()
 `
 
 type FindAttendancePhotoParams struct {
@@ -234,11 +234,16 @@ type FindAttendancePhotoParams struct {
 	Moment   string
 }
 
-func (q *Queries) FindAttendancePhoto(ctx context.Context, arg FindAttendancePhotoParams) ([]byte, error) {
+type FindAttendancePhotoRow struct {
+	Sealed []byte
+	Stored *string
+}
+
+func (q *Queries) FindAttendancePhoto(ctx context.Context, arg FindAttendancePhotoParams) (FindAttendancePhotoRow, error) {
 	row := q.db.QueryRow(ctx, findAttendancePhoto, arg.TenantID, arg.RecordID, arg.Moment)
-	var sealed []byte
-	err := row.Scan(&sealed)
-	return sealed, err
+	var i FindAttendancePhotoRow
+	err := row.Scan(&i.Sealed, &i.Stored)
+	return i, err
 }
 
 const findAttendanceSettings = `-- name: FindAttendanceSettings :one

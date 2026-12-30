@@ -304,6 +304,7 @@ func (s Service) Photo(ctx context.Context, c workspace.Caller, tenant, business
 	if moment != "in" && moment != "out" {
 		return out, access.ErrNotFound
 	}
+	var at dbgen.FindAttendancePhotoRow
 	err = s.open(ctx, s.DB, c, tenant, business, workspace.Read(access.AttendanceRead), func(ctx context.Context, r *room) error {
 		x, err := r.FindAttendance(ctx, dbgen.FindAttendanceParams{TenantID: tenant, BusinessID: business, ID: id})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -319,16 +320,22 @@ func (s Service) Photo(ctx context.Context, c workspace.Caller, tenant, business
 		if who.ID != r.Me() && !r.manages(who) {
 			return problem.Forbidden
 		}
-		sealed, err := r.FindAttendancePhoto(ctx, dbgen.FindAttendancePhotoParams{TenantID: tenant, RecordID: id, Moment: moment})
+		at, err = r.FindAttendancePhoto(ctx, dbgen.FindAttendancePhotoParams{TenantID: tenant, RecordID: id, Moment: moment})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return access.ErrNotFound
 		}
-		if err != nil {
-			return err
-		}
-		plain, err := s.Box.Open(sealedFor(tenant, id, moment), sealed)
-		out.Jpeg = base64.StdEncoding.EncodeToString(plain)
 		return err
 	})
+	if err != nil {
+		return out, err
+	}
+	// Diambil sesudah izinnya selesai diperiksa dan databasenya dilepas, jadi R2 yang lambat tidak menahan kasir.
+	if at.Stored != nil {
+		if at.Sealed, err = s.Photos.Read(ctx, *at.Stored); err != nil {
+			return out, err
+		}
+	}
+	plain, err := s.Box.Open(sealedFor(tenant, id, moment), at.Sealed)
+	out.Jpeg = base64.StdEncoding.EncodeToString(plain)
 	return out, err
 }

@@ -124,7 +124,7 @@ func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 	board := orders.Service{DB: d, Rooms: industries, Sales: till, Box: cfg.Box, Guard: accounts}
 	till.Kitchen = board
 	bills := billing.Service{DB: d, Pay: billing.NewGateways(cfg), HardwareNote: hardware.Note, Box: cfg.Box}
-	shops := storefront.Service{DB: d, Box: cfg.Box, Guard: accounts, Orders: board, Domain: cfg.StoreDomain, Site: cfg.Site, API: cfg.PublicAPI}
+	shops := storefront.Service{DB: d, Box: cfg.Box, Guard: accounts, Orders: board, Domain: cfg.StoreDomain, Site: cfg.Site, API: cfg.PublicAPI, Photos: cfg.Photos}
 	switch cfg.StoreCourier {
 	case "biteship":
 		shops.Courier = storefront.NewBiteship()
@@ -141,7 +141,7 @@ func newServer(cfg config.Config, d *db.DB, industries *industry.Set) server {
 		closing: closing.Service{DB: d, Identity: accounts, Billing: bills},
 		ai:      ai.New(d, brain), cfg: cfg, db: d, identity: accounts, staff: staff.Service{DB: d, Identity: accounts}, tenants: tenant.Service{DB: d}, industries: industries,
 		notify: notify.Service{DB: d, Box: cfg.Box}, products: product.Service{DB: d}, inventory: inventory.Service{DB: d}, purchasing: purchasing.Service{DB: d}, cash: cash.Service{DB: d},
-		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, commissions: commission.Service{DB: d}, payroll: payroll.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts},
+		sales: till, orders: board, customers: customer.Service{DB: d, Box: cfg.Box}, reports: reporting.Service{DB: d}, commissions: commission.Service{DB: d}, payroll: payroll.Service{DB: d}, attendance: attendance.Service{DB: d, Box: cfg.Box, Guard: accounts, Photos: cfg.Photos},
 		billing: bills, support: support.Service{DB: d}, hardware: hardware.Service{DB: d, Box: cfg.Box},
 		perIP: limit.New(30, 150), perUser: limit.New(10, 60), perTenant: limit.New(60, 300), live: live.New(), slots: make(chan struct{}, maxInFlight),
 	}

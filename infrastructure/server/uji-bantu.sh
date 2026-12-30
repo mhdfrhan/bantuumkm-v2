@@ -155,6 +155,18 @@ if grep -qF -- "$SR" <<< "$keluar$(cat "$T/log")"; then cek "rahasia R2 tidak ta
 b cadangan-ambil '../rahasia.env'; cek "nama berkas luar ditolak" "$kode" 1; b cadangan-ambil bantu-1.btb; ada "ambil dari luar" 'api-admin backup ambil bantu-1.btb' "$(cat "$T/log")"
 b cadangan-copot; cek "R2 copot" "$kode" 0; cek "kunci R2 dibuang" "$(isi BACKUP_R2_ID)$(isi BACKUP_R2_SECRET)" ""; cek "izin tetap 600" "$(cat "$T/izin")" 600
 
+# Foto di R2
+siap; b pasang; f2() { printf '%s\n' "$@" > "$T/kunci"; MASUK=$T/kunci b foto-pasang; }; foto() { echo "$(isi FOTO_R2_URL) $(isi FOTO_R2_BUCKET) $(isi FOTO_R2_ID) $(isi FOTO_R2_SECRET)$(isi FOTO_R2_TAHAN)"; }
+b foto-copot; cek "foto copot sebelum dipasang" "$kode" 1; f2 https://jahat.test ember-foto $ID $SR; cek "alamat foto asing" "$kode" 1; cek "foto tetap kosong" "$(foto)" "   "
+r2 $AK ember-uji $ID $SR; f2 $AK ember-uji k$ID $SR; cek "ember foto sama dengan cadangan" "$kode" 1; f2 $AK ember-foto $ID $SR; cek "kunci foto sama dengan cadangan" "$kode" 1; cek "foto masih kosong" "$(foto)" "   "
+echo 'photos cek' > "$T/rusak"; f2 $AK ember-foto k$ID $SR; cek "kunci foto tidak jalan" "$kode" 1; cek "foto dibalikkan" "$(foto)" "   "; rm "$T/rusak"
+: > "$T/log"; f2 $AK ember-foto k$ID $SR; cek "foto pasang" "$kode" 0; cek "foto tersimpan" "$(foto)" "$AK ember-foto k$ID $SR"; if grep -qF -- "$SR" <<< "$keluar$(cat "$T/log")"; then cek "rahasia foto tidak tampil" tampil diam; else lolos=$((lolos+1)); fi
+b cadangan-copot; r2 $AK ember-foto x$ID $SR; cek "ember cadangan sama dengan foto" "$kode" 1; cek "cadangan tetap kosong" "$(isi BACKUP_R2_URL)" ""
+f2 $AK ember-lain k$ID $SR; cek "pindah ember tanpa ditarik" "$kode" 1; cek "embernya tetap" "$(isi FOTO_R2_BUCKET)" ember-foto
+echo 'photos cek' > "$T/rusak"; f2 $AK ember-foto baru$ID $SR; cek "kunci baru tidak jalan" "$kode" 1; cek "kunci lama dipakai lagi" "$(isi FOTO_R2_ID)" "k$ID"; rm "$T/rusak"; f2 $AK ember-foto baru$ID $SR; cek "ganti kunci" "$(isi FOTO_R2_ID)" "baru$ID"
+echo 'photos tarik' > "$T/rusak"; b foto-copot; cek "tarikan gagal" "$kode" 1; cek "R2 foto tetap terpasang" "$(foto)" "$AK ember-foto baru$ID $SR"; rm "$T/rusak"; b foto-copot asal; cek "pilihan asing" "$kode" 1
+: > "$T/log"; b foto-copot; cek "foto copot" "$kode" 0; cek "kunci foto dibuang" "$(foto)" "   "; cek "ditahan, ditarik, baru dilepas" "$(grep -oE 'photos tarik|wait-timeout' "$T/log" | tr '\n' ' ')" "wait-timeout photos tarik wait-timeout "
+
 # Pengirim email
 siap; b pasang; for x in '' pendek 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;reboot' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#x'; do echo "$x" > "$T/kunci"; MASUK=$T/kunci b email-pasang; cek "kunci email ditolak: $x" "$kode" 1; cek "email tetap kosong: $x" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""; done
 K=$(printf 'k%.0s' $(seq 40)); echo "$K" > "$T/kunci"; : > "$T/log"; MASUK=$T/kunci b email-pasang; cek "email pasang" "$kode" 0; cek "kunci email" "$(isi SMTP_PASSWORD)" "$K"; cek "alamat pengirim email" "$(isi SMTP_HOST) $(isi SMTP_USER)" "smtp.resend.com:465 resend"; cek "pengirim email" "$(isi MAIL_FROM)" '"BantuUMKM <kode@contoh.id>"'

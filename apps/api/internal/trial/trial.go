@@ -17,7 +17,7 @@ var kept = map[string]bool{
 	"backoffice.alert_letters": true, "backoffice.alerts": true, "backoffice.articles": true, "backoffice.attempts": true, "backoffice.backup_codes": true, "backoffice.backups": true,
 	"backoffice.costs": true, "backoffice.documents": true, "backoffice.expenses": true, "backoffice.images": true, "backoffice.invites": true, "backoffice.letters": true,
 	"backoffice.log": true, "backoffice.members": true, "backoffice.queue": true, "backoffice.samples": true, "backoffice.secrets": true, "backoffice.sessions": true, "backoffice.upkeep": true,
-	"identity.chat_channel": true, "identity.wa_channel": true,
+	"identity.chat_channel": true, "identity.photo_drops": true, "identity.wa_channel": true,
 	"public.addon_versions": true, "public.announcements": true, "public.business_groups": true, "public.business_templates": true, "public.plan_versions": true, "public.price_notices": true,
 }
 
@@ -161,6 +161,15 @@ func Close(ctx context.Context, conn *pgx.Conn, token string) (c Count, err erro
 		}
 		if c.Token() != token {
 			return ErrChanged
+		}
+		// Fotonya di R2 tidak ikut terhapus oleh TRUNCATE, jadi berkasnya didaftarkan dulu. Server pelanggan yang menghapusnya.
+		if _, err = tx.Exec(ctx, `INSERT INTO identity.photo_drops (name, place, after)
+			SELECT stored, tenant_id, now() FROM public.attendance_photos WHERE stored IS NOT NULL UNION ALL SELECT stored, tenant_id, now() FROM public.store_images WHERE stored IS NOT NULL
+			ON CONFLICT (name) DO UPDATE SET after = now()`); err != nil {
+			return err
+		}
+		if _, err = tx.Exec(ctx, `UPDATE identity.photo_drops SET after = now() WHERE after > now()`); err != nil {
+			return err
 		}
 		// Tanpa CASCADE: kalau ada tabel lain yang menempel, database menolak dan semuanya batal. Nomor urutnya tetap lanjut, jadi nomor tagihan tidak pernah kembar.
 		if _, err = tx.Exec(ctx, "TRUNCATE "+strings.Join(list, ", ")+" CONTINUE IDENTITY"); err != nil {

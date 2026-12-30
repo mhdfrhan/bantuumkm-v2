@@ -113,6 +113,13 @@ func (d *Desk) troubles() (out []trouble, err error) {
 			add("cadangan", text, note)
 		}
 	}
+	pictures, err := d.photoState()
+	if err != nil {
+		return nil, err
+	}
+	if pictures != nil && pictures.Problem != "" {
+		add("foto", "Foto belum beres dipindah ke R2", fmt.Sprintf("%d menunggu dipindah, %d belum terhapus di sana. %s.", pictures.Waiting, pictures.Stuck, strings.TrimSuffix(pictures.Problem, ".")))
+	}
 	note, err := d.waTodo()
 	if err != nil {
 		return nil, err

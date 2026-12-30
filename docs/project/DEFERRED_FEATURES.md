@@ -178,13 +178,13 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Menghambat produksi:** Tidak
 
 ## D10 · Penyimpanan berkas
-- **Alasan ditunda:** Belum ada foto atau ekspor
+- **Alasan ditunda:** Menunggu akun R2
 - **Status:** DEFERRED
-- **Sudah siap:** ·
+- **Sudah siap:** Foto absen dan foto besar toko, 30 Des 2026 ([0035](../decisions/0035-foto-di-r2.md))
 - **Belum tersedia:** Bucket privat, tautan singkat, pindai berkas
 - **Bergantung pada:** T03-A
 - **Penyedia:** Penyimpanan yang cocok dengan S3
-- **Variabel lingkungan:** `STORAGE_ENDPOINT`, `STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET`
+- **Variabel lingkungan:** `FOTO_R2_URL`, `FOTO_R2_BUCKET`, `FOTO_R2_ID`, `FOTO_R2_SECRET`
 - **Biaya:** Per GB. Belum dicek. Riset ke sumber resmi saat waktunya
 - **Risiko:** Berkas usaha bocor
 - **Target fase:** P2

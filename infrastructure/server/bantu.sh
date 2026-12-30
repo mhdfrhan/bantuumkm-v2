@@ -141,15 +141,8 @@ wa_copot() {
   bilang "Penghubung WA dicopot. Sambungan nomornya masih tersimpan di volume data-gowa"
 }
 
-# Kuncinya diketik sendiri di sini, tidak tampil di layar, dan tidak lewat baris perintah.
-# Cadangan di luar server. Kuncinya dicoba dulu sebelum layanannya dinyalakan ulang.
-cadangan_pasang() {
-  butuh_rahasia
-  local kini akun ember nomor rahasia k
-  kini=$(versi_kini)
-  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
-  echo "Sebelum lanjut, di Cloudflare R2: ember khusus cadangan, aturan kunci (bucket lock) 30 hari, aturan buang 90 hari,"
-  echo "dan kunci Object Read & Write yang cuma berlaku buat ember itu."
+# Kuncinya diketik sendiri di sini, tidak tampil di layar, dan tidak lewat baris perintah. Mengisi akun, ember, nomor, dan rahasia milik pemanggilnya.
+tanya_r2() {
   read -rp "Alamat S3 dari Cloudflare (https://....r2.cloudflarestorage.com): " akun || true
   read -rp "Nama ember: " ember || true
   read -rp "Access Key ID: " nomor || true
@@ -158,6 +151,17 @@ cadangan_pasang() {
   [[ "$akun" =~ ^https://[0-9a-f]{32}(\.eu)?\.r2\.cloudflarestorage\.com$ ]] || gagal "Alamatnya bukan alamat R2. Salin tanpa nama ember di belakangnya. Tidak ada yang diubah"
   [[ "$ember" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] || gagal "Nama embernya belum benar. Tidak ada yang diubah"
   [[ "$nomor" =~ ^[A-Za-z0-9]{16,128}$ && "$rahasia" =~ ^[A-Za-z0-9/+=]{32,128}$ ]] || gagal "Kuncinya kosong atau ada huruf asing. Tidak ada yang diubah"
+}
+# Cadangan di luar server. Kuncinya dicoba dulu sebelum layanannya dinyalakan ulang.
+cadangan_pasang() {
+  butuh_rahasia
+  local kini akun ember nomor rahasia k
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  echo "Sebelum lanjut, di Cloudflare R2: ember khusus cadangan, aturan kunci (bucket lock) 30 hari, aturan buang 90 hari,"
+  echo "dan kunci Object Read & Write yang cuma berlaku buat ember itu."
+  tanya_r2
+  [ "$ember" != "$(nilai FOTO_R2_BUCKET)" ] && [ "$nomor" != "$(nilai FOTO_R2_ID)" ] || gagal "Ember dan kuncinya harus beda dari punya foto. Tidak ada yang diubah"
   kunci
   tulis BACKUP_R2_URL "$akun"; tulis BACKUP_R2_BUCKET "$ember"; tulis BACKUP_R2_ID "$nomor"; tulis BACKUP_R2_SECRET "$rahasia"
   if ! VERSI=$kini luar backup cek-luar || ! nyalakan "$kini"; then
@@ -176,6 +180,50 @@ cadangan_copot() {
   for k in URL BUCKET ID SECRET; do tulis "BACKUP_R2_$k" ""; done
   nyalakan "$kini" || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
   bilang "Dilepas. Cadangan yang sudah di R2 tidak dihapus. Kuncinya di Cloudflare sebaiknya ikut dicabut"
+}
+
+# Foto muka absen dan foto besar toko pindah ke R2 sedikit-sedikit sesudah ini, tanpa layanannya berhenti.
+foto_pasang() {
+  butuh_rahasia
+  local kini akun ember nomor rahasia lama
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  echo "Sebelum lanjut, di Cloudflare R2: ember khusus foto yang tertutup, terpisah dari ember cadangan, tanpa aturan kunci,"
+  echo "aturan buang 31 hari buat awalan absen/, dan kunci Object Read & Write yang cuma berlaku buat ember itu."
+  tanya_r2
+  [ "$ember" != "$(nilai BACKUP_R2_BUCKET)" ] && [ "$nomor" != "$(nilai BACKUP_R2_ID)" ] || gagal "Ember dan kuncinya harus beda dari punya cadangan. Tidak ada yang diubah"
+  # Foto yang sudah pindah cuma ada di ember yang lama. Yang boleh diganti di sini cuma kuncinya.
+  if [ -n "$(nilai FOTO_R2_URL)" ]; then
+    [ "$akun $ember" = "$(nilai FOTO_R2_URL) $(nilai FOTO_R2_BUCKET)" ] || gagal "Fotonya masih di ember lain. Jalankan foto-copot dulu. Tidak ada yang diubah"
+  fi
+  kunci
+  lama=("$(nilai FOTO_R2_URL)" "$(nilai FOTO_R2_BUCKET)" "$(nilai FOTO_R2_ID)" "$(nilai FOTO_R2_SECRET)" "$(nilai FOTO_R2_TAHAN)")
+  foto_isi "$akun" "$ember" "$nomor" "$rahasia" ""
+  if ! VERSI=$kini luar photos cek || ! nyalakan "$kini"; then
+    foto_isi "${lama[@]}"
+    nyalakan "$kini" || true
+    gagal "Tempat fotonya belum bisa dipakai. Dibalikkan seperti semula"
+  fi
+  bilang "Foto sekarang dipindah ke R2 sedikit-sedikit. Keadaannya tampil di admin, Server"
+}
+foto_isi() { tulis FOTO_R2_URL "$1"; tulis FOTO_R2_BUCKET "$2"; tulis FOTO_R2_ID "$3"; tulis FOTO_R2_SECRET "$4"; tulis FOTO_R2_TAHAN "$5"; }
+# Semua foto ditarik balik dulu, baru kuncinya dibuang. Kalau ada yang gagal, R2 tetap terpasang dan tidak ada foto yang hilang.
+foto_copot() {
+  butuh_rahasia
+  local kini
+  [ $# = 0 ] || { [ $# = 1 ] && [ "$1" = lewati ]; } || gagal "Pakai: ./bantu.sh foto-copot [lewati]"
+  kini=$(versi_kini)
+  [ -n "$(nilai FOTO_R2_URL)" ] || gagal "Tempat foto di R2 tidak terpasang"
+  kunci
+  tulis FOTO_R2_TAHAN ya
+  if ! nyalakan "$kini" || ! VERSI=$kini luar photos tarik "$@"; then
+    tulis FOTO_R2_TAHAN ""
+    nyalakan "$kini" || true
+    gagal "Fotonya belum balik semua, jadi R2 tetap terpasang. Kalau memang ada berkas yang hilang di sana: ./bantu.sh foto-copot lewati"
+  fi
+  foto_isi "" "" "" "" ""
+  nyalakan "$kini" || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
+  bilang "Dilepas. Semua foto sudah balik ke database. Kuncinya di Cloudflare sebaiknya ikut dicabut"
 }
 # Dijalankan dari layanan admin, karena cuma dia yang punya kuncinya dan jalan ke internet.
 luar() { dc run --rm --no-deps -T api-admin "$@" < /dev/null; }
@@ -440,6 +488,8 @@ case ${1:-} in
   daftar-cadangan) butuh_rahasia; VERSI=$(versi_kini) kerja --entrypoint ls restore -lh /cadangan ;;
   cadangan-pasang) cadangan_pasang ;;
   cadangan-copot) cadangan_copot ;;
+  foto-pasang) foto_pasang ;;
+  foto-copot) shift; foto_copot "$@" ;;
   cadangan-luar) butuh_rahasia; VERSI=$(versi_kini) luar backup daftar-luar ;;
   cadangan-ambil) shift; [ $# = 1 ] && [[ $1 =~ ^[A-Za-z0-9._-]+\.btb$ ]] || gagal "Pakai: ./bantu.sh cadangan-ambil <nama berkas>. Daftarnya: ./bantu.sh cadangan-luar"; butuh_rahasia; VERSI=$(versi_kini) luar backup ambil "$1" ;;
   pulihkan) shift; pulihkan "$@" ;;
@@ -460,6 +510,7 @@ Pakai: ./bantu.sh <perintah>
   cadangan-pasang, cadangan-copot         simpan cadangan di luar server juga (R2)
   cadangan-luar                           lihat cadangan yang ada di luar server
   cadangan-ambil <berkas>                 ambil dari luar server, lalu bisa dipulihkan
+  foto-pasang, foto-copot                 simpan foto absen dan toko di R2
   pulihkan <berkas>                       pulihkan ke database baru
   admin-pertama <email> <nama>            tautan buat Admin Utama pertama
   masa-uji                                simulasi bayar, pendaftaran dibuka, dan poster masa uji

@@ -242,6 +242,7 @@ export interface KeadaanServer {
   database: { versi: string; ukuran: number; sambungan: number; batas: number; terbesar: { nama: string; ukuran: number; baris: number }[] };
   program: { nama: string; waktu: Waktu; ram: number; permintaan: number; gagal: number; lambat: number; sambungan: number }[]; riwayat: TitikServer[];
   surat_antre: number; surat_tertua: Waktu | null; cadangan_terakhir: Waktu | null; /** null berarti tempat di luar servernya belum dipasang. `terakhir` itu umur isinya, bukan waktu kirimnya. */ cadangan_luar: { terakhir: Waktu | null; masalah: string } | null;
+  /** null berarti foto masih disimpan di database. `macet` itu berkas yang harusnya sudah dihapus di R2. `masalah` cuma diisi kalau sudah lebih dari sejam. */ foto_luar: { menunggu: number; macet: number; masalah: string } | null;
   /** Admin Utama dikabari lewat email kalau servernya bermasalah. */ kabar_tim: boolean;
 }
 export interface Cadangan { id: Id; mulai: Waktu; selesai: Waktu | null; status: 'jalan' | 'jadi' | 'gagal' | 'dihapus'; ukuran: number; baris: number; tabel: number; sidik: string; dicek: Waktu | null; otomatis: boolean; oleh: string; masalah: string; /** Diisi sesudah isinya dibaca lagi dari luar server dan terbukti sama. */ luar: Waktu | null; luar_masalah: string }

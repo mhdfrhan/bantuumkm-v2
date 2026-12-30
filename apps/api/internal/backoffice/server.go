@@ -71,6 +71,8 @@ type Health struct {
 	LastBackup *time.Time `json:"cadangan_terakhir"`
 	// Outside kosong berarti tempat di luar servernya belum dipasang.
 	Outside *OutsideState `json:"cadangan_luar"`
+	// Photos kosong berarti foto masih disimpan di database.
+	Photos *PhotoState `json:"foto_luar"`
 	// Alerts berarti tim dikabari lewat email kalau servernya bermasalah.
 	Alerts bool `json:"kabar_tim"`
 }
@@ -78,6 +80,34 @@ type Health struct {
 type OutsideState struct {
 	Last    *time.Time `json:"terakhir"`
 	Problem string     `json:"masalah"`
+}
+
+type PhotoState struct {
+	Waiting int64 `json:"menunggu"`
+	// Stuck adalah berkas yang harusnya sudah dihapus tapi belum.
+	Stuck   int64  `json:"macet"`
+	Problem string `json:"masalah"`
+}
+
+// photoLate. Foto yang belum pindah selama ini berarti ada yang salah. Fotonya sendiri tetap aman di database.
+const photoLate = time.Hour
+
+// photoState cuma menyebut masalah yang sudah lama, supaya R2 yang berkedip sebentar tidak membuat orang panik.
+func (d *Desk) photoState() (*PhotoState, error) {
+	if !d.svc.Photos {
+		return nil, nil
+	}
+	x, err := d.PhotoTally(d.ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &PhotoState{Waiting: x.Waiting, Stuck: x.Stuck}
+	if x.Stuck > 0 || (x.Waiting > 0 && d.now.Sub(x.Oldest) > photoLate) {
+		if out.Problem = x.Problem; out.Problem == "" {
+			out.Problem = "Pemindahnya belum jalan"
+		}
+	}
+	return out, nil
 }
 
 // outsideState membaca dari daftar yang sama dengan layarnya, yang terbaru dulu.
@@ -178,9 +208,13 @@ func (d *Desk) health() (any, error) {
 			break
 		}
 	}
+	if err != nil {
+		return nil, err
+	}
 	if d.svc.Outside != nil {
 		out.Outside = outsideState(backups)
 	}
+	out.Photos, err = d.photoState()
 	return out, err
 }
 

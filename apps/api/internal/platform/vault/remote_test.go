@@ -14,19 +14,11 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"bantuumkm/api/internal/platform/r2"
 )
 
 const file = "bantu-20261230-020000-abcd1234.btb"
-
-// Contoh resmi di dokumen AWS, jadi tanda tangannya tidak cuma cocok dengan pemeriksaan buatan sendiri.
-func TestSignMatchesPublishedExample(t *testing.T) {
-	r, _ := http.NewRequest("GET", "https://examplebucket.s3.amazonaws.com/test.txt", nil)
-	r.Header.Set("Range", "bytes=0-9")
-	sign(r, "AKIA"+"IOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "us-east-1", emptyHash, time.Date(2013, 5, 24, 0, 0, 0, 0, time.UTC))
-	if want := "Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41"; !strings.HasSuffix(r.Header.Get("Authorization"), want) {
-		t.Error(r.Header.Get("Authorization"))
-	}
-}
 
 func TestRemoteOnlyTalksToR2(t *testing.T) {
 	good := "https://" + strings.Repeat("a", 32) + ".r2.cloudflarestorage.com"
@@ -55,6 +47,7 @@ type bucket struct {
 	status  int
 	corrupt bool
 	calls   []string
+	host    string
 }
 
 func (b *bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -72,7 +65,7 @@ func (b *bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	at, _ := time.Parse("20060102T150405Z", r.Header.Get("X-Amz-Date"))
-	sign(again, "id", "rahasia", "auto", hex.EncodeToString(sum[:]), at)
+	r2.Sign(again, "id", "rahasia", "auto", hex.EncodeToString(sum[:]), at)
 	name := strings.TrimPrefix(r.URL.Path, "/ember-uji/")
 	switch {
 	case b.status != 0:
@@ -106,6 +99,7 @@ func remote(t *testing.T) (*bucket, *Remote, *Vault, string) {
 	b := &bucket{files: map[string][]byte{}}
 	s := httptest.NewServer(b)
 	t.Cleanup(s.Close)
+	b.host = s.Listener.Addr().String()
 	o, err := NewRemote(s.URL, "ember-uji", "id", "rahasia")
 	if err != nil {
 		t.Fatal(err)
@@ -161,7 +155,10 @@ func TestSendNeverPretends(t *testing.T) {
 		"kunci dicabut":      func(b *bucket, _ *Remote, _ *Vault) (string, string) { b.status = 403; return file, "" },
 		"dialihkan":          func(b *bucket, _ *Remote, _ *Vault) (string, string) { b.status = 307; return file, "" },
 		"penuh":              func(b *bucket, _ *Remote, _ *Vault) (string, string) { b.status = 507; return file, "" },
-		"kunci salah":        func(_ *bucket, o *Remote, _ *Vault) (string, string) { o.secret = "lain"; return file, "" },
+		"kunci salah": func(b *bucket, o *Remote, _ *Vault) (string, string) {
+			o.Client, _ = r2.New("BACKUP_R2", "x", "http://"+b.host, "ember-uji", "id", "lain")
+			return file, ""
+		},
 		"rusak di disk":      func(*bucket, *Remote, *Vault) (string, string) { return file, strings.Repeat("0", 64) },
 		"nama keluar folder": func(*bucket, *Remote, *Vault) (string, string) { return "../" + file, "" },
 		"nama asing": func(_ *bucket, _ *Remote, v *Vault) (string, string) {

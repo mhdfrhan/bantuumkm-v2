@@ -60,10 +60,14 @@ func (s server) visitor(r *http.Request) workspace.Caller {
 	}}
 }
 
-func jpegReply(w http.ResponseWriter, r *http.Request, raw []byte, cache string, err error) {
+// jpegReply. whole kosong berarti gambarnya cuma pengganti sementara, jadi tidak boleh disimpan.
+func jpegReply(w http.ResponseWriter, r *http.Request, raw []byte, cache string, whole bool, err error) {
 	if err != nil {
 		respond(w, r, err, nil)
 		return
+	}
+	if !whole {
+		cache = "no-store"
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", cache)
@@ -78,8 +82,8 @@ func (s server) OpenShop(w http.ResponseWriter, r *http.Request, slug ShopSlug) 
 }
 
 func (s server) GetShopImage(w http.ResponseWriter, r *http.Request, slug ShopSlug, id ShopImageId, params GetShopImageParams) {
-	raw, err := s.shops.PublicImage(r.Context(), slug, id, params.Size != nil && *params.Size == "large")
-	jpegReply(w, r, raw, "public, max-age=31536000, immutable", err)
+	raw, whole, err := s.shops.PublicImage(r.Context(), slug, id, params.Size != nil && *params.Size == "large")
+	jpegReply(w, r, raw, "public, max-age=31536000, immutable", whole, err)
 }
 
 func (s server) QuoteShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug) {
@@ -240,8 +244,8 @@ func (s server) AddStoreImage(w http.ResponseWriter, r *http.Request, t TenantId
 }
 
 func (s server) GetStoreImage(w http.ResponseWriter, r *http.Request, t TenantId, b BusinessId, o OutletId, id ShopImageId, params GetStoreImageParams) {
-	raw, err := s.shops.Image(r.Context(), s.caller(r), at(t, b, o), id, params.Size != nil && *params.Size == "large")
-	jpegReply(w, r, raw, "private, max-age=86400", err)
+	raw, whole, err := s.shops.Image(r.Context(), s.caller(r), at(t, b, o), id, params.Size != nil && *params.Size == "large")
+	jpegReply(w, r, raw, "private, max-age=86400", whole, err)
 }
 
 func (s server) DeleteStoreImage(w http.ResponseWriter, r *http.Request, t TenantId, b BusinessId, o OutletId, id ShopImageId) {

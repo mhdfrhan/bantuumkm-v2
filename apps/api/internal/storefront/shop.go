@@ -183,11 +183,12 @@ func (s Service) items(ctx context.Context, p *workspace.Place, ids []uuid.UUID)
 }
 
 // PublicImage cuma menyajikan foto yang memang dipakai toko itu, jadi unggahan yang belum diterbitkan tidak bisa dilihat orang.
-func (s Service) PublicImage(ctx context.Context, slug string, id uuid.UUID, big bool) (out []byte, err error) {
+func (s Service) PublicImage(ctx context.Context, slug string, id uuid.UUID, big bool) (out []byte, whole bool, err error) {
 	x, err := s.find(ctx, slug)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
+	var row dbgen.FindStoreImageRow
 	err = s.DB.Public(ctx, x.tenant, func(q *dbgen.Queries) error {
 		if !slices.Contains(imagesIn(*x.live), id) {
 			rows, err := q.ListProductImages(ctx, dbgen.ListProductImagesParams{TenantID: x.tenant, BusinessID: x.business})
@@ -198,13 +199,17 @@ func (s Service) PublicImage(ctx context.Context, slug string, id uuid.UUID, big
 				return pgx.ErrNoRows
 			}
 		}
-		out, err = q.FindStoreImage(ctx, dbgen.FindStoreImageParams{TenantID: x.tenant, BusinessID: x.business, ID: id, Big: big})
+		row, err = q.FindStoreImage(ctx, dbgen.FindStoreImageParams{TenantID: x.tenant, BusinessID: x.business, ID: id, Big: big})
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, access.ErrNotFound
+		return nil, false, access.ErrNotFound
 	}
-	return out, err
+	if err != nil {
+		return nil, false, err
+	}
+	out, whole = s.largest(ctx, x.tenant, id, big, row)
+	return out, whole, nil
 }
 
 /* Pesanan pembeli */

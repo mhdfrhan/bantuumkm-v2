@@ -69,6 +69,16 @@ Mencabutnya: `sudo ./bantu.sh wa-copot`. Sambungan nomornya tetap tersimpan, jad
 
 GOWA menyimpan isi chat di volumenya sendiri dan tidak bisa disuruh berhenti, jadi `gowa.sh` membuang yang lebih dari 5 menit tiap menit.
 
+## Foto di R2
+Mati sampai dipasang, dan selama itu semua foto tetap di database. Rancangannya di [rencana sisa MVP](../../docs/rancangan/rencana-sisa-mvp.md#task-9-foto-disimpan-di-r2).
+1. Di Cloudflare R2: ember khusus foto yang tertutup, terpisah dari ember cadangan, tanpa aturan kunci. Tambahkan aturan buang 31 hari untuk awalan `absen/`, dan kunci "Object Read & Write" khusus ember itu.
+2. `sudo ./bantu.sh foto-pasang`, lalu ketik kuncinya sendiri. Fotonya pindah sedikit-sedikit, keadaannya di admin, Server.
+
+Mencabutnya: `sudo ./bantu.sh foto-copot`. Semua foto ditarik balik dulu. Kalau ada yang gagal, R2 tetap terpasang.
+
+- Fotonya terkunci dengan `SECRET_KEY`. Tanpa kunci itu foto di R2 tidak bisa dibuka lagi.
+- Sebelum `kembali` ke versi sebelum migrasi 00062, jalankan `foto-copot` dulu. Versi lama tidak mengenal foto yang sudah pindah.
+
 ## Yang perlu diingat
 - `kembali` tidak memundurkan database. Migrasi harus tetap cocok dengan versi sebelumnya.
 - Cadangan harus dipulihkan dengan versi aplikasi yang sama dengan waktu dibuat. Kalau beda, perintahnya menolak.

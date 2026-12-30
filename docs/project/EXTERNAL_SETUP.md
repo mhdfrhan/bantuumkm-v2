@@ -210,13 +210,17 @@ Calonnya **Biteship**.
 - [ ] Pemantauan
 
 ### Penyimpanan berkas (D10)
-Pindah data menunggu ini. Foto toko online sementara di database.
+Programnya sudah dibuat dan diuji dengan R2 tiruan, 30 Des 2026 ([0035](../decisions/0035-foto-di-r2.md)). Belum terpasang di server.
 - [ ] Daftar akun Cloudflare
 - [x] Pilih layanan: Cloudflare R2
 - [ ] Verifikasi akun
 - – Sandbox
 - [ ] API
-- [ ] Variabel lingkungan: `STORAGE_ENDPOINT`, `STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET`
+- [ ] Buat ember khusus foto, tertutup, terpisah dari ember cadangan, tanpa aturan kunci (bucket lock)
+- [ ] Di ember itu pasang aturan buang 31 hari (Object lifecycle rules) untuk awalan `absen/`
+- [ ] Buat kunci API R2 jenis "Object Read & Write" khusus ember itu, bukan yang dipakai cadangan
+- [ ] Di server: `sudo bantuumkm foto-pasang`, lalu ketik sendiri. Jangan lewat chat
+- [x] Variabel lingkungan: `FOTO_R2_URL`, `FOTO_R2_BUCKET`, `FOTO_R2_ID`, `FOTO_R2_SECRET`, terisi sendiri oleh perintahnya
 - – Webhook
 - [ ] Uji sukses: unggah dan unduh berizin
 - [ ] Uji gagal: tautan kedaluwarsa, usaha lain

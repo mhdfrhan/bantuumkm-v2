@@ -1,12 +1,21 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — Task 9, foto di R2, teruji di komputer, belum terpasang
+[Rencananya](../rancangan/rencana-sisa-mvp.md), [keputusannya](../decisions/0035-foto-di-r2.md). Migrasi baru 00062.
+- **Isi:** foto muka absen dan foto besar toko dipindah dari database ke R2 sedikit-sedikit, termasuk foto lama. Perintah baru `foto-pasang` dan `foto-copot`. Keadaannya tampil di admin, Server.
+- **Keamanan:** foto terkunci sebelum dikirim, tidak ada tautan langsung ke R2, dan izinnya diperiksa dulu. Ember dan kuncinya harus beda dari cadangan.
+- **Perubahan perilaku:** foto absen yang lewat 30 hari sekarang dibuang tiap beberapa menit, bukan menunggu perawatan mingguan. Halaman Privasi ikut diperbarui.
+- **Diuji:** R2 mati, menolak, merusak kiriman, berkas tertukar, dihapus di tengah jalan, usaha ditutup, dan ditarik balik. Enam belas penjaga dirusak satu per satu, semuanya ketahuan. Toko online 108 cek dan toko 222 cek lewat server lulus.
+- **Belum terbukti:** R2 sungguhan, dan foto di server asli.
+- **Halaman Server di admin** disusun ulang tanpa ruang kosong, diminta pemilik. Aturannya masuk [DESIGN](../DESIGN.md) bagian 7.
+
 ## 30 Des 2026 — Jawaban WA lebih hangat, terpasang versi 98211d370cb9
 - **Dari percobaan pemilik di nomor asli:** jawabannya kaku, terima kasih dibalas salam dari awal, dan tidak ada tanda mengetik.
 - **Isi:** bahasa lebih hangat, terima kasih dan "oke" dikenali tanpa AI, yang menyapa lagi tidak diajak kenalan dua kali, dan tanda "sedang mengetik" selama jawabannya disusun.
 - **Keamanan:** kalimat pembukanya dipilih AI dari daftar yang ditulis tim, jadi tidak bisa memuat harga atau janji karangan.
 - **Email menyala di server:** kode sungguhan masuk kotak surat Gmail. Isi suratnya ditambah penjelasan dan tombol ke halaman Kontak, sudah terpasang.
-- **Kode email dan WA jadi 6 angka,** diminta pemilik, belum dipasang. Supaya tetap aman, jatah salah menebak jadi 10 kali sejam tiap akun, dari 10 kali per 15 menit. Tiap kode tetap mati sesudah 5 kali salah.
+- **Kode email dan WA jadi 6 angka,** diminta pemilik, terpasang versi 274382a88785. Supaya tetap aman, jatah salah menebak jadi 10 kali sejam tiap akun, dari 10 kali per 15 menit. Tiap kode tetap mati sesudah 5 kali salah.
 - **Syarat dan privasi waktu daftar:** terbuka di `Panel`, tidak pindah halaman. Isinya satu sumber di `packages/data/src/aturan.ts`, dipakai situs, web, dan aplikasi.
 - **Jam menjawab:** diatur dari admin, Pengaturan sistem, WA obrolan. Pilihannya nyala terus, di luar jam kerja (dengan hari libur tim), atau jam tertentu.
 - **Diuji:** urutan tanda mengetik, tandanya gagal, saklar mati, batas jam dan hari WIB, serta pertanyaan ke AI asli: 120 dari 121 benar waktu model utama menjawab, 100 dari 121 waktu jatah gratisnya habis dan model cadangan yang menjawab. Tidak ada harga salah atau data bocor. Layarnya dilihat di 360 dan 1280.
@@ -16,7 +25,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 
 [Rencananya](../rancangan/rencana-sisa-mvp.md), [keputusannya](../decisions/0034-cadangan-luar-dan-kabar-tim.md). Migrasi baru 00060 dan 00061.
 - **Cadangan ke R2:** dikirim, dibaca ulang, gagalnya tampil di admin, dan bisa diambil lagi. **R2 sungguhan belum dicoba**, baru tiruan.
-- **Kabar ke tim:** email ke Admin Utama kalau server bermasalah. Belum jalan sampai kunci Resend dipasang.
+- **Kabar ke tim:** email ke Admin Utama kalau server bermasalah. Menyala 30 Des 2026, dites di server asli dengan menurunkan batas umur cadangan sebentar.
 - **Hitungan:** poin yang dibayar belakangan, retur paket, dan jawaban server yang hilang ternyata sudah benar, dibuktikan dengan merusak penjaganya. Satu celah ditutup: nota yang lebih tua dari 45 hari tidak dikirim ulang, karena server cuma mengingat nomor kirim 60 hari.
 - **Pelayan:** sudah bisa mencatat pesanan tanpa menyentuh uang. Catatan lamanya yang ketinggalan.
 - **Halaman:** masa simpan cadangan di Privasi, halaman Lisensi, dan batas simpan cadangan jadi paling lama 90 hari.

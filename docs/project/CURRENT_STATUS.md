@@ -1,9 +1,11 @@
 # Status sekarang
 Diperbarui 30 Des 2026.
 
-**Terpasang 30 Des 2026, versi `98211d370cb9`:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2, email kabar tim, dan beban di server asli belum terbukti.
+**Terpasang 30 Des 2026, versi `274382a88785`:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2 dan beban di server asli belum terbukti.
 
-**Baru dipasang, tapi belum menyala:** kode lupa kata sandi lewat WA, pengaturan nomornya di admin, dan cadangan waktu WA berhenti ([0029](../decisions/0029-kode-lewat-wa.md)), 29 Des 2026. Menunggu nomor WA khusus dan izin memasang GOWA. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan.
+**Menyala di server asli 30 Des 2026:** kode lupa kata sandi lewat WA ([0029](../decisions/0029-kode-lewat-wa.md)) dan email ([0032](../decisions/0032-pengirim-email.md)), 6 angka.
+
+**Teruji di komputer, belum terpasang:** task 9, foto di R2 ([0035](../decisions/0035-foto-di-r2.md)), 30 Des 2026. Migrasinya 00062. R2 sungguhan belum dicoba.
 
 **Sebelumnya:** template toko baru, harga fitur tambahan, dan catatan pengeluaran ([0028](../decisions/0028-harga-dan-pengeluaran.md)), 29 Des 2026.
 

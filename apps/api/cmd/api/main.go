@@ -17,6 +17,7 @@ import (
 	"bantuumkm/api/internal/modules/industry/all"
 	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/orders"
+	"bantuumkm/api/internal/photos"
 	"bantuumkm/api/internal/platform/config"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
@@ -63,6 +64,9 @@ func run() error {
 		post := &identity.Sender{DB: d, Box: cfg.Box, Post: cfg.SMTP}
 		cfg.MailReady = post.Ready
 		go post.Watch(ctx)
+	}
+	if cfg.Photos != nil {
+		go photos.Mover{DB: d, Box: cfg.Box, Store: cfg.Photos, Hold: cfg.PhotoHold}.Watch(ctx)
 	}
 	hub := live.New()
 	go hub.Run(ctx, d)

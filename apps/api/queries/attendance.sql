@@ -71,7 +71,7 @@ UPDATE attendance_records SET kind = 'present', clock_in = $3, clock_out = $4, l
 INSERT INTO attendance_photos (tenant_id, record_id, moment, sealed, expires_at) VALUES ($1, $2, $3, $4, now() + make_interval(days => sqlc.arg(days)::integer));
 
 -- name: FindAttendancePhoto :one
-SELECT sealed FROM attendance_photos WHERE tenant_id = $1 AND record_id = $2 AND moment = $3 AND expires_at > now();
+SELECT sealed, stored FROM attendance_photos WHERE tenant_id = $1 AND record_id = $2 AND moment = $3 AND expires_at > now();
 
 -- name: DropOldPhotos :exec
 DELETE FROM attendance_photos WHERE tenant_id = $1 AND expires_at <= now();

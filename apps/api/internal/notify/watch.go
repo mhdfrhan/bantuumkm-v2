@@ -92,6 +92,9 @@ func (s Service) Sweep(ctx context.Context) error {
 func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Time) error {
 	var ids []uuid.UUID
 	if err := workspace.Behind(ctx, s.DB, tenant, func(ctx context.Context, w *workspace.Space) error {
+		if err := w.DropOldPhotos(ctx, tenant); err != nil {
+			return err
+		}
 		if w.Plan.Closing != nil {
 			// Usaha yang lagi ditutup tidak dikabari apa-apa lagi. Yang 30 harinya lewat datanya dihapus, dan database memeriksanya sekali lagi.
 			if w.Plan.Closing.After(time.Now()) {

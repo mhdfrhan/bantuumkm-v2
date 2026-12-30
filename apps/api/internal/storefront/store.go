@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"image/jpeg"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/orders"
+	"bantuumkm/api/internal/photos"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/picture"
@@ -49,8 +51,10 @@ type Service struct {
 	Courier Courier
 	// Domain dipakai alamat sendiri, misalnya farhanstore.bantuumkm.id. Kosong berarti tokonya dibuka lewat Site + "/toko/".
 	Domain, Site, API string
-	pages             *pages
-	rates             *rateBook
+	// Photos kosong berarti foto besarnya tetap di database.
+	Photos *photos.Store
+	pages  *pages
+	rates  *rateBook
 }
 
 func New(s Service) Service {
@@ -520,12 +524,35 @@ func (s Service) AddImage(ctx context.Context, c workspace.Caller, at workspace.
 	return out, err
 }
 
-func (s Service) Image(ctx context.Context, c workspace.Caller, at workspace.At, id uuid.UUID, big bool) (out []byte, err error) {
-	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Read(access.StoreRead), func(ctx context.Context, p *workspace.Place) error {
-		out, err = p.FindStoreImage(ctx, dbgen.FindStoreImageParams{TenantID: p.Tenant, BusinessID: p.Business.ID, ID: id, Big: big})
+// Image mengembalikan whole=false kalau yang diminta versi besar tapi yang bisa diberikan sekarang cuma yang kecil. Itu jangan disimpan browser.
+func (s Service) Image(ctx context.Context, c workspace.Caller, at workspace.At, id uuid.UUID, big bool) (out []byte, whole bool, err error) {
+	var x dbgen.FindStoreImageRow
+	if err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Read(access.StoreRead), func(ctx context.Context, p *workspace.Place) error {
+		x, err = p.FindStoreImage(ctx, dbgen.FindStoreImageParams{TenantID: p.Tenant, BusinessID: p.Business.ID, ID: id, Big: big})
 		return err
-	})
-	return out, err
+	}); err != nil {
+		return nil, false, err
+	}
+	out, whole = s.largest(ctx, at.Tenant, id, big, x)
+	return out, whole, nil
+}
+
+// largest mengambil yang besar dari R2, sesudah izinnya diperiksa dan databasenya dilepas. Kalau tidak bisa, yang kecil tetap tampil.
+func (s Service) largest(ctx context.Context, tenant, id uuid.UUID, big bool, x dbgen.FindStoreImageRow) ([]byte, bool) {
+	if !big || x.Stored == nil {
+		return x.Body, true
+	}
+	raw, err := s.Photos.Read(ctx, *x.Stored)
+	if err == nil {
+		raw, err = s.Box.Open(photos.ShopPurpose(tenant, id), raw)
+	}
+	if err != nil {
+		if !errors.Is(err, photos.Away) {
+			slog.ErrorContext(ctx, "foto toko di R2 tidak bisa dipakai", "tenant", tenant, "foto", id, "error", err)
+		}
+		return x.Body, false
+	}
+	return raw, true
 }
 
 func (s Service) DeleteImage(ctx context.Context, c workspace.Caller, at workspace.At, id uuid.UUID) error {

@@ -40,7 +40,7 @@ Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).
 - [ ] Alamat bintang: DNS `*` dan sertifikat asal `*.bantuumkm.id`, satu blok di `depan.caddy` dan `Caddyfile`, baru isi `TOKO_DOMAIN`.
 - [ ] `TOKO_BAYAR` cuma mengenal tiruan. Sambungan Midtrans atau DOKU atas nama usaha dibuat sesudah kerja samanya jadi.
 - [ ] Coba Biteship asli sebelum `TOKO_KURIR` diisi.
-- [ ] Foto toko pindah ke R2.
+- [ ] Foto toko dan foto absen pindah ke R2. Programnya sudah ada ([0035](../decisions/0035-foto-di-r2.md)), menunggu dipasang, akun R2, dan `sudo bantuumkm foto-pasang`.
 - [ ] Aplikasi HP dibangun ulang. Unggah foto toko butuh modul Android dan iPhone yang baru. Yang iPhone belum pernah dikompilasi.
 - [ ] Halaman toko masih `noindex`, walau situsnya sudah dibuka ke Google. Putuskan kapan toko pelanggan boleh dicari.
 - [ ] Notifikasi pesanan dan chat baru tampil di dalam aplikasi, sampai Firebase dipasang.

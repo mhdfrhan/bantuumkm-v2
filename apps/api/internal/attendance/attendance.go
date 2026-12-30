@@ -19,6 +19,7 @@ import (
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/notify"
+	"bantuumkm/api/internal/photos"
 	"bantuumkm/api/internal/platform/db"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/platform/problem"
@@ -45,6 +46,8 @@ type Service struct {
 	DB    *db.DB
 	Box   *secret.Box
 	Guard Guard
+	// Photos kosong berarti fotonya tetap di database.
+	Photos *photos.Store
 }
 
 type settings struct {
