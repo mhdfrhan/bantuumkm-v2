@@ -7,8 +7,8 @@ Ditulis 30 Des 2026 sesudah melihat kode dan server. Disetujui pemilik hari itu 
 | 1. Kode dan uji | ✅ Terpasang, versi `b9bf1cd077b2` |
 | 2. Sertifikat bintang | ✅ Tersimpan di server, berlaku sampai Desember 2041 |
 | 3. Caddy bersama | ✅ Terpasang lewat `depan.sh`. Proyek lain tidak berubah |
-| 4. DNS bintang, lalu `sudo bantuumkm toko-pasang` | ⬜ Menunggu pemilik menambah DNS |
-| 5. Pembuktian dari luar | ⬜ Belum |
+| 4. DNS bintang, lalu `sudo bantuumkm toko-pasang` | ✅ Menyala 30 Des 2026 |
+| 5. Pembuktian dari luar | 🟡 Alamat, pengalihan, dan pagarnya terbukti. Toko sungguhan belum dibuka dan dipesan |
 
 Beda dari rencana: pengalihannya diurus Caddy waktu jalan, bukan ditanam di kemasan situs. Jadi menyalakan dan mematikannya cukup satu perintah.
 

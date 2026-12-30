@@ -5,7 +5,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Jadi:** `toko.caddy` (yang boleh dibuka lewat alamat toko), `depan.sh` (mengurus Caddy bersama dan membalikkan diri kalau ada alamat yang berubah), `toko-pasang` dan `toko-copot`. Nama sistem seperti `api-admin` tidak bisa lagi dipilih toko.
 - **Dibuktikan:** uji pemasangan di GitHub lolos dengan Caddy versi server, termasuk pengaman yang sengaja dirusak. Di server asli semua alamat menjawab sama, dan Goodman serta Sikuli tidak berubah.
 - **Ketemu di jalan:** `force_automate` harus ditulis sebaris. Baris `issuer internal` tidak boleh ikut ke server asli, sekarang dibuang `depan.sh`.
-- **Belum:** DNS bintang, `toko-pasang`, dan toko asli dibuka dari luar.
+- **Menyala 30 Des 2026**, dicoba dari luar: alamat lama dialihkan, halaman situs tidak ikut terbuka di alamat toko, dan toko tidak bisa memanggil jalur masuk atau toko lain.
+- **Belum:** toko sungguhan dibuka dan dipesan.
 
 ## 30 Des 2026 — Ikon aplikasi dan sambungan yang macet, dari percobaan pemilik di HP asli
 - **Ikon:** logonya utuh di latar putih. Tadinya memenuhi bingkai, jadi terpotong. Dibuat dari `assets/logo/BantuUMKM-Ikon.svg`.

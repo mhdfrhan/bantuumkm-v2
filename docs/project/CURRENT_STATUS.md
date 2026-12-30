@@ -1,7 +1,7 @@
 # Status sekarang
 Diperbarui 30 Des 2026.
 
-**Terpasang 30 Des 2026, versi `b9bf1cd077b2`, belum menyala:** task 11, alamat toko `nama.bantuumkm.id` ([rencananya](../rancangan/rencana-alamat-toko.md)). Menunggu DNS bintang.
+**Terpasang 30 Des 2026, versi `b9bf1cd077b2`, menyala:** task 11, alamat toko `nama.bantuumkm.id` ([rencananya](../rancangan/rencana-alamat-toko.md)). Terbukti dari luar, tapi belum dengan toko sungguhan.
 
 **Terpasang 30 Des 2026, versi `ed63bc2aaac1`, kuncinya diterima Google:** task 10, kabar ke layar HP Android ([0036](../decisions/0036-notifikasi-hp.md)). Migrasi baru 00063. Teruji di laptop dengan Google tiruan. Proyek Firebase sudah ada. Kabarnya sudah muncul di HP asli pemilik.
 
