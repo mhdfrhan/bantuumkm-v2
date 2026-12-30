@@ -4,10 +4,10 @@ Ditulis 30 Des 2026 sesudah pemilik mencoba toko percobaan dari HP asli. Keluhan
 
 | Bagian | Keadaan |
 |---|---|
-| A. Tiap chat bunyi | Dibuat dan teruji di laptop, belum dipasang. Batas 20 bunyi diganti bagian D |
-| B. Nama dan isi kelihatan, tanpa Google bisa membaca | Disetujui 30 Des 2026, dibuat, belum dipasang. Berlaku buat semua notifikasi, bukan cuma chat dan pesanan |
-| C. Jam tenang dan batas harian buat pesanan dan chat | Disetujui 30 Des 2026, dibuat, belum dipasang |
-| D. Yang spam disuruh menunggu | Permintaan pemilik 30 Des 2026, dibuat, belum dipasang |
+| A. Tiap chat bunyi | Terpasang 30 Des 2026. Batas 20 bunyi diganti bagian D |
+| B. Nama dan isi kelihatan, tanpa Google bisa membaca | Disetujui 30 Des 2026, terpasang 30 Des 2026. Berlaku buat semua notifikasi, bukan cuma chat dan pesanan |
+| C. Jam tenang dan batas harian buat pesanan dan chat | Disetujui 30 Des 2026, terpasang 30 Des 2026 |
+| D. Yang spam disuruh menunggu | Permintaan pemilik 30 Des 2026, terpasang 30 Des 2026 |
 
 Yang berlaku sekarang ada di [keputusan 0037](../decisions/0037-isi-notifikasi-terkunci.md). Bagian di bawah ini catatan rencananya.
 
