@@ -10,6 +10,8 @@
 - **Email ditawarkan cuma kalau pengirimnya menjawab.** Kunci salah, penyedia mati, atau jatah habis langsung menutup pilihannya, lalu dibuka lagi sendiri.
 - **Logonya ditempel di dalam surat,** tidak diambil dari internet. Tanpa tautan sama sekali.
 
+- **Email pertama tanpa kata sandi, cuma sejam sesudah mendaftar.** Lebih dari itu, orang yang memegang HP pemiliknya bisa memasang emailnya sendiri lalu mengambil akunnya. Satu kotak surat paling banyak lima kode sejam.
+
 ## Logo bulat di samping nama pengirim
 Itu diatur Google, bukan surat kita. Yang resmi butuh [sertifikat logo](https://knowledge.workspace.google.com/admin/security/set-up-bimi) berbayar tiap tahun, dan yang tanpa merek terdaftar minta [logonya sudah dipakai 12 bulan](https://www.ssl.com/certificates/cmc/). Jalan gratisnya membuat akun Google dengan alamat pengirim itu lalu memasang fotonya, [tanpa jaminan tampil](https://agentmail.to/docs/knowledge-base/inbox-profile-pictures).
 

@@ -2,12 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { TempatKabar } from '@bantu/ui/components/kabar';
 import { huruf } from '@bantu/ui/huruf';
+import { ALAMAT } from '@bantu/data/pengaturan';
 import { posterDi, siapkanSetelan } from '@bantu/data/setelan';
 import { PasangSetelan } from '@/komponen/pasang-setelan';
 import { PosterDashboard } from '@/komponen/poster';
 import './globals.css';
 
-export const metadata: Metadata = { title: { default: 'BantuUMKM', template: '%s | BantuUMKM' }, robots: { index: false, follow: false } };
+export const metadata: Metadata = { metadataBase: new URL(ALAMAT.dashboard), title: { default: 'BantuUMKM', template: '%s | BantuUMKM' }, description: 'Catat jualan, stok, uang, dan karyawan di satu aplikasi.', openGraph: { siteName: 'BantuUMKM', locale: 'id_ID', type: 'website' }, robots: { index: false, follow: false } };
 export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#eff4f0' };
 
 /** Halaman yang sudah jadi dibuat ulang tiap 30 detik, supaya yang diubah tim dari admin ikut tampil. */

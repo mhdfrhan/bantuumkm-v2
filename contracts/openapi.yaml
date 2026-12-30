@@ -7632,10 +7632,10 @@ components:
     EmailRequest:
       type: object
       additionalProperties: false
-      required: [email, password]
+      required: [email]
       properties:
         email: { type: string, maxLength: 254 }
-        password: { type: string, maxLength: 512 }
+        password: { type: string, maxLength: 512, description: Boleh kosong sejam pertama sesudah mendaftar, selama akunnya belum punya email yang sudah dicek. }
     EmailConfirm:
       type: object
       additionalProperties: false

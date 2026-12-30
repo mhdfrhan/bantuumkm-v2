@@ -14,6 +14,7 @@ import { Angka, Lompat, Naik, rupiah } from '@/ui/gerak';
 import { Pilihan } from '@/ui/pilihan';
 import { Tren } from '@/ui/struk';
 import { useLayar, W } from '@/ui/warna';
+import { AjakEmail } from '@/komponen/akunku';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { KartuAbsen } from '@/komponen/kartu-absen';
 import { DaftarPermintaan } from '@/komponen/permintaan';
@@ -80,6 +81,7 @@ function Isi({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeri
       {!urusan.length && !!hak('absensi') && <KartuAbsen />}
       <DuaKolom kiri={muka} kanan={cepat} />
       <DaftarPermintaan />
+      <AjakEmail />
       {blok && !!hak(blok) && <Utama />}
       {kosong && <LangkahAwal />}
       {tren ? <DuaKolom kiri={tren} kanan={<>{angkanya}{dicek}</>} /> : <>{angkanya}{dicek}</>}

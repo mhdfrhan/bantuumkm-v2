@@ -282,6 +282,32 @@ func TestNoExtraCodeForMerchants(t *testing.T) {
 	}
 }
 
+func TestFirstEmailNeedsNoPassword(t *testing.T) {
+	o := signup(t, "kelontong", 1)
+	mail := strings.TrimPrefix(o.phone, "+") + "@contoh.id"
+	add := func(c client, mail string) *httptest.ResponseRecorder {
+		return c.do("POST", "/v1/me/email", fmt.Sprintf(`{"email":%q}`, mail))
+	}
+	want(t, "belum masuk", add(client{ip: newIP()}, mail), 401, "LOGIN_REQUIRED")
+
+	force(t, `UPDATE identity.users SET created_at = now() - interval '61 minutes' WHERE phone_e164 = $1`, o.phone)
+	want(t, "sejam lewat tanpa sandi", add(o.client, mail), 400, "INVALID_INPUT")
+	force(t, `UPDATE identity.users SET created_at = now() WHERE phone_e164 = $1`, o.phone)
+
+	id := read[contract.CodeSent](t, add(o.client, mail)).RequestId
+	if w := o.do("POST", "/v1/me/email/confirm", fmt.Sprintf(`{"request_id":%q,"code":%q}`, id, digits.FindString(lastMail(t).Text))); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want(t, "ganti email yang sudah dicek tanpa sandi", add(o.client, "maling."+mail), 400, "INVALID_INPUT")
+
+	// Satu kotak surat cuma dapat lima kode sejam, dari akun mana pun.
+	victim := "korban." + mail
+	for range 5 {
+		read[contract.CodeSent](t, add(signup(t, "kelontong", 1).client, victim))
+	}
+	want(t, "membanjiri satu kotak surat", add(signup(t, "kelontong", 1).client, victim), 429, "TOO_MANY_ATTEMPTS")
+}
+
 func TestRecovery(t *testing.T) {
 	ctx := context.Background()
 	o, other := signup(t, "kelontong", 1), signup(t, "kelontong", 1)

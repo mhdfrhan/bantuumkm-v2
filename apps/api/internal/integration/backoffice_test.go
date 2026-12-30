@@ -261,6 +261,17 @@ func TestTeamDoor(t *testing.T) {
 		guess.no("masuk_salah", "masuk", b.email, "tebakan yang salah")
 	}
 	guess.no("terlalu_sering", "masuk", b.email, teamPass)
+	(&member{office: o, ip: newIP()}).no("terlalu_sering", "masuk", b.email, teamPass) // pindah alamat tidak menolong
+	// Kode autentikator juga dikunci, walau sandinya sudah bocor dan alamatnya berganti terus.
+	force(t, `DELETE FROM backoffice.attempts WHERE purpose = 'code'`)
+	thief := &member{office: o, ip: newIP()}
+	got[any](thief, "masuk", a.email, teamPass)
+	for range 5 {
+		thief.ip = newIP()
+		thief.no("isian_salah", "kodeMasuk", "abcdef")
+	}
+	thief.no("terlalu_sering", "kodeMasuk", a.digits())
+	force(t, `DELETE FROM backoffice.attempts WHERE purpose = 'code'`)
 
 	// Undangan cuma sekali pakai, dan yang dimatikan langsung keluar.
 	a.fresh()

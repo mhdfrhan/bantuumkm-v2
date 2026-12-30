@@ -116,6 +116,18 @@ sama "alamat tim baru diterima" "$(lewat 203.0.113.8 https://admin.$D/masuk)" 20
 sama "alamat tim IPv6 diterima" "$(lewat 2001:db8:1::5 https://admin.$D/masuk)" 200
 sama "IPv6 lain ditolak" "$(lewat 2001:db8:2::5 https://admin.$D/masuk)" 502
 
+echo "== Pagar admin dilepas, lalu dipasang lagi"
+bantuumkm alamat-tim semua
+sleep 3
+sama "admin dari mana saja" "$(lewat $LUAR https://admin.$D/masuk)" 200
+sama "admin dari IPv6 mana saja" "$(lewat 2001:db8:2::5 https://admin.$D/masuk)" 200
+sama "tanpa masuk tidak dapat data" "$(lewat $LUAR -X POST -H "Origin: https://admin.$D" -H 'Content-Type: application/json' -d '[]' https://api-admin.$D/v1/admin/beranda)" 401
+sama "dari situs lain ditolak" "$(lewat $LUAR -X POST -H 'Origin: https://jahat.test' -H 'Content-Type: application/json' -d '[]' https://api-admin.$D/v1/admin/beranda)" 403
+bantuumkm periksa
+bantuumkm alamat-tim $TIM
+sleep 3
+sama "pagarnya kembali" "$(lewat $LUAR https://admin.$D/masuk)" 502
+
 echo "== Masa uji"
 isi_config() { curl -sk -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" https://api.$D/v1/config | python3 -c "import json,sys; c=json.load(sys.stdin); print(c['settings']['daftar_buka'], len(c['posters']))"; }
 sama "awalnya tertutup" "$(isi_config)" "tidak 0"

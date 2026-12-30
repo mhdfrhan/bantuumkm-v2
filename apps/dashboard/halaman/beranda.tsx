@@ -14,6 +14,7 @@ import { cariModul } from '@bantu/data/peta';
 import type { Periode, Ringkasan } from '@bantu/data/tipe';
 import { jamKe } from '@bantu/data/waktu';
 import { formatHari, formatHariPanjang, formatJam, formatPanjang, formatTanggal } from '@/komponen/alat';
+import { AjakEmail } from '@/komponen/akunku';
 import { layanan } from '@/komponen/layanan';
 import { DaftarPermintaan } from '@/komponen/permintaan';
 import { KartuAbsen } from '@/komponen/kartu-absen';
@@ -95,6 +96,7 @@ function IsiBeranda({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode;
       )}
       </>}
       <DaftarPermintaan />
+      <AjakEmail className="xl:col-span-3" />
       {aktif('absensi') && hak('absensi') && peran !== PEMILIK && <KartuAbsen className="xl:col-span-3" />}
       {kosong && <LangkahAwal />}
       {adaTren && <section className="flex animate-naik flex-col rounded-[2rem] bg-white p-6 sm:p-8 xl:col-span-3" style={urut(3)}><Tren key={periode} judul={JUDUL[periode]} titik={r.tren.map((t) => ({ ...labelTren(t.tanggal, periode), nilai: Number(t.nilai) }))} /></section>}

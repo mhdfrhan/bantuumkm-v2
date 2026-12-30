@@ -43,8 +43,11 @@ butuh_rahasia() {
 }
 
 # Satu rumah atau kantor paling lebar /24 buat IPv4 dan /48 buat IPv6. Yang lebih lebar membuka admin buat orang lain.
+# Keputusan 0033: di produksi admin boleh dibuka dari mana saja, tapi cuma kalau diminta persis begini. Percobaan selalu berpagar.
+SEMUA_ALAMAT='0.0.0.0/0 ::/0'
 cek_tim() {
   local a lebar
+  if [ "$1" = "$SEMUA_ALAMAT" ]; then [ "$(nilai LINGKUNGAN)" = produksi ] || gagal "Server percobaan nggak boleh dibuka buat semua orang"; return 0; fi
   for a in $1; do
     lebar=${a#*/}
     if [[ $a =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$ ]]; then [ "$lebar" = "$a" ] || [ "$lebar" -ge 24 ] || gagal "ALAMAT_TIM terlalu lebar: $a"
@@ -204,8 +207,13 @@ periksa() {
     tertutup "API percobaan" "https://api.$d/readyz"
     cek "kabar bayar bisa masuk" "https://api.$d/v1/webhooks/payments/tidak-ada" "404 405"
   fi
-  tertutup "admin" "https://admin.$d/"
-  tertutup "API admin" "https://api-admin.$d/readyz"
+  if [ "$(nilai ALAMAT_TIM)" = "$SEMUA_ALAMAT" ]; then
+    cek "admin, terbuka dari mana saja" "https://admin.$d/masuk" "200"
+    cek "API admin" "https://api-admin.$d/readyz" "204"
+  else
+    tertutup "admin" "https://admin.$d/"
+    tertutup "API admin" "https://api-admin.$d/readyz"
+  fi
   if ss -Hltn | awk '{print $4}' | grep -E ':(5432|8080|8081|3000)$' | grep -qv '^127\.'; then echo "  SALAH  ada layanan dalam yang terbuka ke luar"; salah=1; else echo "  beres  database dan layanan dalam tidak terbuka"; fi
   return $salah
 }
@@ -270,14 +278,15 @@ sabar() {
 
 # Dipakai kalau alamat internet tim berubah dan admin jadi tidak bisa dibuka.
 alamat_tim() {
-  [ $# -ge 1 ] || gagal "Pakai: ./bantu.sh alamat-tim <alamat> [alamat lain]"
-  cek_tim "$*"
+  [ $# -ge 1 ] || gagal "Pakai: ./bantu.sh alamat-tim <alamat> [alamat lain], atau alamat-tim semua"
   butuh_berkas
+  [ "$*" != semua ] || set -- $SEMUA_ALAMAT
+  cek_tim "$*"
   kunci
   sed -i "s#^ALAMAT_TIM=.*#ALAMAT_TIM=$*#" "$RAHASIA"
   butuh_rahasia
   [ -z "$(versi_kini)" ] || VERSI=$(versi_kini) dc up -d --no-deps caddy
-  bilang "Admin sekarang cuma bisa dibuka dari $*"
+  if [ "$*" = "$SEMUA_ALAMAT" ]; then bilang "Admin sekarang bisa dibuka dari mana saja. Penjaganya kata sandi dan autentikator"; else bilang "Admin sekarang cuma bisa dibuka dari $*"; fi
 }
 
 # Simulasi bayar, pendaftaran, Saldo, dan poster. Dimatikan dengan mengosongkan MASA_UJI, lalu pasang.
@@ -365,7 +374,7 @@ Pakai: ./bantu.sh <perintah>
   pasang                                  pasang atau perbarui dari Git
   periksa                                 cek dari pintu depan
   kembali [versi]                         balik ke versi sebelumnya
-  alamat-tim <alamat>                     ganti siapa yang bisa membuka admin
+  alamat-tim <alamat>|semua               ganti siapa yang bisa membuka admin
   cadangkan                               bikin cadangan sekarang
   daftar-cadangan                         lihat cadangan di server
   pulihkan <berkas>                       pulihkan ke database baru

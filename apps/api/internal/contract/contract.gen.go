@@ -4537,8 +4537,10 @@ type EmailConfirm struct {
 
 // EmailRequest defines model for EmailRequest.
 type EmailRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Email string `json:"email"`
+
+	// Password Boleh kosong sejam pertama sesudah mendaftar
+	Password *string `json:"password,omitempty"`
 }
 
 // Error defines model for Error.

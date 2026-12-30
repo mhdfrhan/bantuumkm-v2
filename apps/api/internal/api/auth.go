@@ -149,7 +149,11 @@ func (s server) RequestEmail(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	id, err := s.identity.RequestEmail(r.Context(), currentUser(r).ID, in.Email, in.Password, s.browser(r, nil))
+	password := ""
+	if in.Password != nil {
+		password = *in.Password
+	}
+	id, err := s.identity.RequestEmail(r.Context(), currentUser(r).ID, in.Email, password, s.browser(r, nil))
 	respond(w, r, err, CodeSent{RequestId: id})
 }
 

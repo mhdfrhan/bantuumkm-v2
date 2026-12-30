@@ -483,6 +483,7 @@ export interface Layanan {
   /** Buktikan nomor WA akun ini, sekali aja. */
   buktikanNomor(): Promise<Hasil<PesanWa>>;
   cekNomor(kode: string): Promise<Hasil<null>>;
+  /** Kata sandi boleh kosong buat yang baru daftar. Kalau servernya tetap minta, salahnya ada di isian kata_sandi. */
   mintaKodeEmail(email: string, kataSandi: string): Promise<Hasil<null>>;
   cekEmail(kode: string): Promise<Hasil<null>>;
   /** Pindah ke usaha lain milik akun yang sama. */

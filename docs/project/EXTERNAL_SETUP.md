@@ -109,7 +109,7 @@ Email Routing cuma menerima. Membalas atas nama alamat itu, dan mengirim kode, b
 - [x] Pilih layanan: Resend, paket gratis, 30 Des 2026
 - [ ] Resend: tambah domain `bantuumkm.id`. Penerimaan surat (receiving), pelacak buka, dan pelacak klik dibiarkan mati
 - [ ] DNS jenis TXT bernama `_dmarc`, dan alamat `kode@` di Email Routing
-- [ ] Halaman Privasi menyebut Resend, sebelum dinyalakan
+- [x] Halaman Privasi menyebut Resend, sebelum dinyalakan
 - [ ] Kunci API `Sending access`, dibatasi ke `bantuumkm.id`, diketik sendiri lewat `sudo bantuumkm email-pasang`
 - – Sandbox
 - [ ] Variabel lingkungan: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, terisi sendiri oleh `email-pasang`

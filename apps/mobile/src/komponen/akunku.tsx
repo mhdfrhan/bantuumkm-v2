@@ -5,10 +5,12 @@ import { layanan } from '@/lib/layanan';
 import { formatPanjang } from '@/lib/format';
 import { useOrang } from '@/lib/orang';
 import { matikanSidik, nyalakanSidik, useBisaSidik, useSidik } from '@/lib/sidik';
+import { perluAjakEmail, tutupAjakanEmail } from '@bantu/data/ajakan-email';
+import { PEMILIK } from '@bantu/data/peran';
 import type { PesanWa } from '@bantu/data/tipe';
 import { hp, KODE_CONTOH } from '@/lib/sumber';
 import { KirimWa } from './kirim-wa';
-import { B, Kotak, T, Tautan, Tombol } from '@/ui/dasar';
+import { B, Judul, Kotak, T, Tautan, Tombol } from '@/ui/dasar';
 import { Lencana } from '@/ui/daftar';
 import { Formulir, Isian, IsianSandi } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
@@ -18,17 +20,19 @@ import { BikinPinHp } from './kunci-layar';
 import { keluarAkun, useAmbil, useRuang } from './ruang';
 import { TutupAkun } from './tutup-akun';
 
-function CekEmail({ awal, onBeres }: { awal: string; onBeres: () => void }) {
+/** Yang baru daftar nggak ditanya kata sandi lagi. Kolomnya muncul kalau servernya minta. */
+function CekEmail({ awal, dicek, onBeres }: { awal: string; dicek: boolean; onBeres: () => void }) {
   const [dikirim, aturDikirim] = useState<string | null>(null);
+  const [sandi, aturSandi] = useState(dicek);
   if (dikirim === null) return (
-    <Formulir<string> tombol="Kirim kodenya" kirim={async (d) => { const h = await layanan.mintaKodeEmail(d('email'), d('kata_sandi')); return h.ok ? { ok: true, data: d('email') } : h; }} onBeres={aturDikirim}>
-      {(salah) => <><Isian label="Email" name="email" jenis="email" isiOtomatis="email" awal={awal} contoh="nama@email.com" salah={salah.email} /><IsianSandi label="Kata sandimu" name="kata_sandi" bantu="Biar pasti yang ganti ini memang kamu." salah={salah.kata_sandi} /></>}
+    <Formulir<string> tombol="Kirim kodenya" kirim={async (d) => { const h = await layanan.mintaKodeEmail(d('email'), d('kata_sandi')); if (h.ok) return { ok: true, data: d('email') }; if (h.galat.isian.kata_sandi && !sandi) { aturSandi(true); /* Kolomnya baru muncul, tunggu dulu biar bisa langsung diketik. */ await new Promise((r) => setTimeout(r, 60)); } return h; }} onBeres={aturDikirim}>
+      {(salah) => <><Isian label="Email" name="email" jenis="email" isiOtomatis="email" awal={awal} contoh="nama@email.com" salah={salah.email} />{sandi && <IsianSandi label="Kata sandimu" name="kata_sandi" bantu="Biar pasti ini memang kamu." salah={salah.kata_sandi} />}</>}
     </Formulir>
   );
   return (
     <Formulir key="kode" tombol="Cek" kirim={(d) => layanan.cekEmail(d('kode'))} onBeres={onBeres}>
       {(salah) => <>
-        <T>Kodenya kami kirim ke <B>{dikirim}</B>.{KODE_CONTOH ? ` Masih percobaan, jadi pakai kode ${KODE_CONTOH}.` : ''}</T>
+        <T>Kodenya kami kirim ke <B>{dikirim}</B>. Kalau belum ada, coba lihat folder Spam.{KODE_CONTOH ? ` Masih percobaan, jadi pakai kode ${KODE_CONTOH}.` : ''}</T>
         <Isian label="Kode dari email" name="kode" jenis="angka" isiOtomatis="one-time-code" maks={8} salah={salah.kode} />
         <Tautan teks="Ganti email" onTekan={() => aturDikirim(null)} />
       </>}
@@ -40,6 +44,31 @@ function CekNomor({ nomor, onBeres }: { nomor: string; onBeres: () => void }) {
   const [pesan, aturPesan] = useState<PesanWa | null>(null);
   if (!pesan) return <Formulir<PesanWa> key="minta" tombol="Lanjut" kirim={() => layanan.buktikanNomor()} onBeres={aturPesan}>{() => <T>Kirim satu pesan ke WA kami dari <B>{nomor}</B>, nanti kami balas kodenya. Cukup sekali ini aja.</T>}</Formulir>;
   return <Formulir key="kode" tombol="Cek" kirim={(d) => layanan.cekNomor(d('kode'))} onBeres={onBeres}>{(salah) => <><KirimWa pesan={pesan} dari={nomor} /><Isian label="Kode dari WA" name="kode" jenis="angka" isiOtomatis="one-time-code" maks={8} salah={salah.kode} /></>}</Formulir>;
+}
+function PanelEmail({ buka, tutup }: { buka: boolean; tutup: () => void }) {
+  const { sesi: { pengguna }, muatUlang } = useRuang();
+  return <Panel buka={buka} onBuka={tutup} judul="Email buat lupa kata sandi">{buka && <CekEmail awal={pengguna.email ?? ''} dicek={!!pengguna.email && pengguna.email_dicek !== false} onBeres={async () => { tutup(); await muatUlang(); kabari('Emailnya udah dicek'); }} />}</Panel>;
+}
+/** Ajakan di Beranda, cuma buat pemilik. Ditutup sekali, nggak muncul lagi di HP ini. */
+export function AjakEmail() {
+  const { sesi: { pengguna }, peran } = useRuang();
+  const [tutup, aturTutup] = useState(false);
+  if (KODE_CONTOH || peran !== PEMILIK || tutup || !perluAjakEmail(pengguna)) return null;
+  return <KartuEmail onTutup={() => { tutupAjakanEmail(pengguna.id); aturTutup(true); }} />;
+}
+function KartuEmail({ onTutup }: { onTutup: () => void }) {
+  const { sesi: { pengguna } } = useRuang();
+  const [buka, aturBuka] = useState(false);
+  const cara = useAmbil('cara-pulih', layanan.caraPulih).data;
+  /* Selama pengirimnya belum bisa, jangan ngajak. */
+  if (!cara?.email) return null;
+  return (
+    <Kotak alas="krem" r={28} p={20} gap={16}>
+      <View style={{ gap: 4 }}><Judul s={20}>{pengguna.email ? 'Emailmu belum dicek' : 'Jaga-jaga kalau lupa kata sandi'}</Judul><T>{pengguna.email ? <>Cukup sekali. Kodenya kami kirim ke <B>{pengguna.email}</B>.</> : 'Isi emailmu sekali aja. Nggak wajib, tapi bikin gampang masuk lagi.'}</T></View>
+      <Kotak baris gap={8} style={{ maxWidth: 400 }}><View style={{ flex: 1 }}><Tombol gaya="putih" teks="Nanti aja" onTekan={() => { onTutup(); kabari('Oke. Bisa diisi kapan aja di Akunku'); }} /></View><View style={{ flex: 1 }}><Tombol teks={pengguna.email ? 'Cek email' : 'Isi email'} onTekan={() => aturBuka(true)} /></View></Kotak>
+      <PanelEmail buka={buka} tutup={() => aturBuka(false)} />
+    </Kotak>
+  );
 }
 type Buka = 'email' | 'nomor' | 'pin' | 'sidik' | 'hp' | null;
 /** Urusan akun milik orangnya sendiri, bukan usahanya. Karyawan juga butuh, jadi dipakai di Pengaturan dan di menu akun. */
@@ -64,7 +93,7 @@ export function Akunku({ tanpaKeluar }: { tanpaKeluar?: boolean }) {
       {semua.length > 0 && baris('HP yang masuk', `${semua.length} HP masuk ke akunmu.`, 'Lihat', 'hp')}
       {!tanpaKeluar && <Tombol gaya="kedua" teks="Keluar dari akun" luar={{ alignSelf: 'flex-start' }} onTekan={() => void keluarAkun(router)} />}
       <TutupAkun />
-      <Panel buka={buka === 'email'} onBuka={() => aturBuka(null)} judul="Email buat lupa kata sandi">{buka === 'email' && <CekEmail awal={pengguna.email ?? ''} onBeres={async () => { aturBuka(null); await muatUlang(); kabari('Emailnya udah dicek'); }} />}</Panel>
+      <PanelEmail buka={buka === 'email'} tutup={() => aturBuka(null)} />
       <Panel buka={buka === 'nomor'} onBuka={() => aturBuka(null)} judul="Cek nomor WA-mu">{buka === 'nomor' && <CekNomor nomor={pengguna.nomor_wa} onBeres={async () => { aturBuka(null); await muatUlang(); kabari('Nomor WA-mu udah dicek'); }} />}</Panel>
       <Panel buka={buka === 'pin'} onBuka={() => aturBuka(null)} judul={aku?.pin ? 'Ganti PIN' : 'Bikin PIN'}>{buka === 'pin' && <BikinPinHp ganti={aku?.pin} onBeres={() => aturBuka(null)} />}</Panel>
       <Panel buka={buka === 'sidik'} onBuka={() => aturBuka(null)} judul="Masuk pakai sidik jari">{buka === 'sidik' && (sidik

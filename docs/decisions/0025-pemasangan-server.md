@@ -8,7 +8,7 @@
 
 ## Pengaman
 - Cuma Caddy yang terbuka. Database di jaringan tanpa jalan ke internet. Tampilan tidak bisa menghubungi database dan tidak memegang rahasia.
-- Admin dan API-nya diputus kalau alamatnya bukan alamat tim. Server percobaan begitu juga di semua bagian, kecuali jalur kabar bayar.
+- Admin dan API-nya diputus kalau alamatnya bukan alamat tim. Di produksi boleh dilepas, lihat [0033](0033-admin-dari-mana-saja.md). Server percobaan begitu juga di semua bagian, kecuali jalur kabar bayar.
 - API cuma percaya alamat pengunjung yang disebut Caddy. Yang ditulis sendiri oleh pengunjung dibuang.
 - Lima akun database dengan sandi beda, dipasang `cmd/setup`. Akun pengelola cuma dipakai waktu memasang dan memulihkan.
 - Alat uji (`seed`, `pay`, `mail`, `ai-lokal`) tidak ikut dikemas.

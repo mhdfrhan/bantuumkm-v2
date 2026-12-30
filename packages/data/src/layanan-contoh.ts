@@ -1349,7 +1349,8 @@ export const layananContoh: Layanan = {
   async mintaKodeEmail(email, kataSandi) {
     await tunggu(300);
     if (!emailBenar(email)) return isianSalah({ email: 'Emailnya belum benar.' });
-    if (!kataSandi) return isianSalah({ kata_sandi: 'Kata sandinya belum diisi.' });
+    const s = baca();
+    if (!kataSandi && s.aktif && s.ruang[s.aktif]?.sesi.pengguna.email_dicek) return isianSalah({ kata_sandi: 'Kata sandinya belum diisi.' });
     emailBaru = email;
     return ok(null);
   },

@@ -102,6 +102,22 @@ func closeOnce(ctx context.Context, q *dbgen.Queries, id uuid.UUID) error {
 	return err
 }
 
+// mayAddEmail. Yang baru mendaftar tidak ditanya kata sandinya lagi, karena baru saja diketik. Sesudah sejam, atau kalau emailnya mau diganti, tetap ditanya.
+// Tanpa itu, orang yang memegang HP pemiliknya bisa memasang emailnya sendiri lalu mengganti kata sandinya.
+func (s Service) mayAddEmail(ctx context.Context, user uuid.UUID, password string, b Browser) error {
+	if password != "" {
+		_, err := s.ConfirmPassword(ctx, user, password, b)
+		return err
+	}
+	return s.DB.AsUser(ctx, user, func(q *dbgen.Queries) error {
+		u, err := q.FindUser(ctx, user)
+		if err == nil && (!u.Fresh || u.EmailVerifiedAt != nil) {
+			err = problem.Field("password", "Ketik kata sandimu dulu, ya.")
+		}
+		return err
+	})
+}
+
 // RequestEmail mengirim kode ke email yang mau dipasang. Emailnya baru berlaku setelah kodenya dimasukkan.
 func (s Service) RequestEmail(ctx context.Context, user uuid.UUID, email, password string, b Browser) (id uuid.UUID, err error) {
 	if !s.mailOn() {
@@ -110,11 +126,14 @@ func (s Service) RequestEmail(ctx context.Context, user uuid.UUID, email, passwo
 	if email, err = NormalizeEmail(email); err != nil {
 		return id, err
 	}
-	if _, err = s.ConfirmPassword(ctx, user, password, b); err != nil {
+	if err = s.mayAddEmail(ctx, user, password, b); err != nil {
 		return id, err
 	}
-	if _, err = s.attempt(ctx, "email_code", user.String(), b.IP); err != nil {
-		return id, err
+	// Batas kedua supaya satu kotak surat tidak dibanjiri dari banyak akun.
+	for _, key := range []string{user.String(), email} {
+		if _, err = s.attempt(ctx, "email_code", key, b.IP); err != nil {
+			return id, err
+		}
 	}
 	err = s.DB.AsUser(ctx, user, func(q *dbgen.Queries) error {
 		if err := q.CloseEmailCodes(ctx, dbgen.CloseEmailCodesParams{UserID: user, Purpose: verifyEmail}); err != nil {

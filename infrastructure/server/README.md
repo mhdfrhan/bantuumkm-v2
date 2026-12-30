@@ -23,7 +23,7 @@ Di `rahasia.env`, isi `ALAMAT_TIM` dengan alamat internet tim. Kunci bayar dan A
 
 **Pendaftaran tertutup** di server baru. Situs, harga, dan kontak tetap terbuka. Isi kontak dan alamat usaha di admin, Pengaturan. "Pendaftaran dibuka" dinyalakan di situ juga kalau semuanya sudah siap.
 
-Kalau alamat internet kantor berubah, admin tidak bisa dibuka. Jalankan `sudo ./bantu.sh alamat-tim <alamat baru>`.
+Kalau alamat internet kantor berubah, admin tidak bisa dibuka. Jalankan `sudo ./bantu.sh alamat-tim <alamat baru>`. Kalau timnya sering berpindah tempat, `alamat-tim semua` melepas pagarnya. Alasan dan akibatnya di [keputusan 0033](../../docs/decisions/0033-admin-dari-mana-saja.md).
 
 ## Kalau servernya dipakai bersama proyek lain
 Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Server harus sudah punya Caddy, dan dinding apinya cuma menerima Cloudflare.

@@ -1,6 +1,16 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — Admin dari mana saja, belum dipasang
+- **Isi:** `alamat-tim semua` melepas pagar alamat admin di produksi, sesuai [keputusan 0033](../decisions/0033-admin-dari-mana-saja.md). Situs, dashboard, dan admin punya ikon. Situs dan dashboard punya gambar bagikan.
+- **Dibetulkan:** tombol coba WA menyebut keadaan server sebelum memeriksa sesinya.
+- **Diuji:** semua jalur admin tanpa masuk, dan tebakan dari alamat yang berganti-ganti.
+
+## 30 Des 2026 — Ajakan cek email, belum dipasang
+- **Isi:** satu ajakan di Beranda pemilik, di web dan aplikasi HP. Ditutup sekali, tidak muncul lagi di perangkat itu. Tidak tampil selama pengirim emailnya mati. Halaman Privasi menyebut Resend.
+- **Kata sandi:** yang baru mendaftar tidak ditanya lagi selama sejam pertama. Sesudahnya, atau kalau emailnya mau diganti, tetap ditanya.
+- **Diuji:** tanpa masuk, lewat sejam, mengganti email orang tanpa kata sandi, kode salah, dan membanjiri satu kotak surat. Tampilannya dilihat di 360 dan 1280.
+
 ## 30 Des 2026 — Pengirim email terpasang, masih mati
 - **Isi:** server bisa mengirim surat lewat SMTP, dengan logo dan kode besar di dalamnya. Perintahnya `email-pasang` dan `email-copot`. Migrasi baru 00059.
 - **Keamanan:** antreannya tidak bisa dibaca server pelanggan, isinya dibuang sesudah terkirim, dan penerima tidak bisa disisipkan.

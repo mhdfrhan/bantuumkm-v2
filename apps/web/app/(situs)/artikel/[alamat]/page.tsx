@@ -10,6 +10,7 @@ import { Bagikan } from '@/komponen/bagikan';
 import { Judul } from '@/komponen/judul';
 import { gambarTopik, KartuArtikel } from '@/komponen/kartu-artikel';
 import { Ajak, Sampul } from '@/komponen/sampul';
+import gambarBagikan from '../../opengraph-image.png';
 
 type P = { params: Promise<{ alamat: string }> };
 const buka = cache(bukaArtikel);
@@ -17,7 +18,7 @@ const alamatHalaman = (alamat: string) => `${ALAMAT.web}/artikel/${alamat}`;
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const a = await buka((await params).alamat);
   if (!a) return { title: 'Artikel nggak ketemu' };
-  return { title: a.judul, description: a.ringkas, alternates: { canonical: alamatHalaman(a.alamat) }, openGraph: { type: 'article', url: alamatHalaman(a.alamat), title: a.judul, description: a.ringkas, publishedTime: a.terbit, authors: [a.penulis], ...(a.sampul && { images: [{ url: alamatGambar(a.sampul), alt: a.sampul_teks }] }) } , ...(a.sampul && { twitter: { card: 'summary_large_image' as const } }) };
+  return { title: a.judul, description: a.ringkas, alternates: { canonical: alamatHalaman(a.alamat) }, openGraph: { type: 'article', url: alamatHalaman(a.alamat), title: a.judul, description: a.ringkas, publishedTime: a.terbit, authors: [a.penulis], images: [a.sampul ? { url: alamatGambar(a.sampul), alt: a.sampul_teks } : gambarBagikan.src] }, twitter: { card: 'summary_large_image' } };
 }
 
 export default async function Bacaan({ params }: P) {

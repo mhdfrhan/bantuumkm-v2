@@ -293,13 +293,13 @@ func (s *Service) waSwitch(ctx context.Context, v *Visit, c call, n waLine, on b
 
 // waTry dicoba dengan cara yang sama seperti pelanggan: timnya mengirim pesan, lalu dibalas.
 func (s *Service) waTry(ctx context.Context, v *Visit, c call, n waLine) (any, error) {
-	if n.client == nil {
-		return nil, waMissing
-	}
 	var out WATest
 	err := s.enter(ctx, v, rule{write: true}, func(d *Desk, _ bool) error {
 		if err := c.allowed(d); err != nil {
 			return err
+		}
+		if n.client == nil {
+			return waMissing
 		}
 		now, err := n.read(d.Queries, ctx)
 		if err != nil {

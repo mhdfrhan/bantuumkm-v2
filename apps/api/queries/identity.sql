@@ -30,7 +30,7 @@ SELECT id, password_hash, status FROM identity.users WHERE phone_e164 = $1;
 SELECT id, phone_e164 FROM identity.users WHERE email = sqlc.arg(email)::text AND email_verified_at IS NOT NULL AND status = 'active';
 
 -- name: FindUser :one
-SELECT id, phone_e164, phone_verified_at, display_name, email, email_verified_at, password_hash FROM identity.users WHERE id = $1 AND status = 'active';
+SELECT id, phone_e164, phone_verified_at, display_name, email, email_verified_at, password_hash, (created_at > now() - interval '1 hour')::boolean AS fresh FROM identity.users WHERE id = $1 AND status = 'active';
 
 -- name: InsertUser :execrows
 INSERT INTO identity.users (id, phone_e164, display_name, password_hash, email) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (phone_e164) DO NOTHING;

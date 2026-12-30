@@ -18,6 +18,8 @@ cek(!kunci('manajer', ['absensi']).includes('absen') && !kunci('kasir', ['absens
 cek(JENIS_NOTIF.every((j) => Object.keys(DI).some((id) => kunci(id).split(',').includes(j.kunci))), 'ada jenis yang nggak pernah sampai');
 for (const x of dapat('pemilik')) cek(x.rincian.length >= 2 && /^\S+, \d+ \S+ \d{4}, jam \d/.test(rincianNotif(x)[0].isi), `rincian ${x.jenis}: ${rincianNotif(x)[0].isi}`);
 const { perluAjak, jawabAjakan } = await import('./ajakan-notif.ts');
+const { perluAjakEmail, tutupAjakanEmail } = await import('./ajakan-email.ts');
+cek(perluAjakEmail({ id: 'a' }) && perluAjakEmail({ id: 'a', email: 'x@y.id', email_dicek: false }), 'diajak kalau emailnya belum ada atau belum dicek'); cek(!perluAjakEmail({ id: 'a', email: 'x@y.id', email_dicek: true }), 'yang udah dicek nggak diajak'); tutupAjakanEmail('a'); cek(!perluAjakEmail({ id: 'a' }) && perluAjakEmail({ id: 'b' }), 'yang ditutup nggak muncul lagi, orang lain tetap');
 cek(perluAjak(), 'ajakan muncul di awal'); jawabAjakan('nanti'); cek(!perluAjak(), 'nanti aja nggak ditanya lagi dulu'); jawabAjakan('tolak'); cek(!perluAjak(), 'ditolak nggak ditanya lagi');
 N.tandai([dapat('pemilik')[0].id]); cek(dapat('pemilik').filter((x) => x.dibaca).length === 1 && dapat('kasir').every((x) => !x.dibaca), 'dibaca per peran');
 /* Lewat fungsi yang sama dengan yang dipakai layar */

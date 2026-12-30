@@ -130,6 +130,7 @@ Pilih wadah sesuai beratnya: pilihan pendek pakai menu turun, konfirmasi pakai m
 | Kartu yang tingginya beda-beda, misalnya daftar per kelompok | `Susun`, dua kolom rapat tanpa ruang kosong. Jangan pakai grid dua kolom biasa |
 | Obrolan | `Gelembung`, `Mikir` (tanda AI lagi kerja), `KetikPesan` dari `obrolan`. Di web ditambah `UjungObrolan`, di aplikasi prop `turun` di `Panel`, supaya layarnya ikut ke pesan terakhir |
 | Notifikasi | `Lonceng`, `AjakNotifikasi` (ajakan di atas, izinnya baru diminta setelah ditekan), dan `AturNotif` dari `komponen/notifikasi`. Jenis baru ditambah di server (`internal/notify`) dan `packages/data/src/notifikasi.ts` |
+| Ajakan isi email di Beranda | `AjakEmail`, sekali tutup buat seterusnya. Ajakan lain jangan ditumpuk di sini |
 | Urusan akun sendiri di HP | `Akunku`: email, PIN, sidik jari, HP yang masuk |
 | HP belum siap jualan tanpa internet | `SiapPutus`, sekali tekan buat pemilik |
 | Pajak, layanan, ongkir, pembulatan | `AturBiaya` buat mengatur, `BiayaKerja` di isian harga, `DaftarTambahan` buat rincian di atas total |

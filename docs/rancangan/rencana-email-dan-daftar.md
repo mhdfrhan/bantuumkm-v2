@@ -43,7 +43,7 @@ Tidak ada yang bisa menjamin 100%. Yang dikerjakan mengikuti [aturan Gmail](http
 | | Pakai WA | Pakai email |
 |---|---|---|
 | Langkah | Nomor WA, kata sandi, langsung masuk | Email, ketik kode dari email, lalu nomor WA dan kata sandi |
-| Yang satunya | Email **tidak wajib**. Diajak lewat kartu di Beranda yang bisa ditutup | Nomor WA **wajib** |
+| Yang satunya | Email **tidak wajib**. Diajak lewat kartu di Beranda yang bisa ditutup, jadi 30 Des 2026 | Nomor WA **wajib** |
 | Kode waktu daftar | Tidak ada, seperti sekarang | Sekali, buat email |
 
 - **Nomor WA diminta sebelum masuk dashboard, bukan sesudahnya.** Hasilnya sama-sama wajib, tapi tidak ada akun setengah jadi. Nomor juga dipakai buat karyawan, undangan, dan kontak usaha.
