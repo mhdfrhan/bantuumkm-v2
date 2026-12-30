@@ -7,7 +7,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Situs:** halaman Privasi menyebut layanan AI pihak lain buat chat WA.
 - **Database/API:** migrasi 00058 (tiga tabel baru), 7 fungsi admin baru.
 - **Diuji:** empat uji integrasi baru, termasuk kabar palsu, permintaan kode, suruhan ke AI, jatah, izin tiap peran, dan server pelanggan yang mencoba menyalakan. Uji nomor kode tetap lulus. Dicoba juga dengan AI asli dan penghubung tiruan, layar dilihat di 360 dan 1440.
-- **Belum:** nomor WA asli. Belum di-commit dan belum terpasang. Saklarnya mati.
+- **Terpasang:** versi `d98c432bd222`, 30 Des 2026, sampai migrasi 00058. Saklarnya mati dan belum ada nomor yang tersambung. Proyek lain tidak tersentuh.
+- **Belum:** nomor WA asli, dan layar barunya belum dibuka di admin yang asli.
 
 ## 30 Des 2026 — Guliran halus, bagian empat langkah penuh, dan kecepatan dikejar ke 100
 - **Permintaan pemilik:** kecepatan 100 tanpa mengubah gaya dan animasi, bagian "Mulainya cuma empat langkah" penuh tanpa putih di kiri kanan, dan guliran pakai Lenis tanpa patah-patah.
