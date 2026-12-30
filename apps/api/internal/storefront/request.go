@@ -3,6 +3,7 @@ package storefront
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"regexp"
 	"time"
 
@@ -137,6 +138,27 @@ func (s Service) buyer(tenant, id uuid.UUID, sealed []byte) (b buyer, err error)
 }
 
 /* Staf */
+
+// BuyerPhone adalah nomor yang ditulis pembeli untuk pesanan papan ini. Kosong kalau bukan dari toko online, atau orangnya tidak menjawab pesanan toko.
+func (s Service) BuyerPhone(ctx context.Context, c workspace.Caller, at workspace.At, order uuid.UUID) (phone *string, err error) {
+	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Read(access.StoreAnswer), func(ctx context.Context, p *workspace.Place) error {
+		r, err := p.FindBuyerOfOrder(ctx, dbgen.FindBuyerOfOrderParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OrderID: order})
+		if workspace.None(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		b, err := s.buyer(p.Tenant, r.ID, r.SealedBuyer)
+		phone = &b.Phone
+		return err
+	})
+	// Yang tidak boleh melihat nomornya tetap dapat tautannya.
+	if no := (*problem.Problem)(nil); errors.As(err, &no) || errors.Is(err, access.ErrNotFound) {
+		return nil, nil
+	}
+	return phone, err
+}
 
 func (s Service) shown(ctx context.Context, p *workspace.Place, r *request) (contract.StoreOrder, error) {
 	x := r.row

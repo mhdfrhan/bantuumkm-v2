@@ -505,6 +505,11 @@ DELETE FROM identity.mail_outbox WHERE sent_at < now() - interval '30 days' OR f
 -- name: SweepLetters :execrows
 DELETE FROM backoffice.letters WHERE done_at < now() - interval '180 days';
 
+-- name: SweepTraces :execrows
+-- Catatan teknis: kejadian keamanan akun dan perawatan server.
+WITH care AS (DELETE FROM backoffice.upkeep WHERE upkeep.at < now() - interval '60 days')
+DELETE FROM identity.security_events WHERE security_events.occurred_at < now() - interval '60 days';
+
 -- name: InsertLetter :exec
 INSERT INTO backoffice.letters (id, topic, sealed) VALUES ($1, $2, $3);
 

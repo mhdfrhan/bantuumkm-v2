@@ -129,6 +129,9 @@ func Before(a, b string) bool { return order[a] < order[b] }
 // OnlineStore adalah nama menu toko online di peta.
 const OnlineStore = "toko_online"
 
+// OnlineBoard adalah menu kerja tempat pesanan toko online diproses sesudah diterima.
+const OnlineBoard = "pesanan"
+
 // SellsOnline berarti pesanan dari toko online bisa dicatat di papan Pesanan. Yang lain memakai katalog dan tautan, karena urusannya butuh jadwal, tawar harga, atau batas kredit.
 func (t Template) SellsOnline() bool {
 	return slices.Contains([]string{"retail", "fnb", "production"}, t.Pattern)

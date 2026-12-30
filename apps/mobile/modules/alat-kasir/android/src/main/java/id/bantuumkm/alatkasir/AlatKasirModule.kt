@@ -65,6 +65,9 @@ class AlatKasirModule : Module() {
       }
     }
 
+    /** Kunci buat membuka isi notifikasi. Dibuat sekali di HP ini, dan cuma dikirim ke server kami. */
+    AsyncFunction("kunciKabar") { Base64.encodeToString(KunciKabar.bacaAtauBuat(context), Base64.NO_WRAP) }
+
     /** Yang udah disambungin di pengaturan Bluetooth HP. Headset, HP lain, dan jam tangan nggak ikut ditampilkan. */
     AsyncFunction("daftar") {
       if (!diizinkan()) throw PrinterGagal("Izin Bluetooth belum ada")

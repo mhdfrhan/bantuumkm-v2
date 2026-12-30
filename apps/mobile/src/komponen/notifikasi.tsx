@@ -1,8 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, View } from 'react-native';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AppState, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { BellIcon } from 'lucide-react-native';
 import { jawabAjakan, perluAjak } from '@bantu/data/ajakan-notif';
+import { angkaMenu, BELUM_KOSONG, teksAngka, type BelumNotif } from '@bantu/data/notifikasi';
+import { keNotif } from '@bantu/data/toko';
 import { angkaSaja } from '@/lib/format';
 import type { AturanNotif } from '@bantu/data/tipe';
 import { DARI_SERVER, layanan } from '@/lib/layanan';
@@ -14,21 +16,41 @@ import { ingatkan, kabari } from '@/ui/kabar';
 import { Saklar } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
 import { IsianUang } from './alat';
-import { Ambil, useAmbil, useRuang } from './ruang';
+import { Ambil, useAmbil, useKabar, useMenuKini, useRuang } from './ruang';
 
-/* Angka di lonceng dipakai bareng halamannya, jadi begitu dibaca langsung turun. */
-let jumlah = 0;
+/* Angka di lonceng dan di menu dipakai bareng halamannya, jadi begitu dibaca langsung turun. */
+let kini = BELUM_KOSONG;
 const pendengar = new Set<() => void>();
 const pantau = (f: () => void) => { pendengar.add(f); return () => { pendengar.delete(f); }; };
-const ambil = () => jumlah;
-export const aturBelum = (n: number) => { if (n !== jumlah) { jumlah = n; pendengar.forEach((f) => f()); } };
+const ambil = () => kini;
+export const aturBelum = (b: BelumNotif) => { if (JSON.stringify(b) !== JSON.stringify(kini)) { kini = b; pendengar.forEach((f) => f()); } };
+export const aturJumlah = (jumlah: number) => aturBelum({ ...kini, jumlah });
+export const useBelum = () => useSyncExternalStore(pantau, ambil, ambil);
+/** Angka tiap menu, kuncinya sama dengan daftar menunya. */
+export function useAngkaMenu(): Record<string, number> {
+  const { menu, sisanya, urusan } = useRuang(), b = useBelum();
+  return angkaMenu(b, [...menu, ...sisanya, ...urusan]);
+}
+/** Angka yang belum diurus di sebuah menu. `terang` buat yang alasnya lagi hijau. */
+export const AngkaMenu = ({ n, terang, style }: { n?: number; terang?: boolean; style?: StyleProp<ViewStyle> }) => (n ? <View accessible accessibilityLabel={`${n} belum diurus`} style={[{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: terang ? W.putih : W.hijau, alignItems: 'center', justifyContent: 'center' }, style]}><T b s={13} w={terang ? 'teks' : 'putih'} maxFontSizeMultiplier={1.1}>{teksAngka(n)}</T></View> : null);
+/** Yang di tengah atas tombol menu, sedikit ke kanan ikonnya. */
+export const DI_IKON: ViewStyle = { position: 'absolute', top: 3, left: '50%', marginLeft: 6 };
 export function Lonceng() {
-  const { bisnis, user, generasi } = useRuang();
-  const belum = useSyncExternalStore(pantau, ambil, ambil);
+  const { bisnis, user, generasi, aktif, hak } = useRuang();
+  const semua = useBelum(), belum = semua.jumlah;
+  const modul = useMenuKini()?.modul ?? '', disini = semua.menu[modul] ?? 0;
+  const tanya = useRef<() => void>(() => {});
+  /* Chat dan pesanan toko langsung kelihatan di angkanya, nggak nunggu semenit. */
+  const toko = aktif('toko_online') && !!hak('toko_online');
+  useKabar('chat', () => tanya.current(), toko);
+  useKabar('toko', () => tanya.current(), toko);
+  /* Menu yang udah dibuka berarti kabarnya udah dilihat. */
+  useEffect(() => { if (modul && disini && (AppState.currentState === 'active' || !AppState.currentState)) void layanan.bacaNotif(bisnis.id, { menu: modul }).then((h) => { if (h.ok) aturBelum(h.data); }); }, [bisnis.id, modul, disini]);
   useEffect(() => {
     let hidup = true;
     /* Aplikasi yang nggak lagi dibuka nggak ikut nanya server. */
     const cek = () => { if (AppState.currentState === 'active' || !AppState.currentState) void layanan.notifBelum(bisnis.id).then((h) => { if (hidup && h.ok) aturBelum(h.data); }); };
+    tanya.current = cek;
     cek();
     const jam = setInterval(cek, 60000);
     const a = AppState.addEventListener('change', (s) => { if (s === 'active') cek(); });
@@ -84,8 +106,7 @@ export function PenerimaNotif() {
     const h = await layanan.cariNotif(id);
     if (!h.ok) { router.push('/notifikasi' as never); return; }
     if (h.data.ruang_id !== bisnis.id) { const p = await layanan.pilihUsaha(h.data.ruang_id); if (!p.ok) { ingatkan(p.galat.pesan); return; } await muatUlang(); }
-    void layanan.bacaNotif(h.data.ruang_id, { id: [id] }).then((b) => { if (b.ok) aturBelum(b.data); });
-    router.replace(`/${h.data.modul ?? 'notifikasi'}` as never);
+    router.replace(`/${keNotif(id, h.data.jenis)}` as never);
   })()), [bisnis.id, muatUlang]);
   return null;
 }

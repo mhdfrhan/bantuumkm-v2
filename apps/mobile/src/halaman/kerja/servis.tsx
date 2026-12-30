@@ -64,7 +64,7 @@ export function Servis() {
         const per = (g: (typeof NUNGGU)[number]) => jalan.filter((x) => g.tahap.includes(x.tahap));
         const kini = NUNGGU.find((g) => g.judul === grup) ?? NUNGGU.find((g) => per(g).length) ?? NUNGGU[0]!;
         const kartu = (g: (typeof NUNGGU)[number]) => per(g).length ? per(g).map((x, n) => (
-          <Naik key={x.id} n={Math.min(n, 6)}><Tekan skala={0.98} keadaan={{ selected: x.id === id }} label={`Buka ${tanda(x)}, ${x.judul}`} onTekan={() => aturId(x.id)} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: W.putih, borderWidth: 3, borderColor: x.id === id ? W.hijau : W.putih }}>
+          <Naik key={x.id} n={Math.min(n, 6)}><Tekan skala={0.98} keadaan={{ selected: x.id === id }} label={`Buka ${tanda(x)}, ${x.judul}`} onTekan={() => aturId(x.id)} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: W.putih, ...(luas && { borderWidth: 3, borderColor: x.id === id ? W.hijau : W.putih }) }}>
             <Kotak baris antara gap={10} alas={g.alas} px={13} py={11}><Plat k={x} />{!!x.petugas && <B s={16} numberOfLines={1} style={{ flexShrink: 1 }}>{x.petugas}</B>}</Kotak>
             <View style={{ padding: 14, paddingTop: 11, gap: 2 }}><B s={18} numberOfLines={2}>{x.judul}</B><T s={16} w="sekunder" numberOfLines={1}>{x.pelanggan}{x.tenggat ? `, janji ${kapanKecil(x.tenggat)}` : ''}</T>{x.alur === 'B3' && x.tahap === 'Terima' && <B s={16} style={{ paddingTop: 3 }}>Datang {x.mulai && kapanKecil(x.mulai)}, {x.rincian['khas.alamat']}</B>}{Number(x.total) > 0 && <B angka style={{ paddingTop: 4 }}>{rupiah(Number(x.total))}</B>}</View>
           </Tekan></Naik>

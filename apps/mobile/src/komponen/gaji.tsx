@@ -94,7 +94,7 @@ export function Gaji() {
   const dari = useAmbil(`gaji|${cabang}|${bulan}`, () => layanan.gajiCabang(cabang, bulan));
   if (dari.galat?.kode === 'perlu_paket') return <><ContohFitur kunci="gaji" /><TombolFitur kunci="gaji" teks="Nyalain slip gaji" Ikon={WalletIcon} onBuka={() => { void muatUlang(); dari.ulang(); }} /></>;
   return <>
-    <View style={{ maxWidth: 340, width: '100%' }}><IsianPilih label="Bulan" nilai={bulan} onUbah={aturBulan} opsi={bulanGaji(kini).map((b) => ({ nilai: b, teks: namaBulan(b) }))} /></View>
+    <View style={{ maxWidth: 480, width: '100%' }}><IsianPilih label="Bulan" nilai={bulan} onUbah={aturBulan} opsi={bulanGaji(kini).map((b) => ({ nilai: b, teks: namaBulan(b) }))} /></View>
     <Ambil dari={dari}>{(g) => <DaftarGaji key={bulan} g={g} bulan={bulan} onUbah={dari.ulang} />}</Ambil>
   </>;
 }

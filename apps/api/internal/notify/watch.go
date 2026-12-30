@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/db"
@@ -24,10 +25,11 @@ import (
 const (
 	every      = 5 * time.Minute // tiap ruang usaha diperiksa sesering ini
 	batchSize  = 50
-	keepDays   = 90
+	keepDays   = 60
 	summaryAt  = 20 // jam ringkasan di zona cabang
 	planWarns  = 3 * 24 * time.Hour
 	maxNamed   = 5
+	chatWaits  = time.Hour // chat pembeli yang belum dibaca selama ini diingatkan sekali
 	timeLayout = "15.04"
 )
 
@@ -39,6 +41,8 @@ type Service struct {
 	Now  func() time.Time
 	// Months membuat tagihan langganan yang tanggalnya sudah sampai. Kosong berarti tidak ada yang ditagih otomatis.
 	Months func(ctx context.Context, tenant uuid.UUID, now time.Time) error
+	// Peeks membaca isi kejadian yang tersimpan terkunci, misalnya chat pembeli, tepat sebelum ditampilkan.
+	Peeks map[string]Peek
 }
 
 func (s Service) now() time.Time {
@@ -295,7 +299,7 @@ func business(ctx context.Context, w *workspace.Space, id uuid.UUID, now time.Ti
 		for _, f := range []struct {
 			kind string
 			run  func(context.Context) error
-		}{{ShiftOpen, x.shifts}, {LowStock, x.stock}, {LateOrder, x.late}, {LatePurchase, x.purchases}, {DayDone, x.summary}} {
+		}{{ShiftOpen, x.shifts}, {LowStock, x.stock}, {LateOrder, x.late}, {LatePurchase, x.purchases}, {DayDone, x.summary}, {StoreChat, x.chats}} {
 			if err := safely(ctx, w.Tx(), f.kind, func() error { return f.run(ctx) }); err != nil {
 				return err
 			}
@@ -315,6 +319,20 @@ func (x sweep) on(module string) bool { return slices.Contains(x.b.Active, modul
 
 func (x sweep) tell(ctx context.Context, e Event) error {
 	return tell(ctx, x.w, x.b, &x.o.ID, uuid.Nil, e)
+}
+
+// chats mengingatkan sekali tiap rentetan. Yang datang malam diingatkan paginya, karena kabar di jam tenang dibuang.
+func (x sweep) chats(ctx context.Context) error {
+	if !x.on(catalog.OnlineStore) || x.now.Hour() < quietUntil || x.now.Hour() >= quietFrom {
+		return nil
+	}
+	rows, err := x.w.ListWaitingChats(ctx, dbgen.ListWaitingChatsParams{TenantID: x.w.Tenant, OutletID: x.o.ID, Before: x.now.Add(-chatWaits), After: x.now.Add(-48 * time.Hour)})
+	for _, r := range rows {
+		if err := x.tell(ctx, Event{Kind: StoreChat, Key: fmt.Sprintf("%s:%d:ingat", r.ID, r.Burst), Title: "Ada chat yang belum dijawab", Summary: "Pembelinya udah nunggu lebih dari sejam", Module: catalog.OnlineStore}); err != nil {
+			return err
+		}
+	}
+	return err
 }
 
 func (x sweep) shifts(ctx context.Context) error {

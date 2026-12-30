@@ -7,7 +7,8 @@
 import { buatTokoContoh } from './layanan-contoh-toko';
 import { daftarHari, jamDitawarkan, jamSah, penuh, type Rentang } from './booking';
 import { alurBaru, alurBulanan, alurCabang, alurKasir, alurSemuaCabang, alurSub, berpaket, bolehBelakangan, cariAlur, modulAlur, rapikanAlur, syaratAlur, tahapKerja, tertahan, tetangga } from './alur';
-import type { LihatNotif } from './notifikasi';
+import type { BelumNotif, LihatNotif } from './notifikasi';
+import type { Notifikasi } from './tipe';
 import { notifikasiContoh } from './notifikasi-contoh';
 import { ambilBatch, batchnya, layakJual, lewatTanggal, ubahBatch } from './batch';
 import { jawabCerita } from './cerita';
@@ -4594,12 +4595,18 @@ export const layananContoh: Layanan = {
     if (!n) return TANPA_IZIN();
     return ok({ isi: pilihan?.belum ? n.isi.filter((x) => !x.dibaca) : n.isi, belum: n.isi.filter((x) => !x.dibaca).length, lanjut: null });
   },
-  async notifBelum(bisnisId) { const n = notifKu(bisnisId); return n ? ok(n.isi.filter((x) => !x.dibaca).length) : TANPA_IZIN(); },
-  async bacaNotif(bisnisId, { id, sampai }) {
+  async notifBelum(bisnisId) { const n = notifKu(bisnisId); return n ? ok(belumKu(bisnisId, n.isi)) : TANPA_IZIN(); },
+  async bacaNotif(bisnisId, { id, sampai, menu }) {
     const n = notifKu(bisnisId);
     if (!n) return TANPA_IZIN();
-    notifikasiContoh.tandai(n.isi.filter((x) => id?.includes(x.id) || (sampai && x.waktu <= sampai)).map((x) => x.id));
-    return ok(notifKu(bisnisId)!.isi.filter((x) => !x.dibaca).length);
+    notifikasiContoh.tandai(n.isi.filter((x) => id?.includes(x.id) || (sampai && x.waktu <= sampai) || (menu && x.buka?.modul === menu)).map((x) => x.id));
+    return ok(belumKu(bisnisId, notifKu(bisnisId)!.isi));
+  },
+  async hapusNotif(bisnisId, { id, dibaca }) {
+    const n = notifKu(bisnisId);
+    if (!n) return TANPA_IZIN();
+    notifikasiContoh.hapus(n.isi.filter((x) => id?.includes(x.id) || (dibaca && x.dibaca)).map((x) => x.id));
+    return ok(belumKu(bisnisId, notifKu(bisnisId)!.isi));
   },
   async aturanNotif(bisnisId) {
     const n = notifKu(bisnisId);
@@ -4675,6 +4682,16 @@ function notifKu(bisnisId: string) {
   const lihat: LihatNotif = { peran: i.peran.id, papan: cariPola(i.bisnis.pola).papan ?? null, hak: (m) => (aktif.has(m) ? i.peran.hak[m] ?? null : null) };
   const siapa = `${bisnisId}|${i.peran.id}`, mati = notifikasiContoh.mati(siapa);
   return { siapa, lihat, isi: notifikasiContoh.daftar(siapa, i.bisnis.cabang.find((c) => !i.tugas || c.id === i.tugas)?.nama ?? i.bisnis.nama, lihat).filter((x) => !mati.includes(x.jenis)) };
+}
+function belumKu(bisnisId: string, isi: Notifikasi[]): BelumNotif {
+  const belum = isi.filter((x) => !x.dibaca), i = izin('ringkasan', false, { bisnisId })!, menu: Record<string, number> = {};
+  for (const x of belum) if (x.buka) menu[x.buka.modul] = (menu[x.buka.modul] ?? 0) + 1;
+  const urus = ['buat', 'kelola'].includes(i.peran.hak.toko_online ?? '') && aktifDi(i.r).has('toko_online'), t = urus ? i.r.toko : undefined;
+  const toko = { pesanan: t?.pesanan.filter((p) => p.status === 'pending').length ?? 0, chat: t?.chat.filter((c) => c.belum && !c.blokir).length ?? 0, proses: t?.pesanan.filter((p) => { const k = p.status === 'accepted' && i.d.kerjaan.find((x) => x.id === p.order_id); return k && !k.dibatalkan && k.tahap === tahapKerja(i.bisnis.pola, k)[0]; }).length ?? 0 };
+  if (toko.proses > (menu.pesanan ?? 0)) menu.pesanan = toko.proses;
+  delete menu.toko_online;
+  if (toko.pesanan + toko.chat) menu.toko_online = toko.pesanan + toko.chat;
+  return { jumlah: belum.length, menu, toko };
 }
 let emailBaru = '';
 type Isi<T> = T extends unknown ? Omit<T, 'dihapus' | 'oleh'> : never;

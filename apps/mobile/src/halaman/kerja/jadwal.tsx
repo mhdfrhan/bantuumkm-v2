@@ -95,9 +95,9 @@ const SIAP = 'Siap dijemput';
 function Beres({ k, kerja, besar }: { k: Kerjaan; kerja: Kerja; besar?: boolean }) {
   const u = besar ? 'besar' : 'sedang';
   const mati = kerja.sibuk === k.id;
-  if (k.alur === 'J5' && !k.centang?.includes(SIAP)) return <Tombol u={u} mati={mati} teks={SIAP} onTekan={() => void kerja.catat(k, { centang: [...(k.centang ?? []), SIAP] }, `${k.pelanggan} siap dijemput`)} />;
+  if (k.alur === 'J5' && !k.centang?.includes(SIAP)) return <Tombol u={u} luar={{ flexGrow: 1 }} mati={mati} teks={SIAP} onTekan={() => void kerja.catat(k, { centang: [...(k.centang ?? []), SIAP] }, `${k.pelanggan} siap dijemput`)} />;
   const sisa = sisaBayar(k);
-  return <Tombol u={u} mati={mati} teks={`${k.alur === 'J5' ? 'Dijemput' : besar ? 'Selesai dilayani' : 'Selesai'}${sisa ? `, ${rupiah(sisa)}` : ''}`} onTekan={() => selesai(k, kerja)} />;
+  return <Tombol u={u} luar={{ flexGrow: 1 }} mati={mati} teks={`${k.alur === 'J5' ? 'Dijemput' : besar ? 'Selesai dilayani' : 'Selesai'}${sisa ? `, ${rupiah(sisa)}` : ''}`} onTekan={() => selesai(k, kerja)} />;
 }
 
 /* Kalender harian. Di layar lebar tiap petugas satu kolom, di HP dipilih satu-satu supaya tetap lega. */
@@ -198,7 +198,7 @@ function KalenderJanji({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
     </>
   );
 }
-const KotakJam = ({ teks, alas = 'krem' }: { teks: string; alas?: Warna }) => <Kotak tengah alas={alas} r={16} style={{ minWidth: 64, height: 52, paddingHorizontal: 9 }}><T x s={18} angka>{teks}</T></Kotak>;
+const KotakJam = ({ teks, alas = 'krem' }: { teks: string; alas?: Warna }) => <Kotak tengah alas={alas} r={16} style={{ minWidth: 72, height: 52, paddingHorizontal: 9 }}><T x s={18} angka>{teks}</T></Kotak>;
 
 /* Antrean: siapa berikutnya, siapa yang lagi dilayani, lalu sisanya. */
 function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
@@ -239,7 +239,7 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
         {kosong.length > 0 && aktif('petugas') && <T s={16} style={{ paddingHorizontal: 4 }}>Lagi kosong: <B>{kosong.slice(0, 6).join(', ')}{kosong.length > 6 ? ` +${kosong.length - 6}` : ''}</B></T>}
       </Kotak>} />
       <View style={luas && bisaLangsung ? { flexDirection: 'row', gap: 18, alignItems: 'flex-start' } : { gap: 16 }}>
-        {bisaLangsung && <View style={{ flex: luas ? 1 : undefined, gap: 10 }}><Kotak baris antara gap={10}><JudulBagian jumlah={langsung.length}>Datang langsung</JudulBagian>{kerja.bisaAtur && <Tombol u="kecil" Ikon={PlusIcon} teks="Ambil nomor" onTekan={() => aturDatang(true)} />}</Kotak>
+        {bisaLangsung && <View style={{ flex: luas ? 1 : undefined, gap: 10 }}><Kotak baris antara gap={10}><JudulBagian jumlah={langsung.length}>Tanpa janji</JudulBagian>{kerja.bisaAtur && <Tombol u="kecil" Ikon={PlusIcon} teks="Ambil nomor" onTekan={() => aturDatang(true)} />}</Kotak>
           {langsung.length ? <Daftar>{langsung.map((k, n) => <Baris key={k.id} n={Math.min(n, 8)} depan={<KotakJam teks={k.rincian.antrean!} />} judul={k.pelanggan ?? k.nomor} ket={`${k.judul}, nunggu ${lama(kini - pada(k))}`} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar> : <Sepi>Belum ada yang antre.</Sepi>}
         </View>}
         <View style={{ flex: luas && bisaLangsung ? 1 : undefined, gap: 10 }}><JudulBagian jumlah={janji.length}>Udah janjian</JudulBagian>

@@ -4446,6 +4446,14 @@ type DecideRequest struct {
 	Note    string `json:"note"`
 }
 
+// DeleteNotificationsRequest defines model for DeleteNotificationsRequest.
+type DeleteNotificationsRequest struct {
+	Ids *[]openapi_types.UUID `json:"ids,omitempty"`
+
+	// Read Semua yang udah dibaca
+	Read *bool `json:"read,omitempty"`
+}
+
 // Device defines model for Device.
 type Device struct {
 	CreatedAt time.Time          `json:"created_at"`
@@ -4992,6 +5000,12 @@ type Membership struct {
 	TenantName string             `json:"tenant_name"`
 }
 
+// MenuCount defines model for MenuCount.
+type MenuCount struct {
+	Count int64  `json:"count"`
+	Menu  string `json:"menu"`
+}
+
 // MenuItem defines model for MenuItem.
 type MenuItem struct {
 	Category string             `json:"category"`
@@ -5213,6 +5227,7 @@ type NotificationPage struct {
 // NotificationPlace defines model for NotificationPlace.
 type NotificationPlace struct {
 	BusinessId *openapi_types.UUID `json:"business_id,omitempty"`
+	Kind       *string             `json:"kind,omitempty"`
 	Module     *string             `json:"module,omitempty"`
 	OutletId   *openapi_types.UUID `json:"outlet_id,omitempty"`
 	TenantId   openapi_types.UUID  `json:"tenant_id"`
@@ -6277,7 +6292,9 @@ type PurchaseSuggestion struct {
 
 // PushDeviceRequest defines model for PushDeviceRequest.
 type PushDeviceRequest struct {
-	Token string `json:"token"`
+	// Key Kunci acak buatan HP-nya buat membuka isi notifikasi. Yang tidak mengirimnya cuma dapat kalimat umum
+	Key   *string `json:"key,omitempty"`
+	Token string  `json:"token"`
 }
 
 // QuantitiesRequest defines model for QuantitiesRequest.
@@ -6310,8 +6327,11 @@ type Quote struct {
 
 // ReadNotificationsRequest defines model for ReadNotificationsRequest.
 type ReadNotificationsRequest struct {
-	Ids   *[]openapi_types.UUID `json:"ids,omitempty"`
-	Until *time.Time            `json:"until,omitempty"`
+	Ids *[]openapi_types.UUID `json:"ids,omitempty"`
+
+	// Menu Semua yang soal menu ini
+	Menu  *string    `json:"menu,omitempty"`
+	Until *time.Time `json:"until,omitempty"`
 }
 
 // ReasonRequest defines model for ReasonRequest.
@@ -6354,6 +6374,9 @@ type ReceiptLine struct {
 // ReceiptLink defines model for ReceiptLink.
 type ReceiptLink struct {
 	Code string `json:"code"`
+
+	// Phone Nomor WA pembeli kalau pesanannya dari toko online dan yang minta boleh ngurus toko online
+	Phone *string `json:"phone,omitempty"`
 }
 
 // ReceiptStage defines model for ReceiptStage.
@@ -8159,7 +8182,18 @@ type UnitInput struct {
 
 // UnreadCount defines model for UnreadCount.
 type UnreadCount struct {
-	Unread int64 `json:"unread"`
+	// Menus Yang belum diurus di tiap menu, buat angka di menunya. Menu yang nggak ada isinya nggak disebut.
+	Menus []MenuCount `json:"menus"`
+
+	// StoreChats Chat pembeli yang belum dibaca
+	StoreChats int64 `json:"store_chats"`
+
+	// StoreOrders Pesanan toko online yang belum dijawab
+	StoreOrders int64 `json:"store_orders"`
+
+	// StoreReady Pesanan toko online yang udah diterima tapi belum mulai diproses
+	StoreReady int64 `json:"store_ready"`
+	Unread     int64 `json:"unread"`
 }
 
 // UpdateBusinessRequest defines model for UpdateBusinessRequest.
@@ -9223,6 +9257,9 @@ type SendShopOrderJSONRequestBody = SendShopOrderRequest
 // CancelShopOrderJSONRequestBody defines body for CancelShopOrder for application/json ContentType.
 type CancelShopOrderJSONRequestBody = ShopKeyRequest
 
+// ListenShopOrderJSONRequestBody defines body for ListenShopOrder for application/json ContentType.
+type ListenShopOrderJSONRequestBody = ShopKeyRequest
+
 // GetShopOrderJSONRequestBody defines body for GetShopOrder for application/json ContentType.
 type GetShopOrderJSONRequestBody = ShopKeyRequest
 
@@ -9333,6 +9370,9 @@ type SetModuleJSONRequestBody = SetModuleRequest
 
 // SetNotificationSettingsJSONRequestBody defines body for SetNotificationSettings for application/json ContentType.
 type SetNotificationSettingsJSONRequestBody = NotificationSettingsRequest
+
+// DeleteNotificationsJSONRequestBody defines body for DeleteNotifications for application/json ContentType.
+type DeleteNotificationsJSONRequestBody = DeleteNotificationsRequest
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody = ReadNotificationsRequest

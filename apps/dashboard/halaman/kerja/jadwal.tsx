@@ -178,7 +178,7 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
         </section>
       </div>
       <div className={cn('grid items-start gap-6', bisaLangsung && 'lg:grid-cols-2')}>
-        {bisaLangsung && <section><div className="flex flex-wrap items-start justify-between gap-x-3 pb-2"><JudulBagian jumlah={langsung.length}>Datang langsung</JudulBagian>{kerja.bisaAtur && <Button size="sm" onClick={() => aturDatang(true)}><PlusIcon />Ambil nomor</Button>}</div>
+        {bisaLangsung && <section><div className="flex flex-wrap items-start justify-between gap-x-3 pb-2"><JudulBagian jumlah={langsung.length}>Tanpa janji</JudulBagian>{kerja.bisaAtur && <Button size="sm" onClick={() => aturDatang(true)}><PlusIcon />Ambil nomor</Button>}</div>
           {langsung.length ? <ol className="grid gap-2.5">{langsung.map((k, n) => <Orang key={k.id} k={k} n={n} depan={k.rincian.antrean!} ket={`Nunggu ${lama(kini - +new Date(k.mulai!))}`} kerja={kerja} />)}</ol> : <Sepi>Belum ada yang datang tanpa janji.</Sepi>}
         </section>}
         <section><JudulBagian jumlah={janji.length}>Udah janjian hari ini</JudulBagian>

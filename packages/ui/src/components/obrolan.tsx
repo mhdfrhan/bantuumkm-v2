@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
-import { ArrowUpIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Button } from './button';
 
@@ -21,12 +21,32 @@ export function Mikir({ tahap, alas }: { tahap: readonly string[]; alas?: string
   );
 }
 
-/** Taruh paling bawah di dalam obrolan. Tiap `kunci` berubah, layarnya ikut turun ke sini. */
-export function UjungObrolan({ kunci }: { kunci: string }) {
+const penggulung = (e: HTMLElement | null) => { let p = e?.parentElement ?? null; while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement; return p; };
+/**
+ * Taruh paling bawah di dalam obrolan. Tiap `kunci` berubah, layarnya ikut turun ke sini.
+ * Yang lagi baca pesan lama di atas nggak ditarik turun, kecuali pesan barunya kirimannya sendiri. Gantinya muncul tombol "Pesan baru".
+ */
+export function UjungObrolan({ kunci, milikku = true }: { kunci: string; milikku?: boolean }) {
   const ujung = useRef<HTMLDivElement>(null);
-  const awal = useRef(true);
-  useEffect(() => { ujung.current?.scrollIntoView({ block: 'end', behavior: awal.current || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); awal.current = false; }, [kunci]);
-  return <div ref={ujung} aria-hidden />;
+  const awal = useRef(true), dibawah = useRef(true);
+  const [baru, aturBaru] = useState(false);
+  const turun = (langsung?: boolean) => { const p = penggulung(ujung.current); dibawah.current = true; aturBaru(false); p?.scrollTo({ top: p.scrollHeight, behavior: langsung || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  useEffect(() => {
+    const p = penggulung(ujung.current);
+    if (!p) return;
+    let lama = p.scrollTop;
+    /* Gerakan turun yang belum selesai nggak dihitung sebagai naik. */
+    const gulir = () => { const sisa = p.scrollHeight - p.scrollTop - p.clientHeight; if (sisa < 80) { dibawah.current = true; aturBaru(false); } else if (p.scrollTop < lama) dibawah.current = false; lama = p.scrollTop; };
+    /* Papan ketik yang muncul atau kotak tulis yang meninggi nggak boleh menutupi pesan terakhir. */
+    const ukur = new ResizeObserver(() => { if (dibawah.current) p.scrollTop = p.scrollHeight; });
+    p.addEventListener('scroll', gulir, { passive: true }); ukur.observe(p);
+    return () => { p.removeEventListener('scroll', gulir); ukur.disconnect(); };
+  }, []);
+  useEffect(() => { if (awal.current || milikku || dibawah.current) turun(awal.current); else aturBaru(true); awal.current = false; }, [kunci, milikku]);
+  return <>
+    {baru && <Button type="button" size="sm" className="sticky bottom-1 z-10 animate-lompat justify-self-center" onClick={() => turun()}><ArrowDownIcon />Pesan baru</Button>}
+    <div ref={ujung} aria-hidden />
+  </>;
 }
 
 /** Kolom tulis dan tombol kirim. Enter mengirim, Shift dan Enter pindah baris. */

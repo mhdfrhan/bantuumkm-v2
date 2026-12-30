@@ -156,7 +156,7 @@ SELECT id, request_id, status FROM store_shipments WHERE tenant_id = $1 AND busi
 UPDATE store_shipments SET status = $3, reference = coalesce(sqlc.narg(ref)::text, reference), cost = coalesce(sqlc.narg(fee)::rupiah, cost), updated_at = clock_timestamp() WHERE tenant_id = $1 AND id = $2 AND status <> 'done';
 
 -- name: FindStoreChat :one
-SELECT id, key_hash, sealed_name, staff_unread, buyer_unread, burst, blocked_at, outlet_id FROM store_chats WHERE tenant_id = $1 AND business_id = $2 AND id = $3;
+SELECT id, key_hash, sealed_name, staff_unread, buyer_unread, burst, blocked_at, outlet_id, buyer_strikes, buyer_until, staff_strikes, staff_until FROM store_chats WHERE tenant_id = $1 AND business_id = $2 AND id = $3;
 
 -- name: InsertStoreChat :execrows
 INSERT INTO store_chats (tenant_id, business_id, outlet_id, id, key_hash, sealed_name) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING;
@@ -190,7 +190,19 @@ WHERE c.tenant_id = $1 AND c.business_id = $2 AND (c.last_at, c.id) < (sqlc.arg(
 SELECT count(*) FROM store_chats WHERE tenant_id = $1 AND business_id = $2 AND staff_unread > 0 AND blocked_at IS NULL;
 
 -- name: CountStoreMessagesSince :one
-SELECT count(*) FROM store_messages WHERE tenant_id = $1 AND chat_id = $2 AND member_id IS NULL AND created_at > sqlc.arg(after)::timestamptz;
+SELECT count(*) FROM store_messages WHERE tenant_id = $1 AND chat_id = $2 AND (member_id IS NULL) = sqlc.arg(from_buyer)::boolean AND created_at > sqlc.arg(after)::timestamptz;
+
+-- name: HoldStoreChat :exec
+UPDATE store_chats SET buyer_strikes = CASE WHEN sqlc.arg(from_buyer)::boolean THEN sqlc.arg(strikes)::smallint ELSE buyer_strikes END, buyer_until = CASE WHEN sqlc.arg(from_buyer)::boolean THEN sqlc.arg(until)::timestamptz ELSE buyer_until END,
+  staff_strikes = CASE WHEN sqlc.arg(from_buyer)::boolean THEN staff_strikes ELSE sqlc.arg(strikes)::smallint END, staff_until = CASE WHEN sqlc.arg(from_buyer)::boolean THEN staff_until ELSE sqlc.arg(until)::timestamptz END
+WHERE tenant_id = $1 AND id = $2;
+
+-- name: LastBuyerMessage :one
+SELECT c.sealed_name, m.id, m.sealed_text FROM store_chats c JOIN store_messages m ON m.tenant_id = c.tenant_id AND m.chat_id = c.id AND m.member_id IS NULL
+WHERE c.tenant_id = $1 AND c.id = $2 ORDER BY m.created_at DESC, m.id DESC LIMIT 1;
+
+-- name: PeekStoreRequest :one
+SELECT sealed_buyer, total FROM store_requests WHERE tenant_id = $1 AND id = $2;
 
 -- name: AddStoreClick :exec
 INSERT INTO store_clicks (tenant_id, business_id, day, way) VALUES ($1, $2, $3, $4) ON CONFLICT (tenant_id, business_id, day, way) DO UPDATE SET clicks = store_clicks.clicks + 1;
@@ -234,3 +246,6 @@ WHERE s.business_id = $1 AND s.is_shown AND p.deleted_at IS NULL AND p.kind <> '
 
 -- name: TeamStoreImage :one
 SELECT small FROM store_images WHERE business_id = $1 AND id = $2;
+
+-- name: FindBuyerOfOrder :one
+SELECT id, sealed_buyer FROM store_requests WHERE tenant_id = $1 AND business_id = $2 AND order_id = sqlc.arg(order_id)::uuid AND sealed_buyer IS NOT NULL;

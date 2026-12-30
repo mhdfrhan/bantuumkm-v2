@@ -41,7 +41,7 @@ export function KartuAbsen({ onUbah }: { onUbah?: () => void }) {
   return (
     <Naik style={{ backgroundColor: W.krem, borderRadius: 28, padding: 20, gap: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ flexShrink: 1 }}><Judul s={26}>{judul}</Judul><T>{ket}</T></View>
-      {tombol && <Tombol u="besar" teks={tombol === 'masuk' ? 'Absen masuk' : 'Absen pulang'} luar={{ flexGrow: 1, maxWidth: 260 }} onTekan={() => { aturAksi(tombol); aturBuka(true); }} />}
+      {tombol && <Tombol u="besar" teks={tombol === 'masuk' ? 'Absen masuk' : 'Absen pulang'} luar={{ flexGrow: 1 }} onTekan={() => { aturAksi(tombol); aturBuka(true); }} />}
       <Panel buka={buka} onBuka={aturBuka} judul={aksi === 'masuk' ? 'Absen masuk' : 'Absen pulang'}>{buka && <LayarAbsen aksi={aksi} d={d} onBeres={beres} />}</Panel>
     </Naik>
   );
@@ -75,7 +75,7 @@ export function AjakanAbsensi() {
   return <>
     <Naik style={{ backgroundColor: W.putih, borderRadius: 28, padding: 18, gap: 14, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
       <Kotak tengah alas="krem" r={18} style={{ width: 52, height: 52 }}><CalendarClockIcon size={26} color={W.teks} strokeWidth={2.2} /></Kotak>
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 190 }}><Judul s={19}>Absensi karyawan</Judul><T s={16} w="sekunder">{nyala ? 'Lihat siapa yang masuk, telat, atau izin.' : 'Catat jam masuk, pulang, dan izin. Nyalain kalau kamu butuh.'}</T></View>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 190 }}><Judul s={19}>Absensi karyawan</Judul><T s={16} w="sekunder">{nyala ? 'Lihat siapa yang masuk, telat, atau izin.' : 'Catat jam masuk, pulang, dan izin. Nyalain kalau kamu butuh.'}</T></View>
       {nyala ? <Tombol gaya="kedua" teks="Buka absensi" onTekan={() => router.replace('/absensi' as never)} /> : kunci ? <Tombol gaya="kedua" Ikon={LockIcon} teks={`Paket ${kunci.paket}`} onTekan={() => aturNaik(kunci)} /> : <Tombol mati={sibuk} teks="Nyalain" onTekan={() => void nyalain()} />}
     </Naik>
     <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={nyalain} />

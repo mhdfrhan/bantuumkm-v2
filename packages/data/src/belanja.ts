@@ -1,7 +1,7 @@
 /** Yang dipakai halaman toko buat bicara ke server tanpa akun. Kunci pesanan dan chatnya cuma ada di HP pembelinya. */
 import { dengarAliran } from './pendengar';
 import { batasTunggu } from './sesi-hp';
-import type { Hasil, LayananPembeli } from './tipe';
+import type { Hasil, KabarUbah, LayananPembeli } from './tipe';
 
 type Galat = { code?: string; message?: string; request_id?: string; field_errors?: Record<string, string> };
 const gagal = (kode: string, pesan: string, isian: Record<string, string> = {}, request_id = ''): Hasil<never> => ({ ok: false, galat: { kode, pesan, isian, request_id } });
@@ -23,6 +23,10 @@ export async function mintaToko<T>(alamat: string, jalur: string, isi?: unknown)
 export function buatPembeli(alamat: string, slug: string): LayananPembeli {
   const dasar = `/v1/shops/${encodeURIComponent(slug)}`;
   const kirim = <T,>(jalur: string, isi: unknown) => mintaToko<T>(alamat, dasar + jalur, isi);
+  const dengar = (jalur: string, kunci: { id: string; key: string }, kabar: KabarUbah) => dengarAliran(async (signal) => {
+    const r = await fetch(`${alamat}${dasar}${jalur}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify(kunci), credentials: 'omit', cache: 'no-store', redirect: 'error', signal });
+    return { status: r.status, isi: r.body };
+  }, kabar);
   return {
     halaman: () => mintaToko(alamat, dasar),
     gambar: (id, besar) => `${alamat}${dasar}/images/${id}?size=${besar ? 'large' : 'small'}`,
@@ -35,9 +39,7 @@ export function buatPembeli(alamat: string, slug: string): LayananPembeli {
     lapor: (isi) => kirim('/reports', isi),
     kirimChat: (isi) => kirim('/chats', isi),
     bacaChat: (k) => kirim('/chats/read', k),
-    dengarChat: (k, kabar) => dengarAliran(async (signal) => {
-      const r = await fetch(`${alamat}${dasar}/chats/changes`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify(k), credentials: 'omit', cache: 'no-store', redirect: 'error', signal });
-      return { status: r.status, isi: r.body };
-    }, kabar),
+    dengarChat: (k, kabar) => dengar('/chats/changes', k, kabar),
+    dengarPesanan: (k, kabar) => dengar('/orders/changes', k, kabar),
   };
 }

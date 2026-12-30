@@ -1,30 +1,50 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { BellIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Isian } from '@bantu/ui/components/isian';
 import { Switch } from '@bantu/ui/components/switch';
+import { angkaMenu, BELUM_KOSONG, teksAngka, type BelumNotif } from '@bantu/data/notifikasi';
+import { cn } from '@bantu/ui/lib/utils';
 import type { AturanNotif } from '@bantu/data/tipe';
 import { jawabAjakan, perluAjak } from '@bantu/data/ajakan-notif';
 import { angkaSaja, Formulir } from './alat';
 import { contoh, layanan } from './layanan';
-import { Ambil, useAmbil, useRuang } from './ruang';
+import { Ambil, useAmbil, useKabar, useMenuKini, useRuang } from './ruang';
 
-/* Angka di lonceng dipakai bareng halamannya, jadi begitu dibaca langsung turun. */
-let jumlah = 0;
+/* Angka di lonceng dan di menu dipakai bareng halamannya, jadi begitu dibaca langsung turun. */
+let kini = BELUM_KOSONG;
 const pendengar = new Set<() => void>();
-const jumlahBelum = { pantau: (f: () => void) => { pendengar.add(f); return () => { pendengar.delete(f); }; }, ambil: () => jumlah, awal: () => 0 };
-export const aturBelum = (n: number) => { if (n !== jumlah) { jumlah = n; pendengar.forEach((f) => f()); } };
+const keadaan = { pantau: (f: () => void) => { pendengar.add(f); return () => { pendengar.delete(f); }; }, ambil: () => kini, awal: () => BELUM_KOSONG };
+export const aturBelum = (b: BelumNotif) => { if (JSON.stringify(b) !== JSON.stringify(kini)) { kini = b; pendengar.forEach((f) => f()); } };
+export const aturJumlah = (jumlah: number) => aturBelum({ ...kini, jumlah });
+export const useBelum = () => useSyncExternalStore(keadaan.pantau, keadaan.ambil, keadaan.awal);
+/** Angka tiap menu, kuncinya sama dengan daftar menunya. */
+export function useAngkaMenu(): Record<string, number> {
+  const { menu, sisanya, urusan } = useRuang(), b = useBelum();
+  return angkaMenu(b, [...menu, ...sisanya, ...urusan]);
+}
+/** Angka yang belum diurus di sebuah menu. `terang` buat yang alasnya lagi hijau. */
+export const AngkaMenu = ({ n, terang, className }: { n?: number; terang?: boolean; className?: string }) => (n ? <span key={n} className={cn('grid h-6 min-w-6 shrink-0 animate-lompat place-items-center rounded-full px-1.5 text-sm leading-none font-extrabold tabular-nums', terang ? 'bg-white text-teks' : 'bg-hijau text-white', className)}><span aria-hidden>{teksAngka(n)}</span><span className="sr-only">, {n} belum diurus</span></span> : null);
 const JEDA = 60000;
 export function Lonceng() {
-  const { bisnis, peran, generasi } = useRuang();
-  const belum = useSyncExternalStore(jumlahBelum.pantau, jumlahBelum.ambil, jumlahBelum.awal);
+  const { bisnis, peran, generasi, aktif, hak } = useRuang();
+  const semua = useBelum(), belum = semua.jumlah;
+  const modul = useMenuKini()?.modul ?? '', disini = semua.menu[modul] ?? 0;
+  const tanya = useRef<() => void>(() => {});
+  /* Chat dan pesanan toko langsung kelihatan di angkanya, nggak nunggu semenit. */
+  const toko = aktif('toko_online') && !!hak('toko_online');
+  useKabar('chat', () => tanya.current(), toko);
+  useKabar('toko', () => tanya.current(), toko);
+  /* Menu yang udah dibuka berarti kabarnya udah dilihat. */
+  useEffect(() => { if (modul && disini && !document.hidden) void layanan.bacaNotif(bisnis.id, { menu: modul }).then((h) => { if (h.ok) aturBelum(h.data); }); }, [bisnis.id, modul, disini]);
   useEffect(() => {
     let hidup = true;
     /* Tab yang nggak dilihat nggak ikut nanya server. */
     const cek = () => { if (!document.hidden) void layanan.notifBelum(bisnis.id).then((h) => { if (hidup && h.ok) aturBelum(h.data); }); };
+    tanya.current = cek;
     cek();
     const jam = setInterval(cek, JEDA);
     document.addEventListener('visibilitychange', cek);

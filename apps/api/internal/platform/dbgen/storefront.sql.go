@@ -77,17 +77,23 @@ func (q *Queries) CountShownProducts(ctx context.Context, arg CountShownProducts
 }
 
 const countStoreMessagesSince = `-- name: CountStoreMessagesSince :one
-SELECT count(*) FROM store_messages WHERE tenant_id = $1 AND chat_id = $2 AND member_id IS NULL AND created_at > $3::timestamptz
+SELECT count(*) FROM store_messages WHERE tenant_id = $1 AND chat_id = $2 AND (member_id IS NULL) = $3::boolean AND created_at > $4::timestamptz
 `
 
 type CountStoreMessagesSinceParams struct {
-	TenantID uuid.UUID
-	ChatID   uuid.UUID
-	After    time.Time
+	TenantID  uuid.UUID
+	ChatID    uuid.UUID
+	FromBuyer bool
+	After     time.Time
 }
 
 func (q *Queries) CountStoreMessagesSince(ctx context.Context, arg CountStoreMessagesSinceParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countStoreMessagesSince, arg.TenantID, arg.ChatID, arg.After)
+	row := q.db.QueryRow(ctx, countStoreMessagesSince,
+		arg.TenantID,
+		arg.ChatID,
+		arg.FromBuyer,
+		arg.After,
+	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -222,6 +228,28 @@ func (q *Queries) DeleteStoreImage(ctx context.Context, arg DeleteStoreImagePara
 	return result.RowsAffected(), nil
 }
 
+const findBuyerOfOrder = `-- name: FindBuyerOfOrder :one
+SELECT id, sealed_buyer FROM store_requests WHERE tenant_id = $1 AND business_id = $2 AND order_id = $3::uuid AND sealed_buyer IS NOT NULL
+`
+
+type FindBuyerOfOrderParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OrderID    uuid.UUID
+}
+
+type FindBuyerOfOrderRow struct {
+	ID          uuid.UUID
+	SealedBuyer []byte
+}
+
+func (q *Queries) FindBuyerOfOrder(ctx context.Context, arg FindBuyerOfOrderParams) (FindBuyerOfOrderRow, error) {
+	row := q.db.QueryRow(ctx, findBuyerOfOrder, arg.TenantID, arg.BusinessID, arg.OrderID)
+	var i FindBuyerOfOrderRow
+	err := row.Scan(&i.ID, &i.SealedBuyer)
+	return i, err
+}
+
 const findShipmentByReference = `-- name: FindShipmentByReference :one
 SELECT id, request_id, status FROM store_shipments WHERE tenant_id = $1 AND business_id = $2 AND provider = $3 AND reference = $4
 `
@@ -321,7 +349,7 @@ func (q *Queries) FindStoreAddress(ctx context.Context, slug string) (FindStoreA
 }
 
 const findStoreChat = `-- name: FindStoreChat :one
-SELECT id, key_hash, sealed_name, staff_unread, buyer_unread, burst, blocked_at, outlet_id FROM store_chats WHERE tenant_id = $1 AND business_id = $2 AND id = $3
+SELECT id, key_hash, sealed_name, staff_unread, buyer_unread, burst, blocked_at, outlet_id, buyer_strikes, buyer_until, staff_strikes, staff_until FROM store_chats WHERE tenant_id = $1 AND business_id = $2 AND id = $3
 `
 
 type FindStoreChatParams struct {
@@ -331,14 +359,18 @@ type FindStoreChatParams struct {
 }
 
 type FindStoreChatRow struct {
-	ID          uuid.UUID
-	KeyHash     []byte
-	SealedName  []byte
-	StaffUnread int32
-	BuyerUnread int32
-	Burst       int32
-	BlockedAt   *time.Time
-	OutletID    uuid.UUID
+	ID           uuid.UUID
+	KeyHash      []byte
+	SealedName   []byte
+	StaffUnread  int32
+	BuyerUnread  int32
+	Burst        int32
+	BlockedAt    *time.Time
+	OutletID     uuid.UUID
+	BuyerStrikes int16
+	BuyerUntil   *time.Time
+	StaffStrikes int16
+	StaffUntil   *time.Time
 }
 
 func (q *Queries) FindStoreChat(ctx context.Context, arg FindStoreChatParams) (FindStoreChatRow, error) {
@@ -353,6 +385,10 @@ func (q *Queries) FindStoreChat(ctx context.Context, arg FindStoreChatParams) (F
 		&i.Burst,
 		&i.BlockedAt,
 		&i.OutletID,
+		&i.BuyerStrikes,
+		&i.BuyerUntil,
+		&i.StaffStrikes,
+		&i.StaffUntil,
 	)
 	return i, err
 }
@@ -491,6 +527,31 @@ func (q *Queries) HasOpenStoreOrder(ctx context.Context, arg HasOpenStoreOrderPa
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const holdStoreChat = `-- name: HoldStoreChat :exec
+UPDATE store_chats SET buyer_strikes = CASE WHEN $3::boolean THEN $4::smallint ELSE buyer_strikes END, buyer_until = CASE WHEN $3::boolean THEN $5::timestamptz ELSE buyer_until END,
+  staff_strikes = CASE WHEN $3::boolean THEN staff_strikes ELSE $4::smallint END, staff_until = CASE WHEN $3::boolean THEN staff_until ELSE $5::timestamptz END
+WHERE tenant_id = $1 AND id = $2
+`
+
+type HoldStoreChatParams struct {
+	TenantID  uuid.UUID
+	ID        uuid.UUID
+	FromBuyer bool
+	Strikes   int16
+	Until     time.Time
+}
+
+func (q *Queries) HoldStoreChat(ctx context.Context, arg HoldStoreChatParams) error {
+	_, err := q.db.Exec(ctx, holdStoreChat,
+		arg.TenantID,
+		arg.ID,
+		arg.FromBuyer,
+		arg.Strikes,
+		arg.Until,
+	)
+	return err
 }
 
 const insertStore = `-- name: InsertStore :exec
@@ -724,6 +785,29 @@ func (q *Queries) InsertStoreShipment(ctx context.Context, arg InsertStoreShipme
 		arg.BookedBy,
 	)
 	return err
+}
+
+const lastBuyerMessage = `-- name: LastBuyerMessage :one
+SELECT c.sealed_name, m.id, m.sealed_text FROM store_chats c JOIN store_messages m ON m.tenant_id = c.tenant_id AND m.chat_id = c.id AND m.member_id IS NULL
+WHERE c.tenant_id = $1 AND c.id = $2 ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+`
+
+type LastBuyerMessageParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+type LastBuyerMessageRow struct {
+	SealedName []byte
+	ID         uuid.UUID
+	SealedText []byte
+}
+
+func (q *Queries) LastBuyerMessage(ctx context.Context, arg LastBuyerMessageParams) (LastBuyerMessageRow, error) {
+	row := q.db.QueryRow(ctx, lastBuyerMessage, arg.TenantID, arg.ID)
+	var i LastBuyerMessageRow
+	err := row.Scan(&i.SealedName, &i.ID, &i.SealedText)
+	return i, err
 }
 
 const listProductImages = `-- name: ListProductImages :many
@@ -1398,6 +1482,27 @@ type OpenStoreParams struct {
 func (q *Queries) OpenStore(ctx context.Context, arg OpenStoreParams) error {
 	_, err := q.db.Exec(ctx, openStore, arg.TenantID, arg.BusinessID, arg.IsOpen)
 	return err
+}
+
+const peekStoreRequest = `-- name: PeekStoreRequest :one
+SELECT sealed_buyer, total FROM store_requests WHERE tenant_id = $1 AND id = $2
+`
+
+type PeekStoreRequestParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+type PeekStoreRequestRow struct {
+	SealedBuyer []byte
+	Total       money.Rupiah
+}
+
+func (q *Queries) PeekStoreRequest(ctx context.Context, arg PeekStoreRequestParams) (PeekStoreRequestRow, error) {
+	row := q.db.QueryRow(ctx, peekStoreRequest, arg.TenantID, arg.ID)
+	var i PeekStoreRequestRow
+	err := row.Scan(&i.SealedBuyer, &i.Total)
+	return i, err
 }
 
 const publishStore = `-- name: PublishStore :execrows

@@ -139,7 +139,7 @@ func TestPushThroughGoogle(t *testing.T) {
 	n.deliver()
 	id := n.inbox(n.client).Items[0].Id.String()
 	// Umurnya dihitung dari kejadiannya, dan jam ujinya berhenti, jadi pas sejam.
-	want := `{"message":{"android":{"notification":{"channel_id":"kabar","default_sound":true,"tag":"` + id + `","visibility":"PRIVATE"},"priority":"HIGH","restricted_package_name":"id.bantuumkm.kasir","ttl":"3600s"},"data":{"id":"` + id + `","kind":"biaya_besar"},"notification":{"body":"Ada yang perlu dicek di usahamu.","title":"BantuUMKM"},"token":"token-hp-android"},"validate_only":false}`
+	want := `{"message":{"android":{"notification":{"channel_id":"kabar","default_sound":true,"tag":"` + id + `","visibility":"PRIVATE"},"priority":"HIGH","restricted_package_name":"id.bantuumkm.kasir","ttl":"3600s"},"data":{"id":"` + id + `","kind":"biaya_besar"},"notification":{"body":"Ada pengeluaran besar yang baru dicatat. Tekan buat lihat.","title":"Pengeluaran besar"},"token":"token-hp-android"},"validate_only":false}`
 	is(t, "yang dilihat Google cuma ini, dan cuma buat HP", strings.Join(g.take(), "\n"), want)
 	is(t, "browser belum punya jalan, jadi dibuang", n.devices(), 1)
 	is(t, "terkirim", last(), "sent")

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useGlobalSearchParams } from 'expo-router';
 import { BellIcon, SlidersHorizontalIcon, TriangleAlertIcon } from 'lucide-react-native';
 import { hariNotif, rincianNotif } from '@bantu/data/notifikasi';
 import type { Notifikasi } from '@bantu/data/tipe';
@@ -8,11 +8,12 @@ import { formatJam } from '@bantu/data/waktu';
 import { contoh, layanan } from '@/lib/layanan';
 import { izinNotif, type IzinNotif } from '@/lib/notif';
 import { Halaman } from '@/komponen/kerangka';
-import { AturNotif, aturBelum, bisaDikirim, nyalain } from '@/komponen/notifikasi';
+import { AturNotif, aturBelum, aturJumlah, bisaDikirim, nyalain } from '@/komponen/notifikasi';
+import { TombolYakin } from '@/komponen/alat';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { B, Judul, Kotak, T, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Kartu, Keadaan, Lencana } from '@/ui/daftar';
-import { ingatkan } from '@/ui/kabar';
+import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Keping } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
@@ -30,15 +31,27 @@ export default function HalamanNotifikasi() {
   const data = dari.data;
   useEffect(() => { let hidup = true; void bisaDikirim(bisnis.id).then(async (bisa) => { const i = bisa ? await izinNotif() : 'tidak_bisa'; if (hidup) aturIzin(i); }); return () => { hidup = false; }; }, [bisnis.id]);
   /* Halaman pertama diambil ulang, jadi sambungannya mulai dari awal lagi. */
-  useEffect(() => { aturSisa(null); if (data) aturBelum(data.belum); }, [data]);
+  useEffect(() => { aturSisa(null); if (data) aturJumlah(data.belum); }, [data]);
   const ganti = (kena: (x: Notifikasi) => boolean) => (x: Notifikasi) => (kena(x) ? { ...x, dibaca: true } : x);
   const tandai = async (isi: { id?: string[]; sampai?: string }, kena: (x: Notifikasi) => boolean) => {
     const h = await layanan.bacaNotif(bisnis.id, isi);
     if (!h.ok) return ingatkan(h.galat.pesan);
     aturBelum(h.data);
-    dari.ubah((d) => ({ ...d, belum: h.data, isi: d.isi.map(ganti(kena)) }));
+    dari.ubah((d) => ({ ...d, belum: h.data.jumlah, isi: d.isi.map(ganti(kena)) }));
     aturSisa((s) => s && { ...s, isi: s.isi.map(ganti(kena)) });
   };
+  /* Yang dihapus langsung hilang dari server, jadi nggak bisa dibalikin. */
+  const hapus = async (isi: { id?: string[]; dibaca?: boolean }, kena: (x: Notifikasi) => boolean) => {
+    const h = await layanan.hapusNotif(bisnis.id, isi);
+    if (!h.ok) return ingatkan(h.galat.pesan);
+    aturLihat(null); aturBelum(h.data);
+    dari.ubah((d) => ({ ...d, belum: h.data.jumlah, isi: d.isi.filter((x) => !kena(x)) }));
+    aturSisa((s) => s && { ...s, isi: s.isi.filter((x) => !kena(x)) });
+    kabari('Udah dihapus');
+  };
+  /* Dibuka dari notifikasi yang ditekan, jadi isinya langsung kelihatan. */
+  const minta = useGlobalSearchParams<{ buka?: string }>().buka, udah = useRef('');
+  useEffect(() => { const n = data?.isi.find((y) => y.id === minta); if (!n || udah.current === n.id) return; udah.current = n.id; aturLihat(n); if (!n.dibaca) void tandai({ id: [n.id] }, (y) => y.id === n.id); });
   const lanjut = sisa ? sisa.lanjut : data?.lanjut ?? null;
   const lagi = async () => {
     if (!lanjut || nunggu) return;
@@ -62,11 +75,12 @@ export default function HalamanNotifikasi() {
             const Ikon = n.penting ? TriangleAlertIcon : BellIcon;
             return <Baris key={n.id} n={Math.min(i, 12)} depan={<Kotak alas={n.penting ? 'peach' : 'terang'} tengah r={22} style={{ width: 44, height: 44 }}><Ikon size={20} color={W.teks} /></Kotak>} judul={n.judul} ket={n.ringkas} kanan={<><T s={16} w="sekunder">{formatJam(n.waktu)}</T>{!n.dibaca && <Lencana nada="aman" teks="Baru" />}</>} onTekan={() => { aturLihat(n); if (!n.dibaca) void tandai({ id: [n.id] }, (y) => y.id === n.id); }} />;
           })}</Daftar></View>)}
+          {isi.some((n) => n.dibaca) && <View style={{ alignSelf: 'center' }}><TombolYakin teks="Hapus semua yang udah dibaca" yakin="Yakin? Nggak bisa dibalikin" onYakin={() => hapus({ dibaca: true }, (n) => n.dibaca)} /></View>}
           {!!lanjut && <Tombol gaya="kedua" mati={nunggu} teks={nunggu ? 'Tunggu sebentar' : 'Lihat yang lebih lama'} luar={{ alignSelf: 'center' }} onTekan={() => void lagi()} />}
         </>;
       }}</Ambil>
       <Panel buka={pilih} onBuka={aturPilih} judul="Kabar yang mau kamu dapat">{pilih && <AturNotif onBeres={() => { aturPilih(false); dari.ulang(); }} />}</Panel>
-      <Panel buka={!!x} onBuka={() => aturLihat(null)} judul={x?.judul ?? ''} ket={x?.ringkas} kaki={x?.buka ? <Tombol u="besar" teks={x.buka.teks} onTekan={() => { aturLihat(null); router.replace(`/${x.buka!.modul}` as never); }} /> : undefined}>
+      <Panel buka={!!x} onBuka={() => aturLihat(null)} judul={x?.judul ?? ''} ket={x?.ringkas} kaki={x ? <View style={{ gap: 8 }}>{!!x.buka && <Tombol u="besar" teks={x.buka.teks} onTekan={() => { aturLihat(null); router.replace(`/${x.buka!.modul}` as never); }} />}<TombolYakin key={x.id} teks="Hapus notifikasi ini" yakin="Yakin? Nggak bisa dibalikin" onYakin={() => hapus({ id: [x.id] }, (y) => y.id === x.id)} /></View> : undefined}>
         {!!x && <View style={{ gap: 16 }}>{x.penting && <Lencana nada="tunggu" teks="Perlu dicek" />}{rincianNotif(x).map((r) => <View key={r.nama}><T s={16} w="sekunder">{r.nama}</T><B>{r.isi}</B></View>)}</View>}
       </Panel>
     </Halaman>

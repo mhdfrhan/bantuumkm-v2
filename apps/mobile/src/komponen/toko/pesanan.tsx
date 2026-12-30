@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { MessageCircleIcon } from 'lucide-react-native';
 import { tautanWa } from '@bantu/data/nota';
-import { barisPesananToko, JAWAB_TOKO, KURIR_TOKO, STATUS_PESANAN_TOKO as STATUS, terimaPesananToko } from '@bantu/data/toko';
+import { barisPesananToko, JAWAB_TOKO, KURIR_TOKO, PROSES_TOKO, STATUS_PESANAN_TOKO as STATUS, terimaPesananToko } from '@bantu/data/toko';
 import type { PesananToko, TokoKu } from '@bantu/data/tipe';
 import { angkaSaja, kapan } from '@/lib/format';
-import { layanan } from '@/lib/layanan';
+import { antrean, layanan } from '@/lib/layanan';
 import { B, Judul, Kotak, Petak, T, Tombol } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana, Rinci } from '@/ui/daftar';
 import { rupiah } from '@/ui/gerak';
@@ -23,7 +24,9 @@ export function DaftarPesanan({ toko, onUbah }: { toko: TokoKu; onUbah: () => vo
   const { isi: lebar } = useLayar();
   const dari = useAmbil(`pesanan-toko|${cabang}|${toko.waiting_orders}`, () => layanan.pesananToko(cabang));
   const { isi, lagi, sibuk } = useLanjut(dari.data, (lanjut) => layanan.pesananToko(cabang, lanjut));
-  const [buka, aturBuka] = useState<{ p: PesananToko; jawab?: 'terima' | 'tolak' } | null>(null);
+  const [buka, aturBuka] = useState<{ p: PesananToko; jawab?: 'terima' | 'tolak'; /** Baru aja diterima, tinggal ditunjukin lanjutannya di mana. */ diterima?: boolean } | null>(null);
+  /* Jawabannya harus langsung sampai ke pembeli, jadi nggak pernah diantrekan. */
+  const { putus } = antrean.usePakai();
   const beres = (pesan: string) => { aturBuka(null); dari.ulang(); onUbah(); kabari(pesan); };
   const jawab = boleh('toko_online');
   return <>
@@ -39,15 +42,16 @@ export function DaftarPesanan({ toko, onUbah }: { toko: TokoKu; onUbah: () => vo
             {p.shipping === undefined && <B s={16}>Ongkirnya belum pasti. Kamu isi waktu nerima.</B>}
             {p.current_total !== undefined && p.current_total !== p.total && p.shipping !== undefined && <B>Harga barangmu udah berubah jadi {uang(p.current_total)}. Pembelinya tetap bayar {uang(p.total)}.</B>}
             {p.payment?.status === 'paid' && <Lencana nada="aman" teks="Udah dibayar" />}
-            {jawab && <Kotak baris gap={8}><Tombol penuh teks="Terima" onTekan={() => aturBuka({ p, jawab: 'terima' })} /><Tombol penuh gaya="putih" teks="Tolak" onTekan={() => aturBuka({ p, jawab: 'tolak' })} /></Kotak>}
+            {jawab && putus && <B s={16}>Lagi tanpa internet. Bisa dijawab begitu nyambung lagi.</B>}
+            {jawab && <Kotak baris gap={8}><Tombol penuh mati={putus} teks="Terima" onTekan={() => aturBuka({ p, jawab: 'terima' })} /><Tombol penuh mati={putus} gaya="putih" teks="Tolak" onTekan={() => aturBuka({ p, jawab: 'tolak' })} /></Kotak>}
           </Kotak>
         ))}</Petak>}
         {lama.length > 0 && <View style={{ gap: 10 }}><Judul s={20} style={{ paddingHorizontal: 6 }}>Yang udah dijawab</Judul><Daftar>{lama.map((p, n) => <Baris key={p.id} n={n} judul={p.name ?? p.number} ket={`${barisPesananToko(p)}. ${kapan(p.at)}`} kanan={<><B angka>{uang(p.total)}</B><Lencana nada={p.status === 'accepted' && p.stage ? 'tunggu' : STATUS[p.status][0]} teks={(p.status === 'accepted' && p.stage) || STATUS[p.status][1]} /></>} onTekan={() => aturBuka({ p })} />)}</Daftar></View>}
         {lagi && <Tombol gaya="putih" luar={{ alignSelf: 'center' }} mati={sibuk} teks={sibuk ? 'Sebentar' : 'Lihat lagi'} onTekan={() => void lagi()} />}
       </>;
     }}</Ambil>
-    <Panel buka={!!buka} onBuka={(y) => { if (!y) aturBuka(null); }} judul={buka?.jawab === 'terima' ? 'Terima pesanannya?' : buka?.jawab === 'tolak' ? 'Tolak pesanannya?' : buka?.p.name ?? buka?.p.number ?? ''} ket={buka ? `${buka.p.number}, ${kapan(buka.p.at)}` : undefined}>
-      {buka && (buka.jawab === 'terima' ? <Terima p={buka.p} onBeres={() => beres(`${buka.p.number} diterima dan masuk ke papan pesanan`)} />
+    <Panel buka={!!buka} onBuka={(y) => { if (!y) aturBuka(null); }} judul={buka?.diterima ? 'Pesanannya udah diterima' : buka?.jawab === 'terima' ? 'Terima pesanannya?' : buka?.jawab === 'tolak' ? 'Tolak pesanannya?' : buka?.p.name ?? buka?.p.number ?? ''} ket={buka ? `${buka.p.number}, ${kapan(buka.p.at)}` : undefined}>
+      {buka && (buka.diterima ? <Lanjutannya p={buka.p} onTutup={() => aturBuka(null)} /> : buka.jawab === 'terima' ? <Terima p={buka.p} onBeres={() => { aturBuka({ ...buka, diterima: true }); dari.ulang(); onUbah(); }} />
         : buka.jawab === 'tolak' ? <Formulir tombol="Tolak pesanannya" kirim={(d) => layanan.tolakPesananToko(cabang, buka.p.id, d('reason'))} onBeres={() => beres('Pesanannya ditolak')}>{(salah) => <Isian label="Alasannya" name="reason" maks={160} contoh="Misalnya: barangnya baru habis" bantu={JAWAB_TOKO} salah={salah.reason} />}</Formulir>
           : <Rincian p={buka.p} {...{ toko, jawab }} onBeres={beres} />)}
     </Panel>
@@ -62,18 +66,29 @@ function Terima({ p, onBeres }: { p: PesananToko; onBeres: () => void }) {
       <T>{barisPesananToko(p)}. {terimaPesananToko(p)}.</T>
       {!pasti && <IsianUang label="Ongkirnya" name="shipping" nilai={ongkir} onUbah={(t) => atur(t.slice(0, 8))} bantu="Kalau gratis, isi 0." salah={salah.shipping} />}
       <View><Rinci isi={[['Harga barang', uang(p.goods)], ...(Number(p.extra) ? [[p.extra_name || 'Biaya lain', uang(p.extra)] as const] : []), ...(p.receive === 'pickup' ? [] : [['Ongkir', uang(pasti ? p.shipping! : ongkir || '0')] as const])]} /><Kotak baris antara gap={12}><B>Total</B><T x s={26}>{rupiah(total)}</T></Kotak></View>
-      {!p.paid && <T s={16} w="sekunder">Belum dibayar. Kabari pembelinya cara bayarnya, terus catat uangnya di papan pesanan.</T>}
+      {!p.paid && <T s={16} w="sekunder">Belum dibayar. Kabari pembelinya cara bayarnya, terus catat uangnya sesudah diterima.</T>}
     </>}</Formulir>
   );
 }
+/** Menu kerja tempat pesanan toko diproses. Namanya ikut kategori usahanya. Kosong kalau orangnya nggak punya izin ke sana. */
+const useMenuProses = () => { const { menu, sisanya } = useRuang(); return [...menu, ...sisanya].find((m) => m.modul === PROSES_TOKO); };
+function Lanjutannya({ p, onTutup }: { p: PesananToko; onTutup: () => void }) {
+  const m = useMenuProses(), router = useRouter();
+  return <>
+    <T>{m ? <>Sekarang siapin barangnya. Pesanannya nunggu kamu di menu <T b>{m.label}</T>. Tiap tahapnya kamu majuin di sana, pembelinya langsung lihat.</> : 'Yang ngurus pesanan bakal nyiapin barangnya. Pembelinya udah lihat pesanannya diterima.'}</T>
+    {!p.paid && !!m && <T s={16} w="sekunder">Uangnya juga dicatat di sana begitu pembelinya bayar.</T>}
+    <View style={{ gap: 8 }}>{!!m && <Tombol u="besar" teks={`Buka ${m.label}`} onTekan={() => { onTutup(); router.replace(`/${m.kunci}` as never); }} />}<Tombol u="besar" gaya={m ? 'kedua' : 'utama'} teks={m ? 'Nanti aja' : 'Oke'} onTekan={onTutup} /></View>
+  </>;
+}
 function Rincian({ p, toko, jawab, onBeres }: { p: PesananToko; toko: TokoKu; jawab: boolean; onBeres: (pesan: string) => void }) {
   const { cabang } = useRuang();
-  const kirim = p.receive === 'parcel' && p.status === 'accepted' && jawab;
+  const kirim = p.receive === 'parcel' && p.status === 'accepted' && jawab, proses = useMenuProses(), router = useRouter();
   return <>
     <Kotak baris lipat gap={8}><Lencana nada={STATUS[p.status][0]} teks={STATUS[p.status][1]} />{!!p.stage && <Lencana nada="tunggu" teks={p.stage} />}{p.status === 'accepted' && <Lencana nada={p.paid ? 'aman' : 'biasa'} teks={p.paid ? 'Lunas' : 'Belum lunas'} />}</Kotak>
     {!!p.reason && <Kotak alas="abu" r={22} px={18} py={13}><T>{p.reason}</T>{!!p.decider && <T s={16} w="sekunder">{p.decider}</T>}</Kotak>}
     <Rinci isi={[...p.lines.map((l) => [`${l.quantity} ${l.name}`, uang(l.total), [l.unit, l.note].filter(Boolean).join('. ')] as const), ...(Number(p.extra) ? [[p.extra_name || 'Biaya lain', uang(p.extra)] as const] : []), ...(p.receive === 'pickup' ? [] : [['Ongkir', p.shipping === undefined ? 'Belum diisi' : uang(p.shipping)] as const]), ['Total', uang(p.total)]]} />
-    <Kotak alas="abu" r={22} px={18} py={13} gap={2}><B>{terimaPesananToko(p)}</B>{!!p.address && <T>{p.address}</T>}{!!p.note && <T>{p.note}</T>}{!!p.order_number && <T s={16} w="sekunder">Di papan pesanan: {p.order_number}</T>}</Kotak>
+    <Kotak alas="abu" r={22} px={18} py={13} gap={2}><B>{terimaPesananToko(p)}</B>{!!p.address && <T>{p.address}</T>}{!!p.note && <T>{p.note}</T>}{!!p.order_number && <T s={16} w="sekunder">Nomor di menu {proses?.label ?? 'Pesanan'}: {p.order_number}</T>}</Kotak>
+    {!!proses && p.status === 'accepted' && <Tombol teks={`Proses di ${proses.label}`} onTekan={() => router.replace(`/${proses.kunci}` as never)} />}
     {!!p.phone && jawab && <Tombol gaya="kedua" Ikon={MessageCircleIcon} teks="Chat lewat WA" onTekan={() => void Linking.openURL(tautanWa(p.phone!, `Halo ${p.name ?? ''}, soal pesanan ${p.number} di ${toko.draft.title}.`)).catch(() => ingatkan('WA belum bisa dibuka dari HP ini.'))} />}
     {p.shipment && <Kotak alas="biru" r={22} px={18} py={13}><B>{KURIR_TOKO[p.shipment.status]}</B><T>{p.shipment.service}{p.shipment.cost ? `, ${uang(p.shipment.cost)}` : ''}</T></Kotak>}
     {kirim && toko.courier_ready && toko.courier_connected && !p.tracking && (!p.shipment || p.shipment.status === 'failed') && <Formulir tombol="Panggil kurir" kirim={(d) => layanan.kurirToko(cabang, p.id, Number(angkaSaja(d('weight_grams'))))} onBeres={() => onBeres('Kurirnya lagi dipanggil')}>{(salah) => <Isian label="Berat paketnya" name="weight_grams" jenis="angka" bantu="Dalam gram, sama bungkusnya." salah={salah.weight_grams} />}</Formulir>}

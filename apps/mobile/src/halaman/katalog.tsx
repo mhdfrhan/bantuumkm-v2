@@ -60,7 +60,7 @@ export default function Katalog() {
   if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
-      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}{boleh('katalog') && <Tombol gaya="putih" Ikon={UploadIcon} teks="Dari berkas" style={{ flexGrow: 1 }} onTekan={() => aturImpor(true)} />}</Kotak>
+      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('katalog') && <Tombol Ikon={PlusIcon} teks="Tambah" luar={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}{boleh('katalog') && <Tombol gaya="putih" Ikon={UploadIcon} teks="Dari berkas" luar={{ flexGrow: 1 }} onTekan={() => aturImpor(true)} />}</Kotak>
       {turun.length > 0 && <Kartu alas="peach" judul="Untungnya turun"><T>Modalnya naik sejak harganya terakhir kamu simpan.</T><Kotak baris lipat gap={8}>{turun.map(({ b, naik }) => <Tekan key={b.id} onTekan={() => buka(b)} style={{ minHeight: 48, borderRadius: 16, backgroundColor: W.putih, paddingHorizontal: 16, paddingVertical: 9 }}><B>{b.nama}</B><T s={16} w="sekunder">Modal naik {rupiah(naik)}</T></Tekan>)}</Kotak></Kartu>}
       <Ambil dari={dari}>{({ isi }) => {
         const cocok = isi.filter((b) => b.nama.toLowerCase().includes(cari.trim().toLowerCase()));

@@ -1115,6 +1115,7 @@ type IdentityPushDevice struct {
 	SealedToken []byte
 	CreatedAt   time.Time
 	UsedAt      time.Time
+	SealedKey   []byte
 }
 
 type IdentityPushOutbox struct {
@@ -2104,18 +2105,22 @@ type Store struct {
 }
 
 type StoreChat struct {
-	TenantID    uuid.UUID
-	BusinessID  uuid.UUID
-	OutletID    uuid.UUID
-	ID          uuid.UUID
-	KeyHash     []byte
-	SealedName  []byte
-	CreatedAt   time.Time
-	LastAt      time.Time
-	StaffUnread int32
-	BuyerUnread int32
-	Burst       int32
-	BlockedAt   *time.Time
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	OutletID     uuid.UUID
+	ID           uuid.UUID
+	KeyHash      []byte
+	SealedName   []byte
+	CreatedAt    time.Time
+	LastAt       time.Time
+	StaffUnread  int32
+	BuyerUnread  int32
+	Burst        int32
+	BlockedAt    *time.Time
+	BuyerStrikes int16
+	BuyerUntil   *time.Time
+	StaffStrikes int16
+	StaffUntil   *time.Time
 }
 
 type StoreClick struct {

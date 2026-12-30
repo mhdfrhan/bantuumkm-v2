@@ -5,7 +5,7 @@ Tanggal: 30 Desember 2026. Status: dibuat atas permintaan pemilik, teruji di lap
 ## Keputusan
 - Yang dibuat cuma aplikasi Android. Browser dan PWA butuh pustaka baru, iPhone butuh akun Apple. Layar yang belum bisa menerima tidak menawarkan izinnya.
 - Server mengirim langsung ke FCM HTTP v1 tanpa pustaka baru (`internal/platform/fcm`).
-- Google cuma melihat kalimat umum, jenis kabar, dan nomor acak. Nominal, nama, dan nomor orang tidak pernah ikut. Rinciannya diambil dari server sesudah aplikasinya dibuka.
+- (Dilanjutkan di [0037](0037-isi-notifikasi-terkunci.md): isinya sekarang ikut, tapi terkunci.) Google cuma melihat kalimat umum, jenis kabar, dan nomor acak. Nominal, nama, dan nomor orang tidak pernah ikut. Rinciannya diambil dari server sesudah aplikasinya dibuka.
 - Alamat Google ditulis tetap di program. Alamat di dalam berkas kuncinya diabaikan.
 - Pendaftaran HP dibuang cuma kalau Google bilang tidak terdaftar atau milik proyek lain. Pesan yang ditolak karena bentuknya tidak membuang apa pun.
 - Kiriman yang gagal dicoba lagi sampai basi: satu jam, atau enam jam buat perangkat baru. Sebelumnya menyerah sesudah enam kali, sekitar 15 menit.

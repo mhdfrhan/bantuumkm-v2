@@ -26,10 +26,10 @@ export function RuangAkun({ judul, ket, gambar, alas, atas, langkah, kunci, arah
         <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', flexGrow: 1 }}>
           {atas ?? <Logo t={32} />}
           {langkah !== undefined && <Kotak baris gap={8} accessibilityLabel={`Langkah ${langkah} dari 3`} style={{ paddingTop: 20 }}>{[1, 2, 3].map((n) => <View key={n} style={{ flex: 1 }}><Batang bagian={langkah >= n ? 1 : 0} warna="terang" t={10} /></View>)}</Kotak>}
-          {kunci === undefined ? <View style={{ marginVertical: 'auto', paddingTop: 24 }}>
+          {kunci === undefined ? <View style={{ marginVertical: dua ? 'auto' : 0, paddingTop: 24 }}>
             <Naik key={judul}>{kepala}</Naik>
             <Naik n={2}>{children}</Naik>
-          </View> : <Langkah key={kunci} arah={arah} style={{ marginVertical: 'auto', paddingTop: 24 }}>
+          </View> : <Langkah key={kunci} arah={arah} style={{ marginVertical: dua ? 'auto' : 0, paddingTop: 24 }}>
             <Maju arah={arah}>{kepala}</Maju>
             <Maju n={2} arah={arah}>{children}</Maju>
           </Langkah>}

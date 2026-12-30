@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRightIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react-native';
+import { dicekToko } from '@bantu/data/notifikasi';
 import { cariModul } from '@bantu/data/peta';
 import type { Periode, Ringkasan } from '@bantu/data/tipe';
 import { jamKe } from '@bantu/data/waktu';
@@ -17,6 +18,7 @@ import { useLayar, W } from '@/ui/warna';
 import { AjakEmail } from '@/komponen/akunku';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { KartuAbsen } from '@/komponen/kartu-absen';
+import { useBelum } from '@/komponen/notifikasi';
 import { DaftarPermintaan } from '@/komponen/permintaan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { temaPola } from '@/komponen/tema';
@@ -49,7 +51,7 @@ function Isi({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeri
   const masuk = r.angka.find((a) => a.kunci === 'masuk');
   const lain = r.angka.filter((a) => a.kunci !== 'masuk');
   const kosong = !!masuk && Number(masuk.nilai) === 0 && Number(masuk.pembanding ?? 0) === 0;
-  const aksi = [...new Set([...menu.map((m) => m.modul), 'stok', 'pengeluaran', 'kas'])].filter((k) => AKSI[k] && boleh(k)).slice(0, 4);
+  const aksi = [...new Set([...menu.map((m) => m.modul), 'stok', 'pengeluaran', 'kas', 'katalog', 'pelanggan'])].filter((k) => AKSI[k] && boleh(k)).slice(0, 4);
   const luas = lebar >= 820;
   const aksinya = (k: string) => (k === 'pesanan' && bisnis.pola === 'digital' ? AKSI.kasir! : AKSI[k]!);
   const blok = modulBlok(bisnis.pola);
@@ -66,12 +68,13 @@ function Isi({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeri
     </Naik>
   );
   const sebaris = lebar >= 600 && !luas;
-  const tombol = (k: string, n: number) => <Naik key={k} n={n + 2} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(k)} style={{ flex: 1, minHeight: luas ? 139 : 124, borderRadius: 28, padding: 16, gap: 8, justifyContent: 'space-between', backgroundColor: n ? W.putih : W.hijau }}><Gambar nama={aksinya(k)[1]} u={56} /><B s={17} w={n ? 'teks' : 'putih'}>{aksinya(k)[0]}</B></Tekan></Naik>;
-  /* Kalau jumlahnya ganjil, yang utama dibikin selebar layar supaya nggak ada kotak bolong. */
-  const cepat = aksi.length > 0 && (sebaris || aksi.length % 2 === 0 ? <Petak kolom={sebaris ? aksi.length : 2}>{aksi.map(tombol)}</Petak> : <View style={{ gap: 12 }}>{tombol(aksi[0]!, 0)}{aksi.length > 1 && <Petak kolom={2}>{aksi.slice(1).map((k, n) => tombol(k, n + 1))}</Petak>}</View>);
+  const tombol = (k: string, n: number, melebar = false) => <Naik key={k} n={n + 2} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(k)} style={{ flex: 1, borderRadius: 28, padding: 16, backgroundColor: n ? W.putih : W.hijau, ...(melebar ? { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 } : { minHeight: luas ? 139 : 124, gap: 8, justifyContent: 'space-between' }) }}><Gambar nama={aksinya(k)[1]} u={melebar ? 48 : 56} /><B s={17} w={n ? 'teks' : 'putih'} style={melebar && { flex: 1 }}>{aksinya(k)[0]}</B>{melebar && <ChevronRightIcon size={22} color={n ? W.sekunder : W.putih} />}</Tekan></Naik>;
+  /* Hampir selalu empat. Yang ganjil cuma karena izinnya sedikit: yang utama melebar jadi satu baris pendek, supaya nggak ada ruang kosong. */
+  const cepat = aksi.length > 0 && (sebaris || aksi.length % 2 === 0 ? <Petak kolom={sebaris ? aksi.length : 2}>{aksi.map((k, n) => tombol(k, n))}</Petak> : <View style={{ gap: 12 }}>{tombol(aksi[0]!, 0, true)}{aksi.length > 1 && <Petak kolom={2}>{aksi.slice(1).map((k, n) => tombol(k, n + 1))}</Petak>}</View>);
+  const belum = useBelum(), perlu = [...dicekToko(belum), ...r.perlu_dicek];
   const dicek = (
     <Kotak alas="putih" r={28} p={8} style={{ paddingTop: 18 }}><Judul s={20} style={{ paddingHorizontal: 14, paddingBottom: 6 }}>Perlu dicek</Judul>
-      {r.perlu_dicek.length ? r.perlu_dicek.map((p) => { const I = p.tingkat === 'penting' ? TriangleAlertIcon : InfoIcon; return <Tekan key={p.id} skala={0.985} onTekan={() => pergi(p.tautan)} style={{ minHeight: 64, borderRadius: 22, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 13 }}><Kotak tengah alas={p.tingkat === 'penting' ? 'peach' : 'biru'} r={16} style={{ width: 44, height: 44 }}><I size={21} color={W.teks} /></Kotak><T style={{ flex: 1 }}>{p.teks}</T></Tekan>; }) : <T w="sekunder" style={{ paddingHorizontal: 14, paddingBottom: 14 }}>Aman, nggak ada yang nunggu kamu.</T>}
+      {perlu.length ? perlu.map((p) => { const I = p.tingkat === 'penting' ? TriangleAlertIcon : InfoIcon; return <Tekan key={p.id} skala={0.985} onTekan={() => pergi(p.tautan)} style={{ minHeight: 64, borderRadius: 22, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 13 }}><Kotak tengah alas={p.tingkat === 'penting' ? 'peach' : 'biru'} r={16} style={{ width: 44, height: 44 }}><I size={21} color={W.teks} /></Kotak><T style={{ flex: 1 }}>{p.teks}</T></Tekan>; }) : <T w="sekunder" style={{ paddingHorizontal: 14, paddingBottom: 14 }}>Aman, nggak ada yang nunggu kamu.</T>}
     </Kotak>
   );
   const angkanya = lain.length > 0 && <Kotak alas="putih" r={28} p={8}>{lain.map((a) => <Tekan key={a.kunci} skala={0.985} onTekan={() => pergi(a.tautan)} style={{ minHeight: 64, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}><T style={{ flex: 1 }}>{a.label}</T><T x s={22} angka><Angka nilai={Number(a.nilai)} format={a.satuan === 'rupiah' ? rupiah : String} /></T><ChevronRightIcon size={20} color={W.sekunder} /></Tekan>)}</Kotak>;

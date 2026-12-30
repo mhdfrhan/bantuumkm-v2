@@ -521,6 +521,7 @@ var sweeps = []struct {
 	{"Nomor kirim yang udah lama", (*dbgen.Queries).SweepKeys},
 	{"Surat yang udah terkirim atau kedaluwarsa", (*dbgen.Queries).SweepMail},
 	{"Pesan dari situs yang udah lama selesai", (*dbgen.Queries).SweepLetters},
+	{"Catatan keamanan dan perawatan yang lewat 60 hari", (*dbgen.Queries).SweepTraces},
 }
 
 // maintain membersihkan yang sudah tidak berguna. Data usaha, uang, dan catatan tim tidak pernah disentuh.

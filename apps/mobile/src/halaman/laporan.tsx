@@ -74,8 +74,8 @@ export default function LaporanUsaha() {
       <View style={{ flexDirection: lebar >= 560 ? 'row' : 'column', flexWrap: lebar >= 560 ? 'wrap' : 'nowrap', gap: 10, justifyContent: 'space-between' }}>
         {(!kunci || peran === PEMILIK) && <Pilihan tanpaLabel label="Bentuk laporan" alas="putih" opsi={BENTUK} nilai={bentuk} onUbah={aturBentuk} style={lebar >= 560 && { width: 200 }} />}
         {(!detail || !kunci) && <Pilihan tanpaLabel label="Periode" alas="putih" opsi={detail ? PERIODE_PANJANG : PERIODE_PANJANG.slice(0, 3)} nilai={detail ? dipilih : periode} onUbah={aturPeriode} style={lebar >= 560 && { width: detail ? 420 : 340 }} />}
-        {khusus('unduh') && (!detail || !kunci) && <Kotak baris lipat gap={10}><TombolUnduh onCsv={csv} ketCsv={detail && dipilih === 'kuartal' ? 'Angkanya aja, 30 hari terakhir.' : undefined} onExcel={excel} />
-          {!detail && dari.data && <Tombol gaya="putih" Ikon={Share2Icon} teks="Bagikan" onTekan={() => kirim(dari.data!)} />}</Kotak>}
+        {khusus('unduh') && (!detail || !kunci) && <Kotak baris lipat gap={10}><TombolUnduh luar={{ flexGrow: 1 }} onCsv={csv} ketCsv={detail && dipilih === 'kuartal' ? 'Angkanya aja, 30 hari terakhir.' : undefined} onExcel={excel} />
+          {!detail && dari.data && <Tombol gaya="putih" luar={{ flexGrow: 1 }} Ikon={Share2Icon} teks="Bagikan" onTekan={() => kirim(dari.data!)} />}</Kotak>}
       </View>
       {detail ? kunci ? <DetailTerkunci kunci={kunci} /> : <Detail periode={dipilih} /> : <Ambil dari={dari}>{(l) => {
         const [jual, keluar, belum, ganda, sisa] = [Number(l.jual), Number(l.pengeluaran), Number(l.tanpa_modal), Number(l.upah_ganda ?? 0), untung(l)];

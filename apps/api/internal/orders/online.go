@@ -21,7 +21,7 @@ import (
 
 // Pesanan dari toko online. Harganya dihitung dan kerjaannya dibuat lewat jalan yang sama dengan pesanan yang dicatat staf.
 const (
-	OnlineBoard = "pesanan"
+	OnlineBoard = catalog.OnlineBoard
 )
 
 var soldOut = problem.Rule("OUT_OF_STOCK", "Stoknya nggak cukup buat sebanyak itu. Kurangi dulu, ya.")

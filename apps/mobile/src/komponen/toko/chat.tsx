@@ -64,7 +64,7 @@ function Obrolan({ c, terbuka, onTutup }: { c: ChatToko | null; terbuka: boolean
   }
   const aturBlok = async (ya: boolean) => { const h = await layanan.blokirChatToko(cabang, id, ya); if (h.ok) { aturBlokir(ya); if (ya) kabari('Pembelinya diblokir'); } else ingatkan(h.galat.pesan); };
   return (
-    <Panel buka={terbuka} onBuka={(y) => { if (!y) onTutup(); }} judul={c?.name || 'Pembeli'} ket="Jangan minta kata sandi atau kode OTP pembeli." turun={ujung?.id ?? ''}
+    <Panel buka={terbuka} onBuka={(y) => { if (!y) onTutup(); }} judul={c?.name || 'Pembeli'} ket="Jangan minta kata sandi atau kode OTP pembeli." turun={ujung?.id ?? ''} milikku={ujung?.from === 'shop'}
       kaki={jawab && (blokir ? <Kotak alas="abu" r={22} px={18} py={13}><T rata="center">Pembeli ini lagi diblokir, jadi nggak bisa saling chat.</T></Kotak> : <KetikPesan label="Tulis balasan" contoh="Tulis balasan" maks={1000} nilai={tulis} onUbah={aturTulis} onKirim={() => void kirim()} sibuk={sibuk} />)}>
       {!!next && <Tombol u="kecil" gaya="kedua" luar={{ alignSelf: 'center' }} teks="Pesan sebelumnya" onTekan={async () => { const h = await layanan.isiChatToko(cabang, id, next); if (h.ok) aturLama({ items: [...h.data.items, ...(lama?.items ?? [])], ...(h.data.next && { next: h.data.next }) }); else ingatkan(h.galat.pesan); }} />}
       {!dari.data && !dari.galat ? <Memuat baris={2} /> : isi.map((m) => { const w = m.from === 'shop' ? 'putih' : 'teks'; return <Gelembung key={m.id} dari={m.from === 'shop' ? 'kamu' : 'kami'}><T w={w}>{m.text}</T><T s={15} w={w} rata="right">{m.from === 'shop' && m.sender ? `${m.sender}, ` : ''}{kapan(m.at)}</T></Gelembung>; })}

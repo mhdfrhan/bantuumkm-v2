@@ -38,7 +38,9 @@ function Satu({ h, toko, wa, kunci, onKembali, onChat }: { h: HalamanToko; toko:
   useEffect(() => { void muat(); }, [muat]);
   const bayar = p?.payment?.status === 'waiting';
   const jalan = !p || p.status === 'pending' || (p.status === 'accepted' && p.stage !== p.stages?.at(-1));
-  /* Pembeli nggak punya akun, jadi keadaannya ditanya sesekali dan makin jarang. Berhenti sendiri kalau halamannya ditutup. */
+  /* Begitu tokonya menerima, menolak, atau memindahkan tahapnya, server langsung mengabari. */
+  useEffect(() => (jalan ? toko.dengarPesanan({ id, key }, { berubah: () => void muat(), sambung: () => {} }) : undefined), [jalan, toko, id, key, muat]);
+  /* Cadangannya: keadaannya tetap ditanya sesekali dan makin jarang. Berhenti sendiri kalau halamannya ditutup. */
   useEffect(() => (jalan ? tanyaMelar(() => void muat(), bayar ? 5000 : 12000, bayar ? 20000 : 90000) : undefined), [jalan, bayar, muat]);
   if (!p) return <Bingkai judul="Pesananku" onKembali={onKembali}>{galat ? <Gagal pesan={galat.kode === 'not_found' ? 'Pesanannya udah nggak disimpan.' : galat.pesan} onUlang={() => void muat()} /> : <Memuat baris={3} />}</Bingkai>;
   const kata = KATA[p.status], tahap = p.stages ?? [], sampai = tahap.indexOf(p.stage ?? '');

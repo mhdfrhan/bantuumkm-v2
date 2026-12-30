@@ -13,7 +13,7 @@ import { Formulir, GalatUmum, Isian, IsianPilih, PilihKecil } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Saklar } from '@/ui/pilihan';
-import { W } from '@/ui/warna';
+import { useLayar, W } from '@/ui/warna';
 import { Catatan, TombolYakin } from '@/komponen/alat';
 import { PanelNaikPaket } from '@/komponen/beli-paket';
 import { Inisial } from '@/komponen/foto-barang';
@@ -23,6 +23,7 @@ import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 type Terpakai = PeranUsaha & { dipakai: number };
 const KOSONG: Terpakai = { id: '', nama: '', keterangan: '', bawaan: false, hak: { ringkasan: 'sendiri' }, khusus: [], dipakai: 0 };
 export function DaftarPeran() {
+  const { isi: lebar } = useLayar();
   const { kunciPaket, muatUlang } = useRuang();
   const kunci = kunciPaket('peran_sendiri');
   const [naik, aturNaik] = useState<FiturPaket | null>(null);
@@ -34,7 +35,7 @@ export function DaftarPeran() {
     <Ambil dari={dari}>{({ isi }) => (
       <>
         <T w="sekunder" style={{ paddingHorizontal: 12 }}>Kamu yang nentuin tiap peran bisa buka apa. Pilih satu buat diatur, atau bikin sendiri.</T>
-        <Tombol Ikon={kunci ? LockIcon : PlusIcon} gaya={kunci ? 'kedua' : 'utama'} teks="Bikin peran" luar={{ alignSelf: 'flex-start' }} onTekan={() => (kunci ? aturNaik(kunci) : buka(KOSONG))} />
+        <Tombol Ikon={kunci ? LockIcon : PlusIcon} gaya={kunci ? 'kedua' : 'utama'} teks="Bikin peran" luar={lebar >= 600 && { alignSelf: 'flex-start' }} onTekan={() => (kunci ? aturNaik(kunci) : buka(KOSONG))} />
         <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); buka(KOSONG); }} />
         <Daftar>{isi.map((p, n) => {
           const menu = modul.filter((m) => cariModul(m.kunci)!.halaman && p.hak[m.kunci]).length;

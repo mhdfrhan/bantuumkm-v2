@@ -16,7 +16,7 @@ import { KabarBantuan } from './kabar-bantuan';
 import { KabarLangganan } from './kabar-langganan';
 import { BISA_GANTI, useKunci } from './kunci-layar';
 import { Akunku } from './akunku';
-import { AjakNotifikasi, Lonceng, PenerimaNotif } from './notifikasi';
+import { AjakNotifikasi, AngkaMenu, DI_IKON, Lonceng, PenerimaNotif, useAngkaMenu } from './notifikasi';
 import { keluarAkun, useMenuKini, useModulKini, useRuang, type MenuItem } from './ruang';
 
 const SEMUA_CABANG = new Set(['ringkasan', 'laporan']);
@@ -53,6 +53,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
     return () => b.remove();
   }, [kini, router]);
   const depan = menu.slice(0, 4);
+  const angka = useAngkaMenu(), jumlah = (isi: MenuItem[]) => isi.reduce((a, m) => a + (angka[m.kunci] ?? 0), 0);
   const posisi = depan.findIndex((m) => m.kunci === nyala);
   const bernama = SEMUA_CABANG.has(kini) ? cabangId : cabang;
   const tempat = bernama ? bisnis.cabang.find((c) => c.id === bernama)!.nama : 'Semua cabang';
@@ -60,7 +61,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
   const bisaPindah = !satuCabang && !TANPA_CABANG.has(kini);
   const pilihan = [...(SEMUA_CABANG.has(kini) ? [{ nilai: '', teks: 'Semua cabang' }] : []), ...bisnis.cabang.map((c) => ({ nilai: c.id, teks: c.istirahat ? `${c.nama}, lagi istirahat` : c.nama }))];
   const avatar = <Tekan label="Akun dan petugas" onTekan={() => bukaAkun(true)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: W.hijau, alignItems: 'center', justifyContent: 'center' }}><T x s={18} w="putih">{sesi.pengguna.nama.slice(0, 1).toUpperCase()}</T></Tekan>;
-  const petakMenu = (isi: MenuItem[]) => <Petak kolom={2} gap={10}>{isi.map((m, n) => { const I = ikonModul(m.modul, m.bagian); return <Naik key={m.kunci} n={n} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(m)} keadaan={{ selected: m.kunci === layar?.kunci }} style={{ flex: 1, minHeight: 96, borderRadius: 22, padding: 15, justifyContent: 'space-between', gap: 10, backgroundColor: m.kunci === layar?.kunci ? W.mint : W.abu }}><I size={24} color={W.teks} strokeWidth={2.2} /><B maxFontSizeMultiplier={1.15}>{m.label}</B></Tekan></Naik>; })}</Petak>;
+  const petakMenu = (isi: MenuItem[]) => <Petak kolom={2} gap={10}>{isi.map((m, n) => { const I = ikonModul(m.modul, m.bagian); return <Naik key={m.kunci} n={n} style={{ flex: 1 }}><Tekan skala={0.96} luar={{ flex: 1 }} onTekan={() => pergi(m)} keadaan={{ selected: m.kunci === layar?.kunci }} style={{ flex: 1, minHeight: 96, borderRadius: 22, padding: 15, justifyContent: 'space-between', gap: 10, backgroundColor: m.kunci === layar?.kunci ? W.mint : W.abu }}><Kotak baris antara><I size={24} color={W.teks} strokeWidth={2.2} /><AngkaMenu n={angka[m.kunci]} /></Kotak><B maxFontSizeMultiplier={1.15}>{m.label}</B></Tekan></Naik>; })}</Petak>;
   /* Susunannya selalu sama di semua ukuran, jadi memutar HP tidak mengosongkan keranjang. */
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: W.abu, paddingTop: aman.top }}>
@@ -68,8 +69,8 @@ export function Kerangka({ children }: { children: ReactNode }) {
         <View style={{ width: LEBAR_REL + 12 + aman.left, paddingLeft: 12 + aman.left, paddingVertical: 12, paddingBottom: Math.max(aman.bottom, 12) }}>
           <View accessibilityRole="tablist" style={{ flex: 1, backgroundColor: W.putih, borderRadius: 28, padding: 6 }}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 4, justifyContent: pendek ? 'flex-start' : 'center' }}>
-              {[...menu, ...[...sisanya, ...urusan].filter((m) => m.kunci === layar?.kunci)].map((m) => <ItemRel key={m.kunci} Ikon={ikonModul(m.modul, m.bagian)} label={m.label} nyala={m.kunci === nyala} onTekan={() => pergi(m)} />)}
-              <ItemRel Ikon={MenuIcon} label="Lainnya" onTekan={() => bukaLainnya(true)} />
+              {[...menu, ...[...sisanya, ...urusan].filter((m) => m.kunci === layar?.kunci)].map((m) => <ItemRel key={m.kunci} Ikon={ikonModul(m.modul, m.bagian)} label={m.label} nyala={m.kunci === nyala} n={angka[m.kunci]} onTekan={() => pergi(m)} />)}
+              <ItemRel Ikon={MenuIcon} label="Lainnya" n={jumlah([...sisanya, ...urusan])} onTekan={() => bukaLainnya(true)} />
             </ScrollView>
           </View>
         </View>
@@ -91,7 +92,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
         <KabarLangganan />
         <View style={{ flex: 1 }}>{children}</View>
       </View>
-      {!rel && <MenuBawah isi={depan} posisi={posisi} onPergi={pergi} onLainnya={() => bukaLainnya(true)} />}
+      {!rel && <MenuBawah isi={depan} angka={[...depan.map((m) => angka[m.kunci] ?? 0), jumlah([...menu.slice(4), ...sisanya, ...urusan])]} posisi={posisi} onPergi={pergi} onLainnya={() => bukaLainnya(true)} />}
       <Panel buka={lainnya} onBuka={bukaLainnya} judul="Semua menu">
         {petakMenu([...menu.slice(4), ...sisanya])}
         {urusan.length > 0 && <><T w="sekunder" style={{ paddingTop: 8 }}>Urusan sama BantuUMKM</T>{petakMenu(urusan)}</>}
@@ -102,15 +103,15 @@ export function Kerangka({ children }: { children: ReactNode }) {
     </View>
   );
 }
-const ItemRel = ({ Ikon, label, nyala, onTekan }: { Ikon: LucideIcon; label: string; nyala?: boolean; onTekan: () => void }) => (
-  <Tekan peran="tab" keadaan={{ selected: !!nyala }} onTekan={onTekan} style={{ minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2, paddingVertical: 8, backgroundColor: nyala ? W.hijau : W.kosong }}><Ikon size={24} color={nyala ? W.putih : W.teks} strokeWidth={2.2} /><B s={13} w={nyala ? 'putih' : 'teks'} rata="center" maxFontSizeMultiplier={1.1}>{label}</B></Tekan>
+const ItemRel = ({ Ikon, label, nyala, n, onTekan }: { Ikon: LucideIcon; label: string; nyala?: boolean; n?: number; onTekan: () => void }) => (
+  <Tekan peran="tab" keadaan={{ selected: !!nyala }} onTekan={onTekan} style={{ minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2, paddingVertical: 8, backgroundColor: nyala ? W.hijau : W.kosong }}><Ikon size={24} color={nyala ? W.putih : W.teks} strokeWidth={2.2} /><AngkaMenu n={n} terang={nyala} style={DI_IKON} /><B s={13} w={nyala ? 'putih' : 'teks'} rata="center" maxFontSizeMultiplier={1.1}>{label}</B></Tekan>
 );
 /** Menu bawah dengan alas hijau yang meluncur ke menu yang sedang dibuka. */
-function MenuBawah({ isi, posisi, onPergi, onLainnya }: { isi: MenuItem[]; posisi: number; onPergi: (m: MenuItem) => void; onLainnya: () => void }) {
+function MenuBawah({ isi, angka, posisi, onPergi, onLainnya }: { isi: MenuItem[]; /** Sesuai urutan tombolnya, yang terakhir buat Lainnya. */ angka: number[]; posisi: number; onPergi: (m: MenuItem) => void; onLainnya: () => void }) {
   const { aman, lebar } = useLayar();
   const sempit = lebar < 360;
   /* Label sepanjang "Suku cadang" baru muat kalau hurufnya sedikit lebih kecil. */
-  const huruf = sempit || (lebar < 430 && isi.some((m) => m.label.length > 10)) ? 11 : lebar < 430 ? 12 : 13;
+  const huruf = sempit || (lebar < 430 && isi.some((m) => m.label.length > 10)) ? 10.5 : lebar < 430 ? 12 : 13;
   const diam = useReducedMotion();
   const [l, ukur] = useState(0);
   const satu = l / (isi.length + 1);
@@ -124,8 +125,8 @@ function MenuBawah({ isi, posisi, onPergi, onLainnya }: { isi: MenuItem[]; posis
   return (
     <View accessibilityRole="tablist" style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(aman.bottom, 10), borderRadius: 28, backgroundColor: W.putih, padding: 6, boxShadow: '0 6px 28px rgba(16,38,29,0.16)' }}>
       <View onLayout={(e) => ukur(e.nativeEvent.layout.width)} style={{ flexDirection: 'row' }}>
-        <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: satu, borderRadius: 22, backgroundColor: W.hijau }, gaya]} />
-        {[...isi.map((m) => ({ I: ikonModul(m.modul, m.bagian), label: m.label, tekan: () => onPergi(m) })), { I: MenuIcon, label: 'Lainnya', tekan: onLainnya }].map((m, n) => <Tekan key={m.label} peran="tab" keadaan={{ selected: n === posisi }} onTekan={m.tekan} luar={{ flex: 1 }} style={{ minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 }}><m.I size={24} color={n === posisi ? W.putih : W.teks} strokeWidth={2.2} /><B s={huruf} rata="center" w={n === posisi ? 'putih' : 'teks'} maxFontSizeMultiplier={1.1} numberOfLines={sempit ? 2 : 1} style={sempit ? { lineHeight: 13 } : lebar < 430 && { letterSpacing: -0.3 }}>{m.label}</B></Tekan>)}
+        <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: -1, width: satu + 2, borderRadius: 22, backgroundColor: W.hijau }, gaya]} />
+        {[...isi.map((m) => ({ I: ikonModul(m.modul, m.bagian), label: m.label, tekan: () => onPergi(m) })), { I: MenuIcon, label: 'Lainnya', tekan: onLainnya }].map((m, n) => <Tekan key={m.label} peran="tab" keadaan={{ selected: n === posisi }} onTekan={m.tekan} luar={{ flex: 1 }} style={{ minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 }}><m.I size={24} color={n === posisi ? W.putih : W.teks} strokeWidth={2.2} /><AngkaMenu n={angka[n]} terang={n === posisi} style={DI_IKON} /><B s={huruf} rata="center" w={n === posisi ? 'putih' : 'teks'} maxFontSizeMultiplier={huruf < 12 ? 1 : 1.1} numberOfLines={sempit ? 2 : 1} style={sempit ? { lineHeight: 13 } : lebar < 430 && { letterSpacing: -0.3 }}>{m.label}</B></Tekan>)}
       </View>
     </View>
   );

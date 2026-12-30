@@ -68,7 +68,7 @@ function Obrolan({ c, terbuka, onTutup }: { c: ChatToko | null; terbuka: boolean
         {next && <Button variant="secondary" size="sm" className="justify-self-center" onClick={async () => { const h = await layanan.isiChatToko(cabang, id, next); if (h.ok) aturLama({ items: [...h.data.items, ...(lama?.items ?? [])], ...(h.data.next && { next: h.data.next }) }); else ingatkan(h.galat.pesan); }}>Pesan sebelumnya</Button>}
         {isi.map((m) => <Gelembung key={m.id} dari={m.from === 'shop' ? 'kamu' : 'kami'}><span className="whitespace-pre-line">{m.text}</span><span className="block pt-1 text-right text-[0.9375rem] opacity-80">{m.from === 'shop' && m.sender && `${m.sender}, `}{kapan(m.at)}</span></Gelembung>)}
         {dari.data?.seen && ujung?.from === 'shop' && <p className="text-right text-base text-sekunder">Udah dibaca</p>}
-        <UjungObrolan kunci={ujung?.id ?? ''} />
+        <UjungObrolan kunci={ujung?.id ?? ''} milikku={ujung?.from === 'shop'} />
       </div>}
       {jawab && id && <div className="flex justify-center">{blokir ? <Button variant="secondary" onClick={async () => { const h = await layanan.blokirChatToko(cabang, id, false); if (h.ok) aturBlokir(false); else ingatkan(h.galat.pesan); }}><BanIcon />Buka blokir</Button> : <TombolYakin teks="Blokir pembeli ini" yakin="Yakin? Dia nggak bisa chat lagi" onYakin={async () => { const h = await layanan.blokirChatToko(cabang, id, true); if (h.ok) { aturBlokir(true); kabari('Pembelinya diblokir'); } else ingatkan(h.galat.pesan); }} />}</div>}
     </Panel>

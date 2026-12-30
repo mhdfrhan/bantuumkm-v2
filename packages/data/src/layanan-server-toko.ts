@@ -323,7 +323,7 @@ export function buatToko(alat: Alat): Partial<Layanan> {
     permintaan: (cabang) => ambil(cab(cabang, '/approvals'), (x: S['Approval']) => ({ id: x.id, jenis: x.kind === 'return' ? 'retur' as const : x.kind === 'offline' ? 'putus' as const : 'harga' as const, waktu: x.at, oleh: x.actor, judul: x.title, alasan: x.reason, awal: x.gross, total: x.total, persen: x.discount_bp / 100, boleh: x.can_decide })),
     putuskan: async (cabang, id, setuju, catatan) => kosong(await minta('POST', cab(cabang, `/approvals/${id}`), { isi: { approve: setuju, note: catatan } satisfies S['DecideRequest'], sekali: true })),
     async bagikanNota(cabang, jenis, id) {
-      return ubah(await (jenis === 'transaksi' ? minta<S['ReceiptLink']>('PUT', cab(cabang, `/sales/${id}/link`)) : minta<S['ReceiptLink']>('POST', cab(cabang, `/orders/${id}/link`))), (h) => ({ kode: h.code }));
+      return ubah(await (jenis === 'transaksi' ? minta<S['ReceiptLink']>('PUT', cab(cabang, `/sales/${id}/link`)) : minta<S['ReceiptLink']>('POST', cab(cabang, `/orders/${id}/link`))), (h) => ({ kode: h.code, ...(h.phone && { nomor: h.phone }) }));
     },
     cabutNota: async (cabang, jenis, id) => kosong(await minta('DELETE', cab(cabang, `/${jenis === 'transaksi' ? 'sales' : 'orders'}/${id}/link`))),
     async notaPublik(kode) {

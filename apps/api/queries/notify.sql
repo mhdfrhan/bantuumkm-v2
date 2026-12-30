@@ -8,9 +8,15 @@ WHERE m.tenant_id = $1 AND m.status = 'active' AND m.user_id IS NOT NULL AND r.d
 ORDER BY m.id;
 
 -- name: InsertNotification :one
-INSERT INTO notifications (tenant_id, business_id, outlet_id, kind, event_key, title, summary, details, module)
-VALUES ($1, sqlc.narg(business_id)::uuid, sqlc.narg(outlet_id)::uuid, $2, $3, $4, $5, $6, sqlc.narg(module)::text)
+INSERT INTO notifications (tenant_id, business_id, outlet_id, kind, event_key, title, summary, details, module, id)
+VALUES ($1, sqlc.narg(business_id)::uuid, sqlc.narg(outlet_id)::uuid, $2, $3, $4, $5, $6, sqlc.narg(module)::text, coalesce(sqlc.narg(id)::uuid, gen_random_uuid()))
 ON CONFLICT (tenant_id, event_key) DO NOTHING RETURNING id, created_at;
+
+-- name: TakeBackNotification :many
+-- Dibuang supaya bisa ditulis lagi dengan nomor yang sama. Penerima dan antreannya ikut hilang.
+WITH old AS (DELETE FROM notifications n WHERE n.tenant_id = $1 AND n.event_key = $2 RETURNING n.id),
+  queued AS (DELETE FROM identity.push_outbox o USING old WHERE o.tenant_id = $1 AND o.notification_id = old.id)
+SELECT id FROM old;
 
 -- name: InsertRecipients :exec
 INSERT INTO notification_recipients (tenant_id, notification_id, user_id, created_at) SELECT $1, $2, u, $3 FROM unnest(sqlc.arg(users)::uuid[]) u;
@@ -23,7 +29,7 @@ SELECT $1, $2, d.user_id, d.id, $3 FROM identity.push_devices d WHERE d.user_id 
 ON CONFLICT (notification_id, device_id) DO NOTHING;
 
 -- name: ListNotifications :many
-SELECT n.id, n.business_id, n.outlet_id, o.name AS outlet, n.kind, n.title, n.summary, n.details, n.module, n.created_at, r.read_at
+SELECT n.id, n.business_id, n.outlet_id, o.name AS outlet, n.kind, n.event_key, n.title, n.summary, n.details, n.module, n.created_at, r.read_at
 FROM notification_recipients r JOIN notifications n ON n.tenant_id = r.tenant_id AND n.id = r.notification_id
 LEFT JOIN outlets o ON o.tenant_id = n.tenant_id AND o.id = n.outlet_id
 WHERE r.tenant_id = $1 AND r.user_id = $2 AND (n.business_id IS NULL OR n.business_id = $3) AND (sqlc.narg(id)::uuid IS NULL OR n.id = sqlc.narg(id)::uuid)
@@ -37,10 +43,13 @@ WHERE r.tenant_id = $1 AND r.user_id = $2 AND r.read_at IS NULL AND (n.business_
 -- name: MarkRead :exec
 UPDATE notification_recipients r SET read_at = now() FROM notifications n
 WHERE n.tenant_id = r.tenant_id AND n.id = r.notification_id AND r.tenant_id = $1 AND r.user_id = $2 AND r.read_at IS NULL AND (n.business_id IS NULL OR n.business_id = $3)
-  AND (n.id = ANY(sqlc.arg(ids)::uuid[]) OR r.created_at <= sqlc.narg(until)::timestamptz);
+  AND (n.id = ANY(sqlc.arg(ids)::uuid[]) OR r.created_at <= sqlc.narg(until)::timestamptz OR n.module = sqlc.narg(menu)::text);
+
+-- name: DropMyNotifications :one
+SELECT drop_my_notifications(sqlc.arg(business_id)::uuid, sqlc.arg(ids)::uuid[], sqlc.arg(seen)::boolean)::bigint AS gone;
 
 -- name: FindMyNotification :one
-SELECT n.business_id, n.outlet_id, n.module, r.read_at FROM notification_recipients r JOIN notifications n ON n.tenant_id = r.tenant_id AND n.id = r.notification_id
+SELECT n.business_id, n.outlet_id, n.module, n.kind, n.event_key, n.title, n.summary, r.read_at FROM notification_recipients r JOIN notifications n ON n.tenant_id = r.tenant_id AND n.id = r.notification_id
 WHERE r.tenant_id = $1 AND r.user_id = $2 AND n.id = $3;
 
 -- name: ListMutedKinds :many
@@ -125,8 +134,8 @@ WHERE m.tenant_id = $1 AND t.business_id = $2 AND m.sender = 'team' AND NOT m.in
 -- Token yang sama di akun lain berarti HP-nya ganti orang, jadi pindah, bukan dobel. Antrean orang lamanya ikut dibuang.
 WITH old AS (DELETE FROM identity.push_devices WHERE push_devices.token_hash <> $4 AND push_devices.device_hash = $2 AND push_devices.user_id = $1),
   moved AS (DELETE FROM identity.push_outbox USING identity.push_devices d WHERE d.id = push_outbox.device_id AND d.token_hash = $4 AND d.user_id <> $1 AND push_outbox.state = 'waiting')
-INSERT INTO identity.push_devices (user_id, device_hash, platform, token_hash, sealed_token) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (token_hash) DO UPDATE SET user_id = excluded.user_id, device_hash = excluded.device_hash, platform = excluded.platform, sealed_token = excluded.sealed_token, used_at = now();
+INSERT INTO identity.push_devices (user_id, device_hash, platform, token_hash, sealed_token, sealed_key) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (token_hash) DO UPDATE SET user_id = excluded.user_id, device_hash = excluded.device_hash, platform = excluded.platform, sealed_token = excluded.sealed_token, sealed_key = excluded.sealed_key, used_at = now();
 
 -- name: DropPushDevice :exec
 DELETE FROM identity.push_devices WHERE user_id = $1 AND device_hash = $2;
@@ -143,7 +152,7 @@ DELETE FROM identity.push_devices WHERE id IN (SELECT d.id FROM identity.push_de
 WITH due AS (SELECT o.id FROM identity.push_outbox o WHERE o.state = 'waiting' AND o.next_at <= now() ORDER BY o.next_at, o.id LIMIT sqlc.arg(size) FOR UPDATE SKIP LOCKED)
 UPDATE identity.push_outbox o SET attempts = o.attempts + 1, next_at = now() + make_interval(secs => 30 * (1 << least(o.attempts, 6)))
 FROM due, identity.push_devices d WHERE o.id = due.id AND d.id = o.device_id
-RETURNING o.id, o.tenant_id, o.notification_id, o.user_id, o.device_id, o.kind, o.attempts, o.created_at, d.platform, d.sealed_token, d.user_id AS holder;
+RETURNING o.id, o.tenant_id, o.notification_id, o.user_id, o.device_id, o.kind, o.attempts, o.created_at, d.platform, d.sealed_token, d.sealed_key, d.user_id AS holder;
 
 -- name: FinishPush :exec
 UPDATE identity.push_outbox SET state = $2, why = $3, done_at = now() WHERE id = $1 AND state = 'waiting';
@@ -152,7 +161,8 @@ UPDATE identity.push_outbox SET state = $2, why = $3, done_at = now() WHERE id =
 DELETE FROM identity.push_devices WHERE id = $1;
 
 -- name: PushedSince :one
-SELECT count(DISTINCT notification_id) AS total, coalesce(bool_or(device_id = sqlc.arg(device_id)::uuid AND kind = sqlc.arg(kind)::text AND done_at > now() - interval '10 minutes'), false)::boolean AS recent
+-- Yang mendesak tidak ikut dihitung, jadi chat yang ramai tidak menghabiskan jatah kabar lain.
+SELECT count(DISTINCT notification_id) FILTER (WHERE kind <> ALL(sqlc.arg(urgent)::text[])) AS total, coalesce(bool_or(device_id = sqlc.arg(device_id)::uuid AND kind = sqlc.arg(kind)::text AND done_at > now() - interval '10 minutes'), false)::boolean AS recent
 FROM identity.push_outbox WHERE user_id = $1 AND state = 'sent' AND done_at >= sqlc.arg(since)::timestamptz;
 
 -- name: SweepPushes :execrows
@@ -161,3 +171,16 @@ DELETE FROM identity.push_outbox WHERE state <> 'waiting' AND done_at < now() - 
 -- name: KnowsDevice :one
 -- any_device salah berarti ini pertama kalinya orang itu masuk, jadi bukan perangkat baru yang perlu diwaspadai.
 SELECT EXISTS (SELECT 1 FROM identity.known_devices a WHERE a.user_id = $1) AS any_device, EXISTS (SELECT 1 FROM identity.known_devices b WHERE b.user_id = $1 AND b.token_hash = $2) AS this_device;
+
+-- name: ListWaitingChats :many
+SELECT id, burst FROM store_chats WHERE tenant_id = $1 AND outlet_id = $2 AND staff_unread > 0 AND blocked_at IS NULL AND last_at <= sqlc.arg(before)::timestamptz AND last_at > sqlc.arg(after)::timestamptz ORDER BY last_at LIMIT 50;
+
+-- name: CountStoreWaits :many
+-- Pesanan dan chat toko online yang masih menunggu, tiap cabangnya. Syaratnya sama dengan angka di halaman Toko online.
+SELECT outlet_id, sum(orders)::bigint AS orders, sum(chats)::bigint AS chats, sum(ready)::bigint AS ready FROM (
+  SELECT r.outlet_id, count(*) AS orders, 0 AS chats, 0 AS ready FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'pending' AND r.created_at > sqlc.arg(after)::timestamptz
+    AND (r.pay = 'whatsapp' OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid')) GROUP BY r.outlet_id
+  UNION ALL SELECT c.outlet_id, 0, count(*), 0 FROM store_chats c WHERE c.tenant_id = $1 AND c.business_id = $2 AND c.staff_unread > 0 AND c.blocked_at IS NULL GROUP BY c.outlet_id
+  UNION ALL SELECT o.outlet_id, 0, 0, count(*) FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
+    WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'accepted' AND o.stage = sqlc.arg(first_stage)::text AND o.closed_at IS NULL AND o.cancelled_at IS NULL AND o.deleted_at IS NULL GROUP BY o.outlet_id
+) x GROUP BY outlet_id;

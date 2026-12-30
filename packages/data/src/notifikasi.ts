@@ -1,7 +1,8 @@
 /** Jenis notifikasi dan siapa yang dapat. Sasarannya dari izin menu, bukan nama peran, jadi peran buatan sendiri ikut benar. Rencana lengkapnya di docs/rancangan/notifikasi.md. */
 import { PEMILIK } from './peran';
 import { cariModul } from './peta';
-import type { Hak, Notifikasi } from './tipe';
+import type { BelumNotif, Hak, Notifikasi, Ringkasan } from './tipe';
+export type { BelumNotif };
 import { formatHariPanjang, formatJam, formatPanjang, hariIniTeks } from './waktu';
 
 export type JenisNotif = {
@@ -49,6 +50,20 @@ export function dapatNotif(j: JenisNotif, l: LihatNotif): boolean {
   const h = m ? l.hak(m) : null;
   return !!h && (!j.hak || j.hak.includes(h));
 }
+export const BELUM_KOSONG: BelumNotif = { jumlah: 0, menu: {}, toko: { pesanan: 0, chat: 0, proses: 0 } };
+/** Angka di tiap menu. Modul yang dipecah jadi beberapa menu, misalnya cucian, angkanya cuma di menu pertamanya supaya nggak dobel. */
+export function angkaMenu(b: BelumNotif, menu: readonly { kunci: string; modul: string }[]): Record<string, number> {
+  const isi: Record<string, number> = {}, udah = new Set<string>();
+  for (const m of menu) { if (udah.has(m.modul)) continue; udah.add(m.modul); const n = b.menu[m.modul] ?? 0; if (n > 0) isi[m.kunci] = n; }
+  return isi;
+}
+export const teksAngka = (n: number) => (n > 99 ? '99+' : String(n));
+/** Yang nunggu di toko online, buat "Perlu dicek" di Beranda. */
+export const dicekToko = ({ toko }: BelumNotif): Ringkasan['perlu_dicek'] => [
+  ...(toko.pesanan ? [{ id: 'toko-pesanan', modul: 'toko_online', teks: `${toko.pesanan} pesanan online belum dijawab`, tingkat: 'penting' as const, tautan: 'toko_online?bagian=pesanan' }] : []),
+  ...(toko.chat ? [{ id: 'toko-chat', modul: 'toko_online', teks: `${toko.chat} chat pembeli belum dibaca`, tingkat: 'penting' as const, tautan: 'toko_online?bagian=chat' }] : []),
+  ...(toko.proses ? [{ id: 'toko-proses', modul: 'pesanan', teks: `${toko.proses} pesanan online tinggal kamu proses`, tingkat: 'penting' as const, tautan: 'pesanan' }] : []),
+];
 /** Judul kelompok harinya di riwayat. */
 export const hariNotif = (w: string) => (hariIniTeks(w) === hariIniTeks() ? 'Hari ini' : hariIniTeks(w) === hariIniTeks(Date.now() - 86400000) ? 'Kemarin' : formatHariPanjang(w));
 /** Rincian yang selalu ada: hari, tanggal, jam, cabang, dan kenapa orang ini dapat. */

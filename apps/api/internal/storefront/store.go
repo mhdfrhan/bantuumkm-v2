@@ -19,6 +19,7 @@ import (
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/identity"
 	"bantuumkm/api/internal/money"
+	"bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/orders"
 	"bantuumkm/api/internal/photos"
 	"bantuumkm/api/internal/platform/db"
@@ -33,7 +34,7 @@ const (
 	pageSize     = 50
 	slugRest     = 30 * 24 * time.Hour
 	mostSlugs    = 10
-	requestAge   = 24 * time.Hour
+	requestAge   = notify.StoreRequestAge
 	largeSide    = 1600
 	smallSide    = 640
 	largeBytes   = 900_000

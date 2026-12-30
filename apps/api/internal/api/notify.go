@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 
@@ -37,6 +38,9 @@ func (s server) ListNotifications(w http.ResponseWriter, r *http.Request, tenant
 		if err != nil {
 			return err
 		}
+		if err := s.notify.Reveal(ctx, x, rows); err != nil {
+			return err
+		}
 		out.Next = next
 		for _, n := range rows {
 			item := NotificationItem{Id: n.ID, Kind: n.Kind.Key, Title: n.Title, Summary: n.Summary, CreatedAt: n.CreatedAt, Read: n.ReadAt != nil, Important: n.Kind.Important, Reason: n.Kind.Reason, OutletId: n.OutletID, Outlet: n.Outlet, Module: n.Module, Details: []NotificationDetail{}}
@@ -45,16 +49,26 @@ func (s server) ListNotifications(w http.ResponseWriter, r *http.Request, tenant
 			}
 			out.Items = append(out.Items, item)
 		}
-		out.Unread, err = notify.Unread(ctx, x, b)
+		waits, err := notify.Unread(ctx, x, b)
+		out.Unread = waits.Total
 		return err
 	})
 	respond(w, r, err, out)
 }
 
+func waiting(ctx context.Context, x *workspace.Space, b workspace.Business) (UnreadCount, error) {
+	n, err := notify.Unread(ctx, x, b)
+	out := UnreadCount{Unread: n.Total, Menus: []MenuCount{}, StoreOrders: n.StoreOrders, StoreChats: n.StoreChats, StoreReady: n.StoreReady}
+	for _, m := range slices.Sorted(maps.Keys(n.Menus)) {
+		out.Menus = append(out.Menus, MenuCount{Menu: m, Count: n.Menus[m]})
+	}
+	return out, err
+}
+
 func (s server) CountUnreadNotifications(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
 	var out UnreadCount
 	err := s.inBusiness(r, tenantId, businessId, func(ctx context.Context, x *workspace.Space, b workspace.Business) (err error) {
-		out.Unread, err = notify.Unread(ctx, x, b)
+		out, err = waiting(ctx, x, b)
 		return err
 	})
 	respond(w, r, err, out)
@@ -71,10 +85,30 @@ func (s server) ReadNotifications(w http.ResponseWriter, r *http.Request, tenant
 		if in.Ids != nil {
 			ids = *in.Ids
 		}
-		if err := x.MarkRead(ctx, dbgen.MarkReadParams{TenantID: x.Tenant, UserID: x.User, BusinessID: &b.ID, Ids: ids, Until: in.Until}); err != nil {
+		if err := x.MarkRead(ctx, dbgen.MarkReadParams{TenantID: x.Tenant, UserID: x.User, BusinessID: &b.ID, Ids: ids, Until: in.Until, Menu: in.Menu}); err != nil {
 			return err
 		}
-		out.Unread, err = notify.Unread(ctx, x, b)
+		out, err = waiting(ctx, x, b)
+		return err
+	})
+	respond(w, r, err, out)
+}
+
+func (s server) DeleteNotifications(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
+	var in DeleteNotificationsRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	var out UnreadCount
+	err := s.inBusiness(r, tenantId, businessId, func(ctx context.Context, x *workspace.Space, b workspace.Business) (err error) {
+		ids := []uuid.UUID{}
+		if in.Ids != nil {
+			ids = *in.Ids
+		}
+		if _, err := x.DropMyNotifications(ctx, dbgen.DropMyNotificationsParams{BusinessID: b.ID, Ids: ids, Seen: in.Read != nil && *in.Read}); err != nil {
+			return err
+		}
+		out, err = waiting(ctx, x, b)
 		return err
 	})
 	respond(w, r, err, out)
@@ -229,8 +263,12 @@ func (s server) RegisterPushDevice(w http.ResponseWriter, r *http.Request) {
 	if err == nil && (len(in.Token) < 8 || len(in.Token) > 4096) {
 		err = problem.Field("token", "Tokennya nggak kebaca.")
 	}
+	key := ""
+	if in.Key != nil {
+		key = *in.Key
+	}
 	if err == nil {
-		err = s.notify.Register(r.Context(), currentUser(r).ID, hash, platform, in.Token)
+		err = s.notify.Register(r.Context(), currentUser(r).ID, hash, platform, in.Token, key)
 	}
 	s.done(w, r, err)
 }
@@ -265,7 +303,7 @@ func (s server) FindMyNotification(w http.ResponseWriter, r *http.Request, notif
 			return err
 		})
 		if err == nil && found {
-			respond(w, r, nil, NotificationPlace{TenantId: x.TenantID, BusinessId: row.BusinessID, OutletId: row.OutletID, Module: row.Module})
+			respond(w, r, nil, NotificationPlace{TenantId: x.TenantID, BusinessId: row.BusinessID, OutletId: row.OutletID, Module: row.Module, Kind: &row.Kind})
 			return
 		}
 	}

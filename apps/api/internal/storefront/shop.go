@@ -390,6 +390,26 @@ func (s Service) Order(ctx context.Context, slug string, in contract.ShopKeyRequ
 	return s.state(ctx, x, in.Id, in.Key)
 }
 
+// HearOrder memeriksa kuncinya, lalu menyebut cabang dan satu-satunya tanda yang boleh didengar pembeli itu.
+func (s Service) HearOrder(ctx context.Context, slug string, in contract.ShopKeyRequest) (tenant, outlet uuid.UUID, area string, err error) {
+	x, err := s.find(ctx, slug)
+	if err != nil {
+		return tenant, outlet, "", err
+	}
+	err = s.DB.Public(ctx, x.tenant, func(q *dbgen.Queries) error {
+		r, err := one(ctx, q, x.tenant, x.business, in.Id)
+		if err != nil {
+			return err
+		}
+		if !s.opens(x.tenant, in.Id, in.Key, r.row.KeyHash) {
+			return access.ErrNotFound
+		}
+		outlet = r.row.OutletID
+		return nil
+	})
+	return x.tenant, outlet, "pesan:" + in.Id.String(), err
+}
+
 func (s Service) state(ctx context.Context, x shop, id uuid.UUID, key string) (out contract.ShopOrderState, err error) {
 	err = s.DB.Public(ctx, x.tenant, func(q *dbgen.Queries) error {
 		r, err := one(ctx, q, x.tenant, x.business, id)

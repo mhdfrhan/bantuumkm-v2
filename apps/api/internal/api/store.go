@@ -154,11 +154,25 @@ func (s server) ListenShopChat(w http.ResponseWriter, r *http.Request, slug Shop
 		return
 	}
 	tenant, outlet, area, err := s.shops.HearChat(r.Context(), slug, in)
+	s.guest(w, r, in.Id, tenant, outlet, area, err)
+}
+
+func (s server) ListenShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug) {
+	var in ShopKeyRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	tenant, outlet, area, err := s.shops.HearOrder(r.Context(), slug, in)
+	s.guest(w, r, in.Id, tenant, outlet, area, err)
+}
+
+// guest membuka sambungan buat pembeli yang kuncinya sudah diperiksa. Yang didengar cuma satu tanda miliknya.
+func (s server) guest(w http.ResponseWriter, r *http.Request, id, tenant, outlet uuid.UUID, area string, err error) {
 	if err != nil {
 		respond(w, r, err, nil)
 		return
 	}
-	seat, err := s.live.JoinGuest(live.Place{Tenant: tenant, Outlet: outlet}, in.Id.String(), ClientIP(r, s.cfg.TrustedProxies).String(), func(a string) bool { return a == area })
+	seat, err := s.live.JoinGuest(live.Place{Tenant: tenant, Outlet: outlet}, id.String(), ClientIP(r, s.cfg.TrustedProxies).String(), func(a string) bool { return a == area })
 	s.stream(w, r, seat, err)
 }
 

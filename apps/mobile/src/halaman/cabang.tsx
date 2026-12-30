@@ -39,7 +39,7 @@ export default function DaftarCabang() {
   if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
-      {pemilik && <Tombol Ikon={PlusIcon} teks="Tambah cabang" luar={{ alignSelf: 'flex-start' }} onTekan={() => aturTambah(true)} />}
+      {pemilik && <Tombol Ikon={PlusIcon} teks="Tambah cabang" luar={lebar >= 600 && { alignSelf: 'flex-start' }} onTekan={() => aturTambah(true)} />}
       <Petak kolom={lebar >= 640 ? 2 : 1} gap={14}>{bisnis.cabang.map((c, n) => <KartuCabang key={c.id} c={c} n={n} onUbah={pemilik ? () => { aturGalat(null); aturUbah(c); } : undefined} onAlat={pemilik ? () => aturAlat(c) : undefined} />)}</Petak>
       {sampah.tombol}
       <Panel buka={tambah} onBuka={aturTambah} judul="Cabang baru">

@@ -182,6 +182,9 @@ func (s server) AttendOrder(w http.ResponseWriter, r *http.Request, tenantId Ten
 
 func (s server) ShareOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, orderId OrderId) {
 	out, err := s.orders.Share(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId)
+	if err == nil {
+		out.Phone, err = s.shops.BuyerPhone(r.Context(), s.caller(r), at(tenantId, businessId, outletId), orderId)
+	}
 	respondAs(w, r, http.StatusOK, err, out)
 }
 

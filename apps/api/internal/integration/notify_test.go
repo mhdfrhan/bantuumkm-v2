@@ -19,6 +19,7 @@ import (
 	"bantuumkm/api/internal/contract"
 	nt "bantuumkm/api/internal/notify"
 	"bantuumkm/api/internal/platform/db"
+	"bantuumkm/api/internal/storefront"
 )
 
 // postman meniru penyedia notifikasi: mencatat semuanya, dan bisa dibuat mati.
@@ -66,7 +67,7 @@ func newNews(t *testing.T, s shop) news {
 	}
 	t.Cleanup(d.Close)
 	p := &postman{}
-	return news{s, p, nt.Service{DB: d, Box: box, Send: p, Now: noon}}
+	return news{s, p, nt.Service{DB: d, Box: box, Send: p, Now: noon, Peeks: storefront.Service{Box: box}.Peeks()}}
 }
 
 func (n news) sweep(at time.Time) {
@@ -480,4 +481,61 @@ func TestNotifyNeverBlocksWork(t *testing.T) {
 	n.expense(mira.client, "650000")
 	is(t, "pengeluarannya tetap tercatat", scalar[int](t, `SELECT count(*) FROM expenses WHERE tenant_id = $1`, n.tenant), 2)
 	is(t, "tidak ada sisa setengah jadi", scalar[int](t, `SELECT count(*) FROM notifications WHERE tenant_id = $1 AND kind = 'biaya_besar'`, n.tenant), 0)
+}
+
+// Orang menghapus notifikasinya sendiri. Punya rekannya tetap ada, dan kabar yang sama tidak lahir lagi cuma karena sudah dihapus.
+func TestNotifyDelete(t *testing.T) {
+	c := newCrew(t)
+	n := newNews(t, c.shop)
+	manager := n.hire(t, "Dewi", n.role(t, "manager"), n.outlets[0]).client
+	n.open("10000")
+	n.add("Kopi", "pcs", "5000", "4", m{"low_stock": "5"})
+	n.sweep(noon())
+	n.ending()
+	n.sweep(noon())
+	find := func(who client, kind string) contract.NotificationItem {
+		t.Helper()
+		for _, x := range n.inbox(who).Items {
+			if x.Kind == kind {
+				return x
+			}
+		}
+		return contract.NotificationItem{}
+	}
+	low, plan := find(n.client, "stok_menipis"), find(n.client, "paket_habis")
+	if low.Title == "" || plan.Title == "" || find(manager, "stok_menipis").Id != low.Id {
+		t.Fatal("ujinya butuh dua notifikasi, satu di antaranya dipegang berdua", n.kinds(n.client), n.kinds(manager))
+	}
+	left := func(id any) int {
+		return scalar[int](t, `SELECT count(*) FROM notification_recipients WHERE tenant_id = $1 AND notification_id = $2`, n.tenant, id)
+	}
+	body := func(id any) string {
+		return scalar[string](t, `SELECT title || summary || details::text FROM notifications WHERE tenant_id = $1 AND id = $2`, n.tenant, id)
+	}
+	// Yang bukan miliknya tidak kena, dan jawabannya tidak membocorkan apa pun.
+	passed(t, n.as(manager, "POST", "~/notifications/delete", m{"ids": []any{plan.Id}}))
+	is(t, "punya pemilik tetap ada", []any{find(n.client, "paket_habis").Id, body(plan.Id) != "Dihapus[]"}, []any{plan.Id, true})
+	rival := newShop(t, "kelontong", 1)
+	want(t, "lewat ruang orang lain", n.as(rival.client, "POST", "~/notifications/delete", m{"ids": []any{low.Id}}), 404, "NOT_FOUND")
+	holders := left(low.Id)
+	is(t, "dipegang lebih dari satu orang", holders > 1, true)
+
+	passed(t, n.do("POST", "~/notifications/delete", m{"ids": []any{low.Id}}))
+	is(t, "hilang di yang menghapus", find(n.client, "stok_menipis").Title, "")
+	is(t, "tetap ada di rekannya", []any{find(manager, "stok_menipis").Title, left(low.Id)}, []any{low.Title, holders - 1})
+	force(t, `DELETE FROM notification_recipients r WHERE r.tenant_id = $1 AND r.notification_id = $2 AND r.user_id NOT IN (SELECT m.user_id FROM memberships m WHERE m.tenant_id = $1 AND m.display_name = 'Dewi')`, n.tenant, low.Id)
+	passed(t, n.as(manager, "POST", "~/notifications/delete", m{"ids": []any{low.Id}}))
+	is(t, "isinya kosong di database", []any{left(low.Id), body(low.Id)}, []any{0, "Dihapus[]"})
+
+	// Yang belum dibaca tidak ikut kebuang oleh "hapus yang udah dibaca".
+	passed(t, n.do("POST", "~/notifications/delete", m{"read": true}))
+	is(t, "yang belum dibaca aman", find(n.client, "paket_habis").Id, plan.Id)
+	passed(t, n.do("POST", "~/notifications/read", m{"ids": []any{plan.Id}}))
+	passed(t, n.do("POST", "~/notifications/delete", m{"read": true}))
+	is(t, "yang udah dibaca kehapus", []any{find(n.client, "paket_habis").Title, left(plan.Id)}, []any{"", 0})
+	n.sweep(noon())
+	is(t, "nggak lahir lagi", []any{find(n.client, "paket_habis").Title, find(n.client, "stok_menipis").Title}, []any{"", ""})
+	force(t, `UPDATE notifications SET created_at = now() - interval '61 days' WHERE tenant_id = $1`, n.tenant)
+	n.sweep(noon())
+	is(t, "sisanya kebuang sesudah 60 hari", scalar[int](t, `SELECT count(*) FROM notifications WHERE tenant_id = $1 AND created_at < now() - interval '60 days'`, n.tenant), 0)
 }

@@ -41,10 +41,10 @@ var (
 	mailForm    = regexp.MustCompile(`^[a-z0-9-]{1,63}@[a-z0-9.-]{1,120}\.gserviceaccount\.com$`)
 )
 
-// Message adalah semua yang boleh dilihat Google.
+// Message adalah semua yang boleh dilihat Google. Sealed sudah terkunci, dan kalau diisi, aplikasinya sendiri yang menampilkan kabarnya.
 type Message struct {
-	ID, Kind, Title, Body string
-	Life                  time.Duration
+	ID, Kind, Title, Body, Sealed string
+	Life                          time.Duration
 }
 
 // Client memegang satu akun layanan. Kuncinya tidak pernah keluar dari sini, juga lewat pesan kesalahan.
@@ -215,12 +215,17 @@ func (c *Client) push(ctx context.Context, token string, m Message, try bool) (i
 		return 0, "", err
 	}
 	life := min(max(m.Life, time.Minute), 6*time.Hour)
-	body, err := json.Marshal(map[string]any{"validate_only": try, "message": map[string]any{
-		"token": token, "data": map[string]string{"id": m.ID, "kind": m.Kind},
-		"notification": map[string]string{"title": m.Title, "body": m.Body},
-		"android": map[string]any{"priority": "HIGH", "ttl": fmt.Sprintf("%ds", int(life.Seconds())), "restricted_package_name": app,
-			"notification": map[string]any{"channel_id": channel, "tag": m.ID, "visibility": "PRIVATE", "default_sound": true}},
-	}})
+	data := map[string]string{"id": m.ID, "kind": m.Kind}
+	android := map[string]any{"priority": "HIGH", "ttl": fmt.Sprintf("%ds", int(life.Seconds())), "restricted_package_name": app}
+	message := map[string]any{"token": token, "data": data, "android": android}
+	if m.Sealed != "" {
+		// Tanpa "notification", jadi Android menyerahkannya ke aplikasi walau lagi ditutup. title dan message dipakai kalau isinya gagal dibuka.
+		data["sealed"], data["title"], data["message"], data["tag"], data["channelId"] = m.Sealed, m.Title, m.Body, m.ID, channel
+	} else {
+		message["notification"] = map[string]string{"title": m.Title, "body": m.Body}
+		android["notification"] = map[string]any{"channel_id": channel, "tag": m.ID, "visibility": "PRIVATE", "default_sound": true}
+	}
+	body, err := json.Marshal(map[string]any{"validate_only": try, "message": message})
 	if err != nil {
 		return 0, "", err
 	}

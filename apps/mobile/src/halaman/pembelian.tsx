@@ -63,7 +63,7 @@ function DaftarBelanja() {
         {tagihan > 0 && <Kartu alas="krem"><View><T>Belum dibayar ke pemasok</T><Besar nilai={tagihan} /></View></Kartu>}
         {isi.filter(jalan).map((x, n) => { const t = tempo(x); return (
           <Kartu key={x.id} n={n} alas="biru" style={{ overflow: 'hidden' }}>
-            <View style={{ position: 'absolute', right: lebar >= 600 ? 20 : -8, top: lebar >= 600 ? 14 : 4 }}><Samping n={3}><Gambar nama="truk" u={lebar >= 600 ? 190 : 116} kecil={lebar < 600} /></Samping></View>
+            <View style={{ position: 'absolute', right: lebar >= 600 ? 20 : 8, top: lebar >= 600 ? 14 : 8 }}><Samping n={3}><Gambar nama="truk" u={lebar >= 600 ? 190 : 100} kecil={lebar < 600} /></Samping></View>
             <View style={{ maxWidth: '64%', gap: 3 }}><T>{x.status === 'sebagian' ? 'Baru datang sebagian' : 'Lagi di jalan'}</T><Judul s={26}>{x.dari}</Judul><T style={{ paddingTop: 4 }}>{x.ringkas}</T><B angka>{rupiah(Number(x.total))}</B>{t && <T>{t}</T>}</View>
             <Kotak baris lipat gap={8}>{boleh('pembelian') && <Tombol teks={x.status === 'sebagian' ? 'Sisanya datang' : 'Udah datang'} onTekan={() => aturBuka({ id: x.id, mode: 'terima' })} />}<Tombol gaya="putih" teks="Rinciannya" onTekan={() => aturBuka({ id: x.id, mode: 'lihat' })} /></Kotak>
           </Kartu>); })}
@@ -107,6 +107,7 @@ function Rincian({ b, mode, onMode, onBeres }: { b: Belanja; mode: Mode; onMode:
   </>;
 }
 function DaftarPemasok() {
+  const luas = useLayar().isi >= 600;
   const { bisnis, boleh } = useRuang();
   const dari = useAmbil(`pemasok|${bisnis.id}`, () => layanan.pemasok(bisnis.id));
   const [buka, aturBuka] = useState<Pemasok | 'baru' | null>(null);
@@ -116,7 +117,7 @@ function DaftarPemasok() {
   const tekan = (p: Pemasok | 'baru') => { aturGalat(null); aturBuka(p); };
   return <>
     <Ambil dari={dari}>{({ isi }) => !isi.length ? <Keadaan gambar="truk" judul="Belum ada pemasok" tindakan={boleh('pembelian') ? <Tombol teks="Tambah pemasok" onTekan={() => tekan('baru')} /> : undefined}>Pemasok juga kesimpan sendiri tiap kamu catat belanja.</Keadaan>
-      : <><Daftar>{isi.map((p, n) => <Baris key={p.id} n={n} judul={p.nama} ket={`${samarkan(p.nomor_wa)}${p.catatan ? `, ${p.catatan}` : ''}`} kanan={Number(p.tagihan) > 0 ? <><B angka>{rupiah(Number(p.tagihan))}</B><Lencana nada="tunggu" teks="Belum dibayar" /></> : <Lencana nada="aman" teks="Nggak ada tagihan" />} onTekan={boleh('pembelian') ? () => tekan(p) : undefined} />)}</Daftar>{boleh('pembelian') && <Tombol gaya="putih" Ikon={PlusIcon} teks="Tambah pemasok" luar={{ alignSelf: 'flex-start' }} onTekan={() => tekan('baru')} />}</>}</Ambil>
+      : <><Daftar>{isi.map((p, n) => <Baris key={p.id} n={n} judul={p.nama} ket={`${samarkan(p.nomor_wa)}${p.catatan ? `, ${p.catatan}` : ''}`} kanan={Number(p.tagihan) > 0 ? <><B angka>{rupiah(Number(p.tagihan))}</B><Lencana nada="tunggu" teks="Belum dibayar" /></> : <Lencana nada="aman" teks="Nggak ada tagihan" />} onTekan={boleh('pembelian') ? () => tekan(p) : undefined} />)}</Daftar>{boleh('pembelian') && <Tombol gaya="putih" Ikon={PlusIcon} teks="Tambah pemasok" luar={luas && { alignSelf: 'flex-start' }} onTekan={() => tekan('baru')} />}</>}</Ambil>
     <Panel buka={!!buka} onBuka={() => aturBuka(null)} judul={awal?.nama ?? 'Pemasok baru'}>{buka && <>
       <Formulir tombol="Simpan" kirim={(d) => layanan.simpanPemasok(bisnis.id, awal?.id ?? null, { nama: d('nama'), nomor_wa: d('nomor_wa') || null, catatan: d('catatan') })} onBeres={(p) => beres(`${p.nama} disimpan`)}>{(salah) => <><Isian label="Namanya" name="nama" maks={80} awal={awal?.nama} salah={salah.nama} /><Isian label="Nomor WA" opsional name="nomor_wa" jenis="tel" awal={awal?.nomor_wa ?? ''} salah={salah.nomor_wa} /><Isian label="Catatan" opsional name="catatan" maks={200} contoh="Misalnya: kirim tiap Selasa" awal={awal?.catatan} /></>}</Formulir>
       {awal && <TombolYakin teks="Hapus pemasok" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusPemasok(bisnis.id, awal.id); if (h.ok) beres(`${awal.nama} dihapus`); else aturGalat(h.galat.pesan); }} />}<GalatUmum pesan={galat} />

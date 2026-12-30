@@ -68,6 +68,8 @@ export function buatPembeliContoh(nama: string, gambar: (id: string) => string):
       return ok({ messages: isi, blocked: false });
     },
     bacaChat: async ({ id }) => ok({ messages: baca().chat[id] ?? [], blocked: false }),
+    /* Pesanan contoh cuma berubah dari layarnya sendiri. */
+    dengarPesanan: () => () => {},
     dengarChat(_k, kabar) { const f = () => kabar.berubah('chat'); pendengar.add(f); kabar.sambung(true); return () => { pendengar.delete(f); }; },
   };
 }

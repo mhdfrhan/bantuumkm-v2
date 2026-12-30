@@ -707,7 +707,7 @@ export interface Layanan {
   lihatUndangan(kode: string): Promise<Hasil<IsiUndangan>>;
   terimaUndangan(kode: string, kataSandi: string): Promise<Hasil<Sesi>>;
   /** Bikin tautan buat pembeli. Dipanggil dua kali tetap dapat kode yang sama. */
-  bagikanNota(cabangId: Id, jenis: 'transaksi' | 'kerjaan', id: Id): Promise<Hasil<{ kode: string }>>;
+  bagikanNota(cabangId: Id, jenis: 'transaksi' | 'kerjaan', id: Id): Promise<Hasil<{ kode: string; /** Nomor WA yang ditulis pembeli toko online. */ nomor?: string }>>;
   /** Tautan yang udah kesebar langsung mati. */
   cabutNota(cabangId: Id, jenis: 'transaksi' | 'kerjaan', id: Id): Promise<Hasil<null>>;
   /* Tanpa akun, dari QR meja. */
@@ -808,16 +808,18 @@ export interface Layanan {
   hapusPermanen(bisnisId: Id, jenis: JenisSampah, id: Id): Promise<Hasil<null>>;
   /** Riwayat orang yang masuk saja. Yang izinnya udah dicabut ikut hilang. */
   notifikasi(bisnisId: Id, pilihan?: { belum?: boolean; lanjut?: string }): Promise<Hasil<HalNotifikasi>>;
-  notifBelum(bisnisId: Id): Promise<Hasil<number>>;
+  notifBelum(bisnisId: Id): Promise<Hasil<BelumNotif>>;
   /** Satu per satu lewat `id`, atau semua `sampai` waktu notifikasi paling atas yang kelihatan. */
-  bacaNotif(bisnisId: Id, isi: { id?: Id[]; sampai?: Waktu }): Promise<Hasil<number>>;
+  bacaNotif(bisnisId: Id, isi: { id?: Id[]; sampai?: Waktu; /** Semua kabar soal satu menu. */ menu?: string }): Promise<Hasil<BelumNotif>>;
+  /** Cuma punya orangnya sendiri. Satu per satu lewat `id`, atau semua yang udah `dibaca`. */
+  hapusNotif(bisnisId: Id, isi: { id?: Id[]; dibaca?: boolean }): Promise<Hasil<BelumNotif>>;
   aturanNotif(bisnisId: Id): Promise<Hasil<AturanNotif>>;
   /** `biaya_besar` cuma bisa diubah pemilik. */
   aturNotif(bisnisId: Id, isi: { mati: string[]; biaya_besar?: Rupiah }): Promise<Hasil<AturanNotif>>;
-  daftarkanPerangkat(token: string): Promise<Hasil<null>>;
+  daftarkanPerangkat(token: string, kunci?: string): Promise<Hasil<null>>;
   cabutPerangkat(): Promise<Hasil<null>>;
   /** Mencari usaha dan cabang dari notifikasi yang ditekan. */
-  cariNotif(id: Id): Promise<Hasil<{ ruang_id: Id; cabang_id: Id | null; modul: string | null }>>;
+  cariNotif(id: Id): Promise<Hasil<{ ruang_id: Id; cabang_id: Id | null; modul: string | null; jenis: string | null }>>;
   /** HP yang masuk ke akun ini. */
   hpMasuk(): Promise<Hasil<HpMasuk[]>>;
   keluarkanHp(id: Id): Promise<Hasil<null>>;
@@ -838,6 +840,8 @@ export type Notifikasi = {
   /** Halaman yang dibuka dari tombolnya. */
   buka: { modul: string; teks: string } | null;
 };
+/** Yang belum diurus. `menu` berisi angka tiap menu, dan `toko` yang benar-benar nunggu di toko online. */
+export type BelumNotif = { jumlah: number; menu: Record<string, number>; toko: { pesanan: number; chat: number; /** Udah diterima, belum mulai diproses. */ proses: number } };
 export type HalNotifikasi = { isi: Notifikasi[]; belum: number; lanjut: string | null };
 export type AturanNotif = { isi: { kunci: string; nama: string; nyala: boolean }[]; /** Perangkat ini udah terdaftar. */ perangkat_ini: boolean; /** Kiriman ke perangkat udah dipasang di server. */ kiriman: boolean; /** Null kalau bukan pemilik. */ biaya_besar: Rupiah | null };
 export type IzinPutus = { id: Id; kunci: string; shift_id: Id; terbit: Waktu; habis: Waktu; maks_nota: number; maks_total: Rupiah };
@@ -900,4 +904,5 @@ export interface LayananPembeli {
   kirimChat(isi: Kunci & { name: string; message_id: Id; text: string }): Promise<Hasil<ObrolanToko>>;
   bacaChat(kunci: Kunci): Promise<Hasil<ObrolanToko>>;
   dengarChat(kunci: Kunci, kabar: KabarUbah): () => void;
+  dengarPesanan(kunci: Kunci, kabar: KabarUbah): () => void;
 }

@@ -2,9 +2,9 @@ import { createContext, use, useCallback, useEffect, useId, useLayoutEffect, use
 import { BackHandler, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, LinearTransition, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { XIcon } from 'lucide-react-native';
-import { Judul, Kotak, T, TombolIkon } from './dasar';
-import { DiPanel } from './gerak';
+import { ArrowDownIcon, XIcon } from 'lucide-react-native';
+import { Judul, Kotak, T, Tombol, TombolIkon } from './dasar';
+import { DiPanel, Lompat } from './gerak';
 import { useLayar, W } from './warna';
 
 /* Buka: langsung bergerak lalu melambat. Tutup: lebih cepat, tapi turunnya tetap kelihatan. */
@@ -13,7 +13,7 @@ const TUTUP = { duration: 230, easing: Easing.bezier(0.4, 0, 0.7, 0.5) };
 /** Kalau isinya bertambah atau berkurang, tinggi panelnya ikut pelan-pelan. Di browser gerak ini menarik tulisannya, jadi dilewati. */
 const IKUT = Platform.OS === 'web' ? undefined : LinearTransition.duration(220).easing(Easing.out(Easing.cubic));
 
-type Isi = { judul: string; ket?: string; isi: ReactNode; /** Selalu kelihatan di bawah, tidak ikut tergulir. */ kaki?: ReactNode; /** Tiap nilainya berubah, isinya digulir ke paling bawah. Buat obrolan. */ turun?: string; tutup: () => void };
+type Isi = { judul: string; ket?: string; isi: ReactNode; /** Selalu kelihatan di bawah, tidak ikut tergulir. */ kaki?: ReactNode; /** Tiap nilainya berubah, isinya digulir ke paling bawah. Buat obrolan. */ turun?: string; /** Pesan barunya kirimannya sendiri, jadi selalu ikut turun. */ milikku?: boolean; tutup: () => void };
 type Satu = Isi & { id: string; buka: boolean };
 const Tempat = createContext<{ taruh: (id: string, isi: Isi | null) => void } | null>(null);
 
@@ -49,11 +49,11 @@ export function TempatPanel({ children }: { children: ReactNode }) {
   );
 }
 /** Panel isian: naik dari bawah di HP, masuk dari kanan di layar lebar. Bisa ditarik turun buat nutup. */
-export function Panel({ buka, onBuka, judul, ket, kaki, turun, children }: { buka: boolean; onBuka: (buka: boolean) => void; judul: string; ket?: string; kaki?: ReactNode; turun?: string; children: ReactNode }) {
+export function Panel({ buka, onBuka, judul, ket, kaki, turun, milikku = true, children }: { buka: boolean; onBuka: (buka: boolean) => void; judul: string; ket?: string; kaki?: ReactNode; turun?: string; milikku?: boolean; children: ReactNode }) {
   const id = useId();
   const { taruh } = use(Tempat)!;
   /* Tanpa daftar pantauan: isinya mengikuti tiap gambar ulang pemiliknya. Saat menutup, isi terakhir tetap tampil sampai panelnya turun. */
-  useLayoutEffect(() => { taruh(id, buka ? { judul, ket, kaki, turun, isi: children, tutup: () => onBuka(false) } : null); });
+  useLayoutEffect(() => { taruh(id, buka ? { judul, ket, kaki, turun, milikku, isi: children, tutup: () => onBuka(false) } : null); });
   useEffect(() => () => taruh(id, null), [id, taruh]);
   return null;
 }
@@ -84,7 +84,19 @@ function Lembar({ x, onHilang }: { x: Satu; onHilang: (id: string) => void }) {
   const gulung = useRef<ComponentRef<typeof ScrollView>>(null);
   const sampai = useRef<string>(undefined);
   /* Ditunggu sampai isinya selesai diukur, supaya berhentinya pas di balon terakhir. */
-  const ikutTurun = () => { if (x.turun === undefined || x.turun === sampai.current) return; gulung.current?.scrollToEnd({ animated: sampai.current !== undefined }); sampai.current = x.turun; };
+  const dibawah = useRef(true), letak = useRef(0);
+  const [baru, aturBaru] = useState(false);
+  const keUjung = (animated: boolean) => { dibawah.current = true; aturBaru(false); gulung.current?.scrollToEnd({ animated: animated && !diam }); };
+  /* Yang lagi baca pesan lama di atas nggak ditarik turun, kecuali pesan barunya kirimannya sendiri. */
+  const ikutTurun = () => { if (x.turun === undefined || x.turun === sampai.current) return; const awal = sampai.current === undefined; sampai.current = x.turun; if (awal || x.milikku || dibawah.current) keUjung(!awal); else aturBaru(true); };
+  /* Gerakan turun yang belum selesai nggak dihitung sebagai naik. */
+  const gulir = ({ nativeEvent: e }: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
+    const y = e.contentOffset.y;
+    if (e.contentSize.height - y - e.layoutMeasurement.height < 80) { dibawah.current = true; if (baru) aturBaru(false); } else if (y < letak.current) dibawah.current = false;
+    letak.current = y;
+  };
+  /* Papan ketik yang muncul atau kotak tulis yang meninggi nggak boleh menutupi pesan terakhir. */
+  const ukurUlang = () => { if (x.turun !== undefined && sampai.current !== undefined && dibawah.current) keUjung(false); };
   const pergi = useCallback(() => tutup.current(), []);
   const geser = useMemo(() => Gesture.Pan().enabled(!samping).activeOffsetY(12).onUpdate((e) => { tarik.value = Math.max(e.translationY, 0); })
     .onEnd((e) => { if (e.translationY > 110 || e.velocityY > 900) runOnJS(pergi)(); else tarik.value = withTiming(0, { duration: 220 }); }), [samping, tarik, pergi]);
@@ -107,7 +119,8 @@ function Lembar({ x, onHilang }: { x: Satu; onHilang: (id: string) => void }) {
             </Kotak>
           </View>
         </GestureDetector>
-        <ScrollView ref={gulung} onContentSizeChange={ikutTurun} style={samping && x.turun !== undefined ? { flex: 1 } : { flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: p, paddingTop: 6, gap: 20, paddingBottom: x.kaki ? 14 : p + (samping ? 0 : Math.max(aman.bottom, ketik)) }}>{x.isi}</ScrollView>
+        <ScrollView ref={gulung} onContentSizeChange={ikutTurun} onLayout={ukurUlang} {...(x.turun !== undefined && { onScroll: gulir, scrollEventThrottle: 32 })} style={samping && x.turun !== undefined ? { flex: 1 } : { flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: p, paddingTop: 6, gap: 20, paddingBottom: x.kaki ? 14 : p + (samping ? 0 : Math.max(aman.bottom, ketik)) }}>{x.isi}</ScrollView>
+        {baru && <Lompat style={{ alignItems: 'center', paddingVertical: 6 }}><Tombol u="kecil" Ikon={ArrowDownIcon} teks="Pesan baru" onTekan={() => keUjung(true)} /></Lompat>}
         {x.kaki && <View style={{ paddingHorizontal: p, paddingTop: 12, paddingBottom: (pendek ? 12 : p) + (samping ? 0 : Math.max(aman.bottom, ketik)), borderTopWidth: 2, borderColor: W.abu }}>{x.kaki}</View>}
       </DiPanel></Animated.View></Animated.View>
     </View>

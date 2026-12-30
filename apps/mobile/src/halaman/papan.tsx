@@ -43,7 +43,7 @@ export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[
   }
   return (
     <Halaman>
-      <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama atau nomor" />{bisaAtur && !tahapSaja && <Tombol teks="Tambah" Ikon={PlusIcon} onTekan={() => aturTambah(true)} />}</Kotak>
+      <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari pesanan" />{bisaAtur && !tahapSaja && <Tombol teks="Tambah" Ikon={PlusIcon} onTekan={() => aturTambah(true)} />}</Kotak>
       <Ambil dari={dari}>{(d) => {
         if (!d.isi.length) return <Keadaan gambar={temaPola(bisnis.pola).gambar} judul="Belum ada kerjaan" tindakan={bisaAtur && <Tombol teks="Tambah yang pertama" onTekan={() => aturTambah(true)} />}>{`Yang kamu catat bakal jalan dari ${alur[0]} sampai ${alur.at(-1)}.`}</Keadaan>;
         const kata = cari.trim().toLowerCase();

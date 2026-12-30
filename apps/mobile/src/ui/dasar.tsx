@@ -1,4 +1,4 @@
-import { Children, createContext, isValidElement, use, useState, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, isValidElement, use, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { LucideIcon } from 'lucide-react-native';
@@ -14,23 +14,25 @@ const semuaTombol = (isi: ReactNode) => { const x = Children.toArray(isi); retur
 /** Di HP deretan tombol selalu mengisi lebarnya, jadi yang turun ke bawah tetap sejajar tepinya. */
 function DeretTombol({ children }: { children: ReactNode }) {
   const sempit = useLayar().isi < 600;
-  return Children.toArray(children).map((x, n) => <View key={(x as { key?: string }).key ?? n} style={sempit && { flexGrow: 1 }}>{x}</View>);
+  /* Melarnya dipasang di tombolnya sendiri. Kalau lewat pembungkus, di Android tombolnya melar ke bawah dan keluar dari kartu. */
+  return Children.toArray(children).map((x) => (sempit && isValidElement<{ luar?: StyleProp<ViewStyle> }>(x) ? cloneElement(x, { luar: [{ flexGrow: 1 }, x.props.luar] }) : x));
 }
 
 /* Teks. b tebal, x paling tebal untuk judul dan angka. Teks di dalam teks ikut ukuran induknya. */
 const DiDalam = createContext(false);
 type Teks = TextProps & { s?: number; b?: boolean; x?: boolean; w?: Warna; rata?: TextStyle['textAlign']; angka?: boolean };
-/** Android memotong ekor huruf g dan y di baris yang rapat. Kotaknya ditambah lalu ditarik lagi, jadi jaraknya tetap. */
+/** Android memotong ekor huruf g dan y di baris yang rapat. Barisnya dilonggarkan lalu kelebihannya ditarik lagi, jadi jaraknya tetap. */
 const EKOR = Platform.OS === 'android';
 export function T({ s, b, x, w, rata, angka, style, ...sisa }: Teks) {
   const dalam = use(DiDalam);
   const u = s ?? (dalam ? undefined : 17);
+  const rapat = u === undefined ? 0 : Math.round(u * (u >= 34 ? 1.14 : u >= 22 ? 1.22 : 1.42)), longgar = EKOR && !dalam && u !== undefined && u >= 22 ? Math.ceil(u * 1.34) - rapat : 0;
   return (
     <DiDalam value>
-      <Text maxFontSizeMultiplier={1.35} {...sisa} style={[
+      <Text maxFontSizeMultiplier={1.35} textBreakStrategy="simple" {...sisa} style={[
         { fontFamily: x ? HURUF.x : b ? HURUF.b : dalam && !u ? undefined : HURUF.m },
-        u !== undefined && { fontSize: u, lineHeight: Math.round(u * (u >= 34 ? 1.14 : u >= 22 ? 1.22 : 1.42)), letterSpacing: x ? -u * (u >= 34 ? 0.045 : 0.032) : 0 },
-        EKOR && !dalam && u !== undefined && u >= 22 && { paddingBottom: Math.ceil(u * 0.14), marginBottom: -Math.ceil(u * 0.14) },
+        u !== undefined && { fontSize: u, lineHeight: rapat + longgar, letterSpacing: x ? -u * (u >= 34 ? 0.045 : 0.032) : 0 },
+        longgar > 0 && { marginTop: -Math.floor(longgar / 2), marginBottom: -Math.ceil(longgar / 2) },
         (w || !dalam) && { color: W[w ?? 'teks'] }, rata && { textAlign: rata }, angka && !x && { fontVariant: ['tabular-nums'] }, style,
       ]} />
     </DiDalam>
@@ -41,7 +43,7 @@ export const Judul = ({ s = 22, ...p }: Teks) => <T x s={s} accessibilityRole="h
 /** Rupiah besar yang ukurannya menyesuaikan tempatnya, jadi angka panjang tidak terpotong. */
 export function Besar({ nilai, s = 44, w, style }: { nilai: number; s?: number; w?: Warna; style?: StyleProp<ViewStyle> }) {
   const [l, ukur] = useState(0);
-  const u = l ? Math.min(s, Math.floor(l / (rupiah(nilai).length * 0.57))) : s;
+  const u = l ? Math.min(s, Math.floor(l / (rupiah(nilai).length * (s < 30 ? 0.65 : 0.57)))) : s;
   return <View onLayout={(e) => ukur(e.nativeEvent.layout.width)} style={style}><T x s={u} w={w} numberOfLines={1} maxFontSizeMultiplier={1}><Angka dariNol nilai={nilai} /></T></View>;
 }
 export const Galat = ({ children }: { children?: ReactNode }) => (children ? <T b s={16} w="bahaya" accessibilityRole="alert">{children}</T> : null);

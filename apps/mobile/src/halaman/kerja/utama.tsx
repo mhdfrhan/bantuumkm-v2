@@ -56,7 +56,7 @@ const Angkanya = ({ isi }: { isi: [teks: string, nilai: ReactNode, alas?: Warna]
   const { lebar } = useLayar();
   /* Uang yang panjang nggak muat di sepertiga layar HP, jadi disusun ke bawah. */
   if (lebar < 360 || (lebar < 480 && isi.some((x) => typeof x[1] === 'string'))) return <View style={{ gap: 8 }}>{isi.map(([teks, nilai, alas = 'putih']) => <Kotak key={teks} baris antara gap={12} alas={alas} r={18} px={16} style={{ minHeight: 52 }}><T style={{ flex: 1 }}>{teks}</T><T x s={20} angka>{nilai}</T></Kotak>)}</View>;
-  return <Kotak baris gap={8} style={{ alignItems: 'stretch' }}>{isi.map(([teks, nilai, alas = 'putih']) => <Kotak key={teks} isi alas={alas} r={20} p={13} gap={2}><T x s={26} angka numberOfLines={1} adjustsFontSizeToFit>{nilai}</T><T s={15}>{teks}</T></Kotak>)}</Kotak>;
+  return <Kotak baris gap={8} style={{ alignItems: 'stretch' }}>{isi.map(([teks, nilai, alas = 'putih']) => <Kotak key={teks} isi alas={alas} r={20} p={13} gap={2}><T x s={26} angka numberOfLines={1} adjustsFontSizeToFit>{nilai}</T><T s={15} maxFontSizeMultiplier={1.1} style={{ marginRight: -6 }}>{teks}</T></Kotak>)}</Kotak>;
 };
 const Deret = ({ isi, kosong }: { isi: { id: string; judul: ReactNode; kanan: ReactNode; awas?: boolean }[]; kosong: string }) => <Kotak alas="putih" r={22} px={16} py={8}>{isi.length ? isi.map((x) => <Kotak key={x.id} baris antara gap={12} style={{ minHeight: 42 }}><T numberOfLines={1} style={{ flex: 1 }}>{x.judul}</T><B w={x.awas ? 'bahaya' : 'teks'} angka>{x.kanan}</B></Kotak>) : <T w="sekunder" style={{ paddingVertical: 8 }}>{kosong}</T>}</Kotak>;
 

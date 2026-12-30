@@ -7,13 +7,13 @@ import { PanelNaikPaket } from './beli-paket';
 import { useRuang } from './ruang';
 
 /** Tombol buat kemampuan yang ada di paket tertentu. Pasangannya di web ada di `komponen/tombol-fitur.tsx`. */
-export function TombolFitur({ kunci, teks, Ikon, gaya = 'putih', onBuka }: { gaya?: GayaTombol; kunci: string; teks: string; Ikon: LucideIcon; onBuka: () => void }) {
+export function TombolFitur({ kunci, teks, Ikon, gaya = 'putih', penuh, onBuka }: { penuh?: boolean; gaya?: GayaTombol; kunci: string; teks: string; Ikon: LucideIcon; onBuka: () => void }) {
   const { peran, kunciPaket, muatUlang } = useRuang();
   const [naik, aturNaik] = useState<FiturPaket | null>(null);
   const terkunci = kunciPaket(kunci);
   if (terkunci && peran !== PEMILIK) return null;
   return <>
-    <Tombol gaya={gaya} teks={teks} label={terkunci ? `${teks}, ada di paket ${terkunci.paket}` : undefined} Ikon={terkunci ? LockIcon : Ikon} onTekan={() => (terkunci ? aturNaik(terkunci) : onBuka())} />
+    <Tombol gaya={gaya} penuh={penuh} teks={teks} label={terkunci ? `${teks}, ada di paket ${terkunci.paket}` : undefined} Ikon={terkunci ? LockIcon : Ikon} onTekan={() => (terkunci ? aturNaik(terkunci) : onBuka())} />
     <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); onBuka(); }} />
   </>;
 }

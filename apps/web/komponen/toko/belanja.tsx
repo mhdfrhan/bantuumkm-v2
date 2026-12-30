@@ -131,7 +131,7 @@ export function Belanja({ nama, awal }: { nama: string; awal: HalamanToko | null
         isiKeranjang(ada ? keranjang.map((x) => (x === ada ? { ...x, quantity: Math.min(x.quantity + k.quantity, 99) } : x)) : [...keranjang, k]);
         aturBarang(null); kabari('Masuk keranjang');
       }} />}</Panel>
-      <Panel buka={bagian === 'chat' && !!h.chat} onBuka={(y) => { if (!y) buka(''); }} judul={`Chat ${h.content.title}`}><Chat {...chat} toko={h.content.title} nama={gudang.baca().chat?.nama ?? gudang.baca().orang?.name ?? ''} /></Panel>
+      <Chat {...chat} buka={bagian === 'chat' && !!h.chat} onBuka={(y) => { if (!y) buka(''); }} toko={h.content.title} nama={gudang.baca().chat?.nama ?? gudang.baca().orang?.name ?? ''} />
       <Panel tengah buka={lapor} onBuka={bukaLapor} judul="Laporkan toko ini" ket="Yang ngecek tim BantuUMKM, dan tokonya nggak tahu siapa yang lapor.">{lapor && <Lapor kirim={toko.lapor} onBeres={() => { bukaLapor(false); kabari('Laporanmu udah masuk'); }} />}</Panel>
       <TempatKabar />
     </div>

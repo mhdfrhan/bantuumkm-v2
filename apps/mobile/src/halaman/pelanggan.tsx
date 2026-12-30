@@ -37,7 +37,7 @@ export default function DaftarPelanggan() {
   if (sampah.layar) return sampah.layar;
   return (
     <Halaman>
-      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('pelanggan') && <Tombol Ikon={PlusIcon} teks="Tambah" style={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
+      <Kotak baris lipat gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" style={{ flexGrow: 100, flexShrink: 1, flexBasis: 160, minWidth: 160 }} />{boleh('pelanggan') && <Tombol Ikon={PlusIcon} teks="Tambah" luar={{ flexGrow: 1 }} onTekan={() => aturTambah(true)} />}</Kotak>
       <Ambil dari={dari}>{({ isi }) => {
         if (!isi.length) return <Keadaan gambar="label" judul="Belum ada pelanggan" tindakan={boleh('pelanggan') ? <Tombol teks="Tambah pelanggan" onTekan={() => aturTambah(true)} /> : undefined}>Simpan yang memang perlu dicatat aja, misalnya langganan tetap.</Keadaan>;
         const tampil = isi.filter((x) => x.nama.toLowerCase().includes(cari.trim().toLowerCase()));

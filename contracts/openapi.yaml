@@ -1164,6 +1164,31 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/orders/changes:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: listenShopOrder
+      summary: Aliran tanda pesanannya berubah. Isinya tidak pernah ikut.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopKeyRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/shops/{slug}/chats/changes:
     parameters:
       - { $ref: '#/components/parameters/ShopSlug' }
@@ -2603,6 +2628,31 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/ReadNotificationsRequest' }
             example: { until: "2026-12-27T10:00:00Z" }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnreadCount' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/notifications/delete:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+    post:
+      operationId: deleteNotifications
+      summary: Hapus notifikasi milik sendiri, satu per satu atau semua yang udah dibaca
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeleteNotificationsRequest' }
+            example: { read: true }
       responses:
         '200':
           description: Berhasil
@@ -7284,14 +7334,35 @@ components:
         next: { type: string }
     UnreadCount:
       type: object
-      required: [unread]
-      properties: { unread: { type: integer, format: int64 } }
+      required: [unread, menus, store_orders, store_chats, store_ready]
+      properties:
+        unread: { type: integer, format: int64 }
+        menus:
+          type: array
+          description: Yang belum diurus di tiap menu, buat angka di menunya. Menu yang nggak ada isinya nggak disebut.
+          items: { $ref: '#/components/schemas/MenuCount' }
+        store_orders: { type: integer, format: int64, description: Pesanan toko online yang belum dijawab }
+        store_chats: { type: integer, format: int64, description: Chat pembeli yang belum dibaca }
+        store_ready: { type: integer, format: int64, description: Pesanan toko online yang udah diterima tapi belum mulai diproses }
+    MenuCount:
+      type: object
+      required: [menu, count]
+      properties:
+        menu: { type: string }
+        count: { type: integer, format: int64 }
+    DeleteNotificationsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+        read: { type: boolean, description: Semua yang udah dibaca }
     ReadNotificationsRequest:
       type: object
       additionalProperties: false
       properties:
         ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
         until: { type: string, format: date-time }
+        menu: { type: string, pattern: '^[a-z_]{2,40}$', description: Semua yang soal menu ini }
     NotificationChoice:
       type: object
       required: [kind, name, on]
@@ -7319,11 +7390,14 @@ components:
         business_id: { type: string, format: uuid }
         outlet_id: { type: string, format: uuid }
         module: { type: string }
+        kind: { type: string }
     PushDeviceRequest:
       type: object
       additionalProperties: false
       required: [token]
-      properties: { token: { type: string, minLength: 8, maxLength: 4096 } }
+      properties:
+        token: { type: string, minLength: 8, maxLength: 4096 }
+        key: { type: string, pattern: '^[A-Za-z0-9+/]{43}=$', description: Kunci acak buatan HP-nya buat membuka isi notifikasi. Yang tidak mengirimnya cuma dapat kalimat umum }
     AppDevice:
       type: object
       required: [id, platform, name, last_seen_at, signed_in, fingerprint, current]
@@ -10319,6 +10393,7 @@ components:
       required: [code]
       properties:
         code: { type: string }
+        phone: { type: string, description: Nomor WA pembeli kalau pesanannya dari toko online dan yang minta boleh ngurus toko online }
     OpenReceiptRequest:
       type: object
       additionalProperties: false

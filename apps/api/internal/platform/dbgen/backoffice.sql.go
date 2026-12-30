@@ -3127,6 +3127,20 @@ func (q *Queries) SweepTeamSessions(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const sweepTraces = `-- name: SweepTraces :execrows
+WITH care AS (DELETE FROM backoffice.upkeep WHERE upkeep.at < now() - interval '60 days')
+DELETE FROM identity.security_events WHERE security_events.occurred_at < now() - interval '60 days'
+`
+
+// Catatan teknis: kejadian keamanan akun dan perawatan server.
+func (q *Queries) SweepTraces(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, sweepTraces)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const teamActiveAddons = `-- name: TeamActiveAddons :many
 SELECT g.tenant_id, g.sku, g.business_id, g.outlet_id, v.needs, coalesce(v.quota, '')::text AS quota, p.pack FROM addon_grants g JOIN addon_versions v ON v.sku = g.sku AND v.is_current
 JOIN LATERAL (SELECT x.pack FROM addon_periods x WHERE x.tenant_id = g.tenant_id AND x.grant_id = g.id AND x.revoked_at IS NULL AND x.start_at <= now() AND (x.end_at IS NULL OR x.end_at > now()) ORDER BY x.start_at DESC LIMIT 1) p ON true

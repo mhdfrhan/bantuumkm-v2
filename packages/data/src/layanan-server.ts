@@ -13,7 +13,7 @@ import { buatTokoOnline } from './layanan-server-toko-online';
 import { buatLaporan } from './layanan-server-laporan';
 import { buatBayar, dariHias, GAYA, KE_GAYA, keHias } from './layanan-server-bayar';
 import { khas } from './khas';
-import { bukaNotif } from './notifikasi';
+import { bukaNotif, type BelumNotif } from './notifikasi';
 import { cariModul, cariSub, peta } from './peta';
 import { batasTunggu, type SesiHp } from './sesi-hp';
 import type { components } from './server.gen';
@@ -97,6 +97,7 @@ const keBisnis = (ruang: string, b: S['Business']): Bisnis => ({
 const keTugas = (d: S['Duty']): Penugasan => ({ bisnis_id: d.business_id, cabang_id: d.outlet_id, peran: idPeran(d.role), jabatan: d.role.name, khusus: keKhusus(d.specials), batas_diskon: d.max_discount_pct });
 const keLangganan = (p: S['Plan']): Langganan => ({ paket: p.name, status: STATUS[p.status], berakhir: p.end_at, ...(p.next_name && p.next_end_at && { berikut: { paket: p.next_name, mulai: p.end_at, berakhir: p.next_end_at } }) });
 
+const keBelum = (x: S['UnreadCount']): BelumNotif => ({ jumlah: x.unread, menu: Object.fromEntries(x.menus.map((m) => [m.menu, m.count])), toko: { pesanan: x.store_orders, chat: x.store_chats, proses: x.store_ready } });
 const keAturanNotif = (h: Hasil<S['NotificationSettings']>): Hasil<AturanNotif> => (h.ok ? ok({ isi: h.data.items.map((x) => ({ kunci: x.kind, nama: x.name, nyala: x.on })), perangkat_ini: h.data.this_device, kiriman: h.data.delivery, biaya_besar: h.data.big_expense ?? null }) : h);
 
 export const buatLayananServer = (alamat: string, kait: Kait = {}): Layanan => buatServer(alamat, kait).layanan;
@@ -465,13 +466,14 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
       const h = await minta<S['NotificationPage']>('GET', di(bisnis, `/notifications${q && `?${q}`}`));
       return h.ok ? ok({ isi: h.data.items.map((x) => ({ id: x.id, jenis: x.kind, judul: x.title, ringkas: x.summary, waktu: x.created_at, cabang: x.outlet ?? null, penting: x.important, sebab: x.reason, dibaca: x.read, rincian: x.details.map((d) => ({ nama: d.label, isi: d.value })), buka: bukaNotif(x.kind, x.module) })), belum: h.data.unread, lanjut: h.data.next ?? null }) : h;
     },
-    notifBelum: async (bisnis) => { const h = await minta<S['UnreadCount']>('GET', di(bisnis, '/notifications/unread')); return h.ok ? ok(h.data.unread) : h; },
-    bacaNotif: async (bisnis, { id, sampai }) => { const h = await minta<S['UnreadCount']>('POST', di(bisnis, '/notifications/read'), { isi: { ids: id, until: sampai } satisfies S['ReadNotificationsRequest'] }); return h.ok ? ok(h.data.unread) : h; },
+    notifBelum: async (bisnis) => { const h = await minta<S['UnreadCount']>('GET', di(bisnis, '/notifications/unread')); return h.ok ? ok(keBelum(h.data)) : h; },
+    bacaNotif: async (bisnis, { id, sampai, menu }) => { const h = await minta<S['UnreadCount']>('POST', di(bisnis, '/notifications/read'), { isi: { ids: id, until: sampai, menu } satisfies S['ReadNotificationsRequest'] }); return h.ok ? ok(keBelum(h.data)) : h; },
+    hapusNotif: async (bisnis, { id, dibaca }) => { const h = await minta<S['UnreadCount']>('POST', di(bisnis, '/notifications/delete'), { isi: { ids: id, read: dibaca } satisfies S['DeleteNotificationsRequest'] }); return h.ok ? ok(keBelum(h.data)) : h; },
     aturanNotif: async (bisnis) => keAturanNotif(await minta('GET', di(bisnis, '/notification-settings'))),
     aturNotif: async (bisnis, { mati, biaya_besar }) => keAturanNotif(await minta('PUT', di(bisnis, '/notification-settings'), { isi: { muted: mati, big_expense: biaya_besar } satisfies S['NotificationSettingsRequest'], isian: { big_expense: 'biaya_besar' } })),
-    daftarkanPerangkat: async (token) => kosong(await minta('PUT', '/v1/me/push-device', { isi: { token } satisfies S['PushDeviceRequest'] })),
+    daftarkanPerangkat: async (token, kunci) => kosong(await minta('PUT', '/v1/me/push-device', { isi: { token, ...(kunci && { key: kunci }) } satisfies S['PushDeviceRequest'] })),
     cabutPerangkat: async () => kosong(await minta('DELETE', '/v1/me/push-device')),
-    cariNotif: async (id) => { const h = await minta<S['NotificationPlace']>('GET', `/v1/me/notifications/${encodeURIComponent(id)}`); return h.ok ? ok({ ruang_id: h.data.tenant_id, cabang_id: h.data.outlet_id ?? null, modul: h.data.module ?? null }) : h; },
+    cariNotif: async (id) => { const h = await minta<S['NotificationPlace']>('GET', `/v1/me/notifications/${encodeURIComponent(id)}`); return h.ok ? ok({ ruang_id: h.data.tenant_id, cabang_id: h.data.outlet_id ?? null, modul: h.data.module ?? null, jenis: h.data.kind ?? null }) : h; },
     hpMasuk: async () => { const h = await minta<S['AppDeviceList']>('GET', '/v1/me/devices'); return h.ok ? ok(h.data.items.map((d) => ({ id: d.id, nama: d.name, jenis: d.platform, terakhir: d.last_seen_at, masuk: d.signed_in, sidik_jari: d.fingerprint, ini: d.current }))) : h; },
     async izinPutus(cabang, perangkat) {
       const b = bisnisDari(cabang);

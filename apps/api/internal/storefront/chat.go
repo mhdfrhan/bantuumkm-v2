@@ -3,9 +3,12 @@ package storefront
 import (
 	"context"
 	"errors"
+	"math"
+	"net/http"
 	"net/netip"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,9 +25,14 @@ import (
 
 const (
 	chatPage    = 100
-	chatFast    = 12 // pesan pembeli paling banyak dalam semenit
+	chatFast    = 12        // pesan paling banyak dalam semenit, tiap sisi
+	chatWary    = 6         // buat yang barusan disuruh menunggu
+	chatCalm    = time.Hour // tidak bertubi-tubi selama ini, hitungannya dari awal lagi
 	longestChat = 1000
 )
+
+// chatRests lama menunggunya. Makin sering bertubi-tubi, makin lama.
+var chatRests = [...]time.Duration{15 * time.Second, time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour}
 
 var chatClosed = problem.Rule("CHAT_CLOSED", "Chat-nya lagi nggak bisa dipakai. Hubungi tokonya lewat cara lain, ya.")
 
@@ -34,6 +42,103 @@ func chatPurpose(tenant, id uuid.UUID) string {
 
 func messagePurpose(tenant, chat, id uuid.UUID) string {
 	return chatPurpose(tenant, chat) + ":" + id.String()
+}
+
+// pace menghitung berapa lama orang ini harus menunggu. Nol berarti boleh mengirim. Percakapannya harus sudah dikunci, dan hukumannya harus tersimpan walau pesannya ditolak.
+func pace(ctx context.Context, w *workspace.Space, chat uuid.UUID, r dbgen.FindStoreChatRow, buyer bool) (time.Duration, error) {
+	strikes, until, now := r.StaffStrikes, r.StaffUntil, time.Now()
+	if buyer {
+		strikes, until = r.BuyerStrikes, r.BuyerUntil
+	}
+	after, most := now.Add(-time.Minute), int64(chatFast)
+	if until != nil {
+		if now.Before(*until) {
+			return until.Sub(now), nil
+		}
+		if now.Sub(*until) > chatCalm {
+			strikes = 0
+		}
+		// Yang sudah dihukum tidak dihitung dua kali.
+		if until.After(after) {
+			after = *until
+		}
+	}
+	if strikes > 0 {
+		most = chatWary
+	}
+	n, err := w.CountStoreMessagesSince(ctx, dbgen.CountStoreMessagesSinceParams{TenantID: w.Tenant, ChatID: chat, FromBuyer: buyer, After: after})
+	if err != nil || n < most {
+		return 0, err
+	}
+	rest := chatRests[min(int(strikes), len(chatRests)-1)]
+	return rest, w.HoldStoreChat(ctx, dbgen.HoldStoreChatParams{TenantID: w.Tenant, ID: chat, FromBuyer: buyer, Strikes: min(strikes+1, int16(len(chatRests))), Until: now.Add(rest)})
+}
+
+func tooChatty(wait time.Duration) error {
+	left := strconv.Itoa(max(int(math.Ceil(wait.Seconds())), 1)) + " detik"
+	if wait >= time.Minute {
+		left = strconv.Itoa(int(math.Ceil(wait.Minutes()))) + " menit"
+	}
+	p := problem.New(http.StatusTooManyRequests, "CHAT_TOO_FAST", "Kecepetan ngirimnya. Tunggu "+left+" lagi, ya.")
+	p.RetryAfter = wait
+	return p
+}
+
+// Peeks membuka isi kabar toko online buat orang yang memang ngurus tokonya.
+func (s Service) Peeks() map[string]notify.Peek {
+	return map[string]notify.Peek{notify.StoreChat: s.peekChat, notify.StoreOrder: s.peekOrder}
+}
+
+func (s Service) peekChat(ctx context.Context, w *workspace.Space, key string) (title, body string, err error) {
+	at, _, _ := strings.Cut(key, ":")
+	id, err := uuid.Parse(at)
+	if err != nil {
+		return "", "", err
+	}
+	r, err := w.LastBuyerMessage(ctx, dbgen.LastBuyerMessageParams{TenantID: w.Tenant, ID: id})
+	if workspace.None(err) {
+		return "", "", nil
+	}
+	if err != nil {
+		return "", "", err
+	}
+	name, err := s.Box.Open(chatPurpose(w.Tenant, id), r.SealedName)
+	if err != nil {
+		return "", "", err
+	}
+	text, err := s.Box.Open(messagePurpose(w.Tenant, id, r.ID), r.SealedText)
+	return "Chat dari " + string(name), string(text), err
+}
+
+func (s Service) peekOrder(ctx context.Context, w *workspace.Space, key string) (title, body string, err error) {
+	id, err := uuid.Parse(key)
+	if err != nil {
+		return "", "", err
+	}
+	r, err := w.PeekStoreRequest(ctx, dbgen.PeekStoreRequestParams{TenantID: w.Tenant, ID: id})
+	if workspace.None(err) || err == nil && r.SealedBuyer == nil {
+		return "", "", nil // Pembelinya sudah dilupakan.
+	}
+	if err != nil {
+		return "", "", err
+	}
+	b, err := s.buyer(w.Tenant, id, r.SealedBuyer)
+	if err != nil {
+		return "", "", err
+	}
+	lines, err := w.LoadStoreRequestLines(ctx, dbgen.LoadStoreRequestLinesParams{TenantID: w.Tenant, Ids: []uuid.UUID{id}})
+	if err != nil {
+		return "", "", err
+	}
+	goods := []string{}
+	for i, l := range lines {
+		if i == 3 {
+			goods = append(goods, "dan "+strconv.Itoa(len(lines)-i)+" lagi")
+			break
+		}
+		goods = append(goods, strconv.Itoa(int(l.Quantity))+" "+l.Name)
+	}
+	return "Pesanan dari " + b.Name, strings.Join(goods, ", ") + ". Total " + r.Total.Text(), nil
 }
 
 /* Pembeli */
@@ -87,6 +192,7 @@ func (s Service) SendMessage(ctx context.Context, c workspace.Caller, ip netip.A
 	}); err != nil {
 		return out, err
 	}
+	wait := time.Duration(0)
 	err = workspace.Behind(ctx, s.DB, x.tenant, func(ctx context.Context, w *workspace.Space) error {
 		if fresh {
 			if _, err := w.InsertStoreChat(ctx, dbgen.InsertStoreChatParams{TenantID: x.tenant, BusinessID: x.business, OutletID: x.OutletID, ID: in.Id, KeyHash: s.keyHash(x.tenant, in.Id, in.Key), SealedName: s.Box.Seal(chatPurpose(x.tenant, in.Id), []byte(name))}); err != nil {
@@ -103,28 +209,27 @@ func (s Service) SendMessage(ctx context.Context, c workspace.Caller, ip netip.A
 		if r.BlockedAt != nil {
 			return chatClosed
 		}
-		n, err := w.CountStoreMessagesSince(ctx, dbgen.CountStoreMessagesSinceParams{TenantID: x.tenant, ChatID: in.Id, After: time.Now().Add(-time.Minute)})
-		if err != nil {
+		if wait, err = pace(ctx, w, in.Id, r, true); err != nil || wait > 0 {
 			return err
-		}
-		if n >= chatFast {
-			return problem.TooFast(time.Minute)
 		}
 		added, err := w.InsertStoreMessage(ctx, dbgen.InsertStoreMessageParams{TenantID: x.tenant, ChatID: in.Id, ID: in.MessageId, SealedText: s.Box.Seal(messagePurpose(x.tenant, in.Id, in.MessageId), []byte(text))})
 		if err != nil || added == 0 {
 			return err // Kiriman ulang karena sinyal putus.
 		}
 		t, err := w.TouchStoreChat(ctx, dbgen.TouchStoreChatParams{TenantID: x.tenant, ID: in.Id, FromBuyer: true})
-		if err != nil || t.StaffUnread != 1 {
+		if err != nil {
 			return err
 		}
 		p, err := w.Alone(ctx, x.business, x.OutletID, uuid.Nil)
 		if err != nil {
 			return err
 		}
-		// Satu rentetan yang belum dibaca cuma satu kabar, dan isi chatnya tidak pernah ikut ke layar kunci.
-		return notify.Tell(ctx, p, notify.Event{Kind: notify.StoreChat, Key: in.Id.String() + ":" + strconv.Itoa(int(t.Burst)), Title: "Ada chat dari pembeli", Summary: "Belum dibaca di toko online", Module: catalog.OnlineStore})
+		// Tiap chat bunyi lagi, tapi satu rentetan yang belum dibaca tetap satu baris. Isinya dibuka lagi tepat sebelum ditampilkan, jadi yang tercatat di sini tetap umum.
+		return notify.Tell(ctx, p, notify.Event{Kind: notify.StoreChat, Again: true, Key: in.Id.String() + ":" + strconv.Itoa(int(t.Burst)), Title: "Ada chat dari pembeli", Summary: "Belum dibaca di toko online", Module: catalog.OnlineStore})
 	})
+	if err == nil && wait > 0 {
+		err = tooChatty(wait)
+	}
 	if err != nil {
 		return out, err
 	}
@@ -252,7 +357,8 @@ func (s Service) Messages(ctx context.Context, c workspace.Caller, at workspace.
 		if err != nil {
 			return err
 		}
-		for _, m := range rows {
+		// Diambil dari yang terbaru, ditampilkan dari yang terlama, sama seperti di halaman pembeli.
+		for _, m := range slices.Backward(rows) {
 			text, err := s.Box.Open(messagePurpose(p.Tenant, id, m.ID), m.SealedText)
 			if err != nil {
 				return err
@@ -297,7 +403,8 @@ func (s Service) Answer(ctx context.Context, c workspace.Caller, at workspace.At
 	if err := f.Err(); err != nil {
 		return out, err
 	}
-	err = s.talk(ctx, c, at, id, func(ctx context.Context, p *workspace.Place, r dbgen.FindStoreChatRow) error {
+	wait := time.Duration(0)
+	err = s.talk(ctx, c, at, id, func(ctx context.Context, p *workspace.Place, r dbgen.FindStoreChatRow) (err error) {
 		if err := p.Writable(); err != nil {
 			return err
 		}
@@ -306,6 +413,9 @@ func (s Service) Answer(ctx context.Context, c workspace.Caller, at workspace.At
 		}
 		if r.BlockedAt != nil {
 			return problem.Rule("CHAT_BLOCKED", "Pembeli ini lagi kamu blokir. Buka dulu blokirnya, ya.")
+		}
+		if wait, err = pace(ctx, p.Space, id, r, false); err != nil || wait > 0 {
+			return err
 		}
 		me := p.Me()
 		n, err := p.InsertStoreMessage(ctx, dbgen.InsertStoreMessageParams{TenantID: p.Tenant, ChatID: id, ID: in.Id, MemberID: &me, SealedText: s.Box.Seal(messagePurpose(p.Tenant, id, in.Id), []byte(text))})
@@ -323,6 +433,9 @@ func (s Service) Answer(ctx context.Context, c workspace.Caller, at workspace.At
 		out = contract.StoreMessage{Id: in.Id, From: "shop", Sender: p.Actor.Name, Text: text, At: time.Now()}
 		return nil
 	})
+	if err == nil && wait > 0 {
+		err = tooChatty(wait)
+	}
 	return out, err
 }
 

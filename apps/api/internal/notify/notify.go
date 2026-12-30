@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"bantuumkm/api/internal/access"
+	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/platform/dbgen"
 	"bantuumkm/api/internal/workspace"
@@ -31,9 +32,14 @@ type Event struct {
 	Details                   []Detail
 	// Member dan User membatasi ke satu orang. Izinnya tetap diperiksa.
 	Member, User *uuid.UUID
+	// Again mengabari lagi walau Key-nya sudah pernah. Yang lama diganti dengan nomor yang sama, jadi tidak menumpuk di HP.
+	Again bool
 }
 
 const maxDetail = 200
+
+// StoreRequestAge adalah batas pesanan toko online menunggu dijawab. Lewat dari itu dianggap batal.
+const StoreRequestAge = 24 * time.Hour
 
 func clip(s string, n int) string {
 	if r := []rune(s); len(r) > n {
@@ -127,7 +133,17 @@ func write(ctx context.Context, q *dbgen.Queries, tenant uuid.UUID, business, ou
 	if e.Module != "" {
 		module = &e.Module
 	}
-	n, err := q.InsertNotification(ctx, dbgen.InsertNotificationParams{TenantID: tenant, BusinessID: business, OutletID: outlet, Kind: e.Kind, EventKey: e.Kind + ":" + e.Key, Title: clip(e.Title, 160), Summary: clip(e.Summary, 300), Details: raw, Module: module})
+	var id *uuid.UUID
+	if e.Again {
+		old, err := q.TakeBackNotification(ctx, dbgen.TakeBackNotificationParams{TenantID: tenant, EventKey: e.Kind + ":" + e.Key})
+		if err != nil {
+			return err
+		}
+		if len(old) == 1 {
+			id = &old[0]
+		}
+	}
+	n, err := q.InsertNotification(ctx, dbgen.InsertNotificationParams{ID: id, TenantID: tenant, BusinessID: business, OutletID: outlet, Kind: e.Kind, EventKey: e.Kind + ":" + e.Key, Title: clip(e.Title, 160), Summary: clip(e.Summary, 300), Details: raw, Module: module})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // Sudah pernah dicatat.
 	}
@@ -222,14 +238,57 @@ func List(ctx context.Context, s *workspace.Space, b workspace.Business, cursor 
 	return out, next, nil
 }
 
-func Unread(ctx context.Context, s *workspace.Space, b workspace.Business) (n int64, err error) {
+// Waits adalah yang belum diurus orang ini. Menus berisi angka tiap menu yang memang boleh dia buka.
+type Waits struct {
+	Total, StoreOrders, StoreChats, StoreReady int64
+	Menus                                      map[string]int64
+}
+
+func Unread(ctx context.Context, s *workspace.Space, b workspace.Business) (Waits, error) {
+	n := Waits{Menus: map[string]int64{}}
 	rows, err := s.CountUnread(ctx, dbgen.CountUnreadParams{TenantID: s.Tenant, UserID: s.User, BusinessID: &b.ID})
+	if err != nil {
+		return n, err
+	}
 	for _, r := range rows {
 		if _, _, ok := visible(s, b, r.Kind, r.OutletID, r.Module); ok {
-			n += r.Total
+			n.Total += r.Total
+			if m := workspace.Str(r.Module); m != "" {
+				n.Menus[m] += r.Total
+			}
 		}
 	}
-	return n, err
+	if !slices.Contains(b.Active, catalog.OnlineStore) {
+		return n, nil
+	}
+	// Toko online dihitung dari yang benar-benar menunggu, jadi angkanya tidak hilang cuma karena loncengnya sudah dibuka.
+	delete(n.Menus, catalog.OnlineStore)
+	first := ""
+	if x := b.Template.Stages(catalog.OnlineBoard); len(x) > 0 {
+		first = x[0]
+	}
+	stores, err := s.CountStoreWaits(ctx, dbgen.CountStoreWaitsParams{TenantID: s.Tenant, BusinessID: b.ID, After: time.Now().Add(-StoreRequestAge), FirstStage: first})
+	if err != nil {
+		return n, err
+	}
+	menu, work := catalog.OnlineStore, catalog.OnlineBoard
+	for _, r := range stores {
+		if _, _, ok := visible(s, b, StoreChat, &r.OutletID, &menu); ok {
+			n.StoreOrders += r.Orders
+			n.StoreChats += r.Chats
+		}
+		if _, _, ok := visible(s, b, NewOrder, &r.OutletID, &work); ok {
+			n.StoreReady += r.Ready
+		}
+	}
+	// Kabar pesanan baru bisa soal pesanan yang sama, jadi diambil yang terbesar supaya tidak dihitung dua kali.
+	if n.StoreReady > n.Menus[work] {
+		n.Menus[work] = n.StoreReady
+	}
+	if t := n.StoreOrders + n.StoreChats; t > 0 {
+		n.Menus[catalog.OnlineStore] = t
+	}
+	return n, nil
 }
 
 // Choices adalah jenis yang mungkin sampai ke orang ini di salah satu cabangnya.

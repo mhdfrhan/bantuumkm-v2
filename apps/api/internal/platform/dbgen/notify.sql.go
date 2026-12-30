@@ -17,7 +17,7 @@ const claimPushes = `-- name: ClaimPushes :many
 WITH due AS (SELECT o.id FROM identity.push_outbox o WHERE o.state = 'waiting' AND o.next_at <= now() ORDER BY o.next_at, o.id LIMIT $1 FOR UPDATE SKIP LOCKED)
 UPDATE identity.push_outbox o SET attempts = o.attempts + 1, next_at = now() + make_interval(secs => 30 * (1 << least(o.attempts, 6)))
 FROM due, identity.push_devices d WHERE o.id = due.id AND d.id = o.device_id
-RETURNING o.id, o.tenant_id, o.notification_id, o.user_id, o.device_id, o.kind, o.attempts, o.created_at, d.platform, d.sealed_token, d.user_id AS holder
+RETURNING o.id, o.tenant_id, o.notification_id, o.user_id, o.device_id, o.kind, o.attempts, o.created_at, d.platform, d.sealed_token, d.sealed_key, d.user_id AS holder
 `
 
 type ClaimPushesRow struct {
@@ -31,6 +31,7 @@ type ClaimPushesRow struct {
 	CreatedAt      time.Time
 	Platform       string
 	SealedToken    []byte
+	SealedKey      []byte
 	Holder         uuid.UUID
 }
 
@@ -55,6 +56,7 @@ func (q *Queries) ClaimPushes(ctx context.Context, size int32) ([]ClaimPushesRow
 			&i.CreatedAt,
 			&i.Platform,
 			&i.SealedToken,
+			&i.SealedKey,
 			&i.Holder,
 		); err != nil {
 			return nil, err
@@ -92,6 +94,61 @@ func (q *Queries) ClaimSweeps(ctx context.Context, arg ClaimSweepsParams) ([]uui
 			return nil, err
 		}
 		items = append(items, tenant_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countStoreWaits = `-- name: CountStoreWaits :many
+SELECT outlet_id, sum(orders)::bigint AS orders, sum(chats)::bigint AS chats, sum(ready)::bigint AS ready FROM (
+  SELECT r.outlet_id, count(*) AS orders, 0 AS chats, 0 AS ready FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'pending' AND r.created_at > $3::timestamptz
+    AND (r.pay = 'whatsapp' OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid')) GROUP BY r.outlet_id
+  UNION ALL SELECT c.outlet_id, 0, count(*), 0 FROM store_chats c WHERE c.tenant_id = $1 AND c.business_id = $2 AND c.staff_unread > 0 AND c.blocked_at IS NULL GROUP BY c.outlet_id
+  UNION ALL SELECT o.outlet_id, 0, 0, count(*) FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
+    WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'accepted' AND o.stage = $4::text AND o.closed_at IS NULL AND o.cancelled_at IS NULL AND o.deleted_at IS NULL GROUP BY o.outlet_id
+) x GROUP BY outlet_id
+`
+
+type CountStoreWaitsParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	After      time.Time
+	FirstStage string
+}
+
+type CountStoreWaitsRow struct {
+	OutletID uuid.UUID
+	Orders   int64
+	Chats    int64
+	Ready    int64
+}
+
+// Pesanan dan chat toko online yang masih menunggu, tiap cabangnya. Syaratnya sama dengan angka di halaman Toko online.
+func (q *Queries) CountStoreWaits(ctx context.Context, arg CountStoreWaitsParams) ([]CountStoreWaitsRow, error) {
+	rows, err := q.db.Query(ctx, countStoreWaits,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.After,
+		arg.FirstStage,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountStoreWaitsRow{}
+	for rows.Next() {
+		var i CountStoreWaitsRow
+		if err := rows.Scan(
+			&i.OutletID,
+			&i.Orders,
+			&i.Chats,
+			&i.Ready,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -176,6 +233,23 @@ func (q *Queries) DaySummary(ctx context.Context, arg DaySummaryParams) (DaySumm
 	return i, err
 }
 
+const dropMyNotifications = `-- name: DropMyNotifications :one
+SELECT drop_my_notifications($1::uuid, $2::uuid[], $3::boolean)::bigint AS gone
+`
+
+type DropMyNotificationsParams struct {
+	BusinessID uuid.UUID
+	Ids        []uuid.UUID
+	Seen       bool
+}
+
+func (q *Queries) DropMyNotifications(ctx context.Context, arg DropMyNotificationsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, dropMyNotifications, arg.BusinessID, arg.Ids, arg.Seen)
+	var gone int64
+	err := row.Scan(&gone)
+	return gone, err
+}
+
 const dropPushDevice = `-- name: DropPushDevice :exec
 DELETE FROM identity.push_devices WHERE user_id = $1 AND device_hash = $2
 `
@@ -207,7 +281,7 @@ func (q *Queries) FindBigExpense(ctx context.Context, arg FindBigExpenseParams) 
 }
 
 const findMyNotification = `-- name: FindMyNotification :one
-SELECT n.business_id, n.outlet_id, n.module, r.read_at FROM notification_recipients r JOIN notifications n ON n.tenant_id = r.tenant_id AND n.id = r.notification_id
+SELECT n.business_id, n.outlet_id, n.module, n.kind, n.event_key, n.title, n.summary, r.read_at FROM notification_recipients r JOIN notifications n ON n.tenant_id = r.tenant_id AND n.id = r.notification_id
 WHERE r.tenant_id = $1 AND r.user_id = $2 AND n.id = $3
 `
 
@@ -221,6 +295,10 @@ type FindMyNotificationRow struct {
 	BusinessID *uuid.UUID
 	OutletID   *uuid.UUID
 	Module     *string
+	Kind       string
+	EventKey   string
+	Title      string
+	Summary    string
 	ReadAt     *time.Time
 }
 
@@ -231,6 +309,10 @@ func (q *Queries) FindMyNotification(ctx context.Context, arg FindMyNotification
 		&i.BusinessID,
 		&i.OutletID,
 		&i.Module,
+		&i.Kind,
+		&i.EventKey,
+		&i.Title,
+		&i.Summary,
 		&i.ReadAt,
 	)
 	return i, err
@@ -319,8 +401,8 @@ func (q *Queries) HasPushDevice(ctx context.Context, arg HasPushDeviceParams) (b
 }
 
 const insertNotification = `-- name: InsertNotification :one
-INSERT INTO notifications (tenant_id, business_id, outlet_id, kind, event_key, title, summary, details, module)
-VALUES ($1, $7::uuid, $8::uuid, $2, $3, $4, $5, $6, $9::text)
+INSERT INTO notifications (tenant_id, business_id, outlet_id, kind, event_key, title, summary, details, module, id)
+VALUES ($1, $7::uuid, $8::uuid, $2, $3, $4, $5, $6, $9::text, coalesce($10::uuid, gen_random_uuid()))
 ON CONFLICT (tenant_id, event_key) DO NOTHING RETURNING id, created_at
 `
 
@@ -334,6 +416,7 @@ type InsertNotificationParams struct {
 	BusinessID *uuid.UUID
 	OutletID   *uuid.UUID
 	Module     *string
+	ID         *uuid.UUID
 }
 
 type InsertNotificationRow struct {
@@ -352,6 +435,7 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.BusinessID,
 		arg.OutletID,
 		arg.Module,
+		arg.ID,
 	)
 	var i InsertNotificationRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
@@ -553,7 +637,7 @@ func (q *Queries) ListMutedKinds(ctx context.Context, arg ListMutedKindsParams) 
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT n.id, n.business_id, n.outlet_id, o.name AS outlet, n.kind, n.title, n.summary, n.details, n.module, n.created_at, r.read_at
+SELECT n.id, n.business_id, n.outlet_id, o.name AS outlet, n.kind, n.event_key, n.title, n.summary, n.details, n.module, n.created_at, r.read_at
 FROM notification_recipients r JOIN notifications n ON n.tenant_id = r.tenant_id AND n.id = r.notification_id
 LEFT JOIN outlets o ON o.tenant_id = n.tenant_id AND o.id = n.outlet_id
 WHERE r.tenant_id = $1 AND r.user_id = $2 AND (n.business_id IS NULL OR n.business_id = $3) AND ($4::uuid IS NULL OR n.id = $4::uuid)
@@ -578,6 +662,7 @@ type ListNotificationsRow struct {
 	OutletID   *uuid.UUID
 	Outlet     *string
 	Kind       string
+	EventKey   string
 	Title      string
 	Summary    string
 	Details    []byte
@@ -610,6 +695,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.OutletID,
 			&i.Outlet,
 			&i.Kind,
+			&i.EventKey,
 			&i.Title,
 			&i.Summary,
 			&i.Details,
@@ -758,10 +844,51 @@ func (q *Queries) ListTeamAnswers(ctx context.Context, arg ListTeamAnswersParams
 	return items, nil
 }
 
+const listWaitingChats = `-- name: ListWaitingChats :many
+SELECT id, burst FROM store_chats WHERE tenant_id = $1 AND outlet_id = $2 AND staff_unread > 0 AND blocked_at IS NULL AND last_at <= $3::timestamptz AND last_at > $4::timestamptz ORDER BY last_at LIMIT 50
+`
+
+type ListWaitingChatsParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+	Before   time.Time
+	After    time.Time
+}
+
+type ListWaitingChatsRow struct {
+	ID    uuid.UUID
+	Burst int32
+}
+
+func (q *Queries) ListWaitingChats(ctx context.Context, arg ListWaitingChatsParams) ([]ListWaitingChatsRow, error) {
+	rows, err := q.db.Query(ctx, listWaitingChats,
+		arg.TenantID,
+		arg.OutletID,
+		arg.Before,
+		arg.After,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWaitingChatsRow{}
+	for rows.Next() {
+		var i ListWaitingChatsRow
+		if err := rows.Scan(&i.ID, &i.Burst); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markRead = `-- name: MarkRead :exec
 UPDATE notification_recipients r SET read_at = now() FROM notifications n
 WHERE n.tenant_id = r.tenant_id AND n.id = r.notification_id AND r.tenant_id = $1 AND r.user_id = $2 AND r.read_at IS NULL AND (n.business_id IS NULL OR n.business_id = $3)
-  AND (n.id = ANY($4::uuid[]) OR r.created_at <= $5::timestamptz)
+  AND (n.id = ANY($4::uuid[]) OR r.created_at <= $5::timestamptz OR n.module = $6::text)
 `
 
 type MarkReadParams struct {
@@ -770,6 +897,7 @@ type MarkReadParams struct {
 	BusinessID *uuid.UUID
 	Ids        []uuid.UUID
 	Until      *time.Time
+	Menu       *string
 }
 
 func (q *Queries) MarkRead(ctx context.Context, arg MarkReadParams) error {
@@ -779,6 +907,7 @@ func (q *Queries) MarkRead(ctx context.Context, arg MarkReadParams) error {
 		arg.BusinessID,
 		arg.Ids,
 		arg.Until,
+		arg.Menu,
 	)
 	return err
 }
@@ -805,12 +934,13 @@ func (q *Queries) MuteKinds(ctx context.Context, arg MuteKindsParams) error {
 }
 
 const pushedSince = `-- name: PushedSince :one
-SELECT count(DISTINCT notification_id) AS total, coalesce(bool_or(device_id = $2::uuid AND kind = $3::text AND done_at > now() - interval '10 minutes'), false)::boolean AS recent
-FROM identity.push_outbox WHERE user_id = $1 AND state = 'sent' AND done_at >= $4::timestamptz
+SELECT count(DISTINCT notification_id) FILTER (WHERE kind <> ALL($2::text[])) AS total, coalesce(bool_or(device_id = $3::uuid AND kind = $4::text AND done_at > now() - interval '10 minutes'), false)::boolean AS recent
+FROM identity.push_outbox WHERE user_id = $1 AND state = 'sent' AND done_at >= $5::timestamptz
 `
 
 type PushedSinceParams struct {
 	UserID   uuid.UUID
+	Urgent   []string
 	DeviceID uuid.UUID
 	Kind     string
 	Since    time.Time
@@ -821,9 +951,11 @@ type PushedSinceRow struct {
 	Recent bool
 }
 
+// Yang mendesak tidak ikut dihitung, jadi chat yang ramai tidak menghabiskan jatah kabar lain.
 func (q *Queries) PushedSince(ctx context.Context, arg PushedSinceParams) (PushedSinceRow, error) {
 	row := q.db.QueryRow(ctx, pushedSince,
 		arg.UserID,
+		arg.Urgent,
 		arg.DeviceID,
 		arg.Kind,
 		arg.Since,
@@ -879,8 +1011,8 @@ const savePushDevice = `-- name: SavePushDevice :exec
 
 WITH old AS (DELETE FROM identity.push_devices WHERE push_devices.token_hash <> $4 AND push_devices.device_hash = $2 AND push_devices.user_id = $1),
   moved AS (DELETE FROM identity.push_outbox USING identity.push_devices d WHERE d.id = push_outbox.device_id AND d.token_hash = $4 AND d.user_id <> $1 AND push_outbox.state = 'waiting')
-INSERT INTO identity.push_devices (user_id, device_hash, platform, token_hash, sealed_token) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (token_hash) DO UPDATE SET user_id = excluded.user_id, device_hash = excluded.device_hash, platform = excluded.platform, sealed_token = excluded.sealed_token, used_at = now()
+INSERT INTO identity.push_devices (user_id, device_hash, platform, token_hash, sealed_token, sealed_key) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (token_hash) DO UPDATE SET user_id = excluded.user_id, device_hash = excluded.device_hash, platform = excluded.platform, sealed_token = excluded.sealed_token, sealed_key = excluded.sealed_key, used_at = now()
 `
 
 type SavePushDeviceParams struct {
@@ -889,6 +1021,7 @@ type SavePushDeviceParams struct {
 	Platform    string
 	TokenHash   []byte
 	SealedToken []byte
+	SealedKey   []byte
 }
 
 // Perangkat dan antrean kirim
@@ -900,6 +1033,7 @@ func (q *Queries) SavePushDevice(ctx context.Context, arg SavePushDeviceParams) 
 		arg.Platform,
 		arg.TokenHash,
 		arg.SealedToken,
+		arg.SealedKey,
 	)
 	return err
 }
@@ -914,6 +1048,38 @@ func (q *Queries) SweepPushes(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const takeBackNotification = `-- name: TakeBackNotification :many
+WITH old AS (DELETE FROM notifications n WHERE n.tenant_id = $1 AND n.event_key = $2 RETURNING n.id),
+  queued AS (DELETE FROM identity.push_outbox o USING old WHERE o.tenant_id = $1 AND o.notification_id = old.id)
+SELECT id FROM old
+`
+
+type TakeBackNotificationParams struct {
+	TenantID uuid.UUID
+	EventKey string
+}
+
+// Dibuang supaya bisa ditulis lagi dengan nomor yang sama. Penerima dan antreannya ikut hilang.
+func (q *Queries) TakeBackNotification(ctx context.Context, arg TakeBackNotificationParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, takeBackNotification, arg.TenantID, arg.EventKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const tellOnce = `-- name: TellOnce :many

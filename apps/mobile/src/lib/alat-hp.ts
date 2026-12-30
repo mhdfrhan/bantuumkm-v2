@@ -18,10 +18,14 @@ type Modul = {
   /** Satu bita tiap titik, 0 hitam sampai 255 putih. */
   abu(jpeg: string, lebar: number, tinggi: number): Promise<Uint8Array | ArrayBuffer>;
   jagaDariCadangan(berkas: string): boolean;
+  /** Cuma ada di Android. */
+  kunciKabar?(): Promise<string>;
 };
 const alatHp = requireOptionalNativeModule<Modul>('AlatKasir');
 export const ADA_ALAT = alatHp !== null;
 export const jagaDariCadangan = (berkas: string) => { try { alatHp?.jagaDariCadangan(berkas); } catch { /* Isinya tetap terkunci, dan kuncinya nggak ikut dicadangkan. */ } };
+/** Tanpa kunci ini notifikasinya tetap datang, cuma kalimatnya umum. */
+export async function kunciKabar(): Promise<string | undefined> { try { return await alatHp?.kunciKabar?.(); } catch { return undefined; } }
 /** Batas badan kiriman ke server 64 KB. */
 export async function kecilkanFoto(berkas: string): Promise<string | null> { try { return await alatHp?.kecilkan(berkas, 58000) ?? null; } catch { return null; } }
 

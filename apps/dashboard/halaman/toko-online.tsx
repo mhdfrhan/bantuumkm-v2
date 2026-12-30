@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { ArrowUpRightIcon, CopyIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { ContohFitur } from '@bantu/ui/components/contoh-fitur';
@@ -50,7 +51,9 @@ type Tab = (typeof TAB)[number][0];
 function Isi({ t, onToko, onUlang }: { t: TokoKu; onToko: (t: TokoKu) => void; onUlang: () => void }) {
   const { cabang, hak } = useRuang();
   const atur = hak('toko_online') === 'kelola';
-  const [tab, aturTab] = useState<Tab>(t.live && t.addon ? 'pesanan' : atur ? (t.shown ? 'tampilan' : 'barang') : 'pesanan');
+  /* Dari Beranda bisa langsung ke Chat atau Pesanan. */
+  const minta = useSearchParams().get('bagian');
+  const [tab, aturTab] = useState<Tab>(minta === 'chat' || minta === 'pesanan' ? minta : t.live && t.addon ? 'pesanan' : atur ? (t.shown ? 'tampilan' : 'barang') : 'pesanan');
   const r = useRancangan(t);
   const [salah, aturSalah] = useState<Record<string, string>>({});
   const [sibuk, aturSibuk] = useState<'simpan' | 'terbit' | null>(null);

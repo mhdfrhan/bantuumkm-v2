@@ -996,6 +996,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shops/{slug}/orders/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["ShopSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aliran tanda pesanannya berubah. Isinya tidak pernah ikut. */
+        post: operations["listenShopOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shops/{slug}/chats/changes": {
         parameters: {
             query?: never;
@@ -2110,6 +2129,26 @@ export interface paths {
         put?: never;
         /** Tandai udah dibaca, satu per satu atau semua sampai waktu tertentu */
         post: operations["readNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/notifications/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hapus notifikasi milik sendiri, satu per satu atau semua yang udah dibaca */
+        post: operations["deleteNotifications"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5486,11 +5525,40 @@ export interface components {
         UnreadCount: {
             /** Format: int64 */
             unread: number;
+            /** @description Yang belum diurus di tiap menu, buat angka di menunya. Menu yang nggak ada isinya nggak disebut. */
+            menus: components["schemas"]["MenuCount"][];
+            /**
+             * Format: int64
+             * @description Pesanan toko online yang belum dijawab
+             */
+            store_orders: number;
+            /**
+             * Format: int64
+             * @description Chat pembeli yang belum dibaca
+             */
+            store_chats: number;
+            /**
+             * Format: int64
+             * @description Pesanan toko online yang udah diterima tapi belum mulai diproses
+             */
+            store_ready: number;
+        };
+        MenuCount: {
+            menu: string;
+            /** Format: int64 */
+            count: number;
+        };
+        DeleteNotificationsRequest: {
+            ids?: string[];
+            /** @description Semua yang udah dibaca */
+            read?: boolean;
         };
         ReadNotificationsRequest: {
             ids?: string[];
             /** Format: date-time */
             until?: string;
+            /** @description Semua yang soal menu ini */
+            menu?: string;
         };
         NotificationChoice: {
             kind: string;
@@ -5517,9 +5585,12 @@ export interface components {
             /** Format: uuid */
             outlet_id?: string;
             module?: string;
+            kind?: string;
         };
         PushDeviceRequest: {
             token: string;
+            /** @description Kunci acak buatan HP-nya buat membuka isi notifikasi. Yang tidak mengirimnya cuma dapat kalimat umum */
+            key?: string;
         };
         AppDevice: {
             /** Format: uuid */
@@ -8288,6 +8359,8 @@ export interface components {
         };
         ReceiptLink: {
             code: string;
+            /** @description Nomor WA pembeli kalau pesanannya dari toko online dan yang minta boleh ngurus toko online */
+            phone?: string;
         };
         OpenReceiptRequest: {
             code: string;
@@ -11712,6 +11785,39 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    listenShopOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["ShopSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
     listenShopChat: {
         parameters: {
             query?: never;
@@ -13919,6 +14025,44 @@ export interface operations {
                  *     }
                  */
                 "application/json": components["schemas"]["ReadNotificationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "read": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["DeleteNotificationsRequest"];
             };
         };
         responses: {

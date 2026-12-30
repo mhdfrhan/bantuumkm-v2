@@ -217,7 +217,7 @@ function BelumJelas({ onUbah }: { onUbah: () => void }) {
   const cek = async () => { aturSibuk(true); const h = await cekRagu(); aturSibuk(false); if (h.masuk) { kabari(`${h.masuk} nota udah kecatat`); onUbah(); } else if (h.sisa) ingatkan('Belum ada jawaban dari server. Nanti dicek lagi sendiri.'); };
   return (
     <Kotak alas="peach" r={24} p={16} gap={12} style={{ marginBottom: 12 }}>
-      {nunggu.length > 0 && <Kotak baris antara lipat gap={10}><Kotak isi><B>{nunggu.length} nota belum jelas kecatat</B><T s={16}>{nunggu.map((x) => rupiah(Number(x.total))).join(', ')}. Jangan dicatat ulang dulu.</T></Kotak><Tombol gaya="putih" mati={sibuk} teks={sibuk ? 'Lagi dicek' : 'Cek lagi'} onTekan={() => void cek()} /></Kotak>}
+      {nunggu.length > 0 && <Kotak baris antara lipat gap={10}><Kotak isi style={{ minWidth: 190 }}><B>{nunggu.length} nota belum jelas kecatat</B><T s={16}>{nunggu.map((x) => rupiah(Number(x.total))).join(', ')}. Jangan dicatat ulang dulu.</T></Kotak><Tombol gaya="putih" mati={sibuk} teks={sibuk ? 'Lagi dicek' : 'Cek lagi'} onTekan={() => void cek()} /></Kotak>}
       {isi.filter((x) => x.ditolak).map((x) => <Kotak key={x.isi.id_kirim} gap={10}><View><B>{x.ringkas}, {rupiah(Number(x.total))} nggak kecatat</B><T s={16}>{x.ditolak} Kalau barangnya udah diserahin, catat lagi dari awal.</T></View><Tombol gaya="putih" teks="Oke, ngerti" luar={{ alignSelf: 'flex-start' }} onTekan={() => ragu.buang(x.isi.id_kirim)} /></Kotak>)}
     </Kotak>
   );

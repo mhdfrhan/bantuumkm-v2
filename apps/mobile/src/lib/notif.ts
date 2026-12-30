@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notif from 'expo-notifications';
+import { kunciKabar } from './alat-hp';
 import { layanan } from './layanan';
 import { hp } from './sumber';
 
@@ -22,12 +23,12 @@ export async function mintaIzinNotif(): Promise<IzinNotif> {
 /** Token dari Google. Aplikasi yang dibangun tanpa berkas Firebase selalu gagal di sini, dan nggak ada yang didaftarkan. */
 export async function daftarkanHp(): Promise<boolean> {
   if (!BISA || await izinNotif() !== 'nyala') return false;
-  try { await saluran(); const t = await Notif.getDevicePushTokenAsync(); return typeof t.data === 'string' && (await layanan.daftarkanPerangkat(t.data)).ok; } catch { return false; }
+  try { await saluran(); const t = await Notif.getDevicePushTokenAsync(); return typeof t.data === 'string' && (await layanan.daftarkanPerangkat(t.data, await kunciKabar())).ok; } catch { return false; }
 }
 /** Google bisa mengganti tokennya kapan aja, juga waktu aplikasinya lagi dibuka. */
 export function pantauToken(): () => void {
   if (!BISA) return () => undefined;
-  const s = Notif.addPushTokenListener((t) => { if (typeof t.data === 'string') void layanan.daftarkanPerangkat(t.data); });
+  const s = Notif.addPushTokenListener(async (t) => { if (typeof t.data === 'string') void layanan.daftarkanPerangkat(t.data, await kunciKabar()); });
   return () => s.remove();
 }
 /** Notifikasi yang ditekan, juga yang membuka aplikasinya dari keadaan mati. Isinya cuma nomor, halamannya selalu ditanyakan ke server. */

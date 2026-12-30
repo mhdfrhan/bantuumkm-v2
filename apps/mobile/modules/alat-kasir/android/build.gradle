@@ -14,6 +14,14 @@ android {
   }
 }
 
+// Expo memasang pustaka notifikasinya dalam bentuk jadi, jadi versinya diambil dari paket yang terpasang.
+def paketNotif = providers.exec {
+  workingDir(rootDir)
+  commandLine('node', '--print', "require('expo-notifications/package.json').version")
+}.standardOutput.asText.get().trim()
+
 dependencies {
   implementation 'com.facebook.react:react-android'
+  implementation findProject(':expo-notifications') ?: "host.exp.exponent:expo.modules.notifications:$paketNotif"
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
 }

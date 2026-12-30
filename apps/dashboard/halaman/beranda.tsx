@@ -10,12 +10,14 @@ import { Angka, rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { PEMILIK } from '@bantu/data/peran';
+import { dicekToko } from '@bantu/data/notifikasi';
 import { cariModul } from '@bantu/data/peta';
 import type { Periode, Ringkasan } from '@bantu/data/tipe';
 import { jamKe } from '@bantu/data/waktu';
 import { formatHari, formatHariPanjang, formatJam, formatPanjang, formatTanggal } from '@/komponen/alat';
 import { AjakEmail } from '@/komponen/akunku';
 import { layanan } from '@/komponen/layanan';
+import { useBelum } from '@/komponen/notifikasi';
 import { DaftarPermintaan } from '@/komponen/permintaan';
 import { KartuAbsen } from '@/komponen/kartu-absen';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -48,11 +50,12 @@ export default function Beranda() {
 
 function IsiBeranda({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeriode: (p: Periode) => void }) {
   const { sesi, bisnis, menu, boleh, hak, aktif, peran } = useRuang();
+  const dicek = [...dicekToko(useBelum()), ...r.perlu_dicek];
   const tema = temaPola(bisnis.pola);
   const masuk = r.angka.find((a) => a.kunci === 'masuk');
   const lain = r.angka.filter((a) => a.kunci !== 'masuk');
   const kosong = !!masuk && Number(masuk.nilai) === 0 && Number(masuk.pembanding ?? 0) === 0;
-  const aksi = [...new Set([...menu.map((m) => m.modul), 'pengeluaran', 'kas'])].filter((k) => AKSI[k] && boleh(k)).slice(0, 4);
+  const aksi = [...new Set([...menu.map((m) => m.modul), 'pengeluaran', 'kas', 'katalog', 'pelanggan'])].filter((k) => AKSI[k] && boleh(k)).slice(0, 4);
   const blok = punyaBlok(bisnis.pola);
   const cepat = [...new Set([...menu.map((m) => m.modul), 'pelanggan', 'katalog', 'pengeluaran', 'kas'])].filter((k) => k !== blok && AKSI[k] && boleh(k)).slice(0, 3);
   const gambar = <Gambar nama={tema.gambar} segera className="-mr-3 -mb-12 w-[38%] max-w-[210px] shrink-0 animate-lompat" style={urut(3)} />;
@@ -86,9 +89,9 @@ function IsiBeranda({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode;
         </div>
       </section>
       {aksi.length > 0 && (
-        <nav aria-label="Aksi cepat" className="grid grid-cols-2 gap-3 [&>:last-child:nth-child(odd)]:col-span-2">
+        <nav aria-label="Aksi cepat" className="grid grid-cols-2 gap-3">
           {aksi.map((k, n) => (
-            <Link key={k} href={`/${k}`} style={urut(n + 2)} className={cn('group flex min-h-36 animate-naik flex-col justify-between gap-2 rounded-[2rem] p-5 transition-[scale] duration-200 ease-pegas active:scale-96', n === 0 ? 'bg-hijau text-white' : 'bg-white')}>
+            <Link key={k} href={`/${k}`} style={urut(n + 2)} className={cn('group flex animate-naik gap-2 rounded-[2rem] p-5 transition-[scale] duration-200 ease-pegas active:scale-96', n === 0 ? 'bg-hijau text-white' : 'bg-white', n === 0 && aksi.length % 2 ? 'col-span-2 items-center gap-4' : 'min-h-36 flex-col justify-between')}>
               <Gambar nama={AKSI[k]![1]} kecil className="size-16 object-contain transition-transform duration-300 ease-pegas group-hover:-rotate-8 group-hover:scale-112" /><b className="text-lg leading-tight">{AKSI[k]![0]}</b>
             </Link>
           ))}
@@ -100,15 +103,15 @@ function IsiBeranda({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode;
       {aktif('absensi') && hak('absensi') && peran !== PEMILIK && <KartuAbsen className="xl:col-span-3" />}
       {kosong && <LangkahAwal />}
       {adaTren && <section className="flex animate-naik flex-col rounded-[2rem] bg-white p-6 sm:p-8 xl:col-span-3" style={urut(3)}><Tren key={periode} judul={JUDUL[periode]} titik={r.tren.map((t) => ({ ...labelTren(t.tanggal, periode), nilai: Number(t.nilai) }))} /></section>}
-      <div className={cn('grid items-start gap-4 xl:col-span-3', lain.length > 0 && 'lg:grid-cols-2')}>
+      <div className={cn('grid gap-4 xl:col-span-3', lain.length > 0 && 'lg:grid-cols-2')}>
         {lain.length > 0 && (
-          <ul className="animate-naik rounded-[2rem] bg-white p-3" style={urut(4)}>
-            {lain.map((a) => <li key={a.kunci}><Link href={`/${a.tautan}`} className="flex min-h-[68px] items-center gap-3 rounded-3xl px-4 py-2 transition-colors hover:bg-abu"><span className="flex flex-1 flex-wrap items-center justify-between gap-x-4"><span className="leading-snug">{a.label}</span><b className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums"><Angka nilai={Number(a.nilai)} format={a.satuan === 'rupiah' ? rupiah : String} /></b></span><ChevronRightIcon className="size-5 shrink-0 text-sekunder" aria-hidden /></Link></li>)}
+          <ul className="flex animate-naik flex-col rounded-[2rem] bg-white p-3" style={urut(4)}>
+            {lain.map((a) => <li key={a.kunci} className="flex flex-1"><Link href={`/${a.tautan}`} className="flex min-h-[68px] flex-1 items-center gap-3 rounded-3xl px-4 py-2 transition-colors hover:bg-abu"><span className="flex flex-1 flex-wrap items-center justify-between gap-x-4"><span className="leading-snug">{a.label}</span><b className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums"><Angka nilai={Number(a.nilai)} format={a.satuan === 'rupiah' ? rupiah : String} /></b></span><ChevronRightIcon className="size-5 shrink-0 text-sekunder" aria-hidden /></Link></li>)}
           </ul>
         )}
         <section className="animate-naik rounded-[2rem] bg-white p-3" style={urut(5)}>
           <h2 className="px-4 pt-3 pb-1 text-xl font-extrabold tracking-[-0.03em]">Perlu dicek</h2>
-          {r.perlu_dicek.length ? <ul>{r.perlu_dicek.map((p) => <li key={p.id}><Link href={`/${p.tautan}`} className="flex min-h-16 items-center gap-3.5 rounded-3xl px-3 py-2.5 leading-snug transition-colors hover:bg-abu"><span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', p.tingkat === 'penting' ? 'bg-peach' : 'bg-biru')}>{p.tingkat === 'penting' ? <TriangleAlertIcon className="size-5" aria-label="Penting" /> : <InfoIcon className="size-5" aria-label="Info" />}</span><span className="flex-1">{p.teks}</span></Link></li>)}</ul>
+          {dicek.length ? <ul>{dicek.map((p) => <li key={p.id}><Link href={`/${p.tautan}`} className="flex min-h-16 items-center gap-3.5 rounded-3xl px-3 py-2.5 leading-snug transition-colors hover:bg-abu"><span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', p.tingkat === 'penting' ? 'bg-peach' : 'bg-biru')}>{p.tingkat === 'penting' ? <TriangleAlertIcon className="size-5" aria-label="Penting" /> : <InfoIcon className="size-5" aria-label="Info" />}</span><span className="flex-1">{p.teks}</span></Link></li>)}</ul>
             : <p className="px-4 pt-1 pb-4 text-sekunder">Aman, nggak ada yang nunggu kamu.</p>}
         </section>
       </div>

@@ -6,6 +6,10 @@ import type { BarangTampil, BlokToko, HalamanToko, IsiToko, PesananToko, TautanT
 type Pilih = { kunci: string; nama: string };
 export type ModulToko = Pilih & { ket: string; ikon: string; gaya: Pilih[]; judul: boolean; teks: number; foto: number; isi: number; barang: number; tombol: boolean; maks: number };
 export type TemplateToko = Pilih & { ket: string; tema: TemaToko; susunan: BlokToko[] };
+/** Menu kerja tempat pesanan toko diproses sesudah diterima. Sama dengan OnlineBoard di server. */
+export const PROSES_TOKO = 'pesanan';
+/** Dari notifikasi yang ditekan ke halamannya. Chat dan pesanan langsung ke tempatnya, yang lain dibuka dulu isinya supaya jelas soal apa. */
+export const keNotif = (id: string, jenis: string | null) => (jenis === 'toko_chat' ? 'toko_online?bagian=chat' : jenis === 'toko_pesan' ? 'toko_online?bagian=pesanan' : `notifikasi?buka=${id}`);
 export type TujuanToko = Pilih & { domain: string[]; contoh: string };
 export const ATURAN_TOKO = isi as unknown as { template: TemplateToko[]; modul: ModulToko[]; tautan: TujuanToko[]; tema: Record<'shape' | 'font' | 'density' | 'header' | 'product_card' | 'tone', Pilih[]>; batas: { modul: number; foto: number; tampil_gratis: number; tampil: number } };
 export const modulToko = (kunci: string) => ATURAN_TOKO.modul.find((m) => m.kunci === kunci);

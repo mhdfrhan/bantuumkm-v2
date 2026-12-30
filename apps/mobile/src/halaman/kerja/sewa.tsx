@@ -139,7 +139,7 @@ function SewaBaru({ unit, sewa, awal, onBeres }: { unit: Barang[]; sewa: Kerjaan
   const { cabang, bisnis, aktif, boleh } = useRuang();
   const kini = useKini();
   const [pilih, aturPilih] = useState<Record<string, number>>(awal.barang ? { [awal.barang.id]: 1 } : {});
-  const [hari, aturHari] = useState('1');
+  const [hari, aturHari] = useState('1'), [lain, aturLain] = useState('');
   const [jam, aturMulai] = useState(new Date(awal.mulai).toISOString());
   const pilihan = useCara('sewa');
   const alur = pilihan.cara;
@@ -169,7 +169,7 @@ function SewaBaru({ unit, sewa, awal, onBeres }: { unit: Barang[]; sewa: Kerjaan
       {(salah) => <>
         <CaraIni {...pilihan} />
         {!langsung && <IsianWaktu label={alur?.kunci === 'S3' ? 'Diantar kapan?' : alur?.sopir ? 'Dijemput kapan?' : 'Diambil kapan?'} nilai={jam} onUbah={aturMulai} salah={salah.mulai} />}
-        <View style={{ gap: 9 }}><B>Berapa hari?</B><Kotak baris gap={6}>{['1', '2', '3', '7'].map((n) => <Tekan key={n} keadaan={{ selected: hari === n }} label={`${n} hari`} onTekan={() => aturHari(n)} luar={{ flex: 1 }} style={{ minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: hari === n ? W.hijau : W.abu }}><B w={hari === n ? 'putih' : 'teks'}>{n}</B></Tekan>)}<Ketikan label="Lama sewa, hari" jenis="angka" alas="abu" maks={2} nilai={hari} onUbah={(t) => aturHari(angkaSaja(t))} style={{ width: 70, height: 50 }} /></Kotak>{!!tenggat && <T s={16} w="sekunder">Balik {kapanKecil(new Date(tenggat).toISOString())}</T>}<Galat>{salah.tenggat}</Galat></View>
+        <View style={{ gap: 9 }}><B>Berapa hari?</B><Kotak baris gap={6}>{['1', '2', '3', '7'].map((n) => { const ya = hari === n && !lain; return <Tekan key={n} keadaan={{ selected: ya }} label={`${n} hari`} onTekan={() => { aturHari(n); aturLain(''); }} luar={{ flex: 1 }} style={{ minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: ya ? W.hijau : W.abu }}><B w={ya ? 'putih' : 'teks'}>{n}</B></Tekan>; })}<Ketikan label="Lama sewa, hari" jenis="angka" alas="abu" maks={2} contoh="Lain" nilai={lain} onUbah={(t) => { aturLain(angkaSaja(t)); aturHari(angkaSaja(t) || '1'); }} style={{ width: 70, height: 50 }} /></Kotak>{!!tenggat && <T s={16} w="sekunder">Balik {kapanKecil(new Date(tenggat).toISOString())}</T>}<Galat>{salah.tenggat}</Galat></View>
         <View style={{ gap: 8 }}><B>Mau sewa apa?</B>
           {unit.length > 8 && <Kotak baris><Cari alas="abu" nilai={cari} onUbah={aturCari} teks="Cari barang" /></Kotak>}
           {tampil.map((b) => { const n = pilih[b.id] ?? 0; const sisa = tenggat ? sisaUnit(b, sewa, +new Date(mulai), tenggat, kini) : banyakUnit(b); return (

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Gelembung, KetikPesan, UjungObrolan } from '@bantu/ui/components/obrolan';
 import { Isian } from '@bantu/ui/components/isian';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
+import { Panel } from '@bantu/ui/components/panel';
 import { idBaru } from '@bantu/data/hitung';
 import type { LayananPembeli, ObrolanToko } from '@bantu/data/tipe';
 import { formatHari, formatJam } from '@bantu/data/waktu';
@@ -50,34 +51,36 @@ export function useChat({ toko, gudang, nyala, terbuka }: { toko: LayananPembeli
   return { isi, baru, putus, mulai: !!id, kirim };
 }
 
-export function Chat({ isi, putus, mulai, kirim, toko, nama }: ReturnType<typeof useChat> & { toko: string; nama: string }) {
+/** Kotak tulisnya selalu nempel di bawah panel, sebanyak apa pun obrolannya. */
+export function Chat({ isi, putus, mulai, kirim, toko, nama, buka, onBuka }: ReturnType<typeof useChat> & { toko: string; nama: string; buka: boolean; onBuka: (buka: boolean) => void }) {
   const [teks, aturTeks] = useState('');
-  const [aku, aturAku] = useState(nama);
+  /* Selama belum diketik, namanya ikut yang dipakai waktu pesan. */
+  const [ketik, aturAku] = useState<string | null>(null);
+  const aku = ketik ?? nama;
   const [sibuk, aturSibuk] = useState(false);
   const nomor = useRef('');
   const pesan = isi?.messages ?? [];
   return (
-    <div className="grid content-between gap-5 md:min-h-[60dvh]">
-      <div className="grid content-start gap-3">
+    <Panel buka={buka} onBuka={onBuka} judul={`Chat ${toko}`} kaki={<div className="grid gap-2">
+      {putus && <p role="status" className="text-center text-base">Lagi disambungin lagi.</p>}
+      {isi?.blocked ? <p className="rounded-3xl bg-krem px-5 py-4">Tokonya nutup chat ini. Hubungi lewat cara lain, ya.</p>
+        : <KetikPesan label="Tulis pesan" contoh="Tulis pesan" alas="bg-abu" maks={1000} nilai={teks} sibuk={sibuk} onUbah={(t) => { aturTeks(t); nomor.current = ''; }} onKirim={async () => {
+          if (!mulai && !aku.trim()) { ingatkan('Isi dulu namamu.'); return; }
+          nomor.current ||= idBaru(); aturSibuk(true);
+          const jadi = await kirim(teks.trim(), aku.trim(), nomor.current);
+          aturSibuk(false);
+          if (jadi) { aturTeks(''); nomor.current = ''; }
+        }} />}
+      <p className="text-center text-base text-sekunder">Jangan kirim kata sandi atau kode OTP di sini.</p>
+    </div>}>
+      <div className="grid gap-3">
         {!mulai && <><p className="text-sekunder">Tulis pertanyaanmu, nanti {toko} yang jawab. Balasannya muncul di sini selama halamannya kebuka.</p><Isian label="Namamu" maxLength={40} autoComplete="given-name" value={aku} onChange={(e) => aturAku(e.target.value)} /></>}
         {pesan.map((m, n) => {
           const hari = formatHari(m.at), beda = n === 0 || formatHari(pesan[n - 1]!.at) !== hari;
           return <div key={m.id} className="grid gap-3">{beda && <p className="pt-2 text-center text-base text-sekunder">{hari}</p>}<Gelembung dari={m.from === 'buyer' ? 'kamu' : 'kami'}><span className="whitespace-pre-line">{m.text}</span><span className={m.from === 'buyer' ? 'block pt-1 text-right text-[0.9375rem] text-white/85' : 'block pt-1 text-[0.9375rem] text-sekunder'}>{formatJam(m.at)}</span></Gelembung></div>;
         })}
-        <UjungObrolan kunci={pesan.at(-1)?.id ?? ''} />
+        <UjungObrolan kunci={pesan.at(-1)?.id ?? ''} milikku={pesan.at(-1)?.from === 'buyer'} />
       </div>
-      <div className="sticky bottom-0 grid gap-2 bg-white pt-2">
-        {putus && <p role="status" className="text-center text-base">Lagi disambungin lagi.</p>}
-        {isi?.blocked ? <p className="rounded-3xl bg-krem px-5 py-4">Tokonya nutup chat ini. Hubungi lewat cara lain, ya.</p>
-          : <KetikPesan label="Tulis pesan" contoh="Tulis pesan" alas="bg-abu" maks={1000} nilai={teks} sibuk={sibuk} onUbah={(t) => { aturTeks(t); nomor.current = ''; }} onKirim={async () => {
-            if (!mulai && !aku.trim()) { ingatkan('Isi dulu namamu.'); return; }
-            nomor.current ||= idBaru(); aturSibuk(true);
-            const jadi = await kirim(teks.trim(), aku.trim(), nomor.current);
-            aturSibuk(false);
-            if (jadi) { aturTeks(''); nomor.current = ''; }
-          }} />}
-        <p className="text-center text-base text-sekunder">Jangan kirim kata sandi atau kode OTP di sini.</p>
-      </div>
-    </div>
+    </Panel>
   );
 }

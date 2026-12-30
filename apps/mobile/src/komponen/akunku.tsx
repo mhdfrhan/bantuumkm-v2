@@ -83,7 +83,7 @@ export function Akunku({ tanpaKeluar }: { tanpaKeluar?: boolean }) {
   const sidik = useSidik().some((x) => x.user === pengguna.id);
   const bisaSidik = useBisaSidik();
   const belumDicek = pengguna.email_dicek === false;
-  const baris = (judul: string, ket: string, teks: string, mau: Buka) => <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0 }}><B>{judul}</B><T s={16} w="sekunder">{ket}</T></View><Tombol gaya="kedua" u="kecil" teks={teks} label={`${teks}, ${judul}`} onTekan={() => aturBuka(mau)} /></Kotak>;
+  const baris = (judul: string, ket: string, teks: string, mau: Buka) => <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 170 }}><B>{judul}</B><T s={16} w="sekunder">{ket}</T></View><Tombol gaya="kedua" u="kecil" teks={teks} label={`${teks}, ${judul}`} onTekan={() => aturBuka(mau)} /></Kotak>;
   return (
     <View style={{ gap: 18 }}>
       {cara && !cara.email ? <View><B>{pengguna.email ?? 'Email belum diisi'}</B><T s={16} w="sekunder">{pengguna.email && !belumDicek ? 'Dipakai buat lupa kata sandi.' : 'Belum bisa diisi dulu, karena kami belum bisa ngirim kodenya.'}</T></View> : baris(pengguna.email ?? 'Email belum diisi', !pengguna.email ? 'Isi biar gampang kalau lupa kata sandi.' : belumDicek ? 'Belum dicek, jadi belum bisa dipakai.' : 'Dipakai buat lupa kata sandi.', !pengguna.email ? 'Isi' : belumDicek ? 'Cek' : 'Ganti', 'email')}

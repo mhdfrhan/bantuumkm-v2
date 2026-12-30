@@ -200,6 +200,9 @@ type ServerInterface interface {
 	// CancelShopOrder Batalkan pesanan yang belum dijawab dan belum dibayar
 	// (POST /v1/shops/{slug}/orders/cancel)
 	CancelShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug)
+	// ListenShopOrder Aliran tanda pesanannya berubah. Isinya tidak pernah ikut.
+	// (POST /v1/shops/{slug}/orders/changes)
+	ListenShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug)
 	// GetShopOrder Keadaan satu pesanan. Butuh nomor dan kunci yang cuma ada di HP pembelinya.
 	// (POST /v1/shops/{slug}/orders/status)
 	GetShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug)
@@ -386,6 +389,9 @@ type ServerInterface interface {
 	// ListNotifications Riwayat notifikasi orang yang masuk. Cuma punyanya sendiri, dan izinnya dicek lagi
 	// (GET /v1/tenants/{tenantId}/businesses/{businessId}/notifications)
 	ListNotifications(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params ListNotificationsParams)
+	// DeleteNotifications Hapus notifikasi milik sendiri, satu per satu atau semua yang udah dibaca
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/notifications/delete)
+	DeleteNotifications(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
 	// ReadNotifications Tandai udah dibaca, satu per satu atau semua sampai waktu tertentu
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/notifications/read)
 	ReadNotifications(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId)
@@ -1330,6 +1336,12 @@ func (_ Unimplemented) CancelShopOrder(w http.ResponseWriter, r *http.Request, s
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListenShopOrder Aliran tanda pesanannya berubah. Isinya tidak pernah ikut.
+// (POST /v1/shops/{slug}/orders/changes)
+func (_ Unimplemented) ListenShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetShopOrder Keadaan satu pesanan. Butuh nomor dan kunci yang cuma ada di HP pembelinya.
 // (POST /v1/shops/{slug}/orders/status)
 func (_ Unimplemented) GetShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug) {
@@ -1699,6 +1711,12 @@ func (_ Unimplemented) SetNotificationSettings(w http.ResponseWriter, r *http.Re
 // ListNotifications Riwayat notifikasi orang yang masuk. Cuma punyanya sendiri, dan izinnya dicek lagi
 // (GET /v1/tenants/{tenantId}/businesses/{businessId}/notifications)
 func (_ Unimplemented) ListNotifications(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, params ListNotificationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteNotifications Hapus notifikasi milik sendiri, satu per satu atau semua yang udah dibaca
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/notifications/delete)
+func (_ Unimplemented) DeleteNotifications(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3939,6 +3957,32 @@ func (siw *ServerInterfaceWrapper) CancelShopOrder(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CancelShopOrder(w, r, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListenShopOrder operation middleware
+func (siw *ServerInterfaceWrapper) ListenShopOrder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "slug" -------------
+	var slug ShopSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListenShopOrder(w, r, slug)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6451,6 +6495,41 @@ func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListNotifications(w, r, tenantId, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteNotifications operation middleware
+func (siw *ServerInterfaceWrapper) DeleteNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteNotifications(w, r, tenantId, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17729,6 +17808,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/shops/{slug}/chats/read", wrapper.ReadShopChat)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/shops/{slug}/orders/changes", wrapper.ListenShopOrder)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/shops/{slug}/chats/changes", wrapper.ListenShopChat)
 	})
 	r.Group(func(r chi.Router) {
@@ -17919,6 +18001,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/notifications/read", wrapper.ReadNotifications)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/notifications/delete", wrapper.DeleteNotifications)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/notification-settings", wrapper.GetNotificationSettings)

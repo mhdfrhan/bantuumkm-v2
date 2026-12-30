@@ -13,7 +13,7 @@ import { peta } from '@bantu/data/peta';
 import { Akunku } from './akunku';
 import { Ikon } from './ikon';
 import { contoh, layanan, MODE_CONTOH } from './layanan';
-import { AjakNotifikasi, Lonceng } from './notifikasi';
+import { AjakNotifikasi, AngkaMenu, Lonceng, useAngkaMenu } from './notifikasi';
 import { keluarAkun, useMenuKini, useRuang, type MenuItem } from './ruang';
 import { KabarBantuan } from './kabar-bantuan';
 import { KabarLangganan } from './kabar-langganan';
@@ -53,11 +53,13 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
   const samping = usePenanda(idKini, menu.length + sisanya.length + urusan.length);
   const bawah = usePenanda(idKini, menu.length);
   const isi = useRef<HTMLElement>(null);
+  const angka = useAngkaMenu();
+  const dalam = [...menu.slice(4), ...sisanya, ...urusan];
   const inti = sisanya.filter((m) => peta.modul_inti.includes(m.modul));
   const fitur = sisanya.filter((m) => !peta.modul_inti.includes(m.modul));
   const tautan = (m: MenuItem) => (
     <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-bold transition-colors duration-200', m.kunci === idKini ? 'text-white' : 'hover:bg-abu')}>
-      <Ikon modul={m.modul} className="size-[22px] shrink-0" /><span className="leading-tight">{m.label}</span>
+      <Ikon modul={m.modul} className="size-[22px] shrink-0" /><span className="min-w-0 flex-1 leading-tight">{m.label}</span><AngkaMenu n={angka[m.kunci]} terang={m.kunci === idKini} />
     </Link>
   );
   const depan = menu.slice(0, 4);
@@ -98,13 +100,13 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
       </div>
       <nav ref={bawah} aria-label="Menu ponsel" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-[1.75rem] bg-white p-1.5 shadow-[0_6px_28px_rgb(16_38_29/0.16)] lg:hidden">
         <Penanda />
-        {depan.map((m) => <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative max-[380px]:text-xs grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold transition-colors duration-200', m.kunci === idKini && 'text-white')}><Ikon modul={m.modul} className="size-6" /><span className="max-w-full px-0.5 max-[350px]:px-0 text-center leading-[1.05]">{m.label}</span></Link>)}
-        <button type="button" onClick={() => bukaLainnya(true)} className="max-[380px]:text-xs relative grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold"><MenuIcon className="size-6" aria-hidden />Lainnya</button>
+        {depan.map((m) => <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative max-[380px]:text-xs grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold transition-colors duration-200', m.kunci === idKini && 'text-white')}><Ikon modul={m.modul} className="size-6" /><AngkaMenu n={angka[m.kunci]} terang={m.kunci === idKini} className="absolute top-1 left-[calc(50%+0.4rem)]" /><span className="max-w-full px-0.5 max-[350px]:px-0 text-center leading-[1.05]">{m.label}</span></Link>)}
+        <button type="button" onClick={() => bukaLainnya(true)} className="max-[380px]:text-xs relative grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold"><MenuIcon className="size-6" aria-hidden /><AngkaMenu n={dalam.reduce((a, m) => a + (angka[m.kunci] ?? 0), 0)} className="absolute top-1 left-[calc(50%+0.4rem)]" />Lainnya</button>
       </nav>
       <AjakNotifikasi />
       <Panel buka={akunku} onBuka={bukaAkunku} judul="Akunku"><div><Akunku /></div></Panel>
       <Panel buka={lainnya} onBuka={bukaLainnya} judul="Semua menu">
-        <div className="grid grid-cols-2 gap-2.5">{[...menu.slice(4), ...sisanya, ...urusan].map((m, n) => <Link key={m.kunci} href={`/${m.kunci}`} onClick={() => bukaLainnya(false)} aria-current={m.kunci === idKini ? 'page' : undefined} style={urut(n)} className="grid min-h-24 animate-naik content-between gap-3 rounded-3xl bg-abu p-4 leading-tight font-bold transition-[scale] ease-pegas active:scale-96 aria-[current]:bg-mint"><Ikon modul={m.modul} className="size-6" />{m.label}</Link>)}</div>
+        <div className="grid grid-cols-2 gap-2.5">{dalam.map((m, n) => <Link key={m.kunci} href={`/${m.kunci}`} onClick={() => bukaLainnya(false)} aria-current={m.kunci === idKini ? 'page' : undefined} style={urut(n)} className="grid min-h-24 animate-naik content-between gap-3 rounded-3xl bg-abu p-4 leading-tight font-bold transition-[scale] ease-pegas active:scale-96 aria-[current]:bg-mint"><span className="flex items-start justify-between gap-2"><Ikon modul={m.modul} className="size-6" /><AngkaMenu n={angka[m.kunci]} /></span>{m.label}</Link>)}</div>
       </Panel>
     </div>
   );

@@ -52,11 +52,10 @@ function Laci({ s, onTutup }: { s: Shift; onTutup: () => void }) {
     <>
       <DuaKolom kiri={
         <Kartu alas="terang" style={{ overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', right: -18, bottom: -22 }}><Lompat n={3}><Gambar nama="koin" u={148} /></Lompat></View>
           <View><T>Uang tunai yang harusnya ada</T><Besar nilai={seharusnya} /></View>
-          <View style={{ gap: 12, maxWidth: '68%' }}>{baris.map(([l, tanda, n], i) => <Samping key={l} n={i + 2}><T>{l}</T><T x s={20} angka>{Number(n) ? tanda : ''}{rupiah(Number(n))}</T></Samping>)}</View>
+          <View><View style={{ position: 'absolute', right: -8, top: 0, bottom: 0, justifyContent: 'center' }}><Lompat n={3}><Gambar nama="koin" u={116} /></Lompat></View><View style={{ gap: 12, maxWidth: '66%' }}>{baris.map(([l, tanda, n], i) => <Samping key={l} n={i + 2}><T>{l}</T><T x s={20} angka>{Number(n) ? tanda : ''}{rupiah(Number(n))}</T></Samping>)}</View></View>
           {!s.ditutup && boleh('kas') && <Kotak baris lipat gap={8}><Tombol gaya="putih" teks="Ambil uang" onTekan={() => aturGerak('ambil')} /><Tombol gaya="putih" teks="Tambah uang" onTekan={() => aturGerak('setor')} /></Kotak>}
-          <T s={16} style={{ maxWidth: '62%' }}>{kapan(s.dibuka)}, dibuka {s.oleh}.</T>
+          <T s={16}>{kapan(s.dibuka)}, dibuka {s.oleh}.</T>
         </Kartu>
       } kanan={
         <Kartu n={2}>

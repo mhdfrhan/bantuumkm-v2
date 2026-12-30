@@ -7,8 +7,8 @@ type Contoh = { lalu: number; judul: string; ringkas: string; rincian: [string, 
 const ISI: Record<string, Contoh> = {
   kerja_untukmu: { lalu: 6 * MENIT, judul: 'Ada tugas baru buatmu', ringkas: 'Punya Bu Ani, selesai hari ini jam 16.00', rincian: [['Pelanggan', 'Bu Ani'], ['Selesai sebelum', 'Hari ini, jam 16.00'], ['Dikasih oleh', 'Dewi'], ['Catatan', 'Tolong didahulukan']], buka: 'papan' },
   kerja_baru: { lalu: 12 * MENIT, judul: 'Pesanan baru dari Bu Ani', ringkas: 'Dicatat Rina, diambil hari ini jam 16.00', rincian: [['Pelanggan', 'Bu Ani'], ['Dicatat oleh', 'Rina'], ['Diambil', 'Hari ini, jam 16.00'], ['Bayarnya', 'Uang muka udah masuk']], buka: 'papan' },
-  toko_pesan: { lalu: 9 * MENIT, judul: 'Ada pesanan dari toko online', ringkas: 'T0001, Rp16.000. Belum dijawab', rincian: [['Nomor', 'T0001'], ['Total', 'Rp16.000'], ['Yang perlu dilakuin', 'Terima atau tolak dulu']], buka: 'toko_online' },
-  toko_chat: { lalu: 20 * MENIT, judul: 'Pembeli nanya di toko online', ringkas: 'Belum kamu baca', rincian: [['Dari', 'Pembeli toko online'], ['Yang perlu dilakuin', 'Balas chatnya']], buka: 'toko_online' },
+  toko_pesan: { lalu: 9 * MENIT, judul: 'Pesanan dari Rani (contoh)', ringkas: '1 Beras, Rp16.000. Belum dijawab', rincian: [['Nomor', 'T0001'], ['Total', 'Rp16.000'], ['Yang perlu dilakuin', 'Terima atau tolak dulu']], buka: 'toko_online' },
+  toko_chat: { lalu: 20 * MENIT, judul: 'Chat dari Rani (contoh)', ringkas: 'Kak, barangnya masih ada?', rincian: [['Dari', 'Rani (contoh)'], ['Yang perlu dilakuin', 'Balas chatnya']], buka: 'toko_online' },
   stok_menipis: { lalu: 48 * MENIT, judul: '3 barang mau habis', ringkas: 'Udah di bawah batas yang kamu pasang', rincian: [['Jumlahnya', '3 barang'], ['Paling sedikit', 'Sisa 2'], ['Saran', 'Belanja sebelum besok']], buka: 'stok' },
   izin_minta: { lalu: 2 * JAM, judul: 'Doni minta izin', ringkas: 'Buat besok, ada keperluan keluarga', rincian: [['Karyawan', 'Doni'], ['Buat kapan', 'Besok, satu hari'], ['Alasan', 'Ada keperluan keluarga'], ['Status', 'Nunggu jawabanmu']], buka: 'absensi' },
   masuk_baru: { lalu: 3 * JAM, judul: 'Akunmu masuk di perangkat baru', ringkas: 'Chrome di HP Android', rincian: [['Perangkat', 'Chrome di HP Android'], ['Kalau bukan kamu', 'Ganti kata sandimu sekarang']], umum: true },
@@ -30,21 +30,23 @@ const ISI: Record<string, Contoh> = {
 };
 const MULAI = Date.now();
 const KUNCI = 'bantuumkm-notifikasi';
-type Simpan = { dibaca: string[]; mati: Record<string, string[]>; biaya_besar: string };
-const baca = (): Simpan => { const kosong = { dibaca: [], mati: {}, biaya_besar: '500000' }; try { return { ...kosong, ...(JSON.parse(localStorage.getItem(KUNCI) ?? '{}') as Partial<Simpan>) }; } catch { return kosong; } };
+type Simpan = { dibaca: string[]; dihapus: string[]; mati: Record<string, string[]>; biaya_besar: string };
+const baca = (): Simpan => { const kosong = { dibaca: [], dihapus: [], mati: {}, biaya_besar: '500000' }; try { return { ...kosong, ...(JSON.parse(localStorage.getItem(KUNCI) ?? '{}') as Partial<Simpan>) }; } catch { return kosong; } };
 const tulis = (baru: Partial<Simpan>) => { try { localStorage.setItem(KUNCI, JSON.stringify({ ...baca(), ...baru })); } catch { /* Tetap jalan, cuma nggak keinget. */ } };
 export const notifikasiContoh = {
   /** `siapa` membedakan usaha dan peran, jadi yang dibaca pemilik nggak ikut kebaca di kasir. */
   daftar(siapa: string, cabang: string, l: LihatNotif): Notifikasi[] {
-    const dibaca = new Set(baca().dibaca);
+    const simpan = baca(), dibaca = new Set(simpan.dibaca);
     return JENIS_NOTIF.flatMap((j): Notifikasi[] => {
       const c = ISI[j.kunci];
       if (!c || !dapatNotif(j, l)) return [];
       const id = `${siapa}|${j.kunci}`;
+      if (simpan.dihapus.includes(id)) return [];
       return [{ id, jenis: j.kunci, judul: c.judul, ringkas: c.ringkas, waktu: new Date(MULAI - c.lalu).toISOString(), cabang: c.umum ? null : cabang, penting: !!j.penting, sebab: j.sebab, dibaca: dibaca.has(id), rincian: c.rincian.map(([nama, isi]) => ({ nama, isi })), buka: bukaNotif(j.kunci, c.buka === 'papan' ? l.papan : c.buka) }];
     }).sort((a, b) => b.waktu.localeCompare(a.waktu));
   },
   tandai(id: string[]) { tulis({ dibaca: [...new Set([...baca().dibaca, ...id])].slice(-400) }); },
+  hapus(id: string[]) { tulis({ dihapus: [...new Set([...baca().dihapus, ...id])].slice(-400) }); },
   jenis: (l: LihatNotif) => JENIS_NOTIF.filter((j) => !j.kunci.startsWith('masuk_') && j.kunci !== 'bon_tempo' && dapatNotif(j, l)),
   mati: (siapa: string) => baca().mati[siapa] ?? [],
   batas: () => baca().biaya_besar,

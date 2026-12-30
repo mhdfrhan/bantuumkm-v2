@@ -124,16 +124,16 @@ function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKo
   const kolom = rapat ? Math.max(5, Math.floor(lebar / 56)) : Math.max(4, Math.floor(lebar / 78));
   return (
     <View style={{ gap: 14 }}>
-      <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexBasis: 170 }}><JudulBagian>{per.size ? `${per.size} meja keisi` : 'Semua meja kosong'}</JudulBagian></View><Kotak baris antara gap={8} style={{ flexGrow: lebar < 420 ? 1 : 0 }}>{boleh('kasir') && hak('kasir') !== 'sendiri' && <Tombol u="kecil" gaya="putih" teks="Atur meja" onTekan={() => bukaAtur(true)} />}</Kotak></Kotak>
+      <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 }}><JudulBagian>{per.size ? `${per.size} meja keisi` : 'Semua meja kosong'}</JudulBagian></View>{boleh('kasir') && hak('kasir') !== 'sendiri' && <Tombol u="kecil" gaya="putih" teks="Atur meja" onTekan={() => bukaAtur(true)} />}</Kotak>
       {(area.length > 1 || bungkus) && <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Pilih area" style={{ marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
         <Tombol u="kecil" gaya={!lihatBungkus && !dipilih ? 'utama' : 'putih'} teks={`${area.length > 1 ? 'Semua' : 'Meja'} ${per.size}/${semuaMeja(area).length}`} onTekan={() => aturPilih('')} />
         {bungkus && <Tombol u="kecil" gaya={lihatBungkus ? 'utama' : 'putih'} teks={`Bungkus ${jumlahBungkus}`} onTekan={() => aturPilih(BUNGKUS)} />}
         {area.length > 1 && area.map((a) => <Tombol key={a.nama} u="kecil" gaya={!lihatBungkus && a.nama === dipilih ? 'utama' : 'putih'} teks={`${a.nama} ${a.meja.filter((n) => per.has(n)).length}/${a.meja.length}`} onTekan={() => aturPilih(a.nama)} />)}
       </ScrollView>}
       {lihatBungkus ? bungkus : <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
+      <Kotak baris gap={8}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1, marginLeft: -tepi }} contentContainerStyle={{ gap: 8, paddingLeft: tepi, paddingRight: 8 }}>
         {SARING.filter((x) => jumlah(x.kunci)).map((x) => { const ya = x.kunci === kini; const s = isi.find((y) => y.jenis === x.kunci)?.s; const I = GAMBAR_MEJA[x.kunci]; return <Tekan key={x.kunci} keadaan={{ selected: ya }} onTekan={() => aturSaring(x.kunci)} style={{ minHeight: 46, borderRadius: 23, paddingLeft: I ? 8 : 16, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: ya ? W.hijau : W.putih }}>{I && s && <Kotak tengah alas={s.alas} r={15} style={{ width: 30, height: 30 }}><I size={16} color={W.teks} strokeWidth={2.4} /></Kotak>}<B s={16} w={ya ? 'putih' : 'teks'}>{x.teks} {jumlah(x.kunci)}</B></Tekan>; })}
-      </ScrollView>
+      </ScrollView><PilihTampilan dari={tampilan} /></Kotak>
       {area.filter((a) => isi.some((x) => x.area === a.nama && (kini === 'semua' || x.jenis === kini))).map((a) => <View key={a.nama} style={{ gap: 10 }}>
         {area.length > 1 && !dipilih && <B>{a.nama}</B>}
       {!tampilan.ringkas && <Petak kolom={Math.max(1, Math.floor(lebar / 280))} gap={10}>{isi.filter((x) => x.area === a.nama && x.s && (kini === 'semua' || x.jenis === kini)).map(({ n, k }) => <MejaIsi key={n} n={n} k={k} waktu={waktu} onTekan={() => onIsi(n, k)} />)}</Petak>}
@@ -145,7 +145,6 @@ function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKo
         ); })}
       </Petak>
       </View>)}
-      <View style={{ alignItems: 'flex-end' }}><PilihTampilan dari={tampilan} /></View>
       </>}
       <Panel buka={atur} onBuka={bukaAtur} judul="Atur meja" ket="Isi semua areanya, terus simpan sekali."><AturMeja terpakai={[...per.keys()].filter((n) => semuaMeja(daftar).includes(n))} onBeres={async () => { await muatUlang(); bukaAtur(false); kabari('Mejanya udah diatur'); }} /></Panel>
     </View>

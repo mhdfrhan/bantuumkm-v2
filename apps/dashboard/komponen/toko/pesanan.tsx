@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { MessageCircleIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
@@ -9,7 +10,7 @@ import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { tautanWa } from '@bantu/data/nota';
-import { barisPesananToko as isiBaris, JAWAB_TOKO, KURIR_TOKO as KURIR, STATUS_PESANAN_TOKO as STATUS, terimaPesananToko as caraTerima } from '@bantu/data/toko';
+import { barisPesananToko as isiBaris, JAWAB_TOKO, KURIR_TOKO as KURIR, PROSES_TOKO, STATUS_PESANAN_TOKO as STATUS, terimaPesananToko as caraTerima } from '@bantu/data/toko';
 import type { PesananToko, TokoKu } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, kapan } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
@@ -20,7 +21,7 @@ export function DaftarPesanan({ toko, onUbah }: { toko: TokoKu; onUbah: () => vo
   const { cabang, boleh } = useRuang();
   const dari = useAmbil(`pesanan-toko|${cabang}|${toko.waiting_orders}`, () => layanan.pesananToko(cabang));
   const { isi, lagi, sibuk } = useLanjut(dari.data, (lanjut) => layanan.pesananToko(cabang, lanjut));
-  const [buka, aturBuka] = useState<{ p: PesananToko; jawab?: 'terima' | 'tolak' } | null>(null);
+  const [buka, aturBuka] = useState<{ p: PesananToko; jawab?: 'terima' | 'tolak'; /** Baru aja diterima, tinggal ditunjukin lanjutannya di mana. */ diterima?: boolean } | null>(null);
   const beres = (pesan: string) => { aturBuka(null); dari.ulang(); onUbah(); kabari(pesan); };
   const jawab = boleh('toko_online');
   return <>
@@ -43,8 +44,8 @@ export function DaftarPesanan({ toko, onUbah }: { toko: TokoKu; onUbah: () => vo
         {lagi && <Button variant="putih" className="justify-self-center" disabled={sibuk} onClick={() => void lagi()}>{sibuk ? 'Sebentar' : 'Lihat lagi'}</Button>}
       </div>;
     }}</Ambil>
-    <Panel buka={!!buka} onBuka={(y) => { if (!y) aturBuka(null); }} judul={buka?.jawab === 'terima' ? 'Terima pesanannya?' : buka?.jawab === 'tolak' ? 'Tolak pesanannya?' : buka?.p.name ?? buka?.p.number ?? ''} ket={buka ? `${buka.p.number}, ${kapan(buka.p.at)}` : undefined} tengah={!!buka?.jawab}>
-      {buka && (buka.jawab === 'terima' ? <Terima p={buka.p} onBeres={() => beres(`${buka.p.number} diterima dan masuk ke papan pesanan`)} />
+    <Panel buka={!!buka} onBuka={(y) => { if (!y) aturBuka(null); }} judul={buka?.diterima ? 'Pesanannya udah diterima' : buka?.jawab === 'terima' ? 'Terima pesanannya?' : buka?.jawab === 'tolak' ? 'Tolak pesanannya?' : buka?.p.name ?? buka?.p.number ?? ''} ket={buka ? `${buka.p.number}, ${kapan(buka.p.at)}` : undefined} tengah={!!buka?.jawab}>
+      {buka && (buka.diterima ? <Lanjutannya p={buka.p} onTutup={() => aturBuka(null)} /> : buka.jawab === 'terima' ? <Terima p={buka.p} onBeres={() => { aturBuka({ ...buka, diterima: true }); dari.ulang(); onUbah(); }} />
         : buka.jawab === 'tolak' ? <Formulir tombol="Tolak pesanannya" kirim={(d) => layanan.tolakPesananToko(cabang, buka.p.id, d('reason'))} onBeres={() => beres('Pesanannya ditolak')}>{(salah) => <Isian label="Alasannya" name="reason" maxLength={160} autoComplete="off" placeholder="Misalnya: barangnya baru habis" bantu={JAWAB_TOKO} salah={salah.reason} />}</Formulir>
           : <Rincian p={buka.p} {...{ toko, jawab }} onBeres={beres} />)}
     </Panel>
@@ -60,21 +61,33 @@ function Terima({ p, onBeres }: { p: PesananToko; onBeres: () => void }) {
       <p>{isiBaris(p)}. {caraTerima(p)}.</p>
       {!pasti && <Isian label="Ongkirnya" name="shipping" inputMode="numeric" autoComplete="off" placeholder="Rp0" value={ongkir === '' ? '' : rupiah(Number(ongkir))} onChange={(e) => atur(angkaSaja(e.target.value).slice(0, 8))} bantu="Kalau gratis, isi 0." salah={salah.shipping} />}
       <dl className="grid gap-2">{[['Harga barang', p.goods], ...(Number(p.extra) ? [[p.extra_name || 'Biaya lain', p.extra]] : []), ...(p.receive === 'pickup' ? [] : [['Ongkir', pasti ? p.shipping! : ongkir || '0']])].map(([l, n]) => <div key={l} className="flex justify-between gap-4"><dt className="text-sekunder">{l}</dt><dd className="font-bold tabular-nums">{rupiah(Number(n))}</dd></div>)}<div className="flex items-baseline justify-between gap-4 border-t border-garis pt-3"><dt className="font-bold">Total</dt><dd className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{rupiah(total)}</dd></div></dl>
-      {!p.paid && <p className="text-base text-sekunder">Belum dibayar. Kabari pembelinya cara bayarnya, terus catat uangnya di papan pesanan.</p>}
+      {!p.paid && <p className="text-base text-sekunder">Belum dibayar. Kabari pembelinya cara bayarnya, terus catat uangnya sesudah diterima.</p>}
     </>}</Formulir>
   );
+}
+
+/** Menu kerja tempat pesanan toko diproses. Namanya ikut kategori usahanya. Kosong kalau orangnya nggak punya izin ke sana. */
+const useMenuProses = () => { const { menu, sisanya } = useRuang(); return [...menu, ...sisanya].find((m) => m.modul === PROSES_TOKO); };
+function Lanjutannya({ p, onTutup }: { p: PesananToko; onTutup: () => void }) {
+  const m = useMenuProses();
+  return <>
+    <p>{m ? <>Sekarang siapin barangnya. Pesanannya nunggu kamu di menu <b>{m.label}</b>. Tiap tahapnya kamu majuin di sana, pembelinya langsung lihat.</> : 'Yang ngurus pesanan bakal nyiapin barangnya. Pembelinya udah lihat pesanannya diterima.'}</p>
+    {!p.paid && m && <p className="text-base text-sekunder">Uangnya juga dicatat di sana begitu pembelinya bayar.</p>}
+    <div className="grid gap-2">{m && <Button asChild size="lg"><Link href={`/${m.kunci}`}>Buka {m.label}</Link></Button>}<Button size="lg" variant={m ? 'secondary' : 'default'} onClick={onTutup}>{m ? 'Nanti aja' : 'Oke'}</Button></div>
+  </>;
 }
 
 function Rincian({ p, toko, jawab, onBeres }: { p: PesananToko; toko: TokoKu; jawab: boolean; onBeres: (pesan: string) => void }) {
   const { cabang } = useRuang();
   const [sibuk, aturSibuk] = useState(false);
-  const kirim = p.receive === 'parcel' && p.status === 'accepted';
+  const kirim = p.receive === 'parcel' && p.status === 'accepted', proses = useMenuProses();
   return <>
     <div className="flex flex-wrap gap-2"><Lencana nada={STATUS[p.status][0]}>{STATUS[p.status][1]}</Lencana>{p.stage && <Lencana nada="tunggu">{p.stage}</Lencana>}{p.status === 'accepted' && <Lencana nada={p.paid ? 'aman' : 'biasa'}>{p.paid ? 'Lunas' : 'Belum lunas'}</Lencana>}</div>
     {p.reason && <p className="rounded-3xl bg-abu px-5 py-4">{p.reason}{p.decider && <span className="block text-base text-sekunder">{p.decider}</span>}</p>}
     <ul className="grid gap-3">{p.lines.map((l, n) => <li key={n} className="flex justify-between gap-4"><span><b>{l.quantity}</b> {l.name}{l.unit && `, ${l.unit}`}{l.note && <span className="block text-base text-sekunder">{l.note}</span>}</span><b className="tabular-nums">{rupiah(Number(l.total))}</b></li>)}</ul>
     <dl className="grid gap-2 border-t border-garis pt-4">{[...(Number(p.extra) ? [[p.extra_name || 'Biaya lain', rupiah(Number(p.extra))]] : []), ...(p.receive === 'pickup' ? [] : [['Ongkir', p.shipping === undefined ? 'Belum diisi' : rupiah(Number(p.shipping))]]), ['Total', rupiah(Number(p.total))]].map(([l, n]) => <div key={l} className="flex justify-between gap-4"><dt className="text-sekunder">{l}</dt><dd className="font-bold tabular-nums">{n}</dd></div>)}</dl>
-    <div className="rounded-3xl bg-abu px-5 py-4"><b className="block">{caraTerima(p)}</b>{p.address}{p.note && <span className="block pt-1">{p.note}</span>}{p.order_number && <span className="block pt-1 text-base text-sekunder">Di papan pesanan: {p.order_number}</span>}</div>
+    <div className="rounded-3xl bg-abu px-5 py-4"><b className="block">{caraTerima(p)}</b>{p.address}{p.note && <span className="block pt-1">{p.note}</span>}{p.order_number && <span className="block pt-1 text-base text-sekunder">Nomor di menu {proses?.label ?? 'Pesanan'}: {p.order_number}</span>}</div>
+    {proses && p.status === 'accepted' && <Button asChild><Link href={`/${proses.kunci}`}>Proses di {proses.label}</Link></Button>}
     {p.phone && jawab && <Button asChild variant="secondary"><a href={tautanWa(p.phone, `Halo ${p.name ?? ''}, soal pesanan ${p.number} di ${toko.draft.title}.`)} target="_blank" rel="noopener noreferrer"><MessageCircleIcon aria-hidden />Chat lewat WA</a></Button>}
     {p.shipment && <p className="rounded-3xl bg-biru px-5 py-4"><b className="block">{KURIR[p.shipment.status]}</b>{p.shipment.service}{p.shipment.cost && `, ${rupiah(Number(p.shipment.cost))}`}</p>}
     {kirim && jawab && toko.courier_ready && toko.courier_connected && !p.tracking && (!p.shipment || p.shipment.status === 'failed') && <Formulir tombol="Panggil kurir" kirim={(d) => layanan.kurirToko(cabang, p.id, Number(angkaSaja(d('weight_grams'))))} onBeres={() => onBeres('Kurirnya lagi dipanggil')}>{(salah) => <Isian label="Berat paketnya" name="weight_grams" inputMode="numeric" autoComplete="off" bantu="Dalam gram, sama bungkusnya." salah={salah.weight_grams} />}</Formulir>}

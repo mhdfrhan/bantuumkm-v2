@@ -9,7 +9,7 @@ import { buatSimpanan } from './simpan';
 
 /** Ditentukan waktu build di metro.config.js, yang mengganti berkas contohnya dengan yang kosong. */
 export const DARI_SERVER = (percobaan.layananContoh as unknown) === null;
-if (DARI_SERVER && !__DEV__ && Platform.OS !== 'web' && !ALAMAT.api.startsWith('https://')) throw new Error('EXPO_PUBLIC_ALAMAT_API harus https di aplikasi yang dibagikan.');
+if (DARI_SERVER && !__DEV__ && Platform.OS !== 'web' && [ALAMAT.api, ALAMAT.web, ALAMAT.dashboard].some((a) => !a.startsWith('https://'))) throw new Error('EXPO_PUBLIC_ALAMAT_API, _WEB, dan _DASHBOARD harus https di aplikasi yang dibagikan.');
 /** Diisi PenyediaRuang, supaya server bisa minta masuk lagi atau minta PIN. */
 export const kait: Kait = Platform.OS === 'web' ? {} : { siaga: { dilihat: () => AppState.currentState === 'active', pantau: (f) => { const l = AppState.addEventListener('change', f); return () => l.remove(); } } };
 /** Kosong di versi web, yang memakai cookie seperti dashboard. */

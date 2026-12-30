@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -370,6 +371,13 @@ func TestStoreOrders(t *testing.T) {
 	is(t, "stoknya ditahan", x.stock("Teh"), "9")
 	is(t, "kerjaannya satu", scalar[int](t, `SELECT count(*) FROM orders WHERE tenant_id = $1`, x.tenant), 1)
 	want(t, "batal sesudah diterima", x.buyer("POST", "/orders/cancel", key), 422, "ALREADY_DONE")
+	board := x.board("pesanan", "open")[0]
+	is(t, "nomor pembelinya ikut di Kirim status", *read[contract.ReceiptLink](t, x.do("POST", "/orders/"+board.Id.String()+"/link", nil)).Phone != "", true)
+	reader := x.hire(t, "Bagian pesanan", x.role(t, "cashier"), x.outlets[0]).client
+	force(t, `UPDATE role_modules SET level = 'view' WHERE tenant_id = $1 AND role_id = $2 AND module_key = 'toko_online'`, x.tenant, x.role(t, "cashier"))
+	if w := x.as(reader, "POST", "/orders/"+board.Id.String()+"/link", nil); w.Code != 200 || strings.Contains(w.Body.String(), "phone") {
+		t.Error("yang nggak ngurus toko online nggak boleh dapat nomornya:", w.Body)
+	}
 	passed(t, x.do("PUT", "/store/orders/"+o.Id.String()+"/tracking", m{"shipped_with": "JNE", "tracking": "R-1"}))
 	is(t, "resinya sampai", *read[contract.ShopOrderState](t, x.buyer("POST", "/orders/status", key)).Tracking, "R-1")
 	want(t, "fitur dimatikan", x.do("PUT", "~/modules/toko_online", m{"enabled": false}), 422, "STILL_USED")
@@ -549,6 +557,24 @@ func TestStoreChat(t *testing.T) {
 	passed(t, x.do("POST", path+"/messages", reply))
 	chat := read[contract.ShopChat](t, x.buyer("POST", "/chats/read", m{"id": id, "key": secretKey}))
 	is(t, "yang dilihat pembeli", []any{len(chat.Messages), chat.Messages[3].From, chat.Messages[3].Text}, []any{4, "shop", "Masih, kak"})
+	said := []string{"Masih ada kak", "Halo", "Kak", "Masih, kak"}
+	for i := range 50 {
+		said = append(said, fmt.Sprint("Jawaban ", i))
+		passed(t, x.do("POST", path+"/messages", m{"id": uuid.New(), "text": said[len(said)-1]}))
+		// Diberi jarak, supaya tidak dianggap bertubi-tubi.
+		force(t, `UPDATE store_messages SET created_at = created_at - interval '10 seconds' WHERE tenant_id = $1`, x.tenant)
+	}
+	texts := func(c contract.StoreChatMessages) (out []string) {
+		for _, v := range c.Items {
+			out = append(out, v.Text)
+		}
+		return out
+	}
+	page := read[contract.StoreChatMessages](t, x.do("GET", path+"/messages", nil))
+	is(t, "yang terbaru paling bawah", texts(page), said[4:])
+	page = read[contract.StoreChatMessages](t, x.do("GET", path+"/messages?cursor="+*page.Next, nil))
+	is(t, "yang sebelumnya nyambung di atasnya", texts(page), said[:4])
+	is(t, "habis", page.Next == nil, true)
 	rival := newMall(t)
 	want(t, "dibaca usaha lain", rival.do("GET", path+"/messages", nil), 404, "NOT_FOUND")
 
@@ -566,6 +592,76 @@ func TestStoreChat(t *testing.T) {
 	force(t, `UPDATE store_chats SET last_at = now() - interval '91 days' WHERE tenant_id = $1`, x.tenant)
 	n.sweep(noon())
 	is(t, "chat lama dihapus", scalar[int](t, `SELECT count(*) FROM store_messages WHERE tenant_id = $1`, x.tenant), 0)
+}
+
+// Tiap chat bunyi di HP penjual, menggantikan yang lama, dan berhenti kalau dibiarkan menumpuk.
+func TestStoreChatRingsEachTime(t *testing.T) {
+	x := newMall(t)
+	passed(t, x.show(x.add("Teh", "pcs", "5000", "20", nil), nil))
+	x.launch().own()
+	n := newNews(t, x.shop)
+	n.register(n.client, "token-toko")
+	id := uuid.New()
+	say := func() {
+		passed(t, x.buyer("POST", "/chats", m{"id": id, "key": secretKey, "name": "Sari", "message_id": uuid.New(), "text": "Masih ada kak"}))
+		n.deliver()
+		force(t, `UPDATE store_messages SET created_at = created_at - interval '2 minutes' WHERE tenant_id = $1`, x.tenant)
+	}
+	rang := func() int { return n.push.count("token-toko") }
+	say()
+	say()
+	say()
+	is(t, "tiga chat tiga bunyi", rang(), 3)
+	got := n.push.got["token-toko"]
+	is(t, "yang lama diganti", row(got[1].ID == got[0].ID, got[2].ID == got[0].ID), row(true, true))
+	is(t, "loncengnya satu baris", row(len(n.inbox(n.client).Items), n.inbox(n.client).Unread), row(1, 1))
+	for _, p := range got {
+		if s := p.Title + p.Body; strings.Contains(s, "Sari") || strings.Contains(s, "Masih") {
+			t.Error("nama atau isi chat ikut ke Google:", s)
+		}
+	}
+	read[contract.UnreadCount](t, n.do("POST", "~/notifications/read", m{"ids": []uuid.UUID{got[0].ID}}))
+	say()
+	is(t, "lonceng kebaca, chatnya belum", row(rang(), n.inbox(n.client).Unread), row(4, 1))
+	for range 18 {
+		say()
+	}
+	is(t, "sampai puluhan tetap bunyi", rang(), 22)
+	ok204(t, "dibaca", x.do("POST", "/store/chats/"+id.String()+"/read", nil))
+	say()
+	is(t, "sesudah dibaca bunyi lagi", rang(), 23)
+	is(t, "rentetan baru, nomor baru", n.push.got["token-toko"][22].ID == got[0].ID, false)
+
+	// Angka di menunya: toko dihitung dari yang menunggu, menu lain dari kabar yang belum dibaca.
+	menus := func(c client) string {
+		v := read[contract.UnreadCount](t, n.as(c, "GET", "~/notifications/unread", nil))
+		return fmt.Sprint(v.Menus, v.StoreOrders, v.StoreChats)
+	}
+	clerk, stocker := x.hire(t, "Dewi", x.role(t, "cashier"), x.outlets[0]), x.hire(t, "Tono", x.role(t, "inventory"), x.outlets[0])
+	is(t, "satu chat menunggu", menus(n.client), "[{1 toko_online}] 0 1")
+	read[contract.UnreadCount](t, n.do("POST", "~/notifications/read", m{"menu": "toko_online"}))
+	is(t, "loncengnya dibuka, chatnya tetap menunggu", row(n.inbox(n.client).Unread, menus(n.client)), row(0, "[{1 toko_online}] 0 1"))
+	is(t, "kasir yang ngurus toko ikut lihat", menus(clerk.client), "[{1 toko_online}] 0 1")
+	is(t, "yang nggak ngurus toko", menus(stocker.client), "[] 0 0")
+	ok204(t, "dibuka", x.do("POST", "/store/chats/"+id.String()+"/read", nil))
+	is(t, "sudah dibaca, angkanya hilang", menus(n.client), "[] 0 0")
+	say()
+
+	// Yang lama belum dibaca diingatkan sekali, bukan tengah malam, dan tidak kalau sudah dibaca.
+	remind := func(at time.Time, waited string) int {
+		force(t, `UPDATE store_chats SET last_at = $2::timestamptz - $3::interval WHERE tenant_id = $1`, x.tenant, at, waited)
+		was := rang()
+		n.sweep(at)
+		n.deliver()
+		return rang() - was
+	}
+	is(t, "baru setengah jam", remind(noon(), "30 minutes"), 0)
+	is(t, "tengah malam", remind(dayAt(23), "2 hours"), 0)
+	is(t, "sudah sejam lebih", remind(noon(), "61 minutes"), 1)
+	is(t, "cukup sekali", remind(noon(), "3 hours"), 0)
+	say()
+	ok204(t, "dibaca lagi", x.do("POST", "/store/chats/"+id.String()+"/read", nil))
+	is(t, "yang sudah dibaca", remind(noon(), "2 hours"), 0)
 }
 
 // Chat sampai lewat sambungan yang terbuka, dan tiap pembeli cuma mendengar percakapannya sendiri.
@@ -596,8 +692,8 @@ func TestStoreChatIsLive(t *testing.T) {
 	}
 	say(mine)
 	say(other)
-	hear := func(id uuid.UUID, key string) ear {
-		r, _ := http.NewRequestWithContext(ctx, "POST", srv.URL+"/v1/shops/"+x.slug+"/chats/changes", strings.NewReader(encode(m{"id": id, "key": key})))
+	listen := func(path string, id uuid.UUID, key string) ear {
+		r, _ := http.NewRequestWithContext(ctx, "POST", srv.URL+"/v1/shops/"+x.slug+path, strings.NewReader(encode(m{"id": id, "key": key})))
 		r.Header.Set("Origin", siteOrigin)
 		r.Header.Set("Content-Type", "application/json")
 		res, err := http.DefaultClient.Do(r)
@@ -617,6 +713,7 @@ func TestStoreChatIsLive(t *testing.T) {
 		}
 		return e
 	}
+	hear := func(id uuid.UUID, key string) ear { return listen("/chats/changes", id, key) }
 	is(t, "kunci salah", hear(mine, strings.Repeat("x", 40)).status, 404)
 	a, b := hear(mine, secretKey), hear(other, secretKey)
 	staff := st.listen(t, x.client, x.at("/changes"))
@@ -628,6 +725,62 @@ func TestStoreChatIsLive(t *testing.T) {
 	hear(mine, secretKey)
 	hear(mine, secretKey)
 	is(t, "sambungan kebanyakan", hear(mine, secretKey).status, 429)
+
+	// Halaman pesanan pembeli berubah begitu dijawab dan tiap tahapnya maju. Pesanan orang lain tidak terdengar.
+	tea := x.add("Teh Tarik", "pcs", "5000", "20", nil)
+	passed(t, x.show(tea, nil))
+	first, second := x.order(storeOrder("5000", nil, want1(tea, 1))), x.order(storeOrder("5000", nil, want1(tea, 1)))
+	is(t, "kunci pesanan salah", listen("/orders/changes", first.Id, strings.Repeat("x", 40)).status, 404)
+	is(t, "pesanan dibuka lewat jalur chat", hear(first.Id, secretKey).status, 404)
+	one, two := listen("/orders/changes", first.Id, secretKey), listen("/orders/changes", second.Id, secretKey)
+	is(t, "pesanannya tersambung", []any{one.status, two.status}, []any{200, 200})
+	taken := read[contract.StoreOrder](t, x.accept(first.Id, m{"total": string(first.Total.String())}))
+	one.hears(t, "diterima", "pesan:"+first.Id.String())
+	work := func() string {
+		v := read[contract.UnreadCount](t, x.do("GET", "~/notifications/unread", nil))
+		return fmt.Sprint(v.StoreOrders, v.StoreReady, v.Menus)
+	}
+	is(t, "satu nunggu dijawab ditambah satu chat, satu tinggal diproses", work(), "1 1 [{1 pesanan} {2 toko_online}]")
+	passed(t, x.act(x.client, x.board("pesanan", "open")[0], "move", m{"to": (*read[contract.ShopOrderState](t, x.buyer("POST", "/orders/status", m{"id": first.Id, "key": secretKey})).Stages)[1]}))
+	is(t, "yang mulai diproses hilang dari angka", work(), "1 0 [{2 toko_online}]")
+	is(t, "tahapnya memang dari pesanan yang diterima", *taken.OrderId, x.board("pesanan", "open")[0].Id)
+	one.hears(t, "tahapnya maju", "pesan:"+first.Id.String())
+	two.quiet(t, "pesanan orang lain")
+}
+
+// Penjual menekan Terima tepat waktu pembelinya menekan Batal. Yang menang selalu satu, dan yang kalah tidak meninggalkan bekas.
+func TestStoreAcceptRacesCancel(t *testing.T) {
+	x := newMall(t)
+	tea := x.add("Teh", "pcs", "5000", "100", nil)
+	passed(t, x.show(tea, nil))
+	x.launch().own()
+	won := map[string]int{}
+	for i := range 16 {
+		o := x.order(storeOrder("5000", nil, want1(tea, 1)))
+		force(t, `UPDATE store_requests SET created_at = created_at - interval '1 hour', phone_key = sha256($2::text::bytea) WHERE tenant_id = $1 AND id = $3`, x.tenant, fmt.Sprint(i), o.Id)
+		out := together(2, func(n int) *httptest.ResponseRecorder {
+			// Menerima lebih lama dari membatalkan, jadi batalnya ditekan di titik yang berbeda-beda selama penerimaannya jalan.
+			if n == 1 {
+				time.Sleep(time.Duration(i*5) * time.Millisecond)
+			}
+			if n == 0 {
+				return x.accept(o.Id, m{"total": "5000"})
+			}
+			return x.buyer("POST", "/orders/cancel", m{"id": o.Id, "key": secretKey})
+		})
+		state := read[contract.ShopOrderState](t, x.buyer("POST", "/orders/status", m{"id": o.Id, "key": secretKey}))
+		won[string(state.Status)]++
+		if (out[0].Code == 200) == (out[1].Code == 200) || (out[0].Code == 200) != (state.Status == "accepted") {
+			t.Fatal("dua-duanya jadi atau dua-duanya gagal:", out[0].Code, out[1].Code, out[0].Body, out[1].Body, state.Status)
+		}
+		if lost := out[map[bool]int{true: 1, false: 0}[out[0].Code == 200]]; lost.Code >= 500 || !strings.Contains(lost.Body.String(), "message") {
+			t.Fatal("yang kalah harus dapat penjelasan:", lost.Code, lost.Body)
+		}
+	}
+	is(t, "papan pesanan cuma berisi yang menang", scalar[int](t, `SELECT count(*) FROM orders WHERE tenant_id = $1`, x.tenant), won["accepted"])
+	if won["accepted"] == 0 || won["cancelled"] == 0 {
+		t.Error("ujinya belum adil, salah satu nggak pernah menang:", won)
+	}
 }
 
 // Cuma situs kita dan alamat toko itu sendiri yang boleh membaca jawabannya dari browser.
