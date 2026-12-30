@@ -1,8 +1,18 @@
 # Rencana task 11, alamat toko `nama.bantuumkm.id`
 
-Ditulis 30 Des 2026 sesudah melihat kode dan server. **Belum ada yang diubah.** Server dipakai bersama proyek lain, jadi langkah 3 butuh izin khusus.
+Ditulis 30 Des 2026 sesudah melihat kode dan server. Disetujui pemilik hari itu juga, termasuk mengubah Caddy.
 
-## Keadaan sekarang
+| Langkah | Keadaan |
+|---|---|
+| 1. Kode dan uji | ✅ Terpasang, versi `b9bf1cd077b2` |
+| 2. Sertifikat bintang | ✅ Tersimpan di server, berlaku sampai Desember 2041 |
+| 3. Caddy bersama | ✅ Terpasang lewat `depan.sh`. Proyek lain tidak berubah |
+| 4. DNS bintang, lalu `sudo bantuumkm toko-pasang` | ⬜ Menunggu pemilik menambah DNS |
+| 5. Pembuktian dari luar | ⬜ Belum |
+
+Beda dari rencana: pengalihannya diurus Caddy waktu jalan, bukan ditanam di kemasan situs. Jadi menyalakan dan mematikannya cukup satu perintah.
+
+## Keadaan sebelum dikerjakan
 - Toko dibuka di `bantuumkm.id/toko/nama`. Belum ada satu pun toko di server yang punya alamat.
 - Kode tokonya sudah mendukung alamat sendiri, mati selama `TOKO_DOMAIN` kosong. Server cuma menerima permintaan dari alamat toko itu sendiri, dan itu sudah diuji.
 - Kue sesi memakai `__Host-`, jadi tidak pernah terkirim ke alamat toko.

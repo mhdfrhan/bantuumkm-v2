@@ -8,9 +8,9 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (30 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Versi yang terpasang `ed63bc2aaac1`, migrasi sampai 00063. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
+- Cabang kerja `server-berbagi`. Versi yang terpasang `b9bf1cd077b2`, migrasi sampai 00063. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
 - Servernya dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan tidak boleh mengganggu mereka.
-- Task 1 sampai 9 sisa MVP sudah terpasang.
+- Task 1 sampai 10 sisa MVP sudah terpasang. Task 11 setengah jalan. Task 12 belum.
 
 Yang terbukti di server asli hari ini:
 - Lupa kata sandi lewat email, kode 6 angka, kucoba sendiri sampai masuk. Kode sebelumnya masuk kotak utama, bukan spam.
@@ -30,7 +30,14 @@ Kodenya jadi dan teruji di laptop dengan Google tiruan, 30 Des 2026. Terpasang d
 4. Sudah: akun layanan `kirim-notifikasi` dan kuncinya terpasang.
 5. Sudah: kabarnya muncul di HP asliku. Ikon dan sambungan yang macet dibetulkan sesudahnya, dan hasilnya kubilang bagus.
 
-Sesudahnya, satu-satu: task 11 alamat toko `nama.bantuumkm.id` (ubah Caddy butuh izin khusus), task 12 rilis Android. Aplikasi HP wajib menampilkan lisensi OpenCV sebelum masuk Play Store. Jangan pindah task sebelum yang sekarang teruji.
+## Task 11, alamat toko nama.bantuumkm.id: setengah jalan
+Tandanya ada di `docs/rancangan/rencana-alamat-toko.md`. Kode, sertifikat, dan Caddy sudah terpasang dan sudah kuizinkan. Sisanya:
+1. Aku menambah DNS bintang di Cloudflare: CNAME, nama `*`, isinya `bantuumkm.id`, awan oranye.
+2. `sudo bantuumkm toko-pasang` di server, lalu `sudo bantuumkm periksa` dan bandingkan `tetangga.sh`.
+3. Dari luar: `toko-acak.bantuumkm.id` menampilkan "tokonya nggak ketemu", `/harga` di alamat itu balik ke depan toko, dan `bantuumkm.id`, `app`, `api`, `admin` tetap jalan. Lalu satu toko percobaan dibuka dan dipesan.
+Kalau salah: `sudo bantuumkm toko-copot`.
+
+Sesudahnya task 12 rilis Android. Aplikasi HP wajib menampilkan lisensi OpenCV sebelum masuk Play Store. Jangan pindah task sebelum yang sekarang teruji.
 
 ## Masih terbuka
 Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana yang sudah. Jangan diulang di tiap jawaban.
@@ -68,4 +75,4 @@ Semuanya di `D:\Herd\bantuumkm\uji-sementara\alat`. Baca dulu sebelum dijalankan
 - `pasang-notif.cmd "alamat berkas"`: mengirim berkas kunci Firebase langsung ke server, dipakai pemilik.
 - `masa-uji` jangan pernah dijalankan lagi di server.
 
-Mulai dengan membaca berkas di atas, lalu ceritakan singkat keadaannya, sebut paling banyak tiga yang mendesak, lalu sebut sisa task 9.
+Mulai dengan membaca berkas di atas, lalu ceritakan singkat keadaannya, sebut paling banyak tiga yang mendesak, lalu lanjutkan task 11.

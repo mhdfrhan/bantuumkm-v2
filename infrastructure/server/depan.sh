@@ -60,7 +60,9 @@ print(*sorted({h for h in cari(json.load(sys.stdin)['apps']['http']) if isinstan
   [ -n "$ALAMAT" ] || gagal "Alamat di Caddy tidak terbaca"
   mkdir -p "$SIMPAN"; lama=$SIMPAN/bantuumkm.caddy.$(date +%Y%m%d-%H%M%S); cp -p "$BLOK" "$lama"
   awal=$(keadaan); echo "$awal" | cut -d' ' -f1,2
-  install -m 644 "${1:-depan.caddy}" "$BLOK"
+  # Sertifikat sementara cuma buat domain yang belum diarahkan. Kalau dibiarkan, ia bisa menggantikan yang asli waktu perpanjangannya gagal.
+  if [ "${SEMENTARA:-}" = ya ]; then cat "${1:-depan.caddy}"; else sed '/^\t\tissuer internal$/d' "${1:-depan.caddy}"; fi > "$BLOK"
+  chmod 644 "$BLOK"
   if ! muat; then balik "$lama"; gagal "Setelan baru ditolak Caddy"; fi
   for n in 1 2 3 4 5; do
     sleep 2; kini=$(keadaan)

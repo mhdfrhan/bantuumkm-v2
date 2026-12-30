@@ -37,7 +37,7 @@ Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).
 - [ ] Tanya orang hukum: kewajiban BantuUMKM sebagai tempat jualan online, dan data pembeli. Tambahkan ke Syarat dan kebijakan privasi, termasuk chat yang disimpan 90 hari.
 - [ ] Tentukan siapa di tim yang mengecek toko baru tiap hari. Toko pertama tidak tampil sebelum disetujui.
 - [ ] Buka penjualan "Katalog dan pesanan online" di admin, Fitur tambahan. Sekarang draf.
-- [ ] Alamat bintang: DNS `*` dan sertifikat asal `*.bantuumkm.id`, satu blok di `depan.caddy` dan `Caddyfile`, baru isi `TOKO_DOMAIN`.
+- [ ] Alamat bintang: sertifikat dan Caddy sudah terpasang 30 Des 2026. Sisanya DNS `*`, lalu `sudo bantuumkm toko-pasang`.
 - [ ] `TOKO_BAYAR` cuma mengenal tiruan. Sambungan Midtrans atau DOKU atas nama usaha dibuat sesudah kerja samanya jadi.
 - [ ] Coba Biteship asli sebelum `TOKO_KURIR` diisi.
 - [ ] Foto toko dan foto absen pindah ke R2. Programnya sudah ada ([0035](../decisions/0035-foto-di-r2.md)), menunggu akun R2 dan `sudo bantuumkm foto-pasang`.

@@ -1,6 +1,12 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — Task 11, alamat toko `nama.bantuumkm.id`
+- **Jadi:** `toko.caddy` (yang boleh dibuka lewat alamat toko), `depan.sh` (mengurus Caddy bersama dan membalikkan diri kalau ada alamat yang berubah), `toko-pasang` dan `toko-copot`. Nama sistem seperti `api-admin` tidak bisa lagi dipilih toko.
+- **Dibuktikan:** uji pemasangan di GitHub lolos dengan Caddy versi server, termasuk pengaman yang sengaja dirusak. Di server asli semua alamat menjawab sama, dan Goodman serta Sikuli tidak berubah.
+- **Ketemu di jalan:** `force_automate` harus ditulis sebaris. Baris `issuer internal` tidak boleh ikut ke server asli, sekarang dibuang `depan.sh`.
+- **Belum:** DNS bintang, `toko-pasang`, dan toko asli dibuka dari luar.
+
 ## 30 Des 2026 — Ikon aplikasi dan sambungan yang macet, dari percobaan pemilik di HP asli
 - **Ikon:** logonya utuh di latar putih. Tadinya memenuhi bingkai, jadi terpotong. Dibuat dari `assets/logo/BantuUMKM-Ikon.svg`.
 - **Nyambung lagi sendiri:** wifi yang sempat putus membuat aplikasinya terus memakai jalur lama yang mati sampai ditutup. Sekarang jalurnya diketuk tiap 10 detik (`JalurInternetPackage.kt`). Layar masuk melanjutkan sendiri paling lama dua menit, dan berhenti kalau isinya diubah. Usaha yang gagal kebuka karena internet juga dicoba lagi sendiri.

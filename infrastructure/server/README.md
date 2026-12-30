@@ -57,10 +57,12 @@ Cuma di server bersama. Selama `TOKO_DOMAIN` kosong, toko dibuka di `domain/toko
 1. `sudo ./depan.sh minta` mencetak surat permintaan. Tempel di Cloudflare: SSL/TLS, Origin Server, Create Certificate, **Use my private key and CSR**. Kuncinya tetap di server.
 2. Sertifikat dari Cloudflare dimasukkan lewat `sudo ./depan.sh sertifikat`.
 3. `sudo ./depan.sh pasang` memasang `depan.caddy`, lalu membandingkan semua alamat di server dengan sebelumnya. Kalau ada yang berubah, setelan lama dipakai lagi.
-4. `./bantu.sh toko-pasang`. Tidak perlu membuat ulang kemasan.
-5. Terakhir di Cloudflare: DNS jenis A dengan nama `*`, awan oranye.
+4. Di Cloudflare: DNS jenis CNAME dengan nama `*`, isinya domain utama, awan oranye. Sebelum langkah 5, semua alamat toko dijawab tidak ada.
+5. `./bantu.sh toko-pasang`. Tidak perlu membuat ulang kemasan.
 
-Membalikkannya: hapus DNS `*`, lalu `./bantu.sh toko-copot`, lalu `sudo ./depan.sh kembali`.
+Membalikkannya: `./bantu.sh toko-copot`, hapus DNS `*`, lalu `sudo ./depan.sh kembali`.
+
+`depan.sh` dan `depan.caddy` dijalankan dari salinan yang dikirim dari laptop, bukan dari rumah akun `bantuumkm`. Akun itu tidak punya hak root, jadi berkasnya tidak boleh dijalankan sebagai root. `SEMENTARA=ya` cuma buat domain yang belum diarahkan ke server.
 
 Isi `toko.caddy` menentukan apa yang boleh dibuka lewat alamat toko: halaman tokonya dan berkas tampilannya, tidak lebih. Nama yang dipakai sistem ada di `terlarang` di `contracts/toko.json`. **Tiap alamat sistem baru wajib ditambahkan ke sana.**
 

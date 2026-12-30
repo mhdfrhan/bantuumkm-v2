@@ -88,6 +88,7 @@ sama "sertifikat hampir lewat ditolak" "$(tolak ./depan.sh sertifikat < <(tanda 
 sama "kunci ikut terkirim ditolak" "$(tolak ./depan.sh sertifikat < <(tanda /tmp/minta.csr "*.$D" 90; cat /tmp/lain.key))" menolak
 tanda /tmp/minta.csr "*.$D" 90 | ./depan.sh sertifikat
 ./depan.sh minta | cmp -s <(openssl req -in /tmp/minta.csr -noout -pubkey) <(openssl req -noout -pubkey) || { echo "  SALAH  kuncinya berganti waktu diminta lagi"; exit 1; }
+export SEMENTARA=ya # Mesin uji tidak bisa mendapat sertifikat asli.
 ./depan.sh pasang
 # Sertifikat tiap alamat jadi sendiri-sendiri. 000 berarti belum ada.
 for h in "" www. app. api. admin. api-admin.; do for _ in $(seq 40); do [ "$(lewat $LUAR "https://$h$D/")" != 000 ] && break; sleep 2; done; done
