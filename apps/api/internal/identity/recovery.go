@@ -22,9 +22,10 @@ import (
 )
 
 const (
-	emailCodeLength = 8
-	verifyEmail     = "verify_email"
-	resetPassword   = "reset_password"
+	// Enam angka supaya gampang diketik. Yang menjaganya jatah menebak: lima kali tiap kode, sepuluh kali sejam tiap akun.
+	codeLength    = 6
+	verifyEmail   = "verify_email"
+	resetPassword = "reset_password"
 	// Jawaban pemulihan ditahan sampai selama ini supaya email yang terdaftar tidak ketahuan dari cepatnya jawaban.
 	recoveryPad = 700 * time.Millisecond
 )
@@ -71,7 +72,7 @@ func (s Service) notify(ctx context.Context, q *dbgen.Queries, user uuid.UUID, s
 }
 
 func (s Service) newEmailCode(ctx context.Context, q *dbgen.Queries, user uuid.UUID, purpose, email, subject, intro, stranger string) (uuid.UUID, error) {
-	code, minutes := secret.Digits(emailCodeLength), settings.Now().Int("kode_menit")
+	code, minutes := secret.Digits(codeLength), settings.Now().Int("kode_menit")
 	id, err := q.InsertEmailCode(ctx, dbgen.InsertEmailCodeParams{UserID: user, Purpose: purpose, Email: email, CodeHash: s.Box.Fingerprint(purpose+":"+user.String(), code), Minutes: int32(minutes)})
 	if err != nil {
 		return id, err

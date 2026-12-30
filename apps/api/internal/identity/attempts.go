@@ -24,7 +24,7 @@ var allowances = map[string]allowance{
 	"login":          {quarter, 0, 10, 0, 50},
 	"signup":         {time.Hour, 0, 0, 30, 0},
 	"email_code":     {time.Hour, 5, 0, 20, 0},
-	"reset_password": {quarter, 0, 10, 0, 50},
+	"reset_password": {time.Hour, 0, 10, 0, 100},
 	// Balasan WA dibatasi per nomor, dan sehari buat semuanya. Batas sehari diatur dari admin.
 	"wa_request": {time.Hour, 5, 0, 20, 0},
 	"wa_reply":   {time.Hour, 3, 0, 0, 0},

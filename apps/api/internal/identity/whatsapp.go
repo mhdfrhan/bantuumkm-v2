@@ -364,7 +364,7 @@ func (s Service) answer(ctx context.Context, e whatsapp.Event, ip netip.Addr) er
 			return err
 		}
 	}
-	code, minutes := secret.Digits(emailCodeLength), settings.Now().Int("kode_menit")
+	code, minutes := secret.Digits(codeLength), settings.Now().Int("kode_menit")
 	text := "Kode BantuUMKM kamu: " + code + "\n\nBerlaku " + strconv.Itoa(minutes) + " menit dan cuma bisa dipakai sekali. Jangan kasih ke siapa pun, tim BantuUMKM juga nggak pernah minta.\n\nKalau bukan kamu yang minta, abaikan aja."
 	mine, hash := s.DB.AsUser, s.waSeal(id, code)
 	if purpose == testWA {

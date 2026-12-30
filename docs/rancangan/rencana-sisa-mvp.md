@@ -27,7 +27,7 @@
 
 ## Sebelum task 9 sampai 12
 Urutan dari pemilik, 30 Des 2026.
-- [ ] WA: bahasa lebih hangat, terima kasih dibalas benar, tanda mengetik, dan jam menjawab diatur dari admin. Dibuat dan lolos uji kode, belum dipasang
+- [x] WA: bahasa lebih hangat, terima kasih dibalas benar, tanda mengetik, dan jam menjawab diatur dari admin. Terpasang 30 Des 2026, versi 98211d370cb9. Tanda mengetik di nomor asli belum dilihat
 - [x] WA: nomor kode dan nomor AI tetap dua, diputuskan pemilik 30 Des 2026
 - – WA: model AI berbayar (misalnya GPT atau DeepSeek), ditunda pemilik sampai ada omzet. Jatah gratisnya bisa habis, lalu dijawab model cadangan yang lebih sering bilang belum tahu
 - [x] Email: catatan domain buat Resend sudah muncul di internet, dan server bisa tersambung ke Resend
@@ -35,12 +35,13 @@ Urutan dari pemilik, 30 Des 2026.
 - [x] Email: kunci diketik pemilik di server lewat `sudo bantuumkm email-pasang`, diterima Resend 30 Des 2026
 - [ ] Email: kunci lama yang pernah masuk chat sudah dihapus di Resend
 - [x] Email: kode sungguhan masuk ke kotak surat pemilik, bukan ke spam, 30 Des 2026
-- [ ] Email: isi surat lebih lengkap dengan tombol ke tim. Dibuat dan lolos uji, belum dipasang
+- [x] Email: isi surat lebih lengkap dengan tombol ke tim, terpasang 30 Des 2026
 - [x] Email: `kode@` ditambahkan di Email Routing
 - [x] Email: `halo@`, `bantuan@`, dan `kerjasama@` terpasang di Send mail as Gmail lewat SMTP Resend, 30 Des 2026. Konfirmasinya masuk, jadi jalur Email Routing ketiganya terbukti
 - [ ] Email: balasan sungguhan dites sampai terbaca dari alamat domain. `tagihan@` dan `privasi@` menyusul, belum perlu sekarang
 - [ ] Email: akun Google memakai alamat `kode@` dengan foto logo. Tertunda, Google membatasi verifikasi dari HP pemilik
-- [ ] Daftar: syarat dan privasi terbuka di `Panel`, web dan aplikasi. Dibuat dan lolos uji, belum dipasang
+- [x] Daftar: syarat dan privasi terbuka di `Panel`. Terpasang dan dicek di situs asli 30 Des 2026. Di aplikasi baru dicoba lewat browser
+- [ ] Kode email dan WA jadi 6 angka. Dibuat dan lolos uji, belum dipasang
 - [ ] Email: lupa kata sandi lewat email dicoba sampai berhasil masuk
 - [ ] Email Routing Cloudflare: kelima alamatnya dites satu per satu sampai masuk ke Gmail pemilik, dan tetap jalan sesudah Resend menyala
 - [ ] Email: kabar ke tim menyala di admin, menu Server

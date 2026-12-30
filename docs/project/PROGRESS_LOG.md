@@ -1,11 +1,12 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
-## 30 Des 2026 — Jawaban WA lebih hangat, belum dipasang
+## 30 Des 2026 — Jawaban WA lebih hangat, terpasang versi 98211d370cb9
 - **Dari percobaan pemilik di nomor asli:** jawabannya kaku, terima kasih dibalas salam dari awal, dan tidak ada tanda mengetik.
 - **Isi:** bahasa lebih hangat, terima kasih dan "oke" dikenali tanpa AI, yang menyapa lagi tidak diajak kenalan dua kali, dan tanda "sedang mengetik" selama jawabannya disusun.
 - **Keamanan:** kalimat pembukanya dipilih AI dari daftar yang ditulis tim, jadi tidak bisa memuat harga atau janji karangan.
-- **Email menyala di server:** kode sungguhan masuk kotak surat Gmail. Isi suratnya ditambah penjelasan dan tombol ke halaman Kontak, belum dipasang.
+- **Email menyala di server:** kode sungguhan masuk kotak surat Gmail. Isi suratnya ditambah penjelasan dan tombol ke halaman Kontak, sudah terpasang.
+- **Kode email dan WA jadi 6 angka,** diminta pemilik, belum dipasang. Supaya tetap aman, jatah salah menebak jadi 10 kali sejam tiap akun, dari 10 kali per 15 menit. Tiap kode tetap mati sesudah 5 kali salah.
 - **Syarat dan privasi waktu daftar:** terbuka di `Panel`, tidak pindah halaman. Isinya satu sumber di `packages/data/src/aturan.ts`, dipakai situs, web, dan aplikasi.
 - **Jam menjawab:** diatur dari admin, Pengaturan sistem, WA obrolan. Pilihannya nyala terus, di luar jam kerja (dengan hari libur tim), atau jam tertentu.
 - **Diuji:** urutan tanda mengetik, tandanya gagal, saklar mati, batas jam dan hari WIB, serta pertanyaan ke AI asli: 120 dari 121 benar waktu model utama menjawab, 100 dari 121 waktu jatah gratisnya habis dan model cadangan yang menjawab. Tidak ada harga salah atau data bocor. Layarnya dilihat di 360 dan 1280.

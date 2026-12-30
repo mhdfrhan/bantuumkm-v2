@@ -185,7 +185,7 @@ func lastMail(t *testing.T) identity.Mail {
 	return m
 }
 
-var digits = regexp.MustCompile(`[0-9]{8}`)
+var digits = regexp.MustCompile(`\b[0-9]{6}\b`)
 
 func TestSignupMakesOneBusiness(t *testing.T) {
 	ctx := context.Background()
@@ -441,6 +441,12 @@ func TestRecoveryCodeCheck(t *testing.T) {
 		checkCode(client{ip: newIP()}, "email", mail, id, "00000000")
 	}
 	want(t, "dibatasi per akun", checkCode(client{ip: newIP()}, "email", mail, id, code), 429, "TOO_MANY_ATTEMPTS")
+	// Kodenya cuma enam angka, jadi jatahnya tidak boleh balik lagi sesudah 15 menit.
+	force(t, `UPDATE identity.login_attempts SET attempted_at = attempted_at - interval '50 minutes' WHERE purpose = 'reset_password' AND account_key = sha256(convert_to($1, 'UTF8'))`, mail)
+	want(t, "masih dibatasi sesudah 50 menit", checkCode(client{ip: newIP()}, "email", mail, id, code), 429, "TOO_MANY_ATTEMPTS")
+	force(t, `UPDATE identity.login_attempts SET attempted_at = attempted_at - interval '11 minutes' WHERE purpose = 'reset_password' AND account_key = sha256(convert_to($1, 'UTF8'))`, mail)
+	id, code = ask()
+	is(t, "sesudah sejam boleh lagi", checkCode(client{ip: newIP()}, "email", mail, id, code).Code, 204)
 }
 
 // Orang iseng yang menebak-nebak sandi tidak bisa mengunci pemilik nomornya di perangkat yang biasa dia pakai.
