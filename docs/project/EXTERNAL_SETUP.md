@@ -17,7 +17,7 @@ Alur dan alasannya di [rencana lupa sandi WA](../rancangan/rencana-lupa-sandi-wa
 - [x] Uji gagal dengan GOWA tiruan: kode salah, kedaluwarsa, dikirim berulang, nomor lain, tanda tangan palsu, dan nomor diblokir
 - [ ] Beli nomor khusus kode, HP-nya selalu aktif. Diminta diingatkan 29 Des 2026
 - [ ] Nomor kedua buat WhatsApp Business, tempat pelanggan mengobrol dengan tim. Dipisah, supaya obrolan pelanggan tetap jalan kalau nomor kode diblokir. Isi profil, jam balas, dan nomornya di admin
-- [ ] GOWA dipasang sendiri buat BantuUMKM, cuma di jaringan dalam, versinya dikunci
+- [ ] GOWA dipasang sendiri buat BantuUMKM dengan `sudo bantuumkm wa-pasang`. Susunannya siap 30 Des 2026, isian `GOWA_*` dan kabarnya terisi sendiri
 - [ ] Variabel lingkungan: `GOWA_URL`, `GOWA_USER`, `GOWA_PASSWORD`, `GOWA_WEBHOOK_SECRET`. Rahasia webhook di GOWA sama dengan yang terakhir
 - [ ] GOWA mengirim kabar `message`, `device.temporary_ban`, `device.reachout_timelock`, `device.logged_out`, `device.disconnected`, dan `device.connected` ke `/v1/webhooks/whatsapp`
 - [ ] Nomor disambungkan dan dicoba dari admin, Pengaturan sistem, Nomor WA

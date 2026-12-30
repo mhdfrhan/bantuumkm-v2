@@ -46,6 +46,7 @@ Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Serv
 | Balik ke versi sebelumnya | `sudo ./bantu.sh kembali` |
 | Cadangkan sekarang | `sudo ./bantu.sh cadangkan` |
 | Pulihkan | `sudo ./bantu.sh daftar-cadangan` lalu `sudo ./bantu.sh pulihkan <berkas>` |
+| Pasang atau copot penghubung WA | `sudo ./bantu.sh wa-pasang` atau `wa-copot` |
 | Lihat masalah | `sudo ./bantu.sh log api` |
 
 ## Alamat sendiri buat toko online
@@ -55,6 +56,15 @@ Selama `TOKO_DOMAIN` kosong, toko dibuka di `domain/toko/nama`. Langkahnya nanti
 3. Isi `TOKO_DOMAIN`, lalu buat ulang kemasan `web`, karena alamatnya ikut tertanam.
 
 Langkah 2 belum dibuat. Jangan mengisi `TOKO_DOMAIN` sebelum itu, karena tautan tokonya jadi mati.
+
+## Penghubung WA buat kode lupa kata sandi
+Alasannya di [0029](../../docs/decisions/0029-kode-lewat-wa.md). Mati sampai dipasang, dan tidak membuka port apa pun.
+1. `sudo ./bantu.sh wa-pasang`. Sandinya dibuat sendiri dan disimpan di `rahasia.env`.
+2. Di admin, Pengaturan sistem, Nomor WA: sambungkan nomornya lewat QR, coba, baru nyalakan.
+
+Mencabutnya: `sudo ./bantu.sh wa-copot`. Sambungan nomornya tetap tersimpan, jadi bisa dipasang lagi tanpa memindai ulang. Kalau mau nomornya benar-benar lepas, tekan Lepas nomor di admin dulu.
+
+GOWA menyimpan isi chat di volumenya sendiri dan tidak bisa disuruh berhenti, jadi `gowa.sh` membuang yang lebih dari 5 menit tiap menit.
 
 ## Yang perlu diingat
 - `kembali` tidak memundurkan database. Migrasi harus tetap cocok dengan versi sebelumnya.

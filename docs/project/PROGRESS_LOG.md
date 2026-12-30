@@ -1,6 +1,13 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 30 Des 2026 — Penghubung WA siap dipasang di server
+- **Permintaan pemilik:** lupa kata sandi lewat WA didahulukan, email menyusul. AI WA disetel paling akhir.
+- **Isi:** layanan `gowa` milik BantuUMKM sendiri, dengan perintah `wa-pasang` dan `wa-copot`. Mati selama belum dipasang. Kalau gagal menyala, semuanya dibalikkan sendiri.
+- **Keamanan:** cuma dua server API yang bisa menghubunginya, tanpa port keluar, bukan root, sandinya acak, dan isi chat di catatan GOWA dibuang otomatis.
+- **Diuji:** urutan perintahnya dengan Docker tiruan, 131 pemeriksaan lolos. Pembuang isi chat dicoba dengan susunan tabel GOWA 10.11.1.
+- **Belum:** Docker sungguhan. Uji bobolnya sudah ditulis di `uji-berbagi.sh`, jalan di GitHub sesudah di-push. Belum terpasang di server.
+
 ## 30 Des 2026 — AI penjawab WA tahap 2: sambungan ke nomor obrolan
 - **Isi:** chat ke nomor obrolan dijawab AI dari bahan yang sama dengan Coba tanya. Ada saklar, jatah, jam menjawab, oper ke tim, dan daftar pertanyaan yang belum terjawab. Keputusannya [0031](../decisions/0031-obrolan-wa-ai.md).
 - **Admin:** Pengaturan sistem bagian WA obrolan, Tiket bagian Dari WA, dan Tulisan bagian Jawaban AI. Beranda mengingatkan kalau berhenti atau ada yang menunggu dibalas.

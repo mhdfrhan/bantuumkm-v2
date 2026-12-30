@@ -144,7 +144,7 @@ services:
       TRUSTED_PROXIES: 172.30.10.2/32
     mem_limit: 512m
     stop_grace_period: 20s
-    networks: [data, depan]
+    networks: [data, depan, wa]
     depends_on: { db: { condition: service_healthy } }
     healthcheck: &sehat
       test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/readyz"]
@@ -170,7 +170,7 @@ services:
     volumes: ["cadangan:/cadangan"]
     mem_limit: 512m
     stop_grace_period: 20s
-    networks: [data, tim]
+    networks: [data, tim, wa]
     depends_on: { db: { condition: service_healthy } }
     healthcheck:
       <<: *sehat
@@ -206,6 +206,42 @@ services:
     build: { context: ../.., dockerfile: infrastructure/server/tampilan.Dockerfile, args: { <<: *alamat, APLIKASI: dashboard, SUMBER: contoh } }
     networks: [contoh]
 
+  # Penghubung WA, cuma menyala sesudah ./bantu.sh wa-pasang. Yang bisa menghubunginya cuma dua server API.
+  gowa:
+    <<: *aman
+    image: bantu-gowa:10.11.1-1
+    build: { context: ../.., dockerfile: infrastructure/server/gowa.Dockerfile }
+    profiles: [wa]
+    environment:
+      TZ: UTC
+      APP_HOST: 0.0.0.0
+      APP_PORT: 3000
+      APP_BASIC_AUTH: ${GOWA_USER:-}:${GOWA_PASSWORD:-}
+      APP_STATICS_REQUIRE_AUTH: "true"
+      APP_OS: BantuUMKM
+      APP_UI_ENABLED: "false"
+      MCP_ENABLED: "false"
+      WHATSAPP_WEBHOOK: http://api:8080/v1/webhooks/whatsapp
+      WHATSAPP_WEBHOOK_SECRET: ${GOWA_WEBHOOK_SECRET:-}
+      WHATSAPP_WEBHOOK_EVENTS: message,device.connected,device.disconnected,device.logged_out,device.temporary_ban,device.reachout_timelock
+      WHATSAPP_WEBHOOK_IGNORE_JIDS: "@g.us,@newsletter,status@broadcast"
+      WHATSAPP_AUTO_DOWNLOAD_MEDIA: "false"
+      WHATSAPP_AUTO_MARK_READ: "false"
+      WHATSAPP_IGNORE_STATUS_MEDIA: "true"
+      WHATSAPP_PRESENCE_ON_CONNECT: none
+      WHATSAPP_PRESENCE_PULSE_ENABLED: "false"
+    # Isinya sambungan nomor WA. Kalau hilang, nomornya tinggal dipindai ulang, jadi tidak ikut dicadangkan.
+    volumes: ["data-gowa:/data"]
+    mem_limit: 256m
+    networks: [wa]
+    healthcheck:
+      # Nomor yang putus bukan berarti programnya rusak, jadi yang dicek cuma mau menjawab atau tidak.
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
   caddy:
     <<: *aman
     image: caddy:2.11.9-alpine
@@ -231,12 +267,15 @@ networks:
   # Tidak punya jalan ke internet. Cuma database dan yang membutuhkannya.
   data: { internal: true }
   contoh: { internal: true }
+  # Situs, dashboard, dan Caddy sengaja tidak di sini.
+  wa:
   # Alamat di bawah 128 dipesan buat yang ditulis tetap, seperti Caddy. Sisanya dibagikan Docker mulai dari 128.
   depan: { ipam: { config: [{ subnet: 172.30.10.0/24, ip_range: 172.30.10.128/25 }] } }
   tim: { ipam: { config: [{ subnet: 172.30.11.0/24, ip_range: 172.30.11.128/25 }] } }
 
 volumes:
   data-db:
+  data-gowa:
   cadangan:
   caddy-data:
   caddy-config:

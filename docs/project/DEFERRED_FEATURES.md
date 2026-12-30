@@ -22,12 +22,13 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 | D15 | Notifikasi HP | DEFERRED | P4 | Tidak |
 | D16 | Printer, scanner, laci, timbangan | DEFERRED | P2 | Printer: ya untuk pilot kasir |
 | D17 | Alur bulanan, sales keliling, titip jual, bahan pelanggan | TESTED, 28 Des 2026 | Sesudah T07-M | Tidak |
+| D18 | AI penjawab WA dengan nomor asli | DEFERRED, kodenya terpasang dan saklarnya mati | Paling akhir, bukan MVP | Tidak |
 
 ## D01 · Kode lewat WA
 - **Alasan ditunda:** Menunggu nomor WA khusus dari pemilik dan izin memasang GOWA
 - **Status:** WAITING_CREDENTIALS
 - **Sudah siap:** Server, layar web dan aplikasi HP, pengaturan admin, dan uji bobol dengan GOWA tiruan
-- **Belum tersedia:** GOWA di server, dan percobaan dengan nomor asli
+- **Belum tersedia:** GOWA di server (perintahnya sudah ada, `wa-pasang`), dan nomor khususnya. Percobaan dengan nomor asli sudah di komputer, 29 Des 2026
 - **Bergantung pada:** T01-D
 - **Penyedia:** GOWA dulu, lalu WhatsApp resmi. Lihat [0029](../decisions/0029-kode-lewat-wa.md)
 - **Variabel lingkungan:** `GOWA_URL`, `GOWA_USER`, `GOWA_PASSWORD`, `GOWA_WEBHOOK_SECRET`
@@ -36,6 +37,33 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Target fase:** P5
 - **Ingatkan saat:** Usaha aktif sampai 50, ada peringatan pertama dari WhatsApp, atau WA mau dipakai buat nota
 - **Menghambat produksi:** Ya, selama email (D04) juga belum ada. Yang lupa kata sandi tidak punya jalan lain
+
+## D18 · AI penjawab WA
+- **Alasan ditunda:** Keputusan pemilik 30 Des 2026: bukan MVP, disetel paling akhir. Yang penting lupa kata sandi
+- **Status:** DEFERRED
+- **Sudah siap:** Server, layar admin, halaman Privasi, dan uji bobol dengan nomor tiruan. Terpasang dengan saklar mati, jadi tidak mengganggu apa pun
+- **Belum tersedia:** Nomor obrolan, dan percobaan dengan nomor asli
+- **Bergantung pada:** GOWA milik BantuUMKM di server, sama dengan D01
+- **Penyedia:** GOWA dulu, layanan AI. Lihat [0031](../decisions/0031-obrolan-wa-ai.md)
+- **Risiko:** Nomornya bisa diblokir WhatsApp
+- **Target fase:** Paling akhir
+- **Ingatkan saat:** Yang lain sudah selesai, atau pemilik menanyakannya. Jangan ditagih tiap sesi
+- **Menghambat produksi:** Tidak
+
+**Yang disiapkan pemilik**
+1. Satu nomor WA khusus obrolan, beda dari nomor kode dan nomor pribadi.
+2. HP yang selalu nyala dan nyambung internet.
+3. WhatsApp Business di HP itu, isi nama, foto, dan keterangan. Pakai chat biasa dulu beberapa hari.
+4. Orang yang membalas kalau ada yang menulis "tim".
+5. Bahan jawaban dibaca ulang di Tulisan, Jawaban AI.
+6. Admin bisa dibuka dari internetnya pemilik.
+
+**Langkah setup**
+1. Pastikan GOWA jalan dan kunci AI terpasang.
+2. Pengaturan sistem, WA obrolan: kecilkan jatah jadi 10 sehari, sambungkan lewat QR, tekan Coba nomornya, baru nyalakan.
+3. Coba dari WA pribadi: tanya harga, tulis "tim", balas sendiri dari HP, matikan saklar, putuskan internet HP sebentar.
+4. Buka ke sedikit orang sekitar seminggu. Lengkapi bahan dari daftar Belum terjawab.
+5. Pindah ke layanan AI berbayar, naikkan jatah pelan-pelan, baru pajang nomornya di situs.
 
 ## D02 · MFA pemilik dan passkey
 - **Alasan ditunda:** TOTP tidak butuh penyedia, passkey menyusul

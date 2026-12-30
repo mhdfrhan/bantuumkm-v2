@@ -13,6 +13,7 @@
 !contracts
 !infrastructure/db/roles.sql
 !infrastructure/server/buang-bawaan.mjs
+!infrastructure/server/gowa.sh
 **/.env
 **/.env.*
 **/node_modules

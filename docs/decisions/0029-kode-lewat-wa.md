@@ -10,6 +10,9 @@
 - **Yang ditawarkan cuma jalan yang benar-benar bisa mengirim.** Server menjawab WA dan email masing-masing hidup atau tidak, dan halamannya mengecek lagi tiap 15 detik selama orangnya menunggu.
 - **Pengirim yang nomornya disembunyikan WhatsApp tidak dibalas,** karena tidak bisa dipastikan.
 
+- **Penghubungnya punya BantuUMKM sendiri,** jalan di jaringan yang cuma berisi dua server API, tanpa port keluar. Versinya dikunci (GOWA 10.11.1), dan cuma programnya yang diambil, tanpa alat gambar dan video. Ditambah 30 Des 2026.
+- **Isi chat di catatan GOWA dibuang** tiap menit kalau sudah lewat 5 menit, karena GOWA tidak bisa disuruh berhenti menyimpannya.
+
 ## Akibat
 - Aturan lama "nomor WA tidak boleh dipakai memulihkan akun" berubah: boleh, asal sudah dicek.
 - Sebagian orang bisa tidak dibalas. Mereka memakai email atau dibantu tim.
@@ -19,4 +22,4 @@
 - Tabel baru di migrasi 00055. Kode disimpan sebagai sidik, isi chat tidak disimpan.
 
 ## Membatalkan
-Matikan dari admin, atau kosongkan `GOWA_URL`. Halaman Lupa kata sandi memakai email kalau pengirimnya ada. Migrasi 00055 bisa dimundurkan, tapi tanda nomor yang sudah dicek ikut hilang.
+Matikan dari admin, atau `bantu.sh wa-copot`. Halaman Lupa kata sandi memakai email kalau pengirimnya ada. Migrasi 00055 bisa dimundurkan, tapi tanda nomor yang sudah dicek ikut hilang.

@@ -113,6 +113,16 @@ siap; b masa-uji; cek "masa uji sebelum dipasang" "$kode" 1
 b pasang; sed -i '/^MASA_UJI=/d' "$T/rumah/rahasia.env"; b masa-uji; cek "masa uji" "$kode" 0; cek "MASA_UJI terisi" "$(isi MASA_UJI)" ya; ada "perintah masa uji" 'run.*admin masa-uji' "$(cat "$T/log")"
 b masa-uji; cek "masa uji diulang" "$(grep -c '^MASA_UJI=' "$T/rumah/rahasia.env")" 1; cek "izin rahasia tetap" "$kode" 0
 siap; b pasang; sed -i 's/^PAYMENT_PROVIDER=.*/PAYMENT_PROVIDER=midtrans/' "$T/rumah/rahasia.env"; b masa-uji; cek "masa uji dengan penyedia asli" "$kode" 1; cek "MASA_UJI tetap kosong" "$(isi MASA_UJI)" ""
+# Penghubung WA
+siap; b wa-pasang; cek "wa sebelum dipasang" "$kode" 1
+b pasang; cek "wa belum ikut" "$(grep -c 'profile wa' "$T/log")" 0; : > "$T/log"; b wa-pasang; cek "wa pasang" "$kode" 0; cek "alamat wa" "$(isi GOWA_URL)" http://gowa:3000
+for k in GOWA_PASSWORD GOWA_WEBHOOK_SECRET; do cek "panjang $k" "$(isi $k | tr -d '\n' | wc -c | tr -d ' ')" 64; if grep -qF -- "$(isi $k)" <<< "$keluar$(cat "$T/log")"; then cek "$k tidak tampil" tampil diam; fi; done
+if [ "$(isi GOWA_PASSWORD)" = "$(isi GOWA_WEBHOOK_SECRET)" ]; then cek "rahasia wa beda" sama beda; fi
+sandi=$(isi GOWA_PASSWORD); b wa-pasang; cek "wa dua kali" "$kode" 1; cek "sandi wa tetap" "$(isi GOWA_PASSWORD)" "$sandi"
+echo bbb222 > "$T/versi"; : > "$T/log"; b pasang; cek "perbarui dengan wa" "$kode" 0; ada "wa ikut nyala" 'profile wa up -d --wait --wait' "$(cat "$T/log")"
+b wa-copot; cek "wa copot" "$kode" 0; cek "alamat wa kosong" "$(isi GOWA_URL)" ""; ada "wadahnya dibuang" 'rm -sf gowa' "$(cat "$T/log")"; cek "datanya tidak dibuang" "$(grep -c 'volume' "$T/log")" 0; b wa-copot; cek "copot dua kali" "$kode" 1
+siap; b pasang; echo 'profile wa.*wait-timeout' > "$T/rusak"; b wa-pasang; cek "wa gagal" "$kode" 1; cek "wa dibalikkan" "$(isi GOWA_URL)" ""; cek "yang terakhir tanpa wa" "$(grep wait-timeout "$T/log" | tail -n1 | grep -c 'profile wa')" 0
+siap; b pasang; sed -i 's#^GOWA_URL=.*#GOWA_URL=https://lain.id#' "$T/rumah/rahasia.env"; b wa-pasang; cek "alamat wa lain tidak ditimpa" "$(isi GOWA_URL)" https://lain.id
 }
 case $1 in 5) bagian5; bagian5b ;; [1-7]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 7"; exit 1 ;; esac
 echo "bagian $1: $lolos lolos, $salah salah"; [ $salah = 0 ]

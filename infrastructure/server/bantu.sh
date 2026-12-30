@@ -17,7 +17,10 @@ nilai() { sed -n "s/^$1=//p" "$RAHASIA" | tail -n 1; }
 berbagi() { [ "$(nilai BERBAGI)" = ya ]; }
 PINTU=${PINTU:-/srv/bantuumkm}
 export PINTU
-dc() { if berbagi; then set -- -f compose.yaml -f compose.berbagi.yaml "$@"; fi; docker compose --env-file "$RAHASIA" "$@"; }
+# Penghubung WA cuma ikut kalau sudah dipasang.
+wa() { [ "$(nilai GOWA_URL)" = http://gowa:3000 ]; }
+KEMASAN_WA=$(sed -n 's/^ *image: \(bantu-gowa:[^ ]*\)\r*$/\1/p' compose.yaml)
+dc() { if wa; then set -- --profile wa "$@"; fi; if berbagi; then set -- -f compose.yaml -f compose.berbagi.yaml "$@"; fi; docker compose --env-file "$RAHASIA" "$@"; }
 # Masukannya ditutup, supaya jawaban yang diketik di layar tidak termakan kontainer.
 kerja() { dc --profile kerja run --rm --no-deps -T "$@" < /dev/null; }
 versi_kini() { [ -f "$RIWAYAT" ] && tail -n 1 "$RIWAYAT" || true; }
@@ -94,6 +97,47 @@ pintu_kosong() {
 
 nyalakan() { VERSI=$1 dc up -d --wait --wait-timeout 180 --remove-orphans; }
 
+# Kemasannya dibuat di GitHub kalau servernya berbagi, sama seperti yang lain.
+siap_wa() {
+  if berbagi; then docker image inspect "$KEMASAN_WA" > /dev/null 2>&1 || gagal "Kemasan $KEMASAN_WA belum dimuat ke server"
+  else VERSI=$1 dc --profile wa build gowa; fi
+}
+tulis() { if grep -q "^$1=" "$RAHASIA"; then sed -i "s#^$1=.*#$1=$2#" "$RAHASIA"; else echo "$1=$2" >> "$RAHASIA"; fi; }
+
+wa_pasang() {
+  butuh_rahasia
+  local kini
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  ! wa || gagal "Penghubung WA sudah terpasang"
+  [ -z "$(nilai GOWA_URL)" ] || gagal "GOWA_URL sudah diisi alamat lain. Kosongkan dulu"
+  kunci
+  siap_wa "$kini"
+  tulis GOWA_USER bantu
+  tulis GOWA_PASSWORD "$(acak)"
+  tulis GOWA_WEBHOOK_SECRET "$(acak)"
+  tulis GOWA_URL http://gowa:3000
+  if ! nyalakan "$kini"; then
+    VERSI=$kini dc rm -sf gowa > /dev/null 2>&1 || true
+    tulis GOWA_URL ""
+    nyalakan "$kini" || true
+    gagal "Penghubung WA tidak mau menyala. Dibalikkan seperti semula"
+  fi
+  bilang "Penghubung WA jalan. Sambungkan nomornya dari admin, Pengaturan sistem, Nomor WA"
+}
+
+wa_copot() {
+  butuh_rahasia
+  local kini
+  kini=$(versi_kini)
+  wa || gagal "Penghubung WA tidak terpasang"
+  kunci
+  VERSI=$kini dc rm -sf gowa
+  tulis GOWA_URL ""
+  nyalakan "$kini" || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
+  bilang "Penghubung WA dicopot. Sambungan nomornya masih tersimpan di volume data-gowa"
+}
+
 # Nyala menurut Docker belum tentu bisa dibuka orang, jadi dicek lagi dari pintu depan.
 periksa() {
   butuh_rahasia
@@ -149,6 +193,7 @@ pasang() {
     # Satu per satu, supaya memori server kecil tidak habis.
     for s in $KEMASAN; do VERSI=$baru dc build "$s"; done
   fi
+  if wa; then siap_wa "$baru"; fi
   VERSI=$baru dc up -d --wait db
   if [ -n "$lama" ]; then bilang "Cadangkan data dulu"; cadangkan || gagal "Cadangannya tidak jadi. Tidak ada yang diubah"; fi
   bilang "Siapkan database"
@@ -266,6 +311,8 @@ case ${1:-} in
   kembali) shift; kembali "$@" ;;
   alamat-tim) shift; alamat_tim "$@" ;;
   masa-uji) masa_uji ;;
+  wa-pasang) wa_pasang ;;
+  wa-copot) wa_copot ;;
   cadangkan) butuh_rahasia; [ -n "$(versi_kini)" ] || gagal "Belum ada yang terpasang"; cadangkan ;;
   daftar-cadangan) butuh_rahasia; VERSI=$(versi_kini) kerja --entrypoint ls restore -lh /cadangan ;;
   pulihkan) shift; pulihkan "$@" ;;
@@ -286,6 +333,7 @@ Pakai: ./bantu.sh <perintah>
   pulihkan <berkas>                       pulihkan ke database baru
   admin-pertama <email> <nama>            tautan buat Admin Utama pertama
   masa-uji                                simulasi bayar, pendaftaran dibuka, dan poster masa uji
+  wa-pasang, wa-copot                     penghubung WA buat kode lupa kata sandi
   status, log [layanan]                   lihat keadaannya
 DAFTAR
     ;;

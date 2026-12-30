@@ -15,8 +15,9 @@ j() { bantuumkm jalankan "$@"; }
 echo "== Buat kemasan"
 VERSI=$(git -c safe.directory='*' rev-parse --short=12 HEAD); export VERSI
 sed -E "s/^DOMAIN=.*/DOMAIN=$D/; s/^LINGKUNGAN=.*/LINGKUNGAN=produksi/; s/^((SANDI|SECRET|BACKUP|ALAMAT)[A-Z_]*)=.*/\1=x/" contoh.env > /tmp/kosong.env
-docker compose --env-file /tmp/kosong.env build --quiet api web dashboard admin contoh
-docker save bantu-{api,web,dashboard,admin,contoh}:"$VERSI" | zstd -q -T0 -10 -o "$KEMASAN"
+docker compose --env-file /tmp/kosong.env --profile wa build --quiet api web dashboard admin contoh gowa
+GOWA=$(sed -n 's/^ *image: \(bantu-gowa:[^ ]*\)$/\1/p' compose.yaml)
+docker save bantu-{api,web,dashboard,admin,contoh}:"$VERSI" "$GOWA" | zstd -q -T0 -10 -o "$KEMASAN"
 ls -lh "$KEMASAN"
 
 echo "== Tetangga dan Caddy bersama"
@@ -133,6 +134,32 @@ sama "gambar poster terbuka" "$(lewat $LUAR https://api.$D/v1/article-images/$GA
 sama "dashboard boleh memuat gambar poster" "$(kepala "https://app.$D/masuk" | grep -io "img-src [^;]*" | grep -c "https://api.$D")" 1
 sama "usaha contoh tetap tidak memuat dari luar" "$(kepala -H 'Cookie: contoh=1' "https://app.$D/masuk?buka=kafe" | grep -io "img-src [^;]*" | grep -c "https://api.$D" || true)" 0
 
+echo "== Penghubung WA"
+sama "belum menyala sebelum dipasang" "$(j docker ps --format '{{.Names}}' | grep -c gowa || true)" 0
+bantuumkm wa-pasang
+W=bantuumkm-gowa-1; g() { j docker exec "$W" "$@"; }
+db_wa() { g sqlite3 -cmd '.timeout 5000' storages/chatstorage.db "$1"; }
+sama "API bisa menghubungi" "$(j docker exec bantuumkm-api-1 wget -q -T 5 -O - http://gowa:3000/health)" OK
+sama "tanpa sandi ditolak" "$(j docker exec bantuumkm-api-1 wget -S -T 5 -O /dev/null http://gowa:3000/devices 2>&1 | grep -c ' 401 ')" 1
+for s in web dashboard contoh admin; do sama "$s tidak bisa menghubungi" "$(j docker exec "bantuumkm-$s-1" node -e "fetch('http://gowa:3000/health').then(()=>console.log('bisa'),()=>console.log('tidak'))")" tidak; done
+sama "penghubung tidak bisa ke database" "$(g nc -z -w 3 db 5432 > /dev/null 2>&1 && echo bisa || echo tidak)" tidak
+# GOWA mengirim kabar percobaan dengan rahasia yang dipasang, lalu dengan rahasia tebakan.
+kabar() { j docker exec -e GOWA_TEST_WEBHOOK_URL=http://api:8080/v1/webhooks/whatsapp -e GOWA_TEST_WEBHOOK_SECRET="$1" "$W" gowa test webhook --json --send 2>&1 | grep -oE 'WEBHOOK_(ACCEPTED|REJECTED|UNREACHABLE)' | head -1; }
+sama "kabar asli diterima" "$(kabar "$(sed -n 's/^GOWA_WEBHOOK_SECRET=//p' /home/bantuumkm/rumah/rahasia.env)")" WEBHOOK_ACCEPTED
+sama "kabar palsu ditolak" "$(kabar "$(openssl rand -hex 32)")" WEBHOOK_REJECTED
+db_wa "INSERT INTO devices (device_id) VALUES ('uji'); INSERT INTO chats (jid, name, last_message_time, updated_at) VALUES ('1@s.whatsapp.net', 'x', datetime('now'), datetime('now', '-6 minutes'));
+  INSERT INTO messages (id, chat_jid, sender, content, timestamp, created_at) VALUES ('lama', '1@s.whatsapp.net', '1', 'RAHASIACHAT', datetime('now'), datetime('now', '-6 minutes')), ('baru', '2@s.whatsapp.net', '2', 'x', datetime('now'), datetime('now'));"
+sleep 66
+sama "isi chat lama dibuang, nomornya tetap" "$(db_wa "SELECT (SELECT group_concat(id) FROM messages), (SELECT count(*) FROM chats), (SELECT count(*) FROM devices WHERE device_id = 'uji')")" "baru|0|1"
+sama "isinya tidak tersisa di berkas" "$(g sh -c 'cat storages/* 2>/dev/null | grep -c RAHASIACHAT' || true)" 0
+sama "server admin sudah mengecek nomornya" "$(j docker logs bantuumkm-api-admin-1 2>&1 | grep -c 'penghubung WA tidak menjawab' || true)" 0
+sama "sandinya tidak tertulis di log" "$(j docker logs "$W" 2>&1 | grep -cF -e "$(sed -n 's/^GOWA_PASSWORD=//p' /home/bantuumkm/rumah/rahasia.env)" -e "$(sed -n 's/^GOWA_WEBHOOK_SECRET=//p' /home/bantuumkm/rumah/rahasia.env)" || true)" 0
+bantuumkm wa-copot
+sama "bisa dicopot" "$(j docker ps -a --format '{{.Names}}' | grep -c gowa || true) $(lewat $LUAR https://api.$D/readyz)" "0 204"
+bantuumkm wa-pasang
+sama "sambungannya masih ada sesudah dipasang lagi" "$(db_wa "SELECT count(*) FROM devices WHERE device_id = 'uji'")" 1
+db_wa "DELETE FROM devices WHERE device_id = 'uji'"
+
 echo "== Tetangga mencoba masuk"
 t() { sudo -u tetangga "$@" > /dev/null 2>&1 && echo tembus || echo ditolak; }
 sama "membuka pintu dalam" "$(t curl -s -m 5 --unix-socket /srv/bantuumkm/situs.sock -H "X-Forwarded-For: 203.0.113.8" http://admin.$D/masuk)" ditolak
@@ -171,6 +198,8 @@ echo "== Dihidupkan ulang"
 systemctl restart "user@$(id -u bantuumkm).service"
 for _ in $(seq 40); do [ "$(lewat $LUAR https://api.$D/readyz)" = 204 ] && [ "$(lewat $LUAR https://app.$D/masuk)" = 200 ] && break; sleep 3; done
 sama "API nyala sendiri" "$(lewat $LUAR https://api.$D/readyz)" 204
+for _ in $(seq 30); do g nc -z 127.0.0.1 3000 && break; sleep 2; done
+sama "penghubung WA nyala sendiri" "$(g nc -z 127.0.0.1 3000 && echo ya)" ya
 bantuumkm periksa
 bantuumkm cadangkan
 sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"

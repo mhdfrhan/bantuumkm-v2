@@ -1,7 +1,7 @@
 # AI penjawab WA
 Diminta pemilik 29 Des 2026: nomor WA BantuUMKM bisa menjawab sendiri pakai AI, cuma dari fakta, aman, dan bisa dinyalakan atau dimatikan dari admin.
 
-> Status: **disetujui, nomornya terpisah.** Tahap 1 jadi 30 Des 2026, keputusannya [0030](../decisions/0030-jawaban-ai.md). Tahap 2 jadi 30 Des 2026, diuji dengan nomor tiruan, keputusannya [0031](../decisions/0031-obrolan-wa-ai.md). Tahap 3 menunggu nomornya.
+> Status: **disetujui, nomornya terpisah.** Tahap 1 jadi 30 Des 2026, keputusannya [0030](../decisions/0030-jawaban-ai.md). Tahap 2 jadi 30 Des 2026, diuji dengan nomor tiruan, keputusannya [0031](../decisions/0031-obrolan-wa-ai.md). Tahap 3 disetel paling akhir, bukan MVP. Langkahnya di [D18](../project/DEFERRED_FEATURES.md).
 
 ## Yang bisa dan tidak bisa dijanjikan
 - **Tidak ada AI yang pasti tidak pernah salah.** Yang bisa dibuat: jawaban yang tidak punya sumber tidak terkirim, dan harga selalu diambil dari data, bukan karangan AI. Kalau ragu, AI bilang belum tahu dan pertanyaannya masuk ke tim.

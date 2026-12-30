@@ -27,8 +27,8 @@ Sudah terpasang, **tapi belum bisa mengirim kode** sampai GoWA dan nomornya ada 
 Tanya aku dulu mau yang mana. Aku belum memilih dan belum menyetujui rencana email.
 1. **Email, lalu daftar dan masuk lewat email atau WA.** Rencananya di `docs/rancangan/rencana-email-dan-daftar.md`. Daftar pakai email wajib mengisi nomor WA. Daftar pakai WA nggak wajib mengisi email, cukup diajak. Format 08, 62, dan +62 dirapikan otomatis. Kode jangan sampai gampang masuk spam.
 2. **Alamat toko `nama.bantuumkm.id`.** Kodenya siap, tapi satu blok Caddy, DNS, dan sertifikatnya belum. Langkahnya di `infrastructure/server/README.md`. Jangan isi `TOKO_DOMAIN` sebelum tiga-tiganya siap.
-3. **Pasang GoWA** sesudah nomor barunya ada. Harus punya sendiri, terpisah dari GoWA proyek lain.
-4. **AI penjawab WA.** Rencananya di `docs/rancangan/rencana-ai-wa.md`. Nomornya terpisah dari nomor kode. Tahap 1 (bahan jawaban dan Coba tanya di admin) sudah terpasang. Tahap 2 (nomor obrolan, saklar, jatah, oper ke tim) terpasang 30 Des 2026 dan saklarnya mati, keputusannya 0031. Tahap 3 tunggu nomor dan aba-aba dariku.
+3. **Lupa kata sandi lewat WA di server, ini yang didahulukan.** Email menyusul. Penghubungnya siap dipasang dengan `sudo bantuumkm wa-pasang`, dicopot dengan `wa-copot`. Sesudah itu aku menyambungkan nomor khusus kode dari admin.
+4. **AI penjawab WA: disetel paling akhir, bukan MVP.** Kodenya sudah terpasang dan saklarnya mati. Yang disiapkan dan langkah setup-nya di `DEFERRED_FEATURES.md`, D18. Jangan ditagih tiap sesi.
 
 Terpasang 29 Des 2026, migrasi 00056 dan 00057: bantuan masuk dari tim, langsung masuk sesudah ganti sandi dan daftar, aplikasi HP tetap masuk, dan halaman Notifikasi yang dibetulkan. Kode lewat WA sudah dicoba dengan nomor asli.
 
