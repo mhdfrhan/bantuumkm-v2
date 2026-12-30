@@ -81,7 +81,7 @@ sama "Caddy bersama tidak dimatikan" "$(systemctl show caddy -p MainPID --value)
 sama "tetangga tetap hidup" "$(tetangga)" "halo tetangga"
 sama situs "$(lewat $LUAR https://$D/)" 200
 sama dashboard "$(lewat $LUAR https://app.$D/masuk)" 200
-kepala() { curl -sk -D - -o /dev/null -m 20 "${AK[@]}" -H "CF-Connecting-IP: $LUAR" "$@" | tr -d '\r'; }
+kepala() { curl -sk -D - -o /dev/null -m 20 "${AK[@]}" -H "CF-Connecting-IP: ${DARI:-$LUAR}" "$@" | tr -d '\r'; }
 versi() { kepala "$@" | grep -ci '^x-bantu-contoh: ya' || true; }
 sama "memilih usaha contoh" "$(kepala "https://app.$D/contoh?buka=kafe" | grep -iE '^(location|set-cookie)' | sort | tr '\n' '|' | tr A-Z a-z)" "location: /masuk?buka=kafe|set-cookie: contoh=1; path=/; secure; httponly; samesite=lax|"
 sama "usaha contoh terbuka" "$(lewat $LUAR -H 'Cookie: a=b; contoh=1' "https://app.$D/masuk?buka=kafe") $(versi -H 'Cookie: a=b; contoh=1' "https://app.$D/masuk?buka=kafe")" "200 1"
@@ -95,12 +95,22 @@ sama API "$(lewat $LUAR https://api.$D/readyz)" 204
 sama "www dialihkan" "$(lewat $LUAR https://www.$D/harga)" 301
 sama "situs mengambil setelan lewat jaringan dalam" "$(j docker exec bantuumkm-web-1 node -e "fetch(process.env.ALAMAT_API_DALAM+'/v1/config').then(r=>console.log(r.status))")" 200
 # Halaman dari kemasan isinya cuma bawaan. Pengunjung pertama sesudah dinyalakan ulang harus dibuatkan yang baru.
-for x in web:cara-daftar dashboard:lupa-sandi; do
+for x in web:cara-daftar; do
   s=${x%:*}; j docker restart "bantuumkm-$s-1" > /dev/null
   for _ in $(seq 40); do [ "$(j docker inspect -f '{{.State.Health.Status}}' "bantuumkm-$s-1")" = healthy ] && break; sleep 2; done
   sama "$s, halaman pertama bukan bawaan" "$(j docker exec "bantuumkm-$s-1" node -e "fetch('http://127.0.0.1:3000/${x#*:}').then(r=>console.log(r.status,r.headers.get('x-nextjs-cache')))")" "200 MISS"
   sleep 2; sama "$s, halamannya tersimpan" "$(j docker logs "bantuumkm-$s-1" 2>&1 | grep -c 'Failed to update prerender cache' || true)" 0
 done
+# Kunci skripnya acak, jadi halamannya tidak boleh tersimpan di mana pun. Kunci yang terpakai dua kali bisa ditebak penyisip skrip.
+kunci_skrip() { kepala "$@" | grep -io "script-src 'self' 'nonce-[^;]*"; }
+for x in "dashboard https://app.$D/masuk $LUAR" "contoh https://app.$D/masuk?buka=kafe $LUAR contoh=1" "admin https://admin.$D/masuk $TIM"; do
+  read -r s alamat DARI kue <<< "$x"; minta=(-H "Cookie: ${kue:-a=b}" "$alamat")
+  satu=$(kunci_skrip "${minta[@]}" || true); dua=$(kunci_skrip "${minta[@]}" || true)
+  sama "$s, kunci skrip baru tiap buka" "$([ -n "$satu" ] && [ -n "$dua" ] && [ "$satu" != "$dua" ] && echo ya)" ya
+  sama "$s, skrip tanpa kunci dilarang" "$(grep -ci 'unsafe' <<< "$satu" || true)" 0
+  sama "$s, halamannya tidak disimpan" "$(kepala "${minta[@]}" | grep -i '^cache-control' | grep -c 'no-store')" 1
+done
+unset DARI
 
 echo "== Admin cuma buat tim"
 for h in admin api-admin; do
