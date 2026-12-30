@@ -248,14 +248,14 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Menghambat produksi:** Ya
 
 ## D15 · Notifikasi HP dan web
-- **Alasan ditunda:** Butuh akun Firebase milik pemilik. Riwayat, izin, dan pendaftaran HP sudah di server, 27 Des 2026
-- **Status:** DEFERRED. Rencananya di [notifikasi](../rancangan/notifikasi.md)
-- **Sudah siap:** Riwayat, lonceng, pilihan per jenis, antrean kirim, pendaftaran dan pencabutan HP di server, dengan pengirim tiruan
-- **Belum tersedia:** Pengirim FCM asli, service worker, PWA
+- **Alasan ditunda:** Menunggu dipasang, kunci akun layanan, dan HP asli
+- **Status:** Kode buat aplikasi Android jadi dan teruji dengan Google tiruan, 30 Des 2026 ([0036](../decisions/0036-notifikasi-hp.md)). Belum terpasang di server
+- **Sudah siap:** Riwayat, lonceng, pilihan per jenis, antrean kirim, pendaftaran dan pencabutan HP, dan pengirim FCM buat Android
+- **Belum tersedia:** Kunci akun layanan di server, service worker dan PWA buat browser, APNs buat iPhone
 - **Bergantung pada:** T05
 - **Penyedia:** Firebase (FCM), pilihan pemilik 26 Des 2026
-- **Variabel lingkungan:** `PUSH_CREDENTIALS_FILE`
-- **Biaya:** Umumnya gratis. Belum dicek. Riset ke sumber resmi saat waktunya
+- **Variabel lingkungan:** `PUSH_ACCOUNT`, diisi `notif-pasang`
+- **Biaya:** Gratis, dicek 30 Des 2026 di [halaman harga Firebase](https://firebase.google.com/pricing)
 - **Risiko:** Data tampil di layar terkunci
 - **Target fase:** P4
 - **Ingatkan saat:** T05 selesai

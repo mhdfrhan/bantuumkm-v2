@@ -1,6 +1,6 @@
 # 0035. Foto absen dan foto toko di R2
 
-Tanggal: 30 Desember 2026. Status: dibuat atas persetujuan pemilik, teruji di komputer dengan R2 tiruan. Belum terpasang di server.
+Tanggal: 30 Desember 2026. Status: dibuat atas persetujuan pemilik, teruji dengan R2 tiruan, terpasang di server. R2 sungguhan tersambung 30 Des 2026.
 
 ## Keputusan
 - Yang pindah cuma foto muka absen dan foto besar toko online. Logo nota, versi kecil foto toko, dan gambar artikel tetap di database. Nota dan toko jadi tidak bergantung ke R2.

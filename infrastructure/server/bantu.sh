@@ -228,6 +228,36 @@ foto_copot() {
 # Dijalankan dari layanan admin, karena cuma dia yang punya kuncinya dan jalan ke internet.
 luar() { dc run --rm --no-deps -T api-admin "$@" < /dev/null; }
 
+# Berkas akun layanan dari Google dialirkan lewat masukan perintah ini, jadi tidak tampil di layar dan tidak tersimpan sebagai berkas di server.
+notif_pasang() {
+  butuh_rahasia
+  local kini isi lama
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  [ ! -t 0 ] || gagal "Alirkan berkas kuncinya, misalnya: ./bantu.sh notif-pasang < kunci.json"
+  isi=$(head -c 16385 | base64 -w 0)
+  [ "${#isi}" -ge 1000 ] && [ "${#isi}" -lt 21848 ] || gagal "Berkasnya kosong atau bukan kunci dari Google. Tidak ada yang diubah"
+  kunci
+  lama=$(nilai PUSH_ACCOUNT)
+  tulis PUSH_ACCOUNT "$isi"
+  if ! VERSI=$kini luar push cek || ! nyalakan "$kini"; then
+    tulis PUSH_ACCOUNT "$lama"
+    nyalakan "$kini" || true
+    gagal "Kuncinya belum bisa dipakai. Dibalikkan seperti semula"
+  fi
+  bilang "Notifikasi ke layar HP terpasang. Berkas kuncinya di komputermu sebaiknya langsung dihapus"
+}
+notif_copot() {
+  butuh_rahasia
+  local kini
+  kini=$(versi_kini)
+  [ -n "$(nilai PUSH_ACCOUNT)" ] || gagal "Notifikasi ke layar HP tidak terpasang"
+  kunci
+  tulis PUSH_ACCOUNT ""
+  nyalakan "$kini" || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
+  bilang "Dicopot. Kabarnya tetap ada di dalam aplikasi. Kuncinya di Google sebaiknya ikut dihapus"
+}
+
 email_pasang() {
   butuh_rahasia
   local kini kunci_email
@@ -489,6 +519,8 @@ case ${1:-} in
   cadangan-pasang) cadangan_pasang ;;
   cadangan-copot) cadangan_copot ;;
   foto-pasang) foto_pasang ;;
+  notif-pasang) notif_pasang ;;
+  notif-copot) notif_copot ;;
   foto-copot) shift; foto_copot "$@" ;;
   cadangan-luar) butuh_rahasia; VERSI=$(versi_kini) luar backup daftar-luar ;;
   cadangan-ambil) shift; [ $# = 1 ] && [[ $1 =~ ^[A-Za-z0-9._-]+\.btb$ ]] || gagal "Pakai: ./bantu.sh cadangan-ambil <nama berkas>. Daftarnya: ./bantu.sh cadangan-luar"; butuh_rahasia; VERSI=$(versi_kini) luar backup ambil "$1" ;;
@@ -511,6 +543,7 @@ Pakai: ./bantu.sh <perintah>
   cadangan-luar                           lihat cadangan yang ada di luar server
   cadangan-ambil <berkas>                 ambil dari luar server, lalu bisa dipulihkan
   foto-pasang, foto-copot                 simpan foto absen dan toko di R2
+  notif-pasang, notif-copot               kabar ke layar HP lewat Google
   pulihkan <berkas>                       pulihkan ke database baru
   admin-pertama <email> <nama>            tautan buat Admin Utama pertama
   masa-uji                                simulasi bayar, pendaftaran dibuka, dan poster masa uji

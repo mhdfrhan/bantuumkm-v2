@@ -11,5 +11,11 @@ AKUN-UJI.txt
 
 # Dibuat ulang oleh expo prebuild, jadi nggak ikut Git. Kode native buatan sendiri ada di apps/mobile/modules.
 /apps/mobile/android/
+/apps/mobile/google-services.json
 /apps/mobile/ios/
 /apps/mobile/modules/*/android/build/
+
+# Kunci dari Google, kalau ada yang tidak sengaja menaruhnya di sini.
+*firebase-adminsdk*.json
+kunci-notif*.json
+firebase-debug.log

@@ -6,7 +6,7 @@ import { jawabAjakan, perluAjak } from '@bantu/data/ajakan-notif';
 import { angkaSaja } from '@/lib/format';
 import type { AturanNotif } from '@bantu/data/tipe';
 import { DARI_SERVER, layanan } from '@/lib/layanan';
-import { daftarkanHp, izinNotif, mintaIzinNotif, pantauTekanan, type IzinNotif } from '@/lib/notif';
+import { daftarkanHp, izinNotif, mintaIzinNotif, pantauTekanan, pantauToken, type IzinNotif } from '@/lib/notif';
 import { B, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Lompat } from '@/ui/gerak';
 import { Formulir } from '@/ui/isian';
@@ -74,7 +74,12 @@ function IsiAturNotif({ awal, onBeres }: { awal: AturanNotif; onBeres: (d: Atura
 /** Mendaftarkan HP-nya lagi tiap dibuka, dan membuka halaman yang tepat waktu notifikasinya ditekan. */
 export function PenerimaNotif() {
   const { bisnis, user, muatUlang } = useRuang();
-  useEffect(() => { void bisaDikirim(bisnis.id).then((bisa) => { if (bisa) void daftarkanHp(); }); }, [bisnis.id, user]);
+  useEffect(() => {
+    let lepas: (() => void) | undefined;
+    let hidup = true;
+    void bisaDikirim(bisnis.id).then((bisa) => { if (!bisa || !hidup) return; lepas = pantauToken(); void daftarkanHp(); });
+    return () => { hidup = false; lepas?.(); };
+  }, [bisnis.id, user]);
   useEffect(() => pantauTekanan((id) => void (async () => {
     const h = await layanan.cariNotif(id);
     if (!h.ok) { router.push('/notifikasi' as never); return; }

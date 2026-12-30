@@ -591,3 +591,10 @@ SELECT email FROM backoffice.members WHERE role_id = 'utama' AND active AND read
 
 -- name: DropAlertLetter :exec
 DELETE FROM backoffice.alert_letters WHERE id = $1;
+
+-- name: PushTally :one
+-- Yang macet: sudah gagal tiga kali dan belum juga sampai, atau keburu basi karena itu dalam sejam terakhir.
+SELECT count(*) FILTER (WHERE state = 'waiting') AS waiting,
+  count(*) FILTER (WHERE attempts > 3 AND (state = 'waiting' OR state = 'dropped' AND why = 'basi' AND done_at > now() - interval '1 hour')) AS stuck,
+  count(*) FILTER (WHERE state = 'sent' AND done_at > now() - interval '1 day') AS sent
+FROM identity.push_outbox;

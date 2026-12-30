@@ -116,6 +116,7 @@ function periksa(k: KeadaanServer, s: Setelan[]): { nama: string; ket: string; a
     { nama: 'Cadangan data', ket: jam === null ? 'Belum pernah dibikin' : `Terakhir ${lama(k.cadangan_terakhir!)} yang lalu`, aman: jam !== null && jam <= batas(s, 'alarm_cadangan', 26) },
     { nama: 'Cadangan di luar server', ket: !k.cadangan_luar ? 'Belum dipasang' : k.cadangan_luar.terakhir ? `Terakhir ${lama(k.cadangan_luar.terakhir)} yang lalu` : k.cadangan_luar.masalah || 'Belum ada yang sampai', aman: !!k.cadangan_luar?.terakhir && umur(k.cadangan_luar.terakhir, 3600000) <= batas(s, 'alarm_cadangan', 26) },
     { nama: 'Foto di R2', ket: !k.foto_luar ? 'Belum dipasang, fotonya masih di database' : k.foto_luar.masalah || (k.foto_luar.menunggu ? `${angka(k.foto_luar.menunggu)} lagi dipindah` : 'Semua udah dipindah'), aman: !k.foto_luar?.masalah },
+    { nama: 'Notifikasi HP', ket: !k.kabar_hp ? 'Belum dipasang, kabarnya cuma di dalam aplikasi' : k.kabar_hp.macet ? `${angka(k.kabar_hp.macet)} gagal diantar` : k.kabar_hp.terkirim ? `${angka(k.kabar_hp.terkirim)} diterima Google sehari terakhir` : 'Belum ada yang dikirim sehari terakhir', aman: !k.kabar_hp || k.kabar_hp.macet < 5 },
     { nama: 'Kabar ke tim', ket: k.kabar_tim ? 'Admin Utama dapat email kalau ada masalah' : 'Belum jalan, emailnya belum disambung', aman: k.kabar_tim },
   ];
 }

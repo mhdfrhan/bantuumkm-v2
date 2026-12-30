@@ -67,6 +67,7 @@ x-api-env: &api-env
   FOTO_R2_ID: ${FOTO_R2_ID:-}
   FOTO_R2_SECRET: ${FOTO_R2_SECRET:-}
   FOTO_R2_TAHAN: ${FOTO_R2_TAHAN:-}
+  PUSH_ACCOUNT: ${PUSH_ACCOUNT:-}
 
 services:
   db:

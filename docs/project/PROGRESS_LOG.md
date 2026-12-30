@@ -1,13 +1,30 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
-## 30 Des 2026 — Task 9, foto di R2, teruji di komputer, belum terpasang
+## 30 Des 2026 — Task 10, kabar ke layar HP Android, belum terpasang
+[Rencananya](../rancangan/rencana-sisa-mvp.md), [keputusannya](../decisions/0036-notifikasi-hp.md). Migrasi baru 00063.
+- **Isi:** pengirim ke Google tanpa pustaka baru, perintah `notif-pasang` dan `notif-copot`, jumlahnya di admin, Server, dan kabar ke tim kalau lima atau lebih macet. Halaman Privasi ikut menyebut Firebase.
+- **Keamanan:** Google cuma menerima kalimat umum, jenis kabar, dan nomor acak. Tim tidak bisa membaca kabarnya buat siapa, ditolak databasenya sendiri.
+- **Perubahan perilaku:** kiriman yang gagal dicoba sampai basi, dulu menyerah sesudah sekitar 15 menit.
+- **Ketemu waktu diuji:** berkas kunci yang kebesaran tadinya terpotong tapi tetap diterima. `packages/data/src/server.gen.ts` ketinggalan dari kontraknya sejak 28 Des 2026, sudah dibuat ulang.
+- **Diuji:** Google tiruan yang menolak, mati, dan bilang HP-nya hilang, kunci rusak, serta pasang dan copot. Dua puluh tiga penjaga dirusak satu per satu, semuanya ketahuan. Berkas bohongan sampai utuh ke server asli tanpa disimpan.
+- **Belum terbukti:** Google asli, dan kabar yang muncul di HP. Proyek Firebase dibuat pemilik 30 Des 2026 dan aplikasi Android-nya sudah terdaftar. Kuncinya baru dibuat sesudah versi ini terpasang.
+
+## 30 Des 2026 — Cadangan keluar dari server, tersambung ke R2 asli
+- **Isi:** cadangan dikirim ke ember sendiri di akun Cloudflare BantuUMKM, terpisah dari ember dan kunci foto. Yang dibuat dari admin atau terjadwal tiap jam 02.00 WIB ikut terkirim. Yang dibuat waktu memasang versi baru tetap di server saja.
+- **Dibuktikan di server asli:** satu cadangan terkirim, diambil lagi, dibuka, dan dihitung: 184 tabel. Menghapus dan menimpa ditolak aturan kunci 30 hari. Aturan buangnya 90 hari. Kunci foto tidak bisa membaca cadangan, dan sebaliknya.
+- **Kuncinya:** pemilik sudah menyimpan `BACKUP_KEY` dan `SECRET_KEY` di dua tempat di luar server.
+- **Belum:** kiriman terjadwal pertama.
+
+## 30 Des 2026 — Task 9, foto di R2, terpasang versi 2ef2e5286521, R2 tersambung
 [Rencananya](../rancangan/rencana-sisa-mvp.md), [keputusannya](../decisions/0035-foto-di-r2.md). Migrasi baru 00062.
 - **Isi:** foto muka absen dan foto besar toko dipindah dari database ke R2 sedikit-sedikit, termasuk foto lama. Perintah baru `foto-pasang` dan `foto-copot`. Keadaannya tampil di admin, Server.
 - **Keamanan:** foto terkunci sebelum dikirim, tidak ada tautan langsung ke R2, dan izinnya diperiksa dulu. Ember dan kuncinya harus beda dari cadangan.
 - **Perubahan perilaku:** foto absen yang lewat 30 hari sekarang dibuang tiap beberapa menit, bukan menunggu perawatan mingguan. Halaman Privasi ikut diperbarui.
 - **Diuji:** R2 mati, menolak, merusak kiriman, berkas tertukar, dihapus di tengah jalan, usaha ditutup, dan ditarik balik. Enam belas penjaga dirusak satu per satu, semuanya ketahuan. Toko online 108 cek dan toko 222 cek lewat server lulus.
-- **Belum terbukti:** R2 sungguhan, dan foto di server asli.
+- **Terpasang:** migrasi 00062, 30 Des 2026. Proyek lain tidak tersentuh. R2 disambung pemilik hari itu juga, akun Cloudflare-nya terpisah dari akun domain. Dari server asli: bisa menulis, membaca, dan menghapus.
+- **Dicoba di server asli:** tiga foto toko diunggah lewat dashboard, pindah ke R2 dalam sekitar 20 detik, dan yang besar tetap 1600x1600. Dihapus lagi, berkasnya terbuang 29 Jan 2027. Unggahnya 0,7 detik, kecuali yang pertama 14,8 detik. Server cuma memakai 0,3 detik, jadi waktunya habis sebelum sampai server. Sebabnya belum ketemu dan tidak terulang.
+- **Belum terbukti:** foto absen asli. Aturan buang 31 hari sudah dicek dari server: kena di `absen/`, tidak kena di `toko/`.
 - **Halaman Server di admin** disusun ulang tanpa ruang kosong, diminta pemilik. Aturannya masuk [DESIGN](../DESIGN.md) bagian 7.
 
 ## 30 Des 2026 — Jawaban WA lebih hangat, terpasang versi 98211d370cb9

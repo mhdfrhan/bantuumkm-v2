@@ -11,6 +11,7 @@ import (
 
 	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/platform/dbgen"
+	"bantuumkm/api/internal/platform/fcm"
 	"bantuumkm/api/internal/workspace"
 )
 
@@ -18,7 +19,6 @@ const (
 	perDay     = 20
 	quietFrom  = 21
 	quietUntil = 7
-	maxTries   = 6
 	stale      = time.Hour // kabar yang sudah basi tidak dikirim, riwayatnya tetap ada
 	staleAlert = 6 * time.Hour
 )
@@ -28,6 +28,8 @@ type Push struct {
 	ID          uuid.UUID
 	Kind        string
 	Title, Body string
+	// Life sisa umur kabarnya. Sesudah itu penyedia harus membuangnya, supaya HP yang baru nyala tidak memunculkan kabar basi.
+	Life time.Duration
 }
 
 // Sender mengantar satu kiriman. ErrGone berarti perangkatnya sudah tidak ada, jadi tokennya dibuang.
@@ -48,6 +50,41 @@ func text(kind string, id uuid.UUID) Push {
 		p.Body = "Ada yang beberapa kali salah kata sandi di akunmu. Cek sekarang, ya."
 	}
 	return p
+}
+
+// Phones mengantar lewat Google ke aplikasi Android. Perangkat lain belum punya jalan, jadi pendaftarannya dibuang.
+type Phones struct{ *fcm.Client }
+
+const android = "android"
+
+// Through memasang pengirimnya. Yang kosong harus benar-benar kosong, supaya "belum dipasang" tetap terbaca.
+func Through(c *fcm.Client) Sender {
+	if c == nil {
+		return nil
+	}
+	return Phones{c}
+}
+
+// Reaches bilang perangkat jenis ini memang bisa menerima, supaya layarnya tidak meminta izin yang belum ada gunanya.
+func (s Service) Reaches(platform string) bool { return s.Send != nil && platform == android }
+
+func (p Phones) Send(ctx context.Context, platform, token string, x Push) error {
+	if platform != android {
+		return ErrGone
+	}
+	err := p.Client.Send(ctx, token, fcm.Message{ID: x.ID.String(), Kind: x.Kind, Title: x.Title, Body: x.Body, Life: x.Life})
+	if errors.Is(err, fcm.ErrGone) {
+		return ErrGone
+	}
+	return err
+}
+
+// lifeOf adalah umur kabar sebelum dianggap basi.
+func lifeOf(kind string) time.Duration {
+	if kind == NewDevice {
+		return staleAlert
+	}
+	return stale
 }
 
 func pushPurpose(user uuid.UUID) string { return "push." + user.String() }
@@ -107,14 +144,14 @@ func (s Service) deliver(ctx context.Context, x dbgen.ClaimPushesRow) error {
 	}
 	sending, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	err = s.Send.Send(sending, x.Platform, string(token), text(x.Kind, x.NotificationID))
+	p := text(x.Kind, x.NotificationID)
+	p.Life = lifeOf(x.Kind) - s.now().Sub(x.CreatedAt)
+	err = s.Send.Send(sending, x.Platform, string(token), p)
 	switch {
 	case errors.Is(err, ErrGone):
 		return s.DB.Identity(ctx, func(q *dbgen.Queries) error { return q.ForgetPushDevice(ctx, x.DeviceID) })
-	case err != nil && x.Attempts >= maxTries:
-		return errors.Join(err, s.finish(ctx, x.ID, "dropped", "gagal"))
 	case err != nil:
-		return err
+		return err // dicoba lagi sampai basi, dan yang basi dibuang di held
 	}
 	return s.finish(ctx, x.ID, "sent", "")
 }
@@ -129,17 +166,13 @@ func (s Service) finish(ctx context.Context, id int64, state, why string) error 
 
 // held memeriksa lagi semuanya tepat sebelum dikirim: orangnya masih di sana, izinnya masih ada, dan bukan jam tenang. Isinya alasan kalau ditahan.
 func (s Service) held(ctx context.Context, x dbgen.ClaimPushesRow, now time.Time) (why string, err error) {
-	old := stale
-	if x.Kind == NewDevice {
-		old = staleAlert
-	}
 	if s.Send == nil {
 		return "belum_dipasang", nil
 	}
 	if x.Holder != x.UserID {
 		return "ganti_orang", nil
 	}
-	if now.Sub(x.CreatedAt) > old {
+	if now.Sub(x.CreatedAt) >= lifeOf(x.Kind) {
 		return "basi", nil
 	}
 	err = workspace.Open(ctx, s.DB, workspace.Caller{User: x.UserID}, x.TenantID, func(ctx context.Context, w *workspace.Space) error {

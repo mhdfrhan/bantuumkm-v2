@@ -73,6 +73,7 @@ type Health struct {
 	Outside *OutsideState `json:"cadangan_luar"`
 	// Photos kosong berarti foto masih disimpan di database.
 	Photos *PhotoState `json:"foto_luar"`
+	Push   *PushState  `json:"kabar_hp"`
 	// Alerts berarti tim dikabari lewat email kalau servernya bermasalah.
 	Alerts bool `json:"kabar_tim"`
 }
@@ -80,6 +81,21 @@ type Health struct {
 type OutsideState struct {
 	Last    *time.Time `json:"terakhir"`
 	Problem string     `json:"masalah"`
+}
+
+// PushState cuma jumlah. Kabarnya buat siapa dan isinya apa tidak bisa dibaca tim.
+type PushState struct {
+	Waiting int64 `json:"menunggu"`
+	Stuck   int64 `json:"macet"`
+	Sent    int64 `json:"terkirim"`
+}
+
+func (d *Desk) pushState() (*PushState, error) {
+	if !d.svc.Push {
+		return nil, nil
+	}
+	x, err := d.PushTally(d.ctx)
+	return &PushState{x.Waiting, x.Stuck, x.Sent}, err
 }
 
 type PhotoState struct {
@@ -214,7 +230,10 @@ func (d *Desk) health() (any, error) {
 	if d.svc.Outside != nil {
 		out.Outside = outsideState(backups)
 	}
-	out.Photos, err = d.photoState()
+	if out.Photos, err = d.photoState(); err != nil {
+		return nil, err
+	}
+	out.Push, err = d.pushState()
 	return out, err
 }
 

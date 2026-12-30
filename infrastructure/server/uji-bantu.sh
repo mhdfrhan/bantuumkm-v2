@@ -167,6 +167,17 @@ echo 'photos cek' > "$T/rusak"; f2 $AK ember-foto baru$ID $SR; cek "kunci baru t
 echo 'photos tarik' > "$T/rusak"; b foto-copot; cek "tarikan gagal" "$kode" 1; cek "R2 foto tetap terpasang" "$(foto)" "$AK ember-foto baru$ID $SR"; rm "$T/rusak"; b foto-copot asal; cek "pilihan asing" "$kode" 1
 : > "$T/log"; b foto-copot; cek "foto copot" "$kode" 0; cek "kunci foto dibuang" "$(foto)" "   "; cek "ditahan, ditarik, baru dilepas" "$(grep -oE 'photos tarik|wait-timeout' "$T/log" | tr '\n' ' ')" "wait-timeout photos tarik wait-timeout "
 
+# Notifikasi ke layar HP
+siap; b notif-copot; cek "notif copot sebelum dipasang" "$kode" 1; b notif-pasang; cek "notif sebelum ada versi" "$kode" 1; b pasang
+RH=kunci-rahasia-$(printf 'z%.0s' $(seq 1500)); printf '{"private_key":"%s"}\n' "$RH" > "$T/kunci"; nk() { MASUK=${1:-$T/kunci} b notif-pasang; }; KN=$(base64 -w 0 < "$T/kunci")
+nk /dev/null; cek "kunci notif kosong" "$kode" 1; echo pendek > "$T/k2"; nk "$T/k2"; cek "kunci notif pendek" "$kode" 1; head -c 20000 /dev/zero > "$T/k2"; nk "$T/k2"; cek "kunci notif kebesaran" "$kode" 1; cek "notif tetap kosong" "$(isi PUSH_ACCOUNT)" ""
+echo 'push cek' > "$T/rusak"; nk; cek "Google menolak kuncinya" "$kode" 1; cek "notif dibalikkan" "$(isi PUSH_ACCOUNT)" ""; rm "$T/rusak"
+: > "$T/log"; nk; cek "notif pasang" "$kode" 0; cek "kunci notif utuh" "$(isi PUSH_ACCOUNT)" "$KN"; cek "diperiksa dulu, baru dinyalakan" "$(grep -oE 'push cek|wait-timeout' "$T/log" | tr '\n' ' ')" "push cek wait-timeout "
+for x in "$RH" "$KN"; do if grep -qF -- "$x" <<< "$keluar$(cat "$T/log")"; then cek "kunci notif tidak tampil" tampil diam; else lolos=$((lolos+1)); fi; done
+cek "kunci notif tidak jadi berkas" "$(grep -rlF -- "$RH" "$T/rumah" | wc -l | tr -d ' ')" 0; cek "izin rahasia tetap" "$(cat "$T/izin")" 600
+printf '{"private_key":"lain-%s"}\n' "$RH" > "$T/k2"; echo 'wait-timeout' > "$T/rusak"; nk "$T/k2"; cek "kunci notif baru gagal menyala" "$kode" 1; cek "kunci notif lama dipakai lagi" "$(isi PUSH_ACCOUNT)" "$KN"; b notif-copot; cek "copot notif gagal menyala" "$kode" 1; rm "$T/rusak"
+nk "$T/k2"; cek "ganti kunci notif" "$(isi PUSH_ACCOUNT)" "$(base64 -w 0 < "$T/k2")"; b notif-copot; cek "notif copot" "$kode" 0; cek "kunci notif dibuang" "$(isi PUSH_ACCOUNT)" ""
+
 # Pengirim email
 siap; b pasang; for x in '' pendek 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;reboot' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#x'; do echo "$x" > "$T/kunci"; MASUK=$T/kunci b email-pasang; cek "kunci email ditolak: $x" "$kode" 1; cek "email tetap kosong: $x" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""; done
 K=$(printf 'k%.0s' $(seq 40)); echo "$K" > "$T/kunci"; : > "$T/log"; MASUK=$T/kunci b email-pasang; cek "email pasang" "$kode" 0; cek "kunci email" "$(isi SMTP_PASSWORD)" "$K"; cek "alamat pengirim email" "$(isi SMTP_HOST) $(isi SMTP_USER)" "smtp.resend.com:465 resend"; cek "pengirim email" "$(isi MAIL_FROM)" '"BantuUMKM <kode@contoh.id>"'

@@ -75,7 +75,14 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./gambar/notif.png",
+          "color": "#005c3d",
+          "defaultChannel": "kabar"
+        }
+      ],
       "expo-sharing",
       [
         "expo-splash-screen",

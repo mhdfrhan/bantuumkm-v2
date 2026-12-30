@@ -104,32 +104,38 @@ func (s server) pushDevice(r *http.Request) (hash []byte, platform string, err e
 	return d.Hash(), "web", err
 }
 
+// gadget adalah perangkat yang sedang dipakai. Kosong kalau tidak dikenal.
+type gadget struct {
+	hash     []byte
+	platform string
+}
+
 // thisDevice sama dengan pushDevice, tapi perangkat yang tidak dikenal bukan kesalahan.
-func (s server) thisDevice(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
-	hash, _, err := s.pushDevice(r)
+func (s server) thisDevice(w http.ResponseWriter, r *http.Request) (gadget, bool) {
+	hash, platform, err := s.pushDevice(r)
 	var p *problem.Problem
 	if err != nil && !errors.As(err, &p) {
 		respond(w, r, err, nil)
-		return nil, false
+		return gadget{}, false
 	}
 	if err != nil {
-		return nil, true
+		return gadget{}, true
 	}
-	return hash, true
+	return gadget{hash, platform}, true
 }
 
 // settingsOf menerima sidik perangkatnya dari luar, supaya tidak membuka koneksi database kedua dari dalam transaksi.
-func (s server) settingsOf(ctx context.Context, x *workspace.Space, b workspace.Business, device []byte) (out NotificationSettings, err error) {
+func (s server) settingsOf(ctx context.Context, x *workspace.Space, b workspace.Business, device gadget) (out NotificationSettings, err error) {
 	kinds, muted, err := notify.Choices(ctx, x, b)
 	if err != nil {
 		return out, err
 	}
-	out = NotificationSettings{Items: []NotificationChoice{}, Delivery: s.notify.Send != nil}
+	out = NotificationSettings{Items: []NotificationChoice{}, Delivery: s.notify.Reaches(device.platform)}
 	for _, k := range kinds {
 		out.Items = append(out.Items, NotificationChoice{Kind: k.Key, Name: k.Name, On: !slices.Contains(muted, k.Key)})
 	}
-	if device != nil {
-		if out.ThisDevice, err = x.HasPushDevice(ctx, dbgen.HasPushDeviceParams{UserID: x.User, DeviceHash: device}); err != nil {
+	if device.hash != nil {
+		if out.ThisDevice, err = x.HasPushDevice(ctx, dbgen.HasPushDeviceParams{UserID: x.User, DeviceHash: device.hash}); err != nil {
 			return out, err
 		}
 	}

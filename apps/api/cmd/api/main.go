@@ -57,9 +57,9 @@ func run() error {
 	}
 	// Kabar bayar yang hilang waktu server ini mati tetap ketemu.
 	go billing.Service{DB: d, Pay: pay}.Watch(ctx)
-	// Pengirim aslinya dipasang di Fase 9. Sampai itu, riwayatnya jalan dan antreannya dibuang tanpa dikirim ke mana pun.
+	// Tanpa kunci dari Google, riwayatnya tetap jalan dan antreannya dibuang tanpa dikirim ke mana pun.
 	rooms := industry.NewSet(d.MaxConns(), all.Modules)
-	go notify.Service{DB: d, Box: cfg.Box, Months: orders.Service{DB: d, Rooms: rooms, Box: cfg.Box}.BillMonths}.Watch(ctx)
+	go notify.Service{DB: d, Box: cfg.Box, Send: notify.Through(cfg.Push), Months: orders.Service{DB: d, Rooms: rooms, Box: cfg.Box}.BillMonths}.Watch(ctx)
 	if cfg.SMTP != nil {
 		post := &identity.Sender{DB: d, Box: cfg.Box, Post: cfg.SMTP}
 		cfg.MailReady = post.Ready

@@ -15,6 +15,7 @@ import (
 
 	"bantuumkm/api/internal/mailer"
 	"bantuumkm/api/internal/photos"
+	"bantuumkm/api/internal/platform/fcm"
 	"bantuumkm/api/internal/platform/secret"
 	"bantuumkm/api/internal/whatsapp"
 )
@@ -44,6 +45,8 @@ type Config struct {
 	SMTP *mailer.Client
 	// MailReady mengikuti keadaan pengirimnya sekarang. Kosong berarti sama dengan Mail.
 	MailReady func() bool
+	// Push kosong berarti kabar cuma ada di dalam aplikasi, tidak sampai ke layar HP.
+	Push *fcm.Client
 	// Photos kosong berarti foto tetap di database. PhotoHold menahan pemindahannya selama R2 mau dilepas.
 	Photos    *photos.Store
 	PhotoHold bool
@@ -161,6 +164,9 @@ func Load() (Config, error) {
 		return c, err
 	}
 	if err := c.loadMail(); err != nil {
+		return c, err
+	}
+	if c.Push, err = fcm.New(env("PUSH_ACCOUNT")); err != nil {
 		return c, err
 	}
 	if err := c.loadPhotos(); err != nil {

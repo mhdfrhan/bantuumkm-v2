@@ -7302,7 +7302,7 @@ components:
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/NotificationChoice' } }
         this_device: { type: boolean, description: Perangkat ini sudah terdaftar }
-        delivery: { type: boolean, description: Benar kalau penyedia kirimannya sudah dipasang di server }
+        delivery: { type: boolean, description: Benar kalau kabarnya bisa sampai ke layar perangkat yang sedang dipakai }
         big_expense: { $ref: '#/components/schemas/Rupiah' }
     NotificationSettingsRequest:
       type: object

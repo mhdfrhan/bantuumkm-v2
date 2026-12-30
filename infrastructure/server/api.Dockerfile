@@ -4,7 +4,7 @@ WORKDIR /kode
 COPY apps/api/go.mod apps/api/go.sum ./
 RUN go mod download && go mod verify
 COPY apps/api ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /hasil/ ./cmd/api ./cmd/admin ./cmd/setup ./cmd/migrate ./cmd/backup ./cmd/industry ./cmd/photos
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /hasil/ ./cmd/api ./cmd/admin ./cmd/setup ./cmd/migrate ./cmd/backup ./cmd/industry ./cmd/photos ./cmd/push
 
 FROM alpine:3.25.1
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 bantu && install -d -o bantu -g bantu -m 700 /cadangan

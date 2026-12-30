@@ -30,6 +30,8 @@ const (
 	alertPerDay = 10
 	// blindAfter kali berturut-turut databasenya tidak terbaca, sekitar lima menit.
 	blindAfter = 5
+	// pushMany. Satu dua HP yang bermasalah itu biasa, segini berarti jalurnya.
+	pushMany = 5
 )
 
 type trouble struct{ ID, Title, Note string }
@@ -119,6 +121,13 @@ func (d *Desk) troubles() (out []trouble, err error) {
 	}
 	if pictures != nil && pictures.Problem != "" {
 		add("foto", "Foto belum beres dipindah ke R2", fmt.Sprintf("%d menunggu dipindah, %d belum terhapus di sana. %s.", pictures.Waiting, pictures.Stuck, strings.TrimSuffix(pictures.Problem, ".")))
+	}
+	phones, err := d.pushState()
+	if err != nil {
+		return nil, err
+	}
+	if phones != nil && phones.Stuck >= pushMany {
+		add("notif", "Notifikasi HP nggak sampai", fmt.Sprintf("%d kabar gagal diantar lewat Google. Riwayatnya tetap ada di aplikasi.", phones.Stuck))
 	}
 	note, err := d.waTodo()
 	if err != nil {

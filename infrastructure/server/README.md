@@ -79,6 +79,12 @@ Mencabutnya: `sudo ./bantu.sh foto-copot`. Semua foto ditarik balik dulu. Kalau 
 - Fotonya terkunci dengan `SECRET_KEY`. Tanpa kunci itu foto di R2 tidak bisa dibuka lagi.
 - Sebelum `kembali` ke versi sebelum migrasi 00062, jalankan `foto-copot` dulu. Versi lama tidak mengenal foto yang sudah pindah.
 
+## Kabar ke layar HP
+Mati sampai dipasang, dan selama itu kabarnya cuma ada di dalam aplikasi. Keputusannya di [0036](../../docs/decisions/0036-notifikasi-hp.md).
+1. Di proyek Firebase: akun layanan khusus dengan peran Firebase Cloud Messaging API Admin saja, lalu buat berkas kuncinya.
+2. `sudo ./bantu.sh notif-pasang < kunci.json`. Kuncinya diperiksa ke Google dulu tanpa mengirim apa pun, dan dibalikkan kalau ditolak.
+3. Hapus berkas kuncinya dari komputer. Mencabutnya: `sudo ./bantu.sh notif-copot`, lalu hapus juga kuncinya di Google.
+
 ## Yang perlu diingat
 - `kembali` tidak memundurkan database. Migrasi harus tetap cocok dengan versi sebelumnya.
 - Cadangan harus dipulihkan dengan versi aplikasi yang sama dengan waktu dibuat. Kalau beda, perintahnya menolak.

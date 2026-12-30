@@ -2521,6 +2521,27 @@ func (q *Queries) PurgeMember(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const pushTally = `-- name: PushTally :one
+SELECT count(*) FILTER (WHERE state = 'waiting') AS waiting,
+  count(*) FILTER (WHERE attempts > 3 AND (state = 'waiting' OR state = 'dropped' AND why = 'basi' AND done_at > now() - interval '1 hour')) AS stuck,
+  count(*) FILTER (WHERE state = 'sent' AND done_at > now() - interval '1 day') AS sent
+FROM identity.push_outbox
+`
+
+type PushTallyRow struct {
+	Waiting int64
+	Stuck   int64
+	Sent    int64
+}
+
+// Yang macet: sudah gagal tiga kali dan belum juga sampai, atau keburu basi karena itu dalam sejam terakhir.
+func (q *Queries) PushTally(ctx context.Context) (PushTallyRow, error) {
+	row := q.db.QueryRow(ctx, pushTally)
+	var i PushTallyRow
+	err := row.Scan(&i.Waiting, &i.Stuck, &i.Sent)
+	return i, err
+}
+
 const queueApproved = `-- name: QueueApproved :exec
 UPDATE backoffice.queue SET waits = 'waktu', starts_at = $2::timestamptz WHERE id = $1
 `

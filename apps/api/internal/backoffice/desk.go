@@ -116,6 +116,8 @@ type Service struct {
 	Outside *vault.Remote
 	// Photos berarti foto disimpan di R2. Pemindahnya jalan di server pelanggan, di sini cuma dipantau.
 	Photos bool
+	// Push berarti kabar dikirim ke layar HP lewat Google. Pengirimnya juga di server pelanggan.
+	Push bool
 	// AI kosong berarti ringkasannya tidak ada. Memutuskan tetap bisa tanpa itu.
 	AI *ai.Client
 	// WA kosong berarti penghubung WA belum dipasang di server.

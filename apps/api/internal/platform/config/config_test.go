@@ -306,3 +306,19 @@ func TestPhotosStayApartFromBackups(t *testing.T) {
 		}
 	}
 }
+
+// Kunci notifikasi yang rusak menghentikan server waktu dinyalakan, bukan diam-diam tidak mengirim.
+func TestBrokenPushAccount(t *testing.T) {
+	for k, v := range map[string]string{"DATABASE_URL": "x", "ALLOWED_ORIGINS": "http://localhost:3001", "SECRET_KEY": base64.StdEncoding.EncodeToString(make([]byte, 32))} {
+		t.Setenv(k, v)
+	}
+	if c, err := Load(); err != nil || c.Push != nil {
+		t.Error("tanpa kunci:", c.Push, err)
+	}
+	for _, x := range []string{"rahasia-sekali", base64.StdEncoding.EncodeToString([]byte(`{"type":"service_account","private_key":"rahasia-sekali"}`))} {
+		t.Setenv("PUSH_ACCOUNT", x)
+		if c, err := Load(); err == nil || c.Push != nil || strings.Contains(err.Error(), "rahasia-sekali") || !strings.Contains(err.Error(), "PUSH_ACCOUNT") {
+			t.Error("kunci rusak:", err)
+		}
+	}
+}

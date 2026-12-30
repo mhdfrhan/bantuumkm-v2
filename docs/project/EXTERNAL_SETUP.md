@@ -140,18 +140,22 @@ Tiap usaha memakai nomornya sendiri dan membayar langsung ke Meta. BantuUMKM jad
 - [ ] Pemantauan
 
 ### Notifikasi HP dan web (D15)
-Rencananya di [notifikasi](../rancangan/notifikasi.md), dipasang di Fase 9.
-- [ ] Daftar akun: proyek Firebase, dengan aplikasi web dan Android di dalamnya
-- [ ] Kunci VAPID untuk web, dan berkas akun layanan untuk server saja
+Rencananya di [notifikasi](../rancangan/notifikasi.md), keputusannya [0036](../decisions/0036-notifikasi-hp.md). Yang dikerjakan sekarang cuma Android.
+- [x] Setujui syarat Firebase dengan akun BantuUMKM, 30 Des 2026
+- [x] Proyek Firebase `bantuumkm-aa68f` dan aplikasi Android `id.bantuumkm.kasir` di dalamnya, 30 Des 2026
+- [x] `google-services.json` ditaruh di `apps/mobile/`. Tidak masuk Git
+- [ ] Akun layanan khusus, perannya cuma Firebase Cloud Messaging API Admin
+- [ ] Berkas kuncinya dialirkan ke `notif-pasang` oleh pemilik, lalu berkas di komputernya dihapus
+- [ ] Menyusul buat web: kunci VAPID
 - [ ] iPhone, kalau jadi: akun Apple Developer dan kunci APNs
 - [ ] Pilih layanan
 - [ ] Verifikasi akun
 - – Sandbox
 - [ ] API
-- [ ] Variabel lingkungan: `PUSH_CREDENTIALS_FILE`
+- [ ] Variabel lingkungan: `PUSH_ACCOUNT`
 - – Webhook
-- [ ] Uji sukses: notifikasi sampai
-- [ ] Uji gagal: token dicabut
+- [ ] Uji sukses: notifikasi sampai ke HP asli, waktu aplikasinya dibuka, di belakang, dan mati
+- [ ] Uji gagal: aplikasinya dihapus dari HP, lalu pendaftarannya hilang. Dengan Google tiruan sudah lolos
 - [ ] Uji keamanan
 - [ ] Produksi
 - [ ] Pemantauan
@@ -210,16 +214,16 @@ Calonnya **Biteship**.
 - [ ] Pemantauan
 
 ### Penyimpanan berkas (D10)
-Programnya sudah dibuat dan diuji dengan R2 tiruan, 30 Des 2026 ([0035](../decisions/0035-foto-di-r2.md)). Belum terpasang di server.
+Programnya sudah dibuat dan diuji dengan R2 tiruan, 30 Des 2026 ([0035](../decisions/0035-foto-di-r2.md)). Sudah terpasang di server.
 - [ ] Daftar akun Cloudflare
 - [x] Pilih layanan: Cloudflare R2
 - [ ] Verifikasi akun
 - – Sandbox
 - [ ] API
-- [ ] Buat ember khusus foto, tertutup, terpisah dari ember cadangan, tanpa aturan kunci (bucket lock)
-- [ ] Di ember itu pasang aturan buang 31 hari (Object lifecycle rules) untuk awalan `absen/`
-- [ ] Buat kunci API R2 jenis "Object Read & Write" khusus ember itu, bukan yang dipakai cadangan
-- [ ] Di server: `sudo bantuumkm foto-pasang`, lalu ketik sendiri. Jangan lewat chat
+- [x] Buat ember khusus foto, tertutup, terpisah dari ember cadangan, tanpa aturan kunci (bucket lock)
+- [x] Di ember itu pasang aturan buang 31 hari (Object lifecycle rules) untuk awalan `absen/`
+- [x] Buat kunci API R2 jenis "Object Read & Write" khusus ember itu, bukan yang dipakai cadangan
+- [x] Di server: `sudo bantuumkm foto-pasang`, lalu ketik sendiri. Jangan lewat chat
 - [x] Variabel lingkungan: `FOTO_R2_URL`, `FOTO_R2_BUCKET`, `FOTO_R2_ID`, `FOTO_R2_SECRET`, terisi sendiri oleh perintahnya
 - – Webhook
 - [ ] Uji sukses: unggah dan unduh berizin
@@ -243,17 +247,17 @@ Programnya sudah dibuat dan diuji dengan R2 tiruan, 30 Des 2026 ([0035](../decis
 - [ ] Pemantauan
 
 ### Cadangan (D14)
-Tombol dan jadwalnya sudah jalan dari admin, menu Server. Program pengirim ke R2 juga sudah ada, tinggal akunnya.
-- [ ] Daftar akun Cloudflare
+Tombol dan jadwalnya sudah jalan dari admin, menu Server. Tersambung ke R2 asli 30 Des 2026.
+- [x] Daftar akun Cloudflare
 - [x] Pilih layanan: Cloudflare R2 (pemilik, 25 Des 2026)
-- [ ] Verifikasi akun
+- [x] Verifikasi akun
 - – Sandbox
-- [ ] Buat bucket privat
-- [ ] Di bucket itu pasang aturan kunci 30 hari (Bucket lock rules) dan aturan buang 90 hari (Object lifecycle rules)
-- [ ] Buat kunci API R2 jenis "Object Read & Write" khusus bucket itu, bukan yang Admin
-- [ ] Di server: `sudo bantuumkm cadangan-pasang`, lalu ketik alamat S3, nama bucket, dan kuncinya sendiri. Jangan lewat chat
-- [ ] Variabel lingkungan yang sudah dipakai: `BACKUP_DATABASE_URL`, `BACKUP_KEY`, `BACKUP_DIR`. Untuk R2: `BACKUP_R2_URL`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ID`, `BACKUP_R2_SECRET`
-- [ ] `BACKUP_KEY` beda dari `SECRET_KEY`. Simpan salinan keduanya di luar server, terpisah dari cadangannya. Tanpa `BACKUP_KEY` cadangan tidak bisa dibuka, dan tanpa `SECRET_KEY` autentikator semua orang harus dipasang ulang
+- [x] Buat bucket privat
+- [x] Di bucket itu pasang aturan kunci 30 hari (Bucket lock rules) dan aturan buang 90 hari (Object lifecycle rules)
+- [x] Buat kunci API R2 jenis "Object Read & Write" khusus bucket itu, bukan yang Admin
+- [x] Di server: `sudo bantuumkm cadangan-pasang`, lalu ketik alamat S3, nama bucket, dan kuncinya sendiri. Jangan lewat chat
+- [x] Variabel lingkungan yang sudah dipakai: `BACKUP_DATABASE_URL`, `BACKUP_KEY`, `BACKUP_DIR`. Untuk R2: `BACKUP_R2_URL`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ID`, `BACKUP_R2_SECRET`
+- [x] `BACKUP_KEY` beda dari `SECRET_KEY`. Simpan salinan keduanya di luar server, terpisah dari cadangannya. Tanpa `BACKUP_KEY` cadangan tidak bisa dibuka, dan tanpa `SECRET_KEY` autentikator semua orang harus dipasang ulang
 - – Webhook
 - [x] Uji sukses: pulih di tempat kosong (sementara, lokal)
 - [x] Uji gagal: cadangan rusak dan kunci salah (sementara, lokal)

@@ -8,9 +8,9 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (30 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Versi yang terpasang `274382a88785`, migrasi sampai 00061. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
+- Cabang kerja `server-berbagi`. Versi yang terpasang `2ef2e5286521`, migrasi sampai 00062. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
 - Servernya dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan tidak boleh mengganggu mereka.
-- Task 1 sampai 8 sisa MVP sudah terpasang.
+- Task 1 sampai 9 sisa MVP sudah terpasang.
 
 Yang terbukti di server asli hari ini:
 - Lupa kata sandi lewat email, kode 6 angka, kucoba sendiri sampai masuk. Kode sebelumnya masuk kotak utama, bukan spam.
@@ -20,22 +20,25 @@ Yang terbukti di server asli hari ini:
 - Email Routing Cloudflare: enam alamat aktif. `halo@`, `bantuan@`, dan `kerjasama@` bisa dipakai membalas dari Gmail lewat Resend.
 
 ## Yang sedang dikerjakan: task 9, foto disimpan di R2
-Kodenya jadi dan teruji di laptop dengan R2 tiruan, 30 Des 2026. Keputusannya di `docs/decisions/0035-foto-di-r2.md`. Cek `git log` dan bagian atas `PROGRESS_LOG.md` apakah sudah di-commit dan dipasang. Sisanya, urut:
-1. Commit, push, dan pasang, sesudah kuizinkan. Tanpa setelan R2, fotonya tetap di database seperti biasa.
-2. Pandu aku membuat ember khusus foto dan kuncinya. Langkahnya di `EXTERNAL_SETUP.md` D10. Kuncinya kuketik sendiri di server lewat `sudo bantuumkm foto-pasang`.
-3. Lihat di admin, Server, baris "Foto di R2", sampai semuanya pindah. Lalu buka satu foto absen dan satu foto toko.
+Kodenya teruji dengan R2 tiruan dan sudah terpasang, 30 Des 2026. R2 sudah tersambung, akun Cloudflare-nya terpisah dari akun domain. Keputusannya di `docs/decisions/0035-foto-di-r2.md`. Foto toko asli sudah dicoba dan lolos. Sisanya satu foto absen asli.
 
-Sesudahnya, satu-satu: task 10 notifikasi HP (Firebase), task 11 alamat toko `nama.bantuumkm.id` (ubah Caddy butuh izin khusus), task 12 rilis Android. Aplikasi HP wajib menampilkan lisensi OpenCV sebelum masuk Play Store. Jangan pindah task sebelum yang sekarang teruji.
+## Task 10, kabar ke layar HP
+Kodenya jadi dan teruji di laptop dengan Google tiruan, 30 Des 2026. Belum di-commit dan belum terpasang. Keputusannya di `docs/decisions/0036-notifikasi-hp.md`. Urutan sisanya:
+1. Sudah: proyek Firebase `bantuumkm-aa68f`, aplikasi Android `id.bantuumkm.kasir`, dan `google-services.json` di `apps/mobile/`.
+2. Aplikasinya dibangun ulang dengan `bangun_apk.sh`, hasilnya di `uji-sementara`.
+3. Commit, push, dan pasang, sesudah kuizinkan.
+4. Aku membuat akun layanan dan mengirim berkas kuncinya sendiri dengan `pasang-notif.cmd`.
+5. Coba di HP asli: aplikasinya dibuka, di belakang, dan mati.
+
+Sesudahnya, satu-satu: task 11 alamat toko `nama.bantuumkm.id` (ubah Caddy butuh izin khusus), task 12 rilis Android. Aplikasi HP wajib menampilkan lisensi OpenCV sebelum masuk Play Store. Jangan pindah task sebelum yang sekarang teruji.
 
 ## Masih terbuka
 Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana yang sudah. Jangan diulang di tiap jawaban.
 - [ ] Hapus kunci Resend lama yang pernah masuk chat. Jangan sampai yang dipakai server ikut terhapus.
 - [ ] Ganti Server Key dan Signature Key Midtrans sandbox, karena sempat masuk chat, lalu hapus berkas unduhannya.
-- [ ] Simpan `BACKUP_KEY` dan `SECRET_KEY` di luar server, di dua tempat.
 - [ ] Tes balas surat dari `kerjasama@`, dan pilihan balas di Gmail diganti ke "alamat yang sama dengan tujuan pesan".
 - [ ] Lihat tanda "sedang mengetik" di WA dari nomor asli.
 - [ ] Foto profil pengirim: akun Google memakai alamat `kode@`. Tertunda, Google membatasi verifikasi dari HP-ku. Ingatkan dan bantu nanti.
-- [ ] R2 buat cadangan di luar server. Programnya sudah terpasang, tinggal akunnya, lewat `sudo bantuumkm cadangan-pasang`.
 - [ ] Hapus akun percobaan bernama "Usaha Percobaan Email" kalau sudah tidak dipakai. Tanya aku dulu.
 
 Yang lebih jauh, seperti Midtrans, DOKU, Biteship, NIB, PSE, orang hukum, dan HP asli, daftarnya di `EXTERNAL_SETUP.md` dan `SEBELUM_RILIS.md`.
@@ -54,7 +57,7 @@ Yang lebih jauh, seperti Midtrans, DOKU, Biteship, NIB, PSE, orang hukum, dan HP
 - Fitur tambahan baru wajib punya contoh tampilan yang bisa dilihat tanpa masuk.
 - Kunci rahasia, kata sandi, dan kode jangan ditulis di chat, dokumen, atau Git, dan jangan minta aku mengirimnya lewat chat. Alamat Gmail, nomor HP, dan alamat IP juga jangan ditulis di repo.
 - Jangan matikan program yang bukan kamu nyalakan. Jangan memasang perangkat baru tanpa izinku. Hasil uji besar ditaruh di `D:\Herd\bantuumkm\uji-sementara`, karena disk C hampir penuh.
-- Migrasi 00001 sampai 00061 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
+- Migrasi 00001 sampai 00062 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
 - Port: 3000 situs, 3001 dashboard, 3002 admin, 3003 aplikasi HP, juga waktu uji.
 
 ## Alat yang sudah ada
@@ -62,6 +65,7 @@ Semuanya di `D:\Herd\bantuumkm\uji-sementara\alat`. Baca dulu sebelum dijalankan
 - `uji.sh 'NamaUji1|NamaUji2' 'NamaUji3'`: uji server ke PostgreSQL sementara, tiap kelompok jalan bersamaan.
 - `tiga_layar.sh bangun` lalu `jalan`: situs, dashboard, dan admin di laptop. Server lokalnya `..\tmp\nyala_cadangan.sh jalan`.
 - Memasang ke server, sesudah kuizinkan: commit dan push, `gh workflow run Pemasangan --ref server-berbagi`, `ambil_kemasan.sh <id run> <12 huruf commit>`, lalu `pasang_versi.sh <12 huruf commit>`. Sesudahnya jalankan `sudo bantuumkm periksa` di server dan bandingkan `tetangga.sh` dengan hasil sebelumnya. Balik ke versi lama: `sudo bantuumkm kembali`.
+- `pasang-notif.cmd "alamat berkas"`: mengirim berkas kunci Firebase langsung ke server, dipakai pemilik.
 - `masa-uji` jangan pernah dijalankan lagi di server.
 
 Mulai dengan membaca berkas di atas, lalu ceritakan singkat keadaannya, sebut paling banyak tiga yang mendesak, lalu sebut sisa task 9.

@@ -1,11 +1,13 @@
 # Status sekarang
 Diperbarui 30 Des 2026.
 
-**Terpasang 30 Des 2026, versi `274382a88785`:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2 dan beban di server asli belum terbukti.
+**Belum di-commit dan belum terpasang, 30 Des 2026:** task 10, kabar ke layar HP Android ([0036](../decisions/0036-notifikasi-hp.md)). Migrasi baru 00063. Teruji di laptop dengan Google tiruan. Proyek Firebase sudah ada. Sisanya dipasang, kuncinya dikirim pemilik, lalu dicoba di HP asli.
+
+**Sebelumnya, 30 Des 2026:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2 dan beban di server asli belum terbukti.
 
 **Menyala di server asli 30 Des 2026:** kode lupa kata sandi lewat WA ([0029](../decisions/0029-kode-lewat-wa.md)) dan email ([0032](../decisions/0032-pengirim-email.md)), 6 angka.
 
-**Teruji di komputer, belum terpasang:** task 9, foto di R2 ([0035](../decisions/0035-foto-di-r2.md)), 30 Des 2026. Migrasinya 00062. R2 sungguhan belum dicoba.
+**Terpasang 30 Des 2026, versi `2ef2e5286521`, R2 tersambung:** task 9, foto di R2 ([0035](../decisions/0035-foto-di-r2.md)), 30 Des 2026. Migrasinya 00062. R2 sungguhan bisa ditulis, dibaca, dan dihapus dari server. Foto toko asli sudah dicoba, foto absen asli belum.
 
 **Sebelumnya:** template toko baru, harga fitur tambahan, dan catatan pengeluaran ([0028](../decisions/0028-harga-dan-pengeluaran.md)), 29 Des 2026.
 

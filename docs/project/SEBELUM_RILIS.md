@@ -40,10 +40,10 @@ Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).
 - [ ] Alamat bintang: DNS `*` dan sertifikat asal `*.bantuumkm.id`, satu blok di `depan.caddy` dan `Caddyfile`, baru isi `TOKO_DOMAIN`.
 - [ ] `TOKO_BAYAR` cuma mengenal tiruan. Sambungan Midtrans atau DOKU atas nama usaha dibuat sesudah kerja samanya jadi.
 - [ ] Coba Biteship asli sebelum `TOKO_KURIR` diisi.
-- [ ] Foto toko dan foto absen pindah ke R2. Programnya sudah ada ([0035](../decisions/0035-foto-di-r2.md)), menunggu dipasang, akun R2, dan `sudo bantuumkm foto-pasang`.
+- [ ] Foto toko dan foto absen pindah ke R2. Programnya sudah ada ([0035](../decisions/0035-foto-di-r2.md)), menunggu akun R2 dan `sudo bantuumkm foto-pasang`.
 - [ ] Aplikasi HP dibangun ulang. Unggah foto toko butuh modul Android dan iPhone yang baru. Yang iPhone belum pernah dikompilasi.
 - [ ] Halaman toko masih `noindex`, walau situsnya sudah dibuka ke Google. Putuskan kapan toko pelanggan boleh dicari.
-- [ ] Notifikasi pesanan dan chat baru tampil di dalam aplikasi, sampai Firebase dipasang.
+- [ ] Notifikasi pesanan dan chat baru cuma tampil di dalam aplikasi, sampai kunci Firebase dipasang ([0036](../decisions/0036-notifikasi-hp.md)).
 
 ## Celah fitur tambahan dan alat
 Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../rancangan/rencana-bisnis.md#4-hasil-cek-admin). Belum dibenahi, menunggu persetujuan pemilik.
@@ -146,7 +146,8 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Buat Admin Utama pertama dengan `go run ./cmd/admin buat <email> <nama>`, dan pastikan minimal dua orang punya peran itu supaya tidak terkunci di luar.
 - [ ] Coba pulihkan cadangan ke database kosong di server asli dengan `cmd/backup`, lalu catat lamanya. Memulihkan sengaja tidak punya tombol di admin.
 - [ ] Pindah ke server sendiri waktu pengguna mulai banyak, atau sebelum menerima uang pelanggan. Sekarang berbagi dengan dua proyek lain ([0026](../decisions/0026-berbagi-server.md)).
-- [ ] Cadangan disalin ke Cloudflare R2. Programnya sudah ada, menunggu akun R2 dan `sudo bantuumkm cadangan-pasang`. Sebelum itu, server rusak berarti cadangannya ikut hilang.
+- [x] Cadangan disalin ke Cloudflare R2, 30 Des 2026.
+- [x] Salinan `BACKUP_KEY` dan `SECRET_KEY` ada di dua tempat di luar server, kata pemilik 30 Des 2026. Tanpa itu, cadangan di R2 tidak bisa dibuka kalau servernya hilang.
 - [ ] Ganti tulisan “Sekarang masih versi percobaan ya” di admin, menu Tulisan, Kabar di bawah tombol.
 - [ ] Tulis artikel asli. Tiga artikel contoh cuma ada di mode contoh.
 - [ ] Coba tombol bagikan di HP asli setelah domainnya jadi. Instagram dan TikTok muncul lewat tombol Lainnya, karena keduanya tidak punya tautan berbagi dari web.
@@ -174,7 +175,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Aplikasi HP dirilis dengan kunci tanda tangan sendiri. Sekarang masih kunci percobaan bawaan Expo. Kuncinya disimpan di luar Git dan ada salinannya.
 - [ ] `aplikasi_min` di admin tidak boleh lebih tinggi dari versi di `apps/mobile/app.json`, atau semua orang tertolak.
 - [ ] Kode printer dan kamera buat iPhone dibangun di Mac. Swift-nya belum pernah dikompilasi.
-- [ ] Notifikasi ke layar HP: Firebase, dan APNs buat iPhone. Fase 9.
+- [ ] Notifikasi ke layar HP: kodenya jadi buat Android ([0036](../decisions/0036-notifikasi-hp.md)). Sisanya dipasang di server, `notif-pasang`, aplikasi dibangun ulang, dan dicoba di HP asli. iPhone menunggu APNs.
 - [ ] Bon pelanggan belum punya tanggal jatuh tempo, jadi kabar "Bon jatuh tempo" belum bisa jalan. Perlu keputusan pemilik.
 - [ ] Harga alat kasir diisi, dan nomor kontak serta alamat pengiriman alat disimpan aman di server.
 

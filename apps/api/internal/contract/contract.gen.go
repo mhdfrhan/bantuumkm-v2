@@ -5223,7 +5223,7 @@ type NotificationSettings struct {
 	// BigExpense Rupiah bulat
 	BigExpense *Rupiah `json:"big_expense,omitempty"`
 
-	// Delivery Benar kalau penyedia kirimannya sudah dipasang di server
+	// Delivery Benar kalau kabarnya bisa sampai ke layar perangkat yang sedang dipakai
 	Delivery bool                 `json:"delivery"`
 	Items    []NotificationChoice `json:"items"`
 

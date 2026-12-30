@@ -49,8 +49,8 @@ Urutan dari pemilik, 30 Des 2026.
 ## Kodenya bisa disiapkan, menyalanya menunggu pemilik
 | No | Task | Yang ditunggu | Keadaan |
 |---|---|---|---|
-| 9 | Foto disimpan di R2 | Akun R2 | 🟡 Teruji di komputer 30 Des 2026. Menunggu dipasang dan akun R2 |
-| 10 | Notifikasi ke layar HP | Proyek Firebase, HP asli | ⬜ Belum |
+| 9 | Foto disimpan di R2 | Akun R2 | 🟡 Terpasang dan R2 tersambung 30 Des 2026. Foto toko asli lolos, foto absen asli belum dicoba |
+| 10 | Notifikasi ke layar HP | Proyek Firebase, HP asli | 🟡 Kode jadi dan teruji dengan Google tiruan, 30 Des 2026. Proyek Firebase sudah ada. Belum terpasang, dan HP asli belum |
 | 11 | Alamat toko `nama.bantuumkm.id` | Izin mengubah Caddy, DNS, dan sertifikat | ⬜ Belum |
 | 12 | Aplikasi Android siap rilis | HP asli, printer asli, akun Play Store | ⬜ Belum |
 
@@ -103,3 +103,25 @@ Disetujui pemilik 30 Desember 2026, dibuat dan diuji di laptop dulu. Server belu
 **Tidak bisa dijaga penuh:** server yang dibobol bisa menghapus foto besar toko. Yang kecil masih ada di cadangan. Foto yang dipindah sesudah sebuah cadangan dibuat, lalu cadangan itu dipulihkan, meninggalkan berkas terkunci yang tidak terpakai di R2.
 
 **Yang diisi pemilik nanti:** ember khusus foto, aturan buang 31 hari untuk awalan `absen/`, dan kunci "Object Read & Write" khusus ember itu, lewat `sudo bantuumkm foto-pasang`.
+
+## Task 10. Notifikasi ke layar HP
+Disuruh pemilik 30 Desember 2026, dibuat dan diuji di laptop dulu. Lanjutan N3 di [notifikasi](notifikasi.md). Riwayat, penerima, antrean, jam tenang, dan pendaftaran HP sudah ada sejak 27 Des 2026. Yang kurang pengirimnya.
+
+**Dikerjakan:** aplikasi Android. **Tidak dikerjakan di sini:** browser dan PWA, karena butuh pustaka baru, dan iPhone, karena butuh akun Apple.
+
+**Alurnya:** server menukar kunci akun layanan dengan izin sementara dari Google, lalu mengantar antreannya ke FCM HTTP v1. Yang dikirim cuma kalimat umum, jenis kabar, dan nomor acak. Rinciannya tetap diambil dari server sesudah aplikasinya dibuka.
+
+| Ancaman | Penjaganya |
+|---|---|
+| Nominal, nama, atau nomor orang tampil di layar terkunci atau dibaca Google | Kalimatnya dari daftar tetap di server. Layar terkunci yang bersandi menyembunyikan isinya |
+| Kabar sampai ke orang yang sudah dikeluarkan, atau ke pemilik HP yang baru | Izin dan pemegang HP diperiksa lagi tepat sebelum dikirim |
+| Kunci akun layanan bocor | Akunnya cuma boleh mengirim notifikasi. Kuncinya tidak lewat chat, tidak di Git, dan tidak ditulis di log |
+| Berkas kunci palsu mengarahkan kunci kita ke server orang | Alamat Google ditulis tetap di program. Alamat di dalam berkasnya tidak dipakai |
+| Google mati atau lambat | Antreannya terpisah dari jualan. Sesudah satu kegagalan berhenti 30 detik, lalu dicoba lagi sampai basi: satu jam, atau enam jam buat perangkat baru |
+| HP yang aplikasinya sudah dihapus | Google bilang tidak terdaftar, lalu pendaftarannya dibuang |
+| Pesan kita yang salah bentuk membuat semua HP terbuang | Cuma jawaban "tidak terdaftar" dan "milik proyek lain" yang membuang pendaftaran |
+| Kabar basi muncul waktu HP baru nyala | Google ikut diberi umur kabarnya, jadi yang lewat dibuang |
+| Terkirim dua kali | Nomornya sama, jadi yang kedua menimpa yang pertama di layar |
+| Orang diminta izin padahal alatnya belum bisa menerima | Server bilang bisa cuma ke aplikasi Android, dan cuma kalau pengirimnya terpasang |
+
+**Yang diisi pemilik:** persetujuan syarat Firebase, akun layanan yang cuma punya izin kirim, dan HP Android asli untuk mencoba.
