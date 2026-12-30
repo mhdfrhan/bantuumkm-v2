@@ -2,9 +2,8 @@
 # Dinding api cuma menerima Cloudflare, jadi CF-Connecting-IP bisa dipercaya. Yang ditulis pengunjung sendiri ditimpa.
 bantuumkm.id, www.bantuumkm.id, app.bantuumkm.id, api.bantuumkm.id, admin.bantuumkm.id, api-admin.bantuumkm.id {
 	# Selama domain belum diarahkan ke sini, dipakai sertifikat sementara. Yang asli dicoba lagi sendiri.
-	tls {
-		# Tanpa ini Caddy berhenti mengurus sertifikat alamat-alamat ini, karena ikut tercakup sertifikat bintang di bawah.
-		force_automate
+	# Tanpa force_automate, Caddy berhenti mengurus sertifikat alamat-alamat ini, karena ikut tercakup sertifikat bintang di bawah.
+	tls force_automate {
 		issuer acme
 		issuer internal
 	}

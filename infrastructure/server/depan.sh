@@ -37,7 +37,11 @@ keadaan() {
     echo "$h $(curl -sk -o /dev/null -m 10 -w '%{http_code}' --resolve "$h:443:127.0.0.1" -H 'CF-Connecting-IP: 192.0.2.1' "https://$h/" || true) $(openssl s_client -connect 127.0.0.1:443 -servername "$h" < /dev/null 2> /dev/null | openssl x509 -noout -fingerprint 2> /dev/null || true)"
   done
 }
-muat() { caddy validate --config $E/Caddyfile > /dev/null 2>&1 && systemctl reload caddy; }
+muat() {
+  local kata
+  kata=$(caddy validate --config $E/Caddyfile 2>&1) || { grep -E '"level":"error"|^Error' <<< "$kata" | tail -3; return 1; }
+  systemctl reload caddy
+}
 balik() { cp -p "$1" "$BLOK"; muat || gagal "Setelan lama juga tidak mau dimuat. Lihat: journalctl -u caddy"; echo "Setelan sebelumnya dipakai lagi"; }
 
 pasang() {

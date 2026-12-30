@@ -145,7 +145,7 @@ sama "semua berkas tampilannya terbuka" "$([ -n "$berkas" ] && for b in $berkas;
 sama "alamat lama dialihkan" "$(ke https://$D/toko/toko-uji) $(ke https://$D/toko/toko-uji/)" "https://toko-uji.$D/ https://toko-uji.$D/"
 sama "toko contoh tetap di situs" "$(lewat $LUAR https://$D/toko/contoh-kafe) $(ke https://contoh-kafe.$D/)" "200 https://$D/toko/contoh-kafe"
 for x in /harga /masuk /toko/lain /v1/config /v1/admin/beranda /_next/image /..%2fharga //jahat.test; do sama "alamat toko tidak membuka $x" "$(isi_toko toko-uji "$x" --path-as-is) $(ke --path-as-is "https://toko-uji.$D$x")" "302 /"; done
-sama "tidak bisa dialihkan ke situs lain" "$(ke --path-as-is https://$D/toko/jahat.test) $(ke --path-as-is https://$D/toko//jahat.test) $(ke --path-as-is https://$D/toko/a%2f.jahat.test)" "  "
+sama "tidak bisa dialihkan ke situs lain" "$(for x in jahat.test /jahat.test a%2f.jahat.test 'a\@jahat.test' a%0d%0ab; do ke --path-as-is "https://$D/toko/$x"; done | grep -cE '^([a-z]+:|//|\\)' || true)" 0
 sama "nama bertingkat" "$(isi_toko a.b)" 000
 mengaku() { curl -sk -o /dev/null -m 20 -w '%{http_code}' "${AK[@]}" -H "CF-Connecting-IP: $LUAR" -H "Host: $1" "https://toko-uji.$D/masuk" || true; }
 sama "mengaku admin lewat alamat toko" "$(mengaku admin.$D)" 502
@@ -156,10 +156,11 @@ sama "toko bisa memanggil jalurnya sendiri" "$(minta_dari toko-uji api.$D/v1/sho
 sama "alamat yang ditulis tetap menang" "$(lewat $LUAR https://app.$D/masuk) $(lewat $LUAR https://api.$D/readyz) $(lewat $LUAR https://admin.$D/)" "200 204 502"
 # Pengamannya dirusak satu-satu. Kalau jawabannya tetap sama, berarti uji di atas tidak menjaga apa-apa.
 rusak() { # nama, berkas, cari, ganti, jawaban yang benar, perintah
-  local f=/home/bantuumkm/kode/infrastructure/server/$2 asli kini; asli=$(cat "$f"); kini=${asli/"$3"/"$4"}
+  local f=/home/bantuumkm/kode/infrastructure/server/$2 asli kini; ulang() { j docker restart -t 1 bantuumkm-caddy-1 > /dev/null; for _ in $(seq 30); do [ "$(lewat $LUAR https://$D/)" = 200 ] && break; sleep 0.5; done; }
+  asli=$(cat "$f"); kini=${asli/"$3"/"$4"}
   [ "$kini" != "$asli" ] || { echo "  SALAH  $1: yang mau dirusak tidak ketemu"; exit 1; }
-  printf '%s\n' "$kini" > "$f"; j docker restart -t 1 bantuumkm-caddy-1 > /dev/null; sleep 2
-  kini=$("${@:6}"); printf '%s\n' "$asli" > "$f"; j docker restart -t 1 bantuumkm-caddy-1 > /dev/null; sleep 2
+  printf '%s\n' "$kini" > "$f"; ulang
+  kini=$("${@:6}"); printf '%s\n' "$asli" > "$f"; ulang
   [ "$kini" != "$5" ] && [ "$kini" != 502 ] && [ "$kini" != 000 ] && [ "$("${@:6}")" = "$5" ] && echo "  beres  $1, dirusak jadi $kini" || { echo "  SALAH  $1 lolos walau dirusak: $kini"; exit 1; }
 }
 rusak "berkas yang boleh dibuka" toko.caddy '@berkas path' '@berkas path /harga' 302 isi_toko toko-uji /harga
