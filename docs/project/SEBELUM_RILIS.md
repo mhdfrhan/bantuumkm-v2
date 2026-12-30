@@ -175,7 +175,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Aplikasi HP dirilis dengan kunci tanda tangan sendiri. Sekarang masih kunci percobaan bawaan Expo. Kuncinya disimpan di luar Git dan ada salinannya.
 - [ ] `aplikasi_min` di admin tidak boleh lebih tinggi dari versi di `apps/mobile/app.json`, atau semua orang tertolak.
 - [ ] Kode printer dan kamera buat iPhone dibangun di Mac. Swift-nya belum pernah dikompilasi.
-- [ ] Notifikasi ke layar HP: kodenya jadi buat Android ([0036](../decisions/0036-notifikasi-hp.md)). Sisanya dipasang di server, `notif-pasang`, aplikasi dibangun ulang, dan dicoba di HP asli. iPhone menunggu APNs.
+- [ ] Notifikasi ke layar HP: kodenya jadi buat Android ([0036](../decisions/0036-notifikasi-hp.md)). Sudah sampai di HP asli, 30 Des 2026. iPhone menunggu APNs.
 - [ ] Bon pelanggan belum punya tanggal jatuh tempo, jadi kabar "Bon jatuh tempo" belum bisa jalan. Perlu keputusan pemilik.
 - [ ] Harga alat kasir diisi, dan nomor kontak serta alamat pengiriman alat disimpan aman di server.
 

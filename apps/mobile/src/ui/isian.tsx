@@ -13,24 +13,35 @@ type Kolom = { nilai: () => string; fokus?: () => void };
 const KonteksFormulir = createContext<{ daftar: (nama: string, k: Kolom) => () => void } | null>(null);
 
 /** Formulir yang mengirim ke layanan, menampilkan galat tiap kolom, dan mengunci tombol selama mengirim. */
-export function Formulir<X>({ kirim, onBeres, tombol, sibukTeks = 'Lagi disimpan', children }: { kirim: (d: (nama: string) => string) => Promise<Hasil<X>>; onBeres: (data: X) => void; tombol: string; sibukTeks?: string; children: (salah: Record<string, string>) => ReactNode }) {
+export function Formulir<X>({ kirim, onBeres, tombol, sibukTeks = 'Lagi disimpan', sambung, children }: { /** Diisi kalau boleh dikirim lagi sendiri begitu internetnya balik. Cuma buat yang aman diulang. */ sambung?: (masih: () => boolean) => Promise<boolean>; kirim: (d: (nama: string) => string) => Promise<Hasil<X>>; onBeres: (data: X) => void; tombol: string; sibukTeks?: string; children: (salah: Record<string, string>) => ReactNode }) {
   const kolom = useRef(new Map<string, Kolom>());
   const [salah, aturSalah] = useState<Record<string, string>>({});
   const [umum, aturUmum] = useState<string | null>(null);
   const [sibuk, aturSibuk] = useState(false);
   const kunci = useRef(false);
+  const giliran = useRef(0);
+  useEffect(() => () => { giliran.current = -1; }, []);
   const daftar = useCallback((nama: string, k: Kolom) => { kolom.current.set(nama, k); return () => { if (kolom.current.get(nama) === k) kolom.current.delete(nama); }; }, []);
-  async function ajukan() {
+  const isinya = () => JSON.stringify([...kolom.current].map(([n, k]) => [n, k.nilai()]));
+  async function ajukan(batas = Date.now() + 120000) {
     if (kunci.current) return;
+    const ini = giliran.current += 1;
     kunci.current = true; aturSibuk(true); aturUmum(null); aturSalah({});
     const h = await kirim((n) => (kolom.current.get(n)?.nilai() ?? '').trim());
     kunci.current = false; aturSibuk(false);
     if (h.ok) { onBeres(h.data); return; }
+    if (sambung && (h.galat.kode === 'jaringan' || h.galat.kode === 'tanpa_internet')) {
+      /* Berhenti kalau tombolnya ditekan lagi, isinya diubah, atau layarnya ditinggal. */
+      const tadi = isinya(), sama = () => giliran.current === ini && isinya() === tadi, masih = () => sama() && Date.now() < batas;
+      aturUmum('Internetnya putus. Begitu nyambung, dilanjutin sendiri.');
+      if (await sambung(masih)) void ajukan(batas); else if (giliran.current === ini) aturUmum('Internetnya tadi putus. Coba lagi, ya.');
+      return;
+    }
     aturSalah(h.galat.isian);
     const awal = Object.keys(h.galat.isian)[0];
     if (awal && kolom.current.has(awal)) kolom.current.get(awal)!.fokus?.(); else aturUmum(awal && h.galat.isian[awal]!.includes(' ') ? h.galat.isian[awal]! : h.galat.pesan); /* Isinya kadang kode, misalnya nama fitur tambahan. */
   }
-  return <KonteksFormulir value={useMemo(() => ({ daftar }), [daftar])}><View style={{ gap: 20 }}>{children(salah)}<GalatUmum pesan={umum} /><Tombol u="besar" mati={sibuk} teks={sibuk ? sibukTeks : tombol} onTekan={ajukan} /></View></KonteksFormulir>;
+  return <KonteksFormulir value={useMemo(() => ({ daftar }), [daftar])}><View style={{ gap: 20 }}>{children(salah)}<GalatUmum pesan={umum} /><Tombol u="besar" mati={sibuk} teks={sibuk ? sibukTeks : tombol} onTekan={() => void ajukan()} /></View></KonteksFormulir>;
 }
 export const GalatUmum = ({ pesan }: { pesan: string | null }) => (pesan ? <Goyang kunci={pesan}><Kotak alas="peach" r={16} px={18} py={13} accessibilityRole="alert"><B>{pesan}</B></Kotak></Goyang> : null);
 

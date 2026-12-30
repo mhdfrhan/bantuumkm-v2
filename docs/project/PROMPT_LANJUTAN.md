@@ -8,7 +8,7 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (30 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Versi yang terpasang `2ef2e5286521`, migrasi sampai 00062. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
+- Cabang kerja `server-berbagi`. Versi yang terpasang `ed63bc2aaac1`, migrasi sampai 00063. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
 - Servernya dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan tidak boleh mengganggu mereka.
 - Task 1 sampai 9 sisa MVP sudah terpasang.
 
@@ -23,12 +23,12 @@ Yang terbukti di server asli hari ini:
 Kodenya teruji dengan R2 tiruan dan sudah terpasang, 30 Des 2026. R2 sudah tersambung, akun Cloudflare-nya terpisah dari akun domain. Keputusannya di `docs/decisions/0035-foto-di-r2.md`. Foto toko asli sudah dicoba dan lolos. Sisanya satu foto absen asli.
 
 ## Task 10, kabar ke layar HP
-Kodenya jadi dan teruji di laptop dengan Google tiruan, 30 Des 2026. Belum di-commit dan belum terpasang. Keputusannya di `docs/decisions/0036-notifikasi-hp.md`. Urutan sisanya:
+Kodenya jadi dan teruji di laptop dengan Google tiruan, 30 Des 2026. Terpasang di server hari itu juga, versi `ed63bc2aaac1`, dan kuncinya diterima Google. Keputusannya di `docs/decisions/0036-notifikasi-hp.md`. Urutan sisanya:
 1. Sudah: proyek Firebase `bantuumkm-aa68f`, aplikasi Android `id.bantuumkm.kasir`, dan `google-services.json` di `apps/mobile/`.
 2. Aplikasinya dibangun ulang dengan `bangun_apk.sh`, hasilnya di `uji-sementara`.
-3. Commit, push, dan pasang, sesudah kuizinkan.
-4. Aku membuat akun layanan dan mengirim berkas kuncinya sendiri dengan `pasang-notif.cmd`.
-5. Coba di HP asli: aplikasinya dibuka, di belakang, dan mati.
+3. Sudah: terpasang di server.
+4. Sudah: akun layanan `kirim-notifikasi` dan kuncinya terpasang.
+5. Sudah: kabarnya muncul di HP asliku. Ikon dan sambungan yang macet dibetulkan sesudahnya, dan hasilnya kubilang bagus.
 
 Sesudahnya, satu-satu: task 11 alamat toko `nama.bantuumkm.id` (ubah Caddy butuh izin khusus), task 12 rilis Android. Aplikasi HP wajib menampilkan lisensi OpenCV sebelum masuk Play Store. Jangan pindah task sebelum yang sekarang teruji.
 
@@ -57,7 +57,7 @@ Yang lebih jauh, seperti Midtrans, DOKU, Biteship, NIB, PSE, orang hukum, dan HP
 - Fitur tambahan baru wajib punya contoh tampilan yang bisa dilihat tanpa masuk.
 - Kunci rahasia, kata sandi, dan kode jangan ditulis di chat, dokumen, atau Git, dan jangan minta aku mengirimnya lewat chat. Alamat Gmail, nomor HP, dan alamat IP juga jangan ditulis di repo.
 - Jangan matikan program yang bukan kamu nyalakan. Jangan memasang perangkat baru tanpa izinku. Hasil uji besar ditaruh di `D:\Herd\bantuumkm\uji-sementara`, karena disk C hampir penuh.
-- Migrasi 00001 sampai 00062 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
+- Migrasi 00001 sampai 00063 sudah terpasang, jangan diubah. File hasil generate jangan diedit tangan.
 - Port: 3000 situs, 3001 dashboard, 3002 admin, 3003 aplikasi HP, juga waktu uji.
 
 ## Alat yang sudah ada

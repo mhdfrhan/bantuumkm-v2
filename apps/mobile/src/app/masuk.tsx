@@ -5,7 +5,7 @@ import { FingerprintIcon } from 'lucide-react-native';
 import { cariPola, cariSub } from '@bantu/data/peta';
 import { RuangAkun } from '@/komponen/akun';
 import { temaPola } from '@/komponen/tema';
-import { contoh, layanan, type contoh as Percobaan } from '@/lib/layanan';
+import { contoh, layanan, tungguSambungan, type contoh as Percobaan } from '@/lib/layanan';
 import { useOrang } from '@/lib/orang';
 import { masukSidik, useSidik } from '@/lib/sidik';
 import { LayarPetugas } from '@/komponen/kunci-layar';
@@ -22,7 +22,7 @@ export default function Masuk() {
   if (pin) return <LayarPetugas memilih onBatal={() => aturPin(false)} onBeres={() => router.replace('/ringkasan')} />;
   return (
     <RuangAkun judul="Halo lagi!" ket="Masuk buat lanjut ngurus usahamu." gambar={['toko', 'koin', 'label']} alas="terang">
-      <Formulir tombol="Masuk" kirim={(d) => layanan.masuk(d('wa'), d('sandi'))} onBeres={() => router.replace('/ringkasan')}>
+      <Formulir tombol="Masuk" sibukTeks="Lagi masuk" sambung={tungguSambungan} kirim={(d) => layanan.masuk(d('wa'), d('sandi'))} onBeres={() => router.replace('/ringkasan')}>
         {() => <><Isian label="Nomor WA" name="wa" jenis="tel" isiOtomatis="tel" contoh="0812 0000 0000" /><View><IsianSandi label="Kata sandi" name="sandi" /><View style={{ alignSelf: 'flex-end' }}><Tekan peran="link" onTekan={() => router.push('/lupa-sandi')} style={{ minHeight: 44, justifyContent: 'center' }}><B>Lupa kata sandi?</B></Tekan></View></View></>}
       </Formulir>
       {dikenal > 0 && <Tombol gaya="kedua" luar={{ marginTop: 12 }} teks="Masuk pakai PIN" onTekan={() => aturPin(true)} />}

@@ -1,6 +1,6 @@
 # 0036. Kabar ke layar HP lewat Firebase
 
-Tanggal: 30 Desember 2026. Status: dibuat atas permintaan pemilik, teruji di laptop dengan Google tiruan. Belum terpasang di server, dan belum pernah sampai ke HP asli.
+Tanggal: 30 Desember 2026. Status: dibuat atas permintaan pemilik, teruji di laptop dengan Google tiruan. Terpasang di server dan sampai ke HP asli pemilik 30 Des 2026.
 
 ## Keputusan
 - Yang dibuat cuma aplikasi Android. Browser dan PWA butuh pustaka baru, iPhone butuh akun Apple. Layar yang belum bisa menerima tidak menawarkan izinnya.

@@ -248,10 +248,10 @@ Diperbarui 24 Des 2026. Status: PLANNED, DEFERRED, MOCK_ONLY, SANDBOX_READY, WAI
 - **Menghambat produksi:** Ya
 
 ## D15 · Notifikasi HP dan web
-- **Alasan ditunda:** Menunggu dipasang, kunci akun layanan, dan HP asli
-- **Status:** Kode buat aplikasi Android jadi dan teruji dengan Google tiruan, 30 Des 2026 ([0036](../decisions/0036-notifikasi-hp.md)). Belum terpasang di server
+- **Alasan ditunda:** Android selesai 30 Des 2026. Sisanya browser dan iPhone
+- **Status:** Kode buat aplikasi Android jadi dan teruji dengan Google tiruan, 30 Des 2026 ([0036](../decisions/0036-notifikasi-hp.md)). Terpasang dan sudah sampai ke HP asli
 - **Sudah siap:** Riwayat, lonceng, pilihan per jenis, antrean kirim, pendaftaran dan pencabutan HP, dan pengirim FCM buat Android
-- **Belum tersedia:** Kunci akun layanan di server, service worker dan PWA buat browser, APNs buat iPhone
+- **Belum tersedia:** Service worker dan PWA buat browser, APNs buat iPhone
 - **Bergantung pada:** T05
 - **Penyedia:** Firebase (FCM), pilihan pemilik 26 Des 2026
 - **Variabel lingkungan:** `PUSH_ACCOUNT`, diisi `notif-pasang`

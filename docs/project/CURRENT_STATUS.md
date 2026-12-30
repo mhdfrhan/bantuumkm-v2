@@ -1,7 +1,7 @@
 # Status sekarang
 Diperbarui 30 Des 2026.
 
-**Belum di-commit dan belum terpasang, 30 Des 2026:** task 10, kabar ke layar HP Android ([0036](../decisions/0036-notifikasi-hp.md)). Migrasi baru 00063. Teruji di laptop dengan Google tiruan. Proyek Firebase sudah ada. Sisanya dipasang, kuncinya dikirim pemilik, lalu dicoba di HP asli.
+**Terpasang 30 Des 2026, versi `ed63bc2aaac1`, kuncinya diterima Google:** task 10, kabar ke layar HP Android ([0036](../decisions/0036-notifikasi-hp.md)). Migrasi baru 00063. Teruji di laptop dengan Google tiruan. Proyek Firebase sudah ada. Kabarnya sudah muncul di HP asli pemilik.
 
 **Sebelumnya, 30 Des 2026:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2 dan beban di server asli belum terbukti.
 

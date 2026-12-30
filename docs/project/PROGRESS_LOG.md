@@ -1,14 +1,20 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
-## 30 Des 2026 — Task 10, kabar ke layar HP Android, belum terpasang
+## 30 Des 2026 — Ikon aplikasi dan sambungan yang macet, dari percobaan pemilik di HP asli
+- **Ikon:** logonya utuh di latar putih. Tadinya memenuhi bingkai, jadi terpotong. Dibuat dari `assets/logo/BantuUMKM-Ikon.svg`.
+- **Nyambung lagi sendiri:** wifi yang sempat putus membuat aplikasinya terus memakai jalur lama yang mati sampai ditutup. Sekarang jalurnya diketuk tiap 10 detik (`JalurInternetPackage.kt`). Layar masuk melanjutkan sendiri paling lama dua menit, dan berhenti kalau isinya diubah. Usaha yang gagal kebuka karena internet juga dicoba lagi sendiri.
+- **Dibuktikan:** dengan mesin internet yang sama di laptop, bawaannya masih gagal sesudah 40 detik, yang baru nyambung dalam 20 detik. Layar masuk dicoba di browser. Uji kasir tanpa internet 113 cek lulus, ditambah `uji-nyambung-lagi.mjs`.
+- **HP asli:** pemilik bilang hasilnya bagus, 30 Des 2026.
+
+## 30 Des 2026 — Task 10, kabar ke layar HP Android, terpasang versi ed63bc2aaac1
 [Rencananya](../rancangan/rencana-sisa-mvp.md), [keputusannya](../decisions/0036-notifikasi-hp.md). Migrasi baru 00063.
 - **Isi:** pengirim ke Google tanpa pustaka baru, perintah `notif-pasang` dan `notif-copot`, jumlahnya di admin, Server, dan kabar ke tim kalau lima atau lebih macet. Halaman Privasi ikut menyebut Firebase.
 - **Keamanan:** Google cuma menerima kalimat umum, jenis kabar, dan nomor acak. Tim tidak bisa membaca kabarnya buat siapa, ditolak databasenya sendiri.
 - **Perubahan perilaku:** kiriman yang gagal dicoba sampai basi, dulu menyerah sesudah sekitar 15 menit.
 - **Ketemu waktu diuji:** berkas kunci yang kebesaran tadinya terpotong tapi tetap diterima. `packages/data/src/server.gen.ts` ketinggalan dari kontraknya sejak 28 Des 2026, sudah dibuat ulang.
 - **Diuji:** Google tiruan yang menolak, mati, dan bilang HP-nya hilang, kunci rusak, serta pasang dan copot. Dua puluh tiga penjaga dirusak satu per satu, semuanya ketahuan. Berkas bohongan sampai utuh ke server asli tanpa disimpan.
-- **Belum terbukti:** Google asli, dan kabar yang muncul di HP. Proyek Firebase dibuat pemilik 30 Des 2026 dan aplikasi Android-nya sudah terdaftar. Kuncinya baru dibuat sesudah versi ini terpasang.
+- **Terbukti di HP asli:** kabarnya muncul di HP pemilik, 30 Des 2026. Proyek Firebase dibuat pemilik 30 Des 2026 dan aplikasi Android-nya sudah terdaftar. Kuncinya terpasang dan diterima Google hari itu juga.
 
 ## 30 Des 2026 — Cadangan keluar dari server, tersambung ke R2 asli
 - **Isi:** cadangan dikirim ke ember sendiri di akun Cloudflare BantuUMKM, terpisah dari ember dan kunci foto. Yang dibuat dari admin atau terjadwal tiap jam 02.00 WIB ikut terkirim. Yang dibuat waktu memasang versi baru tetap di server saja.

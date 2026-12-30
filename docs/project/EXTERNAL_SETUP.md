@@ -144,8 +144,9 @@ Rencananya di [notifikasi](../rancangan/notifikasi.md), keputusannya [0036](../d
 - [x] Setujui syarat Firebase dengan akun BantuUMKM, 30 Des 2026
 - [x] Proyek Firebase `bantuumkm-aa68f` dan aplikasi Android `id.bantuumkm.kasir` di dalamnya, 30 Des 2026
 - [x] `google-services.json` ditaruh di `apps/mobile/`. Tidak masuk Git
-- [ ] Akun layanan khusus, perannya cuma Firebase Cloud Messaging API Admin
-- [ ] Berkas kuncinya dialirkan ke `notif-pasang` oleh pemilik, lalu berkas di komputernya dihapus
+- [x] Akun layanan khusus, perannya cuma Firebase Cloud Messaging API Admin
+- [x] Berkas kuncinya dialirkan ke `notif-pasang`, 30 Des 2026
+- [ ] Berkas kunci di komputer pemilik dihapus
 - [ ] Menyusul buat web: kunci VAPID
 - [ ] iPhone, kalau jadi: akun Apple Developer dan kunci APNs
 - [ ] Pilih layanan
@@ -154,7 +155,7 @@ Rencananya di [notifikasi](../rancangan/notifikasi.md), keputusannya [0036](../d
 - [ ] API
 - [ ] Variabel lingkungan: `PUSH_ACCOUNT`
 - – Webhook
-- [ ] Uji sukses: notifikasi sampai ke HP asli, waktu aplikasinya dibuka, di belakang, dan mati
+- [x] Uji sukses: notifikasi sampai ke HP asli, 30 Des 2026
 - [ ] Uji gagal: aplikasinya dihapus dari HP, lalu pendaftarannya hilang. Dengan Google tiruan sudah lolos
 - [ ] Uji keamanan
 - [ ] Produksi

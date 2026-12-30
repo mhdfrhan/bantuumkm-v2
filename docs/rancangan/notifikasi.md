@@ -10,7 +10,7 @@ Permintaan pemilik 26 Des 2026: notifikasi lewat Firebase (FCM) di web, aplikasi
 | Ajakan nyalain setelah masuk | Jadi. Di web, izin browser baru diminta setelah "Nyalain" ditekan. "Nanti aja" ditanya lagi 7 hari kemudian. Di aplikasi HP baru pilihannya yang disimpan |
 | Siapa dapat apa | `packages/data/src/notifikasi.ts`, dari izin menu, bukan nama peran. Diuji `uji-notifikasi.mjs` |
 | Server | Jadi 27 Des 2026: riwayat, pilihan, pendaftaran HP, dan antrean kirim dengan pengirim tiruan. "Bon jatuh tempo" belum bisa jalan karena bon belum punya tanggal jatuh tempo |
-| FCM buat aplikasi Android | Kodenya jadi dan teruji dengan Google tiruan, 30 Des 2026 ([0036](../decisions/0036-notifikasi-hp.md)). **Belum ada kabar yang sampai ke layar HP**, menunggu dipasang dan kuncinya |
+| FCM buat aplikasi Android | Jalan, dan sudah sampai ke HP asli, 30 Des 2026 ([0036](../decisions/0036-notifikasi-hp.md)) |
 | Service worker, PWA, iPhone | **Belum ada** |
 
 ## Dikerjakan di fase mana
@@ -20,7 +20,7 @@ Permintaan pemilik 26 Des 2026: notifikasi lewat Firebase (FCM) di web, aplikasi
 | N2 | 8, setelah aplikasi HP tersambung | Daftarkan perangkat waktu masuk, cabut waktu keluar, izin notifikasi di HP, buka halaman yang tepat waktu notifikasinya ditekan | Izin memasang paket |
 | N3 | 9 | Kunci FCM asli, service worker, PWA, dan uji di HP dan browser asli | Akun Firebase, dan akun Apple kalau mau iPhone |
 
-Alasannya: riwayat harus ada di server dulu, karena push cuma pengantar dan bisa gagal sampai. Aplikasi HP baru punya akun asli di Fase 8. Kunci asli semua layanan luar memang dipasang di Fase 9. N1 dan N2 selesai 27 Des 2026 dengan pengirim tiruan. N3 buat Android dibuat 30 Des 2026, menunggu dipasang dan HP asli.
+Alasannya: riwayat harus ada di server dulu, karena push cuma pengantar dan bisa gagal sampai. Aplikasi HP baru punya akun asli di Fase 8. Kunci asli semua layanan luar memang dipasang di Fase 9. N1 dan N2 selesai 27 Des 2026 dengan pengirim tiruan. N3 buat Android dibuat 30 Des 2026, dan sudah sampai ke HP asli.
 
 ## Siapa dapat apa
 Centang berarti dapat dengan izin bawaan. Kalau pemilik mengubah izin atau membuat peran sendiri, notifikasinya ikut berubah.

@@ -91,6 +91,14 @@ export function cekSambungan(): Promise<boolean> {
     return ya;
   }).finally(() => { cekJalan = null; }));
 }
+/** Menunggu sampai servernya kejawab lagi, buat yang tadi gagal karena internet. Berhenti sendiri begitu `masih` bilang nggak perlu. */
+export async function tungguSambungan(masih: () => boolean): Promise<boolean> {
+  while (masih()) {
+    await tunda(2000);
+    if (masih() && AppState.currentState === 'active' && (await cekSambungan())) return masih();
+  }
+  return false;
+}
 AppState.addEventListener('change', (s) => { if (s === 'active' && (keadaan.putus || keadaan.isi.length)) void cekSambungan().then((ya) => { if (ya) void rawat(); }); });
 
 /* Yang tersimpan buat dipakai waktu putus. Kuncinya memuat orangnya, jadi data pemilik nggak kebaca karyawan. */
@@ -135,8 +143,11 @@ async function panggil(nama: keyof Layanan, args: unknown[]): Promise<Hasil<unkn
   const siapa = siapaKini();
   const boleh = nama in SIMPAN || nama === 'hitungKeranjang';
   if (keadaan.putus) {
-    if (!boleh) { void cekSambungan(); return galat(BUTUH); }
-    return (nama === 'hitungKeranjang' ? await hitungSendiri(args) : await salinan(nama, args)) ?? galat(BUTUH);
+    const ada = boleh ? (nama === 'hitungKeranjang' ? await hitungSendiri(args) : await salinan(nama, args)) : null;
+    if (ada) return ada;
+    if (tempat) { if (!boleh) void cekSambungan(); return galat(BUTUH); }
+    /* Belum ada usaha yang kebuka, misalnya lagi masuk. Dicek dulu, siapa tahu udah nyambung. */
+    if (!(await cekSambungan())) return galat(BUTUH);
   }
   const jawab = jalankan(...args);
   let h = boleh ? await Promise.race([jawab, tunda(LAMA)]) : await jawab;

@@ -18,8 +18,9 @@
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "foregroundImage": "./gambar/ikon.png",
-        "backgroundColor": "#005c3d"
+        "foregroundImage": "./gambar/ikon-depan.png",
+        "monochromeImage": "./gambar/ikon-depan.png",
+        "backgroundColor": "#ffffff"
       },
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -88,8 +89,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#eff4f0",
-          "image": "./gambar/ikon.png",
-          "imageWidth": 160
+          "image": "./gambar/ikon-depan.png",
+          "imageWidth": 288
         }
       ]
     ],

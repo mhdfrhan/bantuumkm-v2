@@ -9,7 +9,7 @@ import { cariModul, cariPola, peta } from '@bantu/data/peta';
 import { PEMILIK } from '@bantu/data/peran';
 import type { Bisnis, Galat, Hak, Hasil, IzinKhusus, ModulEfektif, Pola, Sesi } from '@bantu/data/tipe';
 import { pakaiZona } from '@bantu/data/waktu';
-import { antrean, DARI_SERVER, layanan, lepasTempat, pakaiTempat, pusat } from '@/lib/layanan';
+import { antrean, DARI_SERVER, layanan, lepasTempat, pakaiTempat, pusat, tungguSambungan } from '@/lib/layanan';
 import { kait } from '@/lib/sumber';
 import { B, Kotak, T, Tombol } from '@/ui/dasar';
 import { W } from '@/ui/warna';
@@ -76,6 +76,14 @@ export function PenyediaRuang({ children }: { children: ReactNode }) {
   const { putus } = antrean.usePakai();
   const tadiPutus = useRef(putus);
   useEffect(() => { if (tadiPutus.current && !putus) void muatUlang(); tadiPutus.current = putus; }, [putus, muatUlang]);
+  /* Usahanya gagal kebuka karena internet yang putus sebentar. Dicoba lagi sendiri, jangan nunggu tombolnya ditekan. */
+  const gagalSambung = !isi && (galat?.kode === 'jaringan' || galat?.kode === 'tanpa_internet');
+  useEffect(() => {
+    if (!gagalSambung) return;
+    let hidup = true;
+    void tungguSambungan(() => hidup).then((ya) => { if (ya) void muatUlang(); });
+    return () => { hidup = false; };
+  }, [gagalSambung, muatUlang]);
   useEffect(() => {
     kait.belumMasuk = () => { ingatkan('Masuk lagi dulu, ya'); router.replace('/masuk'); };
     kait.terkunci = () => void muatUlang();
