@@ -162,7 +162,8 @@ func TestCategoriesStayInTheirRoom(t *testing.T) {
 func TestNoHandWrittenQueries(t *testing.T) {
 	// vault.go menyalin seluruh tabel dari katalog PostgreSQL dengan COPY, yang tidak bisa digenerate sqlc. Tidak ada isian orang yang masuk ke sana.
 	// setup.go membuat database dan memasang kata sandi akun waktu pemasangan server. Cuma dipanggil cmd/setup, isinya dari berkas rahasia server.
-	mayQuery := []string{"internal/platform/db/", "internal/platform/dbgen/", "internal/modules/industry/industry.go", "internal/sample/", "internal/platform/vault/vault.go", "internal/platform/setup/setup.go"}
+	// trial.go mengosongkan data masa uji. Nama tabelnya dari katalog PostgreSQL, dan cuma dipanggil cmd/setup. Paket server dilarang memakainya, dijaga di bawah.
+	mayQuery := []string{"internal/platform/db/", "internal/platform/dbgen/", "internal/modules/industry/industry.go", "internal/sample/", "internal/platform/vault/vault.go", "internal/platform/setup/setup.go", "internal/trial/trial.go"}
 	found := 0
 	err := filepath.WalkDir(root+"/internal", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_test.go") {
@@ -175,6 +176,11 @@ func TestNoHandWrittenQueries(t *testing.T) {
 		f, err := parser.ParseFile(token.NewFileSet(), path, source, 0)
 		if err != nil {
 			return err
+		}
+		for _, i := range f.Imports {
+			if i.Path.Value == `"bantuumkm/api/internal/trial"` {
+				t.Errorf("%s memegang penghapus data masa uji", rel)
+			}
 		}
 		if !strings.Contains(rel, "modules/industry/all/") {
 			for _, i := range f.Imports {

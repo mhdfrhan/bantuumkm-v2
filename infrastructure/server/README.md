@@ -46,6 +46,8 @@ Alasannya di [keputusan 0026](../../docs/decisions/0026-berbagi-server.md). Serv
 | Balik ke versi sebelumnya | `sudo ./bantu.sh kembali` |
 | Cadangkan sekarang | `sudo ./bantu.sh cadangkan` |
 | Pulihkan | `sudo ./bantu.sh daftar-cadangan` lalu `sudo ./bantu.sh pulihkan <berkas>` |
+| Ambil dari luar server | `sudo ./bantu.sh cadangan-luar` lalu `sudo ./bantu.sh cadangan-ambil <berkas>`, sesudah itu pulihkan |
+| Tutup masa uji | `sudo ./bantu.sh masa-uji-tutup` buat menghitung, `masa-uji-tutup HAPUS` buat mengosongkan |
 | Pasang atau copot penghubung WA | `sudo ./bantu.sh wa-pasang` atau `wa-copot` |
 | Pasang atau copot pengirim email | `sudo ./bantu.sh email-pasang` atau `email-copot`. Kuncinya ditempel waktu diminta, tidak tampil |
 | Lihat masalah | `sudo ./bantu.sh log api` |
@@ -71,5 +73,5 @@ GOWA menyimpan isi chat di volumenya sendiri dan tidak bisa disuruh berhenti, ja
 - `kembali` tidak memundurkan database. Migrasi harus tetap cocok dengan versi sebelumnya.
 - Cadangan harus dipulihkan dengan versi aplikasi yang sama dengan waktu dibuat. Kalau beda, perintahnya menolak.
 - `pulihkan` selalu memakai database baru. Yang lama tetap ada, dan dihapus manual kalau sudah yakin.
-- **Cadangan masih di server yang sama** sampai Cloudflare R2 disambungkan di bagian D. Kalau servernya hilang, cadangannya ikut hilang.
+- **Cadangan masih di server yang sama** sampai Cloudflare R2 disambungkan lewat `sudo ./bantu.sh cadangan-pasang`. Kalau servernya hilang, cadangannya ikut hilang.
 - Jangan jalankan `docker compose down -v`. Itu menghapus semua data.

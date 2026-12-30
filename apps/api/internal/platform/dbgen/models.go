@@ -148,6 +148,22 @@ type AuditEvent struct {
 	TeamName    *string
 }
 
+type BackofficeAlert struct {
+	ID        string
+	Title     string
+	Note      string
+	Since     time.Time
+	ToldAt    *time.Time
+	NextAt    time.Time
+	ClearedAt *time.Time
+	OwesEnd   bool
+}
+
+type BackofficeAlertLetter struct {
+	ID uuid.UUID
+	At time.Time
+}
+
 type BackofficeArticle struct {
 	ID          uuid.UUID
 	Slug        string
@@ -178,19 +194,22 @@ type BackofficeAttempt struct {
 }
 
 type BackofficeBackup struct {
-	ID         uuid.UUID
-	StartedAt  time.Time
-	FinishedAt *time.Time
-	Status     string
-	File       string
-	Bytes      int64
-	Rows       int64
-	Tables     int32
-	Digest     string
-	CheckedAt  *time.Time
-	Auto       bool
-	MemberName string
-	Problem    string
+	ID             uuid.UUID
+	StartedAt      time.Time
+	FinishedAt     *time.Time
+	Status         string
+	File           string
+	Bytes          int64
+	Rows           int64
+	Tables         int32
+	Digest         string
+	CheckedAt      *time.Time
+	Auto           bool
+	MemberName     string
+	Problem        string
+	OutsideAt      *time.Time
+	OutsideTriedAt *time.Time
+	OutsideProblem string
 }
 
 type BackofficeBackupCode struct {

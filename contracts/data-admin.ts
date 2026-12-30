@@ -241,9 +241,10 @@ export interface KeadaanServer {
   waktu: Waktu; nyala_sejak: Waktu; sistem: string; inti: number; cpu: number | null; ram: { pakai: number; total: number } | null; disk: { pakai: number; total: number } | null;
   database: { versi: string; ukuran: number; sambungan: number; batas: number; terbesar: { nama: string; ukuran: number; baris: number }[] };
   program: { nama: string; waktu: Waktu; ram: number; permintaan: number; gagal: number; lambat: number; sambungan: number }[]; riwayat: TitikServer[];
-  surat_antre: number; surat_tertua: Waktu | null; cadangan_terakhir: Waktu | null;
+  surat_antre: number; surat_tertua: Waktu | null; cadangan_terakhir: Waktu | null; /** null berarti tempat di luar servernya belum dipasang. `terakhir` itu umur isinya, bukan waktu kirimnya. */ cadangan_luar: { terakhir: Waktu | null; masalah: string } | null;
+  /** Admin Utama dikabari lewat email kalau servernya bermasalah. */ kabar_tim: boolean;
 }
-export interface Cadangan { id: Id; mulai: Waktu; selesai: Waktu | null; status: 'jalan' | 'jadi' | 'gagal' | 'dihapus'; ukuran: number; baris: number; tabel: number; sidik: string; dicek: Waktu | null; otomatis: boolean; oleh: string; masalah: string }
+export interface Cadangan { id: Id; mulai: Waktu; selesai: Waktu | null; status: 'jalan' | 'jadi' | 'gagal' | 'dihapus'; ukuran: number; baris: number; tabel: number; sidik: string; dicek: Waktu | null; otomatis: boolean; oleh: string; masalah: string; /** Diisi sesudah isinya dibaca lagi dari luar server dan terbukti sama. */ luar: Waktu | null; luar_masalah: string }
 export interface Perawatan { id: Id; waktu: Waktu; otomatis: boolean; oleh: string; ms: number; hasil: { nama: string; jumlah: number }[] }
 /** Nomor WA buat kode lupa kata sandi. `sampai` diisi kalau WhatsApp bilang kapan batasnya habis. */
 export interface KeadaanWa {

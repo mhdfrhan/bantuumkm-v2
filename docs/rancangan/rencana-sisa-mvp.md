@@ -1,0 +1,54 @@
+# Rencana sisa MVP
+30 Desember 2026. Diminta pemilik: semua yang belum selesai dibagi jadi task, dan task berikutnya tidak dimulai sebelum yang sekarang teruji.
+
+## Aturan tiap task
+1. Tulis dulu siapa yang bisa dirugikan: BantuUMKM, pemilik usaha, atau pembelinya.
+2. Tiap jalur baru punya uji yang mencoba membobolnya. Uji itu harus gagal kalau pengamannya sengaja dirusak.
+3. Uang bilangan bulat, dihitung server, dan tidak ada yang dihapus.
+4. Dilihat di layar 360 dan 1280 kalau tampilannya berubah. Aplikasi HP ikut.
+5. Baru ditandai selesai kalau semuanya lolos. Yang tidak bisa dibuktikan di komputer ditulis "belum terbukti", bukan selesai.
+6. Commit, push, dan pasang menunggu izin pemilik. Yang menyentuh Caddy, Docker, atau server bersama minta izin sendiri.
+
+"Tanpa bug" tidak bisa dijanjikan siapa pun. Yang dijanjikan: tiap kerugian di tabel bawah punya uji yang menjaganya.
+
+## Dikerjakan tanpa menunggu siapa pun
+| No | Task | Kerugian yang dicegah | Selesai bila |
+|---|---|---|---|
+| 1 | Cadangan data ke luar server (R2) | Server rusak atau dibobol, data semua usaha hilang | Terkirim, dibaca ulang dan sama, gagal kirim ketahuan, bisa diambil lagi lalu dipulihkan ke database kosong |
+| 2 | Tim dikabari kalau server bermasalah | Gangguan baru ketahuan sesudah pelanggan rugi | Kabar terkirim sekali per masalah, tidak membanjiri, tanpa data pelanggan |
+| 3 | Hitungan yang masih bolong: poin untuk yang dibayar belakangan, retur paket yang isinya sudah diubah, nota dobel kalau jawaban server hilang | Stok, poin, atau uang usaha salah | Tiap kasus punya uji, termasuk diulang dan bersamaan |
+| 4 | Halaman yang belum lengkap: masa simpan cadangan di Privasi, lisensi OpenCV | Janji ke pelanggan tidak sesuai kenyataan | Isinya cocok dengan kode |
+| 5 | Pelayan mencatat pesanan tanpa hak menerima uang | Pelayan terpaksa diberi hak kasir | Pelayan tidak bisa menyentuh uang lewat jalan mana pun |
+| 6 | Pengaman halaman lebih ketat (CSP dengan nonce) | Kode jahat jalan di dashboard | Tidak ada skrip liar yang boleh jalan, semua halaman tetap tampil |
+| 7 | Uji beban dan cek keamanan menyeluruh | Server jatuh di jam ramai | Batas kemampuannya terukur dan ditulis |
+| 8 | Alat menutup masa uji: menghapus data percobaan dengan aman | Data asli ikut terhapus | Bawaannya cuma menghitung, dan menolak kalau ada uang sungguhan |
+
+**Keadaan 30 Des 2026:** semuanya sudah dibuat dan teruji di komputer, belum dipasang. Yang belum terbukti: kiriman ke R2 sungguhan, email kabar tim lewat Resend, dan batas kemampuan server asli.
+
+## Kodenya bisa disiapkan, menyalanya menunggu pemilik
+| No | Task | Yang ditunggu |
+|---|---|---|
+| 9 | Foto disimpan di R2 | Akun R2 |
+| 10 | Notifikasi ke layar HP | Proyek Firebase, HP asli |
+| 11 | Alamat toko `nama.bantuumkm.id` | Izin mengubah Caddy, DNS, dan sertifikat |
+| 12 | Aplikasi Android siap rilis | HP asli, printer asli, akun Play Store |
+
+## Menunggu pihak lain, jangan dibuat tebakan
+Kode email (kunci Resend), kode WA (nomor khusus), pembayaran asli (Midtrans atau SumoPod), uang pembeli langsung ke usaha (Midtrans dan DOKU), kurir (Biteship), iPhone (Mac dan akun Apple), WA resmi, NIB, PSE, dan orang hukum.
+
+AI penjawab WA tetap paling akhir dan mati.
+
+## Task 1. Cadangan di luar server
+**Alurnya:** cadangan dibuat dan dikunci di server seperti sekarang, dikirim ke R2, lalu dibaca lagi dari sana dan dicocokkan. Baru sesudah cocok ditulis "ada di luar server".
+
+| Ancaman | Penjaganya |
+|---|---|
+| Server dibobol, cadangannya ikut dihapus | Kunci R2 cuma boleh membaca dan menulis isi satu ember. [Pengunci ember](https://developers.cloudflare.com/r2/buckets/bucket-locks/) menolak hapus dan timpa, dan [kunci jenis itu](https://developers.cloudflare.com/r2/api/tokens/#permissions) tidak bisa mengubah pengaturannya. Program kita tidak punya perintah hapus |
+| Isi R2 bocor | Berkasnya sudah dikunci sebelum menyentuh disk. Kuncinya tidak pernah ikut dikirim |
+| Kelihatannya terkirim, padahal rusak | Dibaca ulang dari R2 dan sidiknya dicocokkan |
+| Kiriman gagal diam-diam | Dicoba lagi, tampil di admin, dan masuk Beranda |
+| Kunci R2 terkirim ke alamat lain | Cuma alamat resmi R2 yang diterima, dan pengalihan ditolak |
+| Kunci pembukanya ikut hilang bersama server | Tidak bisa dijaga program. Pemilik menyimpan `BACKUP_KEY` di dua tempat di luar server |
+| Disk R2 penuh | R2 membuang yang lama lewat aturan umur, bukan lewat server |
+
+**Yang diisi pemilik:** ember R2, aturan kunci 30 hari, aturan buang 90 hari, dan kunci "Object Read & Write" khusus ember itu, lewat `sudo bantuumkm cadangan-pasang`.

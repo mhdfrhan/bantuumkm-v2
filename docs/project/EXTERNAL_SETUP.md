@@ -238,13 +238,16 @@ Pindah data menunggu ini. Foto toko online sementara di database.
 - [ ] Pemantauan
 
 ### Cadangan (D14)
-Tombol dan jadwalnya sudah jalan dari admin, menu Server. Yang belum: menyimpannya di luar server.
+Tombol dan jadwalnya sudah jalan dari admin, menu Server. Program pengirim ke R2 juga sudah ada, tinggal akunnya.
 - [ ] Daftar akun Cloudflare
 - [x] Pilih layanan: Cloudflare R2 (pemilik, 25 Des 2026)
 - [ ] Verifikasi akun
 - – Sandbox
-- [ ] Buat bucket privat dan kunci yang cuma bisa menulis ke bucket itu
-- [ ] Variabel lingkungan yang sudah dipakai: `BACKUP_DATABASE_URL`, `BACKUP_KEY`, `BACKUP_DIR`. Untuk R2 ditambah waktu disambungkan
+- [ ] Buat bucket privat
+- [ ] Di bucket itu pasang aturan kunci 30 hari (Bucket lock rules) dan aturan buang 90 hari (Object lifecycle rules)
+- [ ] Buat kunci API R2 jenis "Object Read & Write" khusus bucket itu, bukan yang Admin
+- [ ] Di server: `sudo bantuumkm cadangan-pasang`, lalu ketik alamat S3, nama bucket, dan kuncinya sendiri. Jangan lewat chat
+- [ ] Variabel lingkungan yang sudah dipakai: `BACKUP_DATABASE_URL`, `BACKUP_KEY`, `BACKUP_DIR`. Untuk R2: `BACKUP_R2_URL`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ID`, `BACKUP_R2_SECRET`
 - [ ] `BACKUP_KEY` beda dari `SECRET_KEY`. Simpan salinan keduanya di luar server, terpisah dari cadangannya. Tanpa `BACKUP_KEY` cadangan tidak bisa dibuka, dan tanpa `SECRET_KEY` autentikator semua orang harus dipasang ulang
 - – Webhook
 - [x] Uji sukses: pulih di tempat kosong (sementara, lokal)

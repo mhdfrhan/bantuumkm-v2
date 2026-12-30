@@ -63,6 +63,8 @@ type Admin struct {
 	Origins     map[string]bool
 	// Kosong berarti cadangan belum disiapkan. BackupKey harus beda dari SECRET_KEY, jangan pernah ditulis ke log.
 	BackupURL, BackupKey, BackupDir string
+	// Tempat cadangan di luar server: alamat, ember, nomor kunci, dan rahasianya. Kosong semua berarti belum dipasang.
+	Outside [4]string
 }
 
 func LoadAdmin() (a Admin, err error) {
@@ -85,6 +87,9 @@ func LoadAdmin() (a Admin, err error) {
 		}
 	}
 	a.BackupURL, a.BackupKey, a.BackupDir = os.Getenv("BACKUP_DATABASE_URL"), strings.TrimSpace(os.Getenv("BACKUP_KEY")), os.Getenv("BACKUP_DIR")
+	for i, k := range []string{"BACKUP_R2_URL", "BACKUP_R2_BUCKET", "BACKUP_R2_ID", "BACKUP_R2_SECRET"} {
+		a.Outside[i] = strings.TrimSpace(os.Getenv(k))
+	}
 	if a.BackupKey != "" && a.BackupKey == strings.TrimSpace(os.Getenv("SECRET_KEY")) {
 		return a, errors.New("BACKUP_KEY harus beda dari SECRET_KEY")
 	}

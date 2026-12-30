@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Button } from '@bantu/ui/components/button';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { rupiah } from '@bantu/ui/gerak';
-import { buatNotaGantung, type NotaGantung } from '@bantu/data/nota-gantung';
+import { buatNotaGantung, type Ditolak, type NotaGantung } from '@bantu/data/nota-gantung';
 import { layanan, MODE_CONTOH } from './layanan';
 import { useRuang } from './ruang';
 
@@ -36,7 +36,7 @@ export function BelumJelas({ jeda, onMasuk }: { /** Panel bayarnya lagi kebuka, 
   const user = sesi.pengguna.id;
   const nunggu = useNotaGantung();
   const ada = nunggu.length > 0;
-  const [ditolak, aturDitolak] = useState<{ total: string; pesan: string }[]>([]);
+  const [ditolak, aturDitolak] = useState<Ditolak[]>([]);
   const [sibuk, aturSibuk] = useState(false);
   const beres = useRef(onMasuk);
   useEffect(() => { beres.current = onMasuk; });
@@ -57,7 +57,7 @@ export function BelumJelas({ jeda, onMasuk }: { /** Panel bayarnya lagi kebuka, 
   return (
     <section role="status" className="mb-3 grid gap-3 rounded-3xl bg-peach p-5">
       {ada && <div className="flex flex-wrap items-center justify-between gap-3"><p className="min-w-0 flex-1 basis-60"><b className="block">{nunggu.length} nota belum jelas kecatat</b>{nunggu.map((x) => rupiah(Number(x.total))).join(', ')}. Jangan dicatat ulang dulu.</p><Button type="button" variant="putih" disabled={sibuk} onClick={async () => { aturSibuk(true); await cek(false); aturSibuk(false); }}>{sibuk ? 'Lagi dicek' : 'Cek lagi'}</Button></div>}
-      {ditolak.map((x, n) => <div key={n} className="flex flex-wrap items-center justify-between gap-3"><p className="min-w-0 flex-1 basis-60"><b className="block">Nota {rupiah(Number(x.total))} nggak kecatat</b>{x.pesan} Kalau barangnya udah diserahin, catat lagi dari awal.</p><Button type="button" variant="putih" onClick={() => aturDitolak((d) => d.filter((_, i) => i !== n))}>Oke, ngerti</Button></div>)}
+      {ditolak.map((x, n) => <div key={n} className="flex flex-wrap items-center justify-between gap-3"><p className="min-w-0 flex-1 basis-60"><b className="block">Nota {rupiah(Number(x.total))} {x.ragu ? 'belum jelas kecatat' : 'nggak kecatat'}</b>{x.pesan}{!x.ragu && ' Kalau barangnya udah diserahin, catat lagi dari awal.'}</p><Button type="button" variant="putih" onClick={() => aturDitolak((d) => d.filter((_, i) => i !== n))}>Oke, ngerti</Button></div>)}
     </section>
   );
 }

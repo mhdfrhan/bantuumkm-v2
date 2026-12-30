@@ -9,15 +9,11 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 export default (phase: string): NextConfig => {
   const sumber = process.env.NEXT_PUBLIC_SUMBER || (phase === PHASE_DEVELOPMENT_SERVER ? 'contoh' : 'server');
   if (sumber !== 'server' && sumber !== 'contoh') throw new Error('NEXT_PUBLIC_SUMBER cuma boleh "server" atau "contoh".');
-  /* Halaman cuma boleh memuat dan mengirim ke alamat sendiri dan server kita. Halaman bayar dibuka di tab lain, jadi penyedianya nggak perlu diizinkan di sini. Nonce menyusul di T11. */
-  const aturanMuat = [
-    "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", sumber === 'contoh' ? "img-src 'self' data: blob:" : `img-src 'self' data: blob: ${new URL(process.env.NEXT_PUBLIC_ALAMAT_API || 'http://localhost:8080').origin}`, "font-src 'self'",
-    /* Usaha contoh tidak boleh mengirim apa pun ke luar, termasuk ke server kita. */
-    sumber === 'contoh' ? "connect-src 'self'" : `connect-src 'self' ${new URL(process.env.NEXT_PUBLIC_ALAMAT_API || 'http://localhost:8080').origin}`, "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
-  ].join('; ');
   return {
     env: { NEXT_PUBLIC_SUMBER: sumber },
     turbopack: { root: path.join(import.meta.dirname, '../..'), resolveAlias: sumber === 'server' ? { '@bantu/data/layanan-contoh': '@bantu/data/tanpa-contoh' } : {} },
+    /* Halamannya dibuat ulang tiap dibuka karena kuncinya beda terus. Yang barusan dibuka diingat 5 menit, jadi pindah menu tetap cepat. Isinya sendiri selalu diambil dari server. */
+    experimental: { staleTimes: { dynamic: 300, static: 300 } },
     poweredByHeader: false,
     /* Kemasan buat server, isinya cuma yang dipakai. Dinyalakan tampilan.Dockerfile. */
     ...(process.env.KEMASAN === '1' ? { output: 'standalone' as const, outputFileTracingRoot: path.join(import.meta.dirname, '../..') } : {}),
@@ -28,7 +24,6 @@ export default (phase: string): NextConfig => {
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
-        ...(phase !== PHASE_DEVELOPMENT_SERVER ? [{ key: 'Content-Security-Policy', value: aturanMuat }] : []),
       ],
     }],
   };

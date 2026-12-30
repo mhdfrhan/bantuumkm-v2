@@ -112,18 +112,24 @@ type Service struct {
 	Now func() time.Time
 	// Vault kosong berarti tempat cadangannya belum disiapkan.
 	Vault *vault.Vault
+	// Outside kosong berarti cadangannya belum dikirim ke luar server.
+	Outside *vault.Remote
 	// AI kosong berarti ringkasannya tidak ada. Memutuskan tetap bisa tanpa itu.
 	AI *ai.Client
 	// WA kosong berarti penghubung WA belum dipasang di server.
 	WA *whatsapp.Client
 	// Mail berarti pengirim emailnya terpasang.
 	Mail bool
+	// Post mengirim kabar ke tim kalau servernya bermasalah. Kosong berarti emailnya belum disambung.
+	Post func(ctx context.Context, to, subject, text string) error
 	// sums membatasi tiap pengajuan, supaya yang gagal terus tidak memakai AI tanpa batas.
 	sums *limit.Limiter
 	// asks membatasi tiap orang tim waktu mencoba jawaban AI.
 	asks *limit.Limiter
 
-	saving, tending sync.Mutex
+	saving, tending, sending sync.Mutex
+	// eyes cuma dipakai Alert, yang jalan satu per satu.
+	eyes blind
 }
 
 // Desk adalah satu permintaan orang tim yang sudah terbukti siapa dan boleh apa. Hanya berlaku di dalam satu transaksi.

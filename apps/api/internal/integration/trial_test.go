@@ -199,4 +199,23 @@ func TestOpenTrial(t *testing.T) {
 	done, err = o.svc.OpenTrial(ctx)
 	is(t, "diulang", len(done), 0)
 	is(t, "tanpa galat", err, nil)
+
+	// Ditutup: Saldo dan posternya mati, dan pendaftaran tetap seperti pilihan tim.
+	force(t, `DELETE FROM backoffice.documents`)
+	if _, err = o.svc.OpenTrial(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err = o.svc.EndTrial(ctx); err == nil {
+		t.Error("ditutup selagi simulasinya masih nyala")
+	}
+	o.svc.Pay = nil
+	if err = o.svc.EndTrial(ctx); err != nil {
+		t.Fatal(err)
+	}
+	o.svc.Pay = pay
+	settings.Use(nil)
+	c = contract.PublicConfig{}
+	json.Unmarshal(client{ip: newIP()}.do("GET", "/v1/config", "").Body.Bytes(), &c)
+	is(t, "sesudah ditutup", c.Settings["daftar_buka"]+c.Settings["saldo_nyala"], "yatidak")
+	is(t, "posternya mati", len(c.Posters), 0)
 }

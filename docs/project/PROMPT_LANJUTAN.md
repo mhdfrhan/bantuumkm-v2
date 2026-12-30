@@ -7,7 +7,7 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 
 ## Keadaan sekarang (29 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
-- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `dfac98f`, migrasi 00058.
+- Cabang kerja `server-berbagi`. Yang terpasang di server sampai versi `f5aa73a57284`, migrasi 00059. Admin terbuka dari mana saja. Sisa MVP dan urutannya di [rencana ini](../rancangan/rencana-sisa-mvp.md).
 - Server itu dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan jangan mengganggu mereka.
 
 ## Yang selesai hari ini

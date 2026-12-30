@@ -16,6 +16,9 @@ import (
 const usage = `pakai:
   backup buat
   backup cek <berkas>
+  backup cek-luar            tempat di luar servernya bisa dipakai atau tidak
+  backup daftar-luar
+  backup ambil <berkas>      dari luar server ke BACKUP_DIR
   backup pulihkan <berkas>   tujuannya RESTORE_DATABASE_URL, harus sudah dimigrasi dan masih kosong`
 
 func main() {
@@ -25,6 +28,44 @@ func main() {
 	}
 }
 
+// outside mengurus cadangan di luar server. Tidak ada perintah hapus, dan memang tidak akan dibuat.
+func outside(ctx context.Context, v *vault.Vault, args []string) (bool, error) {
+	list := (args[0] == "daftar-luar" || args[0] == "cek-luar") && len(args) == 1
+	if !list && (args[0] != "ambil" || len(args) != 2) {
+		return false, nil
+	}
+	o, err := vault.NewRemote(os.Getenv("BACKUP_R2_URL"), os.Getenv("BACKUP_R2_BUCKET"), os.Getenv("BACKUP_R2_ID"), os.Getenv("BACKUP_R2_SECRET"))
+	if err != nil {
+		return true, err
+	}
+	if o == nil {
+		return true, errors.New("tempat cadangan di luar server belum dipasang")
+	}
+	if !list {
+		if err = o.Fetch(ctx, v, args[1]); err != nil {
+			return true, err
+		}
+		r, err := v.Check(args[1])
+		if err != nil {
+			return true, fmt.Errorf("berkasnya sudah diambil, tapi tidak bisa dibuka: %w", err)
+		}
+		fmt.Printf("Beres. %d tabel, %d baris, dibuat %s\n", r.Tables, r.Rows, r.Head.At.Format(time.RFC3339))
+		return true, nil
+	}
+	if args[0] == "cek-luar" {
+		if err = o.Probe(ctx, v); err != nil {
+			return true, err
+		}
+		fmt.Println("Bisa ditulis dan dibaca lagi")
+		return true, nil
+	}
+	rows, err := o.List(ctx)
+	for _, x := range rows {
+		fmt.Printf("%s  %s  %d byte\n", x.Name, x.At.Format(time.RFC3339), x.Size)
+	}
+	return true, err
+}
+
 func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -32,11 +73,14 @@ func run(args []string) error {
 		return errors.New(usage)
 	}
 	dir := os.Getenv("BACKUP_DIR")
-	if len(args) == 2 {
+	if len(args) == 2 && args[0] != "ambil" {
 		dir = filepath.Dir(args[1])
 	}
 	v, err := vault.New(os.Getenv("BACKUP_DATABASE_URL"), os.Getenv("BACKUP_KEY"), dir)
 	if err != nil {
+		return err
+	}
+	if done, err := outside(ctx, v, args); done || err != nil {
 		return err
 	}
 	var r vault.Report

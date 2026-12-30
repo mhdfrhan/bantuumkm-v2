@@ -42,4 +42,12 @@ const nota = (id, x = {}) => ({ isi: { id_kirim: id, isi: [], cara_bayar: 'tunai
   simpan.penuh = true; const h = await g.bayar(nota('1')); cek('nggak bisa dicatat berarti nggak dikirim', !h.ok && h.galat.kode === 'gagal_simpan' && S.kali === 0);
   simpan.penuh = false; S.mode = 'tolak'; await g.bayar(nota('1')); cek('yang ditolak langsung dilepas', !g.punya('u', 'c').length);
 }
+{
+  const { S, simpan, g } = buat();
+  S.mode = 'hilang'; await g.bayar(nota('1'));
+  const umur = (hari) => simpan.tulis(simpan.baca().map((x) => ({ ...x, waktu: new Date(Date.now() - hari * 86400000).toISOString() })));
+  S.mode = 'ok'; umur(44); const kali = S.kali; await g.cek('u', 'c'); cek('44 hari masih dikirim ulang', S.kali === kali + 1);
+  S.mode = 'hilang'; await g.bayar(nota('2')); umur(46); S.mode = 'ok'; const k2 = S.kali;
+  const t = await g.cek('u', 'c'); cek('46 hari nggak dikirim lagi, tapi dilaporkan ragu', S.kali === k2 && t.ditolak[0]?.ragu === true && !g.punya('u', 'c').length);
+}
 console.log(`${n - gagal} dari ${n} lolos`); if (gagal) process.exit(1);

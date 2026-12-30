@@ -73,7 +73,7 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | Cadangan terenkripsi dan bisa dipulihkan ke database kosong | ADA di disk server | Diuji 25 Des 2026. Salinan di luar server lewat R2 di Fase 9 |
 | Retensi dan penghapusan data pribadi, salinan audit tahan ubah | SEBAGIAN | Pembuangan terjadwal ADA. Sisanya Fase 9 dan 10 |
 | Enkripsi kontak pelanggan | ADA | `TestDebts` membaca langsung isi database |
-| CSP dengan nonce, HSTS | HSTS dan CSP server ADA. Dashboard ADA tanpa nonce, situs dan admin BELUM | Dashboard hanya boleh menghubungi alamat sendiri dan server kita, percobaan kirim ke alamat lain ditolak browser 24 Des 2026. Nonce di T11 |
+| CSP dengan nonce, HSTS | ADA. Dashboard dan admin dengan nonce, situs publik tanpa nonce supaya tetap cepat ([0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)), 30 Des 2026 | Dashboard hanya boleh menghubungi alamat sendiri dan server kita, percobaan kirim ke alamat lain ditolak browser 24 Des 2026. Skrip yang disisipkan tidak jalan di dashboard dan admin, diuji 30 Des 2026 |
 | Pemeriksaan celah dependensi | ADA untuk server | govulncheck 25 Des 2026 dengan Go 1.27.5: tidak ada temuan. Paket tampilan belum diperiksa |
 | Pengujian balapan data (`-race`) | BELUM | Perlu gcc 64-bit atau CI. OPS-01 |
 | Tinjauan keamanan independen | BELUM | T11, wajib sebelum pilot berbayar |

@@ -20,7 +20,7 @@ Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Atu
 
 ## Menutup masa uji
 Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-masa-uji.md).
-- [ ] Hapus semua data yang didaftarkan orang selama masa uji. Tanya pemilik dulu. Server menolak menyala dengan penyedia bayar asli selama tagihan simulasinya masih ada.
+- [ ] Hapus semua data yang didaftarkan orang selama masa uji: `sudo bantuumkm masa-uji-tutup` buat menghitung, lalu `masa-uji-tutup HAPUS`. Poster dan Saldo ikut dimatikan. Tanya pemilik dulu. Server menolak menyala dengan penyedia bayar asli selama tagihan simulasinya masih ada.
 - [ ] Kosongkan `MASA_UJI` di rahasia server, lalu pasang penyedia bayar asli.
 - [ ] Matikan poster "Masa uji" di admin, Tulisan, Poster.
 - [ ] Tutup Saldo lagi sampai dicek orang hukum.
@@ -54,7 +54,7 @@ Ketemu waktu dicoba lewat admin 25 Des 2026. Rinciannya di [rencana bisnis](../r
 - [ ] Harga Kuota WA di bawah biaya aslinya. Jangan dijual sebelum diubah.
 - [x] Aplikasi HP menandai fitur yang belum dijual sebagai "Segera" dan tidak menyarankannya. 27 Des 2026.
 - [ ] Pengingat booking otomatis menunggu WA resmi. Sekarang staf mengabari sendiri lewat tombol WA.
-- [ ] Poin buat kerjaan dan pesanan yang dibayar belakangan belum dihitung.
+- [x] Poin buat kerjaan dan pesanan yang dibayar belakangan dihitung sesudah lunas. Dibuktikan 30 Des 2026.
 - [ ] Label di printer label menunggu alat asli. Yang sudah jalan stiker A4 dari browser.
 - [x] Alat: tahap beli ke pemasok, daftar uji, panduan, dan link lacak. 27 Des 2026.
 - [ ] Foto di laporan alat rusak, nunggu tempat simpan berkas (Fase 9).
@@ -87,7 +87,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Isi persyaratan yang disetujui saat daftar masih sementara. Naikkan versinya di server kalau teks akhirnya jadi.
 - [ ] Jalur sengketa nomor WA yang dipakai orang lain.
 - [ ] Kebijakan privasi dan syarat ditinjau pihak yang kompeten.
-- [ ] CSP dengan nonce, HSTS, dan cookie sesi khusus tiap alamat.
+- [x] CSP dengan nonce di dashboard dan admin, HSTS, dan cookie sesi khusus tiap alamat. Situs publik memakai CSP tanpa nonce, supaya tetap cepat. 30 Des 2026.
 
 ## Yang masih pura-pura
 - [ ] Notifikasi: riwayat dan lonceng sudah dari server. Yang dikirim ke layar HP belum ada, sampai N1 sampai N3 di [notifikasi](../rancangan/notifikasi.md) selesai, termasuk uji di HP asli.
@@ -104,7 +104,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [x] Formulir kontak masuk ke admin, menu Tiket. 28 Des 2026. `SITE_ORIGINS` wajib diisi alamat situs asli.
 - [ ] Kontak asli diisi di admin, Pengaturan. Yang kosong tidak ditampilkan.
 - [ ] Proxy produksi memakai HTTP/2 dan tidak menahan SSE, supaya dapur dan papan kerja langsung berubah.
-- [ ] Masa simpan cadangan ditulis di kebijakan privasi, karena data usaha yang ditutup masih ada di cadangan sampai masanya habis.
+- [x] Masa simpan cadangan ditulis di kebijakan privasi, 30 Des 2026, karena data usaha yang ditutup masih ada di cadangan sampai masanya habis.
 - [ ] Biaya nota, langganan, titip jual, dan bahan titipan dicoba di HP asli.
 - [ ] Tombol coba cepat di halaman daftar dan masuk dihapus atau dipindah ke mode demo yang terpisah dari akun asli.
 - [ ] Data di localStorage (`bantuumkm-contoh`) berhenti dipakai. Nama, nomor, dan uang pelanggan asli tidak boleh disimpan di sana. Kalimat “cuma tersimpan di browser” di situs dan dashboard ikut diganti.
@@ -128,12 +128,12 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Aplikasi mengirim waktu jual tanpa internet ke server. Servernya sudah menyimpannya terpisah dari waktu terkirim, 25 Des 2026.
 - [ ] Di dashboard, kalau jawaban server hilang lalu panel bayar ditutup dan dibuka lagi, nomor kirimnya baru. Nota yang sama harus tetap dikenali. Di aplikasi HP sudah beres 27 Des 2026.
 - [x] Modal disimpan sampai seperseribu rupiah per satuan dasar. 28 Des 2026.
-- [ ] Retur paket memakai isi paket sekarang. Server sudah menahan supaya yang balik tidak lebih dari yang dulu keluar, tapi bisa kurang kalau isinya diubah.
+- [x] Retur paket memakai isi paket waktu dijual, walau isinya sudah diubah. Dibuktikan 30 Des 2026.
 - [ ] Batas diskon awal tiap peran (kasir 5%, manajer 20%) disetujui pemilik.
 - [x] Catatan aktivitas, persetujuan harga, retur, dan nomor seri dibaca dari server. 25 Des 2026.
 - [x] Catat uang yang dikembalikan pemasok setelah retur belanja yang sudah lunas. 24 Des 2026, di browser.
 - [x] Aturan meja, jaminan, batas utang, termin, dan stok bahan baru diperiksa di browser. Server harus memeriksa ulang. Sudah, 25 Des 2026.
-- [ ] Pelayan bisa mencatat pesanan tanpa hak menerima uang. Sekarang masih butuh hak kasir.
+- [x] Pelayan bisa mencatat pesanan tanpa hak menerima uang.
 
 - [x] Admin versi server tidak membawa tombol coba per peran, kode `123456`, dan data contoh. Jangan merilisnya dengan `NEXT_PUBLIC_SUMBER=contoh`. 25 Des 2026.
 - [x] Admin versi server tidak memakai data contoh di localStorage (`bantuumkm-admin`). 25 Des 2026.
@@ -146,7 +146,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Buat Admin Utama pertama dengan `go run ./cmd/admin buat <email> <nama>`, dan pastikan minimal dua orang punya peran itu supaya tidak terkunci di luar.
 - [ ] Coba pulihkan cadangan ke database kosong di server asli dengan `cmd/backup`, lalu catat lamanya. Memulihkan sengaja tidak punya tombol di admin.
 - [ ] Pindah ke server sendiri waktu pengguna mulai banyak, atau sebelum menerima uang pelanggan. Sekarang berbagi dengan dua proyek lain ([0026](../decisions/0026-berbagi-server.md)).
-- [ ] Cadangan disalin ke Cloudflare R2. Sebelum itu, server rusak berarti cadangannya ikut hilang.
+- [ ] Cadangan disalin ke Cloudflare R2. Programnya sudah ada, menunggu akun R2 dan `sudo bantuumkm cadangan-pasang`. Sebelum itu, server rusak berarti cadangannya ikut hilang.
 - [ ] Ganti tulisan “Sekarang masih versi percobaan ya” di admin, menu Tulisan, Kabar di bawah tombol.
 - [ ] Tulis artikel asli. Tiga artikel contoh cuma ada di mode contoh.
 - [ ] Coba tombol bagikan di HP asli setelah domainnya jadi. Instagram dan TikTok muncul lewat tombol Lainnya, karena keduanya tidak punya tautan berbagi dari web.
@@ -167,8 +167,9 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [x] Isi paket, harga Khusus, tawaran, tiket, dan pesanan alat dari admin sampai ke pelanggan. 25 Des 2026.
 - [x] Absensi memakai jam server, bukan jam HP. 25 Des 2026.
 - [ ] Data absensi dan foto wajah dimasukkan ke kebijakan privasi.
-- [ ] Foto absen yang lewat 30 hari tidak bisa dibuka lagi, tapi baru terbuang saat ada yang absen berfoto di usaha itu. Pasang pembuangan terjadwal.
-- [ ] Teks lisensi OpenCV dipasang di halaman lisensi web dan aplikasi, karena pola pengenal wajahnya berasal dari sana. Cek lagi teks aslinya waktu itu.
+- [x] Foto absen yang lewat 30 hari dibuang perawatan terjadwal, walau tidak ada yang absen lagi.
+- [x] Teks lisensi OpenCV (BSD 3 pasal, versi 4.4.0) dipasang di situs, `/lisensi`. 30 Des 2026.
+- [ ] Aplikasi HP juga perlu menampilkan lisensi itu sebelum masuk Play Store.
 - [ ] Kamera absen di aplikasi HP dicoba di HP murah asli. Kodenya sudah ada, 27 Des 2026.
 - [ ] Aplikasi HP dirilis dengan kunci tanda tangan sendiri. Sekarang masih kunci percobaan bawaan Expo. Kuncinya disimpan di luar Git dan ada salinannya.
 - [ ] `aplikasi_min` di admin tidak boleh lebih tinggi dari versi di `apps/mobile/app.json`, atau semua orang tertolak.

@@ -17,6 +17,7 @@ export default function Privasi() {
       ['Kalau tim kami bantu kamu', 'Tim kami cuma lihat data yang perlu buat bantu kamu, dan setiap akses dicatat.'],
       ['Hak kamu', 'Kamu bisa minta salinan data, benerin yang salah, atau minta datanya dihapus. Akun bisa kamu tutup sendiri dari Akunku, dan datanya dihapus sesudah 30 hari. Beberapa catatan mungkin perlu disimpan lebih lama karena aturan hukum.'],
       ['Disimpan berapa lama', 'Catatan usahamu disimpan selama akunnya ada. Riwayat coba masuk dibuang sesudah 30 hari, dan pesan dari formulir situs dibuang 180 hari sesudah selesai dibalas.'],
+      ['Salinan cadangan', 'Tiap hari catatan di server kami disalin, supaya nggak hilang kalau servernya rusak. Salinannya dikunci dulu sebelum disimpan, dan dibuang sendiri paling lama sesudah 90 hari. Jadi data yang udah dihapus masih bisa ada di salinan lama sampai waktunya dibuang. Kalau salinannya kami titip juga di Cloudflare, perusahaan penyimpanan dari luar negeri, yang dititip tetap yang terkunci dan mereka nggak bisa bukanya.'],
       ['Halaman ini', 'Halaman yang lagi kamu buka ini nggak nyimpan data pribadi kamu.'],
     ]} />
   );

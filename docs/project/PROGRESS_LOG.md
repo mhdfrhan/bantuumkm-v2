@@ -1,12 +1,24 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
-## 30 Des 2026 — Admin dari mana saja, belum dipasang
+## 30 Des 2026 — Sisa MVP, task 1 sampai 8, belum dipasang
+[Rencananya](../rancangan/rencana-sisa-mvp.md), [keputusannya](../decisions/0034-cadangan-luar-dan-kabar-tim.md). Migrasi baru 00060 dan 00061.
+- **Cadangan ke R2:** dikirim, dibaca ulang, gagalnya tampil di admin, dan bisa diambil lagi. **R2 sungguhan belum dicoba**, baru tiruan.
+- **Kabar ke tim:** email ke Admin Utama kalau server bermasalah. Belum jalan sampai kunci Resend dipasang.
+- **Hitungan:** poin yang dibayar belakangan, retur paket, dan jawaban server yang hilang ternyata sudah benar, dibuktikan dengan merusak penjaganya. Satu celah ditutup: nota yang lebih tua dari 45 hari tidak dikirim ulang, karena server cuma mengingat nomor kirim 60 hari.
+- **Pelayan:** sudah bisa mencatat pesanan tanpa menyentuh uang. Catatan lamanya yang ketinggalan.
+- **Halaman:** masa simpan cadangan di Privasi, halaman Lisensi, dan batas simpan cadangan jadi paling lama 90 hari.
+- **Menutup masa uji:** perintah `masa-uji-tutup`. Bawaannya cuma menghitung.
+- **Pengaman halaman:** 52 halaman dibuka di versi jadi tanpa ada yang keblokir. Tiga cara menyisipkan skrip mati di dashboard dan admin.
+- **Beban di laptop:** 30 toko, 120 orang, 20 detik: 3.235 nota, tidak ada yang gagal, stok dan laci semuanya cocok. Mencatat nota p95 257 ms. Laporan belum ikut diukur. Server asli **belum diukur**.
+
+## 30 Des 2026 — Admin dari mana saja, terpasang
 - **Isi:** `alamat-tim semua` melepas pagar alamat admin di produksi, sesuai [keputusan 0033](../decisions/0033-admin-dari-mana-saja.md). Situs, dashboard, dan admin punya ikon. Situs dan dashboard punya gambar bagikan.
 - **Dibetulkan:** tombol coba WA menyebut keadaan server sebelum memeriksa sesinya.
 - **Diuji:** semua jalur admin tanpa masuk, dan tebakan dari alamat yang berganti-ganti.
+- **Terpasang:** versi `f5aa73a57284`, 30 Des 2026, bareng ajakan cek email. Tanpa migrasi baru. Proyek lain tidak tersentuh.
 
-## 30 Des 2026 — Ajakan cek email, belum dipasang
+## 30 Des 2026 — Ajakan cek email, terpasang
 - **Isi:** satu ajakan di Beranda pemilik, di web dan aplikasi HP. Ditutup sekali, tidak muncul lagi di perangkat itu. Tidak tampil selama pengirim emailnya mati. Halaman Privasi menyebut Resend.
 - **Kata sandi:** yang baru mendaftar tidak ditanya lagi selama sejam pertama. Sesudahnya, atau kalau emailnya mau diganti, tetap ditanya.
 - **Diuji:** tanpa masuk, lewat sejam, mengganti email orang tanpa kata sandi, kode salah, dan membanjiri satu kotak surat. Tampilannya dilihat di 360 dan 1280.

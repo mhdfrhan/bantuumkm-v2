@@ -287,3 +287,31 @@ func TestSameNoteThroughBothDoors(t *testing.T) {
 	is(t, "balapan", row(k.notes(), k.stock("Teh"), k.drawer()), "15 84 80000")
 	k.balanced()
 }
+
+// Nomor kirim nota biasa dibuang sesudah 60 hari. Nota yang dikirim lagi sesudah itu tidak boleh jadi nota kedua.
+func TestVeryOldOfflineNoteWaits(t *testing.T) {
+	k := newTill(t)
+	c := k.cashier.client
+	tea := k.add("Teh", "pcs", "5000", "100", nil)
+	aged := func(days int) string {
+		t.Helper()
+		k.allow()
+		x := k.paper(tea, "1", "5000", "5000", nil)
+		c.key = x["id"].(uuid.UUID).String()
+		read[contract.SaleResult](t, k.as(c, "POST", "/sales", m{"cart": m{"lines": []m{{"product_id": tea.Id, "unit_id": tea.Units[0].Id, "quantity": "1"}}}, "method": "cash", "received": "5000"}))
+		if _, err := admin.Exec(t.Context(), `UPDATE offline_permits SET issued_at = issued_at - make_interval(days => $3), expires_at = expires_at - make_interval(days => $3) WHERE tenant_id = $1 AND id = $2`, k.tenant, k.permit.Id, days); err != nil {
+			t.Fatal(err)
+		}
+		if days > 60 {
+			if _, err := admin.Exec(t.Context(), `DELETE FROM idempotency_keys WHERE tenant_id = $1 AND key = $2`, k.tenant, x["id"]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		x["sold_at"] = time.Now().AddDate(0, 0, -days)
+		return k.results(k.send(c, x))
+	}
+	is(t, "44 hari masih dikenali", aged(44), "posted")
+	is(t, "61 hari ditahan", aged(61), "review TOO_OLD")
+	is(t, "tidak dobel", row(k.notes(), k.stock("Teh"), k.drawer()), "2 98 10000")
+	k.balanced()
+}

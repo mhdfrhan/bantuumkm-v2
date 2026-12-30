@@ -411,6 +411,23 @@ func (d *Desk) home() (any, error) {
 				add(x.ID, x.Title, "Gangguan belum selesai", true, "/kesehatan")
 			}
 		}
+		text, note, err := d.backupTodo()
+		if err != nil {
+			return nil, err
+		}
+		if text != "" {
+			add("cadangan", text, note, true, "/kesehatan?bagian=cadangan")
+		}
+		open, err := d.OpenAlerts(d.ctx, d.now.Add(-alertAfter))
+		if err != nil {
+			return nil, err
+		}
+		for _, x := range open {
+			// Tiga ini punya baris sendiri dengan tautan yang lebih pas.
+			if x.ID != "cadangan" && x.ID != "wa" && x.ID != "obrolan" {
+				add("server-"+x.ID, x.Title, x.Note, true, "/kesehatan")
+			}
+		}
 	}
 	if see("sistem") {
 		note, err := d.waTodo()

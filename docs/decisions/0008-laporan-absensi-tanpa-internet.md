@@ -19,7 +19,7 @@ Fase 4 di [PETA_SERVER](../project/PETA_SERVER.md). Aturan absensinya dari [arah
 - **Tidak ada yang menyetujui izin atau membetulkan jamnya sendiri.** Tiap betulan mencatat jam lama, jam baru, siapa, dan alasannya.
 
 ### Asal pola wajah
-`packages/data/src/muka-pola.ts` diringkas dari `lbpcascade_frontalface.xml` di folder `data/lbpcascades` milik [OpenCV](https://github.com/opencv/opencv). Salinannya diambil dari paket scikit-image 0.26.0 di komputer pengembang. Berkasnya tidak membawa teks lisensi sendiri. OpenCV memakai BSD 3 pasal sampai versi 4.4 dan Apache 2.0 sejak 4.5. Teks lisensinya wajib ikut dipasang sebelum rilis, sudah dicatat di [SEBELUM_RILIS](../project/SEBELUM_RILIS.md). Kode pencarinya ditulis sendiri.
+`packages/data/src/muka-pola.ts` diringkas dari `lbpcascade_frontalface.xml` di folder `data/lbpcascades` milik [OpenCV](https://github.com/opencv/opencv). Salinannya diambil dari paket scikit-image 0.26.0 di komputer pengembang. Berkasnya tidak membawa teks lisensi sendiri. OpenCV memakai BSD 3 pasal sampai versi 4.4 dan Apache 2.0 sejak 4.5. Teks lisensinya terpasang di `/lisensi` sejak 30 Des 2026, yang di aplikasi HP belum ([SEBELUM_RILIS](../project/SEBELUM_RILIS.md)). Kode pencarinya ditulis sendiri.
 
 ## Nota tanpa internet
 - **HP meminta izin dulu selagi ada internet.** Izinnya untuk satu kasir dan satu laci, paling lama 8 jam, 100 nota, dan Rp5.000.000. Cuma tunai.

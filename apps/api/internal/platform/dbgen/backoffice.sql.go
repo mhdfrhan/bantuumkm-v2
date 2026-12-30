@@ -70,6 +70,30 @@ func (q *Queries) AddonUsed(ctx context.Context, sku string) (AddonUsedRow, erro
 	return i, err
 }
 
+const alertReaders = `-- name: AlertReaders :many
+SELECT email FROM backoffice.members WHERE role_id = 'utama' AND active AND ready_at IS NOT NULL AND deleted_at IS NULL ORDER BY created_at, id LIMIT 3
+`
+
+func (q *Queries) AlertReaders(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, alertReaders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var email string
+		if err := rows.Scan(&email); err != nil {
+			return nil, err
+		}
+		items = append(items, email)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const answerClaim = `-- name: AnswerClaim :execrows
 UPDATE hardware_claims SET status = $2, answer = $3, new_serial = $4, home_courier = $5, home_tracking = $6 WHERE id = $1 AND status = $7
 `
@@ -138,6 +162,20 @@ func (q *Queries) BackupDropped(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const backupOutside = `-- name: BackupOutside :exec
+UPDATE backoffice.backups SET outside_tried_at = now(), outside_problem = $2, outside_at = CASE WHEN $2::text = '' THEN now() END WHERE id = $1 AND outside_at IS NULL
+`
+
+type BackupOutsideParams struct {
+	ID      uuid.UUID
+	Problem string
+}
+
+func (q *Queries) BackupOutside(ctx context.Context, arg BackupOutsideParams) error {
+	_, err := q.db.Exec(ctx, backupOutside, arg.ID, arg.Problem)
+	return err
+}
+
 const cancelSpending = `-- name: CancelSpending :execrows
 UPDATE backoffice.expenses SET cancelled_at = now(), cancelled_by = $2, cancel_reason = $3 WHERE id = $1 AND cancelled_at IS NULL
 `
@@ -154,6 +192,27 @@ func (q *Queries) CancelSpending(ctx context.Context, arg CancelSpendingParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const countAlertLetters = `-- name: CountAlertLetters :one
+SELECT count(*) FILTER (WHERE at > $1::timestamptz) AS day, (count(*) FILTER (WHERE at > $2::timestamptz) > 0)::boolean AS just FROM backoffice.alert_letters
+`
+
+type CountAlertLettersParams struct {
+	Day time.Time
+	Gap time.Time
+}
+
+type CountAlertLettersRow struct {
+	Day  int64
+	Just bool
+}
+
+func (q *Queries) CountAlertLetters(ctx context.Context, arg CountAlertLettersParams) (CountAlertLettersRow, error) {
+	row := q.db.QueryRow(ctx, countAlertLetters, arg.Day, arg.Gap)
+	var i CountAlertLettersRow
+	err := row.Scan(&i.Day, &i.Just)
+	return i, err
 }
 
 const countPromo = `-- name: CountPromo :one
@@ -252,6 +311,15 @@ func (q *Queries) DeviceOrdered(ctx context.Context, device string) (int64, erro
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const dropAlertLetter = `-- name: DropAlertLetter :exec
+DELETE FROM backoffice.alert_letters WHERE id = $1
+`
+
+func (q *Queries) DropAlertLetter(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, dropAlertLetter, id)
+	return err
 }
 
 const dropAnnouncement = `-- name: DropAnnouncement :exec
@@ -458,7 +526,7 @@ func (q *Queries) FindArticle(ctx context.Context, id uuid.UUID) (BackofficeArti
 }
 
 const findBackup = `-- name: FindBackup :one
-SELECT id, started_at, finished_at, status, file, bytes, rows, tables, digest, checked_at, auto, member_name, problem FROM backoffice.backups WHERE id = $1
+SELECT id, started_at, finished_at, status, file, bytes, rows, tables, digest, checked_at, auto, member_name, problem, outside_at, outside_tried_at, outside_problem FROM backoffice.backups WHERE id = $1
 `
 
 func (q *Queries) FindBackup(ctx context.Context, id uuid.UUID) (BackofficeBackup, error) {
@@ -478,6 +546,9 @@ func (q *Queries) FindBackup(ctx context.Context, id uuid.UUID) (BackofficeBacku
 		&i.Auto,
 		&i.MemberName,
 		&i.Problem,
+		&i.OutsideAt,
+		&i.OutsideTriedAt,
+		&i.OutsideProblem,
 	)
 	return i, err
 }
@@ -798,6 +869,20 @@ func (q *Queries) InsertAddonVersion(ctx context.Context, arg InsertAddonVersion
 	return err
 }
 
+const insertAlertLetter = `-- name: InsertAlertLetter :exec
+INSERT INTO backoffice.alert_letters (id, at) VALUES ($1, $2)
+`
+
+type InsertAlertLetterParams struct {
+	ID uuid.UUID
+	At time.Time
+}
+
+func (q *Queries) InsertAlertLetter(ctx context.Context, arg InsertAlertLetterParams) error {
+	_, err := q.db.Exec(ctx, insertAlertLetter, arg.ID, arg.At)
+	return err
+}
+
 const insertArticle = `-- name: InsertArticle :exec
 INSERT INTO backoffice.articles (id, slug, title, summary, topic, cover, cover_alt, body, minutes, author_id, author_name) VALUES ($1, $2, $3, $4, $5, $11, $6, $7, $8, $9, $10)
 `
@@ -834,7 +919,7 @@ func (q *Queries) InsertArticle(ctx context.Context, arg InsertArticleParams) er
 }
 
 const insertBackup = `-- name: InsertBackup :one
-INSERT INTO backoffice.backups (auto, member_name) VALUES ($1, $2) RETURNING id, started_at, finished_at, status, file, bytes, rows, tables, digest, checked_at, auto, member_name, problem
+INSERT INTO backoffice.backups (auto, member_name) VALUES ($1, $2) RETURNING id, started_at, finished_at, status, file, bytes, rows, tables, digest, checked_at, auto, member_name, problem, outside_at, outside_tried_at, outside_problem
 `
 
 type InsertBackupParams struct {
@@ -859,6 +944,9 @@ func (q *Queries) InsertBackup(ctx context.Context, arg InsertBackupParams) (Bac
 		&i.Auto,
 		&i.MemberName,
 		&i.Problem,
+		&i.OutsideAt,
+		&i.OutsideTriedAt,
+		&i.OutsideProblem,
 	)
 	return i, err
 }
@@ -1458,6 +1546,39 @@ func (q *Queries) ListAddonRows(ctx context.Context) ([]AddonVersion, error) {
 	return items, nil
 }
 
+const listAlerts = `-- name: ListAlerts :many
+SELECT id, title, note, since, told_at, next_at, cleared_at, owes_end FROM backoffice.alerts ORDER BY since, id FOR UPDATE
+`
+
+func (q *Queries) ListAlerts(ctx context.Context) ([]BackofficeAlert, error) {
+	rows, err := q.db.Query(ctx, listAlerts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BackofficeAlert{}
+	for rows.Next() {
+		var i BackofficeAlert
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Note,
+			&i.Since,
+			&i.ToldAt,
+			&i.NextAt,
+			&i.ClearedAt,
+			&i.OwesEnd,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listArticles = `-- name: ListArticles :many
 SELECT id, slug, title, summary, topic, cover, cover_alt, minutes, status, author_id, author_name, published_at, created_at, updated_at, version, deleted_at FROM backoffice.articles ORDER BY updated_at DESC, id LIMIT 2000
 `
@@ -1519,7 +1640,7 @@ func (q *Queries) ListArticles(ctx context.Context) ([]ListArticlesRow, error) {
 }
 
 const listBackups = `-- name: ListBackups :many
-SELECT id, started_at, finished_at, status, file, bytes, rows, tables, digest, checked_at, auto, member_name, problem FROM backoffice.backups ORDER BY started_at DESC LIMIT 200
+SELECT id, started_at, finished_at, status, file, bytes, rows, tables, digest, checked_at, auto, member_name, problem, outside_at, outside_tried_at, outside_problem FROM backoffice.backups ORDER BY started_at DESC LIMIT 200
 `
 
 func (q *Queries) ListBackups(ctx context.Context) ([]BackofficeBackup, error) {
@@ -1545,6 +1666,9 @@ func (q *Queries) ListBackups(ctx context.Context) ([]BackofficeBackup, error) {
 			&i.Auto,
 			&i.MemberName,
 			&i.Problem,
+			&i.OutsideAt,
+			&i.OutsideTriedAt,
+			&i.OutsideProblem,
 		); err != nil {
 			return nil, err
 		}
@@ -2098,6 +2222,36 @@ func (q *Queries) MoveOrder(ctx context.Context, arg MoveOrderParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const openAlerts = `-- name: OpenAlerts :many
+SELECT id, title, note FROM backoffice.alerts WHERE cleared_at IS NULL AND since <= $1::timestamptz ORDER BY since, id
+`
+
+type OpenAlertsRow struct {
+	ID    string
+	Title string
+	Note  string
+}
+
+func (q *Queries) OpenAlerts(ctx context.Context, before time.Time) ([]OpenAlertsRow, error) {
+	rows, err := q.db.Query(ctx, openAlerts, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpenAlertsRow{}
+	for rows.Next() {
+		var i OpenAlertsRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.Note); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pauseGroup = `-- name: PauseGroup :exec
 UPDATE business_groups SET paused_at = CASE WHEN $2::text IS NULL THEN NULL ELSE coalesce(paused_at, now()) END, pause_reason = $2 WHERE id = $1
 `
@@ -2441,6 +2595,36 @@ func (q *Queries) RetirePlan(ctx context.Context, plan string) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const saveAlert = `-- name: SaveAlert :exec
+INSERT INTO backoffice.alerts (id, title, note, since, told_at, next_at, cleared_at, owes_end) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, since = excluded.since, told_at = excluded.told_at, next_at = excluded.next_at, cleared_at = excluded.cleared_at, owes_end = excluded.owes_end
+`
+
+type SaveAlertParams struct {
+	ID        string
+	Title     string
+	Note      string
+	Since     time.Time
+	ToldAt    *time.Time
+	NextAt    time.Time
+	ClearedAt *time.Time
+	OwesEnd   bool
+}
+
+func (q *Queries) SaveAlert(ctx context.Context, arg SaveAlertParams) error {
+	_, err := q.db.Exec(ctx, saveAlert,
+		arg.ID,
+		arg.Title,
+		arg.Note,
+		arg.Since,
+		arg.ToldAt,
+		arg.NextAt,
+		arg.ClearedAt,
+		arg.OwesEnd,
+	)
+	return err
+}
+
 const saveAnnouncement = `-- name: SaveAnnouncement :exec
 INSERT INTO announcements (id, title, body, important, groups, starts_at, ends_at, is_on) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (id) DO UPDATE SET title = excluded.title, body = excluded.body, important = excluded.important, groups = excluded.groups, starts_at = excluded.starts_at, ends_at = excluded.ends_at, is_on = excluded.is_on
@@ -2762,6 +2946,15 @@ func (q *Queries) StopSpending(ctx context.Context, arg StopSpendingParams) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const sweepAlertLetters = `-- name: SweepAlertLetters :exec
+DELETE FROM backoffice.alert_letters WHERE at < $1
+`
+
+func (q *Queries) SweepAlertLetters(ctx context.Context, at time.Time) error {
+	_, err := q.db.Exec(ctx, sweepAlertLetters, at)
+	return err
 }
 
 const sweepAppSessions = `-- name: SweepAppSessions :execrows

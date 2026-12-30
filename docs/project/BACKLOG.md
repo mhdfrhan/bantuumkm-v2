@@ -136,7 +136,7 @@ Diperbarui 28 Des 2026. Nomor T mengikuti [backlog v2](../blueprint-v2/implement
 - **Diterima bila:** Tiap pola punya layar sendiri, alurnya bisa selesai, dan rapi di Advan A10.
 - **Risiko:** Aturan di tampilan dianggap sah padahal server belum memeriksanya
 - **Uji:** uji-layanan, alur di browser, 320 sampai 1360, lalu tablet asli
-- **Sisa:** Pelayan belum bisa membuka Pesanan tanpa hak kasir
+- **Sisa:** tidak ada. Pelayan mencatat pesanan tanpa hak kasir, dijaga `TestWaiterTakesOrders`
 
 ### FE-04 · Diskon, ganti harga, dan rincian modal di tampilan
 - **Deskripsi:** Bagian tampilan dari T03-E, disimpan di browser dulu. Diskon per barang dan per nota, ganti harga dengan alasan, batas tiap peran, rincian modal.

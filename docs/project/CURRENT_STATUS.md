@@ -1,5 +1,7 @@
 # Status sekarang
-Diperbarui 29 Des 2026.
+Diperbarui 30 Des 2026.
+
+**Menunggu dipasang:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2, email kabar tim, dan beban di server asli belum terbukti.
 
 **Baru dipasang, tapi belum menyala:** kode lupa kata sandi lewat WA, pengaturan nomornya di admin, dan cadangan waktu WA berhenti ([0029](../decisions/0029-kode-lewat-wa.md)), 29 Des 2026. Menunggu nomor WA khusus dan izin memasang GOWA. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan.
 
@@ -20,7 +22,7 @@ Diperbarui 29 Des 2026.
 | Server | Laporan, absensi, nota tanpa internet, barang, stok, belanja, kasir, kas, retur, pelanggan, dan pengeluaran teruji. Akun, pemulihan, karyawan, undangan, peran, cabang, fitur, jatah paket, Sampah, dan audit teruji di PostgreSQL sementara. Email belum terkirim sungguhan. Sepuluh kategori terpisah dan bisa dijeda satu per satu, tapi aturan khasnya belum diisi. Belum dipasang di mana pun |
 | Toko online | Halaman, pesanan, chat, dan pengecekan tim jadi di web, aplikasi HP, dan admin. Bayar di halaman dan Biteship tersembunyi. Penjualannya masih draf |
 | Database | Lima puluh lima migrasi inti dan migrasi sepuluh kategori teruji dari database kosong. Belum ada database tetap |
-| Admin | Semua menu lewat server sendiri. Tim bisa membetulkan data usaha, tagihan, dan pengaturan tanpa membuka database. Ada pantauan server, cadangan terkunci, perawatan terjadwal, dan artikel. Cadangan belum tersimpan di luar server |
+| Admin | Semua menu lewat server sendiri. Tim bisa membetulkan data usaha, tagihan, dan pengaturan tanpa membuka database. Ada pantauan server, cadangan terkunci, perawatan terjadwal, dan artikel. Kiriman cadangan ke R2 sudah dibuat, menunggu akunnya |
 | Aplikasi (`apps/mobile`) | Semua layar lewat server. Jualan tunai tanpa internet, PIN tiap orang, sidik jari, daftar HP, Sampah, kamera, printer Bluetooth, dan notifikasi di dalam aplikasi sudah jadi. Versi rilisnya jalan di emulator Android. HP asli, printer asli, dan iPhone belum dicoba. Versi contohnya tetap ada buat pengembangan |
 | Pembayaran langganan | SumoPod dan Midtrans jalan di mode uji, dipilih dari admin. Uang balik diajukan pelanggan, dicek tim, lalu dikirim manual. Belum menerima uang sungguhan: webhook dan kunci asli dipasang di Fase 9 |
 | AI | Isi otomatis di tambah barang, belanja, dan atur meja lewat server. Baru diuji dengan model tiruan, model asli menunggu kunci. Tanya AI dan cerita waktu daftar lewat server, sudah dicoba dengan NVIDIA asli 26 Des 2026 |

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -68,6 +69,31 @@ type Health struct {
 	Mail       int64      `json:"surat_antre"`
 	OldestMail *time.Time `json:"surat_tertua"`
 	LastBackup *time.Time `json:"cadangan_terakhir"`
+	// Outside kosong berarti tempat di luar servernya belum dipasang.
+	Outside *OutsideState `json:"cadangan_luar"`
+	// Alerts berarti tim dikabari lewat email kalau servernya bermasalah.
+	Alerts bool `json:"kabar_tim"`
+}
+
+type OutsideState struct {
+	Last    *time.Time `json:"terakhir"`
+	Problem string     `json:"masalah"`
+}
+
+// outsideState membaca dari daftar yang sama dengan layarnya, yang terbaru dulu.
+func outsideState(rows []dbgen.BackofficeBackup) *OutsideState {
+	out := &OutsideState{}
+	for i, b := range rows {
+		if i == 0 || out.Problem == "" {
+			out.Problem = b.OutsideProblem
+		}
+		if b.OutsideAt != nil {
+			// Yang diukur umur isinya, bukan kapan dikirim. Cadangan lama yang baru sampai tetap cadangan lama.
+			out.Last = &b.StartedAt
+			break
+		}
+	}
+	return out
 }
 
 const step = 15 * time.Minute
@@ -80,7 +106,7 @@ func share(u *pulse.Use) float64 {
 }
 
 func (d *Desk) health() (any, error) {
-	out := Health{At: d.now, Programs: []Program{}, History: []Point{}, Database: Database{Biggest: []Table{}}}
+	out := Health{At: d.now, Alerts: d.svc.Post != nil, Programs: []Program{}, History: []Point{}, Database: Database{Biggest: []Table{}}}
 	rows, err := d.ListSamples(d.ctx)
 	if err != nil {
 		return nil, err
@@ -152,6 +178,9 @@ func (d *Desk) health() (any, error) {
 			break
 		}
 	}
+	if d.svc.Outside != nil {
+		out.Outside = outsideState(backups)
+	}
 	return out, err
 }
 
@@ -170,10 +199,12 @@ type Backup struct {
 	Auto     bool       `json:"otomatis"`
 	By       string     `json:"oleh"`
 	Problem  string     `json:"masalah"`
+	Outside  *time.Time `json:"luar"`
+	Trouble  string     `json:"luar_masalah"`
 }
 
 func backup(b dbgen.BackofficeBackup) Backup {
-	return Backup{b.ID, b.StartedAt, b.FinishedAt, b.Status, b.Bytes, b.Rows, b.Tables, b.Digest, b.CheckedAt, b.Auto, b.MemberName, b.Problem}
+	return Backup{b.ID, b.StartedAt, b.FinishedAt, b.Status, b.Bytes, b.Rows, b.Tables, b.Digest, b.CheckedAt, b.Auto, b.MemberName, b.Problem, b.OutsideAt, b.OutsideProblem}
 }
 
 func (d *Desk) backups() (any, error) {
@@ -331,6 +362,70 @@ func (s *Service) dropOld(ctx context.Context, days time.Duration) (dropped int6
 	return dropped, nil
 }
 
+// sendOutside mengirim cadangan terbaru yang belum ada di luar server. Yang gagal dicoba lagi setengah jam kemudian.
+// Jalan di belakang, supaya kiriman yang lambat tidak menahan jadwal yang lain.
+func (s *Service) sendOutside(ctx context.Context, rows []dbgen.BackofficeBackup) {
+	if s.Vault == nil || s.Outside == nil {
+		return
+	}
+	i := slices.IndexFunc(rows, func(b dbgen.BackofficeBackup) bool { return b.Status == "jadi" })
+	if i < 0 {
+		return
+	}
+	b := rows[i]
+	// Sekali terbukti sampai, tidak dikirim lagi.
+	if b.OutsideAt != nil || (b.OutsideTriedAt != nil && s.Now().Sub(*b.OutsideTriedAt) < 30*time.Minute) || !s.sending.TryLock() {
+		return
+	}
+	go func() {
+		defer s.sending.Unlock()
+		slow, cancel := context.WithTimeout(ctx, backupTime)
+		defer cancel()
+		problem := ""
+		if err := s.Outside.Send(slow, s.Vault, b.File, b.Digest); err != nil {
+			slog.ErrorContext(ctx, "cadangan belum sampai di luar server", "error", err)
+			problem = cut(strings.ToUpper(err.Error()[:1])+err.Error()[1:], 200)
+		}
+		// Server yang sedang dimatikan bukan kegagalan. Sesudah menyala, kirimannya dicoba lagi.
+		if ctx.Err() != nil {
+			return
+		}
+		if err := s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error {
+			return q.BackupOutside(ctx, dbgen.BackupOutsideParams{ID: b.ID, Problem: problem})
+		}); err != nil {
+			slog.ErrorContext(ctx, "hasil kiriman cadangan tidak tercatat", "error", err)
+		}
+	}()
+}
+
+const outsideMissing = "Cadangan belum disimpan di luar server"
+
+// backupTodo memberi tahu di Beranda. Cadangan yang berhenti diam-diam baru terasa waktu datanya sudah hilang.
+func (d *Desk) backupTodo() (text, note string, err error) {
+	if d.svc.Vault == nil {
+		return "Cadangan data belum disiapkan", "Kalau servernya rusak, semua datanya hilang", nil
+	}
+	rows, err := d.ListBackups(d.ctx)
+	if err != nil {
+		return "", "", err
+	}
+	limit := time.Duration(d.set.Int("alarm_cadangan")) * time.Hour
+	i := slices.IndexFunc(rows, func(b dbgen.BackofficeBackup) bool { return b.Status == "jadi" })
+	if i < 0 || d.now.Sub(rows[i].StartedAt) > limit {
+		return "Cadangan data telat", "Belum ada yang baru sesuai jadwalnya", nil
+	}
+	if d.svc.Outside == nil {
+		return outsideMissing, "Kalau servernya rusak, cadangannya ikut hilang", nil
+	}
+	if x := outsideState(rows); x.Last == nil || d.now.Sub(*x.Last) > limit {
+		if x.Problem == "" {
+			x.Problem = "Kirimannya belum sampai"
+		}
+		return "Cadangan belum sampai di luar server", x.Problem, nil
+	}
+	return "", "", nil
+}
+
 /* Perawatan */
 
 type Swept struct {
@@ -457,6 +552,10 @@ func (s *Service) Watch(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	for {
+		// Duluan dan terpisah, supaya jadwal yang gagal tidak ikut membungkam kabarnya.
+		if err := s.Alert(ctx); err != nil && ctx.Err() == nil {
+			slog.ErrorContext(ctx, "keadaan server belum terpantau", "error", err)
+		}
 		if err := s.tick(ctx); err != nil && ctx.Err() == nil {
 			slog.ErrorContext(ctx, "jadwal server admin gagal", "error", err)
 		}
@@ -487,6 +586,7 @@ func (s *Service) tick(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
+	s.sendOutside(ctx, backups)
 	if s.Vault != nil && set.On("cadangan_auto") {
 		turn, due := lastTurn(now, "", set.Int("cadangan_jam")), true
 		for _, b := range backups {

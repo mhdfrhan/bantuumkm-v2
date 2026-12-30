@@ -142,6 +142,44 @@ wa_copot() {
 }
 
 # Kuncinya diketik sendiri di sini, tidak tampil di layar, dan tidak lewat baris perintah.
+# Cadangan di luar server. Kuncinya dicoba dulu sebelum layanannya dinyalakan ulang.
+cadangan_pasang() {
+  butuh_rahasia
+  local kini akun ember nomor rahasia k
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  echo "Sebelum lanjut, di Cloudflare R2: ember khusus cadangan, aturan kunci (bucket lock) 30 hari, aturan buang 90 hari,"
+  echo "dan kunci Object Read & Write yang cuma berlaku buat ember itu."
+  read -rp "Alamat S3 dari Cloudflare (https://....r2.cloudflarestorage.com): " akun || true
+  read -rp "Nama ember: " ember || true
+  read -rp "Access Key ID: " nomor || true
+  read -rsp "Secret Access Key, tidak akan tampil: " rahasia || true
+  echo
+  [[ "$akun" =~ ^https://[0-9a-f]{32}(\.eu)?\.r2\.cloudflarestorage\.com$ ]] || gagal "Alamatnya bukan alamat R2. Salin tanpa nama ember di belakangnya. Tidak ada yang diubah"
+  [[ "$ember" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] || gagal "Nama embernya belum benar. Tidak ada yang diubah"
+  [[ "$nomor" =~ ^[A-Za-z0-9]{16,128}$ && "$rahasia" =~ ^[A-Za-z0-9/+=]{32,128}$ ]] || gagal "Kuncinya kosong atau ada huruf asing. Tidak ada yang diubah"
+  kunci
+  tulis BACKUP_R2_URL "$akun"; tulis BACKUP_R2_BUCKET "$ember"; tulis BACKUP_R2_ID "$nomor"; tulis BACKUP_R2_SECRET "$rahasia"
+  if ! VERSI=$kini luar backup cek-luar || ! nyalakan "$kini"; then
+    for k in URL BUCKET ID SECRET; do tulis "BACKUP_R2_$k" ""; done
+    nyalakan "$kini" || true
+    gagal "Tempat cadangannya belum bisa dipakai. Dibalikkan seperti semula"
+  fi
+  bilang "Cadangan sekarang ikut disimpan di luar server. Hasil kirimannya tampil di admin, Server, Cadangan data"
+}
+cadangan_copot() {
+  butuh_rahasia
+  local kini k
+  kini=$(versi_kini)
+  [ -n "$(nilai BACKUP_R2_URL)" ] || gagal "Tempat cadangan di luar server tidak terpasang"
+  kunci
+  for k in URL BUCKET ID SECRET; do tulis "BACKUP_R2_$k" ""; done
+  nyalakan "$kini" || gagal "Belum bisa menyala. Lihat: ./bantu.sh log"
+  bilang "Dilepas. Cadangan yang sudah di R2 tidak dihapus. Kuncinya di Cloudflare sebaiknya ikut dicabut"
+}
+# Dijalankan dari layanan admin, karena cuma dia yang punya kuncinya dan jalan ke internet.
+luar() { dc run --rm --no-deps -T api-admin "$@" < /dev/null; }
+
 email_pasang() {
   butuh_rahasia
   local kini kunci_email
@@ -303,6 +341,43 @@ masa_uji() {
   bilang "Masa uji nyala"
 }
 
+# Bawaannya cuma menghitung. Menghapus baru jalan kalau HAPUS ditulis, lalu jumlahnya diketik ulang orangnya.
+masa_uji_tutup() {
+  [ $# = 0 ] || [ "$*" = HAPUS ] || gagal "Pakai: ./bantu.sh masa-uji-tutup, atau ./bantu.sh masa-uji-tutup HAPUS"
+  butuh_rahasia
+  local kini isi hitungan berkas yakin
+  kini=$(versi_kini)
+  [ -n "$kini" ] || gagal "Belum ada yang terpasang"
+  [ "$(nilai MASA_UJI)" = ya ] && [ -z "$(nilai PAYMENT_PROVIDER)" ] || gagal "Server ini tidak di masa uji. Tidak ada yang dihapus"
+  export VERSI=$kini
+  if [ $# = 0 ]; then
+    kerja setup setup tutup-uji || gagal "Belum bisa dihitung"
+    echo "Belum ada yang dihapus. Yang disimpan: isian tim, harga, tulisan, artikel, dan pengaturan."
+    echo "Kalau sudah yakin: ./bantu.sh masa-uji-tutup HAPUS"
+    return
+  fi
+  kunci
+  bilang "Berhentikan layanan dulu, supaya tidak ada yang masuk di tengahnya"
+  dc stop api api-admin || { nyalakan "$kini" || true; gagal "Layanannya tidak mau berhenti. Tidak ada yang dihapus"; }
+  batal() { nyalakan "$kini" || true; gagal "$1"; }
+  isi=$(kerja setup setup tutup-uji) || batal "Belum bisa dihitung. Tidak ada yang dihapus"
+  echo "$isi"
+  hitungan=$(sed -n 's/^HITUNGAN \([0-9]*-[0-9]*-[0-9]*\)$/\1/p' <<< "$isi")
+  [ -n "$hitungan" ] || batal "Hitungannya tidak terbaca. Tidak ada yang dihapus"
+  bilang "Cadangkan, lalu baca ulang cadangannya"
+  cadangkan || batal "Cadangannya tidak jadi. Tidak ada yang dihapus"
+  berkas=$(kerja --entrypoint ls restore -t /cadangan | grep -E '^[A-Za-z0-9._-]+\.btb$' | head -n 1) || true
+  [ -n "$berkas" ] && kerja restore backup cek "/cadangan/$berkas" || batal "Cadangannya tidak bisa dibaca ulang. Tidak ada yang dihapus"
+  echo "Semua usaha dan akun di atas akan hilang. Kalau salah, bisa balik lewat: ./bantu.sh pulihkan $berkas"
+  read -r -p "Ketik HAPUS ${hitungan%%-*} USAHA buat lanjut: " yakin || true
+  [ "$yakin" = "HAPUS ${hitungan%%-*} USAHA" ] || batal "Dibatalkan. Tidak ada yang dihapus"
+  kerja setup setup tutup-uji "$hitungan" || batal "Tidak ada yang dihapus"
+  sed -i 's/^MASA_UJI=.*/MASA_UJI=/' "$RAHASIA"
+  nyalakan "$kini" || gagal "Datanya sudah dikosongkan, tapi belum bisa menyala. Lihat: ./bantu.sh log"
+  VERSI=$kini dc run --rm --no-deps -T api-admin admin masa-uji-selesai || gagal "Datanya sudah dikosongkan, tapi poster dan Saldo belum dimatikan. Matikan lewat admin"
+  bilang "Masa uji ditutup. Pendaftaran masih mengikuti pengaturan di admin, dan pembayaran tutup sampai penyedia aslinya dipasang"
+}
+
 kembali() {
   butuh_rahasia
   kunci
@@ -356,12 +431,17 @@ case ${1:-} in
   kembali) shift; kembali "$@" ;;
   alamat-tim) shift; alamat_tim "$@" ;;
   masa-uji) masa_uji ;;
+  masa-uji-tutup) shift; masa_uji_tutup "$@" ;;
   wa-pasang) wa_pasang ;;
   wa-copot) wa_copot ;;
   email-pasang) email_pasang ;;
   email-copot) email_copot ;;
   cadangkan) butuh_rahasia; [ -n "$(versi_kini)" ] || gagal "Belum ada yang terpasang"; cadangkan ;;
   daftar-cadangan) butuh_rahasia; VERSI=$(versi_kini) kerja --entrypoint ls restore -lh /cadangan ;;
+  cadangan-pasang) cadangan_pasang ;;
+  cadangan-copot) cadangan_copot ;;
+  cadangan-luar) butuh_rahasia; VERSI=$(versi_kini) luar backup daftar-luar ;;
+  cadangan-ambil) shift; [ $# = 1 ] && [[ $1 =~ ^[A-Za-z0-9._-]+\.btb$ ]] || gagal "Pakai: ./bantu.sh cadangan-ambil <nama berkas>. Daftarnya: ./bantu.sh cadangan-luar"; butuh_rahasia; VERSI=$(versi_kini) luar backup ambil "$1" ;;
   pulihkan) shift; pulihkan "$@" ;;
   admin-pertama) shift; [ $# -ge 2 ] || gagal "Pakai: ./bantu.sh admin-pertama <email> <nama>"; butuh_rahasia; VERSI=$(versi_kini) dc run --rm --no-deps -T api-admin admin buat "$@" ;;
   status) butuh_rahasia; echo "Versi: $(versi_kini)"; VERSI=$(versi_kini) dc ps ;;
@@ -377,9 +457,13 @@ Pakai: ./bantu.sh <perintah>
   alamat-tim <alamat>|semua               ganti siapa yang bisa membuka admin
   cadangkan                               bikin cadangan sekarang
   daftar-cadangan                         lihat cadangan di server
+  cadangan-pasang, cadangan-copot         simpan cadangan di luar server juga (R2)
+  cadangan-luar                           lihat cadangan yang ada di luar server
+  cadangan-ambil <berkas>                 ambil dari luar server, lalu bisa dipulihkan
   pulihkan <berkas>                       pulihkan ke database baru
   admin-pertama <email> <nama>            tautan buat Admin Utama pertama
   masa-uji                                simulasi bayar, pendaftaran dibuka, dan poster masa uji
+  masa-uji-tutup [HAPUS]                  hitung data percobaan, atau hapus semuanya
   wa-pasang, wa-copot                     penghubung WA buat kode lupa kata sandi
   email-pasang, email-copot               pengirim kode lewat email
   status, log [layanan]                   lihat keadaannya

@@ -406,6 +406,10 @@ func TestTeamMoney(t *testing.T) {
 }
 
 func TestTeamSettings(t *testing.T) {
+	t.Cleanup(func() {
+		force(t, `DELETE FROM backoffice.secrets WHERE id = 'ai'`)
+		force(t, `DELETE FROM addon_versions WHERE sku LIKE 'jasa\_%'`)
+	})
 	o := newOffice(t)
 	a := o.main()
 	c := client{ip: newIP()}
@@ -733,7 +737,7 @@ func TestBackupAndUpkeep(t *testing.T) {
 func TestTeamMigrationGoesBack(t *testing.T) {
 	ctx := context.Background()
 	up, down := "", ""
-	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql", "00033_flexible_addons.sql", "00034_money_back.sql", "00035_hardware_steps.sql", "00036_custom_prepaid.sql", "00044_site_letters.sql", "00051_posters.sql", "00052_storefront.sql", "00054_expenses.sql", "00056_recovery_help.sql", "00057_app_stays.sql"} {
+	for _, name := range []string{"00015_admin.sql", "00016_payments.sql", "00017_costs.sql", "00018_gateways.sql", "00032_setup_sessions.sql", "00033_flexible_addons.sql", "00034_money_back.sql", "00035_hardware_steps.sql", "00036_custom_prepaid.sql", "00044_site_letters.sql", "00051_posters.sql", "00052_storefront.sql", "00054_expenses.sql", "00056_recovery_help.sql", "00057_app_stays.sql", "00060_backup_outside.sql", "00061_alerts.sql"} {
 		raw, err := os.ReadFile("../../migrations/" + name)
 		if err != nil {
 			t.Fatal(err)

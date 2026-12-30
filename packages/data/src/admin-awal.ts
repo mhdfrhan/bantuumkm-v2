@@ -82,7 +82,7 @@ const setelan = (): Setelan[] => [
   S('rawat_tutup', 'Perawatan', 'Tutup layanan selama perawatan', 'Pelanggan lihat kabar perawatan sampai selesai. Biasanya nggak perlu.', 'saklar', 'tidak', { sensitif: true }),
   S('cadangan_auto', 'Cadangan data', 'Cadangan otomatis', 'Semua data disalin sekali sehari dan langsung dikunci.', 'saklar', 'ya', { sensitif: true }),
   S('cadangan_jam', 'Cadangan data', 'Jam cadangan', 'Waktu Jakarta, dari 0 sampai 23.', 'angka', '2', { min: 0, maks: 23, akhiran: 'WIB' }),
-  S('cadangan_simpan', 'Cadangan data', 'Simpan selama', 'Yang lebih lama dihapus sendiri. Tiga yang terakhir selalu disisain.', 'angka', '14', { min: 3, maks: 365, akhiran: 'hari', sensitif: true }),
+  S('cadangan_simpan', 'Cadangan data', 'Simpan selama', 'Yang lebih lama dihapus sendiri. Tiga yang terakhir selalu disisain. Paling lama 90 hari, sesuai janji di halaman Privasi.', 'angka', '14', { min: 3, maks: 90, akhiran: 'hari', sensitif: true }),
   S('alarm_lambat', 'Batas pantauan', 'Jawaban server paling lama', 'Lebih dari ini ditandai di halaman Server.', 'angka', '250', { min: 50, maks: 5000, akhiran: 'milidetik' }),
   S('alarm_antrean', 'Batas pantauan', 'Antrean paling tua', 'Lebih dari ini berarti ada yang macet.', 'angka', '15', { min: 1, maks: 240, akhiran: 'menit' }),
   S('alarm_cadangan', 'Batas pantauan', 'Umur cadangan data', 'Lebih tua dari ini, Beranda langsung ngasih tahu.', 'angka', '26', { min: 1, maks: 168, akhiran: 'jam' }),

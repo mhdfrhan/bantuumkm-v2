@@ -57,6 +57,9 @@ func run(args []string) error {
 		}
 		return err
 	}
+	if len(args) == 1 && args[0] == "masa-uji-selesai" {
+		return s.EndTrial(ctx)
+	}
 	if len(args) > 0 {
 		if len(args) < 3 || args[0] != "buat" {
 			return errors.New(`pakai: admin buat <email> <nama>, atau admin masa-uji`)
@@ -71,6 +74,11 @@ func run(args []string) error {
 		}
 		return nil
 	}
+	if cfg.App.SMTP != nil {
+		s.Post = cfg.App.SMTP.Send
+	} else {
+		slog.Warn("email belum disambung, jadi tim tidak dikabari kalau servernya bermasalah")
+	}
 	app, err := db.Open(ctx, cfg.App.DatabaseURL)
 	if err != nil {
 		return err
@@ -81,6 +89,12 @@ func run(args []string) error {
 		slog.Warn("cadangan data belum disiapkan")
 	} else if s.Vault, err = vault.New(cfg.BackupURL, cfg.BackupKey, cfg.BackupDir); err != nil {
 		return err
+	}
+	if s.Outside, err = vault.NewRemote(cfg.Outside[0], cfg.Outside[1], cfg.Outside[2], cfg.Outside[3]); err != nil {
+		return err
+	}
+	if s.Outside != nil && s.Vault == nil {
+		return errors.New("BACKUP_R2_URL diisi, tapi cadangan datanya sendiri belum disiapkan")
 	}
 	if err = s.Prepare(ctx); err != nil {
 		return err

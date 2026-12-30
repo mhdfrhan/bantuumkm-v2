@@ -27,7 +27,9 @@ import (
 
 // Batas satu izin jualan tanpa internet. Yang lewat batas tidak dibuang, tapi menunggu dicek pemilik.
 const (
-	offlineHours    = 8
+	offlineHours = 8
+	// Nomor kirim nota biasa cuma diingat 60 hari. Lewat dari itu nota yang sama tidak bisa dikenali lagi.
+	offlineOldest   = 45 * 24 * time.Hour
 	offlineNotes    = 100
 	offlineTotal    = money.Rupiah(5_000_000)
 	offlinePerBatch = 20
@@ -411,6 +413,8 @@ func suspicious(ctx context.Context, p *workspace.Place, o dbgen.FindOfflinePerm
 		return problem.Rule("DEVICE_REMOVED", "Perangkatnya udah dihapus dari cabang ini.")
 	case n.SoldAt.Before(o.IssuedAt.Add(-time.Second)) || n.SoldAt.After(o.ExpiresAt) || n.SoldAt.After(time.Now().Add(time.Minute)):
 		return problem.Rule("TIME_ODD", "Jam di perangkatnya nggak cocok.")
+	case time.Since(n.SoldAt) > offlineOldest:
+		return problem.Rule("TOO_OLD", "Notanya udah lebih dari 45 hari. Cocokin dulu sama riwayatnya, siapa tahu udah kecatat.")
 	case sum.Previous != n.Sequence-1:
 		return problem.Rule("SEQUENCE_GAP", "Ada nota sebelum ini yang belum masuk. Tanya kasirnya, ya.")
 	case sum.Notes >= offlineNotes || sum.Total+n.total > offlineTotal:

@@ -452,6 +452,9 @@ UPDATE backoffice.backups SET checked_at = now(), problem = $2 WHERE id = $1;
 -- name: BackupDropped :exec
 UPDATE backoffice.backups SET status = 'dihapus' WHERE id = $1;
 
+-- name: BackupOutside :exec
+UPDATE backoffice.backups SET outside_tried_at = now(), outside_problem = sqlc.arg(problem), outside_at = CASE WHEN sqlc.arg(problem)::text = '' THEN now() END WHERE id = $1 AND outside_at IS NULL;
+
 -- name: ListBackups :many
 SELECT * FROM backoffice.backups ORDER BY started_at DESC LIMIT 200;
 
@@ -563,3 +566,28 @@ UPDATE backoffice.expenses SET last_on = $2 WHERE id = $1 AND monthly AND last_o
 
 -- name: CancelSpending :execrows
 UPDATE backoffice.expenses SET cancelled_at = now(), cancelled_by = $2, cancel_reason = $3 WHERE id = $1 AND cancelled_at IS NULL;
+
+-- name: ListAlerts :many
+SELECT * FROM backoffice.alerts ORDER BY since, id FOR UPDATE;
+
+-- name: OpenAlerts :many
+SELECT id, title, note FROM backoffice.alerts WHERE cleared_at IS NULL AND since <= sqlc.arg(before)::timestamptz ORDER BY since, id;
+
+-- name: SaveAlert :exec
+INSERT INTO backoffice.alerts (id, title, note, since, told_at, next_at, cleared_at, owes_end) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, since = excluded.since, told_at = excluded.told_at, next_at = excluded.next_at, cleared_at = excluded.cleared_at, owes_end = excluded.owes_end;
+
+-- name: CountAlertLetters :one
+SELECT count(*) FILTER (WHERE at > sqlc.arg(day)::timestamptz) AS day, (count(*) FILTER (WHERE at > sqlc.arg(gap)::timestamptz) > 0)::boolean AS just FROM backoffice.alert_letters;
+
+-- name: InsertAlertLetter :exec
+INSERT INTO backoffice.alert_letters (id, at) VALUES ($1, $2);
+
+-- name: SweepAlertLetters :exec
+DELETE FROM backoffice.alert_letters WHERE at < $1;
+
+-- name: AlertReaders :many
+SELECT email FROM backoffice.members WHERE role_id = 'utama' AND active AND ready_at IS NOT NULL AND deleted_at IS NULL ORDER BY created_at, id LIMIT 3;
+
+-- name: DropAlertLetter :exec
+DELETE FROM backoffice.alert_letters WHERE id = $1;

@@ -74,3 +74,42 @@ func (s *Service) OpenTrial(ctx context.Context) (done []string, err error) {
 	})
 	return done, err
 }
+
+// EndTrial mematikan poster masa uji dan Saldo. Pendaftaran tidak disentuh, itu keputusan tim.
+func (s *Service) EndTrial(ctx context.Context) error {
+	if s.Pay.For("fake") != nil {
+		return errors.New("server ini masih di masa uji. Kosongkan MASA_UJI dulu")
+	}
+	return s.DB.Team(ctx, func(_ pgx.Tx, q *dbgen.Queries) error {
+		if err := q.LockTeam(ctx); err != nil {
+			return err
+		}
+		rows, err := q.LoadEdits(ctx)
+		if err != nil {
+			return err
+		}
+		save := func(menu, collection, id, text string, body any) error {
+			raw, err := json.Marshal(body)
+			if err != nil {
+				return err
+			}
+			_, err = q.InsertLog(ctx, dbgen.InsertLogParams{MemberName: "Perintah server", Menu: menu, Collection: &collection, Item: &id, Action: "ubah", Body: text, RequestID: "masa-uji"})
+			return errors.Join(err, q.SaveDocument(ctx, dbgen.SaveDocumentParams{Collection: collection, ID: id, Body: raw}))
+		}
+		if err = save("sistem", "sistem", "saldo_nyala", "Tutup Saldo sesudah masa uji", map[string]string{"nilai": "tidak"}); err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if r.Collection != "poster" || r.ID != trialID || r.Deleted {
+				continue
+			}
+			var p settings.Poster
+			if err = json.Unmarshal(r.Body, &p); err != nil {
+				return err
+			}
+			p.On = false
+			return save("tulisan", "poster", trialID, "Matikan poster masa uji", p)
+		}
+		return nil
+	})
+}

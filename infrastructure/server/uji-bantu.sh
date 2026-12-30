@@ -5,10 +5,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 # Tanpa isian semua bagian jalan bersamaan. Isi nomornya buat menjalankan satu bagian saja.
 if [ $# = 0 ]; then
   H=$(mktemp -d); trap 'rm -rf "$H"' EXIT
-  for n in 1 2 3 4 5 6 7; do (bash ./uji-bantu.sh $n > "$H/$n" 2>&1; echo $? > "$H/$n.kode") & done
+  for n in 1 2 3 4 5 6 7 8; do (bash ./uji-bantu.sh $n > "$H/$n" 2>&1; echo $? > "$H/$n.kode") & done
   wait
-  cat "$H"/[1-7]
-  [ "$(cat "$H"/*.kode | tr -d '\n')" = 0000000 ]
+  cat "$H"/[1-8]
+  [ "$(cat "$H"/*.kode | tr -d '\n')" = 00000000 ]
   exit
 fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -99,6 +99,23 @@ ada "ke database baru" 'bantuumkm_[0-9]*|.*backup pulihkan /cadangan/a.btb' "$(c
 cek "tidak menghapus apa pun" "$(grep -ciE 'drop|volume rm|down' "$T/log")" 0
 
 }
+bagian8() { # Menutup masa uji
+tiru docker 'echo "${VERSI:-}|${NAMA_DB:-}|$*" >> "$T/log"; if [ -s "$T/rusak" ] && grep -qE -f "$T/rusak" <<< "$*"; then exit 1; fi
+case "$*" in *"ls restore -t"*) printf "baru.btb\nlama.btb\n" ;; *"setup tutup-uji") printf "Data percobaan: 3 usaha\nHITUNGAN 3-4-50\n" ;; esac; exit 0'
+siap; b pasang; b masa-uji; cp -r "$T/rumah" "$T/awal"
+uji() { rm -rf "$T/rumah" "$T/rusak"; cp -r "$T/awal" "$T/rumah"; : > "$T/log"; }
+hapus() { grep -c 'tutup-uji 3-4-50' "$T/log"; }
+echo 'HAPUS 3 USAHA' > "$T/ya"; echo 'HAPUS 4 USAHA' > "$T/salah"
+siap; b pasang; : > "$T/log"; MASUK=$T/ya b masa-uji-tutup HAPUS; cek "bukan masa uji" "$kode $(cat "$T/log")" "1 "
+uji; sed -i 's/^PAYMENT_PROVIDER=.*/PAYMENT_PROVIDER=midtrans/' "$T/rumah/rahasia.env"; MASUK=$T/ya b masa-uji-tutup HAPUS; cek "penyedia asli" "$kode $(cat "$T/log")" "1 "
+uji; b masa-uji-tutup; cek "cuma menghitung" "$kode $(hapus)" "0 0"; cek "layanan tidak dimatikan" "$(grep -c ' stop ' "$T/log")" 0; cek "masih masa uji" "$(isi MASA_UJI)" ya
+uji; b masa-uji-tutup hapus; cek "perintah salah ketik" "$kode $(cat "$T/log")" "1 "
+for x in /dev/null "$T/salah"; do uji; MASUK=$x b masa-uji-tutup HAPUS; cek "tanpa ketikan yang pas" "$kode $(hapus) $(isi MASA_UJI)" "1 0 ya"; ada "dinyalakan lagi" 'wait-timeout' "$(tail -n1 "$T/log")"; done
+for r in ' stop ' 'setup tutup-uji$' ' -T backup$' 'ls restore' 'restore backup cek'; do uji; echo "$r" > "$T/rusak"; MASUK=$T/ya b masa-uji-tutup HAPUS; cek "gagal sebelum hapus: $r" "$kode $(hapus) $(isi MASA_UJI)" "1 0 ya"; ada "nyala lagi: $r" 'wait-timeout' "$(tail -n1 "$T/log")"; done
+uji; echo 'tutup-uji 3-4-50' > "$T/rusak"; MASUK=$T/ya b masa-uji-tutup HAPUS; cek "ditolak databasenya" "$kode $(isi MASA_UJI)" "1 ya"; ada "nyala lagi sesudah ditolak" 'wait-timeout' "$(tail -n1 "$T/log")"
+uji; MASUK=$T/ya b masa-uji-tutup HAPUS; cek "ditutup" "$kode $(hapus) $(isi MASA_UJI)" "0 1 "; ada "cadangan yang dibaca ulang" 'backup cek /cadangan/baru.btb' "$(cat "$T/log")"
+urut=$(grep -oE ' stop api|-T backup$|backup cek|tutup-uji 3-4-50|wait-timeout|masa-uji-selesai' "$T/log" | tr -s ' \n' ' '); cek "urutannya" "$urut" " stop api -T backup backup cek tutup-uji 3-4-50 wait-timeout masa-uji-selesai "
+}
 bagian7() { # Server bersama, dan siapa yang boleh membuka admin
 siap; cek "sendiri tidak berbagi" "$(isi BERBAGI)" ""
 mulai; b siapkan produksi contoh.id berbagi; cek "siapkan berbagi" "$kode" 0; cek "tercatat berbagi" "$(isi BERBAGI)" ya
@@ -128,6 +145,16 @@ echo bbb222 > "$T/versi"; : > "$T/log"; b pasang; cek "perbarui dengan wa" "$kod
 b wa-copot; cek "wa copot" "$kode" 0; cek "alamat wa kosong" "$(isi GOWA_URL)" ""; ada "wadahnya dibuang" 'rm -sf gowa' "$(cat "$T/log")"; cek "datanya tidak dibuang" "$(grep -c 'volume' "$T/log")" 0; b wa-copot; cek "copot dua kali" "$kode" 1
 siap; b pasang; echo 'profile wa.*wait-timeout' > "$T/rusak"; b wa-pasang; cek "wa gagal" "$kode" 1; cek "wa dibalikkan" "$(isi GOWA_URL)" ""; cek "yang terakhir tanpa wa" "$(grep wait-timeout "$T/log" | tail -n1 | grep -c 'profile wa')" 0
 siap; b pasang; sed -i 's#^GOWA_URL=.*#GOWA_URL=https://lain.id#' "$T/rumah/rahasia.env"; b wa-pasang; cek "alamat wa lain tidak ditimpa" "$(isi GOWA_URL)" https://lain.id
+# Cadangan di luar server
+siap; b pasang; AK=https://$(printf 'a%.0s' $(seq 32)).r2.cloudflarestorage.com; ID=$(printf 'i%.0s' $(seq 32)); SR=$(printf 's%.0s' $(seq 64))
+r2() { printf '%s\n' "$@" > "$T/kunci"; MASUK=$T/kunci b cadangan-pasang; }
+for x in "https://jahat.test ember-uji $ID $SR" "$AK/ember-uji ember-uji $ID $SR" "http${AK#https} ember-uji $ID $SR" "$AK Ember#x $ID $SR" "$AK ember-uji pendek $SR" "$AK ember-uji $ID a#b" "$AK.jahat.test ember-uji $ID $SR"; do r2 $x; cek "R2 ditolak: ${x:0:60}" "$kode" 1; cek "R2 tetap kosong" "$(isi BACKUP_R2_URL)$(isi BACKUP_R2_SECRET)" ""; done
+echo 'backup cek-luar' > "$T/rusak"; r2 $AK ember-uji $ID $SR; cek "kunci R2 tidak jalan" "$kode" 1; cek "R2 dibalikkan" "$(isi BACKUP_R2_URL)$(isi BACKUP_R2_SECRET)" ""; rm "$T/rusak"
+: > "$T/log"; r2 $AK ember-uji $ID $SR; cek "R2 pasang" "$kode" 0; cek "R2 tersimpan" "$(isi BACKUP_R2_URL) $(isi BACKUP_R2_BUCKET) $(isi BACKUP_R2_ID) $(isi BACKUP_R2_SECRET)" "$AK ember-uji $ID $SR"
+if grep -qF -- "$SR" <<< "$keluar$(cat "$T/log")"; then cek "rahasia R2 tidak tampil" tampil diam; else lolos=$((lolos+1)); fi
+b cadangan-ambil '../rahasia.env'; cek "nama berkas luar ditolak" "$kode" 1; b cadangan-ambil bantu-1.btb; ada "ambil dari luar" 'api-admin backup ambil bantu-1.btb' "$(cat "$T/log")"
+b cadangan-copot; cek "R2 copot" "$kode" 0; cek "kunci R2 dibuang" "$(isi BACKUP_R2_ID)$(isi BACKUP_R2_SECRET)" ""; cek "izin tetap 600" "$(cat "$T/izin")" 600
+
 # Pengirim email
 siap; b pasang; for x in '' pendek 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;reboot' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#x'; do echo "$x" > "$T/kunci"; MASUK=$T/kunci b email-pasang; cek "kunci email ditolak: $x" "$kode" 1; cek "email tetap kosong: $x" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""; done
 K=$(printf 'k%.0s' $(seq 40)); echo "$K" > "$T/kunci"; : > "$T/log"; MASUK=$T/kunci b email-pasang; cek "email pasang" "$kode" 0; cek "kunci email" "$(isi SMTP_PASSWORD)" "$K"; cek "alamat pengirim email" "$(isi SMTP_HOST) $(isi SMTP_USER)" "smtp.resend.com:465 resend"; cek "pengirim email" "$(isi MAIL_FROM)" '"BantuUMKM <kode@contoh.id>"'
@@ -135,5 +162,5 @@ if grep -qF -- "$K" <<< "$keluar$(cat "$T/log")"; then cek "kunci email tidak ta
 b email-copot; cek "email copot" "$kode" 0; cek "kunci email dibuang" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""
 echo 'wait-timeout' > "$T/rusak"; MASUK=$T/kunci b email-pasang; cek "email gagal" "$kode" 1; cek "email dibalikkan" "$(isi EMAIL_PROVIDER)$(isi SMTP_PASSWORD)" ""
 }
-case $1 in 5) bagian5; bagian5b ;; [1-7]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 7"; exit 1 ;; esac
+case $1 in 5) bagian5; bagian5b ;; [1-8]) "bagian$1" ;; *) echo "Bagiannya 1 sampai 8"; exit 1 ;; esac
 echo "bagian $1: $lolos lolos, $salah salah"; [ $salah = 0 ]

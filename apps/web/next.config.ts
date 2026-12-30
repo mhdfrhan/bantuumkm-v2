@@ -8,6 +8,10 @@ export default (phase: string): NextConfig => {
   if (sumber !== 'server' && sumber !== 'contoh') throw new Error('NEXT_PUBLIC_SUMBER cuma boleh "server" atau "contoh".');
   const tokoDi = process.env.NEXT_PUBLIC_TOKO_DOMAIN ?? '';
   if (tokoDi && !/^[a-z0-9.-]+$/.test(tokoDi)) throw new Error('NEXT_PUBLIC_TOKO_DOMAIN cuma nama domainnya, misalnya "bantuumkm.id".');
+  /* Halamannya disimpan jadi supaya cepat dan ringan, jadi nggak bisa memakai kunci acak seperti dashboard. Di alamat ini nggak ada yang masuk akun, dan sesinya ada di alamat server. */
+  const server = sumber === 'contoh' ? '' : ` ${new URL(process.env.NEXT_PUBLIC_ALAMAT_API || 'http://localhost:8080').origin}`;
+  const aturanMuat = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob:${server}`, "font-src 'self'", `connect-src 'self'${server}`,
+    "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'self'"].join('; ');
   return {
     env: { NEXT_PUBLIC_SUMBER: sumber },
     turbopack: { root: path.join(import.meta.dirname, '../..'), resolveAlias: sumber === 'server' ? { '@bantu/data/artikel-contoh': '@bantu/data/tanpa-contoh' } : {} },
@@ -23,6 +27,7 @@ export default (phase: string): NextConfig => {
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ...(phase !== PHASE_DEVELOPMENT_SERVER ? [{ key: 'Content-Security-Policy', value: aturanMuat }] : []),
       ],
     }],
   };
