@@ -91,3 +91,4 @@
 - 2026-12-31 14:55:34 WIB · Versi 4182a0bffd9c terpasang di server asli, sepuluh pemeriksaan beres, tetangga sama, toko percobaan tetap terbuka, jalur baru menolak kunci palsu. Layar aplikasi HP dilihat lewat browser dengan server uji. Dibetulkan: tombol 7, 14, 30 hari putih di atas putih, dan error isian kalau aplikasi dibuka di browser. APK dibangun ulang sesudahnya.
 - 2026-12-31 16:22:08 WIB · Persiapan Play Store jadi di laptop, belum di-commit. Rinciannya di PROGRESS_LOG. Berikutnya: pemilik membuat kunci dan akun Play.
 - 2026-12-31 16:30:49 WIB · Persiapan Play Store tersimpan di GitHub (8804095). Naskah privasi dan syarat ditulis ulang di laptop, menunggu persetujuan pemilik. Berikutnya: pasang naskahnya, dan pemilik mendaftar akun Play.
+- 2026-12-31 16:42:03 WIB · Naskah privasi dan syarat terpasang di server asli, versi 650203a97084, sepuluh pemeriksaan beres. Berikutnya: pemilik mendaftar akun Play dari langkah 1 panduan.

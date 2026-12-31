@@ -221,7 +221,7 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 - [ ] Pengeluaran rutin yang asli dicatat di admin, Tagihan, Pengeluaran: server, domain, gaji, dan aplikasi langganan.
 
 ## Play Store
-- [ ] Naskah privasi dan syarat 31 Des 2026 disetujui pemilik, lalu dipasang. Di laptop sudah ditulis ulang dan tulisan "Ini masih rancangan" sudah diganti; di server asli masih yang lama.
+- [x] Naskah privasi dan syarat 31 Des 2026 terpasang di server asli, dan tulisan "Ini masih rancangan" sudah hilang.
 - [ ] Halaman toko online belum punya tautan ke kebijakan privasi, padahal pembeli mengisi nama, nomor, dan alamat di sana.
 - [ ] Lokasi server ditulis di kebijakan privasi, sesudah pemilik memastikan negaranya.
 - [ ] Kontak di admin diisi.

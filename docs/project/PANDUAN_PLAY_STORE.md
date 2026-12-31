@@ -60,6 +60,6 @@ Halo, aku lagi nyiapin aplikasi BantuUMKM buat nyatet jualan dan stok. Boleh ban
 Sesudah 14 hari, tekan **Minta akses produksi** dan jawab pertanyaannya dari catatan penguji. Biasanya dijawab dalam 7 hari. Sesudah lolos, terbit bertahap.
 
 ## Yang harus beres sebelum langkah 6
-- [ ] Kebijakan privasi masih bertuliskan "Ini masih rancangan". Isinya perlu kamu setujui dulu.
+- [x] Kebijakan privasi sudah ditulis ulang dan tampil di situs, 31 Des 2026.
 - [ ] Kontak di admin masih kosong, padahal Google melihat halaman Kontak.
 - [ ] Uji di HP asli: kamera absen, printer, pemindai, dan notifikasi toko.

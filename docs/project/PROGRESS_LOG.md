@@ -2,7 +2,7 @@
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
 ## 31 Des 2026 — Naskah privasi dan syarat
-- **Status:** Jadi di laptop, menunggu persetujuan pemilik. Belum di-commit dan belum dipasang.
+- **Status:** Terpasang di server asli 31 Des 2026, versi `650203a97084`, atas perintah pemilik. Sepuluh pemeriksaan server beres, layanan tetangga tidak berubah, dan naskah barunya sudah tampil di situs.
 - **Isi baru di privasi:** siapa kami, data yang tercatat sendiri, karyawan, pembeli toko online, pembayaran, cara menjaga data, penutupan akun, anak-anak, dan perubahan aturan. **Di syarat:** toko online dan akses tim. Versi syarat jadi 2026-12-31.
 - **Dicocokkan ke kode:** masa simpan 30, 90, dan 180 hari, data yang dikunci, catatan tiap data usaha dibuka tim, dan yang dihapus waktu akun ditutup.
 - **Testing:** cek tipe empat aplikasi, isi bawaan admin sama dengan server, halamannya dilihat di laptop dan HP.
