@@ -1,8 +1,15 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 31 Des 2026 — Naskah privasi dan syarat
+- **Status:** Jadi di laptop, menunggu persetujuan pemilik. Belum di-commit dan belum dipasang.
+- **Isi baru di privasi:** siapa kami, data yang tercatat sendiri, karyawan, pembeli toko online, pembayaran, cara menjaga data, penutupan akun, anak-anak, dan perubahan aturan. **Di syarat:** toko online dan akses tim. Versi syarat jadi 2026-12-31.
+- **Dicocokkan ke kode:** masa simpan 30, 90, dan 180 hari, data yang dikunci, catatan tiap data usaha dibuka tim, dan yang dihapus waktu akun ditutup.
+- **Testing:** cek tipe empat aplikasi, isi bawaan admin sama dengan server, halamannya dilihat di laptop dan HP.
+- **Kendala tersisa:** belum ditinjau orang hukum.
+
 ## 31 Des 2026 — Persiapan Play Store
-- **Status:** Jadi di laptop, belum di-commit. Server tidak berubah.
+- **Status:** Tersimpan di GitHub (`8804095`). Server tidak berubah.
 - **Keputusan pemilik:** akun Play pribadi, dan paket dibeli lewat web saja ([0040](../decisions/0040-rilis-android.md)).
 - **Pekerjaan yang selesai:** beli paket, fitur tambahan, dan modul khusus dilepas dari aplikasi HP. Pembuat kunci, pembangun kemasan rilis, dan pemeriksa isinya. Naskah, gambar, dan [panduan pemilik](PANDUAN_PLAY_STORE.md).
 - **Testing:** kemasan AAB dan APK jadi dari kunci percobaan: 61 MB, dua jenis prosesor, target Android 36, lolos syarat 16 KB. Penjaga beli dirusak tiga cara dan tertangkap semua. Layar paket dilihat di masa coba, aktif, dan habis.

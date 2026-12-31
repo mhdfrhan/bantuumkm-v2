@@ -168,7 +168,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Baru 4 dari 25 fitur tambahan yang dijual: Tambahan 1 cabang, Tambahan 5 staf, Desain nota premium, dan Bantuan atur usaha. Yang terakhir dikerjakan orang, jadi pastikan timnya siap.
 - [x] Isi paket, harga Khusus, tawaran, tiket, dan pesanan alat dari admin sampai ke pelanggan. 25 Des 2026.
 - [x] Absensi memakai jam server, bukan jam HP. 25 Des 2026.
-- [ ] Kebijakan privasi menyebut jam masuk dan pulang karyawan. Foto wajahnya sudah disebut, termasuk dihapus sesudah 30 hari.
+- [x] Kebijakan privasi menyebut jam masuk dan pulang karyawan. Foto wajahnya sudah disebut, termasuk dihapus sesudah 30 hari.
 - [x] Foto absen yang lewat 30 hari dibuang perawatan terjadwal, walau tidak ada yang absen lagi.
 - [x] Teks lisensi OpenCV (BSD 3 pasal, versi 4.4.0) dipasang di situs, `/lisensi`. 30 Des 2026.
 - [ ] Lisensi OpenCV di aplikasi HP: kodenya jadi 30 Des 2026, di Akunku, dan sudah dilihat di versi web aplikasinya. Belum ikut di aplikasi yang terpasang sekarang.
@@ -214,14 +214,16 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 - [ ] Absen foto muka di HP murah asli: kecepatan, cahaya redup, berjilbab, berkacamata, dan bermasker. Sekarang baru dicoba dengan gambar.
 - [ ] Scanner barcode USB dan Bluetooth asli, di layar Barang, Kasir, Stok, dan Belanja. Sekarang baru ketikan tiruan.
 - [ ] Dua orang mengubah data yang sama bersamaan, dan internet putus di tengah jalan.
-- [ ] Syarat menjelaskan bahwa tim BantuUMKM bisa membuka data usaha untuk membantu. Kebijakan privasi sudah.
+- [x] Syarat menjelaskan bahwa tim BantuUMKM bisa membuka data usaha untuk membantu. Kebijakan privasi sudah.
 - [ ] Formulir modul khusus benar-benar terkirim ke tim.
 - [ ] Daftar bank di `contracts/bank.json` dicocokkan lagi dengan tabel terbaru Bank Indonesia. Kalau diubah, salin juga ke `apps/api/internal/billing/`.
 - [ ] Modal fitur tambahan yang masih **perkiraan** diisi angka aslinya di admin, Tagihan, Untung. Terutama tarif pesan WA dari kartu resmi Meta, harga AI dari penyedia final, dan bayaran tim per jam.
 - [ ] Pengeluaran rutin yang asli dicatat di admin, Tagihan, Pengeluaran: server, domain, gaji, dan aplikasi langganan.
 
 ## Play Store
-- [ ] Kebijakan privasi dan syarat masih bertuliskan "Ini masih rancangan". Isinya disetujui pemilik, lalu `catatanAturan` diganti.
+- [ ] Naskah privasi dan syarat 31 Des 2026 disetujui pemilik, lalu dipasang. Di laptop sudah ditulis ulang dan tulisan "Ini masih rancangan" sudah diganti; di server asli masih yang lama.
+- [ ] Halaman toko online belum punya tautan ke kebijakan privasi, padahal pembeli mengisi nama, nomor, dan alamat di sana.
+- [ ] Lokasi server ditulis di kebijakan privasi, sesudah pemilik memastikan negaranya.
 - [ ] Kontak di admin diisi.
 - [ ] Kunci unggah dibuat pemilik, dan salinannya ada di dua tempat.
 - [ ] Usaha percobaan buat pemeriksa Google dibuat di server asli.

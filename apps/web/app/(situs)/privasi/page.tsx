@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { aturan } from '@bantu/data/aturan';
 import { Naskah } from '@/komponen/naskah';
 
-export const metadata: Metadata = { title: 'Kebijakan privasi', description: 'Rancangan kebijakan privasi BantuUMKM dalam bahasa sederhana.' };
+export const metadata: Metadata = { title: 'Kebijakan privasi', description: 'Kebijakan privasi BantuUMKM dalam bahasa sederhana.' };
 
 export default function Privasi() {
   const isi = aturan('privasi');
