@@ -76,6 +76,7 @@ Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-ma
 - [ ] Buat ulang `server.gen.ts` dengan `openapi-typescript`, menunggu izin memasangnya. `simulated` dan `posters` masih ditulis tangan di `packages/data`.
 
 ## Situs
+- [ ] Matikan Web Analytics di Cloudflare. Cloudflare menyisipkan skripnya ke situs dan ditolak aturan keamanan kita, jadi tidak ada data yang terkirim, cuma muncul pesan salah di konsol browser. Dilihat 31 Des 2026.
 - [x] Pengunjung pertama sesudah layanan dinyalakan ulang tidak lagi melihat halaman bawaan. 29 Des 2026, dijaga `uji-berbagi.sh`.
 
 ## Toko online

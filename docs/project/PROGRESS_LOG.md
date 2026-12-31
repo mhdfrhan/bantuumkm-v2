@@ -5,7 +5,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Keputusan pemilik:** tetap tahap testing dengan pembayaran simulasi. Toko online dibuka buat semua usaha.
 - **Pekerjaan:** migrasi 00069 membuka penjualannya. Tim dikabari lewat email kalau ada toko yang menunggu dicek, paling sering sehari sekali. Tautan privasi dipasang di keranjang toko dan halaman booking. Jawaban AI soal toko online disesuaikan.
 - **Dokumen:** delapan syarat production dan rencana menyalakan tiap fitur tambahan ada di awal [SEBELUM_RILIS](SEBELUM_RILIS.md).
-- **Testing:** semua uji server lolos, sesudah satu uji yang masih menunggu empat fitur dijual disesuaikan jadi lima. Alur pemilik baru sampai pesanan diterima dicoba di laptop. Kabar toko menunggu gagal waktu programnya dirusak.
+- **Status:** Terpasang di server asli 31 Des 2026, versi `309fc7e4b9b1`. Sepuluh pemeriksaan beres, layanan tetangga tidak berubah, dan lima fitur tambahan tercatat dijual.
+- **Testing:** 306 dari 306 uji server lolos, sesudah satu uji yang masih menunggu empat fitur dijual disesuaikan jadi lima. Alur pemilik baru sampai pesanan diterima dicoba di laptop. Kabar toko menunggu gagal waktu programnya dirusak.
 
 ## 31 Des 2026 — Pesan WA otomatis dan kuotanya dimatikan dulu
 - **Keputusan pemilik:** Pesan WhatsApp otomatis dan Kuota pesan dimatikan dulu. Statusnya memang belum pernah dijual. Sekarang tidak dipajang lagi sebagai "Segera" di situs, dashboard, dan saran (`DISIMPAN` di `packages/data/src/tambahan.ts`). Muncul lagi kalau jualannya dibuka dari admin.
