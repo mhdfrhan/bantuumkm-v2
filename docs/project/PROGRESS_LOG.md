@@ -3,6 +3,7 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 
 ## 31 Des 2026 — Pesan WA otomatis dan kuotanya dimatikan dulu
 - **Keputusan pemilik:** Pesan WhatsApp otomatis dan Kuota pesan dimatikan dulu. Statusnya memang belum pernah dijual. Sekarang tidak dipajang lagi sebagai "Segera" di situs, dashboard, dan saran (`DISIMPAN` di `packages/data/src/tambahan.ts`). Muncul lagi kalau jualannya dibuka dari admin.
+- **Status:** Terpasang di server asli, versi `332e245c6d28`, sepuluh pemeriksaan beres.
 - **Yang tidak ikut mati:** kode lupa kata sandi lewat WA, tombol kirim nota ke WA, dan obrolan WA yang dijawab AI.
 - **Testing:** 428 pemeriksaan beli fitur tambahan dan 458 pemeriksaan admin lolos. Ujinya gagal waktu penyembunyinya dilepas.
 

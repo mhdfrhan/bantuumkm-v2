@@ -92,3 +92,4 @@
 - 2026-12-31 16:22:08 WIB · Persiapan Play Store jadi di laptop, belum di-commit. Rinciannya di PROGRESS_LOG. Berikutnya: pemilik membuat kunci dan akun Play.
 - 2026-12-31 16:30:49 WIB · Persiapan Play Store tersimpan di GitHub (8804095). Naskah privasi dan syarat ditulis ulang di laptop, menunggu persetujuan pemilik. Berikutnya: pasang naskahnya, dan pemilik mendaftar akun Play.
 - 2026-12-31 16:42:03 WIB · Naskah privasi dan syarat terpasang di server asli, versi 650203a97084, sepuluh pemeriksaan beres. Berikutnya: pemilik mendaftar akun Play dari langkah 1 panduan.
+- 2026-12-31 19:25:56 WIB · Pesan WA otomatis dan Kuota pesan disembunyikan, terpasang di server asli versi 332e245c6d28. Berikutnya: pemilik memilih urutan sisa rilis.

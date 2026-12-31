@@ -197,7 +197,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [x] Situs asli memakai data server. Usaha contoh dibangun terpisah dengan `NEXT_PUBLIC_SUMBER=contoh`.
 - [ ] Kalau server lebih dari satu, batas permintaan per akun dan per usaha dipindah ke tempat bersama.
 - [x] `TRUSTED_PROXIES` terisi, dan batas percobaan memakai alamat pengunjung. Di server asli semua percobaan masuk tercatat dari luar, tidak ada yang dari alamat proxy, 31 Des 2026.
-- [ ] Lihat pembersihan berkala jalan di server asli. Kodenya sudah ada dan teruji (`TestUpkeepDropsOldLeftovers`), tapi belum pernah tercatat jalan di sana.
+- [ ] Lihat pembersihan berkala jalan di server asli. Kodenya sudah ada dan teruji (`TestUpkeepDropsOldLeftovers`), tapi belum pernah tercatat jalan di sana. Dicek 31 Des 2026: belum gilirannya, pertama jalan Senin 4 Januari 2027 jam 03.00.
 - [x] `pool_max_conns` terisi 20 di server asli, 31 Des 2026.
 - [ ] Migrasi rilis berakhir dengan kode 1 kalau ada kategori yang ditahan. Pasang peringatannya di proses rilis.
 
