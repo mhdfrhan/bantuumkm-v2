@@ -1,13 +1,17 @@
 # Status sekarang
 Diperbarui 31 Des 2026.
 
+**Terpasang 31 Des 2026, versi `4182a0bffd9c`:** semua perbaikan dari uji menyeluruh ([0038](../decisions/0038-aturan-pesanan-toko.md)), alur toko online yang baru, janji bayar bon, dan catatan aktivitas 60 hari ([0039](../decisions/0039-alur-toko-dan-jatuh-tempo.md)). Migrasi baru 00067 dan 00068. Sepuluh pemeriksaan dari luar beres dan aplikasi lain di server tidak berubah. Aplikasi HP-nya dibangun dari kode sesudahnya (satu perbaikan tampilan bon), menunggu dipasang pemilik di HP asli.
+
+**Yang tersisa sebelum dibuka umum:** delapan baris uji yang butuh alat asli (kamera absen, printer, pemindai), notifikasi toko di aplikasi baru, kontak di admin, dan akun Play Store.
+
 **Dicek ke server asli 31 Des 2026:** toko percobaan `kopi-percobaan.bantuumkm.id` sudah menerima satu pesanan sampai jadi pesanan di kasir, dan chat dua arah. Cadangan terjadwal pertama sampai di R2 jam 02.00 WIB. Belum ada absen sama sekali, dan belum ada pesanan atau chat sejak aplikasi terbaru dipasang di HP pemilik.
 
-**Terpasang 30 Des 2026, versi `545c285ff80a`:** revisi dari percobaan toko sungguhan dan isi notifikasi terkunci ([0037](../decisions/0037-isi-notifikasi-terkunci.md)). Migrasi baru 00064 sampai 00066. Aplikasi HP-nya sudah terpasang di HP asli pemilik, notifikasi toko belum dicoba di sana. Alur toko berikutnya menunggu lima keputusan pemilik ([rencananya](../rancangan/rencana-alur-toko.md)).
+**Terpasang 30 Des 2026, versi `545c285ff80a`:** revisi dari percobaan toko sungguhan dan isi notifikasi terkunci ([0037](../decisions/0037-isi-notifikasi-terkunci.md)). Migrasi baru 00064 sampai 00066. Aplikasi HP-nya sudah terpasang di HP asli pemilik, notifikasi toko belum dicoba di sana. 
 
 **Terpasang 30 Des 2026, versi `b9bf1cd077b2`, menyala:** task 11, alamat toko `nama.bantuumkm.id` ([rencananya](../rancangan/rencana-alamat-toko.md)). Dicoba dengan toko percobaan pemilik: pesan, chat, status, dan bagikan ke WA.
 
-**Uji menyeluruh 31 Des 2026:** 513 baris lolos, 1 tinggal dilihat ulang di aplikasi, 8 tidak bisa dicoba di laptop, 13 belum dan semuanya butuh HP tiruan ([daftarnya](UJI_MENYELURUH.md), [sambungannya](PETA_SAMBUNGAN.md), [keputusannya](../decisions/0038-aturan-pesanan-toko.md)). Semua temuan dibetulkan di laptop. Belum di-commit dan belum dipasang.
+**Uji menyeluruh 31 Des 2026:** 513 baris lolos, 1 tinggal dilihat ulang di aplikasi, 8 tidak bisa dicoba di laptop, 13 belum dan semuanya butuh HP tiruan ([daftarnya](UJI_MENYELURUH.md), [sambungannya](PETA_SAMBUNGAN.md), [keputusannya](../decisions/0038-aturan-pesanan-toko.md)). Semua temuan dibetulkan dan terpasang.
 
 **Terpasang 30 Des 2026, versi `ed63bc2aaac1`, kuncinya diterima Google:** task 10, kabar ke layar HP Android ([0036](../decisions/0036-notifikasi-hp.md)). Migrasi baru 00063. Teruji di laptop dengan Google tiruan. Proyek Firebase sudah ada. Kabarnya sudah muncul di HP asli pemilik.
 

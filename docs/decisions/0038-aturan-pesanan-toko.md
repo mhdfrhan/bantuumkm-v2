@@ -1,6 +1,6 @@
 # 0038. Pesanan toko lunas dulu, siap diambil, dan harga yang disetujui
 
-Tanggal: 31 Desember 2026. Status: selesai di laptop, belum di-commit dan belum dipasang. Asalnya dari [uji menyeluruh](../project/UJI_MENYELURUH.md) yang diminta pemilik.
+Tanggal: 31 Desember 2026. Status: terpasang di server 31 Des 2026. Asalnya dari [uji menyeluruh](../project/UJI_MENYELURUH.md) yang diminta pemilik.
 
 ## Keputusan
 - **Lunas dulu.** Pesanan di papan Pesanan tidak bisa Selesai sebelum lunas, dari toko maupun dicatat sendiri. Cara usaha yang memang menagih belakangan tidak berubah.

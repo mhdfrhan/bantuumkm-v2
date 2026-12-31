@@ -6,7 +6,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Yang berubah:** pembeli bisa menandai barangnya sampai, bilang ada masalah, dan minta batal. Penjual punya daftar Perlu dicek, uang muka, dan blokir nomor. Bon punya janji bayar. Aktivitas biasa dibuang sesudah 60 hari.
 - **Perubahan database/API:** Migrasi 00067 dan 00068. Tiga jalur baru, semuanya ikut `TestEveryRouteIsClosed`.
 - **Testing:** uji server penuh 304, 49 uji data, enam pengaman dirusak satu per satu, dan layar web dicoba di 390 dan 1280.
-- **Kendala tersisa:** layar aplikasi HP untuk bagian ini belum dilihat di HP. Tanggal bon belum bisa diubah sesudah notanya jadi.
+- **Terpasang:** server versi `4182a0bffd9c`. Layar aplikasinya dilihat di browser dengan server uji, dan tombol 7, 14, 30 hari yang tidak kelihatan dibetulkan.
+- **Kendala tersisa:** aplikasinya belum dicoba di HP asli. Tanggal bon belum bisa diubah sesudah notanya jadi.
 
 ## 31 Des 2026 — UJI-01 — Uji menyeluruh sebelum rilis
 - **Status:** Uji selesai sebagian, belum ada perbaikan.

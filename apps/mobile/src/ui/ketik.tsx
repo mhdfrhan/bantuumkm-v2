@@ -27,8 +27,9 @@ export function GulungKetik({ ketik, tutup = ketik, ref, onScroll, children, ...
   const geser = useCallback(() => {
     /* Ditunggu sebentar sampai ruang di bawahnya selesai ditambah. */
     setTimeout(() => {
+      if (Platform.OS === 'web') return;
       const isian = TextInput.State.currentlyFocusedInput(), wadah = dalam.current?.getNativeScrollRef();
-      if (Platform.OS === 'web' || !isian || !wadah || !Keyboard.isVisible()) return;
+      if (!isian || !wadah || !Keyboard.isVisible()) return;
       wadah.measureInWindow((_x, y, _l, t) => isian.measureInWindow((_a, atas, _b, tinggi) => {
         /* Isian yang letaknya di luar gulungan ini, misalnya kolom cari di atasnya, dibiarkan. */
         const kurang = atas + tinggi + 28 - (y + t - kini.current);

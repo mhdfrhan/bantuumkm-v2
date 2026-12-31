@@ -1,6 +1,6 @@
 # 0039. Pembeli ikut menyelesaikan pesanan, uang muka, blokir, jatuh tempo bon, dan catatan 60 hari
 
-Tanggal: 31 Desember 2026. Status: selesai. Pemilik menyerahkan lima pertanyaan di [rencana alur toko](../rancangan/rencana-alur-toko.md) ke saran, dan menyetujui tanggal jatuh tempo bon.
+Tanggal: 31 Desember 2026. Status: terpasang di server 31 Des 2026, versi `4182a0bffd9c`. Pemilik menyerahkan lima pertanyaan di [rencana alur toko](../rancangan/rencana-alur-toko.md) ke saran, dan menyetujui tanggal jatuh tempo bon.
 
 ## Keputusan
 - **Pembeli menekan "Udah aku terima"**, cuma dari Dikirim. Yang lunas langsung Selesai, yang belum berhenti di Diterima.

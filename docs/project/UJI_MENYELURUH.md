@@ -3,6 +3,7 @@
 Dijalankan **sesudah semua task MVP selesai**, sebelum aplikasi dibuka untuk umum. Ditulis 30 Des 2026 atas permintaan pemilik.
 
 ## Posisi terakhir
+**Semuanya sudah terpasang di server 31 Des 2026, versi `4182a0bffd9c`.** Bagian baru: TO50 sampai TO56 dan NO23.
 Dicatat 31 Des 2026, 14.04, diperbarui tiap satu langkah selesai. Kalau sesinya putus, lanjut dari baris pertama yang belum **Selesai**.
 
 | Langkah | Status | Keterangan |
@@ -763,7 +764,7 @@ Alur baru di [rencana alur toko](../rancangan/rencana-alur-toko.md) ditambahkan 
 | NO20 | Kabar uang laci selisih | Menyebut selisihnya, cuma ke pengatur kas | L |  |  | Kurang Rp1.000 disebut, yang menutup kas tidak dikabari |
 | NO21 | Kabar kasir belum ditutup | Cuma ke yang membuka | L |  |  | Sesudah 12 jam, cuma ke yang membuka |
 | NO22 | Kabar barang dikembalikan | Menyebut nota dan jumlahnya | L |  |  | Tes TestNotifyFollowsPermissions |
-| NO23 | Kabar utang jatuh tempo | Menyebut siapa dan berapa | T | T | T | Bon belum punya tanggal jatuh tempo, jadi kabarnya memang belum ada |
+| NO23 | Kabar utang jatuh tempo | Menyebut siapa dan berapa | L | L |  | Bon punya janji bayar sejak 31 Des. Kabarnya diuji lewat TestDebtDue, layarnya dilihat di 390. Muncul di HP asli belum dilihat |
 | NO24 | Kabar pengeluaran besar | Menyebut jumlah dan siapa yang mencatat | L |  |  | Di bawah batas tidak dikabari, tepat di batas dikabari |
 | NO25 | Kabar ringkasan harian | Angkanya sama dengan laporan | L |  |  | Jam 20.00, sekali sehari, uangnya cuma ke yang boleh melihat |
 | NO26 | Kabar karyawan telat, minta izin, dan izin dijawab | Menyebut orangnya, sampai ke orang yang tepat | L |  |  | Tes TestNotifyFollowsPermissions |
@@ -1029,6 +1030,13 @@ Semuanya baru ada di laptop. **Belum di-commit dan belum dipasang ke server.** Y
 | KC18 | Tanggal habis garansi harus dihitung sendiri | Tinggal pilih 7, 30, atau 90 hari. Yang lewat ditandai habis | 5 jenis usaha |
 | KC23 | Rincian produksi tidak menampilkan bahan dan tanggalnya | Keduanya tampil | Produksi roti, dan tes server |
 | TO44 | Toko tanpa foto tidak punya gambar waktu dibagikan, dan belum ada QR | Ada gambar pratinjau dan kartu QR siap cetak | Isi QR dicocokkan titik per titik, 0 dari 841 salah. Belum dipindai pakai kamera |
+| TO50 | Pembeli menekan Udah aku terima | Yang lunas Selesai, yang belum berhenti di Diterima dan masuk Perlu dicek | L | L |  | TestBuyerSaysArrived, dan ditekan di browser |
+| TO51 | Pembeli diam sesudah barang dikirim | Dianggap sampai: makanan 3 jam, kurir toko 2 hari, ekspedisi 7 hari. Ambil sendiri tidak pernah | L |  |  | TestStoreArrivesItself dengan jam dimajukan |
+| TO52 | Pembeli bilang ada masalah | Hitungannya berhenti sampai penjual menandai beres | L | L |  | Ditekan dari dua sisi di browser |
+| TO53 | Pembeli minta batal | Cuma sebelum Dikemas, sekali, dan pesanannya terkunci sampai dijawab | L | L |  | Dibatalkan dari layar penjual, stoknya balik. Balikin tunai ditolak kalau kasir belum dibuka |
+| TO54 | Uang muka | Jumlahnya tampil sebelum pesan, dan barangnya tidak bisa disiapkan sebelum dicatat | L | L |  | TestStoreDeposit, tampil di keranjang dan Info toko |
+| TO55 | Blokir nomor pembeli | Nomor itu tidak bisa pesan lagi di toko itu saja | L |  |  | TestStoreBlocksBuyer. Layarnya belum ditekan |
+| TO56 | Aktivitas biasa lewat 60 hari | Dibuang, yang soal uang dan akses tetap ada | L |  |  | TestActivityFades |
 | AK | Formulir masuk dan daftar bisa ditekan sebelum halamannya siap | Tombolnya baru bisa ditekan sesudah siap | Diuji ulang di browser |
 | TA2 | Ruang bolong di Pengeluaran, Fitur tambahan, dan Cabang di laptop | Kartunya mengisi lebar penuh | Dilihat di 1280 |
 | TA2 | Kartu barang di Jual disejajarkan tingginya, jadi banyak ruang kosong | Tiap kartu setinggi isinya, yang di bawahnya naik mengisi | 320, 390, dan 1280 |

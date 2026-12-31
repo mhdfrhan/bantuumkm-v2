@@ -28,7 +28,7 @@ Yang terbukti di server asli hari ini:
 | 11. Alamat toko `nama.bantuumkm.id` | ✅ Dicoba dengan `kopi-percobaan`: pesan, chat, status, dan bagikan ke WA |
 | 12. Aplikasi Android siap rilis | 🟡 Rencananya di `docs/rancangan/rencana-rilis-android.md`, menunggu persetujuanku. Belum ada kodenya selain lisensi |
 
-Tidak ada kode yang setengah jadi. Revisi dari percobaan toko sungguhan sudah terpasang di server. Aplikasi barunya sudah terpasang di HP asliku. Urutan berikutnya: coba notifikasi pesanan dan chat di aplikasi itu, tanya lima keputusan di `docs/rancangan/rencana-alur-toko.md`, pandu satu foto absen asli, lalu bahas rencana task 12 yang menunggu persetujuanku. Semua fitur diuji lagi memakai `docs/project/UJI_MENYELURUH.md` sesudah MVP selesai.
+Tidak ada kode yang setengah jadi. Uji menyeluruh, alur toko online yang baru, dan janji bayar bon sudah terpasang di server (31 Des 2026, versi 4182a0bffd9c). Aplikasi HP yang baru ada di uji-sementara/bantuumkm-arm64-v8a.apk, menunggu kupasang. Urutan berikutnya: coba aplikasinya di HP asli (notifikasi pesanan toko, foto absen, printer, pemindai), lalu rencana rilis Android.
 
 ## Task 9, foto disimpan di R2
 Kodenya teruji dengan R2 tiruan dan sudah terpasang, 30 Des 2026. R2 sudah tersambung, akun Cloudflare-nya terpisah dari akun domain. Keputusannya di `docs/decisions/0035-foto-di-r2.md`. Foto toko asli sudah dicoba dan lolos. Sisanya satu foto absen asli.

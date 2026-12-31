@@ -9,7 +9,7 @@ Permintaan pemilik 26 Des 2026: notifikasi lewat Firebase (FCM) di web, aplikasi
 | Lonceng dengan jumlah belum dibaca | Jadi, lewat server. Tanda dibaca milik tiap orang |
 | Ajakan nyalain setelah masuk | Jadi. Di web, izin browser baru diminta setelah "Nyalain" ditekan. "Nanti aja" ditanya lagi 7 hari kemudian. Di aplikasi HP baru pilihannya yang disimpan |
 | Siapa dapat apa | `packages/data/src/notifikasi.ts`, dari izin menu, bukan nama peran. Diuji `uji-notifikasi.mjs` |
-| Server | Jadi 27 Des 2026: riwayat, pilihan, pendaftaran HP, dan antrean kirim dengan pengirim tiruan. "Bon jatuh tempo" belum bisa jalan karena bon belum punya tanggal jatuh tempo |
+| Server | Jadi 27 Des 2026: riwayat, pilihan, pendaftaran HP, dan antrean kirim dengan pengirim tiruan. "Bon jatuh tempo" jalan sejak 31 Des 2026.|
 | FCM buat aplikasi Android | Jalan, dan sudah sampai ke HP asli, 30 Des 2026 ([0036](../decisions/0036-notifikasi-hp.md)) |
 | Service worker, PWA, iPhone | **Belum ada** |
 
