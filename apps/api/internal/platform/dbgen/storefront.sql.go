@@ -222,6 +222,17 @@ func (q *Queries) CountWaitingStoreRequests(ctx context.Context, arg CountWaitin
 	return count, err
 }
 
+const countWaitingStores = `-- name: CountWaitingStores :one
+SELECT count(*)::int FROM stores WHERE next IS NOT NULL AND blocked_at IS NULL
+`
+
+func (q *Queries) CountWaitingStores(ctx context.Context) (int32, error) {
+	row := q.db.QueryRow(ctx, countWaitingStores)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const decideStoreRequest = `-- name: DecideStoreRequest :execrows
 UPDATE store_requests SET status = $4, decided_by = $5, decided_at = clock_timestamp(), reason = $6, order_id = $7, shipping = coalesce($8::rupiah, shipping), total = coalesce($9::rupiah, total)
 WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND status = 'pending'

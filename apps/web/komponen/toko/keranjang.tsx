@@ -10,6 +10,7 @@ import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import type { FotoToko } from '@bantu/ui/toko/alat';
 import { idBaru } from '@bantu/data/hitung';
+import { ALAMAT } from '@bantu/data/pengaturan';
 import type { BarangTampil, HalamanToko, HasilHitung, HitungToko, LayananPembeli, PilihKurir, TautanToko } from '@bantu/data/tipe';
 import { bukaTautan, CARA_TERIMA, pesanWaToko, type BarisKeranjang } from '@bantu/data/toko';
 import { Jumlah } from './barang';
@@ -138,6 +139,7 @@ export function Keranjang({ h, toko, gudang, baris, cara, wa, Foto, onUbah, onKe
           {hasil ? <><Uang {...hasil} terima={cara_} />{bayar === 'whatsapp' && Number(hasil.deposit ?? 0) > 0 && <p className="rounded-3xl bg-krem px-5 py-4">Tokonya minta uang muka <b>{rupiah(Number(hasil.deposit))}</b>. Dibayar sesudah pesananmu diterima, baru barangnya disiapin.</p>}</> : masalah ? <div className="grid justify-items-start gap-3"><p role="alert" className="font-bold text-bahaya">{masalah}</p><Button type="button" variant="secondary" onClick={() => void hitung()}>Hitung lagi</Button></div> : <p role="status" className={cn('text-sekunder', siap && 'animate-denyut')}>{siap ? 'Lagi dihitung' : 'Pilih wilayahmu dulu, nanti totalnya muncul.'}</p>}
           {!(h.pay_online && bayar === 'online') && <p className="text-base text-sekunder">Belum bayar sekarang. Tokonya cek dulu, terus ngabarin cara bayarnya.</p>}
           <Button type="submit" size="lg" disabled={!hasil || sibuk || habis.length > 0}>{sibuk ? 'Lagi dikirim' : bayar === 'online' && h.pay_online && pasti ? 'Pesan dan bayar' : 'Kirim pesanan'}</Button>
+          <p className="text-base text-sekunder">Nama, nomor, dan alamatmu dikirim ke toko ini. <a className="font-bold underline underline-offset-4" href={`${ALAMAT.web}/privasi`} target="_blank" rel="noreferrer">Cara kami jaga datamu</a></p>
         </Kartu>
       </form>
     </Bingkai>

@@ -1,6 +1,52 @@
 # Yang harus dibereskan sebelum rilis
 Daftar ini diminta pemilik pada 22 Des 2026 supaya tidak ada yang terlupa. **Aturan untuk agent:** baca daftar ini setiap kali pemilik menyebut rilis, produksi, domain, atau hosting, lalu ingatkan poin yang masih terbuka. Tambah barisnya setiap kali memakai sesuatu yang sementara. Tandai selesai hanya dengan bukti.
 
+## Ringkasan: tahap sekarang dan syarat production
+Diminta pemilik 31 Des 2026. **Sekarang tahap testing**, buat tester dan UMKM nyata yang mau mencoba. Pembayaran ke BantuUMKM masih simulasi, dan memang dibiarkan begitu. **Production baru dimulai kalau delapan syarat di bawah tercentang semua.** Rinciannya di bagian bawah berkas ini, langkah mendaftar ke pihak luar di [EXTERNAL_SETUP](EXTERNAL_SETUP.md).
+
+### Delapan syarat production
+- [ ] **1. Pembayaran asli.** SumoPod atau Midtrans menyala dengan kunci asli, satu pembayaran kecil lunas sendiri, uang balik dicoba, dan tombol "Anggap udah dibayar" hilang.
+- [ ] **2. Masa uji ditutup.** Tester dikabari dulu, datanya dihitung lalu dihapus atas izin pemilik, tulisan "masa percobaan" diganti, Saldo dimatikan sampai dicek orang hukum.
+- [ ] **3. Uji HP dan alat asli.** Printer 58 dan 80 mm, pemindai, kamera absen di HP murah, notifikasi toko, jual waktu internet mati.
+- [ ] **4. Kontak di admin diisi:** WA, email, jam balas, alamat usaha.
+- [ ] **5. Kunci AI diganti** dan ketentuan pemakaiannya cocok buat production. Kunci lamanya pernah dikirim lewat chat.
+- [ ] **6. Cadangan dipulihkan sungguhan** ke database kosong di server, dicatat lamanya. Sekalian server sendiri dan pemantau dari luar, sebelum menerima uang.
+- [ ] **7. Admin Utama kedua**, supaya tim tidak terkunci di luar.
+- [ ] **8. Hukum:** NIB, tanda daftar PSE Komdigi, pajak, lalu syarat dan privasi dibaca orang yang paham.
+
+### Yang dipakai waktu testing
+| Bagian | Sekarang | Yang perlu diketahui tester |
+|---|---|---|
+| Daftar, masuk, lupa sandi lewat WA dan email | Jalan | Coba gratis 14 hari |
+| Kasir, stok, kas, pesanan, laporan, karyawan, absen | Jalan | Printer dan pemindai asli belum diuji di sini |
+| Isi paket Tumbuh dan Maju | Jalan | Selama masa coba boleh pindah paket gratis |
+| Toko online, pesanan, dan chat | Dibuka buat semua 31 Des 2026 | Toko pertama dicek tim dulu. Bayarnya diatur langsung penjual dan pembeli |
+| Tambahan staf, cabang, nota premium, Bantuan atur usaha | Jalan, bayarnya simulasi | Tekan "Anggap udah dibayar", tidak ada uang keluar |
+| AI: isi otomatis, tanya laporan, obrolan WA | Jalan dengan kunci uji | Jawabannya bisa salah |
+| Notifikasi HP Android | Jalan | Butuh aplikasi yang dipasang dari berkas, belum dari Play Store |
+
+### Rencana menyalakan fitur tambahan
+Urutannya dari yang paling dekat. Fitur dijual hanya sesudah kolom "Baru dijual kalau" terbukti.
+
+| Fitur | Posisi 31 Des 2026 | Langkah berikutnya | Baru dijual kalau |
+|---|---|---|---|
+| **Pembayaran otomatis** `pay_auto`, dan bayar di toko online | Midtrans membalas dan meminta data usaha. DOKU belum membalas. Sambungan asli belum dibuat, baru tiruannya | Pemilik menjawab Midtrans. Sesudah diterima: akun uji, sambungkan, lalu coba dengan satu usaha | Uang langsung masuk ke rekening usaha, nama usahanya tampil di HP pembeli, bayar dobel dan telat terbukti aman |
+| **Kurir terhubung** `delivery` | Kode sambungan Biteship ada, belum pernah dicoba dengan akun asli, dan mati di server | Pemilik menghubungi Biteship. Sesudah itu isi `TOKO_KURIR` dan coba satu kiriman | Ongkir cocok, dipesan sekali walau ditekan dua kali, resi bisa dilacak, berat berubah tertangani |
+| **Asisten kirim AI** `ai_dispatch` | Belum dibuat | Menunggu Kurir terhubung | Kurir sudah dipakai, dan pelanggan memang butuh saran |
+| **Pesan WA otomatis** `wa_auto` | Dimatikan dan disembunyikan pemilik 31 Des 2026 | NIB, lalu verifikasi bisnis Meta, daftar Tech Provider, contoh pesan disetujui | Nomornya milik tiap usaha, pelanggan sudah setuju dikirimi, dan bisa berhenti kapan saja |
+| **Kuota pesan** `wa_credits` | Dimatikan dan disembunyikan pemilik 31 Des 2026 | Putuskan dulu jadi dijual atau usaha bayar langsung ke Meta. Saran: tidak dijual | Tarif Meta terbaru dicek dan harganya di atas modal |
+| **Asisten pesan AI** `ai_message` | Belum dibuat | Kunci AI yang boleh dipakai production | Nama dan nomor tidak ikut terkirim, angkanya diisi server |
+| **Koneksi timbangan** `scale_link` | Belum dibuat | Pemilik memilih satu tipe timbangan | Beratnya cocok di timbangan asli |
+| **Migrasi katalog** `migration` | Dikerjakan orang, belum dijual | Tentukan siapa yang mengerjakan dan cara menerima berkasnya | Satu katalog asli berhasil dipindah |
+| **Sinkron toko online** `multichannel` | Ditahan | Menunggu pelanggan yang meminta dan izin tiap marketplace | Stok tidak pernah terjual dua kali |
+| **GoFood dan GrabFood** | Formulir terkirim, menunggu balasan. Belum dibuat | Baca syaratnya, lalu putuskan harganya | Pesanan masuk ke kasir tanpa dobel |
+| **Kode WA resmi** | Kode masih lewat nomor biasa | Pindah waktu usaha aktif sampai 50, atau ada peringatan pertama dari WA | Kode sampai lewat jalur resmi |
+
+### Tugas harian tim selama testing
+- Buka admin, menu Usaha, bagian Toko online, lalu setujui toko yang menunggu. Tim dikabari lewat email kalau ada yang menunggu.
+- Buka menu Tiket dan balas pertanyaan tester.
+- Lihat menu Server kalau ada email soal gangguan.
+
 ## Perlu keputusan pemilik
 | Hal | Sekarang | Yang ditunggu |
 |---|---|---|
@@ -35,8 +81,8 @@ Dibuka 28 Des 2026 atas permintaan pemilik. [Rencananya](../rancangan/rencana-ma
 ## Toko online
 Terpasang 29 Des 2026. Rinciannya di [0027](../decisions/0027-toko-online.md).
 - [ ] Tanya orang hukum: kewajiban BantuUMKM sebagai tempat jualan online, dan data pembeli. Tambahkan ke Syarat dan kebijakan privasi, termasuk chat yang disimpan 90 hari.
-- [ ] Tentukan siapa di tim yang mengecek toko baru tiap hari. Toko pertama tidak tampil sebelum disetujui.
-- [ ] Buka penjualan "Katalog dan pesanan online" di admin, Fitur tambahan. Sekarang uji coba, cuma buat satu usaha peserta.
+- [ ] Tentukan siapa di tim yang mengecek toko baru tiap hari. Toko pertama tidak tampil sebelum disetujui. Sejak 31 Des 2026 tim dikabari lewat email kalau ada yang menunggu.
+- [x] Penjualan "Katalog dan pesanan online" dibuka buat semua usaha, 31 Des 2026, lewat migrasi 00069. Dijaga `TestStorefrontIsOpen`.
 - [x] Alamat bintang `nama.bantuumkm.id` menyala 30 Des 2026.
 - [x] Satu toko sungguhan dibuka lewat alamatnya sendiri, `kopi-percobaan.bantuumkm.id`, 30 Des 2026. Dilihat di server: 1 pesanan diterima sampai jadi pesanan di kasir, dan chat dua arah. Kata pemilik: status pesanannya berubah di sisi pembeli, dan tokonya sudah dibagikan ke WA.
 - [ ] `TOKO_BAYAR` cuma mengenal tiruan. Sambungan Midtrans atau DOKU atas nama usaha dibuat sesudah kerja samanya jadi.
@@ -165,7 +211,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] `PAYMENT_PROVIDER=fake` dan `cmd/pay` jangan ada di server asli. Server memang menolak menyala, tapi tetap dicek lagi.
 - [x] Uang yang ditahan, tiket, tawaran Khusus, dan pesanan alat bisa ditangani tim dari admin. 25 Des 2026.
 - [ ] Coba cetak nota berlogo di printer 58 dan 80 mm asli, dan buka tautan nota dari HP lain setelah domainnya jadi.
-- [ ] Baru 4 dari 25 fitur tambahan yang dijual: Tambahan 1 cabang, Tambahan 5 staf, Desain nota premium, dan Bantuan atur usaha. Yang terakhir dikerjakan orang, jadi pastikan timnya siap.
+- [ ] Baru 5 dari 25 fitur tambahan yang dijual: Toko online, Tambahan 1 cabang, Tambahan 5 staf, Desain nota premium, dan Bantuan atur usaha. Yang terakhir dikerjakan orang, jadi pastikan timnya siap.
 - [x] Isi paket, harga Khusus, tawaran, tiket, dan pesanan alat dari admin sampai ke pelanggan. 25 Des 2026.
 - [x] Absensi memakai jam server, bukan jam HP. 25 Des 2026.
 - [x] Kebijakan privasi menyebut jam masuk dan pulang karyawan. Foto wajahnya sudah disebut, termasuk dihapus sesudah 30 hari.
@@ -174,7 +220,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] Lisensi OpenCV di aplikasi HP: kodenya jadi 30 Des 2026, di Akunku, dan sudah dilihat di versi web aplikasinya. Belum ikut di aplikasi yang terpasang sekarang.
 - [ ] Kamera absen di aplikasi HP dicoba di HP murah asli. Kodenya sudah ada, 27 Des 2026.
 - [ ] Aplikasi HP dirilis dengan kunci tanda tangan sendiri. Sekarang masih kunci percobaan bawaan Expo. Langkahnya di [rencana rilis](../rancangan/rencana-rilis-android.md).
-- [ ] Tombol beli paket dan fitur tambahan dilepas dari versi Play Store, atau diganti pembayaran Google Play. Aturannya di [rencana rilis](../rancangan/rencana-rilis-android.md).
+- [x] Tombol beli paket dan fitur tambahan dilepas dari aplikasi HP, 31 Des 2026 ([0040](../decisions/0040-rilis-android.md)).
 - [ ] `aplikasi_min` di admin tidak boleh lebih tinggi dari versi di `apps/mobile/app.json`, atau semua orang tertolak.
 - [ ] Kode printer dan kamera buat iPhone dibangun di Mac. Swift-nya belum pernah dikompilasi.
 - [ ] Notifikasi iPhone menunggu akun Apple, dan notifikasi browser menunggu kunci VAPID. Android sudah jalan ([0036](../decisions/0036-notifikasi-hp.md)).
@@ -222,7 +268,7 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 
 ## Play Store
 - [x] Naskah privasi dan syarat 31 Des 2026 terpasang di server asli, dan tulisan "Ini masih rancangan" sudah hilang.
-- [ ] Halaman toko online belum punya tautan ke kebijakan privasi, padahal pembeli mengisi nama, nomor, dan alamat di sana.
+- [x] Tautan kebijakan privasi ada di keranjang toko online dan halaman booking, 31 Des 2026.
 - [ ] Lokasi server ditulis di kebijakan privasi, sesudah pemilik memastikan negaranya.
 - [ ] Kontak di admin diisi.
 - [ ] Kunci unggah dibuat pemilik, dan salinannya ada di dua tempat.

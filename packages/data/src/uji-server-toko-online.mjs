@@ -65,7 +65,7 @@ cek('tanpa fitur tambahan', (await P.pesan(pesan())).ok, false);
 
 /* Fitur tambahannya: tertutup sampai tim membuka */
 const minta = { kunci: 'storefront', cabang: [], jumlah: 1, perpanjang: false, punya: null };
-cek('belum dijual', kode(await L.tawarTambahan(b.id, minta)) !== 'ok'); isi('buka jualan', await A.simpan('tambahan', 'storefront', { rilis: 'umum', dijual: true }, { alasan: 'Uji' }));
+isi('tutup jualan', await A.simpan('tambahan', 'storefront', { rilis: 'draf', dijual: false }, { alasan: 'Uji' })); cek('belum dijual', kode(await L.tawarTambahan(b.id, minta)) !== 'ok'); isi('buka jualan', await A.simpan('tambahan', 'storefront', { rilis: 'umum', dijual: true }, { alasan: 'Uji' }));
 const harga = isi('tawar', await L.tawarTambahan(b.id, minta)); cek('harganya', [harga.baris.map((x) => x.jumlah), harga.total], [['39000', '69000'], '108000']);
 const tagih = isi('bayar', await L.mulaiBayar(b.id, { untuk: { jenis: 'tambahan', ...minta }, id_kirim: crypto.randomUUID(), tagih: harga.total })); execFileSync(PERINTAH_BAYAR, [tagih.nomor, 'settlement']); isi('lunas', await L.cekBayar(b.id, tagih.id));
 await L.sesi(); cek('papan pesanan ikut nyala', isi('modul', await L.modul(b.id, c)).some((x) => x.kunci === 'pesanan'));

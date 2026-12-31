@@ -10,6 +10,7 @@ import { Keadaan, Memuat } from '@bantu/ui/components/keadaan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { idBaru } from '@bantu/data/hitung';
+import { ALAMAT } from '@bantu/data/pengaturan';
 import type { HalamanBooking, JamBooking, KeadaanBooking } from '@bantu/data/tipe';
 import { formatHari, formatHariPanjang, formatJam, pakaiZona, tanggalKe } from '@bantu/data/waktu';
 import { Formulir } from '@/komponen/alat';
@@ -87,6 +88,7 @@ export default function Booking() {
           <Isian label="Catatan" opsional name="catatan" maxLength={200} autoComplete="off" salah={salah.catatan} />
         </>}</Formulir>
         <p className="text-base text-sekunder">Di halaman ini nggak ada pembayaran. Kalau ada yang minta transfer lewat orang lain, cek dulu ke tempatnya.</p>
+        <p className="text-base text-sekunder">Nama dan nomormu dikirim ke tempat ini. <a className="font-bold underline underline-offset-4" href={`${ALAMAT.web}/privasi`} target="_blank" rel="noreferrer">Cara kami jaga datamu</a></p>
       </section>}
       <p className="flex items-center justify-center gap-2 pt-2 text-base text-sekunder">Dibuat pakai <Logo className="h-5 w-auto" /></p>
     </main>

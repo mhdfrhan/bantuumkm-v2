@@ -53,7 +53,7 @@ func forSale(t *testing.T, skus ...string) {
 	t.Helper()
 	force(t, `UPDATE addon_versions SET status = 'public' WHERE sku = ANY($1)`, skus)
 	t.Cleanup(func() {
-		force(t, `UPDATE addon_versions SET status = 'draft' WHERE sku = ANY($1) AND sku NOT IN ('outlet1', 'staff5', 'brand_receipt', 'setup', 'migration')`, skus)
+		force(t, `UPDATE addon_versions SET status = 'draft' WHERE sku = ANY($1) AND sku NOT IN ('outlet1', 'staff5', 'brand_receipt', 'setup', 'migration', 'storefront')`, skus)
 	})
 }
 
@@ -132,7 +132,7 @@ func TestOnePaymentOneBenefit(t *testing.T) {
 	s := newShop(t, "kelontong", 1)
 	b := s.billing()
 	is(t, "masih coba", b.Plan.Status, "trial")
-	is(t, "yang dijual", slices.Sorted(slices.Values(b.Sellable)), "[brand_receipt outlet1 setup staff5]")
+	is(t, "yang dijual", slices.Sorted(slices.Values(b.Sellable)), "[brand_receipt outlet1 setup staff5 storefront]")
 	q := s.quote(wantPlan("mulai", 1))
 	is(t, "harga", q.Total, "69000")
 	is(t, "hitung harga tidak menagih", scalar[int](t, `SELECT count(*) FROM billing_invoices WHERE tenant_id = $1`, s.tenant), 0)

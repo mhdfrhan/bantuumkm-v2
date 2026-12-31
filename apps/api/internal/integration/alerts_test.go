@@ -44,6 +44,7 @@ func TestTeamHearsAboutTrouble(t *testing.T) {
 		force(t, `DELETE FROM backoffice.alerts`)
 		force(t, `DELETE FROM backoffice.alert_letters`)
 		force(t, `DELETE FROM identity.mail_outbox`) // surat sisa uji lain ikut dihitung macet
+		force(t, `UPDATE stores SET next = NULL, sent_at = NULL WHERE next IS NOT NULL`)
 	}
 	clean()
 	t.Cleanup(clean)
@@ -164,4 +165,50 @@ func TestTeamHearsWhenTheDatabaseDies(t *testing.T) {
 	if len(x) != 1 || !strings.HasPrefix(x[0], a.email+"|Server bermasalah: database nggak bisa dihubungi|") {
 		t.Error("kabar database mati:", x)
 	}
+}
+
+// Toko pertama tidak tampil sebelum disetujui, jadi tim dikabari kalau ada yang menunggu. Suratnya tidak memuat nama tokonya.
+func TestTeamHearsAboutWaitingShop(t *testing.T) {
+	ctx := context.Background()
+	clean := func() {
+		force(t, `DELETE FROM backoffice.samples`)
+		force(t, `DELETE FROM backoffice.alerts`)
+		force(t, `DELETE FROM backoffice.alert_letters`)
+		force(t, `DELETE FROM identity.mail_outbox`)
+		force(t, `UPDATE stores SET next = NULL, sent_at = NULL WHERE next IS NOT NULL`)
+	}
+	clean()
+	t.Cleanup(clean)
+	o := newOffice(t)
+	force(t, `UPDATE backoffice.members SET active = false WHERE email <> $1`, o.main().email)
+	box := &inbox{}
+	o.svc.Post = box.send
+	start := o.clock
+	fine := `{"permintaan":10,"gagal":0,"lambat":20,"ram":{"pakai":10,"total":100},"disk":{"pakai":10,"total":100}}`
+	for _, server := range []string{"admin", "api"} {
+		force(t, `INSERT INTO backoffice.samples (at, server, data) SELECT $1::timestamptz + make_interval(mins => n), $2, $3::jsonb FROM generate_series(-20, 3000) n ON CONFLICT DO NOTHING`, start, server, fine)
+	}
+	at := func(minute int) []string {
+		t.Helper()
+		o.clock = start.Add(time.Duration(minute) * time.Minute)
+		turn, stop := context.WithTimeout(ctx, 20*time.Second)
+		defer stop()
+		if err := o.svc.Alert(turn); err != nil {
+			t.Fatal(err)
+		}
+		return box.take()
+	}
+	is(t, "belum ada yang menunggu", len(at(1)), 0)
+	x := newMall(t)
+	passed(t, x.show(x.add("Teh", "pcs", "5000", "10", nil), nil))
+	passed(t, x.do("POST", "/store/publish", m{"version": x.store().Version}))
+	is(t, "sebentar belum dikabari", len(at(2)), 0)
+	got := at(8)
+	if len(got) != 1 || !strings.Contains(got[0], "|Ada toko online yang nunggu dicek|") || !strings.Contains(got[0], "1 toko belum tampil") || strings.Contains(got[0], "bermasalah") || strings.Contains(got[0], "Warung Uji") {
+		t.Fatal("kabarnya salah:", got)
+	}
+	is(t, "tidak diulang", len(at(60)), 0)
+	is(t, "besoknya diingatkan", len(at(8+24*60)), 1)
+	x.approve()
+	is(t, "sesudah disetujui diam", len(at(8+25*60))+len(at(8+26*60)), 0)
 }

@@ -262,6 +262,9 @@ INSERT INTO store_reports (tenant_id, business_id, reason, note) VALUES ($1, $2,
 -- name: FindStoreRequestPlace :one
 SELECT r.business_id, r.outlet_id, r.number, (SELECT count(*) FROM store_request_lines l WHERE l.tenant_id = r.tenant_id AND l.request_id = r.id) AS kinds FROM store_requests r WHERE r.tenant_id = $1 AND r.id = $2;
 
+-- name: CountWaitingStores :one
+SELECT count(*)::int FROM stores WHERE next IS NOT NULL AND blocked_at IS NULL;
+
 -- name: TeamStores :many
 -- Buat admin: yang menunggu dicek dan yang punya laporan lebih dulu.
 SELECT s.tenant_id, s.business_id, b.name AS business, coalesce((SELECT a.slug FROM identity.store_addresses a WHERE a.tenant_id = s.tenant_id AND a.business_id = s.business_id AND a.is_current), '')::text AS slug,

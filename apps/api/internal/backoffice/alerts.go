@@ -34,6 +34,9 @@ const (
 	pushMany = 5
 )
 
+// shopQueue bukan gangguan, cuma kerjaan yang menunggu tim. Suratnya tidak menyebut server bermasalah, dan tidak ada surat waktu sudah beres.
+const shopQueue = "toko"
+
 type trouble struct{ ID, Title, Note string }
 
 // blind diingat di program, karena waktu databasenya mati tidak ada tempat lain buat mencatat.
@@ -142,6 +145,13 @@ func (d *Desk) troubles() (out []trouble, err error) {
 	if note != "" {
 		add("obrolan", "Jawaban AI di WA berhenti", note)
 	}
+	shops, err := d.CountWaitingStores(d.ctx)
+	if err != nil {
+		return nil, err
+	}
+	if shops > 0 {
+		add(shopQueue, "Ada toko online yang nunggu dicek", fmt.Sprintf("%d toko belum tampil sebelum kamu setujui. Buka admin, menu Usaha, bagian Toko online.", shops))
+	}
 	return out, nil
 }
 
@@ -182,10 +192,13 @@ func follow(rows []dbgen.BackofficeAlert, now time.Time, found []trouble) []dbge
 // news memilih yang waktunya dikabarkan, sekaligus menandainya. Kosong berarti tidak ada yang perlu dikirim.
 func news(rows []dbgen.BackofficeAlert, now time.Time) (subject, text string) {
 	var bad, good []string
-	first := ""
+	first, queue := "", ""
 	for i := range rows {
 		r := &rows[i]
 		switch {
+		case r.ClearedAt == nil && now.Sub(r.Since) >= alertAfter && !now.Before(r.NextAt) && r.ID == shopQueue:
+			queue = r.Title + "\n" + r.Note
+			r.ToldAt, r.NextAt = &now, now.Add(alertAgain)
 		case r.ClearedAt == nil && now.Sub(r.Since) >= alertAfter && !now.Before(r.NextAt):
 			if first == "" {
 				first = r.Title
@@ -207,6 +220,12 @@ func news(rows []dbgen.BackofficeAlert, now time.Time) (subject, text string) {
 			subject = "Server udah normal lagi"
 		}
 		parts = append(parts, "Yang udah beres:\n"+strings.Join(good, "\n"))
+	}
+	if queue != "" {
+		if subject == "" {
+			return "Ada toko online yang nunggu dicek", queue + "\n\nKami nggak pernah minta kata sandi atau kode lewat email."
+		}
+		parts = append(parts, queue)
 	}
 	if subject == "" {
 		return "", ""

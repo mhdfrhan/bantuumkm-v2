@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -116,9 +117,10 @@ func (x mall) launch() mall {
 func (x mall) own() mall {
 	x.t.Helper()
 	want := m{"kind": "addon", "addon": "storefront", "count": 1}
-	is(x.t, "belum dibuka tim", x.do("POST", "~/billing/quotes", want).Code, 422)
+	force(x.t, `UPDATE addon_versions SET status = 'draft' WHERE sku = 'storefront' AND is_current`)
+	closed := x.do("POST", "~/billing/quotes", want).Code
 	force(x.t, `UPDATE addon_versions SET status = 'public' WHERE sku = 'storefront' AND is_current`)
-	defer force(x.t, `UPDATE addon_versions SET status = 'draft' WHERE sku = 'storefront' AND is_current`)
+	is(x.t, "ditutup tim", closed, 422)
 	x.buy(want)
 	return x
 }
@@ -814,4 +816,43 @@ func TestStoreOrigins(t *testing.T) {
 	is(t, "naik tingkat", knock(x.door, newIP(), "https://"+x.slug+".toko.test", "POST", "/v1/shops/"+x.slug+"/../toko-lain/clicks", `{"way":"whatsapp"}`).Code, 404)
 	want(t, "tombol ngawur", x.buyer("POST", "/clicks", m{"way": "jahat"}), 400, "INVALID_INPUT")
 	is(t, "terhitung", scalar[int](t, `SELECT clicks FROM store_clicks WHERE tenant_id = $1`, x.tenant), 2)
+}
+
+// Usaha biasa bisa membeli toko online tanpa didaftarkan jadi peserta. Yang dihentikan tim tidak dibuka lagi oleh migrasinya.
+func TestStorefrontIsOpen(t *testing.T) {
+	ctx := context.Background()
+	raw, err := os.ReadFile("../../migrations/00069_open_storefront.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	up, down, _ := strings.Cut(strings.ReplaceAll(string(raw), "\r\n", "\n"), "-- +goose Down\n")
+	tx, err := admin.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	run := func(sql string) {
+		t.Helper()
+		if _, err := tx.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := func() (out string) {
+		t.Helper()
+		if err := tx.QueryRow(ctx, `SELECT string_agg(status || ' ' || on_sale || ' ' || price || ' ' || cardinality(participants), ',') FROM addon_versions WHERE sku = 'storefront' AND is_current`).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	is(t, "langsung dijual", now(), "public true 39000 0")
+	run(down)
+	is(t, "mundur", now(), "draft true 39000 0")
+	run(`UPDATE addon_versions SET status = 'test', on_sale = false, participants = ARRAY[gen_random_uuid()] WHERE sku = 'storefront' AND is_current`)
+	run(up)
+	is(t, "dari uji coba", now(), "public true 39000 0")
+	run(up)
+	is(t, "diulang", now(), "public true 39000 0")
+	run(`UPDATE addon_versions SET status = 'stopped', on_sale = false WHERE sku = 'storefront' AND is_current`)
+	run(up)
+	is(t, "yang dihentikan tetap henti", now(), "stopped false 39000 0")
 }
