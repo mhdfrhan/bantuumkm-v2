@@ -15,19 +15,22 @@ import { Ambil, useAmbil, useKabar, useRuang } from '../ruang';
 import { useLanjut } from './lanjut';
 
 /** Chat pembeli. Isinya datang lewat kabar langsung dari server, bukan dengan bertanya terus. */
-export function DaftarChat({ toko, onUbah }: { toko: TokoKu; onUbah: () => void }) {
+export function DaftarChat({ toko, onUbah, minta }: { toko: TokoKu; onUbah: () => void; /** Langsung dibuka begitu daftarnya datang, dari notifikasi yang ditekan. */ minta?: string }) {
   const { cabang } = useRuang();
   const dari = useAmbil(`chat-toko|${cabang}`, () => layanan.chatToko(cabang));
   const { isi, lagi, sibuk } = useLanjut(dari.data, (lanjut) => layanan.chatToko(cabang, lanjut));
   const [buka, aturBuka] = useState<ChatToko | null>(null);
   const [terbuka, aturTerbuka] = useState(false);
+  const [dicari, aturDicari] = useState(minta);
+  const ketemu = dicari ? isi.find((c) => c.id === dicari) : undefined;
+  if (ketemu) { aturDicari(undefined); aturBuka(ketemu); aturTerbuka(true); }
   useKabar('chat', dari.ulang);
   return <>
     <Ambil dari={dari}>{() => isi.length ? <><Daftar>{isi.map((c, n) => (
       <Baris key={c.id} n={n} depan={<Inisial nama={c.name || 'Pembeli'} n={n} />} judul={c.name || 'Pembeli'} ket={<T s={16} b={c.unread > 0} w={c.unread ? 'teks' : 'sekunder'} numberOfLines={2}>{c.mine && 'Kamu: '}{c.last}</T>}
         kanan={<><T s={15} w="sekunder">{kapan(c.at)}</T>{c.unread > 0 ? <Lencana nada="penting" teks={`${c.unread} baru`} /> : c.blocked && <Lencana teks="Diblokir" />}</>} onTekan={() => { aturBuka(c); aturTerbuka(true); }} />
     ))}</Daftar>{lagi && <Tombol gaya="putih" luar={{ alignSelf: 'center' }} mati={sibuk} teks={sibuk ? 'Sebentar' : 'Lihat lagi'} onTekan={() => void lagi()} />}</>
-      : <Keadaan gambar="hp" judul="Belum ada chat">{toko.live ? 'Kalau ada yang nanya dari halaman tokomu, langsung masuk ke sini.' : 'Terbitkan dulu tokomu, nanti pembeli bisa chat dari sana.'}</Keadaan>}</Ambil>
+      : <Keadaan gambar="hp" judul="Belum ada chat">{!toko.addon ? 'Chat yang pernah masuk bakal ada di sini.' : toko.live ? 'Kalau ada yang nanya dari halaman tokomu, langsung masuk ke sini.' : 'Terbitkan dulu tokomu, nanti pembeli bisa chat dari sana.'}</Keadaan>}</Ambil>
     <Obrolan key={buka?.id} c={buka} terbuka={terbuka} onTutup={() => { aturTerbuka(false); dari.ulang(); onUbah(); }} />
   </>;
 }

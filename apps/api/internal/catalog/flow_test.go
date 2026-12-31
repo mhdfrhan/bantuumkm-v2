@@ -78,7 +78,7 @@ func TestPickFlows(t *testing.T) {
 	if m1.PayLater() || !m3.PayLater() || m5.PayLater() || m5.AtTill() {
 		t.Error("cara bayar di kasir salah")
 	}
-	if !m5.Skips("Dikirim", true) || m5.Skips("Dikirim", false) || m5.Skips("Dikemas", true) {
+	if !m5.Skips("Dikirim", true) || m5.Skips("Dikirim", false) || m5.Skips("Dikemas", true) || m5.Skips(Ready, true) || !m5.Skips(Ready, false) {
 		t.Error("yang diambil sendiri salah tahap")
 	}
 }

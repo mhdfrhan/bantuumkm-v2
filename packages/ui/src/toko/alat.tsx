@@ -86,7 +86,7 @@ export function KartuBarang({ h, b, Foto, aksi, bentuk = 'petak', n = 0 }: { h: 
       <Tambah className="max-[22rem]:hidden" />
     </button>
   );
-  const potongan = bentuk === 'penuh' ? 'h-full min-h-[15rem]' : bentuk === 'lebar' ? 'aspect-[4/3] @3xl/toko:aspect-auto @3xl/toko:h-[26rem]' : besar ? 'aspect-[4/5]' : 'aspect-square';
+  const potongan = bentuk === 'penuh' ? 'min-h-[8rem]' : bentuk === 'lebar' ? 'aspect-[4/3] @3xl/toko:aspect-auto @3xl/toko:h-[26rem]' : besar ? 'aspect-[4/5]' : 'aspect-square';
   /* Nama dan harganya di kartu kecil di atas foto, jadi terbaca di foto apa pun. */
   if (kartu === 'overlay' || (bentuk === 'penuh' && foto)) return (
     <button type="button" onClick={() => aksi.barang(b)} className={cn(dasar, 'relative block h-full overflow-hidden rounded-(--tk-sudut-isi) [--tk-bawah:4.25rem]', n % 3 === 1 ? KEJUT : n % 3 === 2 && kartu !== 'overlay' ? KARTU : LEMBUT)}>

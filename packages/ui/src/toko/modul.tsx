@@ -78,8 +78,10 @@ function SemuaBarang({ h, b, Foto, aksi, kelompok, pilihKelompok }: IsiModul) {
           {kelompok && <button type="button" onClick={() => pilihKelompok(null)} className={cn(TOMBOL, UTAMA)}>{kelompok}<PlusIcon aria-hidden className="rotate-45" /><span className="sr-only">, lihat semua lagi</span></button>}
         </div>}
         {!isi.length ? <p className="tk-ringkas py-6 text-(--tk-redup)">Nggak ada yang cocok. Coba kata lain, ya.</p>
+          /* Satu atau dua barang ditampilkan lebar, jadi barisnya nggak kosong separuh. */
+          : isi.length < 3 && !kata && !kelompok && ['grid', 'magazine', 'slide'].includes(b.style) ? <ul className={cn('tk-deret grid gap-(--tk-sela)', isi.length > 1 && 'grid-cols-2')}>{isi.map((x, n) => <li key={x.id} className="tk-muncul"><KartuBarang {...kartu} b={x} n={n} bentuk="lebar" /></li>)}</ul>
           : b.style === 'bento' ? <Bento {...kartu} isi={isi} />
-          : b.style === 'list' ? <ul className="tk-deret grid gap-(--tk-sela) @4xl/toko:grid-cols-2">{isi.map((x, n) => <li key={x.id} style={jejak(x.id)} className="tk-muncul"><KartuBarang {...kartu} b={x} n={n} bentuk="baris" /></li>)}</ul>
+          : b.style === 'list' ? <ul className="tk-deret grid gap-(--tk-sela) @4xl/toko:grid-cols-2">{isi.map((x, n) => <li key={x.id} style={jejak(x.id)} className={cn('tk-muncul', isi.length % 2 > 0 && n === isi.length - 1 && '@4xl/toko:col-span-2')}><KartuBarang {...kartu} b={x} n={n} bentuk="baris" /></li>)}</ul>
           : b.style === 'magazine' ? <ul className="tk-deret grid grid-cols-2 gap-x-(--tk-sela) gap-y-[clamp(1.75rem,3.4cqw,3rem)] @3xl/toko:grid-cols-3">{isi.map((x, n) => <li key={x.id} className={cn('tk-muncul', isi.length > 1 && '@max-3xl/toko:nth-[even]:pt-8', isi.length > 2 && '@3xl/toko:nth-[3n+2]:pt-[clamp(2.5rem,5cqw,4.5rem)]')}><KartuBarang {...kartu} b={x} n={n} bentuk="besar" /></li>)}{!kelompok && !kata && <Penutup h={h} aksi={aksi} banyak={isi.length} tiga />}</ul>
           : b.style === 'index' ? <ul className="border-b border-(--tk-tepi)">{isi.map((x, n) => <li key={x.id} style={jejak(x.id)} className="tk-muncul"><KartuBarang {...kartu} b={x} n={n} bentuk="nomor" /></li>)}</ul>
           : b.style === 'slide' ? <Jejer {...kartu} isi={isi} />
@@ -93,7 +95,7 @@ function Pilihan({ h, b, Foto, aksi }: IsiModul) {
   const isi = pilihanToko(h, b), kartu = { h, Foto, aksi };
   return (
     <Bagian {...{ h, b }}>
-      {b.style === 'spotlight' ? <ul className="grid gap-(--tk-sela) @3xl/toko:grid-cols-2">{isi.map((x, n) => <li key={x.id} className={cn('tk-muncul', !n && isi.length > 1 && '@3xl/toko:row-span-3', !n && isi.length < 2 && '@3xl/toko:col-span-2')}><KartuBarang {...kartu} b={x} n={n} bentuk={n ? 'baris' : isi.length < 2 ? 'lebar' : 'penuh'} /></li>)}</ul>
+      {b.style === 'spotlight' ? <ul className="grid gap-(--tk-sela) @3xl/toko:grid-cols-2">{isi.map((x, n) => <li key={x.id} className={cn('tk-muncul', !n && isi.length > 1 && 'min-h-[21rem] @3xl/toko:row-span-3', !n && isi.length < 2 && '@3xl/toko:col-span-2')}><KartuBarang {...kartu} b={x} n={n} bentuk={n ? 'baris' : isi.length < 2 ? 'lebar' : 'penuh'} /></li>)}</ul>
         : b.style === 'bento' ? <Bento {...kartu} isi={isi} />
         : b.style === 'stack' ? <Tumpuk {...kartu} isi={isi} />
         : b.style === 'grid' ? <ul className={PETAK}>{isi.map((x, n) => <li key={x.id} className="tk-muncul"><KartuBarang {...kartu} b={x} n={n} /></li>)}</ul>

@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckIcon, ChevronRightIcon, EyeIcon, EyeOffIcon } from 'lucide-react-native';
-import { alurCabang } from '@bantu/data/alur';
+import { alurCabang, cariDigital } from '@bantu/data/alur';
 import { hargaBerlaku } from '@bantu/data/harga';
 import type { Barang, Kerjaan } from '@bantu/data/tipe';
 import { angkaSaja, kapanKecil } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
 import { B, Judul, Kotak, Petak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
-import { Keadaan, Lencana, Memuat } from '@/ui/daftar';
+import { Baris, Daftar, Keadaan, Lencana, Memuat } from '@/ui/daftar';
 import { Naik, rupiah, Samping } from '@/ui/gerak';
-import { Formulir, Isian, Ketikan } from '@/ui/isian';
+import { Cari, Formulir, Isian, Ketikan } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Keping } from '@/ui/pilihan';
@@ -29,7 +29,7 @@ export function Digital({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('pesanan');
   return (
     <Halaman>
-      <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'diproses' ? <Diproses isi={kerja.aktif(isi)} kerja={kerja} /> : <Loket isi={kerja.aktif(isi)} kerja={kerja} />)}</Ambil>
+      <Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'diproses' ? <><Diproses isi={kerja.aktif(isi)} kerja={kerja} /><Beres isi={isi} kerja={kerja} /></> : <Loket isi={kerja.aktif(isi)} kerja={kerja} />)}</Ambil>
       <PanelKerja kerja={kerja} />
     </Halaman>
   );
@@ -106,6 +106,18 @@ function Diproses({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       <Panel buka={!!jawab} onBuka={() => aturJawab(null)} judul={jawab?.hasil === 'gagal' ? 'Gagal, balikin uangnya' : 'Udah masuk'} ket={jawab ? `${jawab.k.barang[0]?.nama ?? jawab.k.judul}, ${jawab.k.pelanggan}` : undefined}>{jawab && (jawab.hasil === 'gagal' ? <Gagal k={jawab.k} kerja={kerja} onBeres={() => aturJawab(null)} /> : <Berhasil k={jawab.k} kerja={kerja} onBeres={() => aturJawab(null)} />)}</Panel>
     </>
   );
+}
+/** Dibuka waktu pembelinya bilang belum masuk: nomor referensi pemasoknya jadi bukti. */
+function Beres({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
+  const [cari, aturCari] = useState('');
+  const semua = isi.filter((k) => k.tahap === 'Selesai' || k.dibatalkan).sort((a, b) => (b.dibuat ?? '').localeCompare(a.dibuat ?? ''));
+  if (!semua.length) return null;
+  const cocok = cariDigital(semua, cari);
+  return <>
+    <JudulBagian jumlah={semua.length}>Udah beres</JudulBagian>
+    <Kotak baris><Cari nilai={cari} onUbah={aturCari} teks="Cari nama atau referensi" /></Kotak>
+    {cocok.length ? <Daftar>{cocok.slice(0, 40).map((k, n) => <Baris key={k.id} n={n} judul={k.barang[0]?.nama ?? k.judul} ket={[k.pelanggan, k.dibuat && kapanKecil(k.dibuat), k.rincian.referensi && `referensi ${k.rincian.referensi}`].filter(Boolean).join(', ')} kanan={k.dibatalkan ? <Lencana nada="penting" teks="Gagal" /> : undefined} onTekan={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} />)}</Daftar> : <T w="sekunder">Nggak ada yang cocok.</T>}
+  </>;
 }
 function Satu({ k, n, kini, kerja, onJawab }: { k: Kerjaan; n: number; kini: number; kerja: Kerja; onJawab: (h: 'berhasil' | 'gagal') => void }) {
   const { boleh, aktif } = useRuang();

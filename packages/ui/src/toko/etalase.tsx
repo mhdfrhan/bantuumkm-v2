@@ -47,6 +47,7 @@ export function Etalase({ h, Foto, aksi, atas, bawah, tanda, className }: {
     <div ref={akar} data-toko onPointerDownCapture={catatTitik} style={{ ...gayaToko(t.theme), fontFamily: 'var(--tk-huruf)' } as CSSProperties} className={cn('@container/toko flex min-h-full flex-col bg-(--tk-latar) text-(--tk-di-latar) [&_:focus-visible]:outline-current', className)}>
       <div className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col">
         {pita && susun(pita)}
+        {!h.open && <p role="status" style={gayaNada(t.theme, 'accent') as CSSProperties} className="bg-(--tk-latar) px-(--tk-tepi-layar) py-3 text-center font-bold text-(--tk-di-latar)">Tokonya lagi tutup. Lihat-lihat dulu boleh, pesannya nanti kalau udah buka.{h.chat && ' Mau tanya, lewat chat aja.'}</p>}
         <Kepala {...{ h, Foto, aksi, akar, menu, ke, pilih, atas, melayang }} pembuka={!!pembuka} />
         <div className="grid flex-1 content-start gap-(--tk-jarak) pb-(--tk-jarak)">{bagian.map((b, n) => susun(b, n))}</div>
       </div>

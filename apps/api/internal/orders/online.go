@@ -29,8 +29,25 @@ var soldOut = problem.Rule("OUT_OF_STOCK", "Stoknya nggak cukup buat sebanyak it
 // OnlineLine adalah satu barang yang dipilih pembeli.
 type OnlineLine struct {
 	Product, Unit uuid.UUID
+	Name          string
 	Quantity      int
 	Note          string
+	// Price dan Total adalah harga yang dilihat pembeli waktu memesan.
+	Price, Total money.Rupiah
+}
+
+var agreedReason = "Harga waktu dipesan"
+
+// agree memasang harga yang dulu disepakati pembeli, jadi harga atau promo yang diganti sesudahnya tidak mengubah tagihannya.
+func agree(cart contract.Cart, lines []OnlineLine) contract.Cart {
+	for i, l := range lines {
+		x, price := &cart.Lines[i], l.Price.String()
+		x.Price, x.Reason = &price, &agreedReason
+		if full, err := l.Price.Times(money.Qty(l.Quantity * 1000)); err == nil && full > l.Total {
+			x.Discount = &contract.Discount{Kind: contract.DiscountKindAmount, Value: (full - l.Total).String()}
+		}
+	}
+	return cart
 }
 
 func onlineCart(lines []OnlineLine) contract.Cart {
@@ -97,10 +114,15 @@ func (s Service) QuoteOnline(ctx context.Context, p *workspace.Place, lines []On
 	return out, nil
 }
 
+// counterFlow adalah cara pesanan toko dicatat kalau cabangnya tidak punya cara pesan yang bisa diambil atau diantar.
+const counterFlow = "T3"
+
 // onlineFlow memilih cara pesan pertama di cabang itu yang isiannya bisa dipenuhi pesanan toko. ok salah berarti tidak ada yang cocok.
+// Selalu ada caranya, jadi pesanan toko selalu punya syarat harus lunas sebelum beres.
 func onlineFlow(p *workspace.Place) (key *string, details map[string]string, ok bool) {
 	known := []string{ship, appNumber}
-	any := false
+	any, found := false, false
+	plain, _ := catalog.FindFlow(counterFlow)
 	for _, f := range p.Flows() {
 		if f.Board != OnlineBoard || !f.OnBoard() || f.Class {
 			continue
@@ -110,11 +132,12 @@ func onlineFlow(p *workspace.Place) (key *string, details map[string]string, ok 
 		for k := range f.Must {
 			fits = fits && slices.Contains(known, k)
 		}
-		if fits {
+		if fits && f.Pickup {
 			return &f.Key, f.Must, true
 		}
+		found = found || fits
 	}
-	return nil, nil, !any
+	return &plain.Key, plain.Must, found || !any
 }
 
 // TakesOnline menjawab apakah pesanan toko bisa dicatat di cabang ini.
@@ -139,6 +162,9 @@ func (s Service) AcceptOnline(ctx context.Context, p *workspace.Place, in Online
 	if !TakesOnline(p) {
 		return id, "", 0, problem.Rule("NOT_OFFERED", "Cara usaha di cabang ini belum bisa nerima pesanan toko. Tambah cara pesan dulu di Pengaturan.")
 	}
+	if err := s.stillSold(ctx, p, in.Lines); err != nil {
+		return id, "", 0, err
+	}
 	flow, must, _ := onlineFlow(p)
 	details := map[string]string{}
 	if in.Address != "" {
@@ -154,7 +180,7 @@ func (s Service) AcceptOnline(ctx context.Context, p *workspace.Place, in Online
 	was := p.Business.DeliveryOn
 	p.Business.DeliveryOn = true
 	defer func() { p.Business.DeliveryOn = was }()
-	cart := onlineCart(in.Lines)
+	cart := agree(onlineCart(in.Lines), in.Lines)
 	id, err = s.add(ctx, p, contract.AddOrderRequest{Module: OnlineBoard, Flow: flow, Customer: in.Buyer, Title: workspace.Cut(strings.TrimSpace("Toko online "+in.Number+" "+in.Note), 120), EndsAt: &in.ReadyBy, Details: &details, Delivery: &fee, Lines: &cart.Lines}, true)
 	if err != nil {
 		return id, "", 0, err
@@ -179,11 +205,25 @@ func (s Service) AcceptOnline(ctx context.Context, p *workspace.Place, in Online
 	return id, w.o.Number, w.o.Total, w.save(ctx)
 }
 
+// stillSold menyebut barang yang sudah dihapus sesudah dipesan, supaya yang menerima tahu harus menolak.
+func (s Service) stillSold(ctx context.Context, p *workspace.Place, lines []OnlineLine) error {
+	ids := make([]uuid.UUID, len(lines))
+	for i, l := range lines {
+		ids[i] = l.Product
+	}
+	set, err := product.Load(ctx, p, ids)
+	if err != nil {
+		return err
+	}
+	for _, l := range lines {
+		if x, _, ok := set.Unit(l.Product, l.Unit); !ok || !x.Live() {
+			return problem.Rule("GOODS_GONE", l.Name+" udah nggak dijual, jadi pesanan ini nggak bisa diterima. Tolak aja, terus kabari pembelinya.")
+		}
+	}
+	return nil
+}
+
 // OnlineStages adalah tahap yang dilihat pembeli, tanpa yang dilewati caranya.
 func OnlineStages(template catalog.Template, flow *string, pickup bool) []string {
-	out := template.Stages(OnlineBoard)
-	f, ok := catalog.FindFlow(workspace.Str(flow))
-	return slices.DeleteFunc(slices.Clone(out), func(s string) bool {
-		return ok && f.Skips(s, pickup)
-	})
+	return catalog.Path(template.Stages(OnlineBoard), wayOf(flow), pickup)
 }

@@ -30,6 +30,7 @@ import { CaraIni, useCara } from './pilih-alur';
 import { useAmbil, useRuang } from './ruang';
 import { DokumenKerjaan } from './dokumen';
 import { KirimNota } from './kirim-nota';
+import { LabelKerja } from './label-kerja';
 import { TombolFitur } from './tombol-fitur';
 import { bagikan } from './struk-nota';
 
@@ -114,6 +115,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
       const j = cariModul(m)?.isian ?? { label: m === AREA_MEJA ? 'Area' : x?.label ?? m, jenis: x?.jenis ?? 'teks' };
       return [j.label, !n ? null : j.jenis === 'uang' ? rupiah(Number(n)) : j.jenis === 'nomor' ? nomor(n) : j.jenis === 'tanggal' ? balikTanggal(n) : n];
     }),
+    ['Dibikin', k.modul === 'produksi' && k.jejak?.['Masukkan stok jadi'] && kapan(k.jejak['Masukkan stok jadi'])],
     ['Dibatalin', k.dibatalkan && `${k.dibatalkan.alasan}, ${k.dibatalkan.oleh}`],
   ];
   const ada = isi.filter(([, n]) => n);
@@ -122,6 +124,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
     <>
       {ada.length > 0 && <Rinci isi={ada} />}
       <IsiKerja k={k} tanpaHarga={k.modul === 'produksi'} />
+      {!!k.bahan_keluar?.length && <View style={{ gap: 8 }}><B>Bahan yang kepakai</B>{k.bahan_keluar.map((b) => <Kotak key={b.nama} baris antara gap={12}><T style={{ flex: 1 }}>{b.nama}</T><B angka>{angkaBiasa(b.jumlah)} {b.satuan}</B></Kotak>)}</View>}
       {([['Udah balik', k.kembali], ['Udah diambil', k.diambil]] as const).map(([judul, gerak]) => !!gerak?.length && <View key={judul} style={{ gap: 8 }}><B>{judul}</B>{gerak.map((g, n) => <View key={n}><T><T b>{tulisSisa(k, g.jumlah.map(keRibu))}</T>{'hilang' in g && g.hilang ? ', nggak balik' : 'rawat' in g && g.rawat ? ', dirawat dulu' : ''}</T><T s={16} w="sekunder">{kapan(g.waktu)}, {g.oleh}</T></View>)}</View>)}
       {(!!k.kelas_id || berpaket(k)) && !!k.hadir?.length && <View style={{ gap: 8 }}><B>{k.kelas_id ? `Hadir ${k.hadir.length} dari ${jatahKelas(k)} pertemuan` : `Kepakai ${k.hadir.length} dari ${jatahKelas(k)} kali`}</B><Kotak baris lipat gap={8}>{k.hadir.map((t) => <Lencana key={t} nada="aman" teks={balikTanggal(t)} />)}</Kotak></View>}
       <BahanTitipanKerja k={k} bisaHitung={bisaAtur && !selesai && !k.dibatalkan} onBeres={onBeres} />
@@ -131,6 +134,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
       {!k.dibatalkan && <View style={{ gap: 10 }}>
         {sisa > 0 && boleh('kas') && k.izin_harga?.status !== 'menunggu' && <Tombol u="besar" teks="Terima bayaran" onTekan={() => onMode('bayar')} />}
         {k.modul !== 'produksi' && k.modul !== 'dapur' && <KirimNota jenis="kerjaan" nota={k} teks="Kirim status ke pelanggan" onKirim={bagikan} />}
+        {k.modul === 'pekerjaan' && <LabelKerja k={k} />}
         {k.modul !== 'produksi' && k.modul !== 'dapur' && <TombolFitur kunci="dokumen" gaya="kedua" teks="Bikin dokumen" Ikon={FileTextIcon} onBuka={() => onMode('dokumen')} />}
         {bisaAtur && <Kotak baris gap={10}>{k.modul !== 'dapur' && !k.bulanan_id && <Tombol penuh gaya="kedua" teks="Ubah" onTekan={() => onMode('ubah')} />}{(!selesai || !!k.bulanan_id) && <Tombol penuh gaya="kedua" teks="Batalin" onTekan={() => onMode('batal')} />}</Kotak>}
         {bisaAtur && !dibayar && !k.stok_keluar && k.modul !== 'dapur' && <TombolYakin gaya="abu" teks="Hapus, salah catat" yakin="Yakin? Tekan lagi buat hapus" onYakin={async () => { const h = await layanan.hapusKerjaan(cabang, k.id); if (h.ok) onBeres(`${k.nomor} dihapus`); else aturGalat(h.galat.pesan); }} />}

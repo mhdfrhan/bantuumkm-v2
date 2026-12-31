@@ -48,7 +48,7 @@ export function BuatAkun({ usaha, pengajuan, onSelesai }: { usaha: IsianUsaha; p
   const tautan = (yang: 'syarat' | 'privasi', teks: string) => <button type="button" aria-haspopup="dialog" className="font-bold underline underline-offset-4" onClick={() => aturBaca(yang)}>{teks}</button>;
   return (
     <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
-      <form ref={form} onSubmit={kirim} noValidate className="grid max-w-[560px] gap-5 py-3 lg:pr-6">
+      <form method="post" ref={form} onSubmit={kirim} noValidate className="grid max-w-[560px] gap-5 py-3 lg:pr-6">
         <div className="animate-naik pb-2"><h1 className="text-[clamp(2.25rem,5vw,3.25rem)] leading-[1.06] font-extrabold tracking-[-0.045em]">Terakhir, akunmu</h1><p className="pt-2 text-lg text-sekunder">Nggak ada kode yang harus ditunggu.</p></div>
         <Isian label="Nama kamu" autoComplete="name" maxLength={80} {...kolom('nama')} />
         <Isian label="Nomor WA" type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 0000 0000" bantu="Dipakai buat masuk, jadi pastikan benar." {...kolom('nomor_wa')} />

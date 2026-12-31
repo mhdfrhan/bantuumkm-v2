@@ -1,5 +1,6 @@
 'use client';
 import { createContext, Fragment, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { WifiOffIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
@@ -152,4 +153,9 @@ export function Ambil<T>({ dari, children }: { dari: Ambilan<T>; children: (data
   if (dari.galat.kode === 'belum_siap') return <Keadaan gambar="servis" judul="Bagian ini lagi disiapin">Belum bisa dipakai dulu, ya. Yang lain tetap jalan kayak biasa.</Keadaan>;
   return <Gagal pesan={dari.galat.pesan} onUlang={dari.ulang} />;
 }
-export const TanpaIzin = () => <Keadaan gambar="label" judul="Bagian ini bukan buat peranmu">Kalau memang perlu, minta izin ke pemilik usaha, ya.</Keadaan>;
+/** Pemilik selalu berhak, jadi buat pemilik artinya fiturnya belum dinyalakan. */
+export function TanpaIzin() {
+  const { peran } = useRuang();
+  return peran === PEMILIK ? <Keadaan gambar="label" judul="Bagian ini belum dinyalain" tindakan={<Button asChild><Link href="/fitur">Buka menu Fitur</Link></Button>}>Nyalain dulu di menu Fitur, nanti langsung bisa dipakai.</Keadaan>
+    : <Keadaan gambar="label" judul="Bagian ini bukan buat peranmu">Kalau memang perlu, minta izin ke pemilik usaha, ya.</Keadaan>;
+}

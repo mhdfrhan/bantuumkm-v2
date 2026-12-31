@@ -124,6 +124,24 @@ func (q *Queries) CountAttempts(ctx context.Context, arg CountAttemptsParams) (C
 	return i, err
 }
 
+const countDeviceSignups = `-- name: CountDeviceSignups :one
+SELECT count(*) FROM identity.known_devices k JOIN identity.signups s ON s.user_id = k.user_id
+WHERE k.token_hash = $1 AND s.user_id <> $2 AND s.created_at > now() - interval '90 days'
+`
+
+type CountDeviceSignupsParams struct {
+	TokenHash []byte
+	UserID    uuid.UUID
+}
+
+// Usaha lain yang didaftarkan dari perangkat ini tiga bulan terakhir.
+func (q *Queries) CountDeviceSignups(ctx context.Context, arg CountDeviceSignupsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countDeviceSignups, arg.TokenHash, arg.UserID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countMisses = `-- name: CountMisses :one
 SELECT count(*) FROM identity.login_attempts a WHERE a.purpose = 'login' AND a.account_key = $1 AND NOT a.succeeded AND a.attempted_at > now() - interval '1 day'
   AND a.id > coalesce((SELECT max(b.id) FROM identity.login_attempts b WHERE b.purpose = 'login' AND b.account_key = $1 AND b.succeeded), 0)

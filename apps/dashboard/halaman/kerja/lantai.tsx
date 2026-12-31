@@ -79,7 +79,7 @@ export function Lantai() {
             );
           })() : (
             <>
-              {luar.length > 0 && <section className="mb-5"><JudulBagian jumlah={luar.length}>Antrean sekarang</JudulBagian><ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">{luar.map((k, n) => <li key={k.id} className="w-[230px] shrink-0 snap-start"><Nomor k={k} n={n} kini={kini} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} polos /></li>)}</ul></section>}
+              {luar.length > 0 && <section className="mb-5"><JudulBagian jumlah={luar.length}>Antrean sekarang</JudulBagian><ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0">{luar.map((k, n) => <li key={k.id} className="w-[230px] shrink-0 snap-start"><Nomor k={k} n={n} kini={kini} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} polos /></li>)}</ul></section>}
               {!boleh('kasir') && !(cara && bolehBelakangan(cara)) ? <p className="rounded-3xl bg-white px-6 py-5">Cara ini dibayar dulu di kasir. Pesanannya masuk ke sini begitu udah dibayar.</p> : cara || !alurCabang(bisnis, cabang).length ? <Etalase key={cara?.kunci} pesanan={{ meja: null, bayarDulu: true, cara, onBeres: kerja.dari.ulang }} /> : <Etalase />}
             </>
           )}
@@ -124,7 +124,7 @@ function Denah({ tampilan, jalan, kini, onKosong, onIsi, bungkus, jumlahBungkus,
       </div>
       {lihatBungkus && <div className="xl:hidden">{bungkus}</div>}
       <div className={cn(lihatBungkus && 'max-xl:hidden')}>
-        {status.length > 0 && <div role="group" aria-label="Saring keadaan meja" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:px-0">{status.map(({ t, n }) => { const I = GAMBAR[t]!; return <button key={t} type="button" className={cn(PIL, 'pl-3 text-base')} aria-pressed={saringan === t} onClick={() => aturSaring(saringan === t ? '' : t)}><I className="size-5" />{t} <span className="font-medium tabular-nums">{n}</span></button>; })}</div>}
+        {status.length > 0 && <div role="group" aria-label="Saring keadaan meja" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0">{status.map(({ t, n }) => { const I = GAMBAR[t]!; return <button key={t} type="button" className={cn(PIL, 'pl-3 text-base')} aria-pressed={saringan === t} onClick={() => aturSaring(saringan === t ? '' : t)}><I className="size-5" />{t} <span className="font-medium tabular-nums">{n}</span></button>; })}</div>}
         <div className="grid gap-6">{terlihat.map((a) => { const isi = a.isi.filter((x) => !saringan || x.s?.teks === saringan); return isi.length > 0 && (
           <div key={a.nama}>
             {area.length > 1 && !dipilih && <h3 className="pb-2.5 text-lg font-bold">{a.nama}</h3>}

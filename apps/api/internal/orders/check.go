@@ -46,6 +46,8 @@ type input struct {
 	Total                     *string
 	// Stranger berarti namanya diketik orang luar, jadi tidak disambungkan ke pelanggan yang namanya kebetulan sama.
 	Stranger bool
+	// Agreed berarti harganya sudah disepakati di toko online, jadi dipakai apa adanya.
+	Agreed bool
 }
 
 // appNumber adalah nomor pesanan di aplikasi pesan antar atau marketplace.
@@ -190,7 +192,7 @@ func (w *work) fill(ctx context.Context, in input, fresh bool) error {
 		return err
 	}
 	if !kept {
-		if w.bill, err = w.price(ctx, lines, setup.Peaks, class != nil || w.pack()); err != nil {
+		if w.bill, err = w.price(ctx, lines, setup.Peaks, class != nil || w.pack(), in.Agreed); err != nil {
 			return err
 		}
 		w.units, w.replaced = nil, !fresh
@@ -286,6 +288,11 @@ func (w *work) fill(ctx context.Context, in input, fresh bool) error {
 		}
 	}
 	if module == "produksi" || len(rows) == 0 {
+		o.Approval, o.ApprovalReason, o.ApprovalBy, o.DecidedBy = nil, nil, nil, nil
+		return nil
+	}
+	if in.Agreed {
+		// Harganya sudah disepakati pembeli waktu memesan di toko, jadi yang menerima tidak sedang memberi potongan.
 		o.Approval, o.ApprovalReason, o.ApprovalBy, o.DecidedBy = nil, nil, nil, nil
 		return nil
 	}
@@ -422,11 +429,11 @@ func (w *work) settle(price money.Rupiah) (err error) {
 }
 
 // price menghitung harga baru. Slot di jam ramai kena tarif tambahannya.
-func (w *work) price(ctx context.Context, lines []contract.CartLine, peaks []industry.Peak, class bool) (*sales.Bill, error) {
+func (w *work) price(ctx context.Context, lines []contract.CartLine, peaks []industry.Peak, class, agreed bool) (*sales.Bill, error) {
 	if len(lines) == 0 {
 		return sales.Stored(nil, nil)
 	}
-	terms := product.Terms{Today: w.p.Today()}
+	terms := product.Terms{Today: w.p.Today(), Agreed: agreed}
 	if start, end, zone := w.o.StartsAt, w.o.EndsAt, w.p.Zone(); len(peaks) > 0 && !class && start != nil && end != nil {
 		terms.Surcharge = func(price money.Rupiah) money.Rupiah { return industry.Surcharge(price, peaks, *start, *end, zone) }
 	}

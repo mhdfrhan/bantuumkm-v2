@@ -81,12 +81,14 @@ function KartuCabang({ c, n, onUbah, onAlat }: { c: Cabang; n: number; onUbah?: 
   const { data, galat } = useAmbil(`cabang|${c.id}`, () => layanan.ringkasan(bisnis.id, c.id, 'minggu'));
   const masuk = data?.angka.find((a) => a.kunci === 'masuk');
   return (
-    <li style={urut(n)} className={cn('relative min-h-56 animate-naik overflow-hidden rounded-[2rem] p-7', ALAS[n % 4])}>
-      <Gambar nama={temaPola(bisnis.pola).gambar} kecil className="absolute -right-3 -bottom-4 w-[38%] max-w-44 animate-lompat" style={urut(n + 2)} />
+    <li style={urut(n)} className={cn('relative min-h-56 animate-naik overflow-hidden last:odd:md:col-span-2 rounded-[2rem] p-7', ALAS[n % 4])}>
+      <Gambar nama={temaPola(bisnis.pola, bisnis.subkategori).gambar} kecil className="absolute -right-3 -bottom-4 w-[38%] max-w-44 animate-lompat" style={urut(n + 2)} />
       <h2 className="text-3xl font-extrabold tracking-[-0.04em]">{c.nama}</h2>
       {c.istirahat && <p className="pt-1 font-bold">Lagi istirahat</p>}
-      {onUbah && <Button variant="putih" size="sm" className="relative z-1 mt-3" aria-label={`Ubah ${c.nama}`} onClick={onUbah}>Ubah</Button>}
-      {onAlat && <Button variant="putih" size="sm" className="relative z-1 mt-3 ml-2" aria-label={`Jam dan perangkat ${c.nama}`} onClick={onAlat}>Jam dan perangkat</Button>}
+      <div className="relative z-1 mt-3 flex flex-wrap gap-2">
+      {onUbah && <Button variant="putih" size="sm" aria-label={`Ubah ${c.nama}`} onClick={onUbah}>Ubah</Button>}
+      {onAlat && <Button variant="putih" size="sm" aria-label={`Jam dan perangkat ${c.nama}`} onClick={onAlat}>Jam dan perangkat</Button>}
+      </div>
       {(c.jam || !!c.perangkat?.length) && <p className="pt-3 text-base">{[c.jam && `Buka ${c.jam.buka.replace(':', '.')} sampai ${c.jam.tutup.replace(':', '.')}`, c.perangkat?.length && `${c.perangkat.length} perangkat`].filter(Boolean).join(', ')}</p>}
       {galat?.kode === 'belum_siap' ? null : galat ? <p className="max-w-[60%] pt-6">Uang masuknya cuma kelihatan buat yang tugas di sini.</p> : <><p className="pt-6">Masuk 7 hari ini</p><p className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{masuk ? <Angka nilai={Number(masuk.nilai)} format={rupiah} /> : 'Rp0'}</p></>}
     </li>

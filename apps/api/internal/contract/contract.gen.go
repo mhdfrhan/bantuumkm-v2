@@ -2027,6 +2027,24 @@ func (e ShopMessageFrom) Valid() bool {
 	}
 }
 
+// Defines values for ShopOrderStateCancelledBy.
+const (
+	ShopOrderStateCancelledByBuyer ShopOrderStateCancelledBy = "buyer"
+	ShopOrderStateCancelledByShop  ShopOrderStateCancelledBy = "shop"
+)
+
+// Valid indicates whether the value is a known member of the ShopOrderStateCancelledBy enum.
+func (e ShopOrderStateCancelledBy) Valid() bool {
+	switch e {
+	case ShopOrderStateCancelledByBuyer:
+		return true
+	case ShopOrderStateCancelledByShop:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ShopOrderStateStatus.
 const (
 	ShopOrderStateStatusAccepted  ShopOrderStateStatus = "accepted"
@@ -5230,7 +5248,10 @@ type NotificationPlace struct {
 	Kind       *string             `json:"kind,omitempty"`
 	Module     *string             `json:"module,omitempty"`
 	OutletId   *openapi_types.UUID `json:"outlet_id,omitempty"`
-	TenantId   openapi_types.UUID  `json:"tenant_id"`
+
+	// SubjectId Chat atau pesanan toko yang dimaksud. Kosong kalau kabarnya bukan soal itu
+	SubjectId *openapi_types.UUID `json:"subject_id,omitempty"`
+	TenantId  openapi_types.UUID  `json:"tenant_id"`
 }
 
 // NotificationSettings defines model for NotificationSettings.
@@ -5383,7 +5404,10 @@ type Order struct {
 	GroupId   *openapi_types.UUID `json:"group_id,omitempty"`
 	HoldUntil *time.Time          `json:"hold_until,omitempty"`
 	Id        openapi_types.UUID  `json:"id"`
-	Lines     []SaleLine          `json:"lines"`
+
+	// Ingredients Bahan yang benar-benar keluar dari stok buat produksi ini
+	Ingredients *[]OrderIngredient `json:"ingredients,omitempty"`
+	Lines       []SaleLine         `json:"lines"`
 
 	// Materials Bahan titipan pelanggan
 	Materials *[]OrderMaterial    `json:"materials,omitempty"`
@@ -5461,6 +5485,15 @@ type OrderHardwareRequest struct {
 
 	// Sure Pasangan alatnya memang sudah punya
 	Sure bool `json:"sure"`
+}
+
+// OrderIngredient defines model for OrderIngredient.
+type OrderIngredient struct {
+	Name string `json:"name"`
+
+	// Quantity Paling banyak tiga angka di belakang koma
+	Quantity Quantity `json:"quantity"`
+	Unit     string   `json:"unit"`
 }
 
 // OrderMaterial Milik pelanggan, jadi tidak pernah masuk stok atau modal. used, left, dan damaged diisi bersamaan.
@@ -7348,6 +7381,9 @@ type ShopOrderState struct {
 	Area string    `json:"area"`
 	At   time.Time `json:"at"`
 
+	// CancelledBy Siapa yang membatalkan. Alasan yang ditulis staf tidak ikut
+	CancelledBy *ShopOrderStateCancelledBy `json:"cancelled_by,omitempty"`
+
 	// Extra Rupiah bulat
 	Extra     Rupiah `json:"extra"`
 	ExtraName string `json:"extra_name"`
@@ -7374,6 +7410,9 @@ type ShopOrderState struct {
 	Total    Rupiah  `json:"total"`
 	Tracking *string `json:"tracking,omitempty"`
 }
+
+// ShopOrderStateCancelledBy Siapa yang membatalkan. Alasan yang ditulis staf tidak ikut
+type ShopOrderStateCancelledBy string
 
 // ShopOrderStateStatus defines model for ShopOrderState.Status.
 type ShopOrderStateStatus string
@@ -7536,7 +7575,10 @@ type StepReturnRequestTarget string
 
 // Store defines model for Store.
 type Store struct {
-	Addon            bool          `json:"addon"`
+	Addon bool `json:"addon"`
+
+	// AddonEnded Kapan fitur tambahan Toko online terakhir habis. Kosong kalau masih jalan atau belum pernah punya.
+	AddonEnded       *time.Time    `json:"addon_ended,omitempty"`
 	Changed          bool          `json:"changed"`
 	Clicks           []StoreClicks `json:"clicks"`
 	CourierConnected bool          `json:"courier_connected"`

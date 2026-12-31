@@ -41,9 +41,10 @@ var allowances = map[string]allowance{
 	"table_order": {quarter, 30, 0, 150, 0},
 	"booking":     {time.Hour, 200, 0, 20, 0},
 	"screen_code": {quarter, 0, 10, 0, 30},
-	// Akunnya nomor tokonya. Satu operator seluler bisa berbagi alamat, jadi batas alamatnya tetap longgar buat pembeli sungguhan.
-	"store_order":  {time.Hour, 300, 0, 20, 0},
-	"store_chat":   {time.Hour, 200, 0, 15, 0},
+	// Akunnya satu alamat internet di satu toko. Satu operator seluler dipakai banyak pembeli di banyak toko, jadi batas alamatnya longgar.
+	// Yang menahan banjir pesanan ke satu toko adalah batas pesanan yang menunggu, per nomor dan per toko.
+	"store_order":  {time.Hour, 40, 0, 400, 0},
+	"store_chat":   {time.Hour, 30, 0, 300, 0},
 	"store_report": {time.Hour, 50, 0, 5, 0},
 	// Akunnya kosong, jadi batas pertama dihitung dari semua kiriman situs.
 	"letter": {time.Hour, 200, 0, 5, 0},

@@ -35,6 +35,7 @@ const (
 	HelpAsked    = "bantuan_masuk"
 	StoreOrder   = "toko_pesan"
 	StoreChat    = "toko_chat"
+	StoreTeam    = "toko_dicek"
 )
 
 // board berarti menu kerja usaha itu: pesanan, dapur, jadwal, dan lainnya. Menu persisnya ikut kejadiannya.
@@ -68,6 +69,7 @@ var (
 var Kinds = []Kind{
 	{Key: StoreOrder, Name: "Pesanan online", Menu: "toko_online", Levels: change, Reason: "Kamu ngurus toko online.", Important: true},
 	{Key: StoreChat, Name: "Chat pembeli", Menu: "toko_online", Levels: change, Reason: "Kamu ngurus toko online.", Important: true},
+	{Key: StoreTeam, Name: "Kabar dari tim soal tokomu", Menu: "toko_online", Levels: manage, Reason: "Kamu ngelola toko online.", Important: true},
 	{Key: LowStock, Name: "Barang mau habis", Menu: "stok", Levels: change, Reason: "Kamu ngurus stok.", Important: true},
 	{Key: LatePurchase, Name: "Belanjaan belum datang", Menu: "pembelian", Levels: change, Reason: "Kamu ngurus belanja."},
 	{Key: NewOrder, Name: "Pesanan baru", Menu: board, Levels: change, Reason: "Kamu ngurus pesanan."},

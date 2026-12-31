@@ -808,6 +808,43 @@ func (q *Queries) ListOverdue(ctx context.Context, arg ListOverdueParams) ([]Lis
 	return items, nil
 }
 
+const listStoreVerdicts = `-- name: ListStoreVerdicts :many
+SELECT id, coalesce(changes->'after'->>'decision', '')::text AS decision, coalesce(changes->'after'->>'reason', '')::text AS reason FROM audit_events
+WHERE tenant_id = $1 AND business_id = $2 AND action = 'store.team' AND occurred_at > now() - interval '1 day' ORDER BY occurred_at LIMIT 20
+`
+
+type ListStoreVerdictsParams struct {
+	TenantID   uuid.UUID
+	BusinessID *uuid.UUID
+}
+
+type ListStoreVerdictsRow struct {
+	ID       uuid.UUID
+	Decision string
+	Reason   string
+}
+
+// Putusan tim soal toko online, dibaca dari catatan yang ditulis bareng putusannya.
+func (q *Queries) ListStoreVerdicts(ctx context.Context, arg ListStoreVerdictsParams) ([]ListStoreVerdictsRow, error) {
+	rows, err := q.db.Query(ctx, listStoreVerdicts, arg.TenantID, arg.BusinessID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListStoreVerdictsRow{}
+	for rows.Next() {
+		var i ListStoreVerdictsRow
+		if err := rows.Scan(&i.ID, &i.Decision, &i.Reason); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTeamAnswers = `-- name: ListTeamAnswers :many
 SELECT m.id, m.author_name, t.title FROM support_messages m JOIN support_tickets t ON t.tenant_id = m.tenant_id AND t.id = m.ticket_id
 WHERE m.tenant_id = $1 AND t.business_id = $2 AND m.sender = 'team' AND NOT m.internal AND m.created_at > now() - interval '1 day' ORDER BY m.created_at LIMIT 100
@@ -845,7 +882,9 @@ func (q *Queries) ListTeamAnswers(ctx context.Context, arg ListTeamAnswersParams
 }
 
 const listWaitingChats = `-- name: ListWaitingChats :many
-SELECT id, burst FROM store_chats WHERE tenant_id = $1 AND outlet_id = $2 AND staff_unread > 0 AND blocked_at IS NULL AND last_at <= $3::timestamptz AND last_at > $4::timestamptz ORDER BY last_at LIMIT 50
+SELECT c.id, m.id AS message_id FROM store_chats c
+JOIN LATERAL (SELECT x.id, x.member_id FROM store_messages x WHERE x.tenant_id = c.tenant_id AND x.chat_id = c.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) m ON m.member_id IS NULL
+WHERE c.tenant_id = $1 AND c.outlet_id = $2 AND c.blocked_at IS NULL AND c.last_at <= $3::timestamptz AND c.last_at > $4::timestamptz ORDER BY c.last_at LIMIT 50
 `
 
 type ListWaitingChatsParams struct {
@@ -856,10 +895,11 @@ type ListWaitingChatsParams struct {
 }
 
 type ListWaitingChatsRow struct {
-	ID    uuid.UUID
-	Burst int32
+	ID        uuid.UUID
+	MessageID uuid.UUID
 }
 
+// Yang dihitung pesan terakhirnya dari siapa, bukan sudah dibaca atau belum.
 func (q *Queries) ListWaitingChats(ctx context.Context, arg ListWaitingChatsParams) ([]ListWaitingChatsRow, error) {
 	rows, err := q.db.Query(ctx, listWaitingChats,
 		arg.TenantID,
@@ -874,7 +914,56 @@ func (q *Queries) ListWaitingChats(ctx context.Context, arg ListWaitingChatsPara
 	items := []ListWaitingChatsRow{}
 	for rows.Next() {
 		var i ListWaitingChatsRow
-		if err := rows.Scan(&i.ID, &i.Burst); err != nil {
+		if err := rows.Scan(&i.ID, &i.MessageID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWaitingRequests = `-- name: ListWaitingRequests :many
+SELECT r.id, r.number, r.pay, r.created_at FROM store_requests r WHERE r.tenant_id = $1 AND r.outlet_id = $2 AND r.status = 'pending' AND r.created_at <= $3::timestamptz AND r.created_at > $4::timestamptz
+  AND (r.pay = 'whatsapp' OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid')) ORDER BY r.created_at LIMIT 50
+`
+
+type ListWaitingRequestsParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+	Before   time.Time
+	After    time.Time
+}
+
+type ListWaitingRequestsRow struct {
+	ID        uuid.UUID
+	Number    string
+	Pay       string
+	CreatedAt time.Time
+}
+
+func (q *Queries) ListWaitingRequests(ctx context.Context, arg ListWaitingRequestsParams) ([]ListWaitingRequestsRow, error) {
+	rows, err := q.db.Query(ctx, listWaitingRequests,
+		arg.TenantID,
+		arg.OutletID,
+		arg.Before,
+		arg.After,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWaitingRequestsRow{}
+	for rows.Next() {
+		var i ListWaitingRequestsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Pay,
+			&i.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

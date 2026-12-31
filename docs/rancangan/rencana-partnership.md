@@ -1,5 +1,5 @@
 # Rencana partnership
-> Riset 28 Des 2026 dari halaman resmi, kecuali yang ditandai. **Belum ada yang dihubungi atau didaftarkan.** [Draf pesan Midtrans dan DOKU](draf-pesan-partner.md) sudah ada, dikirim sesudah situs online. Bagian dari [rencana Fase 9](rencana-fase-9.md) bagian C.
+> Riset 28 Des 2026 dari halaman resmi, kecuali yang ditandai. Bagian 5 dicek ulang 30 Des 2026. **Belum ada mitra yang dihubungi.** [Draf pesannya](draf-pesan-partner.md) siap dikirim, situsnya sudah online. Bagian dari [rencana Fase 9](rencana-fase-9.md) bagian C.
 
 "Tidak ditulis" berarti halaman resminya tidak menyebutkan, jadi harus ditanya.
 
@@ -43,14 +43,21 @@ Nomor dan akun [milik usahanya](https://developers.facebook.com/documentation/bu
 - NPWP perusahaan, NIB, dan akta hanya disebut untuk [tagihan bulanan](https://biteship.com/id/docs/plan_integration/partnership). Isi saldo di depan tidak menyebut syarat itu.
 
 ## 5. GoFood, GrabFood, ShopeeFood
-| Jalur | Yang diketahui |
-|---|---|
-| GoFood langsung | [Portalnya](https://developer.gobiz.com/) menampilkan partner resmi seperti majoo, Moka, dan iSeller, tapi cara jadi partner tidak ditulis. Tanya lewat [formulirnya](https://developer.gobiz.com/contact-us) |
-| GrabFood langsung | Halaman developernya tidak menampilkan isi. Harus ditanya |
-| ShopeeFood langsung | Tidak ada syarat resmi yang ketemu |
-| Lewat perantara, contohnya Klikit | [Klaim Klikit](https://klikit.io/id/learn/gofood-grabfood-shopeefood-api-own-pos): satu sambungan untuk ketiganya, uji coba gratis, lalu bayar aktivasi dan bulanan per outlet. Kunci asli meminta nama usaha dan badan hukum |
+Dicek ulang di halaman resminya 30 Des 2026.
 
-**Pilihan:** tunggu sampai ada pelanggan makanan yang meminta. Biaya per outlet bisa membuat fiturnya mahal buat usaha kecil.
+| Jalur | Yang diketahui | Biaya |
+|---|---|---|
+| **GoFood langsung** | Ada jalur khusus penyedia kasir, namanya [Facilitator Model](https://developer.gobiz.com/docs/docs/food-integration/facilitator/index.html). Harus diterima jadi GoBiz Partner dulu: isi [formulir](https://developer.gobiz.com/contact-us/), dihubungi, dinilai, baru dapat akses uji. Sesudah itu tiap usaha menyambungkan GoFood-nya sendiri dengan kode ke HP-nya. Menu, pesanan, dan promo bisa lewat sistem kita | Tidak ditulis |
+| **GrabFood langsung** | Lewat [formulir kerja sama Grab](https://developer.grab.com/contact-us), ada pilihan Indonesia dan Food. Meminta nama perusahaan, situs, dan email perusahaan. Syarat penyedia kasir tidak ditulis | Tidak ditulis |
+| **ShopeeFood langsung** | Tidak ketemu halaman resmi untuk penyedia kasir | Tidak diketahui |
+| **Lewat Klikit**, tiga-tiganya sekaligus | [Minimal 51 outlet, tanpa pengecualian dan tanpa masa coba](https://klikit.io/en/learn/klikit-partner-api-faq), termasuk buat akses ujinya. Kontrak 12 bulan. Komisi aplikasi dan uang yang diterima usaha tidak ikut terkirim | [Rp250.000 per outlet per bulan, aktivasi Rp350.000 per outlet, isi saldo pertama Rp15.000.000 yang tidak bisa ditarik](https://portal.klikit.io/pricing) |
+
+**Artinya buat kita:**
+- Klikit belum bisa dipakai sekarang. Dengan 51 outlet, aktivasinya saja Rp17.850.000 dan bulanannya Rp12.750.000.
+- Jalurnya **tanya GoFood dan Grab langsung dulu**, karena gratis bertanya. ShopeeFood menyusul.
+- **Jangan dimasukkan ke paket Maju Rp299.000.** Kalau nanti lewat Klikit, modalnya Rp250.000 per outlet, jadi sisanya Rp49.000 sebelum biaya server dan bayar. Jual sebagai **fitur tambahan per cabang**, dan harganya baru ditentukan sesudah biaya mitranya pasti.
+- Jangan pernah meminta kata sandi GoBiz atau GrabMerchant milik usaha, atau mengambil pesanan dengan robot. Itu melanggar aturan mereka dan akun usahanya yang kena.
+- Kodenya belum dibuat. Yang bisa disiapkan sesudah ada jawaban: pesanan masuk ke layar kasir dan dapur, stok ikut berkurang sekali saja, dan harga tiap aplikasi boleh beda.
 
 ## 6. Shopee, Tokopedia, TikTok Shop
 - **TikTok Shop:** jenisnya [App Developer](https://partner.tiktokshop.com/docv2/page/developer). [Syarat pendaftaran partner](https://partner.tiktokshop.com/docv2/page/64f19899cb677b0286e75d67) meminta nama, nomor, dan dokumen perusahaan. Halaman itu tidak menyebut khusus apakah App Developer ikut syarat yang sama.
@@ -84,10 +91,10 @@ Berguna buat mencari pelanggan, bukan buat menjalankan fitur. Syarat resmi untuk
 ## Urutan
 | Gelombang | Siapa | Kapan |
 |---|---|---|
-| **1** | **Midtrans, DOKU, Biteship** | Pesan dikirim sesudah situs aktif, diminta pemilik 28 Des 2026 |
+| **1** | **Midtrans, DOKU, Biteship, GoFood, Grab** | Sekarang. Situs sudah aktif, dan pemilik minta GoFood dan Grab ikut ditanya 30 Des 2026 |
 | **2** | Meta, pemasok alat | Meta sesudah situs, NIB, dan kebijakan privasi siap. Pemasok boleh ditanya kapan saja |
 | **3** | Cloudflare dan NVIDIA | Sesudah ada badan usaha |
-| **4** | Pesan antar, marketplace, pembukuan, komunitas | Sesudah ada pelanggan yang meminta |
+| **4** | Klikit, marketplace, pembukuan, komunitas | Sesudah ada pelanggan yang meminta |
 
 ## Yang ditanyakan ke gelombang 1
 **Midtrans dan DOKU:** enam pertanyaan di [rencana Fase 9](rencana-fase-9.md), ditambah:

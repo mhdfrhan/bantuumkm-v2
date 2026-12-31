@@ -27,7 +27,7 @@ export default function Masuk() {
   if (MODE_CONTOH && contoh) return <PilihContoh alat={contoh} />;
   return (
     <RuangAkun judul="Halo lagi!" ket="Masuk buat lanjut ngurus usahamu." gambar={['toko', 'koin', 'label']} alas="bg-terang">
-      <form onSubmit={kirim} noValidate className="grid gap-5">
+      <form method="post" onSubmit={kirim} noValidate className="grid gap-5">
         <Isian label="Nomor WA" name="wa" type="tel" inputMode="tel" autoComplete="username" placeholder="0812 0000 0000" required />
         <div className="grid">
           <IsianSandi label="Kata sandi" name="sandi" autoComplete="current-password" required />

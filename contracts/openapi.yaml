@@ -7391,6 +7391,7 @@ components:
         outlet_id: { type: string, format: uuid }
         module: { type: string }
         kind: { type: string }
+        subject_id: { type: string, format: uuid, description: Chat atau pesanan toko yang dimaksud. Kosong kalau kabarnya bukan soal itu }
     PushDeviceRequest:
       type: object
       additionalProperties: false
@@ -9419,6 +9420,7 @@ components:
         number: { type: string }
         status: { type: string, enum: [pending, accepted, rejected, cancelled, expired] }
         reason: { type: string }
+        cancelled_by: { type: string, enum: [buyer, shop], description: Siapa yang membatalkan. Alasan yang ditulis staf tidak ikut, karena itu catatan dalam. }
         stage: { type: string }
         stages: { type: array, items: { type: string } }
         receive: { type: string }
@@ -9494,6 +9496,7 @@ components:
         changed: { type: boolean }
         version: { type: integer, format: int32 }
         addon: { type: boolean }
+        addon_ended: { type: string, format: date-time, description: Kapan fitur tambahan Toko online terakhir habis. Kosong kalau masih jalan atau belum pernah punya. }
         recordable: { type: boolean }
         pay_online: { type: boolean }
         courier_ready: { type: boolean }
@@ -11042,6 +11045,7 @@ components:
         cancelled: { $ref: '#/components/schemas/OrderCancelled' }
         subscription_id: { type: string, format: uuid, description: Tagihan bulanan dari langganan ini }
         materials: { type: array, description: Bahan titipan pelanggan, items: { $ref: '#/components/schemas/OrderMaterial' } }
+        ingredients: { type: array, description: Bahan yang benar-benar keluar dari stok buat produksi ini, items: { $ref: '#/components/schemas/OrderIngredient' } }
         from_till: { type: boolean, description: Lahir dari nota kasir. Uangnya sudah dihitung di nota itu. }
         version: { type: integer, format: int32 }
     OrderPage:
@@ -11425,6 +11429,13 @@ components:
         carry: { $ref: '#/components/schemas/Carry' }
         sale: { $ref: '#/components/schemas/Sale' }
         change: { $ref: '#/components/schemas/Rupiah' }
+    OrderIngredient:
+      type: object
+      required: [name, unit, quantity]
+      properties:
+        name: { type: string }
+        unit: { type: string }
+        quantity: { $ref: '#/components/schemas/Quantity' }
     OrderMaterial:
       type: object
       description: Milik pelanggan, jadi tidak pernah masuk stok atau modal. used, left, dan damaged diisi bersamaan.

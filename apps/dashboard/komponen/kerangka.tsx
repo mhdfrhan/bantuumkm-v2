@@ -1,10 +1,11 @@
 'use client';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckIcon, ChevronDownIcon, StoreIcon, LogOutIcon, MenuIcon, UserRoundIcon } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@bantu/ui/components/dropdown-menu';
 import { Logo } from '@bantu/ui/components/gambar';
+import { ingatkan } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { useIsoEfek } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
@@ -54,6 +55,16 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
   const bawah = usePenanda(idKini, menu.length);
   const isi = useRef<HTMLElement>(null);
   const angka = useAngkaMenu();
+  /* Tanpa internet, pindah halaman berakhir di halaman kosong milik browser dan isian yang lagi diketik ikut hilang. Jadi ditahan di sini. */
+  useEffect(() => {
+    const tahan = (e: MouseEvent) => {
+      const a = navigator.onLine ? null : (e.target as Element).closest?.<HTMLAnchorElement>('a[href]');
+      if (!a || a.target || a.origin !== location.origin || a.pathname + a.search === location.pathname + location.search) return;
+      e.preventDefault(); e.stopPropagation(); ingatkan('Internetnya lagi putus. Tunggu nyambung dulu, baru pindah menu.');
+    };
+    document.addEventListener('click', tahan, true);
+    return () => document.removeEventListener('click', tahan, true);
+  }, []);
   const dalam = [...menu.slice(4), ...sisanya, ...urusan];
   const inti = sisanya.filter((m) => peta.modul_inti.includes(m.modul));
   const fitur = sisanya.filter((m) => !peta.modul_inti.includes(m.modul));
@@ -100,8 +111,8 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
       </div>
       <nav ref={bawah} aria-label="Menu ponsel" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex rounded-[1.75rem] bg-white p-1.5 shadow-[0_6px_28px_rgb(16_38_29/0.16)] lg:hidden">
         <Penanda />
-        {depan.map((m) => <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative max-[380px]:text-xs grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold transition-colors duration-200', m.kunci === idKini && 'text-white')}><Ikon modul={m.modul} className="size-6" /><AngkaMenu n={angka[m.kunci]} terang={m.kunci === idKini} className="absolute top-1 left-[calc(50%+0.4rem)]" /><span className="max-w-full px-0.5 max-[350px]:px-0 text-center leading-[1.05]">{m.label}</span></Link>)}
-        <button type="button" onClick={() => bukaLainnya(true)} className="max-[380px]:text-xs relative grid min-h-[60px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold"><MenuIcon className="size-6" aria-hidden /><AngkaMenu n={dalam.reduce((a, m) => a + (angka[m.kunci] ?? 0), 0)} className="absolute top-1 left-[calc(50%+0.4rem)]" />Lainnya</button>
+        {depan.map((m) => <Link key={m.kunci} href={`/${m.kunci}`} aria-current={m.kunci === idKini ? 'page' : undefined} className={cn('relative max-[380px]:text-xs grid min-h-[60px] min-w-min flex-auto place-content-center px-1 justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold transition-colors duration-200', m.kunci === idKini && 'text-white')}><Ikon modul={m.modul} className="size-6" /><AngkaMenu n={angka[m.kunci]} terang={m.kunci === idKini} className="absolute top-1 left-[calc(50%+0.4rem)]" /><span className="min-w-[2.6rem] text-center leading-[1.05] wrap-normal">{m.label}</span></Link>)}
+        <button type="button" onClick={() => bukaLainnya(true)} className="max-[380px]:text-xs relative grid min-h-[60px] min-w-min flex-auto place-content-center px-1 justify-items-center gap-0.5 rounded-2xl text-[0.8125rem] font-bold"><MenuIcon className="size-6" aria-hidden /><AngkaMenu n={dalam.reduce((a, m) => a + (angka[m.kunci] ?? 0), 0)} className="absolute top-1 left-[calc(50%+0.4rem)]" /><span className="wrap-normal">Lainnya</span></button>
       </nav>
       <AjakNotifikasi />
       <Panel buka={akunku} onBuka={bukaAkunku} judul="Akunku"><div><Akunku /></div></Panel>

@@ -29,7 +29,10 @@ const (
 	summaryAt  = 20 // jam ringkasan di zona cabang
 	planWarns  = 3 * 24 * time.Hour
 	maxNamed   = 5
-	chatWaits  = time.Hour // chat pembeli yang belum dibaca selama ini diingatkan sekali
+	chatWaits  = time.Hour      // chat pembeli yang belum dibalas selama ini diingatkan sekali
+	orderWaits = time.Hour      // pesanan toko yang belum dijawab selama ini diingatkan
+	orderLast  = 12 * time.Hour // lalu sekali lagi sebelum batasnya habis
+	orderEnds  = 24 * time.Hour // sama dengan requestAge di toko online
 	timeLayout = "15.04"
 )
 
@@ -282,6 +285,31 @@ func business(ctx context.Context, w *workspace.Space, id uuid.UUID, now time.Ti
 			return err
 		}
 	}
+	verdicts, err := w.ListStoreVerdicts(ctx, dbgen.ListStoreVerdictsParams{TenantID: w.Tenant, BusinessID: &id})
+	if err != nil {
+		return err
+	}
+	for _, v := range verdicts {
+		e := Event{Kind: StoreTeam, Key: v.ID.String(), Module: catalog.OnlineStore}
+		switch v.Decision {
+		case "setuju":
+			e.Title, e.Summary = "Toko online-mu udah tampil", "Tinggal bagiin alamatnya ke pembelimu"
+		case "tolak":
+			e.Title, e.Summary = "Toko online-mu perlu dibetulin", "Betulin yang ditulis tim kami, terus terbitkan lagi"
+		case "tutup":
+			e.Title, e.Summary = "Toko online-mu ditutup tim kami", "Buka buat baca alasannya"
+		case "buka":
+			e.Title, e.Summary = "Toko online-mu udah dibuka lagi", "Pembeli udah bisa lihat tokomu"
+		default:
+			continue
+		}
+		if v.Reason != "" {
+			e.Details = []Detail{{Label: "Pesan dari tim kami", Value: v.Reason}}
+		}
+		if err := tell(ctx, w, b, nil, uuid.Nil, e); err != nil {
+			return err
+		}
+	}
 	outlets, err := w.ListOutlets(ctx, w.Tenant)
 	if err != nil {
 		return err
@@ -299,7 +327,7 @@ func business(ctx context.Context, w *workspace.Space, id uuid.UUID, now time.Ti
 		for _, f := range []struct {
 			kind string
 			run  func(context.Context) error
-		}{{ShiftOpen, x.shifts}, {LowStock, x.stock}, {LateOrder, x.late}, {LatePurchase, x.purchases}, {DayDone, x.summary}, {StoreChat, x.chats}} {
+		}{{ShiftOpen, x.shifts}, {LowStock, x.stock}, {LateOrder, x.late}, {LatePurchase, x.purchases}, {DayDone, x.summary}, {StoreChat, x.chats}, {StoreOrder, x.requests}} {
 			if err := safely(ctx, w.Tx(), f.kind, func() error { return f.run(ctx) }); err != nil {
 				return err
 			}
@@ -321,14 +349,33 @@ func (x sweep) tell(ctx context.Context, e Event) error {
 	return tell(ctx, x.w, x.b, &x.o.ID, uuid.Nil, e)
 }
 
-// chats mengingatkan sekali tiap rentetan. Yang datang malam diingatkan paginya, karena kabar di jam tenang dibuang.
+// requests mengingatkan pesanan toko yang belum dijawab dua kali: sesudah sejam, dan sebelum hangus.
+func (x sweep) requests(ctx context.Context) error {
+	if !x.on(catalog.OnlineStore) || x.now.Hour() < quietUntil || x.now.Hour() >= quietFrom {
+		return nil
+	}
+	rows, err := x.w.ListWaitingRequests(ctx, dbgen.ListWaitingRequestsParams{TenantID: x.w.Tenant, OutletID: x.o.ID, Before: x.now.Add(-orderWaits), After: x.now.Add(-orderEnds)})
+	for _, r := range rows {
+		e := Event{Kind: StoreOrder, Key: r.ID.String() + ":ingat", Title: "Pesanan online belum dijawab", Summary: "Nomor " + r.Number + ", pembelinya udah nunggu lebih dari sejam", Module: catalog.OnlineStore}
+		if age := x.now.Sub(r.CreatedAt); age >= orderLast && r.Pay == "whatsapp" {
+			e.Key, e.Title = r.ID.String()+":hampir", "Pesanan online hampir hangus"
+			e.Summary = fmt.Sprintf("Nomor %s, tinggal %d jam lagi buat dijawab", r.Number, max(int((orderEnds-age)/time.Hour), 1))
+		}
+		if err := x.tell(ctx, e); err != nil {
+			return err
+		}
+	}
+	return err
+}
+
+// chats mengingatkan sekali tiap pesan terakhir pembeli yang belum dibalas, juga yang sudah dibaca. Yang datang malam diingatkan paginya, karena kabar di jam tenang dibuang.
 func (x sweep) chats(ctx context.Context) error {
 	if !x.on(catalog.OnlineStore) || x.now.Hour() < quietUntil || x.now.Hour() >= quietFrom {
 		return nil
 	}
 	rows, err := x.w.ListWaitingChats(ctx, dbgen.ListWaitingChatsParams{TenantID: x.w.Tenant, OutletID: x.o.ID, Before: x.now.Add(-chatWaits), After: x.now.Add(-48 * time.Hour)})
 	for _, r := range rows {
-		if err := x.tell(ctx, Event{Kind: StoreChat, Key: fmt.Sprintf("%s:%d:ingat", r.ID, r.Burst), Title: "Ada chat yang belum dijawab", Summary: "Pembelinya udah nunggu lebih dari sejam", Module: catalog.OnlineStore}); err != nil {
+		if err := x.tell(ctx, Event{Kind: StoreChat, Key: fmt.Sprintf("%s:%s:ingat", r.ID, r.MessageID), Title: "Ada chat yang belum dijawab", Summary: "Pembelinya udah nunggu lebih dari sejam", Module: catalog.OnlineStore}); err != nil {
 			return err
 		}
 	}

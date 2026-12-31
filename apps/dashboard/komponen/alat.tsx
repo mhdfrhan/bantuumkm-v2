@@ -37,7 +37,7 @@ export function Formulir<T>({ kirim, onBeres, tombol, children }: { kirim: (d: (
     const alasan = h.galat.isian[awal]!.includes(' ') ? h.galat.isian[awal]! : h.galat.pesan;
     setTimeout(() => { if (!form.textContent?.includes(alasan)) aturUmum(alasan); }, 60);
   }
-  return <form onSubmit={ajukan} noValidate className="grid gap-6">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" disabled={sibuk || basi}>{sibuk ? 'Lagi disimpan' : tombol}</Button></form>;
+  return <form method="post" onSubmit={ajukan} noValidate className="grid gap-6">{children(salah)}<GalatUmum pesan={umum} /><Button type="submit" size="lg" disabled={sibuk || basi}>{sibuk ? 'Lagi disimpan' : tombol}</Button></form>;
 }
 
 /** Tindakan yang susah dibalikin selalu minta ditekan dua kali. */

@@ -8,7 +8,7 @@ import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
-import { hariNotif, rincianNotif } from '@bantu/data/notifikasi';
+import { hariNotif, rincianNotif, notifMasalah } from '@bantu/data/notifikasi';
 import { formatJam } from '@bantu/data/waktu';
 import type { Notifikasi } from '@bantu/data/tipe';
 import { contoh, layanan } from '@/komponen/layanan';
@@ -75,7 +75,7 @@ export default function HalamanNotifikasi() {
         return <>
           {!isi.length && <Keadaan gambar="kopi" judul={saring === 'belum' ? 'Udah kebaca semua' : 'Belum ada notifikasi'}>Kabar baru bakal muncul di sini.</Keadaan>}
           {hari.map((h) => <section key={h}><h2 className="px-4 pt-2 pb-2.5 text-lg font-extrabold">{h}</h2><Daftar>{isi.filter((n) => hariNotif(n.waktu) === h).map((n, i) => (
-            <Baris key={n.id} n={i} depan={<span className={cn('grid size-12 shrink-0 place-items-center rounded-full', n.penting ? 'bg-peach' : 'bg-terang')}>{n.penting ? <TriangleAlertIcon className="size-5" aria-hidden /> : <BellIcon className="size-5" aria-hidden />}</span>}
+            <Baris key={n.id} n={i} depan={<span className={cn('grid size-12 shrink-0 place-items-center rounded-full', notifMasalah(n) ? 'bg-peach' : 'bg-terang')}>{notifMasalah(n) ? <TriangleAlertIcon className="size-5" aria-hidden /> : <BellIcon className="size-5" aria-hidden />}</span>}
               judul={n.judul} ket={n.ringkas} kanan={<><span className="text-base text-sekunder">{formatJam(n.waktu)}</span>{!n.dibaca && <Lencana nada="aman">Baru</Lencana>}</>} onTekan={() => { aturLihat(n); if (!n.dibaca) void tandai({ id: [n.id] }, (y) => y.id === n.id); }} />
           ))}</Daftar></section>)}
           {isi.some((n) => n.dibaca) && <div className="justify-self-center"><TombolYakin teks="Hapus semua yang udah dibaca" yakin="Yakin? Nggak bisa dibalikin" onYakin={() => hapus({ dibaca: true }, (n) => n.dibaca)} /></div>}
@@ -85,7 +85,7 @@ export default function HalamanNotifikasi() {
       <Panel buka={pilih} onBuka={aturPilih} judul="Kabar yang mau kamu dapat">{pilih && <AturNotif onBeres={() => { aturPilih(false); dari.ulang(); }} />}</Panel>
       <Panel buka={!!x} onBuka={() => aturLihat(null)} judul={x?.judul ?? ''} ket={x?.ringkas} kaki={x ? <div className="grid gap-2">{x.buka && <Button size="lg" onClick={() => router.push(`/${x.buka!.modul}`)}>{x.buka.teks}</Button>}<TombolYakin key={x.id} teks="Hapus notifikasi ini" yakin="Yakin? Nggak bisa dibalikin" onYakin={() => hapus({ id: [x.id] }, (y) => y.id === x.id)} /></div> : undefined}>
         {x && <>
-          {x.penting && <Lencana nada="tunggu">Perlu dicek</Lencana>}
+          {notifMasalah(x) && <Lencana nada="tunggu">Perlu dicek</Lencana>}
           <dl className="grid gap-5">{rincianNotif(x).map((r) => <div key={r.nama}><dt className="text-base text-sekunder">{r.nama}</dt><dd className="font-bold">{r.isi}</dd></div>)}</dl>
         </>}
       </Panel>

@@ -11,7 +11,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { nilaiAwal, potonganBaris, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa } from '@bantu/data/hitung';
-import { tanpaTahap } from '@bantu/data/alur';
+import { habisGaransi, kataGaransi, LAMA_GARANSI, tanpaTahap } from '@bantu/data/alur';
 import { dataTetap, khas } from '@bantu/data/khas';
 import { hariIniTeks } from '@bantu/data/waktu';
 import type { Barang, Kerjaan, Potongan } from '@bantu/data/tipe';
@@ -69,7 +69,7 @@ export function Servis() {
                     {!k.length && <p className="rounded-[1.75rem] border-2 border-dashed border-garis py-8 text-center text-sekunder">Kosong</p>}
                   </section>); })}
               </div>
-              {beres.length > 0 && !dipilih && <details className="mt-6"><summary className="flex min-h-12 cursor-pointer items-center px-1 text-lg font-extrabold">Udah diserahin ({beres.length})</summary><ul className="grid gap-2 sm:grid-cols-2">{beres.map((k) => <li key={k.id} className="rounded-3xl bg-white"><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left"><Plat k={k} /><span className="min-w-0"><b className="block truncate">{k.judul}</b><span className="text-base text-sekunder">{k.pelanggan}{k.rincian.garansi ? `, garansi sampai ${k.rincian.garansi.split('-').reverse().join('/')}` : ''}</span></span></button>{kerja.bisaAtur && aktif('garansi') && (k.rincian.garansi ?? '') >= hariIniTeks() && <div className="px-4 pb-4"><Button variant="secondary" className="w-full" onClick={() => aturKlaim(k)}>Klaim garansi</Button></div>}</li>)}</ul></details>}
+              {beres.length > 0 && !dipilih && <details className="mt-6"><summary className="flex min-h-12 cursor-pointer items-center px-1 text-lg font-extrabold">Udah diserahin ({beres.length})</summary><ul className="grid gap-2 sm:grid-cols-2">{beres.map((k) => <li key={k.id} className="rounded-3xl bg-white"><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left"><Plat k={k} /><span className="min-w-0"><b className="block truncate">{k.judul}</b><span className="text-base text-sekunder">{k.pelanggan}{k.rincian.garansi ? `, ${kataGaransi(k.rincian.garansi)}` : ''}</span></span></button>{kerja.bisaAtur && aktif('garansi') && (k.rincian.garansi ?? '') >= hariIniTeks() && <div className="px-4 pb-4"><Button variant="secondary" className="w-full" onClick={() => aturKlaim(k)}>Klaim garansi</Button></div>}</li>)}</ul></details>}
             </div>
             {dipilih && <Lembar key={dipilih.id} k={dipilih} asal={isi.find((k) => k.id === dipilih.asal_id)} kerja={kerja} onTutup={() => aturId(null)} />}
           </div>
@@ -123,7 +123,7 @@ function Lembar({ k, asal, kerja, onTutup }: { k: Kerjaan; asal?: Kerjaan; kerja
         </Langkah>
         <Langkah n={cepat ? 3 : 5} judul="Serahin" buka={urutan === 5 || (cepat && urutan === 4)} beres={urutan > 5} ringkas="Udah diserahin">
           {kerja.bisaGerak && <Formulir<Kerjaan> tombol={sisa ? `Terima ${rupiah(sisa)} dan serahin` : 'Serahin'} onBeres={(h) => { kerja.taruh(h); if (sisa && kerja.bisaTerimaUang) kerja.aturBuka({ id: k.id, mode: 'bayar', lalu: 'Serahkan' }); else void kerja.majukan(h, 'Serahkan', `${tanda(k)} udah diserahin`); }} kirim={(d) => layanan.catatKerjaan(cabang, k.id, { rincian: { garansi: d('garansi') } })}>
-            {() => aktif('garansi') ? <Isian label="Garansi sampai" opsional name="garansi" type="date" defaultValue={k.rincian.garansi} /> : <p>Pastikan yang ambil orangnya bener.</p>}
+            {() => aktif('garansi') ? <GaransiSampai awal={k.rincian.garansi} /> : <p>Pastikan yang ambil orangnya bener.</p>}
           </Formulir>}
         </Langkah>
       </ol>
@@ -154,4 +154,9 @@ function Biaya({ k, barang, kerja }: { k: Kerjaan; barang: Barang[]; kerja: Kerj
       {(salah) => <>{cepat && <p className="rounded-2xl bg-krem px-5 py-4">Bilang dulu harganya ke pelanggan. Kalau setuju, langsung kerjain.</p>}{k.asal_id && <p className="rounded-2xl bg-krem px-5 py-4">Kalau ada suku cadang yang diganti, tetap dicatat biar stoknya pas. Kasih diskon 100% kalau gratis.</p>}<PilihBanyak pindai label="Suku cadang" barang={ada.filter((b) => b.jenis !== 'jasa')} nilai={suku} onUbah={aturSuku} salah={salah.barang} baris={h.baris.slice(0, suku.length)} /><PilihBanyak label="Ongkos kerja" barang={ada.filter((b) => b.jenis === 'jasa')} nilai={ongkos} onUbah={aturOngkos} baris={h.baris.slice(suku.length)} /><RincianBiaya hitung={h} diskon={diskon} onDiskon={aturDiskon} lain={lain} onLain={aturLain} salah={salah} /><BiayaKerja t={tagih} salah={salah.ongkir} /></>}
     </Formulir>
   );
+}
+/** Cukup pilih lamanya, tanggal habisnya terhitung sendiri. */
+function GaransiSampai({ awal = '' }: { awal?: string }) {
+  const [sampai, atur] = useState(awal);
+  return <div><Isian label="Garansi sampai" opsional name="garansi" type="date" value={sampai} onChange={(e) => atur(e.target.value)} /><div className="flex flex-wrap gap-2 pt-2">{LAMA_GARANSI.map((h) => <Button key={h} type="button" size="sm" variant="ghost" aria-pressed={sampai === habisGaransi(h)} className="bg-white aria-pressed:bg-hijau aria-pressed:text-white" onClick={() => atur(habisGaransi(h))}>{h} hari</Button>)}</div></div>;
 }

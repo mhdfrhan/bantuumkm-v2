@@ -131,11 +131,11 @@ function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKo
         {area.length > 1 && area.map((a) => <Tombol key={a.nama} u="kecil" gaya={!lihatBungkus && a.nama === dipilih ? 'utama' : 'putih'} teks={`${a.nama} ${a.meja.filter((n) => per.has(n)).length}/${a.meja.length}`} onTekan={() => aturPilih(a.nama)} />)}
       </ScrollView>}
       {lihatBungkus ? bungkus : <>
-      <Kotak baris gap={8}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1, marginLeft: -tepi }} contentContainerStyle={{ gap: 8, paddingLeft: tepi, paddingRight: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Saring meja" style={{ flexGrow: 0, marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
         {SARING.filter((x) => jumlah(x.kunci)).map((x) => { const ya = x.kunci === kini; const s = isi.find((y) => y.jenis === x.kunci)?.s; const I = GAMBAR_MEJA[x.kunci]; return <Tekan key={x.kunci} keadaan={{ selected: ya }} onTekan={() => aturSaring(x.kunci)} style={{ minHeight: 46, borderRadius: 23, paddingLeft: I ? 8 : 16, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: ya ? W.hijau : W.putih }}>{I && s && <Kotak tengah alas={s.alas} r={15} style={{ width: 30, height: 30 }}><I size={16} color={W.teks} strokeWidth={2.4} /></Kotak>}<B s={16} w={ya ? 'putih' : 'teks'}>{x.teks} {jumlah(x.kunci)}</B></Tekan>; })}
-      </ScrollView><PilihTampilan dari={tampilan} /></Kotak>
-      {area.filter((a) => isi.some((x) => x.area === a.nama && (kini === 'semua' || x.jenis === kini))).map((a) => <View key={a.nama} style={{ gap: 10 }}>
-        {area.length > 1 && !dipilih && <B>{a.nama}</B>}
+      </ScrollView>
+      {area.filter((a) => isi.some((x) => x.area === a.nama && (kini === 'semua' || x.jenis === kini))).map((a, ke) => <View key={a.nama} style={{ gap: 10 }}>
+        {ke === 0 ? <Kotak baris antara gap={12}><B>{area.length > 1 ? a.nama : 'Semua meja'}</B><PilihTampilan dari={tampilan} /></Kotak> : <B>{a.nama}</B>}
       {!tampilan.ringkas && <Petak kolom={Math.max(1, Math.floor(lebar / 280))} gap={10}>{isi.filter((x) => x.area === a.nama && x.s && (kini === 'semua' || x.jenis === kini)).map(({ n, k }) => <MejaIsi key={n} n={n} k={k} waktu={waktu} onTekan={() => onIsi(n, k)} />)}</Petak>}
       <Petak kolom={kolom} gap={rapat ? 7 : 8}>
         {isi.filter((x) => x.area === a.nama && (tampilan.ringkas || !x.s) && (kini === 'semua' || x.jenis === kini)).map(({ n, k, s }) => { const I = s && GAMBAR_MEJA[s.teks]; return (

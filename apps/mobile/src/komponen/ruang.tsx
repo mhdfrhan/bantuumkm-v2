@@ -200,4 +200,10 @@ export function Ambil<T>({ dari, children }: { dari: Ambilan<T>; children: (data
   if (dari.galat.kode === 'tanpa_internet' || dari.galat.kode === 'jaringan') return <Keadaan gambar="laptop" judul="Lagi nggak ada internet" tindakan={boleh('kasir') ? <Tombol teks="Lanjut jualan" onTekan={() => router.replace('/kasir' as never)} /> : undefined}>{dari.galat.pesan}</Keadaan>;
   return <Gagal pesan={dari.galat.pesan} onUlang={dari.ulang} />;
 }
-export const TanpaIzin = () => <Keadaan gambar="label" judul="Bagian ini bukan buat peranmu">Kalau memang perlu, minta izin ke pemilik usaha, ya.</Keadaan>;
+/** Pemilik selalu berhak, jadi buat pemilik artinya fiturnya belum dinyalakan. */
+export function TanpaIzin() {
+  const { peran } = useRuang();
+  const router = useRouter();
+  return peran === PEMILIK ? <Keadaan gambar="label" judul="Bagian ini belum dinyalain" tindakan={<Tombol teks="Buka menu Fitur" onTekan={() => router.replace('/fitur' as never)} />}>Nyalain dulu di menu Fitur, nanti langsung bisa dipakai.</Keadaan>
+    : <Keadaan gambar="label" judul="Bagian ini bukan buat peranmu">Kalau memang perlu, minta izin ke pemilik usaha, ya.</Keadaan>;
+}

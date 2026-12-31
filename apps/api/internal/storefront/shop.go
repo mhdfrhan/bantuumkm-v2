@@ -425,6 +425,13 @@ func (s Service) state(ctx context.Context, x shop, id uuid.UUID, key string) (o
 		}
 		out = contract.ShopOrderState{Id: id, Number: r.row.Number, Status: contract.ShopOrderStateStatus(r.status()), Reason: r.row.Reason, Receive: r.row.Receive, Area: r.row.Area, Pay: r.row.Pay, Lines: r.lines, Goods: r.row.Goods, Extra: r.row.Extra, ExtraName: r.row.ExtraName,
 			Shipping: r.row.Shipping, Total: r.row.Total, At: r.row.CreatedAt, Paid: r.paid(), ShippedWith: r.row.ShippedWith, Tracking: r.row.Tracking, Payment: r.payment()}
+		if out.Status == "cancelled" {
+			by := contract.ShopOrderStateCancelledByBuyer
+			if r.row.OrderCancelled {
+				by = contract.ShopOrderStateCancelledByShop
+			}
+			out.CancelledBy = &by
+		}
 		if out.Status == "accepted" && r.row.OrderStage != nil {
 			stages := orders.OnlineStages(b.Template, r.row.OrderFlow, r.row.Receive == "pickup")
 			out.Stage, out.Stages = r.row.OrderStage, &stages
@@ -470,7 +477,7 @@ func (s Service) Send(ctx context.Context, c workspace.Caller, ip netip.Addr, sl
 	if err != nil {
 		return out, err
 	}
-	if _, err := s.Guard.Attempt(ctx, "store_order", x.business.String(), ip); err != nil {
+	if _, err := s.Guard.Attempt(ctx, "store_order", x.business.String()+"|"+ip.String(), ip); err != nil {
 		return out, err
 	}
 	// Kiriman ulang karena sinyal putus dijawab dengan yang sudah tersimpan.

@@ -26,6 +26,7 @@ import { layanan } from '@/komponen/layanan';
 import { usePindai } from '@/komponen/pindai';
 import { MintaIzin } from '@/komponen/potongan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
+import { Susun } from '@/komponen/susun';
 import { DaftarSampah } from '@/komponen/sampah';
 import { gambarBarang } from '@/komponen/tema';
 import { Lantai } from './kerja/lantai';
@@ -138,7 +139,7 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
         <BelumJelas jeda={bayar} onMasuk={sudahMasuk} />
         <div className="mb-3 flex gap-2"><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{!pesanan?.ke && boleh('kasir') && <Button type="button" variant="putih" className="min-h-[52px] shrink-0" onClick={() => aturPanel('tahanan')}>{lewatPelayan ? 'Nunggu bayar' : 'Disimpan'}{!!tahanan.data?.isi.length && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-hijau px-1.5 text-base text-white tabular-nums">{tahanan.data.isi.length}</span>}</Button>}</div>
         <div role="group" aria-label="Kelompok" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">{daftarKelompok.map((k) => <button key={k} type="button" aria-pressed={k === kelompok} onClick={() => aturKelompok(k)} className="min-h-11 shrink-0 rounded-full bg-white px-5 font-bold transition-[background-color,color,scale] duration-150 ease-pegas active:scale-94 aria-pressed:bg-hijau aria-pressed:text-white">{k}</button>)}</div>
-        <ul key={kelompok} className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4', keranjang.length && 'max-xl:pb-24')}>
+        <Susun key={kelompok} className={cn('grid-cols-2 sm:grid-cols-3 2xl:grid-cols-4', keranjang.length && 'max-xl:pb-24')}>
           {tampil.map((b, n) => {
             const banyak = keranjang.filter((k) => k.barang.id === b.id).length ? keranjang.filter((k) => k.barang.id === b.id).reduce((a, k) => a + (jumlahSah(k.jumlah) ? keRibu(desimal(k.jumlah)) : 0), 0) : 0;
             const gambar = gambarBarang(b.nama);
@@ -148,16 +149,16 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
             const harga = hargaBerlaku(b, b.satuan[0]!, '0', { bertingkat: false, kelompok: pelanggan.find((p) => p.id === aturan.pelanggan)?.kelompok, asal: aturan.asal || null });
             return (
               <li key={b.id} className="animate-naik" style={urut(n / 2)}>
-                <button type="button" disabled={habis} onClick={() => tambah(b)} aria-label={`Tambah ${b.nama}, ${rupiah(Number(harga.harga))} per ${b.satuan[0]!.nama}`} className="relative flex h-full w-full flex-col rounded-[1.75rem] bg-white p-4 text-left transition-[scale,box-shadow] duration-100 active:scale-95 disabled:opacity-50 data-dipilih:shadow-[inset_0_0_0_3px_var(--hijau)]" data-dipilih={banyak ? '' : undefined}>
+                <button type="button" disabled={habis} onClick={() => tambah(b)} aria-label={`Tambah ${b.nama}, ${rupiah(Number(harga.harga))} per ${b.satuan[0]!.nama}`} className="relative flex w-full flex-col rounded-[1.75rem] bg-white p-3.5 sm:p-4 text-left transition-[scale,box-shadow] duration-100 active:scale-95 disabled:opacity-50 data-dipilih:shadow-[inset_0_0_0_3px_var(--hijau)]" data-dipilih={banyak ? '' : undefined}>
                   <span className="grid h-24 place-items-center" aria-hidden>{gambar ? <Gambar nama={gambar} kecil className="h-24 w-auto" /> : <span className="grid size-20 place-items-center rounded-[1.75rem] bg-krem text-3xl font-extrabold tracking-[-0.04em]">{b.nama.slice(0, 2)}</span>}</span>
-                  <b className="pt-3 leading-tight">{b.nama}</b><span className="pt-1 text-base">{Number(harga.harga) < Number(b.satuan[0]!.harga) && <s className="mr-1.5 text-sekunder">{rupiah(Number(b.satuan[0]!.harga))}</s>}{rupiah(Number(harga.harga))} <span className="text-sekunder">/ {b.satuan[0]!.nama}</span></span>
+                  <b className="pt-3 leading-tight wrap-break-word">{b.nama}</b><span className="pt-1 text-base max-[22rem]:text-[0.9375rem] max-[22rem]:tracking-tight">{Number(harga.harga) < Number(b.satuan[0]!.harga) && <s className="mr-1.5 text-sekunder">{rupiah(Number(b.satuan[0]!.harga))}</s>}{rupiah(Number(harga.harga))} <span className="whitespace-nowrap text-sekunder">/ {b.satuan[0]!.nama}</span></span>
                   {layak !== null && <span className="text-[0.9375rem] text-sekunder">{lewat ? 'Udah lewat tanggal' : habis ? 'Habis' : `Sisa ${angkaBiasa(dariRibu(layak))} ${b.satuan_dasar}`}</span>}
                   {banyak > 0 && <span key={banyak} className="absolute top-3 right-3 grid h-9 min-w-9 animate-lompat place-items-center rounded-full bg-hijau px-2 font-extrabold text-white">{angkaBiasa(dariRibu(banyak))}</span>}
                 </button>
               </li>
             );
           })}
-        </ul>
+        </Susun>
         {!tampil.length && <p className="py-10 text-center text-lg">Nggak ketemu. Coba kata lain.</p>}
       </div>
       <aside className="sticky top-3 hidden max-h-[max(420px,calc(100dvh-196px))] flex-col rounded-[2rem] bg-white p-6 xl:flex [&>*]:shrink-0" aria-label="Keranjang"><h2 className="pb-3 text-2xl font-extrabold tracking-[-0.035em]">{pesanan ? 'Pesanannya' : 'Keranjang'}</h2>{isiKeranjang}</aside>

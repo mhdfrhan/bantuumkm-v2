@@ -60,6 +60,6 @@ isi(await L.blokirChatToko(c, obrol.id, true)); cek(kode(await L.balasChatToko(c
 beli(new Date(Date.now() - 86400000).toISOString());
 cek([(await modul()).includes('pesanan'), isi(await L.toko(c)).addon], [true, false], 'pesanan yang belum beres tetap bisa diurus');
 cek(kode(await L.aturFitur(b.id, 'toko_online', false)), 'masih_dipakai', 'belum bisa dimatiin');
-ubah((r) => { r.toko.pesanan = []; }); cek(kode(await L.aturFitur(b.id, 'toko_online', false)), 'ok', 'sesudah beres bisa dimatiin'); cek((await modul()).includes('pesanan'), false, 'sesudah beres papannya tutup lagi');
+ubah((r) => { r.toko.pesanan = []; r.cabang[c].kerjaan = r.cabang[c].kerjaan.filter((k) => !k.judul.startsWith('Toko online')); }); cek(kode(await L.aturFitur(b.id, 'toko_online', false)), 'ok', 'sesudah beres bisa dimatiin'); cek((await modul()).includes('pesanan'), false, 'sesudah beres papannya tutup lagi');
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `${jumlah} cek toko online lolos`);
 process.exit(salah ? 1 : 0);

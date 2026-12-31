@@ -1,0 +1,84 @@
+- 2026-12-31 13:05:21 WIB · Sudah membaca posisi 12.17 dan batas uji lokal. Sedang memeriksa alat, sesi Claude dan layanan lokal. Berikutnya web 320/1280, Android, kartu Beranda, tes server dan laporan. Bukti di uji-sementara di sebelah repo.
+- 2026-12-31 13:06:09 WIB · Web 320 barber dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:06:09 WIB · Web 320 bread dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:06:09 WIB · Web 320 camera dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:06:31 WIB · Web berjalan dengan data contoh. Emulator uji aktif, skala awal 1,3. Sedang mengambil ulang Bantuan dan Notifikasi kafe serta menguji skala 2,0 dan ukuran biasa. Berikutnya periksa Riwayat dan navigasi.
+- 2026-12-31 13:06:49 WIB · Emulator kafe 361 skala 1.3 mulai bantuan,notifikasi. Selanjutnya periksa berkas.
+- 2026-12-31 13:07:07 WIB · Potret kafe gagal FileNotFoundError, perlu ulang.
+- 2026-12-31 13:07:07 WIB · Emulator kafe 360 skala 2 mulai transaksi,kasir,katalog,ringkasan,bantuan,notifikasi. Selanjutnya periksa berkas.
+- 2026-12-31 13:07:33 WIB · Folder tujuan potret tambahan belum ada saat percobaan pertama, sekarang dibuat. Ulangi dua gambar kafe setelah antrean. Sedang menyiapkan pemeriksaan Beranda pada usaha kosong, sesudah tambah barang dan sesudah transaksi lokal.
+- 2026-12-31 13:07:39 WIB · Potret kafe 360 skala 2 tersimpan di alat/k/lanjut. Menunggu penilaian.
+- 2026-12-31 13:07:39 WIB · Emulator laundry 360 skala 2 mulai transaksi,pesanan,ringkasan. Selanjutnya periksa berkas.
+- 2026-12-31 13:07:46 WIB · Web 320 barber · barber 320 menu 18, 0 baris tambahan. Lanjut tinjau bukti lanjut-barber-320.txt dan lembar W-barber-320.
+- 2026-12-31 13:07:46 WIB · Web 320 clean dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:07:50 WIB · Web 320 camera · camera 320 menu 19, 0 baris tambahan. Lanjut tinjau bukti lanjut-camera-320.txt dan lembar W-camera-320.
+- 2026-12-31 13:07:50 WIB · Web 320 pulsa dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:07:51 WIB · Kartu Beranda tahap 0 lebar 320, terlihat kartu, isi barang, ajak karyawan [True, True, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:07:54 WIB · Kartu Beranda tahap 0 lebar 1280, terlihat kartu, isi barang, ajak karyawan [True, True, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:07:55 WIB · Web 320 bread · bread 320 menu 20, 0 baris tambahan. Lanjut tinjau bukti lanjut-bread-320.txt dan lembar W-bread-320.
+- 2026-12-31 13:07:55 WIB · Web 1280 barber dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:07:56 WIB · Kartu Beranda tahap 1 lebar 320, terlihat kartu, isi barang, ajak karyawan [True, False, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:07:58 WIB · Potret laundry 360 skala 2 tersimpan di alat/k/lanjut. Menunggu penilaian.
+- 2026-12-31 13:07:58 WIB · Emulator bengkel 360 skala 2 mulai transaksi,ringkasan. Selanjutnya periksa berkas.
+- 2026-12-31 13:07:58 WIB · Kartu Beranda tahap 1 lebar 1280, terlihat kartu, isi barang, ajak karyawan [True, False, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:08:13 WIB · Potret bengkel 360 skala 2 tersimpan di alat/k/lanjut. Menunggu penilaian.
+- 2026-12-31 13:08:13 WIB · Emulator grosir 360 skala 2 mulai transaksi,ringkasan. Selanjutnya periksa berkas.
+- 2026-12-31 13:08:15 WIB · Kartu Beranda muncul di usaha baru dan langkah isi barang hilang setelah barang dicatat di kedua ukuran. Transaksi ditolak karena kas belum dibuka. Ulang dari awal dengan membuka kas contoh, lalu cek kartu hilang.
+- 2026-12-31 13:08:28 WIB · Potret grosir 360 skala 2 tersimpan di alat/k/lanjut. Menunggu penilaian.
+- 2026-12-31 13:08:50 WIB · Memeriksa TA10 dengan mengetuk nota grosir di skala 2,0, lalu mengambil dua potret kafe yang kurang.
+- 2026-12-31 13:09:11 WIB · Emulator kafe 361 skala 1.3 mulai bantuan,notifikasi. Selanjutnya periksa berkas.
+- 2026-12-31 13:09:25 WIB · Web 320 pulsa · pulsa 320 menu 18, 0 baris tambahan. Lanjut tinjau bukti lanjut-pulsa-320.txt dan lembar W-pulsa-320.
+- 2026-12-31 13:09:25 WIB · Web 1280 bread dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:09:25 WIB · Web 320 clean · clean 320 menu 19, 0 baris tambahan. Lanjut tinjau bukti lanjut-clean-320.txt dan lembar W-clean-320.
+- 2026-12-31 13:09:25 WIB · Web 1280 camera dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:09:26 WIB · Potret kafe 361 skala 1.3 tersimpan di alat/k/lanjut. Menunggu penilaian.
+- 2026-12-31 13:09:31 WIB · Web 1280 barber · barber 1280 menu 18, 0 baris tambahan. Lanjut tinjau bukti lanjut-barber-1280.txt dan lembar W-barber-1280.
+- 2026-12-31 13:09:31 WIB · Web 1280 clean dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:09:37 WIB · Percobaan kedua tertahan validasi masuk 400. Ulang dengan menunggu formulir siap. Web 320 lima usaha lainnya selesai tanpa catatan otomatis. Selanjutnya periksa 320 dan Android.
+- 2026-12-31 13:09:40 WIB · Tinjauan hp · 351 berkas terbaca, 39 rute. Lanjut periksa lembar dan anomali.
+- 2026-12-31 13:09:50 WIB · Tinjauan 360 · 193 berkas terbaca, 36 rute. Lanjut periksa lembar dan anomali.
+- 2026-12-31 13:09:50 WIB · Web 1280 camera · perlu diulang, 39 baris tambahan. Lanjut tinjau bukti lanjut-camera-1280.txt dan lembar W-camera-1280.
+- 2026-12-31 13:09:50 WIB · Web 1280 grocery_wh dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:09:51 WIB · Kartu Beranda tahap 0 lebar 320, terlihat kartu, isi barang, ajak karyawan [True, True, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:09:53 WIB · Kartu Beranda tahap 0 lebar 1280, terlihat kartu, isi barang, ajak karyawan [True, True, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:09:56 WIB · Kartu Beranda tahap 1 lebar 320, terlihat kartu, isi barang, ajak karyawan [True, False, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:09:58 WIB · Kartu Beranda tahap 1 lebar 1280, terlihat kartu, isi barang, ajak karyawan [True, False, True]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:10:01 WIB · Kartu Beranda tahap 2 lebar 320, terlihat kartu, isi barang, ajak karyawan [False, False, False]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:10:03 WIB · Kartu Beranda tahap 2 lebar 1280, terlihat kartu, isi barang, ajak karyawan [False, False, False]. Selanjutnya cek tahap berikutnya.
+- 2026-12-31 13:10:06 WIB · Bantuan dan Notifikasi kafe sudah ada. 351 gambar Android terbaca. TA10 nama dan tombol nota sudah bekerja, tetapi total grosir Rp3.845.000 pecah di tengah angka saat skala 2. Sedang menelusuri komponen dan cara membangun ulang. Web kamera 1280 perlu ulang.
+- 2026-12-31 13:10:10 WIB · Tinjauan 320 · 193 berkas terbaca, 36 rute. Lanjut periksa lembar dan anomali.
+- 2026-12-31 13:10:54 WIB · Beranda lulus enam keadaan pada dua lebar setelah menunggu formulir siap dan membuka kas. Total Transaksi dipindahkan ke baris selebar kartu dan dibuat menyesuaikan lebar. Sedang membangun ulang aplikasi contoh dari salinan uji lokal, selanjutnya pasang ulang di emulator yang sama dan periksa nominal.
+- 2026-12-31 13:11:11 WIB · Web 1280 bread · bread 1280 menu 20, 1 baris tambahan. Lanjut tinjau bukti lanjut-bread-1280.txt dan lembar W-bread-1280.
+- 2026-12-31 13:11:11 WIB · Web 1280 kafe dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:11:14 WIB · Web 1280 clean · clean 1280 menu 19, 0 baris tambahan. Lanjut tinjau bukti lanjut-clean-1280.txt dan lembar W-clean-1280.
+- 2026-12-31 13:11:14 WIB · Web 1280 kelontong dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:11:35 WIB · Web 1280 grocery_wh · grocery_wh 1280 menu 20, 0 baris tambahan. Lanjut tinjau bukti lanjut-grocery_wh-1280.txt dan lembar W-grocery_wh-1280.
+- 2026-12-31 13:11:35 WIB · Web 1280 laundry dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:11:42 WIB · Web 1280 produksi roti terdeteksi melebar 12 piksel pada Pesanan. Sedang ukur elemen dan ulang kamera dengan formulir siap. Berikutnya periksa menu serupa.
+- 2026-12-31 13:12:39 WIB · Papan pesanan mempunyai margin negatif 36 piksel sementara ruang tepi 24 piksel. Menghapus margin dan bantalan pasangan agar hanya papan yang bergulir. Selanjutnya uji semua halaman papan di dashboard hasil kompilasi lokal.
+- 2026-12-31 13:13:01 WIB · Web 1280 kelontong · kelontong 1280 menu 20, 1 baris tambahan. Lanjut tinjau bukti lanjut-kelontong-1280.txt dan lembar W-kelontong-1280.
+- 2026-12-31 13:13:01 WIB · Web 1280 moto dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:13:02 WIB · Web 1280 kafe · kafe 1280 menu 21, 1 baris tambahan. Lanjut tinjau bukti lanjut-kafe-1280.txt dan lembar W-kafe-1280.
+- 2026-12-31 13:13:02 WIB · Web 1280 pulsa dimulai. Sesudahnya periksa jumlah menu, galat dan gambar.
+- 2026-12-31 13:13:17 WIB · Web 1280 laundry · laundry 1280 menu 19, 0 baris tambahan. Lanjut tinjau bukti lanjut-laundry-1280.txt dan lembar W-laundry-1280.
+- 2026-12-31 13:14:14 WIB · Kamera 1280 lolos 19 menu saat diulang. Kafe dan kelontong juga menunjukkan lebar 1292. Aplikasi contoh masih dikompilasi. Berikutnya uji papan dengan kelas persis dari kode baru, lalu cek kompilasi dan tes server secara berurutan agar memori cukup.
+- 2026-12-31 13:14:39 WIB · Web 1280 pulsa · pulsa 1280 menu 18, 0 baris tambahan. Lanjut tinjau bukti lanjut-pulsa-1280.txt dan lembar W-pulsa-1280.
+- 2026-12-31 13:14:41 WIB · Papan bread lima lebar lulus pengukuran kelas baru di browser lokal. Lanjut cek hasil kompilasi.
+- 2026-12-31 13:14:43 WIB · Web 1280 moto · moto 1280 menu 19, 0 baris tambahan. Lanjut tinjau bukti lanjut-moto-1280.txt dan lembar W-moto-1280.
+- 2026-12-31 13:14:58 WIB · Papan kelontong lima lebar lulus pengukuran kelas baru di browser lokal. Lanjut cek hasil kompilasi.
+- 2026-12-31 13:15:14 WIB · Papan kafe lima lebar lulus pengukuran kelas baru di browser lokal. Lanjut cek hasil kompilasi.
+- 2026-12-31 13:15:15 WIB · Daftar uji diperbarui lewat catat.mjs untuk langkah 7, 8, 10, 12. Lanjut dari status paling baru.
+- 2026-12-31 13:15:32 WIB · Tinjauan 1280 · 193 berkas terbaca, 36 rute. Lanjut periksa lembar dan anomali.
+- 2026-12-31 13:53:48 WIB · Claude melanjutkan dari pekerjaan Codex. Sedang: ulang TestFloodStaysWithItsSender sendirian. Berikutnya: pasang contoh-lanjut.apk lalu cek total grosir huruf besar, bangun ulang dashboard, tinjau lembar gambar.
+- 2026-12-31 13:54:57 WIB · TestFloodStaysWithItsSender LOLOS sendirian (38 detik), jadi kegagalan sebelumnya memang karena laptop sibuk. Sedang: pasang contoh-lanjut.apk di HP tiruan, potret Riwayat huruf 2,0 dan biasa. Dashboard kode terbaru dijalankan di 3003.
+- 2026-12-31 13:55:45 WIB · Papan bread lima lebar lulus dari kode terbaru di 3003.
+- 2026-12-31 13:55:57 WIB · Papan kelontong lima lebar lulus dari kode terbaru di 3003.
+- 2026-12-31 13:56:09 WIB · Papan kafe lima lebar lulus dari kode terbaru di 3003.
+- 2026-12-31 13:56:50 WIB · Daftar uji diperbarui lewat catat.mjs untuk langkah 7, 8, 10. Lanjut dari status paling baru.
+- 2026-12-31 13:57:11 WIB · Papan dan total grosir lolos dari kode terbaru. TEMUAN 320: menu bawah bengkel dan laundry patah (Berand-a, Pekerjaa-n, Riway-at). Sedang dibetulkan di apps/dashboard/komponen/kerangka.tsx. Berjalan juga: potret huruf 2,0 di alat/k/lanjut2 dan ulang tes toko/notifikasi.
+- 2026-12-31 13:58:11 WIB · Menu bawah web tidak patah lagi, diukur di 10 usaha x 320/360/390 (menu_bawah.py). 25 tes toko dan notifikasi lolos setelah kode berubah. Sedang: tinjau mata 320 lima usaha sisa, 1280, dan huruf 2,0 aplikasi.
+- 2026-12-31 13:59:59 WIB · Web 320 dan 1280 sudah dilihat mata. Kartu Produksi nempel tepi dibetulkan (produksi, lantai, barang toko), cek tipe 4 aplikasi lolos. TEMUAN huruf 2,0 di aplikasi: Pengeluaran patah di Laporan, nomor WA terbelah di Pengaturan, 'Siap diambil' terpotong di Beranda laundry, angka lencana turun. Akan dibetulkan lalu bangun ulang aplikasi.
+- 2026-12-31 14:00:47 WIB · Empat temuan huruf besar dibetulkan (ui/daftar, halaman/laporan, kerja/utama, komponen/notifikasi). Sedang: bangun ulang aplikasi contoh ke uji-sementara/contoh-lanjut2.apk, lalu pasang dan potret lagi di huruf 2,0.
+- 2026-12-31 14:01:45 WIB · 40 berkas uji data lolos semua. Grosir dan bengkel huruf 2,0 tidak ada temuan baru. Menunggu bangunan contoh-lanjut2.apk, sambil lihat mata lima usaha lain di 360.
+- 2026-12-31 14:04:53 WIB · Daftar uji diperbarui lewat catat.mjs untuk langkah 7, 8, 10, 11. Lanjut dari status paling baru.
+- 2026-12-31 14:04:53 WIB · SELESAI langkah 7, 8, 10, 11. contoh-lanjut2.apk terpasang di HP tiruan, empat temuan huruf besar sudah benar. Sisa: hal yang butuh HP, printer, dan kamera asli. Belum di-commit, belum dipasang. Server uji di 3001 masih bangunan lama 12.20, bangun ulang sebelum dipakai mencoba. Catatan kecil: data contoh usaha desain menampilkan kas laci minus Rp10.000.

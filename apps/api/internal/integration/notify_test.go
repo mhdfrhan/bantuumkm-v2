@@ -392,7 +392,8 @@ func TestPushDailyLimit(t *testing.T) {
 	for i := range 23 {
 		n.expense(mira.client, fmt.Sprint(600000+i))
 		n.deliver()
-		admin.Exec(context.Background(), `UPDATE identity.push_outbox SET done_at = $2 WHERE tenant_id = $1 AND state = 'sent'`, n.tenant, dayAt(1))
+		// Dianggap jenis lain, supaya yang menahan batas hariannya dan bukan penggabungan sepuluh menit. Jam 1 bisa belum lewat kalau ujinya jalan tengah malam.
+		sql(t, `UPDATE identity.push_outbox SET done_at = $2, kind = 'stok_menipis' WHERE tenant_id = $1 AND state = 'sent'`, n.tenant, dayAt(1))
 	}
 	is(t, "paling banyak dua puluh sehari", n.push.count("token-limit"), 20)
 	is(t, "sisanya di riwayat", n.inbox(n.client).Unread, 23)

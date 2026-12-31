@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { ArrowLeftIcon, PlusIcon } from 'lucide-react-native';
-import { tetangga } from '@bantu/data/alur';
+import { kolomPapan, tetangga } from '@bantu/data/alur';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { kapan } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
@@ -26,8 +26,6 @@ export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[
   const { dari, alur, aturBuka, bisaGerak, bisaAtur, bisaTerimaUang, cabang, taruh } = kerja;
   const { bisnis } = useRuang();
   const { isi: lebar, tepi } = useLayar();
-  const kolom = tahapSaja ?? alur;
-  const jajar = lebar >= kolom.length * 250;
   const [cari, aturCari] = useState('');
   const [dipilih, aturTahap] = useState<string | null>(null);
   const [tambah, aturTambah] = useState(false);
@@ -45,7 +43,8 @@ export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[
     <Halaman>
       <Kotak baris gap={8}><Cari nilai={cari} onUbah={aturCari} teks="Cari pesanan" />{bisaAtur && !tahapSaja && <Tombol teks="Tambah" Ikon={PlusIcon} onTekan={() => aturTambah(true)} />}</Kotak>
       <Ambil dari={dari}>{(d) => {
-        if (!d.isi.length) return <Keadaan gambar={temaPola(bisnis.pola).gambar} judul="Belum ada kerjaan" tindakan={bisaAtur && <Tombol teks="Tambah yang pertama" onTekan={() => aturTambah(true)} />}>{`Yang kamu catat bakal jalan dari ${alur[0]} sampai ${alur.at(-1)}.`}</Keadaan>;
+        if (!d.isi.length) return <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).gambar} judul="Belum ada kerjaan" tindakan={bisaAtur && <Tombol teks="Tambah yang pertama" onTekan={() => aturTambah(true)} />}>{`Yang kamu catat bakal jalan dari ${alur[0]} sampai ${alur.at(-1)}.`}</Keadaan>;
+        const kolom = tahapSaja ?? kolomPapan(bisnis, cabang, modul, alur, d.isi), jajar = lebar >= kolom.length * 250;
         const kata = cari.trim().toLowerCase();
         const cocok = d.isi.filter((k) => `${k.judul} ${k.pelanggan} ${k.nomor}`.toLowerCase().includes(kata));
         const per = (t: string) => cocok.filter((k) => k.tahap === t && !k.dibatalkan);

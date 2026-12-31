@@ -32,7 +32,7 @@ export function useAngkaMenu(): Record<string, number> {
   return angkaMenu(b, [...menu, ...sisanya, ...urusan]);
 }
 /** Angka yang belum diurus di sebuah menu. `terang` buat yang alasnya lagi hijau. */
-export const AngkaMenu = ({ n, terang, style }: { n?: number; terang?: boolean; style?: StyleProp<ViewStyle> }) => (n ? <View accessible accessibilityLabel={`${n} belum diurus`} style={[{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: terang ? W.putih : W.hijau, alignItems: 'center', justifyContent: 'center' }, style]}><T b s={13} w={terang ? 'teks' : 'putih'} maxFontSizeMultiplier={1.1}>{teksAngka(n)}</T></View> : null);
+export const AngkaMenu = ({ n, terang, style }: { n?: number; terang?: boolean; style?: StyleProp<ViewStyle> }) => (n ? <View accessible accessibilityLabel={`${n} belum diurus`} style={[{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: terang ? W.putih : W.hijau, alignItems: 'center', justifyContent: 'center' }, style]}><T b s={13} w={terang ? 'teks' : 'putih'} allowFontScaling={false}>{teksAngka(n)}</T></View> : null);
 /** Yang di tengah atas tombol menu, sedikit ke kanan ikonnya. */
 export const DI_IKON: ViewStyle = { position: 'absolute', top: 3, left: '50%', marginLeft: 6 };
 export function Lonceng() {
@@ -59,7 +59,7 @@ export function Lonceng() {
   return (
     <Tekan label={belum ? `Notifikasi, ${belum} belum dibaca` : 'Notifikasi'} onTekan={() => router.push('/notifikasi' as never)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: W.putih, alignItems: 'center', justifyContent: 'center' }}>
       <BellIcon size={22} color={W.teks} />
-      {belum > 0 && <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: W.hijau, alignItems: 'center', justifyContent: 'center' }}><T b s={13} w="putih" maxFontSizeMultiplier={1.1}>{belum > 9 ? '9+' : belum}</T></View>}
+      {belum > 0 && <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: W.hijau, alignItems: 'center', justifyContent: 'center' }}><T b s={13} w="putih" allowFontScaling={false}>{belum > 9 ? '9+' : belum}</T></View>}
     </Tekan>
   );
 }
@@ -106,7 +106,7 @@ export function PenerimaNotif() {
     const h = await layanan.cariNotif(id);
     if (!h.ok) { router.push('/notifikasi' as never); return; }
     if (h.data.ruang_id !== bisnis.id) { const p = await layanan.pilihUsaha(h.data.ruang_id); if (!p.ok) { ingatkan(p.galat.pesan); return; } await muatUlang(); }
-    router.replace(`/${keNotif(id, h.data.jenis)}` as never);
+    router.replace(`/${keNotif(id, h.data.jenis, h.data.perihal)}` as never);
   })()), [bisnis.id, muatUlang]);
   return null;
 }

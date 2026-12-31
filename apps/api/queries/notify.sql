@@ -128,6 +128,11 @@ WHERE s.tenant_id = $1 AND s.outlet_id = $2 AND s.kind IN ('sale', 'order_paymen
 SELECT m.id, m.author_name, t.title FROM support_messages m JOIN support_tickets t ON t.tenant_id = m.tenant_id AND t.id = m.ticket_id
 WHERE m.tenant_id = $1 AND t.business_id = $2 AND m.sender = 'team' AND NOT m.internal AND m.created_at > now() - interval '1 day' ORDER BY m.created_at LIMIT 100;
 
+-- name: ListStoreVerdicts :many
+-- Putusan tim soal toko online, dibaca dari catatan yang ditulis bareng putusannya.
+SELECT id, coalesce(changes->'after'->>'decision', '')::text AS decision, coalesce(changes->'after'->>'reason', '')::text AS reason FROM audit_events
+WHERE tenant_id = $1 AND business_id = $2 AND action = 'store.team' AND occurred_at > now() - interval '1 day' ORDER BY occurred_at LIMIT 20;
+
 /* Perangkat dan antrean kirim */
 
 -- name: SavePushDevice :exec
@@ -173,7 +178,14 @@ DELETE FROM identity.push_outbox WHERE state <> 'waiting' AND done_at < now() - 
 SELECT EXISTS (SELECT 1 FROM identity.known_devices a WHERE a.user_id = $1) AS any_device, EXISTS (SELECT 1 FROM identity.known_devices b WHERE b.user_id = $1 AND b.token_hash = $2) AS this_device;
 
 -- name: ListWaitingChats :many
-SELECT id, burst FROM store_chats WHERE tenant_id = $1 AND outlet_id = $2 AND staff_unread > 0 AND blocked_at IS NULL AND last_at <= sqlc.arg(before)::timestamptz AND last_at > sqlc.arg(after)::timestamptz ORDER BY last_at LIMIT 50;
+-- Yang dihitung pesan terakhirnya dari siapa, bukan sudah dibaca atau belum.
+SELECT c.id, m.id AS message_id FROM store_chats c
+JOIN LATERAL (SELECT x.id, x.member_id FROM store_messages x WHERE x.tenant_id = c.tenant_id AND x.chat_id = c.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) m ON m.member_id IS NULL
+WHERE c.tenant_id = $1 AND c.outlet_id = $2 AND c.blocked_at IS NULL AND c.last_at <= sqlc.arg(before)::timestamptz AND c.last_at > sqlc.arg(after)::timestamptz ORDER BY c.last_at LIMIT 50;
+
+-- name: ListWaitingRequests :many
+SELECT r.id, r.number, r.pay, r.created_at FROM store_requests r WHERE r.tenant_id = $1 AND r.outlet_id = $2 AND r.status = 'pending' AND r.created_at <= sqlc.arg(before)::timestamptz AND r.created_at > sqlc.arg(after)::timestamptz
+  AND (r.pay = 'whatsapp' OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid')) ORDER BY r.created_at LIMIT 50;
 
 -- name: CountStoreWaits :many
 -- Pesanan dan chat toko online yang masih menunggu, tiap cabangnya. Syaratnya sama dengan angka di halaman Toko online.

@@ -27,7 +27,7 @@ export function DaftarChat({ toko, onUbah }: { toko: TokoKu; onUbah: () => void 
       <Baris key={c.id} n={n} depan={<span aria-hidden className="grid size-13 shrink-0 place-items-center rounded-full bg-mint text-xl font-extrabold">{c.name[0]?.toUpperCase() ?? '?'}</span>} judul={c.name || 'Pembeli'} ket={<span className={c.unread ? 'line-clamp-2 font-bold text-teks' : 'line-clamp-2'}>{c.mine && 'Kamu: '}{c.last}</span>}
         kanan={<><span className="text-base text-sekunder">{kapan(c.at)}</span>{c.unread > 0 ? <Lencana nada="penting">{c.unread} baru</Lencana> : c.blocked && <Lencana>Diblokir</Lencana>}</>} onTekan={() => { aturBuka(c); aturTerbuka(true); }} />
     ))}</Daftar>{lagi && <Button variant="putih" className="justify-self-center" disabled={sibuk} onClick={() => void lagi()}>{sibuk ? 'Sebentar' : 'Lihat lagi'}</Button>}</div>
-      : <Keadaan gambar="hp" judul="Belum ada chat">{toko.live ? 'Kalau ada yang nanya dari halaman tokomu, langsung masuk ke sini.' : 'Terbitkan dulu tokomu, nanti pembeli bisa chat dari sana.'}</Keadaan>}</Ambil>
+      : <Keadaan gambar="hp" judul="Belum ada chat">{!toko.addon ? 'Chat yang pernah masuk bakal ada di sini.' : toko.live ? 'Kalau ada yang nanya dari halaman tokomu, langsung masuk ke sini.' : 'Terbitkan dulu tokomu, nanti pembeli bisa chat dari sana.'}</Keadaan>}</Ambil>
     <Obrolan key={buka?.id} c={buka} terbuka={terbuka} onTutup={() => { aturTerbuka(false); dari.ulang(); onUbah(); }} />
   </>;
 }

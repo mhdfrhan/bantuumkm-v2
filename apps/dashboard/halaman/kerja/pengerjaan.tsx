@@ -21,6 +21,7 @@ import type { Kerjaan } from '@bantu/data/tipe';
 import { awalHari } from '@bantu/data/waktu';
 import { angkaSaja, Cari, desimal, formatTanggal, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
 import { JumlahBaris, teksJumlah } from '@/komponen/jumlah-baris';
+import { LabelKerja } from '@/komponen/label-kerja';
 import { layanan } from '@/komponen/layanan';
 import { jumlahSah } from '@/komponen/keranjang';
 import { CaraIni, useCara } from '@/komponen/pilih-alur';
@@ -73,14 +74,14 @@ function Loket({ semua, isi, kerja }: { semua: Kerjaan[]; isi: Kerjaan[]; kerja:
     <div className={cn('grid items-start gap-6', kerja.bisaAtur && 'xl:grid-cols-[440px_1fr]')}>
       {kerja.bisaAtur && <section className="rounded-[2rem] bg-white p-6 max-xl:hidden"><h2 className="pb-5 text-2xl font-extrabold tracking-[-0.035em]">Terima {nama}</h2>{baru ? <Label k={baru} onLagi={() => aturBaru(null)} /> : <TerimaBarang kerja={kerja} onBeres={sukses} />}</section>}
       <section className="min-w-0">
-        <div className="mb-5 flex flex-wrap gap-3"><Cari nilai={cari} onUbah={aturCari} teks="Cari nama atau nomor" />{kerja.bisaAtur && <Button className="min-h-[52px] xl:hidden" onClick={() => { aturBaru(null); aturTerima(true); }}><PlusIcon />Terima {nama}</Button>}</div>
+        <div className="mb-5 flex flex-wrap gap-3"><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{kerja.bisaAtur && <Button className="min-h-[52px] xl:hidden" onClick={() => { aturBaru(null); aturTerima(true); }}><PlusIcon />Terima {nama}</Button>}</div>
         {jemput.length > 0 && <div className="pb-6"><JudulBagian jumlah={jemput.length}>Perlu dijemput</JudulBagian><ul className="grid gap-3">{jemput.map((k, n) => <Tunggu key={k.id} k={k} n={n} ket={k.rincian.kirim}>
           {kerja.bisaAtur && <Button disabled={kerja.sibuk === k.id} onClick={() => kerja.aturBuka({ id: k.id, mode: 'ubah', lalu: 'Konfirmasi' })}>Udah dijemput, isi jumlahnya</Button>}
         </Tunggu>)}</ul></div>}
         {setuju.length > 0 && <div className="pb-6"><JudulBagian jumlah={setuju.length}>Nunggu pelanggan setuju</JudulBagian><ul className="grid gap-3">{setuju.map((k, n) => <Tunggu key={k.id} k={k} n={n} ket={Number(k.total) ? rupiah(Number(k.total)) : 'Biayanya belum diisi'}>
           {kerja.bisaAtur && <><Button disabled={kerja.sibuk === k.id} onClick={() => kerja.majukan(k, 'Konfirmasi', `${k.pelanggan} setuju`)}>Pelanggan setuju</Button><Button variant="secondary" onClick={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })}>Ubah</Button></>}
         </Tunggu>)}</ul></div>}
-        {!cocok.length && !kata && <Keadaan gambar={temaPola(bisnis.pola).gambar} judul={`Belum ada ${nama} masuk`}>Begitu diterima, langsung kelihatan harus selesai kapan.</Keadaan>}
+        {!cocok.length && !kata && <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).gambar} judul={`Belum ada ${nama} masuk`}>Begitu diterima, langsung kelihatan harus selesai kapan.</Keadaan>}
         {bagi.map(([judul, k, alas]) => k.length > 0 && (
           <div key={judul} className="pb-6"><JudulBagian jumlah={k.length}>{judul}</JudulBagian>
             <ul className="grid gap-2.5">{k.sort((a, b) => (a.tenggat ?? 'z').localeCompare(b.tenggat ?? 'z')).map((x, n) => (
@@ -106,7 +107,7 @@ const tahapKini = (k: Kerjaan, sub: string) => (k.tahap === 'Kerjakan' ? khas(su
 function Label({ k, onLagi }: { k: Kerjaan; onLagi: () => void }) {
   return (
     <div className="grid gap-4"><div className="animate-lompat rounded-[1.75rem] bg-terang p-6 text-center"><p>Tempel nomor ini</p><b className="block text-6xl font-extrabold tracking-[-0.055em] tabular-nums">{k.nomor}</b><p className="pt-1 text-lg font-bold">{k.pelanggan}</p><p>{k.judul}</p>{k.tenggat && <p className="pt-2">Janji selesai <b>{kapan(k.tenggat)}</b></p>}</div>
-      <p className="flex justify-between px-1 text-lg"><span>{!sisaBayar(k) ? 'Udah lunas' : cariAlur(k.alur)?.bayar ?? 'Dibayar waktu ambil'}</span><b className="tabular-nums">{rupiah(sisaBayar(k) || Number(k.total))}</b></p><Button size="lg" onClick={onLagi}>Terima berikutnya</Button></div>
+      <p className="flex justify-between px-1 text-lg"><span>{!sisaBayar(k) ? 'Udah lunas' : cariAlur(k.alur)?.bayar ?? 'Dibayar waktu ambil'}</span><b className="tabular-nums">{rupiah(sisaBayar(k) || Number(k.total))}</b></p><LabelKerja k={k} /><Button size="lg" onClick={onLagi}>Terima berikutnya</Button></div>
   );
 }
 
@@ -204,7 +205,7 @@ function Proses({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
     const centang = [...(k.centang ?? []), r];
     if (await kerja.catat(k, { centang }, `${k.nomor}: ${r.toLowerCase()} beres`) && r === langkah.at(-1)) await kerja.majukan(k, 'Periksa');
   }
-  if (!jalan.length) return <Keadaan gambar={temaPola(bisnis.pola).gambar} judul="Nggak ada yang antre">Semua udah beres. Yang baru diterima bakal muncul di rak pertama.</Keadaan>;
+  if (!jalan.length) return <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).gambar} judul="Nggak ada yang antre">Semua udah beres. Yang baru diterima bakal muncul di rak pertama.</Keadaan>;
   return (
     <>
       <div role="group" aria-label="Rak" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 xl:hidden">{rak.map((r) => <button key={r} type="button" aria-pressed={r === tampil} onClick={() => pilih(r)} className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-white px-5 font-bold aria-pressed:bg-hijau aria-pressed:text-white">{r}<span className="tabular-nums opacity-80">{jalan.filter((k) => di(k) === r).length}</span></button>)}</div>
@@ -235,7 +236,7 @@ function RakAmbil({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const siap = isi.filter((k) => k.tahap === 'Siap diambil').sort((a, b) => sejak(a) - sejak(b));
   const cocok = siap.filter((k) => `${k.nomor} ${k.pelanggan}`.toLowerCase().includes(cari.trim().toLowerCase()));
   const tagih = siap.reduce((a, k) => a + sisaBayar(k), 0);
-  if (!siap.length) return <Keadaan gambar={temaPola(bisnis.pola).teman} judul="Raknya kosong">Yang udah lolos cek akhir nunggu diambil di sini.</Keadaan>;
+  if (!siap.length) return <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).teman} judul="Raknya kosong">Yang udah lolos cek akhir nunggu diambil di sini.</Keadaan>;
   return (
     <>
       <div className="mb-6 grid items-center gap-5 rounded-[2rem] bg-biru p-6 sm:p-8 lg:grid-cols-[1fr_auto]">

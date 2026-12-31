@@ -58,17 +58,17 @@ function Pilih({ punya, dijual, onLihat }: { dijual?: string[]; punya: TambahanK
   const isi = perKelompok([...cocok].sort((a, b) => nanti(a) - nanti(b))).sort((a, b) => nanti(a.isi[0]!) - nanti(b.isi[0]!));
   return <>
     {saran.length > 0 && <section><h2 className="px-2 pt-3 pb-4 text-2xl font-extrabold tracking-[-0.035em]">Cocok buat {sub.nama}</h2>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{saran.map((t, n) => (
-        <li key={t.kunci} style={urut(n)} className={cn('flex animate-naik flex-col rounded-[2rem] p-7', ALAS[n])}>
+      <ul className={cn('grid gap-4', saran.length > 1 && 'md:grid-cols-2', saran.length > 2 && 'xl:grid-cols-3')}>{saran.map((t, n) => (
+        <li key={t.kunci} style={urut(n)} className={cn('flex animate-naik flex-col rounded-[2rem] p-7', saran.length === 1 && 'md:flex-row md:flex-wrap md:items-center md:gap-x-7', ALAS[n])}>
           <Gambar nama={kelompokTambahan(t.kunci).gambar} kecil className="size-20 object-contain" />
-          <h3 className="pt-4 text-xl leading-snug font-extrabold tracking-[-0.03em]">{t.nama}</h3><p className="pt-2">{t.guna}</p>
+          <div className="min-w-0 flex-1"><h3 className="pt-4 text-xl leading-snug font-extrabold tracking-[-0.03em]">{t.nama}</h3><p className="pt-2">{t.guna}</p></div>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-7"><p><b className="block text-3xl font-extrabold tracking-[-0.045em]">{rupiah(t.harga)}</b>{satuanHarga(t)}</p><Button variant="putih" aria-label={`Lihat ${t.nama}`} onClick={() => onLihat(t)}>Lihat</Button></div>
         </li>
       ))}</ul></section>}
     <section><h2 className="px-2 pt-5 pb-4 text-2xl font-extrabold tracking-[-0.035em]">Semua fitur tambahan</h2>
       <div role="group" aria-label="Kelompok" className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">{[{ kunci: 'semua', singkat: 'Semua' }, ...isi].map((k) => <button key={k.kunci} type="button" aria-pressed={kelompok === k.kunci} onClick={() => aturKelompok(k.kunci)} className="min-h-11 shrink-0 rounded-full bg-white px-4 font-bold transition-colors aria-pressed:bg-hijau aria-pressed:text-white">{k.singkat}</button>)}</div>
       <Susun key={kelompok}>{isi.filter((k) => kelompok === 'semua' || k.kunci === kelompok).map((k) => (
-        <div key={k.kunci} className="rounded-[2rem] bg-white pt-4"><h3 className="mx-4 flex items-center gap-4 rounded-3xl bg-abu px-5 py-3 text-xl font-extrabold tracking-[-0.03em]"><Gambar nama={k.gambar} kecil className="size-12 object-contain" /><span className="min-w-0 flex-1">{k.nama}</span><span className="text-base font-medium tracking-normal text-sekunder">{k.isi.length} fitur</span></h3>
+        <div key={k.kunci} className="rounded-[2rem] bg-white pt-4"><h3 className="mx-4 flex items-center gap-4 rounded-3xl bg-abu px-5 py-3 text-xl max-[359px]:mx-3 max-[359px]:gap-2.5 max-[359px]:px-3.5 max-[359px]:text-lg font-extrabold tracking-[-0.03em]"><Gambar nama={k.gambar} kecil className="size-12 object-contain max-[359px]:size-10" /><span className="min-w-0 flex-1 leading-tight">{k.nama}</span><span className="text-base font-medium tracking-normal text-sekunder">{k.isi.length} fitur</span></h3>
           <Daftar className="*:not-first:border-t *:not-first:border-garis *:not-first:pt-1">{k.isi.map((t, n) => <Baris key={t.kunci} n={n} judul={t.nama} ket={t.guna} kanan={<><b className="text-lg whitespace-nowrap">{rupiah(t.harga)}</b><span className="text-base text-sekunder">{satuanHarga(t)}</span>{punya.some((p) => p.kunci === t.kunci) ? <Lencana nada="aman">Punyamu</Lencana> : !bisaDibeli(dijual, t.kunci) && <Lencana nada="biasa">Segera</Lencana>}</>} onTekan={() => onLihat(t)} />)}</Daftar></div>
       ))}</Susun>
       <p className="px-2 pt-5 text-sekunder">Kasir, stok, untung, nota, dan unduh data nggak pernah dijual terpisah.</p></section>

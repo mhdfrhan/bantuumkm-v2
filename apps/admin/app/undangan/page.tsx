@@ -51,7 +51,7 @@ export default function SiapkanAkun() {
           </> : isi ? <>
             <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.04em]">Halo, {isi.nama}</h1>
             <p className="pt-3 pb-7 text-sekunder">Akunmu {isi.email}. Bikin kata sandi sama pasang autentikatornya, sekali aja.</p>
-            <form onSubmit={kirim} noValidate className="grid gap-5">
+            <form method="post" onSubmit={kirim} noValidate className="grid gap-5">
               <input type="hidden" name="username" autoComplete="username" value={isi.email} readOnly />
               <IsianSandi label="Kata sandi baru" name="sandi" autoComplete="new-password" bantu="Minimal 12 karakter. Satu kalimat pendek juga boleh." salah={salah.sandi} />
               <IsianSandi label="Ulangi kata sandinya" name="ulang" autoComplete="new-password" salah={salah.ulang} />

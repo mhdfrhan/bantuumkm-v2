@@ -22,7 +22,7 @@ import { DaftarPermintaan } from '@/komponen/permintaan';
 import { KartuAbsen } from '@/komponen/kartu-absen';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { temaPola } from '@/komponen/tema';
-import Utama, { punyaBlok } from './kerja/utama';
+import Utama, { useBlok } from './kerja/utama';
 
 const PERIODE = [{ nilai: 'hari', teks: 'Hari ini' }, { nilai: 'minggu', teks: '7 hari' }, { nilai: 'bulan', teks: '30 hari' }] as const;
 const LALU: Record<Periode, string> = { hari: 'Kemarin seharian', minggu: '7 hari sebelumnya', bulan: '30 hari sebelumnya' };
@@ -45,31 +45,39 @@ export default function Beranda() {
   if (dari.data && dari.data !== akhir) simpanAkhir(dari.data);
   /* Saat ganti periode, angka lama tetap tampil lalu berjalan ke angka baru. */
   const tampil = dari.data ?? (dari.galat ? null : akhir);
-  return <Ambil dari={{ ...dari, data: tampil }}>{(r) => <IsiBeranda r={r} periode={periode} onPeriode={aturPeriode} />}</Ambil>;
+  const { siap, blok } = useBlok();
+  return <Ambil dari={{ ...dari, data: siap ? tampil : null }}>{(r) => <IsiBeranda blok={blok} r={r} periode={periode} onPeriode={aturPeriode} />}</Ambil>;
 }
 
-function IsiBeranda({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeriode: (p: Periode) => void }) {
+function IsiBeranda({ blok, r, periode, onPeriode }: { /** Menu kerja di kartu utama. */ blok: string | null; r: Ringkasan; periode: Periode; onPeriode: (p: Periode) => void }) {
   const { sesi, bisnis, menu, boleh, hak, aktif, peran } = useRuang();
   const dicek = [...dicekToko(useBelum()), ...r.perlu_dicek];
-  const tema = temaPola(bisnis.pola);
+  const tema = temaPola(bisnis.pola, bisnis.subkategori);
   const masuk = r.angka.find((a) => a.kunci === 'masuk');
   const lain = r.angka.filter((a) => a.kunci !== 'masuk');
   const kosong = !!masuk && Number(masuk.nilai) === 0 && Number(masuk.pembanding ?? 0) === 0;
-  const aksi = [...new Set([...menu.map((m) => m.modul), 'pengeluaran', 'kas', 'katalog', 'pelanggan'])].filter((k) => AKSI[k] && boleh(k)).slice(0, 4);
-  const blok = punyaBlok(bisnis.pola);
-  const cepat = [...new Set([...menu.map((m) => m.modul), 'pelanggan', 'katalog', 'pengeluaran', 'kas'])].filter((k) => k !== blok && AKSI[k] && boleh(k)).slice(0, 3);
+  const aksi = [...new Set([...menu.map((m) => m.modul), 'pengeluaran', 'kas', 'katalog', 'pelanggan'])].filter((k) => k !== blok && AKSI[k] && boleh(k)).slice(0, 4);
   const gambar = <Gambar nama={tema.gambar} segera className="-mr-3 -mb-12 w-[38%] max-w-[210px] shrink-0 animate-lompat" style={urut(3)} />;
+  const tombol = aksi.length > 0 && (
+    <nav aria-label="Aksi cepat" className="grid grid-cols-2 gap-3">
+      {aksi.map((k, n) => (
+        <Link key={k} href={`/${k}`} style={urut(n + 2)} className={cn('group flex animate-naik gap-2 rounded-[2rem] p-5 transition-[scale] duration-200 ease-pegas active:scale-96', n === 0 ? 'bg-hijau text-white' : 'bg-white', n === 0 && aksi.length % 2 ? 'col-span-2 items-center gap-4' : 'min-h-36 flex-col justify-between')}>
+          <Gambar nama={AKSI[k]![1]} kecil className="size-16 object-contain transition-transform duration-300 ease-pegas group-hover:-rotate-8 group-hover:scale-112" /><b className="text-lg leading-tight">{AKSI[k]![0]}</b>
+        </Link>
+      ))}
+    </nav>
+  );
   const adaTren = !kosong && r.tren.length > 0;
   return (
     <div className="grid gap-4 xl:grid-cols-3">
-      {blok && hak(blok) ? <>
+      {blok ? <>
         <Utama />
         <section className="animate-naik rounded-[2rem] bg-white p-6 sm:p-7" style={urut(1)}>
           <p className="font-bold">{sapa()}, {sesi.pengguna.nama}</p>
           {masuk && <><p className="pt-5">Uang masuk</p><UangBesar nilai={Number(masuk.nilai)} paling={2.5} /><p className="pt-1 text-base text-sekunder">{masuk.pembanding ? `${LALU[periode]} ${rupiah(Number(masuk.pembanding))}` : 'Belum ada data sebelumnya.'}</p>
             <Pilihan nama="periode" label="Periode" labelTersembunyi opsi={PERIODE} nilai={periode} onUbah={onPeriode} className="mt-5 grid-cols-3" kelasOpsi="min-h-11 px-2 text-base" /></>}
         </section>
-        <nav aria-label="Aksi cepat" className="grid content-start gap-1 rounded-[2rem] bg-white p-3">{cepat.map((k) => <Link key={k} href={`/${k}`} className="flex min-h-[68px] items-center gap-4 rounded-3xl px-3 transition-colors hover:bg-abu"><Gambar nama={AKSI[k]![1]} kecil className="size-12 object-contain" /><b className="flex-1 text-lg">{AKSI[k]![0]}</b><ChevronRightIcon className="size-5 text-sekunder" aria-hidden /></Link>)}</nav>
+        {tombol}
       </> : <>
       <section className={cn('min-h-[300px] animate-naik overflow-hidden rounded-[2rem] p-7 sm:p-9', aksi.length ? 'xl:col-span-2' : 'xl:col-span-3', tema.alas)}>
         {/* Angkanya punya baris sendiri selebar kartu, gambarnya di bawah. Uang sebesar apa pun nggak ketabrak. */}
@@ -88,15 +96,7 @@ function IsiBeranda({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode;
           ) : <div className="mt-auto flex items-end justify-between gap-6"><p className="max-w-[12ch] pt-6 text-[clamp(2.25rem,6vw,3.75rem)] leading-[1.06] font-extrabold tracking-[-0.05em]">Semangat kerjanya!</p>{gambar}</div>}
         </div>
       </section>
-      {aksi.length > 0 && (
-        <nav aria-label="Aksi cepat" className="grid grid-cols-2 gap-3">
-          {aksi.map((k, n) => (
-            <Link key={k} href={`/${k}`} style={urut(n + 2)} className={cn('group flex animate-naik gap-2 rounded-[2rem] p-5 transition-[scale] duration-200 ease-pegas active:scale-96', n === 0 ? 'bg-hijau text-white' : 'bg-white', n === 0 && aksi.length % 2 ? 'col-span-2 items-center gap-4' : 'min-h-36 flex-col justify-between')}>
-              <Gambar nama={AKSI[k]![1]} kecil className="size-16 object-contain transition-transform duration-300 ease-pegas group-hover:-rotate-8 group-hover:scale-112" /><b className="text-lg leading-tight">{AKSI[k]![0]}</b>
-            </Link>
-          ))}
-        </nav>
-      )}
+      {tombol}
       </>}
       <DaftarPermintaan />
       <AjakEmail className="xl:col-span-3" />
@@ -128,17 +128,21 @@ function KabarTim() {
   return data?.length ? <ul className="grid gap-3 xl:col-span-3">{data.map((k) => <li key={k.id} className={cn('rounded-[2rem] px-7 py-5', k.nada === 'penting' ? 'bg-peach' : 'bg-biru')}><b className="block text-lg">{k.judul}</b>{k.isi}</li>)}</ul> : null;
 }
 function LangkahAwal() {
-  const { menu, boleh } = useRuang();
+  const { menu, boleh, cabang } = useRuang();
+  /* Cuma buat usaha yang memang baru. Toko lama yang lagi sepi sehari dua hari nggak disuruh mulai lagi. */
+  const jualan = useAmbil(`awal-jual|${cabang}`, () => layanan.transaksi(cabang));
+  const barang = useAmbil(`awal-barang|${cabang}`, () => layanan.barang(cabang, ''));
   const kerja = menu.find((m) => !m.bagian && m.modul !== 'ringkasan' && m.modul !== 'katalog' && boleh(m.modul));
   const langkah = [
-    boleh('katalog') && { k: 'katalog', judul: 'Isi yang kamu jual', ket: 'Mulai dari tiga yang paling laku aja.' },
+    boleh('katalog') && !barang.data?.isi.length && { k: 'katalog', judul: 'Isi yang kamu jual', ket: 'Mulai dari tiga yang paling laku aja.' },
     kerja && { k: kerja.kunci, judul: `Coba menu ${kerja.label}`, ket: cariModul(kerja.modul)!.guna },
     boleh('karyawan') && { k: 'karyawan', judul: 'Ajak karyawanmu', ket: 'Kamu yang nentuin mereka boleh lihat apa.' },
   ].filter((x) => !!x);
+  if (!jualan.data || jualan.data.isi.length || (!barang.data && !barang.galat) || !langkah.length) return null;
   return (
     <section className="animate-naik rounded-[2rem] bg-white p-6 sm:p-8 xl:col-span-3" style={urut(3)}>
       <h2 className="text-2xl font-extrabold tracking-[-0.035em]">Mulai dari sini, yuk</h2>
-      <ol className="mt-5 grid gap-3 md:grid-cols-3">{langkah.map((l, n) => <li key={l.k} className="animate-naik" style={urut(n + 4)}><Link href={`/${l.k}`} className="flex h-full items-start gap-4 rounded-3xl bg-abu p-5 transition-[scale,background-color] duration-200 ease-pegas hover:bg-mint active:scale-97"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-hijau font-extrabold text-white">{n + 1}</span><span><b className="block text-lg leading-snug">{l.judul}</b><span className="text-base text-sekunder">{l.ket}</span></span></Link></li>)}</ol>
+      <ol className="mt-5 grid gap-3 md:auto-cols-fr md:grid-flow-col">{langkah.map((l, n) => <li key={l.k} className="animate-naik" style={urut(n + 4)}><Link href={`/${l.k}`} className="flex h-full items-start gap-4 rounded-3xl bg-abu p-5 transition-[scale,background-color] duration-200 ease-pegas hover:bg-mint active:scale-97"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-hijau font-extrabold text-white">{n + 1}</span><span><b className="block text-lg leading-snug">{l.judul}</b><span className="text-base text-sekunder">{l.ket}</span></span></Link></li>)}</ol>
     </section>
   );
 }

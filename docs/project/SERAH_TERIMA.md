@@ -1,5 +1,5 @@
 # Serah terima untuk chat baru
-Diperbarui 27 Des 2026. Baca ini dulu, sebelum menyentuh apa pun. Ini ringkasan. Kalau beda dengan pesan terbaru pemilik, pesan pemilik yang menang.
+Diperbarui 31 Des 2026. Baca ini dulu, sebelum menyentuh apa pun. Ini ringkasan. Kalau beda dengan pesan terbaru pemilik, pesan pemilik yang menang.
 
 ## 1. Ini aplikasi apa
 BantuUMKM adalah aplikasi langganan untuk usaha kecil di Indonesia: kasir, stok, kas, pesanan, jadwal, karyawan, dan laporan. Ada 10 kategori dan 57 jenis usaha, masing-masing punya alur dan layar sendiri.
@@ -34,17 +34,17 @@ Urutan lengkapnya di [PETA_SERVER](PETA_SERVER.md).
 | Sebelum 8 | Sebelas fitur yang bisa dibuat sendiri, daftarnya di [rencana fitur](../rancangan/rencana-fitur-sebelum-fase-8.md) | Selesai 26 Des 2026 |
 | Sebelum 8 | Tambahan yang bisa diatur, uang balik, alat kasir, Paket Khusus, Syarat: [rencana uang, alat, dan Khusus](../rancangan/rencana-uang-alat-khusus.md) | Selesai 27 Des 2026 |
 | Sebelum 9 | Bug, celah, dan fitur yang belum ada: [rencana sebelum Fase 9](../rancangan/rencana-sebelum-fase-9.md), keputusannya [0024](../decisions/0024-pembenahan-sebelum-fase-9.md) | Selesai 28 Des 2026. HP asli belum |
-| Sesudah 8 | Toko online tiap usaha, keputusannya [0027](../decisions/0027-toko-online.md) | Terpasang 29 Des 2026, penjualannya masih ditutup. Bayar di halaman dan Biteship tersembunyi |
-| Sesudah 8 | Lupa kata sandi lewat WA, keputusannya [0029](../decisions/0029-kode-lewat-wa.md) | Terpasang 29 Des 2026, belum menyala: GOWA terpasang 30 Des 2026, tinggal nomornya. Bantuan masuk dari tim dan langsung masuk sesudah ganti sandi terpasang. [AI penjawab WA](../rancangan/rencana-ai-wa.md) tahap 1 terpasang, tahap 2 terpasang dengan saklar mati. Berikutnya [email dan daftar](../rancangan/rencana-email-dan-daftar.md), menunggu persetujuan |
-| **8** | **Aplikasi HP disambungkan ke server** | Kode selesai 27 Des 2026. HP, printer, dan iPhone asli belum |
-| 9 | Hosting dan layanan luar: [rencana Fase 9](../rancangan/rencana-fase-9.md) | Bagian A ditulis 28 Des 2026, [cara memasangnya](../../infrastructure/server/README.md). Lolos dipasang dari nol di GitHub. B menunggu domain dan server. Konten promosi di sesi lain, `docs/promosi/` |
-| 10 | Siap rilis | Belum |
+| Sesudah 8 | Toko online tiap usaha, keputusannya [0027](../decisions/0027-toko-online.md) | Terpasang 29 Des 2026, dicoba pemilik di server asli 30 Des 2026. Penjualannya masih uji coba buat satu usaha. Bayar di halaman dan Biteship tersembunyi |
+| Sesudah 8 | Lupa kata sandi lewat WA ([0029](../decisions/0029-kode-lewat-wa.md)) dan email ([0032](../decisions/0032-pengirim-email.md)), bantuan masuk dari tim, dan [AI penjawab WA](../rancangan/rencana-ai-wa.md) | Menyala di server asli 30 Des 2026 dengan nomor dan email asli |
+| **8** | **Aplikasi HP disambungkan ke server** | Terpasang di HP asli pemilik 30 Des 2026. Printer dan iPhone asli belum |
+| 9 | Hosting dan layanan luar: [rencana Fase 9](../rancangan/rencana-fase-9.md) | Online sejak 28 Des 2026, masa uji. Sisa kerjanya di [sisa MVP](../rancangan/rencana-sisa-mvp.md), mitra luar di [EXTERNAL_SETUP](EXTERNAL_SETUP.md). Konten promosi di sesi lain, `docs/promosi/` |
+| 10 | Siap rilis | Belum. [Rencana Android](../rancangan/rencana-rilis-android.md) menunggu persetujuan |
 
 Uji terakhir 28 Des 2026: 233 uji integrasi server, uji unit Go, 39 uji data, kasir HP lawan server asli, cek tipe, dan uji penerjemah layar ke server sungguhan lulus, kecuali bikin cadangan yang tempatnya tidak dipasang di server uji. Simulasi semua pembayaran lulus dengan penyedia tiruan. Di sandbox SumoPod dan Midtrans asli terakhir lulus 25 Des 2026, **sebelum** biaya QRIS pindah ke BantuUMKM dan alur uang balik baru. Ulangi begitu kuncinya ada.
 
-**Git:** sampai migrasi 00050 dan Fase 9 bagian A sudah di GitHub `main`, 28 Des 2026. Yang sesudahnya, ada di cabang `server-berbagi`. Yang terpasang di server versi `dfac98f`, sampai migrasi 00058. Prompt buat sesi berikutnya di [PROMPT_LANJUTAN](PROMPT_LANJUTAN.md). `docs/promosi/` sengaja **belum di-commit**, menunggu pemilik. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
+**Git:** cabang kerja `server-berbagi`. Yang terpasang di server versi `545c285ff80a`, sampai migrasi 00066. Prompt buat sesi berikutnya di [PROMPT_LANJUTAN](PROMPT_LANJUTAN.md). `docs/promosi/` sengaja **belum di-commit**, menunggu pemilik. Vercel belum diperbarui. Lihat `git status` dulu. Jangan membuang atau menimpanya.
 
-Yang belum: aplikasi HP belum dicoba di HP asli. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
+Yang belum: printer asli, foto absen asli, dan notifikasi toko di aplikasi HP terbaru. Isi otomatis (T07-L) baru diuji dengan model tiruan. Tanya AI dan cerita daftar sudah dicoba dengan NVIDIA asli. Webhook belum dicoba dari internet. Pemilik masih mengecek sendiri tampilan bayar dan yang ada di bagian 9.
 
 ## 4. Yang dikerjakan berikutnya
 **Jangan mulai Fase 9 sebelum pemilik bilang.** Fitur yang nggak butuh pihak luar sudah jadi semua. Yang butuh pihak luar tetap mati, cara menyambungnya di [EXTERNAL_SETUP](EXTERNAL_SETUP.md). Pemilik minta diingatkan:
@@ -228,7 +228,7 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 
 ### Notifikasi
 - Rencana lengkap, tabel per peran, dan pembagian fasenya di [notifikasi](../rancangan/notifikasi.md). N1 dan N2 di Fase 8, FCM asli (N3) di Fase 9.
-- Halaman `/notifikasi`, lonceng, dan pilihannya lewat server sejak 27 Des 2026 (`internal/notify`, migrasi 00038). **Belum ada yang sampai ke layar HP**, pengirimnya masih tiruan sampai Firebase dipasang.
+- Halaman `/notifikasi`, lonceng, dan pilihannya lewat server sejak 27 Des 2026 (`internal/notify`, migrasi 00038). Sampai ke layar HP Android lewat Firebase sejak 30 Des 2026 ([0036](../decisions/0036-notifikasi-hp.md), [0037](../decisions/0037-isi-notifikasi-terkunci.md)).
 - Siapa dapat apa ada di `packages/data/src/notifikasi.ts`, dihitung dari izin menu. Uji: `node src/uji-notifikasi.mjs` di `packages/data`.
 
 ### Isi paket
@@ -251,7 +251,6 @@ Pilihan detail atau ringkas dipisah dari saringan, kartu Pengaturan, tinggi graf
 ### Yang belum dibuktikan dari perubahan ini
 - SumoPod dan Midtrans asli sesudah biaya pindah ke BantuUMKM. Yang diuji baru kabar tiruan.
 - `-race`, HP asli, printer asli, dan stiker label yang benar-benar dicetak.
-- Poin buat kerjaan dan pesanan yang dibayar belakangan belum dihitung.
 - Isi otomatis barang, belanja, dan meja belum pernah dicoba dengan AI asli.
 
 ## 10. Bacaan sesuai kebutuhan

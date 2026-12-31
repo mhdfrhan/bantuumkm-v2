@@ -274,6 +274,9 @@ func (s Service) view(ctx context.Context, p *workspace.Place, rows []dbgen.List
 		x := &out[at[t.OrderID]]
 		x.Trail = append(x.Trail, contract.StageTime{Stage: t.Stage, At: t.CreatedAt})
 	}
+	if err := ingredients(ctx, p, rows, out, at); err != nil {
+		return nil, err
+	}
 	var facts map[uuid.UUID]*industry.Facts
 	err = s.Rooms.Inside(ctx, p, func(ctx context.Context, d industry.Desk, r industry.Room) error {
 		facts, err = d.Facts(ctx, r, ids)
@@ -292,6 +295,28 @@ func (s Service) view(ctx context.Context, p *workspace.Place, rows []dbgen.List
 		}
 	}
 	return out, nil
+}
+
+// ingredients menyebut bahan tiap produksi, jadi dari nomor produksinya ketahuan dibuat dari apa.
+func ingredients(ctx context.Context, p *workspace.Place, rows []dbgen.ListOrdersRow, out []contract.Order, at map[uuid.UUID]int) error {
+	ids := []uuid.UUID{}
+	for _, r := range rows {
+		if r.Module == "produksi" && r.StockOut {
+			ids = append(ids, r.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	used, err := p.ListOrderIngredients(ctx, dbgen.ListOrderIngredientsParams{TenantID: p.Tenant, Ids: ids})
+	for _, u := range used {
+		x := &out[at[u.OrderID]]
+		if x.Ingredients == nil {
+			x.Ingredients = &[]contract.OrderIngredient{}
+		}
+		*x.Ingredients = append(*x.Ingredients, contract.OrderIngredient{Name: u.Name, Unit: u.BaseUnit, Quantity: u.Quantity})
+	}
+	return err
 }
 
 func (s Service) names(ctx context.Context, p *workspace.Place, facts map[uuid.UUID]*industry.Facts) (map[uuid.UUID]string, error) {

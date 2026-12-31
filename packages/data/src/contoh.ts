@@ -200,7 +200,7 @@ export const USAHA_CONTOH: UsahaContoh[] = [
       ['Logo bengkel', 'Maju Jaya', 6, 1200000, 600000, -24, 'Tasya', { langkah: 4, revisi: 3, rincian: { revisi: '2' }, termin: [['Uang muka', 600000], ['Pelunasan', 600000]] }],
     ],
     jualan: [['Uang muka konten, Toko Hijab Alya', 750000, 'transfer']],
-    belanja: [], keluar: [['Langganan aplikasi desain', 'Lainnya', 210000]],
+    belanja: [], keluar: [['Langganan aplikasi desain', 'Lainnya', 120000]],
     pelanggan: [['Kopi Senja', '+6281200000901', 0], ['Toko Hijab Alya', '+6281200000902', 0], ['Dapur Bu Nur', '+6281200000903', 0]],
     karyawan: [['Vino', 'Petugas', 'pelaksana', 0, true], ['Tasya', 'Petugas', 'pelaksana', 0, true]],
   },

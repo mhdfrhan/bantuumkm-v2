@@ -85,13 +85,13 @@ export default function LaporanUsaha() {
         const utama = (
           <Kartu>
             <View><T>{adaModal ? judulSisa(l) : 'Hasil jualan'}</T><Besar nilai={adaModal ? Math.abs(sisa) : jual} s={luas ? 60 : 46} w={adaModal && sisa < 0 ? 'bahaya' : 'teks'} /></View>
-            <View style={{ gap: 18 }}>{baris.map(([a, n, w], i) => <View key={a} style={{ gap: 8 }}><Kotak baris antara gap={12}><T style={{ flex: 1 }}>{a}</T><T x s={19} angka>{rupiah(n)}</T></Kotak><Batang bagian={jual ? Math.min(Math.max(n / jual, 0), 1) : 1} n={i} warna={w} /></View>)}</View>
+            <View style={{ gap: 18 }}>{baris.map(([a, n, w], i) => <View key={a} style={{ gap: 8 }}><Kotak baris antara gap={12}><T style={{ flex: 1 }}>{a}</T><T x s={19} angka maxFontSizeMultiplier={1}>{rupiah(n)}</T></Kotak><Batang bagian={jual ? Math.min(Math.max(n / jual, 0), 1) : 1} n={i} warna={w} /></View>)}</View>
             {adaModal && l.modal_kurang > 0 && <Catatan>Ada {l.modal_kurang} penjualan yang modalnya kosong, jadi untungnya belum pasti. Isi modalnya di daftar jualan, ya.</Catatan>}
             {adaModal && ganda > 0 && <Catatan alas="mint">Upah {rupiah(ganda)} udah masuk modal barang, jadi nggak dipotong lagi dari gaji.</Catatan>}
             <T s={16} w="sekunder">{adaModal ? 'Hasil jualan dikurangi modal barang, barang rusak, dan pengeluaran yang kamu catat. Ini perkiraan, bukan buat lapor pajak.' : 'Modal dan untung cuma kelihatan buat peran yang diizinkan pemilik.'}</T>
           </Kartu>
         );
-        const uang = <Kartu n={1} alas="biru" judul="Uangnya sendiri"><T>Bayar nanti baru dihitung waktu uangnya masuk.</T><View>{([['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], ['Diskon yang dikasih', l.diskon], ...tambahanLaporan(l)] as [string, string][]).map(([a, b]) => <Kotak key={a} baris antara gap={12} style={{ minHeight: 46 }}><T style={{ flex: 1 }}>{a}</T><T x s={20} angka><Angka nilai={Number(b)} /></T></Kotak>)}</View></Kartu>;
+        const uang = <Kartu n={1} alas="biru" judul="Uangnya sendiri"><T>Bayar nanti baru dihitung waktu uangnya masuk.</T><View>{([['Uang masuk', l.uang_masuk], ['Uang keluar', l.uang_keluar], ['Diskon yang dikasih', l.diskon], ...tambahanLaporan(l)] as [string, string][]).map(([a, b]) => <Kotak key={a} baris antara gap={12} style={{ minHeight: 46 }}><T style={{ flex: 1 }}>{a}</T><T x s={20} angka maxFontSizeMultiplier={1}><Angka nilai={Number(b)} /></T></Kotak>)}</View></Kartu>;
         const laris = l.terlaris.length > 0 && <Daftarnya n={2} alas="krem" judul="Yang paling laku" isi={l.terlaris.map((t) => ({ nama: t.nama, nilai: t.total, ket: `${angkaBiasa(t.jumlah)}${/^\d/.test(t.satuan) ? ' x' : ''} ${t.satuan}` }))} />;
         const orang = <>
           {l.cabang.length > 1 && <BandingCabang l={l} onUlang={dari.ulang} />}

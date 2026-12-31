@@ -12,21 +12,33 @@ import { buatQr, jalurQr } from '@bantu/data/qr';
 import type { Galat, HalamanToko, KeadaanPesananToko, LayananPembeli, TautanToko } from '@bantu/data/tipe';
 import { bukaTautan, CARA_TERIMA } from '@bantu/data/toko';
 import { formatPanjang, formatJam } from '@bantu/data/waktu';
-import type { Gudang } from './gudang';
+import type { Buku, Gudang } from './gudang';
 import { Bingkai, Kartu, Uang } from './keranjang';
 
 const KATA = {
   pending: { teks: 'Nunggu dijawab', nada: 'tunggu', isi: 'Pesananmu udah masuk. Tokonya lagi ngecek, paling lama 24 jam dijawab.' },
   accepted: { teks: 'Diterima', nada: 'aman', isi: 'Pesananmu udah diterima tokonya.' },
   rejected: { teks: 'Nggak bisa diterima', nada: 'penting', isi: '' },
-  cancelled: { teks: 'Dibatalin', nada: 'biasa', isi: 'Pesanan ini udah kamu batalin.' },
+  cancelled: { teks: 'Dibatalin', nada: 'biasa', isi: 'Pesanan ini udah kamu batalin.', toko: 'Pesanan ini dibatalin tokonya. Kalau kamu udah bayar, minta uangnya balik ke tokonya, ya.' },
   expired: { teks: 'Nggak dijawab', nada: 'penting', isi: 'Udah lewat 24 jam. Coba pesan lagi, atau hubungi tokonya.' },
 } as const;
 
 export function Pesanan({ h, toko, gudang, wa, pilih, onPilih, onKembali, onChat }: { h: HalamanToko; toko: LayananPembeli; gudang: Gudang; wa: TautanToko | null; pilih: string | null; onPilih: (id: string) => void; onKembali: () => void; onChat?: () => void }) {
   const semua = gudang.baca().pesanan, satu = pilih ? semua.find((x) => x.id === pilih) : semua.length === 1 ? semua[0] : undefined;
   if (satu) return <Satu key={satu.id} {...{ h, toko, wa, onKembali, onChat }} kunci={{ id: satu.id, key: satu.key }} />;
-  return <Bingkai judul="Pesananku" onKembali={onKembali}><Daftar>{semua.map((x, n) => <Baris key={x.id} n={n} judul={x.nomor} ket={formatPanjang(x.pada)} kanan={<ChevronRightIcon className="size-5" aria-hidden />} onTekan={() => onPilih(x.id)} />)}</Daftar><p className="px-3 text-base text-sekunder">Daftar ini cuma ada di HP ini.</p></Bingkai>;
+  return <Semua {...{ toko, semua, onPilih, onKembali }} />;
+}
+
+/** Keadaannya ditanya buat yang terbaru aja. Yang lama tetap bisa dibuka satu-satu. */
+const DITANYA = 8;
+function Semua({ toko, semua, onPilih, onKembali }: { toko: LayananPembeli; semua: Buku['pesanan']; onPilih: (id: string) => void; onKembali: () => void }) {
+  const [kini, aturKini] = useState<Record<string, KeadaanPesananToko>>({});
+  useEffect(() => {
+    let hidup = true;
+    for (const { id, key } of semua.slice(0, DITANYA)) void toko.lihat({ id, key }).then((x) => { if (hidup && x.ok) aturKini((k) => ({ ...k, [id]: x.data })); });
+    return () => { hidup = false; };
+  }, [toko, semua]);
+  return <Bingkai judul="Pesananku" onKembali={onKembali}><Daftar>{semua.map((x, n) => { const p = kini[x.id]; return <Baris key={x.id} n={n} judul={x.nomor} ket={formatPanjang(x.pada)} kanan={p ? <><b className="tabular-nums">{rupiah(Number(p.total))}</b><Lencana nada={KATA[p.status].nada}>{(p.status === 'accepted' && p.stage) || KATA[p.status].teks}</Lencana></> : <ChevronRightIcon className="size-5" aria-hidden />} onTekan={() => onPilih(x.id)} />; })}</Daftar><p className="px-3 text-base text-sekunder">Daftar ini cuma ada di HP ini.</p></Bingkai>;
 }
 
 function Satu({ h, toko, wa, kunci, onKembali, onChat }: { h: HalamanToko; toko: LayananPembeli; wa: TautanToko | null; kunci: { id: string; key: string }; onKembali: () => void; onChat?: () => void }) {
@@ -37,7 +49,7 @@ function Satu({ h, toko, wa, kunci, onKembali, onChat }: { h: HalamanToko; toko:
   const muat = useCallback(async () => { const x = await toko.lihat({ id, key }); if (x.ok) { aturP(x.data); aturGalat(null); } else aturGalat(x.galat); }, [toko, id, key]);
   useEffect(() => { void muat(); }, [muat]);
   const bayar = p?.payment?.status === 'waiting';
-  const jalan = !p || p.status === 'pending' || (p.status === 'accepted' && p.stage !== p.stages?.at(-1));
+  const jalan = !p || p.status === 'pending' || (p.status === 'accepted' && (!p.paid || p.stage !== p.stages?.at(-1)));
   /* Begitu tokonya menerima, menolak, atau memindahkan tahapnya, server langsung mengabari. */
   useEffect(() => (jalan ? toko.dengarPesanan({ id, key }, { berubah: () => void muat(), sambung: () => {} }) : undefined), [jalan, toko, id, key, muat]);
   /* Cadangannya: keadaannya tetap ditanya sesekali dan makin jarang. Berhenti sendiri kalau halamannya ditutup. */
@@ -47,7 +59,7 @@ function Satu({ h, toko, wa, kunci, onKembali, onChat }: { h: HalamanToko; toko:
   const teksWa = `Halo ${h.content.title}, aku barusan pesan di toko online. Nomornya ${p.number}, totalnya ${rupiah(Number(p.total))}${p.shipping === undefined && p.receive !== 'pickup' ? ' belum sama ongkir' : ''}.`;
   return (
     <Bingkai judul={`Pesanan ${p.number}`} onKembali={onKembali}>
-      <section aria-live="polite" className="grid justify-items-start gap-3 rounded-[2rem] bg-white p-6"><Lencana nada={kata.nada}>{kata.teks}</Lencana><p className="text-lg">{p.status === 'rejected' ? p.reason : kata.isi}</p>{p.paid && <Lencana nada="aman"><CheckIcon aria-hidden />Udah dibayar</Lencana>}
+      <section aria-live="polite" className="grid justify-items-start gap-3 rounded-[2rem] bg-white p-6"><Lencana nada={kata.nada}>{kata.teks}</Lencana><p className="text-lg">{p.status === 'rejected' ? p.reason : p.cancelled_by === 'shop' ? KATA.cancelled.toko : kata.isi}</p>{p.paid && <Lencana nada="aman"><CheckIcon aria-hidden />Udah dibayar</Lencana>}
         {p.payment?.status === 'check' && <p className="rounded-3xl bg-krem px-5 py-4">Uangmu udah masuk ke tokonya, tapi pesanannya perlu dicek. Hubungi tokonya, ya.</p>}
       </section>
       {bayar && p.payment && <Bayar bayar={p.payment} />}
@@ -61,7 +73,7 @@ function Satu({ h, toko, wa, kunci, onKembali, onChat }: { h: HalamanToko; toko:
         <p className="text-sekunder">{CARA_TERIMA[p.receive]}{p.area && `, ${p.area}`}. Dipesan {formatPanjang(p.at)}, jam {formatJam(p.at)}.</p>
       </Kartu>
       <div className="grid gap-2">
-        {wa && !['cancelled', 'expired'].includes(p.status) && <Button asChild size="lg"><a href={bukaTautan(wa, teksWa)} target="_blank" rel="noopener noreferrer nofollow" onClick={() => toko.tekan('whatsapp')}><MessageCircleIcon aria-hidden />Kabari tokonya lewat WA</a></Button>}
+        {wa && !(p.status === 'expired' || (p.status === 'cancelled' && p.cancelled_by !== 'shop')) && <Button asChild size="lg"><a href={bukaTautan(wa, teksWa)} target="_blank" rel="noopener noreferrer nofollow" onClick={() => toko.tekan('whatsapp')}><MessageCircleIcon aria-hidden />Kabari tokonya lewat WA</a></Button>}
         {onChat && <Button size="lg" variant={wa ? 'putih' : 'default'} onClick={onChat}><MessageCircleIcon />Chat tokonya</Button>}
         {p.status === 'pending' && !p.paid && <Button size="lg" variant="ghost" onBlur={() => aturYakin(false)} onClick={async () => {
           if (!yakin) { aturYakin(true); return; }

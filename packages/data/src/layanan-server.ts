@@ -473,7 +473,7 @@ export function buatServer(alamat: string, kait: Kait = {}, hp?: SesiHp) {
     aturNotif: async (bisnis, { mati, biaya_besar }) => keAturanNotif(await minta('PUT', di(bisnis, '/notification-settings'), { isi: { muted: mati, big_expense: biaya_besar } satisfies S['NotificationSettingsRequest'], isian: { big_expense: 'biaya_besar' } })),
     daftarkanPerangkat: async (token, kunci) => kosong(await minta('PUT', '/v1/me/push-device', { isi: { token, ...(kunci && { key: kunci }) } satisfies S['PushDeviceRequest'] })),
     cabutPerangkat: async () => kosong(await minta('DELETE', '/v1/me/push-device')),
-    cariNotif: async (id) => { const h = await minta<S['NotificationPlace']>('GET', `/v1/me/notifications/${encodeURIComponent(id)}`); return h.ok ? ok({ ruang_id: h.data.tenant_id, cabang_id: h.data.outlet_id ?? null, modul: h.data.module ?? null, jenis: h.data.kind ?? null }) : h; },
+    cariNotif: async (id) => { const h = await minta<S['NotificationPlace']>('GET', `/v1/me/notifications/${encodeURIComponent(id)}`); return h.ok ? ok({ ruang_id: h.data.tenant_id, cabang_id: h.data.outlet_id ?? null, modul: h.data.module ?? null, jenis: h.data.kind ?? null, perihal: h.data.subject_id ?? null }) : h; },
     hpMasuk: async () => { const h = await minta<S['AppDeviceList']>('GET', '/v1/me/devices'); return h.ok ? ok(h.data.items.map((d) => ({ id: d.id, nama: d.name, jenis: d.platform, terakhir: d.last_seen_at, masuk: d.signed_in, sidik_jari: d.fingerprint, ini: d.current }))) : h; },
     async izinPutus(cabang, perangkat) {
       const b = bisnisDari(cabang);

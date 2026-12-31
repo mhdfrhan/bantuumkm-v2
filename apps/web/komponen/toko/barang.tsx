@@ -27,7 +27,7 @@ export function RincianBarang({ h, b, Foto, cara, tekan, onTambah }: { h: Halama
   const lain = tautanBarang(h, b).filter((l) => !(cara === 'wa' && l.kind === 'whatsapp' && !b.links.some((x) => x.kind === 'whatsapp')));
   return (
     <div className={cn('grid gap-6', b.images.length > 0 && 'md:grid-cols-2 md:gap-9')}>
-      {b.images.length > 0 && <div className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:block md:space-y-3 md:overflow-visible md:px-0">{b.images.map((id, n) => <Foto key={id} id={id} besar segera={!n} alt={`${b.name}, foto ${n + 1}`} className={cn('aspect-square shrink-0 snap-center rounded-3xl bg-abu object-cover', b.images.length > 1 ? 'w-[86%] md:w-full' : 'w-full')} />)}</div>}
+      {b.images.length > 0 && <div className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:block md:space-y-3 md:overflow-visible md:px-0">{b.images.map((id, n) => <Foto key={id} id={id} besar segera={!n} alt={`${b.name}, foto ${n + 1}`} className={cn('aspect-square shrink-0 snap-center rounded-3xl bg-abu object-cover', b.images.length > 1 ? 'w-[86%] md:w-full' : 'w-full')} />)}</div>}
       <div className="grid content-start gap-6">
         {b.story && <p className="whitespace-pre-line">{b.story}</p>}
         {b.units.length > 1 ? (

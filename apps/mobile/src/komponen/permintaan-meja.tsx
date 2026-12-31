@@ -10,7 +10,7 @@ import { Lencana } from '@/ui/daftar';
 import { rupiah } from '@/ui/gerak';
 import { Formulir, Isian } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
-import { useKodeQr } from '@/ui/kode-qr';
+import { KartuQr } from './kartu-qr';
 import { Panel } from '@/ui/panel';
 import { Saklar } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
@@ -87,10 +87,8 @@ function QrMeja({ onBeres }: { onBeres: () => void }) {
 }
 function SatuQr({ meja, alamat }: { meja: number; alamat: string }) {
   const { bisnis } = useRuang();
-  const qr = useKodeQr(alamat);
   return <>
-    <Kotak tengah alas="abu" r={28} p={20} gap={12}><Judul s={26}>Meja {meja}</Judul>{qr.gambar(230, `QR pesan dari meja ${meja}`)}</Kotak>
-    <Tombol u="besar" teks="Bagikan gambarnya" onTekan={async () => { if (!(await qr.simpan(`qr-meja-${meja}`))) ingatkan('Gambarnya belum bisa dibagikan dari sini. Bagikan tautannya aja.'); }} />
+    <KartuQr isi={alamat} judul={`Meja ${meja}`} ajakan="Pindai buat lihat menu dan pesan" bawah={bisnis.nama} nama={`qr-meja-${meja}`} />
     <Tombol gaya="kedua" teks="Bagikan tautannya" onTekan={() => void bagikan(`Meja ${meja} ${bisnis.nama}`, alamat)} />
   </>;
 }

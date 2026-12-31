@@ -82,6 +82,12 @@ WHERE tenant_id = $1 AND business_id = $2 AND customer_id = ANY(sqlc.arg(custome
 SELECT product_id, (-sum(quantity))::qty AS quantity FROM stock_movements
 WHERE tenant_id = $1 AND ((event_id = sqlc.arg(origin)::uuid AND kind = 'order') OR (origin_id = sqlc.arg(origin)::uuid AND kind = 'order_return')) GROUP BY product_id HAVING sum(quantity) < 0 ORDER BY product_id;
 
+-- name: ListOrderIngredients :many
+-- Bahan yang keluar buat produksi dan belum balik. Diambil dari catatan stoknya, jadi tidak ikut berubah kalau resepnya diganti.
+SELECT coalesce(m.origin_id, m.event_id)::uuid AS order_id, p.name, p.base_unit, (-sum(m.quantity))::qty AS quantity FROM stock_movements m JOIN products p ON p.tenant_id = m.tenant_id AND p.id = m.product_id
+WHERE m.tenant_id = $1 AND ((m.event_id = ANY (sqlc.arg(ids)::uuid[]) AND m.kind = 'order') OR (m.origin_id = ANY (sqlc.arg(ids)::uuid[]) AND m.kind = 'order_return'))
+GROUP BY 1, p.id, p.name, p.base_unit HAVING sum(m.quantity) < 0 ORDER BY 1, p.name, p.id;
+
 -- name: FindOrderOfSale :one
 SELECT id FROM orders WHERE tenant_id = $1 AND sale_id = sqlc.arg(sale_id)::uuid AND cancelled_at IS NULL AND closed_at IS NULL;
 
@@ -183,3 +189,9 @@ WHERE tenant_id = $1 AND outlet_id = $2 AND id <> sqlc.arg(id)::uuid AND details
   AND (price_group_id IS NULL OR sqlc.narg(price_group_id)::uuid IS NULL OR price_group_id = sqlc.narg(price_group_id)::uuid)
   AND deleted_at IS NULL AND cancelled_at IS NULL AND (closed_at IS NULL OR created_at > clock_timestamp() - interval '24 hours')
 LIMIT 1;
+
+-- name: ListQueueNumbers :many
+-- Nomor antrean yang sudah dibagikan di cabang itu hari itu. Yang batal tetap dihitung, karena orangnya telanjur memegang nomornya.
+SELECT (details ->> 'antrean')::integer AS number FROM orders
+WHERE tenant_id = $1 AND business_id = $2 AND outlet_id = $3 AND module = 'jadwal' AND deleted_at IS NULL AND details ->> 'antrean' ~ '^[0-9]{1,6}$'
+  AND coalesce(starts_at, created_at) >= sqlc.arg(since)::timestamptz AND coalesce(starts_at, created_at) < sqlc.arg(until)::timestamptz;

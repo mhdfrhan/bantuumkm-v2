@@ -369,6 +369,9 @@ func (s server) RevokeReceipt(w http.ResponseWriter, r *http.Request, tenantId T
 
 func (s server) ShareReceipt(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, saleId SaleId) {
 	out, err := s.sales.ShareReceipt(r.Context(), s.caller(r), at(tenantId, businessId, outletId), saleId)
+	if err == nil {
+		out.Phone, err = s.shops.BuyerPhone(r.Context(), s.caller(r), at(tenantId, businessId, outletId), saleId)
+	}
 	respondAs(w, r, http.StatusOK, err, out)
 }
 

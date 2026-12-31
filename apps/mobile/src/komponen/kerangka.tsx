@@ -9,6 +9,7 @@ import { B, Judul, Kotak, Petak, T, Tekan } from '@/ui/dasar';
 import { LEPAS, Naik, Samping } from '@/ui/gerak';
 import { DaftarPilih } from '@/ui/isian';
 import { ingatkan, kabari } from '@/ui/kabar';
+import { GulungKetik, useKetik } from '@/ui/ketik';
 import { Panel } from '@/ui/panel';
 import { LEBAR_REL, useLayar, W } from '@/ui/warna';
 import { ikonModul } from './ikon';
@@ -104,7 +105,7 @@ export function Kerangka({ children }: { children: ReactNode }) {
   );
 }
 const ItemRel = ({ Ikon, label, nyala, n, onTekan }: { Ikon: LucideIcon; label: string; nyala?: boolean; n?: number; onTekan: () => void }) => (
-  <Tekan peran="tab" keadaan={{ selected: !!nyala }} onTekan={onTekan} style={{ minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2, paddingVertical: 8, backgroundColor: nyala ? W.hijau : W.kosong }}><Ikon size={24} color={nyala ? W.putih : W.teks} strokeWidth={2.2} /><AngkaMenu n={n} terang={nyala} style={DI_IKON} /><B s={13} w={nyala ? 'putih' : 'teks'} rata="center" maxFontSizeMultiplier={1.1}>{label}</B></Tekan>
+  <Tekan peran="tab" keadaan={{ selected: !!nyala }} onTekan={onTekan} style={{ minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2, paddingVertical: 8, backgroundColor: nyala ? W.hijau : W.kosong }}><Ikon size={24} color={nyala ? W.putih : W.teks} strokeWidth={2.2} /><AngkaMenu n={n} terang={nyala} style={DI_IKON} /><B s={13} w={nyala ? 'putih' : 'teks'} rata="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.1} style={{ alignSelf: 'stretch', paddingHorizontal: 5 }}>{label}</B></Tekan>
 );
 /** Menu bawah dengan alas hijau yang meluncur ke menu yang sedang dibuka. */
 function MenuBawah({ isi, angka, posisi, onPergi, onLainnya }: { isi: MenuItem[]; /** Sesuai urutan tombolnya, yang terakhir buat Lainnya. */ angka: number[]; posisi: number; onPergi: (m: MenuItem) => void; onLainnya: () => void }) {
@@ -177,7 +178,8 @@ export const KepalaHalaman = createContext<ReactNode>(null);
 export function Halaman({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { tepi, rel, aman } = useLayar();
   const kaki = use(KakiHalaman), kepala = use(KepalaHalaman);
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingHorizontal: tepi, paddingTop: 2, gap: 14, paddingBottom: rel ? aman.bottom + 24 : Math.max(aman.bottom, 10) + TINGGI_NAV + 22, width: '100%', maxWidth: 1240, alignSelf: 'center' }, style]}>{kepala}{children}{kaki}</ScrollView>;
+  const ketik = useKetik();
+  return <GulungKetik ketik={ketik} contentContainerStyle={[{ paddingHorizontal: tepi, paddingTop: 2, gap: 14, paddingBottom: Math.max(ketik + 24, rel ? aman.bottom + 24 : Math.max(aman.bottom, 10) + TINGGI_NAV + 22), width: '100%', maxWidth: 1240, alignSelf: 'center' }, style]}>{kepala}{children}{kaki}</GulungKetik>;
 }
 /** Dua kolom di layar lebar, satu kolom di HP. Bagian kiri lebih lebar. */
 export function DuaKolom({ kiri, kanan }: { kiri: ReactNode; kanan: ReactNode }) {

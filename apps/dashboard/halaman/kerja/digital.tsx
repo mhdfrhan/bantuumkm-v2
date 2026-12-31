@@ -6,13 +6,14 @@ import { Button } from '@bantu/ui/components/button';
 import { Isian } from '@bantu/ui/components/isian';
 import { kabari } from '@bantu/ui/components/kabar';
 import { Keadaan, Memuat } from '@bantu/ui/components/keadaan';
+import { Lencana } from '@bantu/ui/components/daftar';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { hargaBerlaku } from '@bantu/data/harga';
-import { alurCabang } from '@bantu/data/alur';
+import { alurCabang, cariDigital } from '@bantu/data/alur';
 import type { Barang, Kerjaan } from '@bantu/data/tipe';
-import { angkaSaja, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
+import { angkaSaja, Cari, Formulir, kapan, PilihCara, type CaraUang } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
 import { BiayaKerja, useTagihan } from '@/komponen/biaya';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -24,7 +25,7 @@ const DIPROSES = ['Proses', 'Cek hasil'];
 
 export function Digital({ bagian }: { bagian: string | null }) {
   const kerja = useKerja('pesanan');
-  return <><Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'diproses' ? <Diproses isi={kerja.aktif(isi)} kerja={kerja} /> : <Loket isi={isi} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} /></>;
+  return <><Ambil dari={kerja.dari}>{({ isi }) => (bagian === 'diproses' ? <><Diproses isi={kerja.aktif(isi)} kerja={kerja} /><Beres isi={isi} kerja={kerja} /></> : <Loket isi={isi} kerja={kerja} />)}</Ambil><PanelKerja kerja={kerja} /></>;
 }
 
 /* Loket: nomor, nominal, bayar. Tiga langkah di satu layar karena pembelinya berdiri di depan. */
@@ -36,7 +37,6 @@ function Loket({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const [nomor, aturNomor] = useState('');
   const [cara, aturCara] = useState<CaraUang>('tunai');
   const [putaran, putar] = useState(0);
-  if (!katalog.data && !katalog.galat) return <Memuat />;
   const jual = (katalog.data?.isi ?? []).filter((b) => !b.arsip && b.jenis !== 'bahan');
   const harga = (x: Barang) => hargaBerlaku(x, x.satuan[0]!, '1', { bertingkat: aktif('harga_bertingkat') }).harga;
   const jenis = [...new Set(jual.map((b) => b.kelompok ?? 'Lainnya'))];
@@ -49,6 +49,7 @@ function Loket({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const pakaiNomor = aktif('tujuan') && !(semuaCara.length > 0 && semuaCara.every((a) => a.kunci === 'D2'));
   const token = /token|listrik/i.test(kini);
   const tagih = useTagihan('pesanan', b ? Number(harga(b)) : 0, undefined, true);
+  if (!katalog.data && !katalog.galat) return <Memuat />;
   if (!jual.length) return <Keadaan gambar="koin" judul="Belum ada yang dijual">Isi dulu pulsa, kuota, atau vouchernya di menu Barang dan layanan.</Keadaan>;
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1fr_400px]">
@@ -87,6 +88,19 @@ function Diproses({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const jalan = isi.filter((k) => DIPROSES.includes(k.tahap)).sort((a, b) => (a.dibuat ?? '').localeCompare(b.dibuat ?? ''));
   if (!jalan.length) return <Keadaan gambar="koin" judul="Nggak ada yang nunggu">Pesanan yang udah dibayar dan belum pasti masuk bakal nunggu di sini.</Keadaan>;
   return <><JudulBagian jumlah={jalan.length}>Uangnya udah diterima, tinggal dikirim</JudulBagian><ul className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">{jalan.map((k, n) => <Satu key={k.id} k={k} n={n} kini={kini} kerja={kerja} />)}</ul></>;
+}
+/** Dibuka waktu pembelinya bilang belum masuk: nomor referensi pemasoknya jadi bukti. */
+function Beres({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
+  const [cari, aturCari] = useState('');
+  const semua = isi.filter((k) => k.tahap === 'Selesai' || k.dibatalkan).sort((a, b) => (b.dibuat ?? '').localeCompare(a.dibuat ?? ''));
+  if (!semua.length) return null;
+  const cocok = cariDigital(semua, cari);
+  return (
+    <section className="mt-8"><JudulBagian jumlah={semua.length}>Udah beres</JudulBagian>
+      <Cari nilai={cari} onUbah={aturCari} teks="Cari nama atau referensi" className="mb-3" />
+      {cocok.length ? <ul className="grid gap-2 lg:grid-cols-2">{cocok.slice(0, 40).map((k) => <li key={k.id}><button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="flex w-full items-center justify-between gap-4 rounded-3xl bg-white px-5 py-3.5 text-left"><span className="min-w-0"><b className="block">{k.barang[0]?.nama ?? k.judul}</b><span className="text-base text-sekunder">{[k.pelanggan, k.dibuat && kapan(k.dibuat), k.rincian.referensi && `referensi ${k.rincian.referensi}`].filter(Boolean).join(', ')}</span></span>{k.dibatalkan && <Lencana nada="penting">Gagal</Lencana>}</button></li>)}</ul> : <p className="px-2 text-sekunder">Nggak ada yang cocok.</p>}
+    </section>
+  );
 }
 function Satu({ k, n, kini, kerja }: { k: Kerjaan; n: number; kini: number; kerja: Kerja }) {
   const { aktif, boleh } = useRuang();

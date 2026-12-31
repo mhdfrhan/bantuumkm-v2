@@ -31,7 +31,7 @@ function useSemuaOrang(peran = '', nama = ''): Orang[] { const semua = useOrang(
 
 /** HP kasir sering dipakai bergantian. Layar cuma terkunci sendiri kalau pemilik HP memilihnya, dan ganti petugas selalu pakai PIN-nya sendiri. */
 export function PenjagaLayar({ children }: { children: ReactNode }) {
-  const { terkunci } = kunci.usePakai();
+  const { terkunci: dikunci } = kunci.usePakai();
   const { kunciSetelah } = perangkat.usePakai();
   const { peran, sesi, muatUlang } = useRuang();
   const router = useRouter();
@@ -42,6 +42,10 @@ export function PenjagaLayar({ children }: { children: ReactNode }) {
   const sentuh = useRef(Date.now());
   const awal = useRef(true);
   const punya = !!aku?.pin;
+  /* Yang baru masuk pakai kata sandi atau sidik jari belum punya PIN di sesinya. Kunci lama nggak boleh nahan dia, karena nggak ada PIN yang bisa membukanya. */
+  const basi = dikunci && !!aku && !aku.pin;
+  const terkunci = dikunci && !basi;
+  useEffect(() => { if (basi) kunci.ubah(() => ({ terkunci: false })); }, [basi]);
   const kunciLayar = useCallback(() => { if (punya) kunci.ubah((k) => ({ ...k, terkunci: true })); else aturBikin('kunci'); }, [punya]);
   const gantiPetugas = useCallback(() => { if (punya) aturGanti(true); else aturBikin('ganti'); }, [punya]);
   useEffect(() => {
@@ -136,7 +140,7 @@ export function LayarPetugas({ peran, nama, memilih, onBatal, onBeres }: { peran
     if (h.galat.kode === 'belum_masuk') { ingatkan('Masuk lagi pakai kata sandi, ya'); router.replace('/masuk'); return; }
     gagal(h.galat.pesan, h.galat.kode === 'pin_salah');
   };
-  const orangLain = async () => { aturSibuk(true); const h = await tambahOrang(); aturSibuk(false); if (h.ok) router.replace('/masuk'); else ingatkan(h.galat.pesan); };
+  const orangLain = async () => { aturSibuk(true); const h = await tambahOrang(); aturSibuk(false); if (h.ok) { kunci.ubah((k) => ({ ...k, terkunci: false })); router.replace('/masuk'); } else ingatkan(h.galat.pesan); };
   const u = pendek ? 54 : 70;
   const tuts = (isi: ReactNode, label: string, onTekan: () => void, polos = false) => <Tekan key={label} label={label} skala={0.9} onTekan={onTekan} style={{ width: u * 1.25, height: u, borderRadius: 22, backgroundColor: polos ? W.kosong : W.putih, alignItems: 'center', justifyContent: 'center' }}>{isi}</Tekan>;
   const tautan = (teks: string, onTekan: () => void) => <Tekan onTekan={onTekan} style={{ minHeight: 44, justifyContent: 'center' }}><B style={{ textDecorationLine: 'underline' }}>{teks}</B></Tekan>;

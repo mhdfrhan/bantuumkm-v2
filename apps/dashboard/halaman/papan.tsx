@@ -11,7 +11,7 @@ import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
-import { alurCabang, berpaket, cariAlur, jelasPaket, kolomAlur, tertahan, tetangga } from '@bantu/data/alur';
+import { alurCabang, berpaket, cariAlur, jelasPaket, kolomAlur, kolomPapan, tertahan, tetangga } from '@bantu/data/alur';
 import { barisTambahan } from '@bantu/data/biaya-nota';
 import { hitungNota, nilaiAwal, persenPotongan, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa, keRibu, ringkasBaris } from '@bantu/data/hitung';
@@ -24,6 +24,7 @@ import type { KirimKerjaan, Kerjaan, Modul, Potongan } from '@bantu/data/tipe';
 import { angkaSaja, Bilah, Cari, dariKolom, desimal, Formulir, kapan, keKolom, PilihCara, TerimaBayaran, TombolYakin, type CaraUang } from '@/komponen/alat';
 import { DokumenKerjaan } from '@/komponen/dokumen';
 import { KirimNota } from '@/komponen/kirim-nota';
+import { LabelKerja } from '@/komponen/label-kerja';
 import { TombolFitur } from '@/komponen/tombol-fitur';
 import { layanan } from '@/komponen/layanan';
 import { BiayaKerja, hargaKerja, useTagihan } from '@/komponen/biaya';
@@ -58,7 +59,6 @@ export type Buka = { id: string; mode: 'lihat' | 'bayar' | 'ubah' | 'batal' | 'd
 export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[] }) {
   const { cabang, bisnis, hak, boleh } = useRuang();
   const alur = alurModul(bisnis.pola, modul)!;
-  const kolom = tahapSaja ?? alur;
   const dari = useAmbil(`${modul}|${cabang}`, () => layanan.kerjaan(cabang, modul));
   useKabar(modul, dari.ulang);
   const [cari, aturCari] = useState('');
@@ -88,9 +88,10 @@ export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[
   };
   return (
     <>
-      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama atau nomor" />{bolehTambah && !tahapSaja && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}</Bilah>
+      <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{bolehTambah && !tahapSaja && <Button className="min-h-[52px]" onClick={() => aturTambah(true)}><PlusIcon />Tambah</Button>}</Bilah>
       <Ambil dari={dari}>{(d) => {
-        if (!d.isi.length) return <Keadaan gambar={temaPola(bisnis.pola).gambar} judul="Belum ada kerjaan" tindakan={bolehTambah && <Button onClick={() => aturTambah(true)}>Tambah yang pertama</Button>}>{modul === 'dapur' ? 'Pesanan dari kasir bakal langsung muncul di sini.' : `Yang kamu catat bakal jalan dari ${alur[0]} sampai ${alur.at(-1)}.`}</Keadaan>;
+        if (!d.isi.length) return <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).gambar} judul="Belum ada kerjaan" tindakan={bolehTambah && <Button onClick={() => aturTambah(true)}>Tambah yang pertama</Button>}>{modul === 'dapur' ? 'Pesanan dari kasir bakal langsung muncul di sini.' : `Yang kamu catat bakal jalan dari ${alur[0]} sampai ${alur.at(-1)}.`}</Keadaan>;
+        const kolom = tahapSaja ?? kolomPapan(bisnis, cabang, modul, alur, d.isi);
         const kata = cari.trim().toLowerCase();
         const cocok = d.isi.filter((k) => `${k.judul} ${k.pelanggan} ${k.nomor}`.toLowerCase().includes(kata));
         const per = (t: string) => cocok.filter((k) => k.tahap === t && !k.dibatalkan);
@@ -100,7 +101,7 @@ export function Papan({ modul, tahapSaja }: { modul: string; tahapSaja?: string[
         return (
           <>
             <div role="group" aria-label="Tahap" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 xl:hidden">{kolom.map((t) => <button key={t} type="button" aria-pressed={t === tahap} onClick={() => aturTahap(t)} className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-white pr-2.5 pl-5 font-bold transition-[background-color,color,scale] duration-150 ease-pegas active:scale-95 aria-pressed:bg-hijau aria-pressed:text-white">{t}<span key={per(t).length} className="grid h-7 min-w-7 animate-lompat place-items-center rounded-full bg-mint px-1.5 text-base text-teks">{per(t).length}</span></button>)}</div>
-            <div className="xl:-mx-9 xl:flex xl:snap-x xl:scroll-px-9 xl:gap-4 xl:overflow-x-auto xl:overflow-y-hidden xl:px-9 xl:pb-4">
+            <div className="xl:flex xl:snap-x xl:gap-4 xl:overflow-x-auto xl:overflow-y-hidden xl:pb-4">
               {kolom.map((t, i) => {
                 const n = alur.indexOf(t);
                 return (
@@ -198,12 +199,14 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
       const j = cariModul(m)?.isian ?? { label: m === AREA_MEJA ? 'Area' : cariKhas(bisnis.subkategori, m)?.label ?? m, jenis: cariKhas(bisnis.subkategori, m)?.jenis ?? 'teks' };
       return [j.label, j.jenis === 'uang' ? rupiah(Number(n)) : j.jenis === 'nomor' ? <span className="inline-flex items-center gap-2">{buka ? n : samarkan(n)}{!buka && <Button type="button" variant="ghost" size="icon" aria-label="Lihat nomornya" onClick={() => aturBuka(true)}><EyeIcon /></Button>}</span> : j.jenis === 'tanggal' ? n.split('-').reverse().join('/') : n];
     }),
+    ['Dibikin', k.modul === 'produksi' && k.jejak?.['Masukkan stok jadi'] && kapan(k.jejak['Masukkan stok jadi'])],
     ['Dibatalin', k.dibatalkan && `${k.dibatalkan.alasan}, ${k.dibatalkan.oleh}`],
   ];
   return (
     <>
       <dl>{isi.filter(([, n]) => n).map(([l, n]) => <div key={l} className="flex min-h-12 items-center justify-between gap-6 border-b-2 border-abu py-2 last:border-0"><dt className="text-sekunder">{l}</dt><dd className="min-w-0 text-right font-bold">{n}</dd></div>)}</dl>
       {k.barang.length > 0 && <ul className="grid gap-3 rounded-3xl bg-abu px-5 py-4">{k.barang.map((b, n) => <li key={n} className="flex justify-between gap-4"><span><b>{b.nama}</b><span className="block text-base text-sekunder">{angkaBiasa(b.jumlah)} {b.satuan}{b.ditagih && `, dihitung ${angkaBiasa(b.ditagih)}`}{b.catatan && `, ${b.catatan}`}</span></span>{k.modul !== 'produksi' && <span className="tabular-nums">{rupiah(nilaiAwal(b) + tambahanBaris(b))}</span>}</li>)}{k.modul !== 'produksi' && <PotonganNota k={k} />}</ul>}
+      {!!k.bahan_keluar?.length && <section><h3 className="pb-1 font-bold">Bahan yang kepakai</h3><ul>{k.bahan_keluar.map((b) => <li key={b.nama} className="flex justify-between gap-4 border-b-2 border-abu py-2.5 last:border-0"><span>{b.nama}</span><b className="tabular-nums">{angkaBiasa(b.jumlah)} {b.satuan}</b></li>)}</ul></section>}
       {([['Udah balik', k.kembali], ['Udah diambil', k.diambil]] as const).map(([judul, gerak]) => !!gerak?.length && <section key={judul}><h3 className="pb-1 font-bold">{judul}</h3><ul>{gerak.map((g, n) => <li key={n} className="border-b-2 border-abu py-2.5 last:border-0"><b>{tulisSisa(k, g.jumlah.map(keRibu))}</b>{'hilang' in g && g.hilang ? ', nggak balik' : 'rawat' in g && g.rawat ? ', dirawat dulu' : ''}<span className="block text-base text-sekunder">{kapan(g.waktu)}, {g.oleh}</span></li>)}</ul></section>)}
       {(k.kelas_id || berpaket(k)) && !!k.hadir?.length && <section><h3 className="pb-2 font-bold">{k.kelas_id ? `Hadir ${k.hadir.length} dari ${jatahKelas(k)} pertemuan` : `Kepakai ${k.hadir.length} dari ${jatahKelas(k)} kali`}</h3><ul className="flex flex-wrap gap-2">{k.hadir.map((t) => <li key={t} className="rounded-xl bg-mint px-3 py-1.5 font-bold tabular-nums">{t.split('-').reverse().join('/')}</li>)}</ul></section>}
       <BahanTitipanKerja k={k} bisaHitung={bisaAtur && !selesai && !k.dibatalkan} onBeres={onBeres} />
@@ -213,6 +216,7 @@ export function Rincian({ k, mode, muka, bisaAtur, selesai, onMode, onBeres }: {
       {!k.dibatalkan && <div className="grid gap-2">
         {sisa > 0 && boleh('kas') && k.izin_harga?.status !== 'menunggu' && <Button size="lg" onClick={() => onMode('bayar')}>Terima bayaran</Button>}
         {k.modul !== 'produksi' && k.modul !== 'dapur' && <KirimNota jenis="kerjaan" nota={k} teks="Kirim status ke pelanggan" />}
+        {k.modul === 'pekerjaan' && <LabelKerja k={k} />}
         {k.modul !== 'produksi' && k.modul !== 'dapur' && <TombolFitur kunci="dokumen" lebar teks="Bikin dokumen" ikon={<FileTextIcon />} onBuka={() => onMode('dokumen')} />}
         {bisaAtur && k.modul !== 'dapur' && !k.bulanan_id && <Button variant="secondary" onClick={() => onMode('ubah')}>Ubah</Button>}
         {bisaAtur && (!selesai || !!k.bulanan_id) && <Button variant="secondary" onClick={() => onMode('batal')}>Batalin</Button>}

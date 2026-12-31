@@ -30,13 +30,13 @@ export default function Undangan() {
   }
   return (
     <RuangAkun judul={isi ? `Halo, ${isi.nama}!` : 'Punya undangan?'} ket={isi ? `${isi.usaha} ngajak kamu gabung.` : 'Masukin kode dari pemilik usahamu.'} gambar={['toko', 'label', 'koin']} alas="bg-krem">
-      {isi ? <form onSubmit={gabung} noValidate className="grid gap-5">
+      {isi ? <form method="post" onSubmit={gabung} noValidate className="grid gap-5">
         <dl className="rounded-3xl bg-abu px-5 py-2">{[['Tempatnya', isi.cabang], ['Kerja sebagai', isi.peran], ['Yang bisa kamu buka', isi.keterangan]].filter(([, n]) => n).map(([l, n]) => <div key={l} className="border-b-2 border-white py-3 last:border-0"><dt className="text-base text-sekunder">{l}</dt><dd className="font-bold">{n}</dd></div>)}</dl>
         <IsianSandi label="Kata sandi" name="sandi" autoComplete="new-password" bantu="Belum punya akun? Bikin baru, minimal 8 karakter. Udah punya? Pakai yang biasa." salah={salah} />
         <GalatUmum pesan={galat} />
         <Button type="submit" size="lg" disabled={sibuk}>{sibuk ? 'Sebentar' : 'Gabung'}</Button>
         <p className="text-base text-sekunder">Bukan kamu? Tutup aja halaman ini, dan kabarin yang ngirim.</p>
-      </form> : kode === null ? <Memuat /> : <form onSubmit={(e) => { e.preventDefault(); void cek(String(new FormData(e.currentTarget).get('kode')).trim()); }} noValidate className="grid gap-5">
+      </form> : kode === null ? <Memuat /> : <form method="post" onSubmit={(e) => { e.preventDefault(); void cek(String(new FormData(e.currentTarget).get('kode')).trim()); }} noValidate className="grid gap-5">
         <Isian label="Kode undangan" name="kode" autoComplete="off" autoCapitalize="characters" maxLength={24} />
         <GalatUmum pesan={galat} />
         <Button type="submit" size="lg" disabled={sibuk}>{sibuk ? 'Lagi dicek' : 'Cek undangan'}</Button>

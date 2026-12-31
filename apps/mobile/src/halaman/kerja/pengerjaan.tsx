@@ -11,6 +11,7 @@ import type { Kerjaan } from '@bantu/data/tipe';
 import { awalHari } from '@bantu/data/waktu';
 import { angkaSaja, desimal, formatTanggal, kapan, kapanKecil } from '@/lib/format';
 import { jumlahSah } from '@/lib/keranjang';
+import { LabelKerja } from '@/komponen/label-kerja';
 import { layanan } from '@/lib/layanan';
 import { B, Galat, Judul, Kotak, Petak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana } from '@/ui/daftar';
@@ -86,7 +87,7 @@ function Loket({ semua, isi, kerja }: { semua: Kerjaan[]; isi: Kerjaan[]; kerja:
       {setuju.length > 0 && <View style={{ gap: 10 }}><JudulBagian jumlah={setuju.length}>Nunggu pelanggan setuju</JudulBagian>{setuju.map((k, n) => <Tunggu key={k.id} k={k} n={n} ket={Number(k.total) ? rupiah(Number(k.total)) : 'Biayanya belum diisi'}>
         {kerja.bisaAtur && <><Tombol penuh mati={kerja.sibuk === k.id} teks="Pelanggan setuju" onTekan={() => void kerja.majukan(k, 'Konfirmasi', `${k.pelanggan} setuju`)} /><Tombol gaya="kedua" teks="Ubah" onTekan={() => kerja.aturBuka({ id: k.id, mode: 'ubah' })} /></>}
       </Tunggu>)}</View>}
-      {!cocok.length && !kata && <Keadaan gambar={temaPola(bisnis.pola).gambar} judul={`Belum ada ${nama} masuk`}>Begitu diterima, langsung kelihatan harus selesai kapan.</Keadaan>}
+      {!cocok.length && !kata && <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).gambar} judul={`Belum ada ${nama} masuk`}>Begitu diterima, langsung kelihatan harus selesai kapan.</Keadaan>}
       {bagi.map(([judul, k, alas]) => k.length > 0 && (
         <View key={judul} style={{ gap: 10 }}><JudulBagian jumlah={k.length}>{judul}</JudulBagian>
           <Daftar>{k.map((x, n) => <Baris key={x.id} n={Math.min(n, 8)} depan={<Kotak tengah alas={alas} r={16} style={{ minWidth: 60, height: 52, paddingHorizontal: 8 }}><T x s={18} angka>{pendek(x)}</T></Kotak>} judul={x.pelanggan ?? x.nomor} ket={x.tenggat ? `${rakKerja(x, langkah)}, ${kapanKecil(x.tenggat)}` : rakKerja(x, langkah)} onTekan={() => kerja.aturBuka({ id: x.id, mode: 'lihat' })} />)}</Daftar>
@@ -107,6 +108,7 @@ function Label({ k, onLagi }: { k: Kerjaan; onLagi: () => void }) {
     <View style={{ gap: 18 }}>
       <Lompat><Kotak alas="terang" r={26} p={22} gap={2} style={{ alignItems: 'center' }}><T>Tempel nomor ini</T><T x s={48} angka>{k.nomor}</T><B s={18}>{k.pelanggan}</B>{!!k.tenggat && <T style={{ paddingTop: 6 }}>Janji {kapanKecil(k.tenggat)}</T>}</Kotak></Lompat>
       <Kotak baris antara gap={12}><T style={{ flexShrink: 1 }}>{!sisaBayar(k) ? 'Udah lunas' : cariAlur(k.alur)?.bayar ?? 'Dibayar waktu ambil'}</T><T x s={22} angka>{rupiah(sisaBayar(k) || Number(k.total))}</T></Kotak>
+      <LabelKerja k={k} />
       <Tombol u="besar" teks="Terima berikutnya" onTekan={onLagi} />
     </View>
   );
@@ -200,7 +202,7 @@ function Proses({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
     if (r === 'Cek akhir') { await kerja.majukan(k, 'Siap diambil', `${k.nomor} pindah ke Siap diambil`); return; }
     if (await kerja.catat(k, { centang: [...(k.centang ?? []), r] }, `${k.nomor}: ${r.toLowerCase()} beres`) && r === langkah.at(-1)) await kerja.majukan(k, 'Periksa');
   }
-  if (!jalan.length) return <Keadaan gambar={temaPola(bisnis.pola).gambar} judul="Nggak ada yang antre">Semua udah beres. Yang baru diterima bakal muncul di sini.</Keadaan>;
+  if (!jalan.length) return <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).gambar} judul="Nggak ada yang antre">Semua udah beres. Yang baru diterima bakal muncul di sini.</Keadaan>;
   const kartu = (r: string, kolom: number) => {
     const k = di(r);
     if (!k.length) return <Sepi>Kosong</Sepi>;
@@ -233,7 +235,7 @@ function RakAmbil({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const siap = isi.filter((k) => k.tahap === 'Siap diambil').sort((a, b) => sejak(a) - sejak(b));
   const cocok = siap.filter((k) => `${k.nomor} ${k.pelanggan}`.toLowerCase().includes(cari.trim().toLowerCase()));
   const tagih = siap.reduce((a, k) => a + sisaBayar(k), 0);
-  if (!siap.length) return <Keadaan gambar={temaPola(bisnis.pola).teman} judul="Raknya kosong">Yang udah lolos cek akhir nunggu diambil di sini.</Keadaan>;
+  if (!siap.length) return <Keadaan gambar={temaPola(bisnis.pola, bisnis.subkategori).teman} judul="Raknya kosong">Yang udah lolos cek akhir nunggu diambil di sini.</Keadaan>;
   return (
     <>
       <Kotak alas="biru" r={28} p={18} gap={12}><Judul s={22}>Yang datang nomor berapa?</Judul><Kotak baris><Cari nilai={cari} onUbah={aturCari} teks="Nomor atau nama" /></Kotak><T>{siap.length} nunggu diambil{tagih ? <>, <B>{rupiah(tagih)}</B> belum dibayar</> : ', semua lunas'}</T></Kotak>

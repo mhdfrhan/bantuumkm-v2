@@ -26,7 +26,7 @@ function Rutin({ isi, boleh, onTambah, onUbah, onBayar, onSampah }: { onSampah: 
     <section className="animate-naik rounded-[2rem] bg-krem p-6 sm:p-8 lg:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-extrabold tracking-[-0.03em]">Biaya rutin</h2>{boleh && <span className="flex flex-wrap gap-2"><Button variant="putih" size="sm" onClick={onSampah}><Trash2Icon />Sampah</Button><Button variant="putih" size="sm" onClick={onTambah}><PlusIcon />Tambah</Button></span>}</div>
       {isi.length ? <ul className="mt-4 grid gap-2 md:grid-cols-2">{[...isi].sort((a, b) => a.berikutnya.localeCompare(b.berikutnya)).map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-3xl bg-white p-4"><span className="min-w-[9rem] flex-1"><b className="block leading-snug">{r.untuk}</b><span className="text-base text-sekunder">{rupiah(Number(r.jumlah))} tiap {r.tiap}</span><span className={r.berikutnya <= kini ? 'block text-base font-bold text-bahaya' : 'block text-base text-sekunder'}>{r.berikutnya < kini ? 'Lewat dari' : r.berikutnya === kini ? 'Hari ini,' : 'Berikutnya'} {formatTanggal(`${r.berikutnya}T00:00:00`)}</span></span>
+        <li key={r.id} className="flex flex-wrap last:odd:md:col-span-2 items-center gap-3 rounded-3xl bg-white p-4"><span className="min-w-[9rem] flex-1"><b className="block leading-snug">{r.untuk}</b><span className="text-base text-sekunder">{rupiah(Number(r.jumlah))} tiap {r.tiap}</span><span className={r.berikutnya <= kini ? 'block text-base font-bold text-bahaya' : 'block text-base text-sekunder'}>{r.berikutnya < kini ? 'Lewat dari' : r.berikutnya === kini ? 'Hari ini,' : 'Berikutnya'} {formatTanggal(`${r.berikutnya}T00:00:00`)}</span></span>
           {boleh && <span className="flex gap-2"><Button size="sm" variant="secondary" aria-label={`Ubah ${r.untuk}`} onClick={() => onUbah(r)}>Ubah</Button><Button size="sm" aria-label={`Bayar ${r.untuk}`} onClick={() => onBayar(r)}>Bayar</Button></span>}</li>))}</ul>
         : <p className="pt-2">Sewa tempat, listrik, internet, gaji. Catat sekali, nanti kami ingatkan.</p>}
     </section>
@@ -65,7 +65,7 @@ export default function CatatanPengeluaran() {
     <>
       <Ambil dari={dari}>{({ isi }) => {
         const rutinnya = <Rutin isi={tetap.data?.isi ?? []} boleh={boleh('pengeluaran')} onTambah={() => aturRutin('baru')} onUbah={aturRutin} onSampah={() => bukaSampah(true)} onBayar={(r) => { aturCara('tunai'); aturBayar(r); }} />;
-        if (!isi.length) return <div className="grid gap-4">{rutinnya}<Keadaan gambar="koin" judul="Belum ada uang keluar" tindakan={tombol}>Parkir, plastik, token listrik, catat aja semua.</Keadaan></div>;
+        if (!isi.length) return <div className="flex flex-col gap-4">{rutinnya}<Keadaan gambar="koin" judul="Belum ada uang keluar" tindakan={tombol}>Parkir, plastik, token listrik, catat aja semua.</Keadaan></div>;
         const hariIni = isi.filter((p) => !p.dibatalkan && sehari(p.waktu));
         const total = hariIni.reduce((a, p) => a + Number(p.jumlah), 0);
         const per = [...new Set(hariIni.map((p) => p.kelompok))].map((k) => ({ k, n: hariIni.reduce((a, p) => a + (p.kelompok === k ? Number(p.jumlah) : 0), 0) })).sort((a, b) => b.n - a.n);

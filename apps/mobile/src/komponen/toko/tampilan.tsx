@@ -49,7 +49,7 @@ function Susunan({ r, h, salah, onPilih }: { r: Rancangan; h: HalamanToko | null
       <View style={{ gap: 8 }}>{b.map((x, n) => {
         const m = modulToko(x.kind), galat = salah[`blocks.${x.id}`];
         return <Kotak key={x.id} baris alas="abu" r={22} style={{ paddingRight: 4 }}>
-          <Tekan skala={0.98} onTekan={() => onPilih(x.id)} luar={{ flex: 1, minWidth: 0 }} style={{ minHeight: 66, justifyContent: 'center', paddingLeft: 18, paddingVertical: 10 }}><B>{m?.nama}</B><T s={16} numberOfLines={1} b={!!galat} w={galat ? 'bahaya' : 'sekunder'}>{galat ?? (!h || blokBerisi(h, x) ? x.title || x.text || m?.gaya.find((g) => g.kunci === x.style)?.nama : 'Belum tampil, isinya kosong')}</T></Tekan>
+          <Tekan skala={0.98} onTekan={() => onPilih(x.id)} luar={{ flex: 1, minWidth: 0 }} style={{ minHeight: 66, justifyContent: 'center', paddingLeft: 18, paddingVertical: 10 }}><B>{m?.nama}</B><T s={16} numberOfLines={2} b={!!galat} w={galat ? 'bahaya' : 'sekunder'}>{galat ?? (!h || blokBerisi(h, x) ? x.title || x.text || m?.gaya.find((g) => g.kunci === x.style)?.nama : 'Belum tampil, isinya kosong')}</T></Tekan>
           <TombolIkon Ikon={ArrowUpIcon} alas="kosong" u={44} label={`Naikkan ${m?.nama}`} mati={!n} onTekan={() => tukar(n, n - 1)} /><TombolIkon Ikon={ArrowDownIcon} alas="kosong" u={44} label={`Turunkan ${m?.nama}`} mati={n === b.length - 1} onTekan={() => tukar(n, n + 1)} />
         </Kotak>;
       })}</View>

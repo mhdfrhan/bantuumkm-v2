@@ -47,7 +47,7 @@ function Isi({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeri
   const { isi: lebar } = useLayar();
   const router = useRouter();
   const pergi = (k: string) => router.replace(`/${k}` as never);
-  const tema = temaPola(bisnis.pola);
+  const tema = temaPola(bisnis.pola, bisnis.subkategori);
   const masuk = r.angka.find((a) => a.kunci === 'masuk');
   const lain = r.angka.filter((a) => a.kunci !== 'masuk');
   const kosong = !!masuk && Number(masuk.nilai) === 0 && Number(masuk.pembanding ?? 0) === 0;
@@ -77,7 +77,7 @@ function Isi({ r, periode, onPeriode }: { r: Ringkasan; periode: Periode; onPeri
       {perlu.length ? perlu.map((p) => { const I = p.tingkat === 'penting' ? TriangleAlertIcon : InfoIcon; return <Tekan key={p.id} skala={0.985} onTekan={() => pergi(p.tautan)} style={{ minHeight: 64, borderRadius: 22, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 13 }}><Kotak tengah alas={p.tingkat === 'penting' ? 'peach' : 'biru'} r={16} style={{ width: 44, height: 44 }}><I size={21} color={W.teks} /></Kotak><T style={{ flex: 1 }}>{p.teks}</T></Tekan>; }) : <T w="sekunder" style={{ paddingHorizontal: 14, paddingBottom: 14 }}>Aman, nggak ada yang nunggu kamu.</T>}
     </Kotak>
   );
-  const angkanya = lain.length > 0 && <Kotak alas="putih" r={28} p={8}>{lain.map((a) => <Tekan key={a.kunci} skala={0.985} onTekan={() => pergi(a.tautan)} style={{ minHeight: 64, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}><T style={{ flex: 1 }}>{a.label}</T><T x s={22} angka><Angka nilai={Number(a.nilai)} format={a.satuan === 'rupiah' ? rupiah : String} /></T><ChevronRightIcon size={20} color={W.sekunder} /></Tekan>)}</Kotak>;
+  const angkanya = lain.length > 0 && <Kotak alas="putih" r={28} p={8}>{lain.map((a) => <Tekan key={a.kunci} skala={0.985} onTekan={() => pergi(a.tautan)} style={{ minHeight: 64, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}><Kotak baris lipat isi style={{ columnGap: 12, justifyContent: 'space-between' }}><T>{a.label}</T><T x s={22} angka><Angka nilai={Number(a.nilai)} format={a.satuan === 'rupiah' ? rupiah : String} /></T></Kotak><ChevronRightIcon size={20} color={W.sekunder} /></Tekan>)}</Kotak>;
   const tren = !kosong && r.tren.length > 0 && <Kartu n={3}><Tren key={periode} t={luas ? 220 : 170} judul={JUDUL[periode]} titik={r.tren.map((t) => ({ ...labelTren(t.tanggal, periode), nilai: Number(t.nilai) }))} /></Kartu>;
   return (
     <>
@@ -100,10 +100,14 @@ function KabarTim() {
   return data?.map((k) => <Kotak key={k.id} alas={k.nada === 'penting' ? 'peach' : 'biru'} r={26} px={20} py={16}><B s={18}>{k.judul}</B><T>{k.isi}</T></Kotak>);
 }
 function LangkahAwal() {
-  const { menu, boleh } = useRuang();
+  const { menu, boleh, cabang } = useRuang();
   const { isi } = useLayar();
   const router = useRouter();
+  /* Cuma buat usaha yang memang baru. Toko lama yang lagi sepi sehari dua hari nggak disuruh mulai lagi. */
+  const jualan = useAmbil(`awal-jual|${cabang}`, () => layanan.transaksi(cabang));
+  const barang = useAmbil(`awal-barang|${cabang}`, () => layanan.barang(cabang, ''));
   const kerja = menu.find((m) => !m.bagian && m.modul !== 'ringkasan' && m.modul !== 'katalog' && boleh(m.modul));
-  const langkah = [boleh('katalog') && { k: 'katalog', judul: 'Isi yang kamu jual', ket: 'Mulai dari tiga yang paling laku aja.' }, kerja && { k: kerja.modul, judul: `Coba menu ${kerja.label}`, ket: cariModul(kerja.modul)!.guna }, boleh('karyawan') && { k: 'karyawan', judul: 'Ajak karyawanmu', ket: 'Kamu yang nentuin mereka boleh lihat apa.' }].filter((x) => !!x);
-  return <Kartu n={3} judul="Mulai dari sini, yuk"><Petak kolom={isi >= 820 ? 3 : 1} gap={10}>{langkah.map((l, n) => <Tekan key={l.k} skala={0.97} luar={{ flex: 1 }} onTekan={() => router.replace(`/${l.k}` as never)} style={{ flex: 1, borderRadius: 24, backgroundColor: W.abu, padding: 18, flexDirection: 'row', gap: 14 }}><Kotak tengah alas="hijau" r={20} style={{ width: 40, height: 40 }}><T x w="putih">{n + 1}</T></Kotak><Kotak isi><B s={18}>{l.judul}</B><T s={16} w="sekunder">{l.ket}</T></Kotak></Tekan>)}</Petak></Kartu>;
+  const langkah = [boleh('katalog') && !barang.data?.isi.length && { k: 'katalog', judul: 'Isi yang kamu jual', ket: 'Mulai dari tiga yang paling laku aja.' }, kerja && { k: kerja.modul, judul: `Coba menu ${kerja.label}`, ket: cariModul(kerja.modul)!.guna }, boleh('karyawan') && { k: 'karyawan', judul: 'Ajak karyawanmu', ket: 'Kamu yang nentuin mereka boleh lihat apa.' }].filter((x) => !!x);
+  if (!jualan.data || jualan.data.isi.length || (!barang.data && !barang.galat) || !langkah.length) return null;
+  return <Kartu n={3} judul="Mulai dari sini, yuk"><Petak kolom={isi >= 820 ? langkah.length : 1} gap={10}>{langkah.map((l, n) => <Tekan key={l.k} skala={0.97} luar={{ flex: 1 }} onTekan={() => router.replace(`/${l.k}` as never)} style={{ flex: 1, borderRadius: 24, backgroundColor: W.abu, padding: 18, flexDirection: 'row', gap: 14 }}><Kotak tengah alas="hijau" r={20} style={{ width: 40, height: 40 }}><T x w="putih">{n + 1}</T></Kotak><Kotak isi><B s={18}>{l.judul}</B><T s={16} w="sekunder">{l.ket}</T></Kotak></Tekan>)}</Petak></Kartu>;
 }

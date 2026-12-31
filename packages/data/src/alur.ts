@@ -8,6 +8,7 @@
 import { ISIAN_ALUR, PESANAN_APP, type KolomKhas } from './khas';
 import { alurModul } from './peta';
 import type { Bisnis, Kerjaan, Pola } from './tipe';
+import { awalHari, hariIniTeks } from './waktu';
 
 export interface Alur {
   kunci: string; pola: string; nama: string;
@@ -161,13 +162,19 @@ export function jelasPaket(total: number, jatah: string, tulis: (n: number) => s
 export const berpaket = (k: Pick<Kerjaan, 'alur'>) => !!cariAlur(k.alur)?.paket;
 /** Alur kerjaan ini nggak punya tahap itu. */
 export const tanpaTahap = (k: Pick<Kerjaan, 'alur'>, tahap: string) => !!cariAlur(k.alur)?.lewati?.includes(tahap);
+export const SIAP_DIAMBIL = 'Siap diambil';
+/** Kolom yang ditampilkan di papan. Tahap siap diambil cuma muncul kalau ada yang bisa diambil sendiri. */
+export const kolomPapan = (b: Punya, cabang: string, modul: string, semua: readonly string[], isi: readonly Pick<Kerjaan, 'tahap' | 'tahapan'>[]) =>
+  modul !== 'pesanan' || !semua.includes('Dikirim') || alurPapan(b, cabang, modul).some((a) => a.ambil) || isi.some((k) => k.tahap === SIAP_DIAMBIL || k.tahapan?.includes(SIAP_DIAMBIL)) ? [...semua] : semua.filter((t) => t !== SIAP_DIAMBIL);
 /** Tahap yang dilewati kerjaan ini. Yang tanpa alur memakai semua tahap kategorinya. */
 export function tahapKerja(pola: string, k: Pick<Kerjaan, 'modul' | 'alur' | 'rincian' | 'tahapan'>): string[] {
   if (k.tahapan) return k.tahapan;
   const semua = alurModul(pola, k.modul) ?? [];
   const a = cariAlur(k.alur);
-  if (!a) return semua;
-  const lewati = new Set([...(a.lewati ?? []), ...(a.ambil && !k.rincian.kirim ? ['Dikirim', 'Diterima'] : [])]);
+  /* Yang diambil sendiri punya tahap siap diambil. Yang diantar langsung ke tahap kirim. */
+  const diambil = !!a?.ambil && !k.rincian.kirim;
+  if (!a) return semua.includes('Dikirim') ? semua.filter((t) => t !== SIAP_DIAMBIL) : semua;
+  const lewati = new Set([...(a.lewati ?? []), ...(diambil ? ['Dikirim', 'Diterima'] : k.modul === 'pesanan' ? [SIAP_DIAMBIL] : [])]);
   return semua.filter((t) => !lewati.has(t));
 }
 /** Tahap sebelum dan sesudahnya. Dihitung dari urutan lengkap, jadi tetap benar kalau tahapnya sekarang sudah tidak dipakai. */
@@ -212,3 +219,10 @@ export function menuAlur(pola: Pola, daftar: readonly Alur[]): Menu {
   const isi = daftar[0]!.papan === 'pesanan' ? [...papan, ...lama] : [...lama.slice(0, 1), ...papan, ...lama.slice(1)];
   return isi.slice(0, Math.max(pola.menu_utama.length, 3));
 }
+/** Mencari kerjaan pulsa atau voucher dari nomor referensi pemasok, nomor tujuan, nama pembeli, atau barangnya. */
+export const cariDigital = (isi: Kerjaan[], kata: string) => isi.filter((k) => [k.rincian.referensi, k.rincian.tujuan, k.pelanggan, k.nomor, k.judul, k.barang[0]?.nama].some((x) => x?.toLowerCase().includes(kata.trim().toLowerCase())));
+/** Garansi yang lewat ditandai, supaya nggak ada yang nerima klaim yang udah habis. */
+/** Lama garansi yang paling sering dipakai bengkel, dalam hari. Tanggal habisnya dihitung dari hari ini. */
+export const LAMA_GARANSI = [7, 30, 90];
+export const habisGaransi = (hari: number) => hariIniTeks(awalHari(Date.now(), hari));
+export const kataGaransi = (sampai: string) => (sampai < hariIniTeks() ? `garansi habis ${sampai.split('-').reverse().join('/')}` : `garansi sampai ${sampai.split('-').reverse().join('/')}`);

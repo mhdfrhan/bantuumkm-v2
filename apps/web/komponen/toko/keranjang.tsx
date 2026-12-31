@@ -118,7 +118,7 @@ export function Keranjang({ h, toko, gudang, baris, cara, wa, Foto, onUbah, onKe
   return (
     <Bingkai judul="Pesan" onKembali={onKembali}>
       {daftar}
-      <form onSubmit={kirim} noValidate className="grid gap-4">
+      <form method="post" onSubmit={kirim} noValidate className="grid gap-4">
         <Kartu judul="Barangnya sampai gimana?">
           {pilihan.length > 1 ? <Pilihan nama="receive" label="Cara terima" labelTersembunyi opsi={pilihan.map((x) => ({ nilai: x, teks: CARA_TERIMA[x]! }))} nilai={cara_} onUbah={(x) => { aturCara(x); aturKurir(null); }} /> : <p className="font-bold">{CARA_TERIMA[cara_]}</p>}
           {cara_ === 'pickup' && h.content.address && <p className="rounded-3xl bg-abu px-5 py-4 whitespace-pre-line"><b className="block">Ambil di sini</b>{h.content.address}{h.content.hours && `\n${h.content.hours}`}</p>}

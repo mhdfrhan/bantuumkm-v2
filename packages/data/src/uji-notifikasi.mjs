@@ -8,8 +8,8 @@ let n = 0, gagal = 0; const cek = (b, t) => { n += 1; if (!b) { gagal += 1; cons
 const dapat = (id, mati = []) => { const p = peranAwal().find((x) => x.id === id); return N.daftar(id, 'Pusat', { peran: id, papan: 'pekerjaan', hak: (k) => (mati.includes(k) ? null : p.hak[k] ?? null) }); };
 const kunci = (id, mati) => dapat(id, mati).map((x) => x.jenis).sort().join();
 const DI = {
-  pemilik: 'absen_telat,bantuan_dibalas,bantuan_masuk,belanja_datang,biaya_besar,bon_tempo,harga_naik,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,masuk_salah,nota_batal,paket_habis,ringkas_harian,stok_menipis,toko_chat,toko_pesan',
-  manajer: 'absen_telat,belanja_datang,bon_tempo,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,masuk_salah,nota_batal,ringkas_harian,stok_menipis,toko_chat,toko_pesan',
+  pemilik: 'absen_telat,bantuan_dibalas,bantuan_masuk,belanja_datang,biaya_besar,bon_tempo,harga_naik,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,masuk_salah,nota_batal,paket_habis,ringkas_harian,stok_menipis,toko_chat,toko_dicek,toko_pesan',
+  manajer: 'absen_telat,belanja_datang,bon_tempo,izin_minta,kas_selisih,kerja_baru,kerja_telat,masuk_baru,masuk_salah,nota_batal,ringkas_harian,stok_menipis,toko_chat,toko_dicek,toko_pesan',
   kasir: 'bon_tempo,izin_dijawab,kas_belum_tutup,kerja_baru,kerja_telat,masuk_baru,masuk_salah,toko_chat,toko_pesan', pemesan: 'bon_tempo,izin_dijawab,kerja_baru,kerja_telat,masuk_baru,masuk_salah,toko_chat,toko_pesan',
   stok: 'belanja_datang,izin_dijawab,masuk_baru,masuk_salah,stok_menipis', keuangan: 'belanja_datang,izin_dijawab,masuk_baru,masuk_salah,ringkas_harian', pelaksana: 'izin_dijawab,kerja_untukmu,masuk_baru,masuk_salah',
 };
@@ -50,7 +50,7 @@ for (const u of contoh.usaha) {
 }
 console.log(`${contoh.usaha.length} usaha contoh, ${menuDicek} menu dicek`);
 cek(dicekToko({ ...BELUM_KOSONG, toko: { pesanan: 1, chat: 2, proses: 3 } }).length === 3 && !dicekToko(BELUM_KOSONG).length && teksAngka(120) === '99+', 'perlu dicek di Beranda');
-cek(keNotif('a', 'toko_chat') === 'toko_online?bagian=chat' && keNotif('a', 'ringkas_harian') === 'notifikasi?buka=a', 'notifikasi yang ditekan langsung ke isinya');
+cek(/^toko_online\?bagian=chat&chat=c1&saat=\d+$/.test(keNotif('a', 'toko_chat', 'c1')) && /^toko_online\?bagian=chat&saat=\d+$/.test(keNotif('a', 'toko_chat')) && keNotif('a', 'ringkas_harian') === 'notifikasi?buka=a', 'notifikasi yang ditekan langsung ke isinya');
 /* Tombolnya cuma ke halaman yang dikenal */
 const { bukaNotif } = await import('./notifikasi.ts'); cek(bukaNotif('stok_menipis', 'stok')?.modul === 'stok' && !bukaNotif('stok_menipis', '//jahat.test') && !bukaNotif('stok_menipis', '__proto__') && !bukaNotif('apa', 'stok'), 'halaman tujuan dari daftar tetap');
 console.log(gagal ? `${gagal} dari ${n} gagal` : `Lolos: ${n} pemeriksaan notifikasi`); process.exit(gagal ? 1 : 0);

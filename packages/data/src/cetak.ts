@@ -1,7 +1,10 @@
 /* Menyusun struk buat printer thermal ESC/POS. Isinya satu sumber dengan struk di layar, jadi angkanya selalu sama. */
+import type { Kerjaan } from './tipe';
+import { hariIniTeks, pukul } from './waktu';
+
 export type LebarKertas = '58' | '80';
-export interface IsiStruk { nama: string; tagline?: string; ket: string[]; baris: { judul: string; ket?: string; nilai: string }[]; total: [label: string, nilai: string][]; bawah: [label: string, nilai: string][]; penutup: string; /** Sosmed, satu baris satu akun. */ kaki?: string[] }
-export interface BarisCetak { teks: string; tengah?: boolean; tebal?: boolean; tinggi?: boolean }
+export interface IsiStruk { /** Digambar jadi kode batang di bawah namanya. */ kode?: string; nama: string; tagline?: string; ket: string[]; baris: { judul: string; ket?: string; nilai: string }[]; total: [label: string, nilai: string][]; bawah: [label: string, nilai: string][]; penutup: string; /** Sosmed, satu baris satu akun. */ kaki?: string[] }
+export interface BarisCetak { kode?: string; teks: string; tengah?: boolean; tebal?: boolean; tinggi?: boolean }
 /** Huruf standar lebarnya 12 titik: 384 titik di kertas 58 mm muat 32 huruf, 576 titik di kertas 80 mm muat 48. */
 export const KOLOM: Record<LebarKertas, number> = { '58': 32, '80': 48 };
 
@@ -29,13 +32,15 @@ function duaSisi(kiri: string, kanan: string, lebar: number): string[] {
   if (nilai.length === 1 && akhir.length + 1 + nilai[0]!.length <= lebar) return [...label.slice(0, -1), akhir + nilai[0]!.padStart(lebar - akhir.length)];
   return [...label, ...nilai.map((n) => n.padStart(lebar))];
 }
+/** Nomor kerjaan cuma huruf besar, angka, dan strip, jadi isinya nggak bisa jadi perintah printer. */
+export const KODE_CETAK = /^[0-9A-Z-]{1,16}$/;
 export function susunStruk(isi: IsiStruk, kertas: LebarKertas): BarisCetak[] {
   const lebar = KOLOM[kertas];
   const garis = { teks: '-'.repeat(lebar) };
   const tengah = (t: string, lain: Partial<BarisCetak> = {}) => lipat(t, lebar).map((teks) => ({ teks, tengah: true, ...lain }));
   const sisi = (a: string, b: string, lain: Partial<BarisCetak> = {}) => duaSisi(a, b, lebar).map((teks) => ({ teks, ...lain }));
   return [
-    ...tengah(isi.nama, { tebal: true, tinggi: true }), ...tengah(isi.tagline ?? ''), ...isi.ket.flatMap((k) => tengah(k)), garis,
+    ...tengah(isi.nama, { tebal: true, tinggi: true }), ...(isi.kode && KODE_CETAK.test(isi.kode) ? [{ teks: '', kode: isi.kode, tengah: true }] : []), ...tengah(isi.tagline ?? ''), ...isi.ket.flatMap((k) => tengah(k)), garis,
     ...isi.baris.flatMap((b) => (b.ket ? [...lipat(b.judul, lebar).map((teks) => ({ teks, tebal: true })), ...sisi(b.ket, b.nilai)] : sisi(b.judul, b.nilai))), garis,
     ...isi.total.flatMap(([a, n]) => sisi(a, n, a === 'Total' ? { tebal: true, tinggi: true } : {})),
     ...(isi.bawah.length ? [garis, ...isi.bawah.flatMap(([a, n]) => sisi(a, n))] : []),
@@ -65,6 +70,11 @@ export function logoCetak(abu: Uint8Array, lebar: number): Uint8Array {
 /** Byte yang dikirim ke printer. Printer 58 mm biasanya disobek tangan, jadi pemotong kertas cuma dipanggil di 80 mm. */
 export function keEscPos(baris: BarisCetak[], kertas: LebarKertas, logo?: Uint8Array | null): Uint8Array {
   const ESC = 0x1b, GS = 0x1d, LF = 0x0a;
-  const isi = baris.flatMap((b) => [ESC, 0x61, b.tengah ? 1 : 0, ESC, 0x45, b.tebal ? 1 : 0, GS, 0x21, b.tinggi ? 1 : 0, ...[...b.teks].map((h) => h.charCodeAt(0)), LF]);
+  const isi = baris.flatMap((b) => (b.kode ? [ESC, 0x61, 1, GS, 0x68, 72, GS, 0x77, 2, GS, 0x48, 0, GS, 0x6b, 73, b.kode.length + 2, 0x7b, 0x42, ...[...b.kode].map((h) => h.charCodeAt(0)), LF] : [ESC, 0x61, b.tengah ? 1 : 0, ESC, 0x45, b.tebal ? 1 : 0, GS, 0x21, b.tinggi ? 1 : 0, ...[...b.teks].map((h) => h.charCodeAt(0)), LF]));
   return Uint8Array.from([ESC, 0x40, ...(logo?.length ? [ESC, 0x61, 1, ...logo, LF] : []), ...isi, ESC, 0x61, 0, ESC, 0x45, 0, GS, 0x21, 0, ESC, 0x64, 4, ...(kertas === '80' ? [GS, 0x56, 0x42, 0] : [])]);
 }
+/** Label yang ditempel di cucian, sepatu, atau jahitan. Janjinya pakai tanggal, bukan "besok", karena dibacanya berhari-hari kemudian. Nomornya bisa dipindai buat nyari kerjaannya, dan harganya sengaja nggak ikut. */
+export const labelKerja = (k: Kerjaan): IsiStruk => ({
+  nama: k.nomor, kode: k.nomor, ket: [k.pelanggan, k.judul].filter((t): t is string => !!t),
+  baris: k.barang.map((b) => ({ judul: b.nama, nilai: `${String(Number(b.jumlah)).replace('.', ',')} ${b.satuan}` })), total: [], bawah: k.tenggat ? [['Selesai', `${hariIniTeks(k.tenggat).split('-').reverse().join('/')} ${pukul(k.tenggat).replace(':', '.')}`]] : [], penutup: '',
+});

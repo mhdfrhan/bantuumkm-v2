@@ -34,14 +34,11 @@ func wayOf(key *string) *catalog.Flow {
 
 // walk adalah tahap yang benar-benar dilewati satu kerjaan, urut. Tanpa alur berarti semua tahap kategorinya.
 func walk(path []string, way *catalog.Flow, details map[string]string) []string {
-	if way == nil {
-		return path
-	}
-	return slices.DeleteFunc(slices.Clone(path), func(s string) bool { return way.Skips(s, details[ship] == "") })
+	return catalog.Path(path, way, details[ship] == "")
 }
 
 func (w *work) skips(stage string) bool {
-	return w.way != nil && w.way.Skips(stage, w.details[ship] == "")
+	return !slices.Contains(walk(w.path, w.way, w.details), stage)
 }
 
 // near adalah tahap sebelum dan sesudahnya. Dihitung dari urutan lengkap, jadi tetap benar kalau tahapnya sekarang sudah tidak dipakai.

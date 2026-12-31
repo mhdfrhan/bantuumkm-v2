@@ -140,9 +140,9 @@ func (s Service) buyer(tenant, id uuid.UUID, sealed []byte) (b buyer, err error)
 /* Staf */
 
 // BuyerPhone adalah nomor yang ditulis pembeli untuk pesanan papan ini. Kosong kalau bukan dari toko online, atau orangnya tidak menjawab pesanan toko.
-func (s Service) BuyerPhone(ctx context.Context, c workspace.Caller, at workspace.At, order uuid.UUID) (phone *string, err error) {
+func (s Service) BuyerPhone(ctx context.Context, c workspace.Caller, at workspace.At, target uuid.UUID) (phone *string, err error) {
 	err = workspace.OpenOutlet(ctx, s.DB, c, at, workspace.Read(access.StoreAnswer), func(ctx context.Context, p *workspace.Place) error {
-		r, err := p.FindBuyerOfOrder(ctx, dbgen.FindBuyerOfOrderParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OrderID: order})
+		r, err := p.FindBuyerOfOrder(ctx, dbgen.FindBuyerOfOrderParams{TenantID: p.Tenant, BusinessID: p.Business.ID, Target: target})
 		if workspace.None(err) {
 			return nil
 		}
@@ -186,7 +186,7 @@ func (s Service) shown(ctx context.Context, p *workspace.Place, r *request) (con
 func (r *request) wanted() []orders.OnlineLine {
 	out := make([]orders.OnlineLine, len(r.lines))
 	for i, l := range r.lines {
-		out[i] = orders.OnlineLine{Product: l.ProductId, Unit: l.UnitId, Quantity: int(l.Quantity), Note: l.Note}
+		out[i] = orders.OnlineLine{Product: l.ProductId, Unit: l.UnitId, Name: l.Name, Quantity: int(l.Quantity), Note: l.Note, Price: l.Price, Total: l.Total}
 	}
 	return out
 }
@@ -294,12 +294,11 @@ func (s Service) Accept(ctx context.Context, c workspace.Caller, at workspace.At
 		if err != nil {
 			return err
 		}
-		if total.String() != in.Total {
+		// Pembeli selalu ditagih sebanyak yang dia setujui, ditambah ongkir yang memang belum pasti. Yang masih bisa beda cuma pajaknya.
+		if agreed := r.row.Total + ship - deref(r.row.Shipping); in.Total != agreed.String() {
 			return repriced
-		}
-		// Pembeli tidak pernah ditagih lebih dari yang dia setujui, kecuali ongkir yang memang belum pasti.
-		if total > r.row.Total+ship-deref(r.row.Shipping) {
-			return problem.Rule("PRICE_UP", "Harganya naik sesudah pembelinya pesan. Balikin dulu harganya, atau tolak dan minta dia pesan lagi.")
+		} else if total != agreed {
+			return problem.Rule("PRICE_UP", "Aturan pajak di notamu berubah sesudah pembelinya pesan. Balikin dulu aturannya, atau tolak dan minta dia pesan lagi.")
 		}
 		me := p.Me()
 		if err := workspace.Changed(p.DecideStoreRequest(ctx, dbgen.DecideStoreRequestParams{TenantID: p.Tenant, BusinessID: p.Business.ID, ID: id, Status: "accepted", DecidedBy: &me, OrderID: &order, Ship: &ship, Sum: &total})); err != nil {

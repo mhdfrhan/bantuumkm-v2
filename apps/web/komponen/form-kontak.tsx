@@ -79,7 +79,7 @@ export function FormKontak({ topik = 'umum', isian = BAWAAN, tombol = 'Kirim pes
     </div>
   );
   return (
-    <form className="surat" onSubmit={kirim} noValidate>
+    <form method="post" className="surat" onSubmit={kirim} noValidate>
       {isian.map((k) => (k.panjang ? <IsianPanjang key={k.kunci} {...kolom(k)} /> : <Isian key={k.kunci} {...kolom(k)} />))}
       <input ref={jebakan} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       {gagal && <p role="alert" className="text-base font-bold text-bahaya">{gagal}</p>}

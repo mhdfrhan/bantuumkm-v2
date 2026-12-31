@@ -171,9 +171,11 @@ func TestOpenOrdersHoldTheDoor(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "kerjaan") {
 		t.Error("alasannya bukan karena kerjaan:", w.Body)
 	}
-	k.move(&n, "Dikemas", "Dikirim", "Diterima", "Selesai")
+	k.move(&n, "Dikemas", "Dikirim", "Diterima")
+	k.refuse("selesai sebelum lunas", n, "move", m{"to": "Selesai"}, 422, "NOT_PAID")
 	is(t, "matikan waktu belum lunas", off(), 422)
 	k.next(&n, "payments", m{"amount": "10000", "method": "qris"})
+	k.move(&n, "Selesai")
 	is(t, "matikan sesudah beres", off(), 204)
 	want(t, "hapus cabang yang punya riwayat kerjaan", k.do("DELETE", "~/outlets/"+k.out.String()+"?expected_version="+row(k.outlet(t, k.out).Version), nil), 422, "HAS_HISTORY")
 	k.settled()

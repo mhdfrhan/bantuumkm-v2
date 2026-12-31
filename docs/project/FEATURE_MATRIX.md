@@ -1,11 +1,11 @@
 # Matriks fitur
-Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bagian terlemah: layar, server, database, dan tes.
+Diperbarui 31 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bagian terlemah: layar, server, database, dan tes.
 
 | Lapisan | Kode | Fitur | Untuk | Status | Task | Catatan |
 |---|---|---|---|---|---|---|
 | Inti | core.auth | Masuk dan sesi | Semua | TESTED | T01-B | Server dan dashboard tersambung, dengan ingat saya. Aplikasi HP memakai token sendiri, PIN, dan sidik jari, 27 Des 2026 |
 | Inti | core.mfa | Keamanan pemilik (TOTP) | Pemilik | DIBATALKAN | T01-C | Dihapus dari sisi UMKM 25 Des 2026, lihat 0016 |
-| Inti | core.recovery | Lupa sandi | Semua | PARTIAL | T01-D | Lewat WA dan email, server dan layar teruji dengan pengirim tiruan. Di server asli belum ada yang bisa mengirim: WA menunggu D01, email menunggu D04. Nomor WA diatur dari admin |
+| Inti | core.recovery | Lupa sandi | Semua | TESTED | T01-D | Lewat WA dan email, dua-duanya menyala di server asli sejak 30 Des 2026. Nomor WA diatur dari admin |
 | Inti | core.tenant | Ruang usaha dan isolasi | Sistem | TESTED | T01-A | Satu orang bisa punya beberapa usaha, ganti lewat menu akun |
 | Inti | core.industry | Sepuluh kategori terpisah, jeda per kategori | Sistem | PARTIAL | T01-F | Server teruji, aturan khasnya sudah diisi |
 | Inti | core.idempotency | Catatan tidak dobel | Sistem | PARTIAL | T01-F | Teruji di semua perubahan toko. Kategori lain di Fase 5 |
@@ -43,7 +43,7 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Premium | addon.outlet1 | Tambahan 1 cabang | Pemilik | TESTED | T06-Q | Rp59.000 per bulan, harga dan batasnya dari admin |
 | Opsional | opt.attendance | Absensi, izin, dan rekap | Pemilik, karyawan | TESTED | FE-07, T04 | Paket Tumbuh, awalnya mati. PIN, atau foto muka lalu PIN. Kamera di aplikasi HP sudah ada, belum dicoba di HP asli |
 | Premium | addon.brand_receipt | Desain nota premium | Pemilik | TESTED | T06 | Logo, tagline, sosmed, bentuk halus atau bergerigi, dan empat gaya, di nota cetak web dan nota digital. Logo bisa dipasang dari HP dan ikut dicetak printer, belum dicoba di kertas |
-| Inti | core.notifications | Notifikasi sesuai izin | Semua | BACKEND_ONLY | N1, N2 | Riwayat, lonceng, dan pilihannya lewat server. Belum ada yang sampai ke layar HP, menunggu Firebase di Fase 9 |
+| Inti | core.notifications | Notifikasi sesuai izin | Semua | TESTED | N1, N2, N3 | Riwayat, lonceng, dan pilihannya lewat server. Sampai ke layar HP Android asli 30 Des 2026. iPhone dan browser belum |
 | Inti | core.receipt_link | Kirim nota digital | Kasir | TESTED | T06-N | Lewat WA atau tautan, bisa dimatikan. Kebuka di HP pelanggan setelah domain dan server dipasang |
 | Premium | addon.staff5, setup, migration | 5 staf, bantuan atur, migrasi | Pemilik | TESTED | T06 | Bantuan atur dikerjakan tim. Migrasi katalog berhenti dijual dulu. Paket kunjungan masuk semua paket sejak 27 Des 2026 |
 | Premium | addon.* | 19 SKU lain | Pemilik | DEFERRED | T08 sampai T10 | Tampil sebagai Segera, server menolak pembeliannya |
@@ -52,14 +52,14 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Barang | catalog.cost | Rincian modal, paket, promo, kelompok harga | Pemilik | TESTED | FE-04 | Modal tidak dikirim ke yang tidak berhak |
 | Stok | stock.transfer | Kirim antar cabang, barang rusak, hitung stok | Stok, manajer | TESTED | FE-04 | Yang di jalan tidak dihitung dua kali |
 | Belanja | purchase.partial | Terima sebagian, tagihan, retur pemasok | Stok, manajer | TESTED | FE-04 | Terima sebagian, bayar, retur, dan uang balik |
-| Usaha khas | flow.special | Titipan wadah, kelas, jam ramai, stok per tanggal, ambil sebagian | Sesuai usaha | MOCK_IMPLEMENTED | FE-06 | Tersimpan di browser |
+| Usaha khas | flow.special | Titipan wadah, kelas, jam ramai, stok per tanggal, ambil sebagian | Sesuai usaha | TESTED | FE-06 | Lewat server sejak Fase 5: `TestContainers`, `TestClassFlow`, `TestPeakHours`, `TestPartialPickup` |
 | Admin | admin.addons | Fitur tambahan, kuota, hak per usaha | Tim | TESTED | ADM-01, ADM-03 | Hak cuma dari tagihan lunas atau pemberian beralasan |
 | Admin | admin.devices | Pesanan perangkat, seri, garansi | Tim | TESTED | ADM-01, T06-Q | Pemasok, daftar tes, link lacak, panduan, dan laporan rusak. Ongkir masih manual, foto nunggu tempat simpan berkas |
 | Admin | admin.refund | Uang balik, pencairan, dan ringkasan AI | Tim | TESTED | T06-Q | AI cuma meringkas. Memutuskan dan mengirim butuh hak atur dan kode |
 | Admin | admin.app | Aplikasi admin | Tim | TESTED | ADM-01 | Semua menu lewat server. [Rancangan](../rancangan/admin.md) |
 | Admin | admin.server | Pantauan server, cadangan, perawatan terjadwal | Tim | TESTED | ADM-01 | Cadangan masih di disk server sampai R2 disambungkan |
 | Admin | admin.articles | Artikel situs dan peran Penulis | Penulis, konten | TESTED | ADM-01 | Editor sendiri, simpan otomatis, tayang setelah dicek |
-| Kasir | shop.points | Poin pelanggan yang bebas diatur | Pemilik, kasir | TESTED | T06-P | Yang dibayar belakangan belum dihitung |
+| Kasir | shop.points | Poin pelanggan yang bebas diatur | Pemilik, kasir | TESTED | T06-P | Yang dibayar belakangan dihitung sesudah lunas, 30 Des 2026 |
 | Karyawan | staff.commission | Komisi | Pemilik, manajer | TESTED | T06-P | Paket Tumbuh |
 | Karyawan | staff.payslip | Slip gaji | Pemilik, karyawan | TESTED | T06-P | Paket Tumbuh. Tanpa pajak dan BPJS |
 | Stok | stock.labels | Cetak label di stiker A4 | Stok | TESTED | T06-P | Printer label menunggu alat |
@@ -77,13 +77,13 @@ Diperbarui 27 Des 2026. Tampilan saja **bukan** selesai. Status diambil dari bag
 | Usaha khas | flow.carry | Dibawa sales dan titip jual | Pemilik, manajer, kasir | TESTED | Sebelum 9 G2 | Distributor, roti, minuman |
 | Usaha khas | flow.material | Bahan titipan pelanggan | Pemilik, manajer | TESTED | Sebelum 9 G3 | Konveksi |
 | Toko online | store.page | Halaman toko, template, dan modul | Pemilik, manajer, pembeli | TESTED | TOK-01 | Semua paket, 30 barang |
-| Toko online | store.orders | Pesanan tercatat, lacak, dan kurir manual | Staf, pembeli | TESTED | TOK-01 | Fitur tambahan, belum dibuka dari admin |
+| Toko online | store.orders | Pesanan tercatat, lacak, dan kurir manual | Staf, pembeli | TESTED | TOK-01 | Fitur tambahan, masih uji coba buat satu usaha. Satu pesanan di server asli, 30 Des 2026 |
 | Toko online | store.chat | Chat langsung | Staf, pembeli | TESTED | TOK-01 | Ikut fitur tambahan yang sama |
 | Toko online | store.pay_courier | Bayar di sini dan Biteship | Pembeli, staf | BACKEND_ONLY | TOK-01 | Tersembunyi, baru diuji dengan tiruan |
 | Admin | admin.stores | Cek toko dan laporan pembeli | Tim | TESTED | TOK-01 | |
 | Inti | account.close | Tutup akun dan usaha | Pemilik | TESTED | Sebelum 9 D1 | Ada masa tunggu, bisa dibatalkan |
 
-Ringkasan: MOCK_IMPLEMENTED 10, TESTED 47, PARTIAL 4, UI_ONLY 2, BACKEND_ONLY 2, NOT_STARTED 1, DEFERRED 1. TESTED berarti lulus di komputer pengembang, belum dipasang di server mana pun.
+Ringkasan: TESTED 70, PARTIAL 4, IMPLEMENTED 2, DIBATALKAN 1, DEFERRED 1, BACKEND_ONLY 1. TESTED berarti lulus di komputer pengembang. Semuanya terpasang di server asli sejak 28 Des 2026, tapi baru sebagian yang dicoba di sana.
 
 ## Identitas fitur di server
 Setiap fitur nanti terdaftar dengan kode, lapisan, status rilis, izin yang dibutuhkan, kelompok usaha, SKU bila berbayar, dan lokasi di layar. Sumbernya [templates.json](../blueprint-v2/data/templates.json), [addons.json](../blueprint-v2/data/addons.json), dan [rules.json](../blueprint-v2/data/rules.json). Pendaftaran fitur dibuat bersama T02 dan T06.

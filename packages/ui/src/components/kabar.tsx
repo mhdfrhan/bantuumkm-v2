@@ -12,7 +12,8 @@ export function kabari(teks: string, aksi?: Aksi) { kini = { id: (kini?.id ?? 0)
 /** Buat yang gagal atau perlu dibetulin, jadi tandanya bukan centang. */
 export function ingatkan(teks: string) { kini = { id: (kini?.id ?? 0) + 1, teks, awas: true }; siarkan(); }
 
-export function TempatKabar() {
+/** `bawah` buat halaman yang judulnya di atas, supaya nggak ketutup. */
+export function TempatKabar({ bawah }: { bawah?: boolean } = {}) {
   const k = useSyncExternalStore((f) => { pendengar.add(f); return () => pendengar.delete(f); }, () => kini, () => null);
   useEffect(() => {
     if (!k) return;
@@ -20,7 +21,7 @@ export function TempatKabar() {
     return () => clearTimeout(t);
   }, [k]);
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-60 grid justify-items-center">
+    <div role="status" className={cn('pointer-events-none fixed inset-x-4 z-60 grid justify-items-center', bawah ? 'bottom-[calc(6.5rem+env(safe-area-inset-bottom))]' : 'top-[max(0.75rem,env(safe-area-inset-top))]')}>
       {k && (
         <p key={k.id} className="flex max-w-full animate-lompat items-center gap-3 rounded-[1.75rem] bg-teks py-2.5 pr-6 pl-2.5 font-bold text-white">
           <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', k.awas ? 'bg-peach text-bahaya' : 'bg-terang text-teks')}>{k.awas ? <TriangleAlertIcon className="size-5" strokeWidth={2.6} aria-hidden /> : <CheckIcon className="size-5" strokeWidth={3} aria-hidden />}</span><span className="min-w-0">{k.teks}</span>

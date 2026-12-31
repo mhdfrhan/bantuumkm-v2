@@ -18,6 +18,7 @@ const UBAH: Hak[] = ['buat', 'kelola'], ATUR: Hak[] = ['kelola'], SENDIRI: Hak[]
 export const JENIS_NOTIF: JenisNotif[] = [
   { kunci: 'toko_pesan', nama: 'Pesanan online', tombol: 'Lihat pesanannya', modul: 'toko_online', hak: UBAH, sebab: 'Kamu ngurus toko online.', penting: true },
   { kunci: 'toko_chat', nama: 'Chat pembeli', tombol: 'Baca chatnya', modul: 'toko_online', hak: UBAH, sebab: 'Kamu ngurus toko online.', penting: true },
+  { kunci: 'toko_dicek', nama: 'Kabar dari tim soal tokomu', tombol: 'Lihat tokomu', modul: 'toko_online', hak: ATUR, sebab: 'Kamu ngelola toko online.', penting: true },
   { kunci: 'stok_menipis', nama: 'Barang mau habis', tombol: 'Lihat stok', modul: 'stok', hak: UBAH, sebab: 'Kamu ngurus stok.', penting: true },
   { kunci: 'belanja_datang', nama: 'Belanjaan belum datang', tombol: 'Lihat belanjaan', modul: 'pembelian', hak: UBAH, sebab: 'Kamu ngurus belanja.' },
   { kunci: 'kerja_baru', nama: 'Pesanan baru', tombol: 'Lihat pesanannya', modul: 'papan', hak: UBAH, sebab: 'Kamu ngurus pesanan.' },
@@ -39,6 +40,9 @@ export const JENIS_NOTIF: JenisNotif[] = [
   { kunci: 'masuk_salah', nama: 'Ada yang salah kata sandi', modul: null, sebab: 'Ini akunmu sendiri.', penting: true },
   { kunci: 'bantuan_masuk', nama: 'Minta bantuan masuk', modul: null, cuma: 'pemilik', sebab: 'Ini akunmu sendiri.', penting: true },
 ];
+/** Penting tapi bukan masalah, jadi gambarnya lonceng, bukan tanda bahaya. */
+const KABAR = new Set(['toko_pesan', 'toko_chat', 'toko_dicek', 'kerja_untukmu', 'izin_minta', 'izin_dijawab', 'bantuan_dibalas']);
+export const notifMasalah = (n: Pick<Notifikasi, 'jenis' | 'penting'>) => n.penting && !KABAR.has(n.jenis);
 /** Halaman yang dibuka dipilih dari daftar tetap, jadi kiriman dari luar nggak bisa mengarahkan ke tempat lain. */
 export const bukaNotif = (kunci: string, modul: string | null | undefined): Notifikasi['buka'] => { const teks = JENIS_NOTIF.find((j) => j.kunci === kunci)?.tombol; return teks && modul && (cariModul(modul)?.halaman || ['paket', 'bantuan'].includes(modul)) ? { modul, teks } : null; };
 export type LihatNotif = { peran: string; /** Menu kerja usaha ini, kalau ada. */ papan: string | null; hak: (modul: string) => Hak | null };

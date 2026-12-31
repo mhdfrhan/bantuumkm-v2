@@ -14,7 +14,7 @@ var Module = industry.Module{
 	ID:         "retail",
 	Migrations: migrations,
 	Flows: map[string]industry.Flow{
-		"pesanan": {Taken: "Dikemas"},
+		"pesanan": {Taken: "Dikemas", Paid: "Selesai"},
 		"jadwal":  {Taken: "Selesai", Fee: true},
 	},
 	Tabs: []industry.Tab{

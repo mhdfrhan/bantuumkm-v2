@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
+import { KirimForm } from "@bantu/ui/components/kirim-form"
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-bold max-w-full whitespace-nowrap no-underline max-sm:leading-snug max-sm:whitespace-normal transition-[scale,background-color,box-shadow] duration-200 ease-pegas select-none active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
@@ -36,7 +37,7 @@ function Button({
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "button"
+  const Comp = asChild ? Slot.Root : props.type === "submit" ? KirimForm : "button"
   return <Comp data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props} />
 }
 

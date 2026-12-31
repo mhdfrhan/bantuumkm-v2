@@ -1,5 +1,6 @@
 /** Toko online versi percobaan. Semuanya di browser ini, dan aturannya meniru server supaya pesannya sama. */
-import { alurCabang } from './alur';
+import { alurCabang, diPapan } from './alur';
+import { PESANAN_APP } from './khas';
 import { idBaru, rapikanWa } from './hitung';
 import { cariPola } from './peta';
 import type { IsiCabang, Ruang, Simpanan } from './simpanan';
@@ -217,13 +218,15 @@ export function buatTokoContoh<I extends Izin>(a: AlatToko<I>) {
       if (!ongkir || !/^\d{1,8}$/.test(ongkir)) return gagal('isian_salah', 'Ada isian yang perlu dibetulin.', { shipping: 'Isi ongkirnya. Kalau gratis, isi 0.' });
       const jadi = String(Number(x.p.goods) + Number(x.p.extra) + Number(ongkir));
       if (jadi !== total) return gagal('harga_berubah', 'Harganya barusan berubah. Cek lagi totalnya, ya.');
-      const alur = alurCabang(x.i.bisnis, c).find((y) => y.papan === 'pesanan' && !y.langsung && !y.titipan && !Object.keys(y.wajib ?? {}).length)?.kunci;
-      if (!alur && alurCabang(x.i.bisnis, c).some((y) => y.papan === 'pesanan')) return gagal('not_offered', 'Cara usaha di cabang ini belum bisa nerima pesanan toko. Tambah cara pesan dulu di Pengaturan.');
-      const h = await a.tambahKerjaan(c, { judul: `Toko online ${x.p.number}`, pelanggan: x.p.name ?? 'Pembeli', petugas: null, mulai: null, tenggat: new Date(Date.now() + 24 * 3600000).toISOString(), barang: x.p.lines.map((l) => ({ barang_id: l.product_id, satuan_id: l.unit_id, jumlah: String(l.quantity) })), total: x.p.goods, dibayar: '0', ...(Number(ongkir) && { ongkir }), rincian: x.p.address ? { alamat: x.p.address } : {}, ...(alur && { alur }) } as KirimKerjaan);
+      /* Selalu ada caranya, jadi pesanan toko selalu harus lunas sebelum beres. Sama seperti di server. */
+      const papan = alurCabang(x.i.bisnis, c).filter((y) => y.papan === 'pesanan' && diPapan(y)), cocok = papan.filter((y) => !y.langsung && !y.titipan && Object.keys(y.wajib ?? {}).every((k) => k === 'kirim' || k === PESANAN_APP));
+      const alur = cocok.find((y) => y.ambil)?.kunci ?? 'T3';
+      if (papan.length && !cocok.length) return gagal('not_offered', 'Cara usaha di cabang ini belum bisa nerima pesanan toko. Tambah cara pesan dulu di Pengaturan.');
+      const h = await a.tambahKerjaan(c, { judul: `Toko online ${x.p.number}`, pelanggan: x.p.name ?? 'Pembeli', petugas: null, mulai: null, tenggat: new Date(Date.now() + 24 * 3600000).toISOString(), barang: x.p.lines.map((l) => ({ barang_id: l.product_id, satuan_id: l.unit_id, jumlah: String(l.quantity) })), total: x.p.goods, dibayar: '0', ...(Number(ongkir) && { ongkir }), rincian: x.p.address ? { kirim: x.p.address } : {}, alur, dari_toko: true } as KirimKerjaan);
       if (!h.ok) return h;
       const y = satu(c, id);
       if ('ok' in y) return y;
-      Object.assign(y.p, { status: 'accepted', shipping: ongkir, total: jadi, order_id: h.data.id, order_number: h.data.nomor, stage: cariPola(y.i.bisnis.pola).alur[0], decider: a.pelaku(y.i) });
+      Object.assign(y.p, { status: 'accepted', shipping: ongkir, total: jadi, order_id: h.data.id, order_number: h.data.nomor, stage: h.data.tahap, decider: a.pelaku(y.i) });
       a.catat(y.i, `Terima pesanan toko online ${y.p.number}`);
       return simpan(y.i.s, kini_(y.i, y.p));
     },

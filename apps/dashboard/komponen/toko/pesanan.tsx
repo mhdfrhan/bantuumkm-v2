@@ -27,7 +27,7 @@ export function DaftarPesanan({ toko, onUbah }: { toko: TokoKu; onUbah: () => vo
   return <>
     <Ambil dari={dari}>{() => {
       const nunggu = isi.filter((p) => p.status === 'pending'), lama = isi.filter((p) => p.status !== 'pending');
-      if (!isi.length) return <Keadaan gambar="pak" judul="Belum ada pesanan">{toko.live ? 'Bagikan alamat tokomu. Begitu ada yang pesan, langsung muncul di sini.' : 'Terbitkan dulu tokomu, nanti pesanannya masuk ke sini.'}</Keadaan>;
+      if (!isi.length) return <Keadaan gambar="pak" judul="Belum ada pesanan">{!toko.addon ? 'Pesanan yang pernah masuk bakal ada di sini.' : toko.live ? 'Bagikan alamat tokomu. Begitu ada yang pesan, langsung muncul di sini.' : 'Terbitkan dulu tokomu, nanti pesanannya masuk ke sini.'}</Keadaan>;
       return <div className="grid gap-5">
         {nunggu.length > 0 && <ul className="grid gap-3 xl:grid-cols-2">{nunggu.map((p) => (
           <li key={p.id} className="grid content-start gap-4 rounded-[2rem] bg-krem p-6">

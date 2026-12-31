@@ -93,7 +93,22 @@ func FlowModules(keys []string) (out []string) {
 
 // Skips menjawab apakah alurnya tidak punya tahap itu. pickup berarti barangnya diambil sendiri.
 func (f Flow) Skips(stage string, pickup bool) bool {
-	return slices.Contains(f.Skip, stage) || (f.Pickup && pickup && (stage == "Dikirim" || stage == "Diterima"))
+	taken := f.Pickup && pickup
+	return slices.Contains(f.Skip, stage) || (taken && (stage == "Dikirim" || stage == "Diterima")) || (!taken && f.Board == OnlineBoard && stage == Ready)
+}
+
+// Ready cuma dilewati barang yang diambil sendiri. Yang diantar langsung ke tahap kirim.
+const Ready = "Siap diambil"
+
+// Path adalah tahap yang benar-benar dilewati satu kerjaan, urut. Tanpa cara apa pun berarti urutan lengkap kategorinya, dan barangnya dianggap diantar.
+func Path(stages []string, f *Flow, pickup bool) []string {
+	ships := slices.Contains(stages, "Dikirim")
+	return slices.DeleteFunc(slices.Clone(stages), func(s string) bool {
+		if f == nil {
+			return ships && s == Ready
+		}
+		return f.Skips(s, pickup)
+	})
 }
 
 // OnBoard berarti dicatat satu-satu di papan. Langganan dan barang bawaan punya catatannya sendiri.

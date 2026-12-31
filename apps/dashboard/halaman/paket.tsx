@@ -29,7 +29,7 @@ export default function PaketDanTagihan() {
   const [tab, aturTab] = useState<'paket' | 'balik'>('paket');
   return (
     <div className="grid gap-5">
-      <Pilihan nama="bagian_paket" label="Bagian" labelTersembunyi alas="putih" opsi={[{ nilai: 'paket', teks: 'Paket dan tagihan' }, { nilai: 'balik', teks: 'Uang balik' }]} nilai={tab} onUbah={aturTab} className="grid-cols-2 sm:grid-cols-[repeat(2,auto)] sm:justify-start" kelasOpsi="sm:px-8" />
+      <Pilihan nama="bagian_paket" label="Bagian" labelTersembunyi alas="putih" opsi={[{ nilai: 'paket', teks: 'Paketmu' }, { nilai: 'balik', teks: 'Uang balik' }]} nilai={tab} onUbah={aturTab} className="grid-cols-2 sm:grid-cols-[repeat(2,auto)] sm:justify-start" kelasOpsi="sm:px-8" />
       {tab === 'paket' ? <Paket /> : <UangBalikKuBagian onLihatBayar={() => aturTab('paket')} />}
     </div>
   );
@@ -90,16 +90,16 @@ function Khusus({ d, onBayar }: { d: PaketKu; onBayar: () => void }) {
 /** Apa yang kebuka dan yang masih terkunci di tiap paket, dalam satu tabel. */
 function Banding({ kini }: { kini: string }) {
   const paket = PENGATURAN.paket;
-  const kolom = 'sticky top-0 z-1 w-14 bg-white pb-3 text-center text-base sm:w-28 sm:text-lg';
+  const kolom = 'sticky top-0 z-1 w-14 bg-white pb-3 text-center text-base max-[359px]:w-11 max-[359px]:px-0.5 max-[359px]:text-[0.9375rem] sm:w-28 sm:text-lg';
   return (
-    <section className="rounded-[2rem] bg-white p-5 sm:p-9">
+    <section className="rounded-[2rem] bg-white p-5 max-[359px]:px-3.5 sm:p-9">
       <h2 className="px-2 text-2xl font-extrabold tracking-[-0.035em]">Bandingin isinya</h2>
       <p className="px-2 pt-1 pb-5 text-sekunder">Yang ada gemboknya kebuka begitu kamu naik paket.</p>
       <table className="w-full border-separate border-spacing-0 text-left">
-        <thead><tr><th scope="col" className="sticky top-0 z-1 bg-white pb-3"><span className="sr-only">Fitur</span></th>{paket.map((p) => <th key={p.kunci} scope="col" className={cn(kolom, 'font-extrabold')}>{p.nama}{p.nama === kini && <span className="block text-[0.9375rem] font-medium text-sekunder">Paketmu</span>}</th>)}</tr></thead>
+        <thead><tr><th scope="col" className="sticky top-0 z-1 bg-white pb-3"><span className="sr-only">Fitur</span></th>{paket.map((p) => <th key={p.kunci} scope="col" className={cn(kolom, 'font-extrabold')}>{p.nama}{p.nama === kini && <span className="block text-[0.9375rem] font-medium text-sekunder max-[359px]:text-xs">Paketmu</span>}</th>)}</tr></thead>
         <tbody>{rincianPaket(useRuang().bisnis.subkategori).map((x) => (
           <tr key={x.nama} className="[&>*]:border-t [&>*]:border-garis [&>*]:py-4">
-            <th scope="row" className="pr-3 pl-2 leading-snug font-bold">{x.nama}<span className="block text-base font-normal text-sekunder">{x.guna}</span></th>
+            <th scope="row" className="pr-3 pl-2 leading-snug font-bold max-[359px]:pr-1.5 max-[359px]:pl-0 max-[359px]:text-[0.9375rem]">{x.nama}<span className="block text-base max-[359px]:text-[0.9375rem] font-normal text-sekunder">{x.guna}</span></th>
             {x.isi.map((n, i) => <td key={paket[i]!.kunci} className={cn('text-center', paket[i]!.nama === kini && 'bg-mint')}>{typeof n === 'string' ? <b className="text-lg tabular-nums">{n}</b> : n ? <span className="mx-auto grid size-7 place-items-center rounded-full bg-hijau text-white"><CheckIcon className="size-4" strokeWidth={3.5} aria-hidden /><span className="sr-only">Kebuka</span></span> : <span className="mx-auto grid size-7 place-items-center rounded-full bg-abu text-sekunder"><LockIcon className="size-3.5" strokeWidth={2.5} aria-hidden /><span className="sr-only">Terkunci</span></span>}</td>)}
           </tr>
         ))}</tbody>

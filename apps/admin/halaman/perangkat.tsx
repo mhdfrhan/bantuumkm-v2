@@ -26,6 +26,8 @@ const STATUS: Record<StatusPesanan, ['aman' | 'tunggu' | 'penting' | 'biasa', st
 const KLAIM: Record<KlaimGaransi['status'], ['aman' | 'tunggu' | 'penting' | 'biasa', string]> = { dicek: ['penting', 'Perlu dicek'], jauh: ['tunggu', 'Dibantu dari jauh'], kirim: ['tunggu', 'Nunggu barangnya'], uang: ['aman', 'Uangnya dibalikin'], selesai: ['aman', 'Beres'], diperbaiki: ['aman', 'Diperbaiki'], diganti: ['aman', 'Diganti'], ditolak: ['biasa', 'Ditolak'] };
 const angka = (n: number) => n.toLocaleString('id-ID');
 const Tanda = ({ s }: { s: StatusPesanan }) => <Lencana nada={STATUS[s][0]}>{STATUS[s][1]}</Lencana>;
+/** Laporan rusak yang belum selesai dijawab. Pesanannya sendiri udah Selesai, jadi tanpa ini gampang kelewat. */
+const nungguKlaim = (p: PesananPerangkat) => p.klaim.some((k) => k.status in LANJUT_KLAIM);
 const Nggak = () => <Lencana>Nggak dijual</Lencana>;
 
 export function HalamanPerangkat() {
@@ -59,13 +61,13 @@ function Pesanan() {
   return (
     <>
       <Ambil dari={dari}>{(semua) => {
-        const isi = semua.filter((p) => (status === 'semua' || p.status === status) && `${p.nomor} ${nama(p.usaha_id)} ${p.resi} ${p.seri.map((s) => s.nomor).join(' ')}`.toLowerCase().includes(teks.trim().toLowerCase()));
+        const isi = semua.filter((p) => (status === 'semua' || p.status === status) && `${p.nomor} ${nama(p.usaha_id)} ${p.resi} ${p.seri.map((s) => s.nomor).join(' ')}`.toLowerCase().includes(teks.trim().toLowerCase())).sort((a, b) => Number(nungguKlaim(b)) - Number(nungguKlaim(a)));
         const p = semua.find((x) => x.id === buka);
         return (
           <>
             <Bilah>{semua.length > 0 ? <Cari nilai={teks} onUbah={aturTeks} teks="Nomor, usaha, resi, atau seri" /> : <span className="flex-1" />}{semua.length > 0 && <TombolUnduh apa="pesanan-perangkat" baris={() => [['Nomor', 'Usaha', 'Tanggal', 'Total', 'Status', 'Kurir', 'Resi'], ...isi.map((x) => [x.nomor, nama(x.usaha_id), x.dibuat.slice(0, 10), x.total, STATUS[x.status][1], x.kurir, x.resi])]} />}{boleh('perangkat', 'ubah') && <Button onClick={() => aturBaru(true)}><PlusIcon />Bikin pesanan</Button>}</Bilah>
             {semua.length > 0 && <Saring label="Status pesanan" nilai={status} onUbah={aturStatus} opsi={[{ nilai: 'semua', teks: 'Semua' }, ...(Object.keys(STATUS) as StatusPesanan[]).filter((s) => semua.some((x) => x.status === s)).map((s) => ({ nilai: s, teks: `${STATUS[s][1]} (${semua.filter((x) => x.status === s).length})` }))]} />}
-            {isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={nama(x.usaha_id)} ket={`${x.nomor}, ${x.baris.map((b) => (b.jumlah > 1 ? `${b.jumlah} ${b.nama}` : b.nama)).join(', ')}`} kanan={<>{x.status !== 'diminta' && <b>{rupiah(Number(x.total))}</b>}<Tanda s={x.status} /></>} />)}</Daftar> : <Keadaan gambar="toko" judul={semua.length ? 'Nggak ketemu' : 'Belum ada pesanan'}>{semua.length ? 'Coba kata lain, atau pilih status yang beda.' : 'Isi harga dan stok barangnya dulu, terus bikin pesanan buat pelanggan.'}</Keadaan>}
+            {isi.length ? <Daftar>{isi.map((x, n) => <Baris key={x.id} n={Math.min(n, 12)} onTekan={() => aturBuka(x.id)} judul={nama(x.usaha_id)} ket={`${x.nomor}, ${x.baris.map((b) => (b.jumlah > 1 ? `${b.jumlah} ${b.nama}` : b.nama)).join(', ')}`} kanan={<>{x.status !== 'diminta' && <b>{rupiah(Number(x.total))}</b>}{nungguKlaim(x) ? <Lencana nada="penting">Ada laporan rusak</Lencana> : <Tanda s={x.status} />}</>} />)}</Daftar> : <Keadaan gambar="toko" judul={semua.length ? 'Nggak ketemu' : 'Belum ada pesanan'}>{semua.length ? 'Coba kata lain, atau pilih status yang beda.' : 'Isi harga dan stok barangnya dulu, terus bikin pesanan buat pelanggan.'}</Keadaan>}
             <Panel buka={!!p} onBuka={() => aturBuka(null)} judul={p ? `Pesanan ${p.nomor}` : 'Pesanan'}>{p && <Isi key={`${p.id}${p.status}${p.klaim.length}`} p={p} onUbah={dari.ulang} nama={nama(p.usaha_id)} onBeres={beres} />}</Panel>
           </>
         );

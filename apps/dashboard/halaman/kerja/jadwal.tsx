@@ -110,8 +110,8 @@ function Kalender({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Tanggal" className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">{Array.from({ length: 10 }, (_, n) => awalHari(kini, n - 1)).map((h) => { const ada = pakai.filter((k) => +new Date(k.mulai!) >= h && +new Date(k.mulai!) < awalHari(h, 1)).length; return <button key={h} type="button" aria-pressed={h === hari} onClick={() => aturHari(h)} className="grid min-w-[68px] shrink-0 justify-items-center rounded-3xl bg-white px-3 py-2.5 transition-[background-color,color,scale] active:scale-94 aria-pressed:bg-hijau aria-pressed:text-white"><span className="text-base">{h === awalHari(kini) ? 'Hari ini' : formatHari(h)}</span><b className="text-2xl leading-none font-extrabold tabular-nums">{tanggalKe(h)}</b><span className="pt-1 text-[0.8125rem]">{ada ? `${ada} orang` : 'kosong'}</span></button>; })}</div>
-        {kerja.bisaAtur && <Button className="min-h-[52px]" onClick={() => aturTambah({ mulai: new Date(Math.max(hari + 9 * JAM, Math.ceil(kini / (JAM / 2)) * (JAM / 2))).toISOString() })}><PlusIcon />Catat jadwal</Button>}
+        <div role="group" aria-label="Tanggal" className="-mx-4 flex min-w-0 flex-1 basis-full gap-2 overflow-x-auto px-4 py-1 sm:basis-0 [scrollbar-width:none] sm:mx-0 sm:px-0">{Array.from({ length: 10 }, (_, n) => awalHari(kini, n - 1)).map((h) => { const ada = pakai.filter((k) => +new Date(k.mulai!) >= h && +new Date(k.mulai!) < awalHari(h, 1)).length; return <button key={h} type="button" aria-pressed={h === hari} onClick={() => aturHari(h)} className="grid min-w-[68px] shrink-0 justify-items-center rounded-3xl bg-white px-3 py-2.5 transition-[background-color,color,scale] active:scale-94 aria-pressed:bg-hijau aria-pressed:text-white"><span className="text-base">{h === awalHari(kini) ? 'Hari ini' : formatHari(h)}</span><b className="text-2xl leading-none font-extrabold tabular-nums">{tanggalKe(h)}</b><span className="pt-1 text-[0.8125rem]">{ada ? `${ada} orang` : 'kosong'}</span></button>; })}</div>
+        {kerja.bisaAtur && <Button className="min-h-[52px] max-sm:w-full" onClick={() => aturTambah({ mulai: new Date(Math.max(hari + 9 * JAM, Math.ceil(kini / (JAM / 2)) * (JAM / 2))).toISOString() })}><PlusIcon />Catat jadwal</Button>}
       </div>
       {ramai.some(Boolean) && <p className="flex items-center gap-2 px-2 pb-3 text-base"><span className="size-4 rounded-md bg-krem" aria-hidden />Jam ramai, harganya nambah sendiri</p>}
       <div ref={wadah} className="relative max-h-[calc(100dvh-230px)] min-h-[420px] overflow-auto overscroll-contain rounded-[2rem] bg-white" tabIndex={0} role="region" aria-label="Kalender">
@@ -150,7 +150,7 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const besok = awalHari(kini, 1);
   const jalan = kerja.aktif(isi);
   const dilayani = jalan.filter((k) => k.tahap === 'Hadir' && !berpaket(k));
-  const nunggu = jalan.filter((k) => (k.tahap !== 'Hadir' || berpaket(k)) && k.mulai && +new Date(k.mulai) < besok).sort((a, b) => Number(!!b.rincian.antrean) - Number(!!a.rincian.antrean) || a.mulai!.localeCompare(b.mulai!));
+  const nunggu = jalan.filter((k) => (k.tahap !== 'Hadir' || berpaket(k)) && k.mulai && +new Date(k.mulai) < besok).sort((a, b) => Number(!!b.rincian.antrean) - Number(!!a.rincian.antrean) || a.mulai!.localeCompare(b.mulai!) || (Number(a.rincian.antrean) || 0) - (Number(b.rincian.antrean) || 0));
   const langsung = nunggu.filter((k) => k.rincian.antrean);
   const janji = nunggu.filter((k) => !k.rincian.antrean).sort((a, b) => a.mulai!.localeCompare(b.mulai!));
   const nomor = Math.max(0, ...isi.filter((k) => k.mulai && +new Date(k.mulai) >= awalHari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;

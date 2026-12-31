@@ -21,7 +21,7 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | Batas masuk per IP tidak bisa diakali dengan ganti alamat IPv6 | ADA | Tes unit, 24 Des 2026. Satu blok /64 dihitung satu alamat |
 | Rahasia tidak ada di repo | ADA | `.gitignore`, `.env.example` hanya contoh |
 | MFA pemilik untuk karyawan, peran, dan hapus permanen | ADA | `TestSecurityCode`, `TestOutlets`, dan dicoba di browser 24 Des 2026. Kode yang sama ditolak kedua kalinya, tebakan keenam ditahan. Berlaku 12 jam per sesi. Paket, bayar, dan ekspor menyusul di fasenya, admin di Fase 7. Persetujuan diskon dan retur tanpa kode, atas arahan pemilik |
-| Pemulihan akun, kode sekali pakai, sesi lama dicabut | ADA | `TestRecovery`. Hanya ke email yang sudah dicek, jawabannya sama untuk email yang ada dan tidak, email lama dikabari. Pengiriman aslinya menunggu D04 |
+| Pemulihan akun, kode sekali pakai, sesi lama dicabut | ADA | `TestRecovery`. Hanya ke email yang sudah dicek, jawabannya sama untuk email yang ada dan tidak, email lama dikabari. Terkirim sungguhan lewat WA dan email sejak 30 Des 2026 |
 | Cabut akses dan sesi staf, pemilik terakhir tidak bisa dihapus, tidak bisa memberi akses melebihi miliknya | ADA | `TestNobodyClimbs`, `TestAccessStopsAtOnce`, `TestChangesTakeTurns`, 24 Des 2026. Semua jalur di kontrak dicoba dari luar, dari usaha lain, dan dari kasir di `TestEveryRouteIsClosed` |
 | Isian lama tidak menimpa perubahan orang lain | ADA | Nomor versi di server, formulirnya terkunci. Dicoba di browser 24 Des 2026 |
 | Hapus permanen hanya pemilik, isinya benar-benar dibuang | ADA | `TestOutlets`, `TestNobodyClimbs` |
@@ -67,7 +67,7 @@ Status: **ADA** = kodenya ada dan ujinya lulus. **BELUM DIUJI** = kodenya ada, b
 | Komisi dan gaji: dihitung server, tidak bisa dibayar dua jalan, karyawan cuma lihat miliknya | ADA | `TestCommissionPay`, `TestCommissionAttacks`, `TestPayroll`, 26 Des 2026 |
 | Biaya penyedia bayar tercatat sekali per nomor dan tidak ditagih ke pelanggan | ADA, dengan kabar tiruan | `TestQrisCostIsOurs`, 26 Des 2026. Kabar SumoPod asli belum dicocokkan |
 | Sesi bantuan: pelanggan tidak bisa mengaku tim, jam tidak bisa bentrok | ADA | `TestSetupSession`, `TestSetupGuard`, 26 Des 2026 |
-| Token aplikasi berotasi, pemakaian ulang ketahuan, PIN tiap orang | BELUM | Fase 8, T05 |
+| Token aplikasi berotasi, pemakaian ulang ketahuan, PIN tiap orang | ADA | `TestAppSessionRotates`, `TestAppRefreshInParallel`, `TestAppPin` |
 | AI tidak bisa dipakai di luar form, tidak menyimpan, dan dibatasi pemakaiannya | ADA, model asli BELUM diuji | `TestAssist` dan uji `internal/ai`: perintah tersembunyi, nama karangan, izin, jatah harian, nomor HP dibuang, semua model mati. Lima pengaman dirusak, semuanya ketahuan |
 | Tanya AI laporan: cuma paket Maju, izin laporan, datanya dari server, angka karangan dibuang, jatah harian terpisah | ADA, dicoba dengan NVIDIA asli | `TestAskReport`, `TestReadAnswer`, `TestEveryRouteIsClosed`, `TestLiveAsk`, 26 Des 2026 |
 | Cerita daftar yang terbuka: dibatasi per alamat dan total sehari, asal lain ditolak, nomor HP dibuang, hasilnya cuma yang ada di peta | ADA, dicoba dengan NVIDIA asli. Hitungan harian masih di memori satu server | `TestReadStory`, `TestStoryGuards`, `TestLiveStories`, 26 Des 2026 |

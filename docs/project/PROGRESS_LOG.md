@@ -1,6 +1,33 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 31 Des 2026 — UJI-01 — Uji menyeluruh sebelum rilis
+- **Status:** Uji selesai sebagian, belum ada perbaikan.
+- **Tujuan:** Tahu apa yang salah sebelum aplikasi dipakai orang.
+- **Pekerjaan yang selesai:** Daftar 535 baris, 57 jenis usaha dibuka semua menunya di browser, sambungan uang dan stok dibandingkan sampai rupiah, 20 pengaman dirusak di salinan kode.
+- **Testing:** 283 tes server, dan skrip di folder uji sementara di luar repo.
+- **Hasil testing:** 457 lolos, 22 gagal, 8 tidak bisa, 48 belum. Dua yang terberat: pesanan toko bisa selesai tanpa dibayar, dan menu Pesanan untuk Pulsa dan Voucher rusak di browser.
+- **Perubahan kode, database, API:** Tidak ada.
+- **Kendala tersisa:** Aplikasi HP cuma dicoba dengan data contoh di HP tiruan. Kamera, printer, dan pemindai butuh alat asli.
+- **Langkah berikutnya:** Pemilik memilih urutan perbaikannya.
+
+## 31 Des 2026 — Catatan dicocokkan dengan server asli
+Yang ditandai selesai punya bukti dari kode, server, atau kata pemilik. Kode tidak diubah.
+- **Toko percobaan** `kopi-percobaan.bantuumkm.id`: satu pesanan diterima sampai jadi pesanan di kasir, dan chat dua arah. Task 11 selesai.
+- **Cadangan terjadwal pertama** sampai di R2, 31 Des 2026 jam 02.00 WIB.
+- **Kata pemilik:** toko dibagikan ke WA, kode WA sampai ke nomor baru, WhatsApp Business siap, dan kunci lama Resend, Midtrans, dan Firebase dibereskan.
+- **Catatan yang ternyata salah:** tombol simulasi bayar masih tampil selama masa uji, padahal tertulis sudah tidak ada. "Usaha Percobaan Email" tertulis boleh dihapus, padahal itu pemilik toko percobaannya.
+- **Masih kosong di server asli:** kontak di halaman Kontak, absen, dan Admin Utama kedua.
+
+## 30 Des 2026 — Uji penuh, rencana rilis Android, dan panduan mitra
+Belum di-commit dan belum dipasang.
+- **Uji penuh server:** 283 uji. Putaran pertama 280 lolos dan 3 gagal, semuanya masalah di ujinya: sisa surat dan foto dari uji lain, dan satu jalur baru belum masuk daftar.
+- **Celah di uji, bukan di server:** `notifications/delete` belum ikut `TestEveryRouteIsClosed`. Sekarang ikut, dan jalurnya terbukti tertutup buat orang luar dan usaha lain.
+- **Uji yang salah jam:** `TestPushDailyLimit` selalu gagal antara 23.00 dan 00.05 WIB. Dibetulkan dan dicoba di jam itu, dan tetap gagal kalau batasnya dirusak.
+- **Lisensi** OpenCV dan huruf tampil di Akunku. Teksnya satu sumber dengan situs, `packages/data/src/lisensi.ts`.
+- **Ditulis:** [rencana rilis Android](../rancangan/rencana-rilis-android.md), dan langkah pemilik buat mitra di [EXTERNAL_SETUP](EXTERNAL_SETUP.md).
+- **Ketemu:** bayar paket dengan QRIS di dalam aplikasi melanggar aturan Play Store. Klikit baru melayani mulai 51 outlet.
+
 ## 30 Des 2026 — Revisi dari percobaan toko sungguhan, terpasang versi 545c285ff80a
 Migrasi baru 00064 sampai 00066. [Keputusan notifikasinya](../decisions/0037-isi-notifikasi-terkunci.md), [daftar ujinya](UJI_MENYELURUH.md).
 - **Toko online:** halaman pesanan pembeli berubah sendiri, terima lawan batal tidak bentrok, pesanan dan chat tetap bunyi malam, pengirim chat beruntun disuruh menunggu 15 detik sampai 60 menit.

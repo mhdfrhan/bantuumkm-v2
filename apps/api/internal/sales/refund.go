@@ -485,7 +485,11 @@ func (s Service) publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id u
 	template, _ := catalog.FindTemplate(r.TemplateID)
 	path := template.Stages(r.Module)
 	at, steps := slices.Index(path, r.Stage), []contract.ReceiptStage{}
+	var way *catalog.Flow
 	flow, picked := catalog.FindFlow(workspace.Str(r.Flow))
+	if picked {
+		way = &flow
+	}
 	hidden := map[string]string{}
 	if flow.Pickup && r.SealedDetails != nil {
 		// Cuma dilihat ada alamatnya atau tidak. Alamatnya sendiri tidak pernah ikut ke halaman ini.
@@ -497,10 +501,8 @@ func (s Service) publicOrder(ctx context.Context, q *dbgen.Queries, tenant, id u
 			return out, err
 		}
 	}
-	for i, name := range path {
-		if !picked || !flow.Skips(name, hidden["kirim"] == "") {
-			steps = append(steps, contract.ReceiptStage{Name: name, Passed: i <= at})
-		}
+	for _, name := range catalog.Path(path, way, hidden["kirim"] == "") {
+		steps = append(steps, contract.ReceiptStage{Name: name, Passed: slices.Index(path, name) <= at})
 	}
 	out.Progress = &steps
 	return out, nil

@@ -7,6 +7,7 @@ import { ChevronRightIcon } from 'lucide-react';
 import { Batang } from '@bantu/ui/components/daftar';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
+import { alurModul } from '@bantu/data/peta';
 import { urut } from '@bantu/ui/lib/urut';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
@@ -31,7 +32,24 @@ const BLOK: Record<string, [string, (p: Isi) => ReactNode]> = {
   fnb: ['dapur', Meja], work: ['pekerjaan', Cucian], booking: ['jadwal', Janji], repair: ['servis', Bengkel], rental: ['sewa', KeluarMasuk],
   wholesale: ['pesanan', Umur], production: ['produksi', Bahan], project: ['proyek', Tenggat], digital: ['pesanan', Diproses],
 };
-export const punyaBlok = (pola: string) => BLOK[pola]?.[0] ?? null;
+/** Kafe tanpa meja nggak punya denah buat ditampilkan, jadi berandanya memakai kartu uang masuk. */
+const punyaBlok = (pola: string, aktif: (k: string) => boolean) => (pola === 'fnb' && !aktif('meja') ? null : BLOK[pola]?.[0] ?? null);
+
+/** Menu kerja yang dibuka di kartu utama, atau null kalau belum ada isinya. Kartu setinggi itu nggak pernah dibiarkan kosong. */
+export function useBlok() {
+  const { bisnis, cabang, aktif, hak } = useRuang();
+  const modul = punyaBlok(bisnis.pola, aktif), buka = modul && hak(modul) ? modul : null;
+  const dari = useAmbil(`blok|${buka}|${cabang}`, async () => {
+    if (!buka) return { ok: true as const, data: false };
+    const h = await layanan.kerjaan(cabang, buka), akhir = alurModul(bisnis.pola, buka)?.at(-1);
+    if (!h.ok) return h;
+    if (h.data.isi.some((k) => !k.dibatalkan && k.tahap !== akhir)) return { ok: true as const, data: true };
+    if (bisnis.pola !== 'production') return { ok: true as const, data: false };
+    const b = await layanan.barang(cabang, '');
+    return { ok: true as const, data: b.ok && b.data.isi.some((x) => !x.arsip && x.resep.length > 0) };
+  });
+  return { siap: dari.data !== null || !!dari.galat, blok: dari.data ? buka : null };
+}
 
 export default function Utama() {
   const { bisnis, cabangId, cabang } = useRuang();
@@ -40,7 +58,7 @@ export default function Utama() {
   const kini = useKini();
   const semua = (kerja.dari.data?.isi ?? []).filter((k) => !k.dibatalkan);
   return (
-    <section className={cn('flex min-h-[340px] animate-naik flex-col rounded-[2rem] p-6 sm:p-9 xl:col-span-2 xl:row-span-2', temaPola(bisnis.pola).alas)} aria-busy={!kerja.dari.data}>
+    <section className={cn('flex min-h-[340px] animate-naik flex-col rounded-[2rem] p-6 sm:p-9 xl:col-span-2 xl:row-span-2', temaPola(bisnis.pola, bisnis.subkategori).alas)} aria-busy={!kerja.dari.data}>
       {kerja.dari.data ? <Blok semua={semua} jalan={kerja.aktif(semua)} kini={kini} /> : <p>{kerja.dari.galat ? kerja.dari.galat.pesan : 'Lagi dibuka'}</p>}
       {!cabangId && bisnis.cabang.length > 1 && <p className="pt-4 text-base">Ini di {bisnis.cabang.find((c) => c.id === cabang)?.nama}. Ganti cabang di atas buat lihat yang lain.</p>}
     </section>
@@ -50,14 +68,13 @@ const Judul = ({ angka, children }: { angka: ReactNode; children: ReactNode }) =
 const Buka = ({ ke, children }: { ke: string; children: ReactNode }) => <Link href={ke} className="mt-auto flex min-h-12 w-fit items-center gap-1 pt-5 text-lg font-extrabold underline-offset-4 hover:underline">{children}<ChevronRightIcon className="size-5" aria-hidden /></Link>;
 
 function Meja({ jalan }: Isi) {
-  const { bisnis, cabang, aktif } = useRuang();
+  const { bisnis, cabang } = useRuang();
   const siap = jalan.filter((k) => k.tahap === 'Siap disajikan').length;
   const bayar = jalan.filter((k) => k.tahap === 'Serahkan' && sisaBayar(k)).reduce((a, k) => a + sisaBayar(k), 0);
   const isi = new Map<number, Kerjaan[]>();
   for (const k of jalan) { const n = nomorMeja(k); if (n) isi.set(n, [...(isi.get(n) ?? []), k]); }
   const meja = semuaMeja(denahMeja(areaCabang(bisnis, cabang), isi.keys()));
   const ket = [siap && `${siap} pesanan siap diantar`, bayar && `${rupiah(bayar)} belum dibayar`].filter(Boolean).join(', ') || 'Dapur lagi santai';
-  if (!aktif('meja')) return <><Judul angka={jalan.length}>pesanan jalan. {ket}</Judul><ul className="flex flex-wrap gap-2">{jalan.slice(0, 12).map((k) => <li key={k.id} className={cn('rounded-2xl px-5 py-3 text-2xl font-extrabold tabular-nums', keadaan(k).alas)}>{k.nomor.split('-').at(-1)}</li>)}</ul><Buka ke="/kasir">Catat pesanan</Buka></>;
   return (
     <><Judul angka={`${isi.size} dari ${meja.length}`}>meja keisi. {ket}</Judul>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2">{meja.map((n, i) => { const k = (isi.get(n) ?? []).toSorted((a, b) => keadaan(b).urutan - keadaan(a).urutan)[0]; return <li key={n} style={urut(i)} className={cn('grid aspect-square animate-lompat place-items-center rounded-2xl text-xl font-extrabold tabular-nums', k ? k.tahap === 'Siap disajikan' ? 'bg-terang' : 'bg-hijau text-white' : 'bg-white')}><span aria-label={`Meja ${n}, ${k ? keadaan(k).teks : 'kosong'}`} role="img">{n}</span></li>; })}</ul>

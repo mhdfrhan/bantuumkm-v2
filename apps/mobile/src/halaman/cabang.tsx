@@ -86,7 +86,7 @@ function KartuCabang({ c, n, onUbah, onAlat }: { c: Cabang; n: number; onUbah?: 
   const ket = [c.istirahat && 'Lagi istirahat', c.jam && `Buka ${c.jam.buka.replace(':', '.')} sampai ${c.jam.tutup.replace(':', '.')}`, c.perangkat?.length && `${c.perangkat.length} perangkat`].filter(Boolean).join(', ');
   return (
     <Naik n={n} style={{ flex: 1 }}><View style={{ flex: 1, backgroundColor: W[ALAS[n % 4]!], borderRadius: 28, padding: 20, gap: 16, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', right: 6, top: 4 }}><Lompat n={n + 2}><Gambar nama={temaPola(bisnis.pola).gambar} u={112} kecil /></Lompat></View>
+      <View style={{ position: 'absolute', right: 6, top: 4 }}><Lompat n={n + 2}><Gambar nama={temaPola(bisnis.pola, bisnis.subkategori).gambar} u={112} kecil /></Lompat></View>
       <View style={{ maxWidth: '64%', minHeight: 62 }}><Judul s={26}>{c.nama}</Judul>{!!ket && <T s={16}>{ket}</T>}</View>
       <View style={{ marginTop: 'auto' }}>{galat ? <T>Uang masuknya cuma kelihatan buat yang tugas di sini.</T> : <><T>Masuk 7 hari ini</T><T x s={28} angka><Angka nilai={Number(masuk?.nilai ?? 0)} /></T></>}</View>
       {(onUbah ?? onAlat) && <Kotak baris lipat gap={8}>{onUbah && <Tombol gaya="putih" u="kecil" teks="Ubah" label={`Ubah ${c.nama}`} onTekan={onUbah} />}{onAlat && <Tombol gaya="putih" u="kecil" teks="Jam dan perangkat" label={`Jam dan perangkat ${c.nama}`} onTekan={onAlat} />}</Kotak>}

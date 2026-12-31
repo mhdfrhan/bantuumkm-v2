@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowUpRightIcon, CopyIcon } from 'lucide-react';
+import { ArrowUpRightIcon, CopyIcon, QrCodeIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { ContohFitur } from '@bantu/ui/components/contoh-fitur';
 import { Lencana } from '@bantu/ui/components/daftar';
@@ -10,8 +10,9 @@ import { ingatkan, kabari } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Switch } from '@bantu/ui/components/switch';
-import { DI_INFO_TOKO as DI_INFO, gantiTemplate, namaTujuan, STATUS_TOKO as STATUS } from '@bantu/data/toko';
+import { DI_INFO_TOKO as DI_INFO, gantiTemplate, habisToko, ketBuka, namaTujuan, STATUS_TOKO as STATUS } from '@bantu/data/toko';
 import type { TokoKu } from '@bantu/data/tipe';
+import { KartuQr } from '@/komponen/kartu-qr';
 import { layanan } from '@/komponen/layanan';
 import { Ambil, Terputus, useAmbil, useKabar, useRuang } from '@/komponen/ruang';
 import { Barang } from '@/komponen/toko/barang';
@@ -81,7 +82,7 @@ function Isi({ t, onToko, onUlang }: { t: TokoKu; onToko: (t: TokoKu) => void; o
     aturSibuk(null);
   }
   const angka: Partial<Record<Tab, number>> = { pesanan: t.waiting_orders, chat: t.unread_chats };
-  const perlu = (tab === 'pesanan' || tab === 'chat') && !t.addon;
+  const perlu = (tab === 'pesanan' || tab === 'chat') && !t.addon && !t.addon_ended;
   return (
     <div className="grid gap-5">
       <Kepala {...{ t, atur, onToko }} />
@@ -100,15 +101,19 @@ function Isi({ t, onToko, onUlang }: { t: TokoKu; onToko: (t: TokoKu) => void; o
 function Kepala({ t, atur, onToko }: { t: TokoKu; atur: boolean; onToko: (t: TokoKu) => void }) {
   const { cabang } = useRuang();
   const ketuk = t.clicks.filter((c) => c.clicks > 0);
+  const [qr, aturQr] = useState(false);
+  const alamat = t.url.replace(/^https?:\/\//, '');
   return (
     <section className="grid gap-5 rounded-[2rem] bg-white p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="min-w-0"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="text-2xl font-extrabold tracking-[-0.04em]">{t.draft.title}</h2><Lencana nada={STATUS[t.status][0]}>{STATUS[t.status][1]}</Lencana></div>{t.live && t.url && <p className="pt-1 text-sekunder [overflow-wrap:anywhere]">{t.url.replace(/^https?:\/\//, '')}</p>}</div>
-        {t.live && t.url && t.status !== 'blocked' && <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1"><Button variant="secondary" onClick={() => navigator.clipboard.writeText(t.url).then(() => kabari('Alamatnya disalin'), () => ingatkan('Belum bisa disalin dari browser ini'))}><CopyIcon />Salin</Button><Button asChild variant="secondary"><a href={t.url} target="_blank" rel="noopener"><ArrowUpRightIcon aria-hidden />Buka toko</a></Button></div>}
+        {t.live && t.url && t.status !== 'blocked' && <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1 max-sm:*:px-3 max-[359px]:gap-1.5 max-[359px]:*:gap-1 max-[359px]:*:px-1 max-[359px]:*:text-[0.9375rem]"><Button variant="secondary" onClick={() => navigator.clipboard.writeText(t.url).then(() => kabari('Alamatnya disalin'), () => ingatkan('Belum bisa disalin dari browser ini'))}><CopyIcon />Salin</Button><Button variant="secondary" onClick={() => aturQr(true)}><QrCodeIcon />QR</Button><Button asChild variant="secondary"><a href={t.url} target="_blank" rel="noopener"><ArrowUpRightIcon aria-hidden />Buka<span className="max-sm:sr-only"> toko</span></a></Button></div>}
       </div>
+      <Panel buka={qr} onBuka={aturQr} judul="QR tokomu" ket="Tempel di meja, bungkus, atau brosur. Yang mindai langsung masuk ke tokomu."><KartuQr isi={t.url} judul={t.draft.title} ajakan="Pindai buat belanja" bawah={alamat} nama={`qr-${t.slug || 'toko'}`} /></Panel>
       {t.note && <p className="rounded-3xl bg-peach px-5 py-4"><b className="block">Pesan dari tim kami</b>{t.note}</p>}
+      {habisToko(t) && <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-krem px-5 py-4"><p className="min-w-0 flex-1 basis-72">{habisToko(t)}</p>{atur && <Button asChild><Link href="/tambahan">Perpanjang</Link></Button>}</div>}
       {t.status === 'waiting' && <p className="rounded-3xl bg-krem px-5 py-4">{t.live ? 'Nama tokomu yang baru lagi dicek. Yang lama tetap tampil dulu.' : 'Toko pertama dicek dulu biar pembeli aman. Biasanya nggak sampai sehari, nanti kami kabari.'}</p>}
-      {t.live && atur && t.status !== 'blocked' && <label className="flex min-h-16 cursor-pointer items-center justify-between gap-5 rounded-3xl bg-abu px-5 py-3.5 has-data-checked:bg-mint"><span><b className="block">Terima pesanan</b><span className="text-base">{t.open ? 'Tokomu lagi buka.' : 'Lagi tutup. Halamannya tetap bisa dilihat.'}</span></span><Switch checked={t.open} onCheckedChange={async (ya) => { const h = await layanan.bukaToko(cabang, ya); if (h.ok) onToko(h.data); else ingatkan(h.galat.pesan); }} /></label>}
+      {t.live && atur && t.status !== 'blocked' && <label className="flex min-h-16 cursor-pointer items-center justify-between gap-5 rounded-3xl bg-abu px-5 py-3.5 has-data-checked:bg-mint"><span><b className="block">Terima pesanan</b><span className="text-base">{ketBuka(t)}</span></span><Switch checked={t.open} onCheckedChange={async (ya) => { const h = await layanan.bukaToko(cabang, ya); if (h.ok) onToko(h.data); else ingatkan(h.galat.pesan); }} /></label>}
       {ketuk.length > 0 && <dl className="flex flex-wrap gap-x-8 gap-y-3"><dt className="w-full text-base text-sekunder">Ditekan pembeli 30 hari terakhir</dt>{ketuk.map((c) => <dd key={c.way}><b className="text-2xl font-extrabold tracking-[-0.04em] tabular-nums">{c.clicks}</b> {namaTujuan(c.way)}</dd>)}</dl>}
     </section>
   );

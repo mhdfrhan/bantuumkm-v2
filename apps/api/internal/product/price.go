@@ -19,6 +19,8 @@ type Terms struct {
 	Today          money.Day
 	// Surcharge menambah tarif jam ramai di atas harga yang sudah dipilih.
 	Surcharge func(money.Rupiah) money.Rupiah
+	// Agreed berarti harganya sudah disepakati pembelinya, jadi promo gratis dan beli minimal yang dipasang sesudahnya tidak ikut.
+	Agreed bool
 }
 
 // Price memilih yang termurah untuk satuan dasar. Harga aplikasi pesan antar selalu dipakai walau lebih mahal.
@@ -65,7 +67,7 @@ func (x *Product) cheapest(u dbgen.LoadUnitsRow, n money.Qty, t Terms) (money.Ru
 // Dihitung dari harga jual biasa, tidak digabung dengan promo, grosir, atau harga kelompok.
 func (x *Product) Gift(u dbgen.LoadUnitsRow, n money.Qty, t Terms) (pay money.Qty, ok bool) {
 	r := x.Row
-	if r.GiftBuy == nil || u.Factor != 1000 || t.Surcharge != nil || t.Today < *r.GiftFrom || t.Today > *r.GiftUntil {
+	if r.GiftBuy == nil || t.Agreed || u.Factor != 1000 || t.Surcharge != nil || t.Today < *r.GiftFrom || t.Today > *r.GiftUntil {
 		return 0, false
 	}
 	if t.Channel != nil {

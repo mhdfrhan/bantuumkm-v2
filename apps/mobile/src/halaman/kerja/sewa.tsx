@@ -9,6 +9,7 @@ import type { Barang, Kerjaan } from '@bantu/data/tipe';
 import { awalHari, tanggalKe } from '@bantu/data/waktu';
 import { formatHari, angkaSaja, desimal, formatTanggal, kapan, kapanKecil } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
+import { useRouter } from 'expo-router';
 import { B, Galat, Judul, Kotak, Petak, T, Tekan, Tombol, TombolIkon } from '@/ui/dasar';
 import { Baris, Daftar, Keadaan, Lencana } from '@/ui/daftar';
 import { Naik, rupiah } from '@/ui/gerak';
@@ -57,6 +58,7 @@ export function Sewa({ bagian }: { bagian: string | null }) {
 /* Seminggu ke depan. Angkanya sisa unit di hari itu, jadi punya puluhan unit pun tetap satu baris. */
 type Dibuka = { b: Barang; h: number };
 function KalenderSewa({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; kerja: Kerja }) {
+  const { boleh } = useRuang(), router = useRouter();
   const kini = useKini();
   const lebar = useLayar().isi;
   const [geser, aturGeser] = useState(0);
@@ -83,7 +85,7 @@ function KalenderSewa({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; ke
     return baris;
   };
   const mulaiSewa = (b: Barang | null, h: number) => aturBaru({ barang: b, mulai: Math.max(h + 9 * JAM, Math.ceil(kini / JAM) * JAM) });
-  if (!unit.length) return <Keadaan gambar="kamera" judul="Belum ada barang sewaan">Isi dulu barang dan jumlah unitnya di menu Barang dan layanan.</Keadaan>;
+  if (!unit.length) return <Keadaan gambar="kamera" judul="Belum ada barang sewaan" tindakan={boleh('katalog') && <Tombol teks="Isi barangnya" onTekan={() => router.replace('/katalog' as never)} />}>Isi dulu barang dan jumlah unitnya di menu Barang dan layanan.</Keadaan>;
   const kepala = <Kotak baris style={{ paddingLeft: luas ? 196 : 0 }}>{hari.map((h) => <View key={h} style={{ flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 12, backgroundColor: h === hariIni ? W.mint : W.kosong }}><T s={14} w={h === hariIni ? 'teks' : 'sekunder'}>{formatHari(h)}</T><B s={18}>{tanggalKe(h)}</B></View>)}</Kotak>;
   const dibuka = buka && { sisa: sisaUnit(buka.b, sewa, ...hariUntuk(buka.h), kini), siapa: sewa.filter((k) => beririsan(k, ...hariUntuk(buka.h), kini) && butuhUnit(k, buka.b) > 0) };
   return (

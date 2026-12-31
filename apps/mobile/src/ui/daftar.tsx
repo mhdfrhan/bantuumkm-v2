@@ -1,5 +1,6 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, isValidElement, use, useEffect, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { ChevronRightIcon } from 'lucide-react-native';
 import { B, Judul, Kotak, T, Tekan, Tombol } from './dasar';
 import { Denyut, DiPanel, Lompat, Naik, Samping } from './gerak';
 import { Gambar, type NamaGambar } from './gambar';
@@ -9,10 +10,17 @@ export const Daftar = ({ children, style }: { children: ReactNode; style?: Style
 /** Satu baris daftar. Kalau `onTekan` diisi, seluruh barisnya jadi tombol. */
 /** Label di kolom kanan sebuah baris ikut rata kanan, sejajar sama angkanya. */
 const DiKanan = createContext(false);
-export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan, ringkas }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void; /** Sebaris pendek. Gambar dan batangnya disembunyikan, angka dan tandanya tetap ada. */ ringkas?: boolean }) {
+export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan, ringkas, lebar }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void; /** Sebaris pendek. Gambar dan batangnya disembunyikan, angka dan tandanya tetap ada. */ ringkas?: boolean; /** Judulnya selalu selebar baris, misalnya karena di kanannya ada angka dan tanda. */ lebar?: boolean }) {
   if (ringkas) { depan = undefined; bawah = undefined; }
   const gaya = { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, paddingHorizontal: 12, paddingVertical: ringkas ? 5 : 12, minHeight: ringkas ? 48 : 60 } as const;
-  const isi = <>{depan}<Kotak isi gap={2}><B>{judul}</B>{typeof ket === 'string' ? <T s={16} w="sekunder">{ket}</T> : ket}</Kotak>{kanan && <View style={ringkas ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 8, rowGap: 2, maxWidth: '58%' } : { alignItems: 'flex-end', gap: 4, maxWidth: '54%' }}><DiKanan value>{kanan}</DiKanan></View>}</>;
+  const { sempit, kecil } = useLayar();
+  const panah = isValidElement(kanan) && kanan.type === ChevronRightIcon;
+  /* Nama yang panjang dapat selebar barisnya, angkanya turun ke sebelah keterangannya. Sama dengan di web. */
+  const panjang = kecil && !sempit && !ringkas && !panah && (lebar ?? (typeof judul === 'string' && judul.length > 20));
+  /* Panah saja nggak perlu pindah ke bawah. */
+  const turun = sempit && !!kanan && !panah;
+  const tulisan = typeof ket === 'string' ? <T s={16} w="sekunder">{ket}</T> : ket;
+  const isi = <>{depan}<Kotak isi gap={2}><B>{judul}</B>{panjang && kanan ? <Kotak baris gap={12} style={{ alignItems: 'flex-start' }}><View style={{ flex: 1 }}>{tulisan}</View><View style={{ alignItems: 'flex-end', gap: 4, maxWidth: '60%' }}><DiKanan value>{kanan}</DiKanan></View></Kotak> : tulisan}{turun && <Kotak baris lipat gap={8} style={{ paddingTop: 2 }}>{kanan}</Kotak>}</Kotak>{kanan && !turun && !panjang && <View style={ringkas ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 8, rowGap: 2, maxWidth: '58%' } : { alignItems: 'flex-end', gap: 4, maxWidth: '54%' }}><DiKanan value>{kanan}</DiKanan></View>}</>;
   return <Samping n={n}>{onTekan ? <Tekan skala={0.985} onTekan={onTekan} style={gaya}>{isi}</Tekan> : <View style={gaya}>{isi}</View>}{bawah && <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>{bawah}</View>}</Samping>;
 }
 const NADA = { aman: 'mint', tunggu: 'krem', penting: 'peach', biasa: 'abu' } as const;
@@ -44,4 +52,6 @@ export function Keadaan({ gambar, judul, children, tindakan }: { gambar: NamaGam
 }
 export const Gagal = ({ pesan, onUlang }: { pesan: string; onUlang: () => void }) => <Keadaan gambar="servis" judul="Yah, belum kebuka" tindakan={<Tombol teks="Coba lagi" onTekan={onUlang} />}>{pesan}</Keadaan>;
 /** Pasangan label dan nilai, satu baris satu. */
-export const Rinci = ({ isi, style }: { isi: readonly (readonly [string, ReactNode, string?])[]; style?: StyleProp<ViewStyle> }) => <View style={style}>{isi.map(([l, n, ket], i) => <Kotak key={`${l}${i}`} baris antara gap={14} style={{ minHeight: 44, paddingVertical: 5 }}><Kotak isi><T>{l}</T>{!!ket && <T s={15} w="sekunder">{ket}</T>}</Kotak>{typeof n === 'string' ? <B rata="right" style={{ flexShrink: 1, maxWidth: '62%' }}>{n}</B> : n}</Kotak>)}</View>;
+/** Nomor HP dan uang jangan patah di tengah, mengecil saja kalau hurufnya besar. */
+const UTUH = /^[-+]?(Rp)?[\d.,]+$/;
+export const Rinci = ({ isi, style }: { isi: readonly (readonly [string, ReactNode, string?])[]; style?: StyleProp<ViewStyle> }) => <View style={style}>{isi.map(([l, n, ket], i) => <Kotak key={`${l}${i}`} baris antara gap={14} style={{ minHeight: 44, paddingVertical: 5 }}><Kotak isi><T>{l}</T>{!!ket && <T s={15} w="sekunder">{ket}</T>}</Kotak>{typeof n === 'string' ? <B rata="right" {...(UTUH.test(n) && { numberOfLines: 1, adjustsFontSizeToFit: true })} style={{ flexShrink: 1, maxWidth: '62%' }}>{n}</B> : n}</Kotak>)}</View>;

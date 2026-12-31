@@ -90,7 +90,12 @@ func (x mall) approve() {
 
 func newMall(t *testing.T, products ...contract.Product) mall {
 	t.Helper()
-	s := newShop(t, "kelontong", 1).open("0").turnOn("toko_online")
+	return newMallOf(newShop(t, "kelontong", 1).open("0").turnOn("toko_online"))
+}
+
+func newMallOf(s shop) mall {
+	t := s.t
+	t.Helper()
 	x := mall{shop: s, slug: "toko-" + strings.ToLower(uuid.NewString()[:8]), door: storeDoor()}
 	x.client.on = x.door
 	passed(t, x.save(func(c *contract.StoreContent) {
@@ -382,10 +387,10 @@ func TestStoreOrders(t *testing.T) {
 	is(t, "resinya sampai", *read[contract.ShopOrderState](t, x.buyer("POST", "/orders/status", key)).Tracking, "R-1")
 	want(t, "fitur dimatikan", x.do("PUT", "~/modules/toko_online", m{"enabled": false}), 422, "STILL_USED")
 
-	// Harga naik sesudah dipesan: pembeli tidak bisa ditagih lebih.
+	// Harga naik sesudah dipesan: pembeli tidak bisa ditagih lebih, dan yang harganya tetap ada di TestStoreKeepsAgreedPrice.
 	late := x.order(storeOrder("5000", nil, want1(tea, 1)))
 	force(t, `UPDATE product_units SET price = 7000 WHERE tenant_id = $1 AND product_id = $2`, x.tenant, tea.Id)
-	want(t, "harga naik", x.accept(late.Id, m{"total": "7000"}), 422, "PRICE_UP")
+	want(t, "harga naik", x.accept(late.Id, m{"total": "7000"}), 422, "TOTAL_CHANGED")
 	force(t, `UPDATE product_units SET price = 5000 WHERE tenant_id = $1 AND product_id = $2`, x.tenant, tea.Id)
 	force(t, `UPDATE store_requests SET created_at = now() - interval '25 hours' WHERE id = $1`, late.Id)
 	want(t, "lewat sehari", x.accept(late.Id, m{"total": "5000"}), 422, "TOO_LATE")
@@ -615,6 +620,9 @@ func TestStoreChatRingsEachTime(t *testing.T) {
 	got := n.push.got["token-toko"]
 	is(t, "yang lama diganti", row(got[1].ID == got[0].ID, got[2].ID == got[0].ID), row(true, true))
 	is(t, "loncengnya satu baris", row(len(n.inbox(n.client).Items), n.inbox(n.client).Unread), row(1, 1))
+	place := read[contract.NotificationPlace](t, n.client.do("GET", "/v1/me/notifications/"+got[0].ID.String(), ""))
+	is(t, "yang ditekan menunjuk chatnya", row(place.SubjectId != nil && *place.SubjectId == id), row(true))
+	want(t, "orang lain menekan nomor yang sama", signup(t, "kelontong", 1).client.do("GET", "/v1/me/notifications/"+got[0].ID.String(), ""), 404, "NOT_FOUND")
 	for _, p := range got {
 		if s := p.Title + p.Body; strings.Contains(s, "Sari") || strings.Contains(s, "Masih") {
 			t.Error("nama atau isi chat ikut ke Google:", s)
@@ -647,7 +655,7 @@ func TestStoreChatRingsEachTime(t *testing.T) {
 	is(t, "sudah dibaca, angkanya hilang", menus(n.client), "[] 0 0")
 	say()
 
-	// Yang lama belum dibaca diingatkan sekali, bukan tengah malam, dan tidak kalau sudah dibaca.
+	// Yang lama belum dibaca diingatkan sekali, bukan tengah malam, dan tidak kalau sudah dibalas.
 	remind := func(at time.Time, waited string) int {
 		force(t, `UPDATE store_chats SET last_at = $2::timestamptz - $3::interval WHERE tenant_id = $1`, x.tenant, at, waited)
 		was := rang()
@@ -661,7 +669,10 @@ func TestStoreChatRingsEachTime(t *testing.T) {
 	is(t, "cukup sekali", remind(noon(), "3 hours"), 0)
 	say()
 	ok204(t, "dibaca lagi", x.do("POST", "/store/chats/"+id.String()+"/read", nil))
-	is(t, "yang sudah dibaca", remind(noon(), "2 hours"), 0)
+	is(t, "dibaca tapi belum dibalas", remind(noon(), "2 hours"), 1)
+	say()
+	passed(t, x.do("POST", "/store/chats/"+id.String()+"/messages", m{"id": uuid.New(), "text": "Masih, kak"}))
+	is(t, "yang sudah dibalas", remind(noon(), "2 hours"), 0)
 }
 
 // Chat sampai lewat sambungan yang terbuka, dan tiap pembeli cuma mendengar percakapannya sendiri.

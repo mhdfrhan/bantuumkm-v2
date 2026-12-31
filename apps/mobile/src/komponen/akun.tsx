@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Judul, Kotak, T } from '@/ui/dasar';
 import { Gambar, Logo, type NamaGambar } from '@/ui/gambar';
 import { Batang, Langkah, Lompat, Maju, Naik } from '@/ui/gerak';
-import { useKetik } from '@/ui/panel';
+import { GulungKetik, useKetik } from '@/ui/ketik';
 import { useLayar, W, type Warna } from '@/ui/warna';
 
 /** Kerangka masuk, lupa kata sandi, dan daftar: isian di satu sisi, benda 3D di sisi lain. */
@@ -22,7 +22,7 @@ export function RuangAkun({ judul, ket, gambar, alas, atas, langkah, kunci, arah
           <Lompat n={6} style={{ position: 'absolute', bottom: '7%', left: '6%' }}><Gambar nama={gambar[2]} u={luas * 0.45} style={{ transform: [{ rotate: '-8deg' }] }} /></Lompat>
         </View>
       )}
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: kecil ? 10 : 28, paddingTop: 20, paddingBottom: Math.max(aman.bottom, ketik) + 32 }}>
+      <GulungKetik ketik={ketik} tutup={dua ? Math.max(ketik - aman.bottom - 10, 0) : ketik} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: kecil ? 10 : 28, paddingTop: 20, paddingBottom: Math.max(aman.bottom, ketik) + 32 }}>
         <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', flexGrow: 1 }}>
           {atas ?? <Logo t={32} />}
           {langkah !== undefined && <Kotak baris gap={8} accessibilityLabel={`Langkah ${langkah} dari 3`} style={{ paddingTop: 20 }}>{[1, 2, 3].map((n) => <View key={n} style={{ flex: 1 }}><Batang bagian={langkah >= n ? 1 : 0} warna="terang" t={10} /></View>)}</Kotak>}
@@ -34,7 +34,7 @@ export function RuangAkun({ judul, ket, gambar, alas, atas, langkah, kunci, arah
             <Maju n={2} arah={arah}>{children}</Maju>
           </Langkah>}
         </View>
-      </ScrollView>
+      </GulungKetik>
     </View>
   );
 }

@@ -111,7 +111,8 @@ func (s Service) peekChat(ctx context.Context, w *workspace.Space, key string) (
 }
 
 func (s Service) peekOrder(ctx context.Context, w *workspace.Space, key string) (title, body string, err error) {
-	id, err := uuid.Parse(key)
+	at, _, _ := strings.Cut(key, ":")
+	id, err := uuid.Parse(at)
 	if err != nil {
 		return "", "", err
 	}
@@ -180,12 +181,13 @@ func (s Service) SendMessage(ctx context.Context, c workspace.Caller, ip netip.A
 		return out, err
 	}
 	if fresh {
-		if _, err := s.Guard.Attempt(ctx, "store_chat", x.business.String(), ip); err != nil {
+		if _, err := s.Guard.Attempt(ctx, "store_chat", x.business.String()+"|"+ip.String(), ip); err != nil {
 			return out, err
 		}
 	}
 	if err := s.visit(ctx, x, c, func(_ context.Context, p *workspace.Place) error {
-		if p.Writable() != nil || !x.IsOpen || !x.live.Chat || !s.owns(p) {
+		// Waktu tokonya tutup, pembeli tetap boleh bertanya. Yang berhenti cuma pesanannya.
+		if p.Writable() != nil || !x.live.Chat || !s.owns(p) {
 			return chatClosed
 		}
 		return nil

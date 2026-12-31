@@ -31,7 +31,7 @@ func TestEveryFlowAddsUp(t *testing.T) {
 	soon, later := slot(1, 10, 0), slot(1, 11, 0)
 	visit := m{"starts_at": soon}
 	for _, x := range []path{
-		{"T3", "kelontong", []string{"T1"}, "pesanan", nil, nil, 3, []string{"INVALID_INPUT>Dikirim", "Dikemas", "NOT_PAID>Selesai", "+20000", "Selesai"}},
+		{"T3", "kelontong", []string{"T1"}, "pesanan", nil, nil, 4, []string{"INVALID_INPUT>Dikirim", "Dikemas", "Siap diambil", "NOT_PAID>Selesai", "+20000", "Selesai"}},
 		{"T3", "kelontong", nil, "pesanan", nil, detail("kirim", "Jalan Mawar 4"), 5, []string{"+5000", "Dikemas", "Dikirim", "Diterima", "NOT_PAID>Selesai", "+15000", "Selesai"}},
 		{"T4", "online", []string{"T3"}, "pesanan", []m{nil}, detail("khas.pesanan_app", "SHP-1"), 5, []string{"Diterima", "NOT_PAID>Selesai", "+20000", "Selesai"}},
 

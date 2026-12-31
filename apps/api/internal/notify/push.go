@@ -141,9 +141,11 @@ func text(kind string, id uuid.UUID) Push {
 	case HelpAnswer:
 		p.Body = "Tim BantuUMKM udah ngebales pertanyaanmu. Tekan buat baca."
 	case StoreOrder:
-		p.Body = "Ada pesanan online baru. Dijawab sekarang, ya."
+		p.Body = "Ada pesanan online yang nunggu dijawab. Buka sekarang, ya."
 	case StoreChat:
-		p.Body = "Ada chat pembeli yang belum dibaca."
+		p.Body = "Ada chat pembeli yang nunggu dibalas."
+	case StoreTeam:
+		p.Body = "Tim kami udah ngecek toko online-mu. Tekan buat lihat hasilnya."
 	case NewDevice:
 		p.Body = "Akunmu masuk di perangkat baru. Cek sekarang, ya."
 	case HelpAsked:

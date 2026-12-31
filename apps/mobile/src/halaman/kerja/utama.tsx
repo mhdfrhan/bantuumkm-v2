@@ -39,7 +39,7 @@ export function Utama() {
   if (!kerja.dari.data) return kerja.dari.galat ? null : <Memuat baris={2} />;
   const semua = kerja.dari.data.isi.filter((k) => !k.dibatalkan);
   return (
-    <Naik n={2}><Kotak alas={temaPola(bisnis.pola).alas} r={28} p={20} gap={18}>
+    <Naik n={2}><Kotak alas={temaPola(bisnis.pola, bisnis.subkategori).alas} r={28} p={20} gap={18}>
       <Blok semua={semua} jalan={kerja.aktif(semua)} kini={kini} />
       {!cabangId && bisnis.cabang.length > 1 && <T s={16}>Ini di {bisnis.cabang.find((c) => c.id === cabang)?.nama}.</T>}
     </Kotak></Naik>
@@ -82,7 +82,7 @@ function Cucian({ jalan, kini }: Isi) {
   const puncak = Math.max(...rak.map((r) => r[1]), 1);
   return <>
     <Kepala angka={hariIni.length}>harus selesai hari ini{telat ? <>, <B w="bahaya">{telat} telat</B></> : ''}</Kepala>
-    {rak.length > 0 && <Kotak alas="putih" r={22} p={16} gap={11}>{rak.map(([r, n]) => <Kotak key={r} baris gap={12}><T s={16} style={{ width: 104 }} numberOfLines={1}>{r}</T><View style={{ flex: 1 }}><Batang t={14} bagian={n / puncak} warna={r === 'Siap diambil' ? 'terang' : 'hijau'} /></View><B angka rata="right" style={{ minWidth: 26 }}>{n}</B></Kotak>)}</Kotak>}
+    {rak.length > 0 && <Kotak alas="putih" r={22} p={16} gap={11}>{rak.map(([r, n]) => <Kotak key={r} baris gap={12}><T s={16} maxFontSizeMultiplier={1.1} style={{ width: 104 }} numberOfLines={1}>{r}</T><View style={{ flex: 1 }}><Batang t={14} bagian={n / puncak} warna={r === 'Siap diambil' ? 'terang' : 'hijau'} /></View><B angka rata="right" style={{ minWidth: 26 }}>{n}</B></Kotak>)}</Kotak>}
     <Pergi ke={[['Lihat proses', '/pekerjaan?bagian=proses'], ['Siap diambil', '/pekerjaan?bagian=siap-diambil']]} />
   </>;
 }

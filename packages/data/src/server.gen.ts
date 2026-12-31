@@ -5586,6 +5586,11 @@ export interface components {
             outlet_id?: string;
             module?: string;
             kind?: string;
+            /**
+             * Format: uuid
+             * @description Chat atau pesanan toko yang dimaksud. Kosong kalau kabarnya bukan soal itu
+             */
+            subject_id?: string;
         };
         PushDeviceRequest: {
             token: string;
@@ -7461,6 +7466,11 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "accepted" | "rejected" | "cancelled" | "expired";
             reason?: string;
+            /**
+             * @description Siapa yang membatalkan. Alasan yang ditulis staf tidak ikut
+             * @enum {string}
+             */
+            cancelled_by?: "buyer" | "shop";
             stage?: string;
             stages?: string[];
             receive: string;
@@ -7529,6 +7539,11 @@ export interface components {
             /** Format: int32 */
             version: number;
             addon: boolean;
+            /**
+             * Format: date-time
+             * @description Kapan fitur tambahan Toko online terakhir habis. Kosong kalau masih jalan atau belum pernah punya.
+             */
+            addon_ended?: string;
             recordable: boolean;
             pay_online: boolean;
             courier_ready: boolean;
@@ -8970,6 +8985,8 @@ export interface components {
             subscription_id?: string;
             /** @description Bahan titipan pelanggan */
             materials?: components["schemas"]["OrderMaterial"][];
+            /** @description Bahan yang benar-benar keluar dari stok buat produksi ini */
+            ingredients?: components["schemas"]["OrderIngredient"][];
             /** @description Lahir dari nota kasir. Uangnya sudah dihitung di nota itu. */
             from_till?: boolean;
             /** Format: int32 */
@@ -9347,6 +9364,11 @@ export interface components {
             carry: components["schemas"]["Carry"];
             sale?: components["schemas"]["Sale"];
             change: components["schemas"]["Rupiah"];
+        };
+        OrderIngredient: {
+            name: string;
+            unit: string;
+            quantity: components["schemas"]["Quantity"];
         };
         /** @description Milik pelanggan, jadi tidak pernah masuk stok atau modal. used, left, dan damaged diisi bersamaan. */
         OrderMaterial: {

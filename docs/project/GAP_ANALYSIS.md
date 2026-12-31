@@ -1,5 +1,5 @@
 # Perbandingan proyek dengan Blueprint v2
-Tanggal: 23 Des 2026.
+Tanggal: 23 Des 2026, sebelum server dibuat. Ini catatan waktu itu dan tidak diperbarui. Keadaan sekarang ada di [CURRENT_STATUS](CURRENT_STATUS.md).
 
 ## Sudah sesuai
 - Aplikasi web terpisah dari admin, satu backend Go direncanakan, pnpm workspace.

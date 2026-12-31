@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/money"
 	"bantuumkm/api/internal/plan"
 	"bantuumkm/api/internal/platform/db"
@@ -208,6 +209,12 @@ func (s Service) Start(ctx context.Context, c workspace.Caller, tenant, business
 			})
 			if err != nil {
 				return uuid.Nil, err
+			}
+			// Yang membeli toko online pasti mau memakainya, jadi menunya langsung ada begitu lunas. Halamannya sendiri memang boleh dibuka tanpa fitur tambahan.
+			if o.addon != nil && o.addon.Sku == workspace.Storefront {
+				if err := w.SetModule(ctx, dbgen.SetModuleParams{TenantID: tenant, BusinessID: business, ModuleKey: catalog.OnlineStore, Enabled: true}); err != nil {
+					return uuid.Nil, err
+				}
 			}
 			return in.ID, w.Audit(ctx, workspace.Change{Action: "billing.start", Object: in.ID, Business: &business, After: map[string]any{"number": in.Number, "title": o.lines[0].Title, "total": o.total}})
 		})

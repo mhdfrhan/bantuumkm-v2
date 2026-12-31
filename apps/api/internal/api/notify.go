@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -282,6 +283,22 @@ func (s server) RemovePushDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 // FindMyNotification cuma mencari di ruang usaha tempat orang ini masih bekerja.
+// subjectOf nomor chat atau pesanan toko dari kunci kejadiannya, supaya yang ditekan langsung kebuka di situ.
+func subjectOf(kind, key string) *uuid.UUID {
+	if kind != notify.StoreChat && kind != notify.StoreOrder {
+		return nil
+	}
+	parts := strings.Split(key, ":")
+	if len(parts) < 2 {
+		return nil
+	}
+	id, err := uuid.Parse(parts[1])
+	if err != nil {
+		return nil
+	}
+	return &id
+}
+
 func (s server) FindMyNotification(w http.ResponseWriter, r *http.Request, notificationId uuid.UUID) {
 	u := currentUser(r)
 	var spaces []dbgen.ListMyMembershipsRow
@@ -303,7 +320,7 @@ func (s server) FindMyNotification(w http.ResponseWriter, r *http.Request, notif
 			return err
 		})
 		if err == nil && found {
-			respond(w, r, nil, NotificationPlace{TenantId: x.TenantID, BusinessId: row.BusinessID, OutletId: row.OutletID, Module: row.Module, Kind: &row.Kind})
+			respond(w, r, nil, NotificationPlace{TenantId: x.TenantID, BusinessId: row.BusinessID, OutletId: row.OutletID, Module: row.Module, Kind: &row.Kind, SubjectId: subjectOf(row.Kind, row.EventKey)})
 			return
 		}
 	}

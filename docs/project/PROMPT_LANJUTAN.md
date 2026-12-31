@@ -6,17 +6,17 @@ Lanjutkan proyek BantuUMKM di `D:\Herd\bantuumkm\BantuUMKM`. Aku pemiliknya dan 
 3. Catatan ingatan ada di dua folder: `%USERPROFILE%\.claude\projects\D--Herd-bantuumkm\memory\MEMORY.md` dan `%USERPROFILE%\.claude\projects\D--Herd-bantuumkm-BantuUMKM\memory\MEMORY.md`. Akses server dan keamanannya cuma ada di situ. Repo GitHub-nya publik, jadi jangan disalin ke sana.
 4. Jalankan `git status` dan `git log -5`. Yang belum di-commit jangan dibuang atau ditimpa. `docs/promosi/` punya sesi lain, jangan disentuh.
 
-## Keadaan sekarang (30 Des 2026)
+## Keadaan sekarang (31 Des 2026)
 - Situs `bantuumkm.id` online, masa uji: pendaftaran terbuka, pembayaran masih simulasi.
 - Cabang kerja `server-berbagi`. Versi yang terpasang `545c285ff80a`, migrasi sampai 00066. Admin terbuka dari mana saja, dijaga kata sandi dan autentikator.
 - Servernya dipakai bersama dua proyek lain. BantuUMKM harus tetap terpisah dan tidak boleh mengganggu mereka.
-- Task 1 sampai 10 sisa MVP sudah terpasang. Task 11 menyala, tinggal dicoba dengan toko sungguhan. Task 12 belum.
+- Task 1 sampai 11 sisa MVP sudah terpasang dan dicoba. Sisa task 9 satu foto absen asli. Task 12 belum.
 
 Yang terbukti di server asli hari ini:
 - Lupa kata sandi lewat email, kode 6 angka, kucoba sendiri sampai masuk. Kode sebelumnya masuk kotak utama, bukan spam.
 - Kode lewat WA menyala dengan nomor asli. AI penjawab WA juga sudah kucoba di nomor asli. Nomornya tetap dua, terpisah.
 - Syarat dan privasi terbuka sebagai jendela waktu daftar.
-- Kabar ke tim: suratnya tercatat terkirim. Tanya aku apakah masuk ke kotak suratku.
+- Kabar ke tim: suratnya tercatat terkirim. Belum kulihat di kotak suratku.
 - Email Routing Cloudflare: enam alamat aktif. `halo@`, `bantuan@`, dan `kerjasama@` bisa dipakai membalas dari Gmail lewat Resend.
 
 ## Tanda semua task sisa MVP
@@ -25,10 +25,10 @@ Yang terbukti di server asli hari ini:
 | 1 sampai 8, cadangan luar, kabar tim, dan lainnya | ✅ Selesai dan terpasang |
 | 9. Foto di R2 | 🟡 Foto toko asli lolos. Foto absen asli belum dicoba |
 | 10. Notifikasi ke HP Android | ✅ Muncul di HP asliku. Ikon dan sambungan sudah dibetulkan. iPhone dan browser belum ada |
-| 11. Alamat toko `nama.bantuumkm.id` | 🟡 Menyala dan terbukti dari luar. Toko sungguhan belum dibuka dan dipesan |
-| 12. Aplikasi Android siap rilis | ⬜ Belum dimulai. Rencananya dulu, tunggu persetujuanku |
+| 11. Alamat toko `nama.bantuumkm.id` | ✅ Dicoba dengan `kopi-percobaan`: pesan, chat, status, dan bagikan ke WA |
+| 12. Aplikasi Android siap rilis | 🟡 Rencananya di `docs/rancangan/rencana-rilis-android.md`, menunggu persetujuanku. Belum ada kodenya selain lisensi |
 
-Tidak ada kode yang setengah jadi. Revisi dari percobaan toko sungguhan sudah terpasang di server. Urutan berikutnya: pasang aplikasi baru di HP asliku dan coba notifikasinya, tanya lima keputusan di `docs/rancangan/rencana-alur-toko.md`, pandu satu foto absen asli, lalu tulis rencana task 12 dan berhenti menunggu persetujuanku. Semua fitur diuji lagi memakai `docs/project/UJI_MENYELURUH.md` sesudah MVP selesai.
+Tidak ada kode yang setengah jadi. Revisi dari percobaan toko sungguhan sudah terpasang di server. Aplikasi barunya sudah terpasang di HP asliku. Urutan berikutnya: coba notifikasi pesanan dan chat di aplikasi itu, tanya lima keputusan di `docs/rancangan/rencana-alur-toko.md`, pandu satu foto absen asli, lalu bahas rencana task 12 yang menunggu persetujuanku. Semua fitur diuji lagi memakai `docs/project/UJI_MENYELURUH.md` sesudah MVP selesai.
 
 ## Task 9, foto disimpan di R2
 Kodenya teruji dengan R2 tiruan dan sudah terpasang, 30 Des 2026. R2 sudah tersambung, akun Cloudflare-nya terpisah dari akun domain. Keputusannya di `docs/decisions/0035-foto-di-r2.md`. Foto toko asli sudah dicoba dan lolos. Sisanya satu foto absen asli.
@@ -41,22 +41,22 @@ Kodenya jadi dan teruji di laptop dengan Google tiruan, 30 Des 2026. Terpasang d
 4. Sudah: akun layanan `kirim-notifikasi` dan kuncinya terpasang.
 5. Sudah: kabarnya muncul di HP asliku. Ikon dan sambungan yang macet dibetulkan sesudahnya, dan hasilnya kubilang bagus.
 
-## Task 11, alamat toko nama.bantuumkm.id: menyala
-Terpasang dan menyala 30 Des 2026, tandanya di `docs/rancangan/rencana-alamat-toko.md`. Sisanya satu toko sungguhan dibuka lewat alamatnya sendiri: pesan, chat, lacak, dan bagikan ke WA. Mematikannya: `sudo bantuumkm toko-copot`.
+## Task 11, alamat toko nama.bantuumkm.id: selesai
+Terpasang dan menyala 30 Des 2026, tandanya di `docs/rancangan/rencana-alamat-toko.md`. Sudah dicoba dengan `kopi-percobaan.bantuumkm.id`. Usahanya bernama "Usaha Percobaan Email", **jangan dihapus**. Mematikannya: `sudo bantuumkm toko-copot`.
 
 Sesudahnya task 12 rilis Android. Aplikasi HP wajib menampilkan lisensi OpenCV sebelum masuk Play Store. Jangan pindah task sebelum yang sekarang teruji.
 
 ## Masih terbuka
 Di awal sesi, sebutkan paling banyak tiga yang paling mendesak dan tanya mana yang sudah. Jangan diulang di tiap jawaban.
-- [ ] Hapus berkas kunci Firebase dari folder Downloads. Proyek Google `kirim-notifikasi` yang kosong boleh dihapus, jangan `bantuumkm-aa68f`.
-- [ ] Hapus kunci Resend lama yang pernah masuk chat. Jangan sampai yang dipakai server ikut terhapus.
-- [ ] Ganti Server Key dan Signature Key Midtrans sandbox, karena sempat masuk chat, lalu hapus berkas unduhannya.
+- [x] Berkas kunci Firebase dihapus, 31 Des 2026. Proyek Google `kirim-notifikasi` yang kosong boleh dihapus, jangan `bantuumkm-aa68f`.
+- [x] Kunci Resend lama dihapus, 31 Des 2026.
+- [x] Server Key dan Signature Key Midtrans sandbox diganti, 31 Des 2026.
 - [ ] Tes balas surat dari `kerjasama@`, dan pilihan balas di Gmail diganti ke "alamat yang sama dengan tujuan pesan".
 - [ ] Lihat tanda "sedang mengetik" di WA dari nomor asli.
 - [ ] Foto profil pengirim: akun Google memakai alamat `kode@`. Tertunda, Google membatasi verifikasi dari HP-ku. Ingatkan dan bantu nanti.
-- [ ] Hapus akun percobaan bernama "Usaha Percobaan Email" kalau sudah tidak dipakai. Tanya aku dulu.
+- [ ] Isi nomor WhatsApp Business dan kontak lain di admin, Pengaturan. Halaman Kontak masih kosong.
 
-Yang lebih jauh, seperti Midtrans, DOKU, Biteship, NIB, PSE, orang hukum, dan HP asli, daftarnya di `EXTERNAL_SETUP.md` dan `SEBELUM_RILIS.md`.
+Formulir Midtrans, DOKU, GoFood, dan Grab sudah kukirim, tinggal menunggu balasan. Yang lebih jauh, seperti Biteship, NIB, PSE, orang hukum, dan HP asli, daftarnya di `EXTERNAL_SETUP.md` dan `SEBELUM_RILIS.md`.
 
 **Jangan ditagih:** model AI berbayar (GPT, DeepSeek, atau lainnya) baru kubeli sesudah ada omzet. AI WA dibiarkan dulu.
 
@@ -83,4 +83,4 @@ Semuanya di `D:\Herd\bantuumkm\uji-sementara\alat`. Baca dulu sebelum dijalankan
 - `pasang-notif.cmd "alamat berkas"`: mengirim berkas kunci Firebase langsung ke server, dipakai pemilik.
 - `masa-uji` jangan pernah dijalankan lagi di server.
 
-Mulai dengan membaca berkas di atas, lalu ceritakan singkat keadaannya, sebut paling banyak tiga yang mendesak, lalu sebut sisa task 9 dan 11.
+Mulai dengan membaca berkas di atas, lalu ceritakan singkat keadaannya, sebut paling banyak tiga yang mendesak, lalu sebut sisa task 9 dan notifikasi toko.

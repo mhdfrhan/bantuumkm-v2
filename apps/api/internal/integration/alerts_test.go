@@ -43,6 +43,7 @@ func TestTeamHearsAboutTrouble(t *testing.T) {
 		force(t, `DELETE FROM backoffice.samples`)
 		force(t, `DELETE FROM backoffice.alerts`)
 		force(t, `DELETE FROM backoffice.alert_letters`)
+		force(t, `DELETE FROM identity.mail_outbox`) // surat sisa uji lain ikut dihitung macet
 	}
 	clean()
 	t.Cleanup(clean)

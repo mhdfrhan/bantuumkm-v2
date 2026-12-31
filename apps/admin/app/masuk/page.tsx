@@ -33,7 +33,7 @@ export default function Masuk() {
           {langkah === 'sandi' ? <>
             <h1 className="text-[clamp(2rem,6vw,2.75rem)] leading-[1.08] font-extrabold tracking-[-0.045em]">Khusus tim kami</h1>
             <p className="pt-3 pb-7 text-sekunder">Pakai email tim. Akun dashboard usaha nggak bisa dipakai di sini.</p>
-            <form onSubmit={kirim} noValidate className="grid gap-5">
+            <form method="post" onSubmit={kirim} noValidate className="grid gap-5">
               <Isian label="Email" name="email" type="email" autoComplete="username" required />
               <IsianSandi label="Kata sandi" name="sandi" autoComplete="current-password" required />
               <GalatUmum pesan={galat} />

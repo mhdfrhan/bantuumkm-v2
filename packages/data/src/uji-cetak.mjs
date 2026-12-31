@@ -1,6 +1,6 @@
 // Uji struk printer thermal 58 mm dan 80 mm. Jalankan: node src/uji-cetak.mjs
 import './uji-muat.mjs';
-const { susunStruk, keEscPos, hurufCetak, KOLOM, LOGO_CETAK, logoCetak } = await import('./cetak.ts');
+const { susunStruk, keEscPos, hurufCetak, KOLOM, LOGO_CETAK, logoCetak, labelKerja } = await import('./cetak.ts');
 let [salah, jumlah] = [0, 0];
 const cek = (benar, teks) => { jumlah += 1; if (!benar) { salah += 1; console.log('GAGAL', teks); } };
 const isi = {
@@ -48,6 +48,15 @@ cek(!jahat.some((x, i) => x === 0x1b && jahat[i + 1] === 0x70), 'nama barang bis
   const baris = susunStruk(isi, '58'), tanpa = keEscPos(baris, '58'), pakai = keEscPos(baris, '58', g);
   cek(pakai.length === tanpa.length + g.length + 4 && pakai.slice(2, 5).join() === '27,97,1' && pakai.slice(-20).join() === tanpa.slice(-20).join(), 'nota sesudah logo tetap sama');
   cek(keEscPos(baris, '58', new Uint8Array()).join() === tanpa.join(), 'logo gagal, nota tetap kecetak');
+}
+/* Label kerjaan: nomornya jadi kode batang, harganya nggak ikut, dan nomor ngawur nggak pernah dikirim ke printer. */
+{
+  const l = labelKerja({ nomor: '31-012', pelanggan: 'Bu Ani', judul: 'Cuci kiloan', barang: [{ nama: 'Kiloan', jumlah: '10.000', satuan: 'kg', harga: '7000' }], total: '70000', tenggat: '2027-01-02T10:00' });
+  const b = susunStruk(l, '58'), byte = [...keEscPos(b, '58')].join();
+  cek(b.filter((x) => x.kode).length === 1 && byte.includes([0x1d, 0x6b, 73, 8, 0x7b, 0x42, ...[...'31-012'].map((h) => h.charCodeAt(0)), 0x0a].join()), 'kode batang label');
+  cek(b.some((x) => /Kiloan +10 kg/.test(x.teks)) && !b.some((x) => /Rp|7\.?000/.test(x.teks)), 'jumlah utuh, harga nggak ikut');
+  cek(b.some((x) => /Selesai +02\/01\/2027 10\.00/.test(x.teks)), 'janji pakai tanggal');
+  cek(!susunStruk({ ...l, kode: '1\x1bp' }, '58').some((x) => x.kode), 'nomor ngawur ditolak');
 }
 if (salah) { console.log(`${salah} dari ${jumlah} gagal`); process.exit(1); }
 console.log(`Lolos: ${jumlah} pemeriksaan struk cetak`);

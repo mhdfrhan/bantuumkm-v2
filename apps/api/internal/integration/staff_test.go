@@ -366,6 +366,7 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"GET", "/notifications", ""},
 		{"GET", "/notifications/unread", ""},
 		{"POST", "/notifications/read", `{"until":"2099-01-01T00:00:00Z"}`},
+		{"POST", "/notifications/delete", `{"read":true}`},
 		{"GET", "/notification-settings", ""},
 		{"PUT", "/notification-settings", `{"muted":["stok_menipis"],"big_expense":"1"}`},
 		{"GET", "/payslips", ""},

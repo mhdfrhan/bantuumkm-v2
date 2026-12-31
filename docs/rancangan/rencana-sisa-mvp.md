@@ -14,7 +14,7 @@
 ## Dikerjakan tanpa menunggu siapa pun
 | No | Task | Kerugian yang dicegah | Selesai bila | Keadaan |
 |---|---|---|---|---|
-| 1 | Cadangan data ke luar server (R2) | Server rusak atau dibobol, data semua usaha hilang | Terkirim, dibaca ulang dan sama, gagal kirim ketahuan, bisa diambil lagi lalu dipulihkan ke database kosong | ✅ Terpasang. Belum terbukti: R2 sungguhan, menunggu akunnya |
+| 1 | Cadangan data ke luar server (R2) | Server rusak atau dibobol, data semua usaha hilang | Terkirim, dibaca ulang dan sama, gagal kirim ketahuan, bisa diambil lagi lalu dipulihkan ke database kosong | ✅ Terpasang. Kiriman terjadwal ke R2 berhasil 31 Des 2026. Belum: dipulihkan ke database kosong di server asli |
 | 2 | Tim dikabari kalau server bermasalah | Gangguan baru ketahuan sesudah pelanggan rugi | Kabar terkirim sekali per masalah, tidak membanjiri, tanpa data pelanggan | ✅ Terpasang. Suratnya terkirim dari server asli 30 Des 2026, menunggu pemilik memastikan masuk |
 | 3 | Hitungan yang masih bolong: poin untuk yang dibayar belakangan, retur paket yang isinya sudah diubah, nota dobel kalau jawaban server hilang | Stok, poin, atau uang usaha salah | Tiap kasus punya uji, termasuk diulang dan bersamaan | ✅ Terpasang |
 | 4 | Halaman yang belum lengkap: masa simpan cadangan di Privasi, lisensi OpenCV | Janji ke pelanggan tidak sesuai kenyataan | Isinya cocok dengan kode | ✅ Terpasang di situs. Aplikasi HP belum menampilkan lisensi |
@@ -23,7 +23,7 @@
 | 7 | Uji beban dan cek keamanan menyeluruh | Server jatuh di jam ramai | Batas kemampuannya terukur dan ditulis | ✅ Diukur di laptop. Belum terbukti: server asli dan membuka laporan |
 | 8 | Alat menutup masa uji: menghapus data percobaan dengan aman | Data asli ikut terhapus | Bawaannya cuma menghitung, dan menolak kalau ada uang sungguhan | ✅ Terpasang. Belum pernah dijalankan di server asli |
 
-**Keadaan 30 Des 2026:** task 1 sampai 8 sudah terpasang di server. Yang belum terbukti: kiriman ke R2 sungguhan dan batas kemampuan server asli.
+**Keadaan 30 Des 2026:** task 1 sampai 8 sudah terpasang di server. Yang belum terbukti: batas kemampuan server asli.
 
 ## Sebelum task 9 sampai 12
 Urutan dari pemilik, 30 Des 2026.
@@ -33,7 +33,7 @@ Urutan dari pemilik, 30 Des 2026.
 - [x] Email: catatan domain buat Resend sudah muncul di internet, dan server bisa tersambung ke Resend
 - [ ] Email: `bantuumkm.id` berstatus Verified di Resend, dilihat pemilik. Surat sungguhan sudah terkirim dari alamat ini
 - [x] Email: kunci diketik pemilik di server lewat `sudo bantuumkm email-pasang`, diterima Resend 30 Des 2026
-- [ ] Email: kunci lama yang pernah masuk chat sudah dihapus di Resend
+- [x] Email: kunci lama yang pernah masuk chat sudah dihapus di Resend, kata pemilik 31 Des 2026
 - [x] Email: kode sungguhan masuk ke kotak surat pemilik, bukan ke spam, 30 Des 2026
 - [x] Email: isi surat lebih lengkap dengan tombol ke tim, terpasang 30 Des 2026
 - [x] Email: `kode@` ditambahkan di Email Routing
@@ -51,8 +51,8 @@ Urutan dari pemilik, 30 Des 2026.
 |---|---|---|---|
 | 9 | Foto disimpan di R2 | Akun R2 | 🟡 Terpasang dan R2 tersambung 30 Des 2026. Foto toko asli lolos, foto absen asli belum dicoba |
 | 10 | Notifikasi ke layar HP | Proyek Firebase, HP asli | ✅ Terpasang versi `ed63bc2aaac1`, 30 Des 2026, teruji dengan Google tiruan. Kabarnya sampai di HP asli pemilik hari itu juga |
-| 11 | Alamat toko `nama.bantuumkm.id` | Izin mengubah Caddy, DNS, dan sertifikat | 🟡 [Rencananya](rencana-alamat-toko.md) selesai dipasang dan menyala 30 Des 2026. Sisanya satu toko sungguhan dibuka dan dipesan |
-| 12 | Aplikasi Android siap rilis | HP asli, printer asli, akun Play Store | ⬜ Belum |
+| 11 | Alamat toko `nama.bantuumkm.id` | Izin mengubah Caddy, DNS, dan sertifikat | ✅ [Rencananya](rencana-alamat-toko.md) selesai dipasang dan menyala 30 Des 2026. Dicoba dengan `kopi-percobaan`: pesan, chat, status, dan bagikan ke WA |
+| 12 | Aplikasi Android siap rilis | HP asli, printer asli, akun Play Store | 🟡 [Rencananya](rencana-rilis-android.md) ditulis 30 Des 2026, menunggu persetujuan |
 
 ## Menunggu pihak lain, jangan dibuat tebakan
 Pembayaran asli (Midtrans atau SumoPod), uang pembeli langsung ke usaha (Midtrans dan DOKU), kurir (Biteship), iPhone (Mac dan akun Apple), WA resmi, NIB, PSE, dan orang hukum.

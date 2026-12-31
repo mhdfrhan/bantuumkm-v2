@@ -3,6 +3,7 @@ import { Image, Platform, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { type IsiStruk, KOLOM, type LebarKertas, susunStruk } from '@bantu/data/cetak';
+import { garisKode, jalurKode, lebarKode } from '@bantu/data/label';
 import { B, Judul, Kotak, T, Tekan } from './dasar';
 import { LEPAS, rupiah } from './gerak';
 import { useLayar, W } from './warna';
@@ -42,6 +43,10 @@ export function Struk({ nama, ket, baris, total, children, bentuk = 'halus', log
   );
 }
 
+function KodeBatang({ kode }: { kode: string }) {
+  const garis = garisKode(kode);
+  return garis && <Svg width="75%" height={52} viewBox={`0 0 ${lebarKode(garis)} 1`} preserveAspectRatio="none" style={{ alignSelf: 'center', marginVertical: 6 }} accessibilityLabel={`Kode ${kode}`}><Path d={jalurKode(garis)} fill={W.teks} /></Svg>;
+}
 /** Contoh hasil printer thermal: hurufnya sama lebar dan jumlah per barisnya persis seperti di kertas. */
 export function KertasCetak({ isi, kertas }: { isi: IsiStruk; kertas: LebarKertas }) {
   const [l, ukur] = useState(0);
@@ -50,7 +55,7 @@ export function KertasCetak({ isi, kertas }: { isi: IsiStruk; kertas: LebarKerta
     <View style={{ gap: 10 }}>
       <Kotak alas="abu" r={24} style={{ padding: 16, alignItems: 'center' }}>
         <View style={{ backgroundColor: W.putih, width: '100%', maxWidth: kertas === '58' ? 330 : 460, paddingHorizontal: 12, paddingVertical: 20 }}>
-          <View onLayout={(e) => ukur(e.nativeEvent.layout.width)}>{l > 0 && susunStruk(isi, kertas).map((b, i) => <Text key={i} maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: u, lineHeight: u * (b.tinggi ? 2.1 : 1.45), fontWeight: b.tebal ? '700' : '400', color: W.teks, textAlign: 'center' }}>{(b.tengah ? b.teks.padStart((KOLOM[kertas] + b.teks.length) >> 1) : b.teks).padEnd(KOLOM[kertas], '\u00a0').replace(/ /g, '\u00a0')}</Text>)}</View>
+          <View onLayout={(e) => ukur(e.nativeEvent.layout.width)}>{l > 0 && susunStruk(isi, kertas).map((b, i) => (b.kode ? <KodeBatang key={i} kode={b.kode} /> : <Text key={i} maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: u, lineHeight: u * (b.tinggi ? 2.1 : 1.45), fontWeight: b.tebal ? '700' : '400', color: W.teks, textAlign: 'center' }}>{(b.tengah ? b.teks.padStart((KOLOM[kertas] + b.teks.length) >> 1) : b.teks).padEnd(KOLOM[kertas], '\u00a0').replace(/ /g, '\u00a0')}</Text>))}</View>
         </View>
       </Kotak>
       <T s={16} w="sekunder">Ini contoh hasilnya di kertas {kertas} mm. Belum ada kertas yang keluar.</T>

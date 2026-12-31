@@ -211,7 +211,7 @@ function Antrean({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const besok = awalHari(kini, 1);
   const jalan = kerja.aktif(isi);
   const dilayani = jalan.filter((k) => k.tahap === 'Hadir' && !berpaket(k));
-  const nunggu = jalan.filter((k) => (k.tahap !== 'Hadir' || berpaket(k)) && k.mulai && pada(k) < besok).sort((a, b) => pada(a) - pada(b));
+  const nunggu = jalan.filter((k) => (k.tahap !== 'Hadir' || berpaket(k)) && k.mulai && pada(k) < besok).sort((a, b) => pada(a) - pada(b) || (Number(a.rincian.antrean) || 0) - (Number(b.rincian.antrean) || 0));
   const langsung = nunggu.filter((k) => k.rincian.antrean);
   const janji = nunggu.filter((k) => !k.rincian.antrean);
   const nomor = Math.max(0, ...isi.filter((k) => k.mulai && pada(k) >= awalHari(kini)).map((k) => Number(k.rincian.antrean) || 0)) + 1;

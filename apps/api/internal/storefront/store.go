@@ -198,6 +198,14 @@ func (s Service) view(ctx context.Context, p *workspace.Place) (out contract.Sto
 			}
 		}
 	}
+	if !out.Addon {
+		end, err := p.LastStoreAddonEnd(ctx, dbgen.LastStoreAddonEndParams{TenantID: p.Tenant, BusinessID: &p.Business.ID})
+		if err == nil {
+			out.AddonEnded = &end
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return out, err
+		}
+	}
 	id := dbgen.CountWaitingStoreRequestsParams{TenantID: p.Tenant, BusinessID: p.Business.ID, After: time.Now().Add(-requestAge)}
 	if n, err := p.CountWaitingStoreRequests(ctx, id); err != nil {
 		return out, err
@@ -676,9 +684,9 @@ func (s Service) SetProduct(ctx context.Context, c workspace.Caller, at workspac
 
 // compose menyusun isi halaman dari harga dan stok sekarang. Tidak ada modal, jumlah stok, atau nama orang di dalamnya.
 func (s Service) compose(ctx context.Context, p *workspace.Place, x *store, content contract.StoreContent) (out contract.ShopPage, err error) {
-	alive := p.Writable() == nil && x.BlockedAt == nil && x.IsOpen
-	paid := alive && s.owns(p)
-	out = contract.ShopPage{Slug: x.slug, Business: p.Business.Name, Content: content, Open: alive, Orders: paid && content.Record && orders.TakesOnline(p), Chat: paid && content.Chat, Items: []contract.ShopItem{}}
+	alive := p.Writable() == nil && x.BlockedAt == nil
+	paid, open := alive && s.owns(p), alive && x.IsOpen
+	out = contract.ShopPage{Slug: x.slug, Business: p.Business.Name, Content: content, Open: open, Orders: paid && open && content.Record && orders.TakesOnline(p), Chat: paid && content.Chat, Items: []contract.ShopItem{}}
 	out.PayOnline = out.Orders && s.Pay != nil
 	if out.Orders && s.Courier != nil && content.Receive.Parcel {
 		_, err := p.FindStoreCourier(ctx, dbgen.FindStoreCourierParams{TenantID: p.Tenant, BusinessID: p.Business.ID})

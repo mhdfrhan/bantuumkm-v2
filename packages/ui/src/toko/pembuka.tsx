@@ -57,9 +57,9 @@ export function Banner(p: IsiModul) {
     case 'layer': return (
       <section className={cn('relative grid justify-items-center overflow-clip', TEPI, paling ? ATAS : 'pt-(--tk-dalam)')}>
         <h2 className="tk-judul max-w-[11ch] text-center text-[calc(clamp(3.25rem,11.2cqw,10rem)*var(--tk-skala))] leading-[0.94]!"><Kata teks={b.title} /></h2>
-        <span aria-hidden className="tk-apung relative -mt-[2cqw] block w-[min(78cqw,34rem)]"><span style={susul(1)} className="relative block aspect-[5/4] animate-naik overflow-hidden rounded-t-(--tk-sudut) [animation-duration:900ms]">{satu ? <Foto id={satu} besar segera alt="" className="absolute inset-0 size-full object-cover" /> : <Kosong nama={nama} className="absolute inset-0" />}</span></span>
+        <span aria-hidden className="tk-apung relative mt-[clamp(1rem,2.5cqw,2rem)] block w-[min(78cqw,34rem)] @3xl/toko:w-[min(44cqw,34rem)]"><span style={susul(1)} className="relative block aspect-[5/4] animate-naik overflow-hidden rounded-t-(--tk-sudut) [animation-duration:900ms]">{satu ? <Foto id={satu} besar segera alt="" className="absolute inset-0 size-full object-cover" /> : <Kosong nama={nama} className="absolute inset-0" />}</span></span>
         <div className="relative grid w-full justify-items-center gap-5 pb-[clamp(1.75rem,3.6cqw,3rem)] text-center @3xl/toko:absolute @3xl/toko:inset-x-0 @3xl/toko:bottom-0 @3xl/toko:grid-cols-2 @3xl/toko:items-end @3xl/toko:justify-items-stretch @3xl/toko:px-[clamp(2rem,4.5cqw,4.5rem)] @3xl/toko:text-left">
-          <div className="grid gap-4">{b.text && <p className="tk-ringkas max-w-[26ch] font-bold whitespace-pre-line">{b.text}</p>}</div><div className="@3xl/toko:justify-self-end"><TombolModul {...{ h, b, aksi }} /></div>
+          <div className="grid gap-4">{b.text && <p className="tk-ringkas max-w-[26ch] font-bold whitespace-pre-line @max-3xl/toko:pt-5 @3xl/toko:max-w-[20cqw]">{b.text}</p>}</div><div className="@3xl/toko:justify-self-end"><TombolModul {...{ h, b, aksi }} /></div>
         </div>
       </section>
     );

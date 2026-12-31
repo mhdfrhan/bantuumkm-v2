@@ -147,6 +147,8 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
   const lebarRak = dua ? lebarIsi - 16 - Math.min((lebarIsi - 16) * 0.4, 440) : lebarIsi;
   const kolom = Math.max(2, Math.floor((lebarRak + 12) / 166));
   const bawah = rel ? aman.bottom + 20 : Math.max(aman.bottom, 10) + TINGGI_NAV + 16;
+  const lebarKartu = (lebarRak - (kolom - 1) * 12) / kolom;
+  const rombongan = susunLajur(tampil, kolom, lebarKartu);
   const adaBilah = !dua && keranjang.length > 0;
   const isinya = <IsiKeranjang isi={keranjang} hitung={hitung} aturan={aturan} onAturan={pesanan?.ke ? undefined : draf.aturAturan} pesanan={!!pesanan} onUbah={ubah} pelanggan={pelanggan} petugas={petugas.data ?? []} />;
   /* Pelayan bantu pilih, terus catatannya dikirim ke kasir. Kalau itu cara utamanya, tombolnya yang paling besar. */
@@ -167,10 +169,10 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
         <BelumJelas onUbah={onUlang} />
         {kelompoknya.length > 2 && <View style={{ paddingBottom: 12 }}><Keping label="Kelompok" tepi={dua ? 0 : tepi} nyala="hijau" opsi={kelompoknya.map((k) => ({ nilai: k, teks: k }))} nilai={kelompok} onUbah={aturKelompok} /></View>}
         <FlatList
-          key={kolom} data={tampil} numColumns={kolom} keyExtractor={(b) => b.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} extraData={[keranjang, langganan]}
-          columnWrapperStyle={{ gap: 12 }} contentContainerStyle={{ gap: 12, paddingBottom: bawah + (adaBilah ? 72 : 0) }}
+          key={kolom} data={rombongan} keyExtractor={(r) => r[0]![0]!.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} extraData={[keranjang, langganan]}
+          contentContainerStyle={{ gap: 12, paddingBottom: bawah + (adaBilah ? 72 : 0) }}
           ListEmptyComponent={<T s={18} rata="center" style={{ paddingVertical: 36 }}>Nggak ketemu. Coba kata lain.</T>}
-          renderItem={({ item: b, index: n }) => <KartuBarang b={b} n={n} lebar={(lebarRak - (kolom - 1) * 12) / kolom} langganan={langganan} asal={aturan.asal} banyak={keranjang.filter((k) => k.barang.id === b.id).reduce((a, k) => a + (k.senilai ? 1000 : jumlahSah(k.jumlah) ? keRibu(desimal(k.jumlah)) : 0), 0)} satuan={keranjang.find((k) => k.barang.id === b.id)} onTekan={() => pilih(b)} />}
+          renderItem={({ item: lajur, index: r }) => <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>{lajur.map((isi, l) => <View key={l} style={{ gap: 12 }}>{isi.map((b, n) => <KartuBarang key={b.id} b={b} n={r ? 99 : n * kolom + l} lebar={lebarKartu} langganan={langganan} asal={aturan.asal} banyak={keranjang.filter((k) => k.barang.id === b.id).reduce((a, k) => a + (k.senilai ? 1000 : jumlahSah(k.jumlah) ? keRibu(desimal(k.jumlah)) : 0), 0)} satuan={keranjang.find((k) => k.barang.id === b.id)} onTekan={() => pilih(b)} />)}</View>)}</View>}
         />
       </View>
       {dua && (
@@ -222,6 +224,18 @@ function BelumJelas({ onUbah }: { onUbah: () => void }) {
     </Kotak>
   );
 }
+/** Tiap kartu setinggi isinya. Barang berikutnya masuk ke lajur yang paling pendek, jadi nggak ada ruang kosong. Dibagi per 24 barang supaya daftar panjang tetap ringan. */
+function susunLajur(isi: Barang[], kolom: number, lebar: number): Barang[][][] {
+  const baris = (teks: string, huruf: number) => Math.ceil((teks.length * huruf * 0.56) / (lebar - 32));
+  return Array.from({ length: Math.ceil(isi.length / 24) }, (_, r) => {
+    const lajur = Array.from({ length: kolom }, () => ({ isi: [] as Barang[], tinggi: 0 }));
+    for (const b of isi.slice(r * 24, r * 24 + 24)) {
+      const l = lajur.reduce((a, x) => (x.tinggi < a.tinggi ? x : a));
+      l.isi.push(b); l.tinggi += 160 + baris(b.nama, 17) * 24 + baris(`${rupiah(Number(b.satuan[0]!.harga))} / ${b.satuan[0]!.nama}`, 16) * 22;
+    }
+    return lajur.map((x) => x.isi).filter((x) => x.length);
+  });
+}
 function KartuBarang({ b, n, lebar, banyak, satuan, langganan, asal, onTekan }: { b: Barang; n: number; lebar: number; banyak: number; satuan?: BarisKeranjang; langganan?: string | null; asal: string; onTekan: () => void }) {
   const { aktif } = useRuang();
   const gambar = gambarBarang(b.nama);
@@ -230,13 +244,15 @@ function KartuBarang({ b, n, lebar, banyak, satuan, langganan, asal, onTekan }: 
   const lewat = habis && (b.stok === null || keRibu(b.stok) > 0);
   const s = b.satuan[0]!;
   const harga = hargaBerlaku(b, s, '0', { bertingkat: false, kelompok: langganan, asal: asal || null });
+  /* Satuannya sudah ada di baris sisa stok, jadi nggak ditulis dua kali. */
+  const satuanSama = layak !== null && !habis && s.nama === b.satuan_dasar;
   const u = lebar < 150 ? 68 : 84;
   return (
     <Naik n={n < 14 ? n / 2 : 0} style={{ width: lebar }}>
-      <Tekan mati={habis} onTekan={onTekan} label={`Tambah ${b.nama}, ${rupiah(Number(harga.harga))} per ${s.nama}`} luar={{ flex: 1 }} style={{ flex: 1, borderRadius: 26, backgroundColor: W.putih, padding: 13, borderWidth: 3, borderColor: banyak ? W.hijau : W.putih }}>
+      <Tekan mati={habis} onTekan={onTekan} label={`Tambah ${b.nama}, ${rupiah(Number(harga.harga))} per ${s.nama}`} style={{ borderRadius: 26, backgroundColor: W.putih, padding: 13, borderWidth: 3, borderColor: banyak ? W.hijau : W.putih }}>
         <View style={{ height: u + 4, alignItems: 'center', justifyContent: 'center' }}>{gambar ? <Gambar nama={gambar} u={u} /> : <Kotak tengah alas="krem" r={24} style={{ width: u - 8, height: u - 8 }}><T x s={26}>{b.nama.slice(0, 2)}</T></Kotak>}</View>
         <B style={{ paddingTop: 8 }}>{b.nama}</B>
-        <T s={16} angka>{Number(harga.harga) < Number(s.harga) && <T w="sekunder" style={{ textDecorationLine: 'line-through' }}>{rupiah(Number(s.harga))} </T>}{rupiah(Number(harga.harga))}<T w="sekunder"> / {s.nama}</T></T>
+        <Kotak baris lipat style={{ columnGap: 5 }}>{Number(harga.harga) < Number(s.harga) && <T s={16} w="sekunder" angka style={{ textDecorationLine: 'line-through' }}>{rupiah(Number(s.harga))}</T>}<T s={16} angka>{rupiah(Number(harga.harga))}</T>{!satuanSama && <T s={16} w="sekunder">{`/ ${s.nama}`}</T>}</Kotak>
         {layak !== null && <T s={15} w="sekunder">{lewat ? 'Udah lewat tanggal' : habis ? 'Habis' : `Sisa ${angkaBiasa(dariRibu(layak))} ${b.satuan_dasar}`}</T>}
         {banyak > 0 && <Lompat key={banyak} style={{ position: 'absolute', top: 8, right: 8 }}><Kotak tengah alas="hijau" r={17} style={{ minWidth: 34, height: 34, paddingHorizontal: 9 }}><T x s={16} w="putih">{satuan?.senilai ? rupiah(Number(satuan.senilai)) : angkaBiasa(dariRibu(banyak))}{satuan && !satuan.senilai && satuanBaris(satuan).id === s.id && /^kg$/i.test(s.nama) ? ' kg' : ''}</T></Kotak></Lompat>}
       </Tekan>

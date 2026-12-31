@@ -609,6 +609,7 @@ func TestProduction(t *testing.T) {
 	is(t, "produksi tidak menagih", o.Total, "0")
 	s.move(&o, "Hitung bahan", "Keluarkan bahan")
 	is(t, "bahan keluar", s.stock("Tepung"), "0")
+	is(t, "bahannya disebut", *o.Ingredients, []contract.OrderIngredient{{Name: "Tepung", Unit: "g", Quantity: 10000 * 1000}})
 	s.refuse("mundur sesudah bahan keluar", o, "move", m{"to": "Hitung bahan"}, 422, "ALREADY_DONE")
 	s.move(&o, "Proses", "Periksa hasil")
 	s.next(&o, "notes", detail("hasil_rusak", "101"))
@@ -772,4 +773,17 @@ func TestOrdersStayInTheirTenant(t *testing.T) {
 		want(t, path, b.act(b.client, o, path, body), 404, "NOT_FOUND")
 	}
 	is(t, "tetap belum dibayar", read[contract.Order](t, a.do("GET", "/orders/"+o.Id.String(), nil)).Paid, money.Rupiah(0))
+}
+
+// Dua karyawan yang mencatat antrean bersamaan melihat nomor yang sama di layarnya. Yang belakangan dapat nomor berikutnya, dan besoknya mulai dari satu lagi.
+func TestQueueNumbersNeverRepeat(t *testing.T) {
+	s := newShop(t, "barber", 1).open("0").turnOn("antrean")
+	come := func(at time.Time, n string) string {
+		t.Helper()
+		return s.order(m{"module": "jadwal", "customer": "Umum", "title": "Potong", "total": "30000", "starts_at": at, "ends_at": at.Add(time.Hour), "details": m{"antrean": n}}).Details["antrean"]
+	}
+	now := noon()
+	is(t, "hari ini", []string{come(now, "1"), come(now, "2"), come(now, "2"), come(now, "1"), come(now, "9"), come(now, "3")}, []string{"1", "2", "3", "4", "9", "10"})
+	is(t, "besok", []string{come(now.AddDate(0, 0, 1), "1"), come(now.AddDate(0, 0, 1), "1")}, []string{"1", "2"})
+	is(t, "yang bukan angka", come(now, "A7"), "A7")
 }

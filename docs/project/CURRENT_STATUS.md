@@ -1,13 +1,17 @@
 # Status sekarang
-Diperbarui 30 Des 2026.
+Diperbarui 31 Des 2026.
 
-**Terpasang 30 Des 2026, versi `545c285ff80a`:** revisi dari percobaan toko sungguhan dan isi notifikasi terkunci ([0037](../decisions/0037-isi-notifikasi-terkunci.md)). Migrasi baru 00064 sampai 00066. Aplikasi HP-nya belum dicoba di HP asli. Alur toko berikutnya menunggu lima keputusan pemilik ([rencananya](../rancangan/rencana-alur-toko.md)).
+**Dicek ke server asli 31 Des 2026:** toko percobaan `kopi-percobaan.bantuumkm.id` sudah menerima satu pesanan sampai jadi pesanan di kasir, dan chat dua arah. Cadangan terjadwal pertama sampai di R2 jam 02.00 WIB. Belum ada absen sama sekali, dan belum ada pesanan atau chat sejak aplikasi terbaru dipasang di HP pemilik.
 
-**Terpasang 30 Des 2026, versi `b9bf1cd077b2`, menyala:** task 11, alamat toko `nama.bantuumkm.id` ([rencananya](../rancangan/rencana-alamat-toko.md)). Terbukti dari luar, tapi belum dengan toko sungguhan.
+**Terpasang 30 Des 2026, versi `545c285ff80a`:** revisi dari percobaan toko sungguhan dan isi notifikasi terkunci ([0037](../decisions/0037-isi-notifikasi-terkunci.md)). Migrasi baru 00064 sampai 00066. Aplikasi HP-nya sudah terpasang di HP asli pemilik, notifikasi toko belum dicoba di sana. Alur toko berikutnya menunggu lima keputusan pemilik ([rencananya](../rancangan/rencana-alur-toko.md)).
+
+**Terpasang 30 Des 2026, versi `b9bf1cd077b2`, menyala:** task 11, alamat toko `nama.bantuumkm.id` ([rencananya](../rancangan/rencana-alamat-toko.md)). Dicoba dengan toko percobaan pemilik: pesan, chat, status, dan bagikan ke WA.
+
+**Uji menyeluruh 31 Des 2026:** 513 baris lolos, 1 tinggal dilihat ulang di aplikasi, 8 tidak bisa dicoba di laptop, 13 belum dan semuanya butuh HP tiruan ([daftarnya](UJI_MENYELURUH.md), [sambungannya](PETA_SAMBUNGAN.md), [keputusannya](../decisions/0038-aturan-pesanan-toko.md)). Semua temuan dibetulkan di laptop. Belum di-commit dan belum dipasang.
 
 **Terpasang 30 Des 2026, versi `ed63bc2aaac1`, kuncinya diterima Google:** task 10, kabar ke layar HP Android ([0036](../decisions/0036-notifikasi-hp.md)). Migrasi baru 00063. Teruji di laptop dengan Google tiruan. Proyek Firebase sudah ada. Kabarnya sudah muncul di HP asli pemilik.
 
-**Sebelumnya, 30 Des 2026:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer. R2 dan beban di server asli belum terbukti.
+**Sebelumnya, 30 Des 2026:** sisa MVP task 1 sampai 8 ([rencananya](../rancangan/rencana-sisa-mvp.md), [0034](../decisions/0034-cadangan-luar-dan-kabar-tim.md)). Teruji di komputer, dan R2 terbukti di server asli. Beban di server asli belum diukur.
 
 **Menyala di server asli 30 Des 2026:** kode lupa kata sandi lewat WA ([0029](../decisions/0029-kode-lewat-wa.md)) dan email ([0032](../decisions/0032-pengirim-email.md)), 6 angka.
 
@@ -27,13 +31,13 @@ Diperbarui 30 Des 2026.
 | Acuan | Blueprint v2. v1 sudah dihapus |
 | Situs publik | 13 halaman ditambah artikel. Harga, tulisan, tanya jawab, dan jenis usaha dibaca dari server, jadi ikut berubah dari admin |
 | Dashboard | 10 kategori dan 57 jenis usaha v2. 10 usaha contoh bisa dicoba dari halaman daftar dan masuk. Akun, karyawan, peran, cabang, fitur, pengaturan, semua halaman toko, Beranda, laporan, aktivitas, dan absensi sudah lewat server, begitu juga layar kerja semua kategori, paket, tagihan, fitur tambahan, alat kasir, dan bantuan. Versi contohnya tetap bisa dicoba dari localStorage |
-| Server | Laporan, absensi, nota tanpa internet, barang, stok, belanja, kasir, kas, retur, pelanggan, dan pengeluaran teruji. Akun, pemulihan, karyawan, undangan, peran, cabang, fitur, jatah paket, Sampah, dan audit teruji di PostgreSQL sementara. Email belum terkirim sungguhan. Sepuluh kategori terpisah dan bisa dijeda satu per satu, tapi aturan khasnya belum diisi. Belum dipasang di mana pun |
-| Toko online | Halaman, pesanan, chat, dan pengecekan tim jadi di web, aplikasi HP, dan admin. Bayar di halaman dan Biteship tersembunyi. Penjualannya masih draf |
-| Database | Lima puluh lima migrasi inti dan migrasi sepuluh kategori teruji dari database kosong. Belum ada database tetap |
-| Admin | Semua menu lewat server sendiri. Tim bisa membetulkan data usaha, tagihan, dan pengaturan tanpa membuka database. Ada pantauan server, cadangan terkunci, perawatan terjadwal, dan artikel. Kiriman cadangan ke R2 sudah dibuat, menunggu akunnya |
-| Aplikasi (`apps/mobile`) | Semua layar lewat server. Jualan tunai tanpa internet, PIN tiap orang, sidik jari, daftar HP, Sampah, kamera, printer Bluetooth, dan notifikasi di dalam aplikasi sudah jadi. Versi rilisnya jalan di emulator Android. HP asli, printer asli, dan iPhone belum dicoba. Versi contohnya tetap ada buat pengembangan |
+| Server | Laporan, absensi, nota tanpa internet, barang, stok, belanja, kasir, kas, retur, pelanggan, dan pengeluaran teruji. Akun, pemulihan, karyawan, undangan, peran, cabang, fitur, jatah paket, Sampah, dan audit teruji di PostgreSQL sementara. Email dan kode WA sudah terkirim sungguhan. Sepuluh kategori terpisah dan bisa dijeda satu per satu. Terpasang di server asli |
+| Toko online | Halaman, pesanan, chat, dan pengecekan tim jadi di web, aplikasi HP, dan admin. Bayar di halaman dan Biteship tersembunyi. Dicoba pemilik di server asli. Penjualannya masih uji coba buat satu usaha |
+| Database | 66 migrasi inti dan migrasi sepuluh kategori teruji dari database kosong, dan terpasang di server asli |
+| Admin | Semua menu lewat server sendiri. Tim bisa membetulkan data usaha, tagihan, dan pengaturan tanpa membuka database. Ada pantauan server, cadangan terkunci, perawatan terjadwal, dan artikel. Cadangan terkirim ke R2 asli sejak 30 Des 2026 |
+| Aplikasi (`apps/mobile`) | Semua layar lewat server. Jualan tunai tanpa internet, PIN tiap orang, sidik jari, daftar HP, Sampah, kamera, printer Bluetooth, dan notifikasi di dalam aplikasi sudah jadi. Versi rilisnya terpasang di HP asli pemilik, 30 Des 2026. Kamera absen, printer asli, dan iPhone belum dicoba. Versi contohnya tetap ada buat pengembangan |
 | Pembayaran langganan | SumoPod dan Midtrans jalan di mode uji, dipilih dari admin. Uang balik diajukan pelanggan, dicek tim, lalu dikirim manual. Belum menerima uang sungguhan: webhook dan kunci asli dipasang di Fase 9 |
-| AI | Isi otomatis di tambah barang, belanja, dan atur meja lewat server. Baru diuji dengan model tiruan, model asli menunggu kunci. Tanya AI dan cerita waktu daftar lewat server, sudah dicoba dengan NVIDIA asli 26 Des 2026 |
+| AI | Isi otomatis di tambah barang, belanja, dan atur meja lewat server. Baru diuji dengan model tiruan. Kuncinya sudah ada di server, tinggal dicoba. Tanya AI dan cerita waktu daftar lewat server, sudah dicoba dengan NVIDIA asli 26 Des 2026 |
 | Siap dipakai pelanggan | **Belum** |
 
 ## Hasil pemeriksaan terakhir
@@ -93,13 +97,13 @@ Diperbarui 30 Des 2026.
 ## Penghambat
 | Hal | Butuh |
 |---|---|
-| CI | Repo Git sudah ada sejak 24 Des 2026, pemeriksa otomatisnya belum dipasang (OPS-01) |
+| Pemeriksa otomatis | Sudah ada di GitHub (`cek.yml`), tapi cuma jalan di `main` dan pull request. Cabang `server-berbagi` belum ikut diperiksa. Menunggu izin pemilik |
 
 ## Berikutnya
 1. Pemilik mencoba semua alur tampilan, termasuk paket, absensi, dan modul khusus, lalu aplikasi di HP asli.
 2. Coba aplikasi, printer 58 dan 80 mm, sidik jari, dan kamera di HP Android asli. iPhone butuh Mac dan akun Apple.
 3. Kunci NVIDIA buat uji coba sudah ada di `.env`. T07-L perlu diuji dengan model asli: tepat atau tidaknya, dan berapa detik.
 4. Pemilik mengisi modal dan harga alat di admin, dan membawa Syarat serta Saldo ke orang hukum.
-5. Fase 9 sudah mulai, [rencananya](../rancangan/rencana-fase-9.md). Bagian A (berkas pemasangan server) selesai, lolos dipasang dari nol di GitHub. Berikutnya domain dan server.
+5. Fase 9 sudah mulai, [rencananya](../rancangan/rencana-fase-9.md). Bagian A (berkas pemasangan server) selesai, lolos dipasang dari nol di GitHub. Server dan domain sudah menyala. Sisanya mitra luar, daftarnya di [EXTERNAL_SETUP](EXTERNAL_SETUP.md).
 
 Sejak 25 Des 2026 orang UMKM masuk tanpa autentikator (0016), dan bayar lewat SumoPod atau Midtrans mode uji (0015).

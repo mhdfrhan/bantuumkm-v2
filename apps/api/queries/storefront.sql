@@ -114,8 +114,11 @@ UPDATE store_requests r SET sealed_buyer = NULL WHERE r.tenant_id = $1 AND r.sea
 DELETE FROM store_chats WHERE tenant_id = $1 AND last_at < now() - interval '90 days';
 
 -- name: HasOpenStoreOrder :one
-SELECT EXISTS (SELECT 1 FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
-  WHERE r.tenant_id = $1 AND r.business_id = $2 AND o.deleted_at IS NULL AND (o.closed_at IS NULL OR (o.cancelled_at IS NULL AND o.paid < o.total)));
+SELECT (EXISTS (SELECT 1 FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
+  WHERE r.tenant_id = $1 AND r.business_id = $2 AND o.deleted_at IS NULL AND (o.closed_at IS NULL OR (o.cancelled_at IS NULL AND o.paid < o.total)))
+  -- Yang terlanjur dipesan juga dihitung, jadi masih bisa diterima walau fitur tambahannya barusan habis.
+  OR EXISTS (SELECT 1 FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'pending' AND ((r.pay = 'whatsapp' AND r.created_at > now() - interval '24 hours')
+    OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid'))))::boolean;
 
 -- name: InsertStorePayment :exec
 INSERT INTO store_payments (tenant_id, business_id, id, request_id, provider, amount, qr, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
@@ -186,6 +189,10 @@ SELECT c.id, c.sealed_name, c.last_at, c.staff_unread, c.blocked_at, m.id AS mes
 JOIN LATERAL (SELECT x.id, x.member_id, x.sealed_text FROM store_messages x WHERE x.tenant_id = c.tenant_id AND x.chat_id = c.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) m ON true
 WHERE c.tenant_id = $1 AND c.business_id = $2 AND (c.last_at, c.id) < (sqlc.arg(before)::timestamptz, sqlc.arg(before_id)::uuid) ORDER BY c.last_at DESC, c.id DESC LIMIT sqlc.arg(size);
 
+-- name: LastStoreAddonEnd :one
+SELECT max(p.end_at)::timestamptz FROM addon_grants g JOIN addon_periods p ON p.tenant_id = g.tenant_id AND p.grant_id = g.id
+WHERE g.tenant_id = $1 AND g.sku = 'storefront' AND (g.business_id IS NULL OR g.business_id = $2) AND p.revoked_at IS NULL AND p.end_at <= now() HAVING max(p.end_at) IS NOT NULL;
+
 -- name: CountUnreadStoreChats :one
 SELECT count(*) FROM store_chats WHERE tenant_id = $1 AND business_id = $2 AND staff_unread > 0 AND blocked_at IS NULL;
 
@@ -248,4 +255,6 @@ WHERE s.business_id = $1 AND s.is_shown AND p.deleted_at IS NULL AND p.kind <> '
 SELECT small FROM store_images WHERE business_id = $1 AND id = $2;
 
 -- name: FindBuyerOfOrder :one
-SELECT id, sealed_buyer FROM store_requests WHERE tenant_id = $1 AND business_id = $2 AND order_id = sqlc.arg(order_id)::uuid AND sealed_buyer IS NOT NULL;
+-- target adalah pesanannya, atau nota bayarnya.
+SELECT r.id, r.sealed_buyer FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.sealed_buyer IS NOT NULL
+  AND r.order_id = coalesce((SELECT s.order_id FROM sales s WHERE s.tenant_id = $1 AND s.id = sqlc.arg(target)::uuid), sqlc.arg(target)::uuid);

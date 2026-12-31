@@ -3,6 +3,7 @@ import { TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } 
 import { hariIniTeks } from '@bantu/data/waktu';
 import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, EyeOffIcon, SearchIcon } from 'lucide-react-native';
 import type { Hasil } from '@bantu/data/tipe';
+import { useFokusIsian } from './ketik';
 import { B, Galat, Kotak, T, Tekan, Tombol, TombolIkon } from './dasar';
 import { Goyang } from './gerak';
 import { Panel } from './panel';
@@ -76,12 +77,13 @@ type Ketik = Umum & { name?: string; nilai?: string; awal?: string; onUbah?: (t:
 export function Isian({ name, nilai, awal = '', onUbah, jenis = 'teks', contoh, maks, panjang, mati, pilihIsi, isiOtomatis = 'off', ...u }: Ketik) {
   const [dalam, atur] = useState(awal);
   const [fokus, aturFokus] = useState(false);
+  const kelihatan = useFokusIsian();
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const isi = nilai ?? dalam;
   useKolom(name, isi, () => ref.current?.focus());
   return (
     <Bingkai {...u}>
-      <TextInput ref={ref} value={isi} onChangeText={(t) => { atur(t); onUbah?.(t); }} onFocus={() => aturFokus(true)} onBlur={() => aturFokus(false)} editable={!mati} maxLength={maks} placeholder={contoh} placeholderTextColor={W.sekunder} multiline={panjang} selectTextOnFocus={pilihIsi} autoComplete={isiOtomatis} accessibilityLabel={u.label} aria-invalid={!!u.salah || undefined} maxFontSizeMultiplier={1.35} {...KETIK[jenis]}
+      <TextInput ref={ref} value={isi} onChangeText={(t) => { atur(t); onUbah?.(t); }} onFocus={() => { aturFokus(true); kelihatan(); }} onBlur={() => aturFokus(false)} editable={!mati} maxLength={maks} placeholder={contoh} placeholderTextColor={W.sekunder} multiline={panjang} selectTextOnFocus={pilihIsi} autoComplete={isiOtomatis} accessibilityLabel={u.label} aria-invalid={!!u.salah || undefined} maxFontSizeMultiplier={1.35} {...KETIK[jenis]}
         style={[KOLOM, HURUF_KOLOM, { paddingVertical: 14 }, panjang && { minHeight: 116, textAlignVertical: 'top' }, fokus && { borderColor: W.hijau }, !!u.salah && { borderColor: W.bahaya }, mati && { opacity: 0.6 }]} />
     </Bingkai>
   );
@@ -90,12 +92,13 @@ export function IsianSandi({ name, baru, maks = 128, ...u }: Umum & { name: stri
   const [isi, atur] = useState('');
   const [lihat, aturLihat] = useState(false);
   const [fokus, aturFokus] = useState(false);
+  const kelihatan = useFokusIsian();
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   useKolom(name, isi, () => ref.current?.focus());
   return (
     <Bingkai {...u}>
       <View style={{ justifyContent: 'center' }}>
-        <TextInput ref={ref} value={isi} onChangeText={atur} onFocus={() => aturFokus(true)} onBlur={() => aturFokus(false)} secureTextEntry={!lihat} autoCapitalize="none" autoCorrect={false} spellCheck={false} maxLength={maks} autoComplete={baru ? 'new-password' : 'current-password'} accessibilityLabel={u.label} maxFontSizeMultiplier={1.35}
+        <TextInput ref={ref} value={isi} onChangeText={atur} onFocus={() => { aturFokus(true); kelihatan(); }} onBlur={() => aturFokus(false)} secureTextEntry={!lihat} autoCapitalize="none" autoCorrect={false} spellCheck={false} maxLength={maks} autoComplete={baru ? 'new-password' : 'current-password'} accessibilityLabel={u.label} maxFontSizeMultiplier={1.35}
           style={[KOLOM, HURUF_KOLOM, { paddingVertical: 14, paddingRight: 64 }, fokus && { borderColor: W.hijau }, !!u.salah && { borderColor: W.bahaya }]} />
         <View style={{ position: 'absolute', right: 7 }}><TombolIkon Ikon={lihat ? EyeOffIcon : EyeIcon} label={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} alas="kosong" w="sekunder" u={44} onTekan={() => aturLihat(!lihat)} /></View>
       </View>
@@ -106,15 +109,17 @@ export function IsianSandi({ name, baru, maks = 128, ...u }: Umum & { name: stri
 /** Kolom kecil di dalam baris keranjang, hitung stok, dan sejenisnya. Labelnya tidak terlihat. */
 export function Ketikan({ label, nilai, onUbah, jenis = 'desimal', alas = 'putih', salah, style, rata = 'center', besar, contoh, maks = 12, mati, onSelesai }: { label: string; nilai: string; onUbah: (t: string) => void; jenis?: Jenis; alas?: Warna; salah?: boolean; style?: TextInputProps['style']; rata?: 'center' | 'left' | 'right'; besar?: boolean; contoh?: string; maks?: number; mati?: boolean; onSelesai?: () => void }) {
   const [fokus, aturFokus] = useState(false);
-  return <TextInput value={nilai} onChangeText={onUbah} onFocus={() => aturFokus(true)} onBlur={() => { aturFokus(false); onSelesai?.(); }} selectTextOnFocus editable={!mati} maxLength={maks} placeholder={contoh} placeholderTextColor={W.sekunder} accessibilityLabel={label} aria-invalid={salah || undefined} maxFontSizeMultiplier={1.25} {...KETIK[jenis]}
+  const kelihatan = useFokusIsian();
+  return <TextInput value={nilai} onChangeText={onUbah} onFocus={() => { aturFokus(true); kelihatan(); }} onBlur={() => { aturFokus(false); onSelesai?.(); }} selectTextOnFocus editable={!mati} maxLength={maks} placeholder={contoh} placeholderTextColor={W.sekunder} accessibilityLabel={label} aria-invalid={salah || undefined} maxFontSizeMultiplier={1.25} {...KETIK[jenis]}
     style={[HURUF_KOLOM, { height: 48, minWidth: 0, borderRadius: 14, borderWidth: 2, borderColor: salah ? W.bahaya : fokus ? W.hijau : W.kosong, backgroundColor: W[alas], paddingHorizontal: 10, paddingVertical: 0, textAlign: rata, fontFamily: besar ? HURUF.x : HURUF.b, fontSize: besar ? 20 : 17 }, mati && { opacity: 0.55 }, style]} />;
 }
 export function Cari({ nilai, onUbah, teks, kanan, alas = 'putih', style }: { nilai: string; onUbah: (t: string) => void; teks: string; kanan?: ReactNode; alas?: Warna; style?: StyleProp<ViewStyle> }) {
   const [fokus, aturFokus] = useState(false);
+  const kelihatan = useFokusIsian();
   return (
     <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, height: 52, borderRadius: 26, borderWidth: 2, borderColor: fokus ? W.hijau : W.kosong, backgroundColor: W[alas], flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 5, gap: 10 }, style]}>
       <SearchIcon size={20} color={W.sekunder} />
-      <TextInput value={nilai} onChangeText={onUbah} onFocus={() => aturFokus(true)} onBlur={() => aturFokus(false)} placeholder={teks} placeholderTextColor={W.sekunder} accessibilityLabel={teks} role="searchbox" autoCorrect={false} returnKeyType="search" maxFontSizeMultiplier={1.25} style={[HURUF_KOLOM, { flex: 1, minWidth: 0, height: '100%', paddingVertical: 0 }]} />
+      <TextInput value={nilai} onChangeText={onUbah} onFocus={() => { aturFokus(true); kelihatan(); }} onBlur={() => aturFokus(false)} placeholder={teks} placeholderTextColor={W.sekunder} accessibilityLabel={teks} role="searchbox" autoCorrect={false} returnKeyType="search" maxFontSizeMultiplier={1.25} style={[HURUF_KOLOM, { flex: 1, minWidth: 0, height: '100%', paddingVertical: 0 }]} />
       {kanan}
     </View>
   );

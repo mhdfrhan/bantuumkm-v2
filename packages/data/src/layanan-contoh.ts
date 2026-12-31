@@ -424,7 +424,7 @@ function periksaKerjaan(i: Izin, modul: string, k: Parameters<Layanan['tambahKer
   const sesi = kelas ? (lama?.kelas_id === kelas.id && lama.mulai ? { mulai: lama.mulai, tenggat: lama.tenggat } : sesiBerikut(kelas)) : null;
   const mulai = kelas ? sesi?.mulai ?? null : waktu(k.mulai);
   const tenggat = kelas ? sesi?.tenggat ?? null : waktu(k.tenggat);
-  const pilihan = lama ? { ok: true as const, alur: cariAlur(lama.alur) } : alurBaru(i.bisnis, cabangnya(i), modul, { alur: k.alur, kelas_id: kelasId, rincian: k.rincian });
+  const pilihan = lama ? { ok: true as const, alur: cariAlur(lama.alur) } : (k as { dari_toko?: true }).dari_toko ? { ok: true as const, alur: cariAlur(k.alur) } : alurBaru(i.bisnis, cabangnya(i), modul, { alur: k.alur, kelas_id: kelasId, rincian: k.rincian });
   if (!pilihan.ok) return isianSalah({ alur: 'Cara ini nggak dipakai di cabangmu.' });
   const alur = pilihan.alur;
   /* Yang udah kejual tetap dilayani, yang baru butuh fitur tambahannya. */
@@ -535,7 +535,7 @@ function langkah({ i, k }: { i: Izin; k: Kerjaan }, tahap: string): Gagal | null
     if (k.modul === 'sewa' && k.kembali?.length && jumlahkan(sisaDiLuar(k)) > 0 && alur.indexOf('Dikembalikan') <= ke) return gagal('masih_di_luar', 'Masih ada yang belum balik. Terima dulu sisanya.');
     if (berpaket(k) && tahap === alur.at(-1) && (k.hadir?.length ?? 0) < jatahKelas(k) && !paketHangus(k)) return gagal('masih_jalan', 'Jatahnya belum habis. Kalau berhenti di tengah, batalin aja.');
     if (k.kelas_id && tahap === alur.at(-1) && (k.hadir?.length ?? 0) < jatahKelas(k)) return gagal('masih_jalan', 'Paketnya belum habis. Kalau berhenti di tengah, batalin aja.');
-    if (milikPola && HARUS_LUNAS[pola] === tahap && k.status_bayar !== 'lunas' && Number(k.total) > 0) return gagal('belum_lunas', `Belum lunas. Terima bayarannya dulu sebelum ke ${tahap}.`);
+    if ((milikPola ? HARUS_LUNAS[pola] : k.modul === 'pesanan' ? 'Selesai' : null) === tahap && k.status_bayar !== 'lunas' && Number(k.total) > 0) return gagal('belum_lunas', `Belum lunas. Terima bayarannya dulu sebelum ke ${tahap}.`);
     const syarat = syaratAlur(k, tahap);
     if (syarat) return gagal(syarat.kode, syarat.pesan);
     const bahan = tahap === alur.at(-1) && cariAlur(k.alur)?.titipan ? bahanBelum(k.bahan) : undefined;

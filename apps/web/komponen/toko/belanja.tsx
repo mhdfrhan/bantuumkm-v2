@@ -90,7 +90,7 @@ export function Belanja({ nama, awal }: { nama: string; awal: HalamanToko | null
 
   const wa = h.content.links.find((l) => l.kind === 'whatsapp') ?? null;
   /* Dicatat di sistem tokonya, dikirim lewat WA, atau cuma lihat-lihat lalu beli di tempat lain. */
-  const cara = h.orders && h.open ? 'catat' as const : wa ? 'wa' as const : null;
+  const cara = !h.open ? null : h.orders ? 'catat' as const : wa ? 'wa' as const : null;
   const baris = keranjang.flatMap((k) => { const b = h.items.find((x) => x.id === k.product_id), u = b?.units.find((x) => x.id === k.unit_id); return b && u ? [{ ...k, b, u }] : []; });
   const jumlah = baris.reduce((n, x) => n + x.quantity, 0), total = baris.reduce((n, x) => n + x.quantity * Number(x.u.price), 0);
   const gaya = gayaToko(h.content.theme) as CSSProperties;
@@ -133,7 +133,7 @@ export function Belanja({ nama, awal }: { nama: string; awal: HalamanToko | null
       }} />}</Panel>
       <Chat {...chat} buka={bagian === 'chat' && !!h.chat} onBuka={(y) => { if (!y) buka(''); }} toko={h.content.title} nama={gudang.baca().chat?.nama ?? gudang.baca().orang?.name ?? ''} />
       <Panel tengah buka={lapor} onBuka={bukaLapor} judul="Laporkan toko ini" ket="Yang ngecek tim BantuUMKM, dan tokonya nggak tahu siapa yang lapor.">{lapor && <Lapor kirim={toko.lapor} onBeres={() => { bukaLapor(false); kabari('Laporanmu udah masuk'); }} />}</Panel>
-      <TempatKabar />
+      <TempatKabar bawah={!barang && !lapor && bagian !== 'chat'} />
     </div>
   );
 }

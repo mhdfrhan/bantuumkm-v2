@@ -113,6 +113,9 @@ func newStudio(t *testing.T) *studio {
 	t.Cleanup(d.Close)
 	sql(t, `UPDATE identity.photo_moves SET next_at = 'infinity'`)
 	sql(t, `DELETE FROM identity.photo_drops`)
+	// Yang disimpan uji lain ada di R2 tiruan yang sudah mati, jadi di sini akan terhitung hilang.
+	force(t, `UPDATE store_images SET large = small, stored = NULL WHERE stored IS NOT NULL`)
+	force(t, `DELETE FROM attendance_photos WHERE stored IS NOT NULL`)
 	st := &studio{album: newAlbum(t), t: t, d: d}
 	st.mover = photos.Mover{DB: d, Box: box, Store: st.store()}
 	return st

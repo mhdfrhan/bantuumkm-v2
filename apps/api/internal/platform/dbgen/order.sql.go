@@ -902,6 +902,50 @@ func (q *Queries) ListOrderDebts(ctx context.Context, arg ListOrderDebtsParams) 
 	return items, nil
 }
 
+const listOrderIngredients = `-- name: ListOrderIngredients :many
+SELECT coalesce(m.origin_id, m.event_id)::uuid AS order_id, p.name, p.base_unit, (-sum(m.quantity))::qty AS quantity FROM stock_movements m JOIN products p ON p.tenant_id = m.tenant_id AND p.id = m.product_id
+WHERE m.tenant_id = $1 AND ((m.event_id = ANY ($2::uuid[]) AND m.kind = 'order') OR (m.origin_id = ANY ($2::uuid[]) AND m.kind = 'order_return'))
+GROUP BY 1, p.id, p.name, p.base_unit HAVING sum(m.quantity) < 0 ORDER BY 1, p.name, p.id
+`
+
+type ListOrderIngredientsParams struct {
+	TenantID uuid.UUID
+	Ids      []uuid.UUID
+}
+
+type ListOrderIngredientsRow struct {
+	OrderID  uuid.UUID
+	Name     string
+	BaseUnit string
+	Quantity money.Qty
+}
+
+// Bahan yang keluar buat produksi dan belum balik. Diambil dari catatan stoknya, jadi tidak ikut berubah kalau resepnya diganti.
+func (q *Queries) ListOrderIngredients(ctx context.Context, arg ListOrderIngredientsParams) ([]ListOrderIngredientsRow, error) {
+	rows, err := q.db.Query(ctx, listOrderIngredients, arg.TenantID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrderIngredientsRow{}
+	for rows.Next() {
+		var i ListOrderIngredientsRow
+		if err := rows.Scan(
+			&i.OrderID,
+			&i.Name,
+			&i.BaseUnit,
+			&i.Quantity,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrderStages = `-- name: ListOrderStages :many
 SELECT DISTINCT ON (order_id, stage) order_id, stage, created_at FROM order_stages WHERE tenant_id = $1 AND order_id = ANY($2::uuid[]) ORDER BY order_id, stage, id DESC
 `
@@ -1119,6 +1163,47 @@ func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]ListO
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listQueueNumbers = `-- name: ListQueueNumbers :many
+SELECT (details ->> 'antrean')::integer AS number FROM orders
+WHERE tenant_id = $1 AND business_id = $2 AND outlet_id = $3 AND module = 'jadwal' AND deleted_at IS NULL AND details ->> 'antrean' ~ '^[0-9]{1,6}$'
+  AND coalesce(starts_at, created_at) >= $4::timestamptz AND coalesce(starts_at, created_at) < $5::timestamptz
+`
+
+type ListQueueNumbersParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	Since      time.Time
+	Until      time.Time
+}
+
+// Nomor antrean yang sudah dibagikan di cabang itu hari itu. Yang batal tetap dihitung, karena orangnya telanjur memegang nomornya.
+func (q *Queries) ListQueueNumbers(ctx context.Context, arg ListQueueNumbersParams) ([]int32, error) {
+	rows, err := q.db.Query(ctx, listQueueNumbers,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.OutletID,
+		arg.Since,
+		arg.Until,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int32{}
+	for rows.Next() {
+		var number int32
+		if err := rows.Scan(&number); err != nil {
+			return nil, err
+		}
+		items = append(items, number)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

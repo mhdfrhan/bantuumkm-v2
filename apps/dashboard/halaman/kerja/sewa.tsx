@@ -7,6 +7,7 @@ import { Button } from '@bantu/ui/components/button';
 import { Lencana } from '@bantu/ui/components/daftar';
 import { Isian, IsianPilih } from '@bantu/ui/components/isian';
 import { ingatkan, kabari } from '@bantu/ui/components/kabar';
+import Link from 'next/link';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
 import { Pilihan } from '@bantu/ui/components/pilihan';
@@ -46,6 +47,7 @@ export function Sewa({ bagian }: { bagian: string | null }) {
 
 /* Satu baris untuk satu unit. Batangnya memanjang dari diambil sampai balik. */
 function Kalender({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; kerja: Kerja }) {
+  const { boleh } = useRuang();
   const kini = useKini();
   const [geser, aturGeser] = useState(0);
   const [baru, aturBaru] = useState<{ barang: Barang | null; mulai: number } | null>(null);
@@ -70,7 +72,7 @@ function Kalender({ isi, unit, kerja }: { isi: Kerjaan[]; unit: Barang[]; kerja:
     return baris;
   };
   const kosong = (b: Barang) => jalur(b).filter((r) => !r.some((x) => x.a <= kini && x.z > kini && x.k.tahap !== 'Tutup')).length;
-  if (!unit.length) return <Keadaan gambar="kamera" judul="Belum ada barang sewaan">Isi dulu barang dan jumlah unitnya di menu Barang dan layanan.</Keadaan>;
+  if (!unit.length) return <Keadaan gambar="kamera" judul="Belum ada barang sewaan" tindakan={boleh('katalog') && <Button asChild><Link href="/katalog">Isi barangnya</Link></Button>}>Isi dulu barang dan jumlah unitnya di menu Barang dan layanan.</Keadaan>;
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

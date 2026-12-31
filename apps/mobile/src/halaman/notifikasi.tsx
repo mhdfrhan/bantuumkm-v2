@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { router, useGlobalSearchParams } from 'expo-router';
 import { BellIcon, SlidersHorizontalIcon, TriangleAlertIcon } from 'lucide-react-native';
-import { hariNotif, rincianNotif } from '@bantu/data/notifikasi';
+import { hariNotif, rincianNotif, notifMasalah } from '@bantu/data/notifikasi';
 import type { Notifikasi } from '@bantu/data/tipe';
 import { formatJam } from '@bantu/data/waktu';
 import { contoh, layanan } from '@/lib/layanan';
@@ -72,8 +72,8 @@ export default function HalamanNotifikasi() {
         return <>
           {!isi.length && <Keadaan gambar="kopi" judul={saring === 'belum' ? 'Udah kebaca semua' : 'Belum ada notifikasi'}>Kabar baru bakal muncul di sini.</Keadaan>}
           {[...new Set(isi.map((n) => hariNotif(n.waktu)))].map((h) => <View key={h} style={{ gap: 9 }}><Judul s={18} style={{ paddingHorizontal: 12, paddingTop: 4 }}>{h}</Judul><Daftar>{isi.filter((n) => hariNotif(n.waktu) === h).map((n, i) => {
-            const Ikon = n.penting ? TriangleAlertIcon : BellIcon;
-            return <Baris key={n.id} n={Math.min(i, 12)} depan={<Kotak alas={n.penting ? 'peach' : 'terang'} tengah r={22} style={{ width: 44, height: 44 }}><Ikon size={20} color={W.teks} /></Kotak>} judul={n.judul} ket={n.ringkas} kanan={<><T s={16} w="sekunder">{formatJam(n.waktu)}</T>{!n.dibaca && <Lencana nada="aman" teks="Baru" />}</>} onTekan={() => { aturLihat(n); if (!n.dibaca) void tandai({ id: [n.id] }, (y) => y.id === n.id); }} />;
+            const Ikon = notifMasalah(n) ? TriangleAlertIcon : BellIcon;
+            return <Baris key={n.id} n={Math.min(i, 12)} depan={<Kotak alas={notifMasalah(n) ? 'peach' : 'terang'} tengah r={22} style={{ width: 44, height: 44 }}><Ikon size={20} color={W.teks} /></Kotak>} judul={n.judul} ket={n.ringkas} kanan={<><T s={16} w="sekunder">{formatJam(n.waktu)}</T>{!n.dibaca && <Lencana nada="aman" teks="Baru" />}</>} onTekan={() => { aturLihat(n); if (!n.dibaca) void tandai({ id: [n.id] }, (y) => y.id === n.id); }} />;
           })}</Daftar></View>)}
           {isi.some((n) => n.dibaca) && <View style={{ alignSelf: 'center' }}><TombolYakin teks="Hapus semua yang udah dibaca" yakin="Yakin? Nggak bisa dibalikin" onYakin={() => hapus({ dibaca: true }, (n) => n.dibaca)} /></View>}
           {!!lanjut && <Tombol gaya="kedua" mati={nunggu} teks={nunggu ? 'Tunggu sebentar' : 'Lihat yang lebih lama'} luar={{ alignSelf: 'center' }} onTekan={() => void lagi()} />}
@@ -81,7 +81,7 @@ export default function HalamanNotifikasi() {
       }}</Ambil>
       <Panel buka={pilih} onBuka={aturPilih} judul="Kabar yang mau kamu dapat">{pilih && <AturNotif onBeres={() => { aturPilih(false); dari.ulang(); }} />}</Panel>
       <Panel buka={!!x} onBuka={() => aturLihat(null)} judul={x?.judul ?? ''} ket={x?.ringkas} kaki={x ? <View style={{ gap: 8 }}>{!!x.buka && <Tombol u="besar" teks={x.buka.teks} onTekan={() => { aturLihat(null); router.replace(`/${x.buka!.modul}` as never); }} />}<TombolYakin key={x.id} teks="Hapus notifikasi ini" yakin="Yakin? Nggak bisa dibalikin" onYakin={() => hapus({ id: [x.id] }, (y) => y.id === x.id)} /></View> : undefined}>
-        {!!x && <View style={{ gap: 16 }}>{x.penting && <Lencana nada="tunggu" teks="Perlu dicek" />}{rincianNotif(x).map((r) => <View key={r.nama}><T s={16} w="sekunder">{r.nama}</T><B>{r.isi}</B></View>)}</View>}
+        {!!x && <View style={{ gap: 16 }}>{notifMasalah(x) && <Lencana nada="tunggu" teks="Perlu dicek" />}{rincianNotif(x).map((r) => <View key={r.nama}><T s={16} w="sekunder">{r.nama}</T><B>{r.isi}</B></View>)}</View>}
       </Panel>
     </Halaman>
   );

@@ -16,10 +16,10 @@ export const LEBAR_REL = 92;
  * `dua`: katalog dan keranjang muat berdampingan.
  */
 export function useLayar() {
-  const { width: lebar, height: tinggi } = useWindowDimensions();
+  const { width: lebar, height: tinggi, fontScale } = useWindowDimensions();
   const aman = useSafeAreaInsets();
   const rel = lebar >= 900 || (lebar > tinggi && tinggi < 500);
   const tepi = lebar < 600 ? 16 : 24;
   const isi = lebar - (rel ? LEBAR_REL + 12 + aman.left + aman.right : 0) - tepi * 2;
-  return { lebar, tinggi, aman, rel, tepi, isi, dua: rel && isi >= 600, pendek: tinggi < 500, kecil: lebar < 600, samping: lebar >= 700 };
+  return { lebar, tinggi, aman, rel, tepi, isi, dua: rel && isi >= 600, pendek: tinggi < 500, kecil: lebar < 600, /** HP kecil atau hurufnya digedein, jadi angka di kanan pindah ke bawah namanya. */ sempit: lebar / fontScale < 330, samping: lebar >= 700 };
 }

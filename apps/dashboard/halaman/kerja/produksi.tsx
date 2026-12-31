@@ -49,7 +49,7 @@ function Dapur({ isi, semua, kerja, segarkan }: { isi: Kerjaan[]; semua: Barang[
   return (
     <>
       <JudulBagian>Mau bikin apa?</JudulBagian>
-      <ul className="-mx-4 mb-8 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] sm:px-0">{jadi.map((b, n) => { const bisa = bisaBikin(b, semua); const g = gambarBarang(b.nama); return (
+      <ul className="-mx-4 mb-8 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] sm:px-0">{jadi.map((b, n) => { const bisa = bisaBikin(b, semua); const g = gambarBarang(b.nama); return (
         <li key={b.id} className="w-[230px] shrink-0 animate-naik snap-start sm:w-auto" style={urut(n)}><button type="button" disabled={!kerja.bisaAtur} onClick={() => aturBikin(b)} className="flex h-full w-full flex-col rounded-[2rem] bg-white p-5 text-left transition-[scale] duration-150 ease-pegas enabled:active:scale-96">
           <span className="flex w-full items-start justify-between"><Gambar nama={g ?? 'pak'} kecil className="h-20 w-auto" /><span className="text-right text-base text-sekunder">Sisa jadi<b className="block text-lg text-teks tabular-nums">{b.stok === null ? '-' : angkaBiasa(b.stok)}</b></span></span>
           <b className="pt-3 text-lg leading-tight">{b.nama}</b><span className={cn('pt-1', bisa === 0 && 'font-bold text-bahaya')}>{bisa === null ? 'Resepnya belum diisi' : bisa ? `Bahan cukup buat ${angkaBiasa(String(bisa))} ${b.satuan_dasar}` : 'Bahannya habis'}</span>

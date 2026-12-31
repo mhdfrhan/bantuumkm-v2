@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -301,11 +302,14 @@ func (s Service) add(ctx context.Context, p *workspace.Place, in contract.AddOrd
 	if w.o.Charges, err = starting(p, in.Module, in.Delivery); err != nil {
 		return id, err
 	}
-	if err := w.pick(in.Flow, in.ClassId != nil, in.Details != nil && (*in.Details)[queue] != ""); err != nil {
+	if stranger && in.Module == OnlineBoard {
+		// Caranya dipilih server, dan boleh yang tidak ada di daftar cabangnya.
+		w.use(wayOf(in.Flow))
+	} else if err := w.pick(in.Flow, in.ClassId != nil, in.Details != nil && (*in.Details)[queue] != ""); err != nil {
 		return id, err
 	}
 	if err := w.fill(ctx, input{Assignee: in.AssigneeId, Class: in.ClassId, Customer: in.CustomerId, Name: in.Customer, Title: in.Title, Details: in.Details, Discount: in.Discount, Start: in.StartsAt, End: in.EndsAt, Lines: in.Lines,
-		Reason: in.Reason, Terms: in.Terms, Total: in.Total, Stranger: stranger}, true); err != nil {
+		Reason: in.Reason, Terms: in.Terms, Total: in.Total, Stranger: stranger, Agreed: stranger && in.Module == OnlineBoard}, true); err != nil {
 		return id, err
 	}
 	f := workspace.Form{}
@@ -376,6 +380,27 @@ func (w *work) claim(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// line memastikan dua orang tidak memegang nomor antrean yang sama. Nomor dari layar bisa kedaluwarsa kalau dua karyawan mencatat bersamaan, jadi yang belakangan dapat nomor berikutnya.
+func (w *work) line(ctx context.Context) error {
+	p, o := w.p, &w.o
+	n, err := strconv.Atoi(w.details[queue])
+	if o.Module != "jadwal" || err != nil {
+		return nil
+	}
+	day := time.Now()
+	if o.StartsAt != nil {
+		day = *o.StartsAt
+	}
+	day = day.In(p.Zone())
+	day = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
+	given, err := p.ListQueueNumbers(ctx, dbgen.ListQueueNumbersParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, Since: day, Until: day.AddDate(0, 0, 1)})
+	if err != nil || !slices.Contains(given, int32(n)) {
+		return err
+	}
+	w.details[queue] = strconv.Itoa(int(slices.Max(given)) + 1)
+	return nil
+}
+
 // insert menulis kerjaan barunya. Uang mukanya masuk sesudah ini lewat receive, jadi catatannya selalu ada.
 func (w *work) insert(ctx context.Context, prefix string) (err error) {
 	p, o := w.p, &w.o
@@ -385,6 +410,9 @@ func (w *work) insert(ctx context.Context, prefix string) (err error) {
 		}
 	}
 	if err := w.unseen(ctx); err != nil {
+		return err
+	}
+	if err := w.line(ctx); err != nil {
 		return err
 	}
 	if o.Module == "jadwal" && o.EndsAt != nil && !o.InClass && w.at(confirm) > w.at(o.Stage) && !w.skips("Tahan sementara") {

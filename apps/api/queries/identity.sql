@@ -71,6 +71,11 @@ UPDATE identity.sessions SET revoked_at = now() WHERE sessions.user_id = $1 AND 
 SELECT EXISTS (SELECT 1 FROM identity.known_devices d JOIN identity.users u ON u.id = d.user_id
   WHERE d.token_hash = $1 AND u.phone_e164 = $2 AND d.revoked_at IS NULL AND d.last_used_at > now() - interval '180 days');
 
+-- name: CountDeviceSignups :one
+-- Usaha lain yang didaftarkan dari perangkat ini tiga bulan terakhir.
+SELECT count(*) FROM identity.known_devices k JOIN identity.signups s ON s.user_id = k.user_id
+WHERE k.token_hash = sqlc.arg(token_hash) AND s.user_id <> sqlc.arg(user_id) AND s.created_at > now() - interval '90 days';
+
 -- name: SaveKnownDevice :exec
 INSERT INTO identity.known_devices (token_hash, user_id) VALUES ($1, $2)
 ON CONFLICT (token_hash, user_id) DO UPDATE SET last_used_at = now(), revoked_at = NULL;

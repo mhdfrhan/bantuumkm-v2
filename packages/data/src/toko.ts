@@ -1,7 +1,8 @@
 /** Toko online: pilihan modul dan tema, warna yang selalu terbaca, dan pesan yang dibawa ke WA. Pilihannya dari contracts/toko.json, sama dengan yang diperiksa server. */
 import isi from '../../../contracts/toko.json' with { type: 'json' };
 import { tautanWa } from './nota';
-import type { BarangTampil, BlokToko, HalamanToko, IsiToko, PesananToko, TautanToko, TemaToko } from './tipe';
+import type { BarangTampil, BlokToko, HalamanToko, IsiToko, PesananToko, TautanToko, TemaToko, TokoKu } from './tipe';
+import { formatPanjang } from './waktu';
 
 type Pilih = { kunci: string; nama: string };
 export type ModulToko = Pilih & { ket: string; ikon: string; gaya: Pilih[]; judul: boolean; teks: number; foto: number; isi: number; barang: number; tombol: boolean; maks: number };
@@ -9,7 +10,7 @@ export type TemplateToko = Pilih & { ket: string; tema: TemaToko; susunan: BlokT
 /** Menu kerja tempat pesanan toko diproses sesudah diterima. Sama dengan OnlineBoard di server. */
 export const PROSES_TOKO = 'pesanan';
 /** Dari notifikasi yang ditekan ke halamannya. Chat dan pesanan langsung ke tempatnya, yang lain dibuka dulu isinya supaya jelas soal apa. */
-export const keNotif = (id: string, jenis: string | null) => (jenis === 'toko_chat' ? 'toko_online?bagian=chat' : jenis === 'toko_pesan' ? 'toko_online?bagian=pesanan' : `notifikasi?buka=${id}`);
+export const keNotif = (id: string, jenis: string | null, perihal?: string | null) => (jenis === 'toko_chat' ? `toko_online?bagian=chat${perihal ? `&chat=${perihal}` : ''}&saat=${Date.now()}` : jenis === 'toko_pesan' ? `toko_online?bagian=pesanan&saat=${Date.now()}` : `notifikasi?buka=${id}`);
 export type TujuanToko = Pilih & { domain: string[]; contoh: string };
 export const ATURAN_TOKO = isi as unknown as { template: TemplateToko[]; modul: ModulToko[]; tautan: TujuanToko[]; tema: Record<'shape' | 'font' | 'density' | 'header' | 'product_card' | 'tone', Pilih[]>; batas: { modul: number; foto: number; tampil_gratis: number; tampil: number } };
 export const modulToko = (kunci: string) => ATURAN_TOKO.modul.find((m) => m.kunci === kunci);
@@ -126,6 +127,11 @@ export const pilihanToko = (h: HalamanToko, b: BlokToko) => (b.products.length ?
 export const fotoPembuka = (h: HalamanToko, b: BlokToko, banyak: number): string[] => (b.images.length ? b.images : [...new Set([...h.items.filter((x) => x.featured), ...h.items].flatMap((x) => x.images.slice(0, 1)))]).slice(0, banyak);
 /** Tautan barang didahulukan, sisanya ikut toko. */
 export const tautanBarang = (h: HalamanToko, b?: BarangTampil): TautanToko[] => [...(b?.links ?? []), ...h.content.links.filter((l) => !b?.links.some((x) => x.kind === l.kind))];
+/** Petunjuk di susunan awal. Selama belum diganti, bagiannya nggak ditampilkan ke pembeli. */
+export const CERITA_CONTOH = 'Tulis cerita singkat usahamu di sini.';
+/** Kabar di halaman penjual waktu fitur tambahannya udah habis. Halamannya sendiri tetap tampil. */
+export const habisToko = (t: Pick<TokoKu, 'addon' | 'addon_ended'>) => (!t.addon && t.addon_ended ? `Fitur Toko online-mu habis ${formatPanjang(t.addon_ended)}. Halamannya tetap tampil, tapi pembeli nggak bisa pesan atau chat dari sana.` : null);
+export const ketBuka = (t: Pick<TokoKu, 'addon' | 'open'>) => (!t.open ? 'Lagi tutup. Halamannya tetap bisa dilihat.' : t.addon ? 'Tokomu lagi buka.' : 'Halamannya tampil, tapi pembeli belum bisa pesan di sana.');
 /** Modul yang belum ada isinya nggak ditampilkan ke pembeli, jadi nggak ada kotak kosong. */
 export function blokBerisi(h: HalamanToko, b: BlokToko): boolean {
   switch (b.kind) {
@@ -134,7 +140,8 @@ export function blokBerisi(h: HalamanToko, b: BlokToko): boolean {
     case 'products': return h.items.length > 0;
     case 'featured': return pilihanToko(h, b).length > 0;
     case 'gallery': return b.images.length > 0;
-    case 'story': case 'notice': return !!(b.text || b.images.length);
+    case 'story': return !!((b.text && b.text !== CERITA_CONTOH) || b.images.length);
+    case 'notice': return !!(b.text || b.images.length);
     case 'reasons': case 'faq': case 'steps': return b.items.length > 0;
     case 'info': return !!(h.content.hours || h.content.address);
     case 'links': return h.content.links.length > 0;
@@ -157,12 +164,12 @@ export const CARA_TERIMA: Record<string, string> = { pickup: 'Ambil sendiri', co
 /** Usul alamat dari nama toko. */
 export const usulAlamat = (nama: string) => nama.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
 export const STATUS_TOKO = { unmade: ['biasa', 'Belum dibuat'], draft: ['biasa', 'Belum terbit'], waiting: ['tunggu', 'Lagi dicek tim'], live: ['aman', 'Udah tayang'], blocked: ['penting', 'Ditutup tim'] } as const;
-export const STATUS_PESANAN_TOKO = { pending: ['tunggu', 'Nunggu dijawab'], accepted: ['aman', 'Diterima'], rejected: ['penting', 'Ditolak'], cancelled: ['biasa', 'Dibatalin pembeli'], expired: ['biasa', 'Kelewat waktunya'] } as const;
+export const STATUS_PESANAN_TOKO = { pending: ['tunggu', 'Nunggu dijawab'], accepted: ['aman', 'Diterima'], rejected: ['penting', 'Ditolak'], cancelled: ['biasa', 'Dibatalin'], expired: ['biasa', 'Kelewat waktunya'] } as const;
 export const KURIR_TOKO = { asking: 'Lagi panggil kurir', booked: 'Kurirnya udah dipesan', picked: 'Udah diambil kurir', moving: 'Lagi di jalan', done: 'Udah sampai', trouble: 'Ada kendala di kurir', failed: 'Kurirnya batal' } as const;
 /** Isian mana yang ada di tab Info toko. Sisanya di tab Tampilan. */
 export const DI_INFO_TOKO = /^(title|tagline|hours|address|ready_hours|links|areas|receive|slug|logo)/;
 /** Kenapa satu bagian belum tampil. */
-export const KURANG_BLOK: Record<string, string> = { categories: 'Bagian ini tampil kalau barangmu ada di lebih dari satu kelompok.', products: 'Bagian ini tampil sesudah ada barang yang ditampilkan.', info: 'Isi dulu jam buka atau alamatnya di tab Info toko.', links: 'Isi dulu tempat jualanmu di tab Info toko.', featured: 'Pilih barangnya di bawah, atau tandai sebagai pilihan di tab Barang.' };
+export const KURANG_BLOK: Record<string, string> = { categories: 'Bagian ini tampil kalau barangmu ada di lebih dari satu kelompok.', story: 'Bagian ini tampil sesudah kamu tulis ceritamu sendiri.', products: 'Bagian ini tampil sesudah ada barang yang ditampilkan.', info: 'Isi dulu jam buka atau alamatnya di tab Info toko.', links: 'Isi dulu tempat jualanmu di tab Info toko.', featured: 'Pilih barangnya di bawah, atau tandai sebagai pilihan di tab Barang.' };
 export const WARNA_TOKO = [['primary', 'Utama', 'Tombol dan tanda'], ['accent', 'Aksen', 'Panel dan kejutan'], ['background', 'Latar', 'Seluruh halaman'], ['card', 'Kartu', 'Alas isian']] as const;
 export const BENTUK_TOKO = [['shape', 'Sudut'], ['font', 'Huruf judul'], ['density', 'Jarak'], ['header', 'Kepala toko'], ['product_card', 'Kartu barang']] as const;
 /** Yang bisa dibuka sebuah tombol di toko ini. */

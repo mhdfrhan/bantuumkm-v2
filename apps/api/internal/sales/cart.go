@@ -247,7 +247,7 @@ func (b *bill) line(p *workspace.Place, in contract.CartLine, terms product.Term
 		if n = money.Qty(q); n == 0 {
 			return l, m, badLine("Uangnya kurang buat beli " + x.Name + ".")
 		}
-	} else if min := x.Row.MinQuantity; min != nil && !b.settled && u.Factor == 1000 && n < *min {
+	} else if min := x.Row.MinQuantity; min != nil && !b.settled && !terms.Agreed && u.Factor == 1000 && n < *min {
 		l.BilledQuantity = min
 	} else if gift {
 		l.BilledQuantity = &pay

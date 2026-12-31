@@ -215,8 +215,8 @@
      "images": [],
      "items": [
       {
-       "title": "Bisa kirim ke luar kota?",
-       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+       "title": "Harus bikin akun dulu?",
+       "text": "Nggak usah. Cukup isi nama dan nomor WA."
       },
       {
        "title": "Bayarnya gimana?",
@@ -528,8 +528,8 @@
      "images": [],
      "items": [
       {
-       "title": "Bisa kirim ke luar kota?",
-       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+       "title": "Harus bikin akun dulu?",
+       "text": "Nggak usah. Cukup isi nama dan nomor WA."
       },
       {
        "title": "Bayarnya gimana?",
@@ -578,7 +578,7 @@
      "style": "bento",
      "tone": "plain",
      "title": "Belanja harian, dari rumah aja",
-     "text": "Tinggal ambil atau diantar.",
+     "text": "Pilih, pesan, terus tinggal tunggu.",
      "images": [],
      "items": [],
      "products": [],
@@ -638,8 +638,8 @@
        "text": "Yang kamu lihat, itu yang kamu bayar."
       },
       {
-       "title": "Dekat dari rumahmu",
-       "text": "Bisa diambil atau diantar."
+       "title": "Nggak pakai akun",
+       "text": "Cukup nama dan nomor WA."
       },
       {
        "title": "Gampang ditanya",
@@ -854,8 +854,8 @@
      "images": [],
      "items": [
       {
-       "title": "Bisa kirim ke luar kota?",
-       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+       "title": "Harus bikin akun dulu?",
+       "text": "Nggak usah. Cukup isi nama dan nomor WA."
       },
       {
        "title": "Bayarnya gimana?",
@@ -973,8 +973,8 @@
      "images": [],
      "items": [
       {
-       "title": "Bisa kirim ke luar kota?",
-       "text": "Bisa. Ongkirnya dikabari sesudah pesananmu diterima."
+       "title": "Harus bikin akun dulu?",
+       "text": "Nggak usah. Cukup isi nama dan nomor WA."
       },
       {
        "title": "Bayarnya gimana?",
@@ -1821,6 +1821,38 @@
   "no-reply"
  ],
  "mirip": [
+  "pertamina",
+  "polisi",
+  "telkom",
+  "indomaret",
+  "alfamart",
+  "alfamidi",
+  "pegadaian",
+  "danamon",
+  "seabank",
+  "superbank",
+  "maybank",
+  "posindonesia",
+  "pospay",
+  "satpol",
+  "kejaksaan",
+  "kemensos",
+  "kemenkes",
+  "kementerian",
+  "pemprov",
+  "pemkot",
+  "pemkab",
+  "netflix",
+  "spotify",
+  "google",
+  "telegram",
+  "akulaku",
+  "kredivo",
+  "spaylater",
+  "traveloka",
+  "sicepat",
+  "anteraja",
+  "starlink",
   "shopee",
   "tokopedia",
   "lazada",
@@ -1864,6 +1896,12 @@
   "casino"
  ],
  "mirip_kata": [
+  "pln",
+  "tni",
+  "kpk",
+  "bpom",
+  "jne",
+  "jnt",
   "bca",
   "bri",
   "bni",

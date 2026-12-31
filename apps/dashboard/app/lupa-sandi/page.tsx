@@ -72,7 +72,7 @@ export default function LupaSandi() {
           <JalanLain tahap={tahap} cara={cara} onPilih={pilih} />
         </div>
       ) : (
-        <form onSubmit={kirim} noValidate className="grid gap-5">
+        <form method="post" onSubmit={kirim} noValidate className="grid gap-5">
           {tahap === 'sandi' && <>
             <p role="status" className="inline-flex min-h-12 animate-lompat items-center gap-2.5 justify-self-start rounded-full bg-mint py-1.5 pr-5 pl-2 font-bold" style={urut(6)}><span className="grid size-9 place-items-center rounded-full bg-hijau text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5"><path d="M5 13l4.5 4.5L19 7" pathLength={1} strokeDasharray={1} className="animate-gores" /></svg></span>{TULISAN_PULIH.cocok}</p>
             {/* Supaya pengelola kata sandi di browser nyimpennya di akun yang benar. */}

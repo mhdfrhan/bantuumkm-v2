@@ -40,6 +40,7 @@ const keKerjaan = (cabang: string, o: S['Order']): Kerjaan => ({
   ...(o.pickups?.length && { diambil: o.pickups.map((x) => ({ waktu: x.at, oleh: x.actor, jumlah: x.quantities })) }), ...(o.attended && { hadir: o.attended }), ...(o.terms?.length && { termin: o.terms.map((t) => ({ nama: t.name, jumlah: t.amount })) }),
   titipan: o.deposit ? { jumlah: o.deposit.amount, cara: CARA[o.deposit.method], kembali: o.deposit.returned ?? null } : null, izin_harga: o.approval ? { status: IZIN[o.approval.status], oleh: o.approval.actor, alasan: o.approval.reason, penyetuju: o.approval.approver ?? null } : null,
   ...(o.subscription_id && { bulanan_id: o.subscription_id }), ...(o.materials?.length && { bahan: o.materials.map((x) => ({ nama: x.name, satuan: x.unit, diterima: x.received, ...(x.used !== undefined && { dipakai: x.used, sisa: x.left ?? '0', rusak: x.damaged ?? '0' }) })) }),
+  ...(o.ingredients?.length && { bahan_keluar: o.ingredients.map((x) => ({ nama: x.name, satuan: x.unit, jumlah: x.quantity })) }),
   ...(o.flow && { alur: o.flow }), tahapan: o.stages, ...(o.planned?.length && { rencana: o.planned }),
   dibatalkan: o.cancelled ? { waktu: o.cancelled.at, oleh: o.cancelled.actor, alasan: o.cancelled.reason } : null,
 });

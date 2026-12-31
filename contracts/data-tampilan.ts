@@ -168,6 +168,7 @@ export interface Kerjaan {
   /** Diskon lewat batas. Selama menunggu, uangnya belum bisa diterima. */
   izin_harga?: { status: 'menunggu' | 'disetujui' | 'ditolak'; oleh: string; alasan: string; penyetuju: string | null } | null;
   revisi?: number;
+  /** Bahan yang benar-benar keluar dari stok, cuma di produksi. */ bahan_keluar?: { nama: string; satuan: string; jumlah: string }[];
   /** Tagihan dari langganan bulanan. Lahir langsung di tahap terakhir. */ bulanan_id?: Id | null;
   /** Bahan milik pelanggan. Cuma catatan, jadi nggak masuk stok. */ bahan?: BahanTitipan[];
   dibatalkan: { waktu: Waktu; oleh: string; alasan: string } | null;
@@ -819,7 +820,7 @@ export interface Layanan {
   daftarkanPerangkat(token: string, kunci?: string): Promise<Hasil<null>>;
   cabutPerangkat(): Promise<Hasil<null>>;
   /** Mencari usaha dan cabang dari notifikasi yang ditekan. */
-  cariNotif(id: Id): Promise<Hasil<{ ruang_id: Id; cabang_id: Id | null; modul: string | null; jenis: string | null }>>;
+  cariNotif(id: Id): Promise<Hasil<{ ruang_id: Id; cabang_id: Id | null; modul: string | null; jenis: string | null; /** Nomor chat atau pesanan tokonya. */ perihal?: string | null }>>;
   /** HP yang masuk ke akun ini. */
   hpMasuk(): Promise<Hasil<HpMasuk[]>>;
   keluarkanHp(id: Id): Promise<Hasil<null>>;
@@ -865,7 +866,7 @@ export type BarangTampil = { id: Id; name: string; category: string; story: stri
 export type HalamanToko = { slug: string; business: string; content: IsiToko; open: boolean; orders: boolean; chat: boolean; pay_online: boolean; courier_rates: boolean; items: BarangTampil[] };
 export type TokoKu = {
   /** Diurus dari cabang yang lagi dibuka. */ here: boolean; outlet: string; slug: string; url: string; status: 'unmade' | 'draft' | 'waiting' | 'live' | 'blocked'; open: boolean; /** Pesan dari tim. */ note: string; draft: IsiToko; live?: IsiToko;
-  /** Ada yang belum diterbitkan. */ changed: boolean; version: number; addon: boolean; /** Pesanannya bisa dicatat buat jenis usaha ini. */ recordable: boolean; pay_online: boolean; courier_ready: boolean; courier_connected: boolean; courier_hook?: string;
+  /** Ada yang belum diterbitkan. */ changed: boolean; version: number; addon: boolean; /** Kapan fitur tambahannya habis. Kosong kalau masih jalan atau belum pernah punya. */ addon_ended?: Waktu; /** Pesanannya bisa dicatat buat jenis usaha ini. */ recordable: boolean; pay_online: boolean; courier_ready: boolean; courier_connected: boolean; courier_hook?: string;
   shown: number; shown_limit: number; images: number; images_limit: number; waiting_orders: number; unread_chats: number; slug_free_at?: Waktu; clicks: { way: string; clicks: number }[];
 };
 export type FotoToko = { id: Id; width: number; height: number; used: boolean; at: Waktu };
@@ -890,7 +891,7 @@ export type PilihKurir = { company: string; service: string };
 export type HitungToko = { lines: { product_id: Id; unit_id: Id; quantity: number; note: string }[]; receive: 'pickup' | 'courier' | 'parcel'; area: string; postal_code?: string; courier?: PilihKurir };
 export type HasilHitung = UangTokoIsi & { rates?: (PilihKurir & { name: string; time: string; fee: Rupiah })[] };
 export type KirimPesananToko = HitungToko & Kunci & { name: string; phone: string; address: string; note: string; pay: 'whatsapp' | 'online'; total: Rupiah };
-export type KeadaanPesananToko = UangTokoIsi & { id: Id; number: string; status: StatusPesananToko; reason?: string; stage?: string; stages?: string[]; receive: string; area: string; pay: string; at: Waktu; paid: boolean; shipped_with?: string; tracking?: string; payment?: BayarToko };
+export type KeadaanPesananToko = UangTokoIsi & { id: Id; number: string; status: StatusPesananToko; reason?: string; cancelled_by?: 'buyer' | 'shop'; stage?: string; stages?: string[]; receive: string; area: string; pay: string; at: Waktu; paid: boolean; shipped_with?: string; tracking?: string; payment?: BayarToko };
 export type ObrolanToko = { messages: { id: Id; from: 'buyer' | 'shop'; text: string; at: Waktu }[]; blocked: boolean };
 export interface LayananPembeli {
   halaman(): Promise<Hasil<HalamanToko>>;

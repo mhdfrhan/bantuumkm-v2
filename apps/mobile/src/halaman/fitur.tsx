@@ -37,7 +37,7 @@ export default function Fitur() {
       <Petak kolom={lebar >= 760 ? 2 : 1} gap={8}>{pilihan.map((k) => {
         const m = cariModul(k)!;
         const kunci = kunciPaket(k);
-        if (kunci) return <Tekan key={k} skala={0.985} label={`${m.nama}, ada di paket ${kunci.paket}`} onTekan={() => aturNaik(kunci)} style={{ minHeight: 62, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: W.putih, flexDirection: 'row', alignItems: 'center', gap: 16 }}><Kotak isi gap={1}><B>{m.nama}</B><T s={16} w="sekunder">{m.guna}</T></Kotak><Lencana nada="tunggu" teks={`Paket ${kunci.paket}`} /></Tekan>;
+        if (kunci) return <Tekan key={k} skala={0.985} label={`${m.nama}, ada di paket ${kunci.paket}`} onTekan={() => aturNaik(kunci)} style={{ minHeight: 62, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: W.putih, gap: 4 }}><Kotak baris antara gap={12}><Kotak isi><B>{m.nama}</B></Kotak><Lencana nada="tunggu" teks={`Paket ${kunci.paket}`} /></Kotak><T s={16} w="sekunder">{m.guna}</T></Tekan>;
         /* Tetap nyala karena menu lain membutuhkannya. */
         const terkunci = aktif(k) && modul.some((x) => x.kunci !== k && cariModul(x.kunci)!.butuh.includes(k));
         return <Saklar key={k} alas="putih" judul={m.nama} ket={terkunci ? 'Dibutuhin menu lain, jadi tetap nyala.' : m.guna} nyala={aktif(k)} mati={ubah !== null || terkunci} onUbah={(v) => void atur(k, v)} />;

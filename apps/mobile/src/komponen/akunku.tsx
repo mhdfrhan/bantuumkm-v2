@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { layanan } from '@/lib/layanan';
 import { formatPanjang } from '@/lib/format';
@@ -7,6 +7,7 @@ import { useOrang } from '@/lib/orang';
 import { matikanSidik, nyalakanSidik, useBisaSidik, useSidik } from '@/lib/sidik';
 import { perluAjakEmail, tutupAjakanEmail } from '@bantu/data/ajakan-email';
 import { PEMILIK } from '@bantu/data/peran';
+import { KET_OPENCV, LISENSI_HURUF, LISENSI_OPENCV } from '@bantu/data/lisensi';
 import type { PesanWa } from '@bantu/data/tipe';
 import { hp, KODE_CONTOH } from '@/lib/sumber';
 import { KirimWa } from './kirim-wa';
@@ -70,7 +71,7 @@ function KartuEmail({ onTutup }: { onTutup: () => void }) {
     </Kotak>
   );
 }
-type Buka = 'email' | 'nomor' | 'pin' | 'sidik' | 'hp' | null;
+type Buka = 'email' | 'nomor' | 'pin' | 'sidik' | 'hp' | 'lisensi' | null;
 /** Urusan akun milik orangnya sendiri, bukan usahanya. Karyawan juga butuh, jadi dipakai di Pengaturan dan di menu akun. */
 export function Akunku({ tanpaKeluar }: { tanpaKeluar?: boolean }) {
   const { sesi: { pengguna }, muatUlang } = useRuang();
@@ -93,6 +94,11 @@ export function Akunku({ tanpaKeluar }: { tanpaKeluar?: boolean }) {
       {semua.length > 0 && baris('HP yang masuk', `${semua.length} HP masuk ke akunmu.`, 'Lihat', 'hp')}
       {!tanpaKeluar && <Tombol gaya="kedua" teks="Keluar dari akun" luar={{ alignSelf: 'flex-start' }} onTekan={() => void keluarAkun(router)} />}
       <TutupAkun />
+      <Tautan teks="Lisensi" onTekan={() => aturBuka('lisensi')} />
+      <Panel buka={buka === 'lisensi'} onBuka={() => aturBuka(null)} judul="Lisensi" ket="Karya orang lain yang ikut kami pakai, dan aturan pakainya.">
+        <View style={{ gap: 8 }}><B s={18}>OpenCV</B><T>{KET_OPENCV}</T>{LISENSI_OPENCV.map((x) => <T key={x} s={16} w="sekunder">{x}</T>)}</View>
+        <View style={{ gap: 2 }}><B s={18}>Huruf</B><T>Plus Jakarta Sans dipakai dengan SIL Open Font License 1.1.</T><Tautan teks="Baca lisensinya" onTekan={() => void Linking.openURL(LISENSI_HURUF).catch(() => ingatkan('Browsernya nggak kebuka. Coba lagi, ya.'))} /></View>
+      </Panel>
       <PanelEmail buka={buka === 'email'} tutup={() => aturBuka(null)} />
       <Panel buka={buka === 'nomor'} onBuka={() => aturBuka(null)} judul="Cek nomor WA-mu">{buka === 'nomor' && <CekNomor nomor={pengguna.nomor_wa} onBeres={async () => { aturBuka(null); await muatUlang(); kabari('Nomor WA-mu udah dicek'); }} />}</Panel>
       <Panel buka={buka === 'pin'} onBuka={() => aturBuka(null)} judul={aku?.pin ? 'Ganti PIN' : 'Bikin PIN'}>{buka === 'pin' && <BikinPinHp ganti={aku?.pin} onBeres={() => aturBuka(null)} />}</Panel>

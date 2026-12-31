@@ -262,6 +262,15 @@ func (s Service) Register(ctx context.Context, p Person, b Browser, create func(
 		if n == 0 {
 			return errOwned
 		}
+		if b.Device != "" {
+			n, err := q.CountDeviceSignups(ctx, dbgen.CountDeviceSignupsParams{TokenHash: b.Device.Hash(), UserID: user})
+			if err != nil {
+				return err
+			}
+			if n >= maxDeviceSignups {
+				return problem.New(403, "DEVICE_SIGNUPS", "Dari perangkat ini udah ada beberapa usaha yang daftar. Masuk ke akunmu yang lama, atau hubungi tim kami kalau memang usaha baru.")
+			}
+		}
 		if err := s.event(ctx, q, user, "terms_accepted", b); err != nil {
 			return err
 		}
@@ -272,6 +281,9 @@ func (s Service) Register(ctx context.Context, p Person, b Browser, create func(
 	}
 	return g, err
 }
+
+// maxDeviceSignups menahan masa coba yang diulang dengan nomor lain. Satu keluarga atau satu tempat servis HP masih bisa mendaftarkan beberapa usaha.
+const maxDeviceSignups = 3
 
 // Join dipakai penerima undangan. Yang nomornya sudah punya akun wajib memakai sandi akun itu.
 func (s Service) Join(ctx context.Context, p Person, tenant uuid.UUID, b Browser, fn func(context.Context, *dbgen.Queries, uuid.UUID) error) (Granted, error) {
