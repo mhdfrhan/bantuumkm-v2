@@ -219,3 +219,9 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 - [ ] Daftar bank di `contracts/bank.json` dicocokkan lagi dengan tabel terbaru Bank Indonesia. Kalau diubah, salin juga ke `apps/api/internal/billing/`.
 - [ ] Modal fitur tambahan yang masih **perkiraan** diisi angka aslinya di admin, Tagihan, Untung. Terutama tarif pesan WA dari kartu resmi Meta, harga AI dari penyedia final, dan bayaran tim per jam.
 - [ ] Pengeluaran rutin yang asli dicatat di admin, Tagihan, Pengeluaran: server, domain, gaji, dan aplikasi langganan.
+
+## Play Store
+- [ ] Kebijakan privasi dan syarat masih bertuliskan "Ini masih rancangan". Isinya disetujui pemilik, lalu `catatanAturan` diganti.
+- [ ] Kontak di admin diisi.
+- [ ] Kunci unggah dibuat pemilik, dan salinannya ada di dua tempat.
+- [ ] Usaha percobaan buat pemeriksa Google dibuat di server asli.

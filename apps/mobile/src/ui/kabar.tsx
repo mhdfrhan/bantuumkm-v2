@@ -5,6 +5,7 @@ import { CheckIcon, TriangleAlertIcon } from 'lucide-react-native';
 import { Kotak, T, Tekan } from './dasar';
 import { Lompat } from './gerak';
 import { useLayar, W } from './warna';
+import { tanpaBeli } from '@/lib/paket';
 
 type Aksi = { teks: string; jalankan: () => void };
 let kini: { id: number; teks: string; aksi?: Aksi; awas?: boolean } | null = null;
@@ -13,7 +14,7 @@ const siarkan = () => pendengar.forEach((f) => f());
 /** Kabar singkat setelah tindakan, di atas layar supaya tidak menutup tombol. `aksi` menambah satu tombol. */
 export function kabari(teks: string, aksi?: Aksi) { kini = { id: (kini?.id ?? 0) + 1, teks, aksi }; siarkan(); }
 /** Buat yang gagal atau perlu dibetulin, jadi tandanya bukan centang. */
-export function ingatkan(teks: string) { kini = { id: (kini?.id ?? 0) + 1, teks, awas: true }; siarkan(); }
+export function ingatkan(teks: string) { kini = { id: (kini?.id ?? 0) + 1, teks: tanpaBeli(teks), awas: true }; siarkan(); }
 /** Getar pendek supaya kasir tahu tekannya masuk tanpa melihat layar. */
 export const getar = (jenis: 'ringan' | 'beres' = 'ringan') => { if (Platform.OS !== 'web') void (jenis === 'beres' ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {}); };
 

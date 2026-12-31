@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { useGlobalSearchParams, useRouter } from 'expo-router';
+import { useGlobalSearchParams } from 'expo-router';
 import { ArrowUpRightIcon, QrCodeIcon, Share2Icon } from 'lucide-react-native';
 import { DI_INFO_TOKO, gantiTemplate, habisToko, ketBuka, namaTujuan, STATUS_TOKO } from '@bantu/data/toko';
 import type { TokoKu } from '@bantu/data/tipe';
@@ -48,8 +48,7 @@ function Mulai({ t, onBeres }: { t: TokoKu; onBeres: (t: TokoKu) => void }) {
 const TAB = [['pesanan', 'Pesanan'], ['chat', 'Chat'], ['barang', 'Barang'], ['tampilan', 'Tampilan'], ['info', 'Info toko']] as const;
 type Tab = (typeof TAB)[number][0];
 function Isi({ t, onToko, onUlang }: { t: TokoKu; onToko: (t: TokoKu) => void; onUlang: () => void }) {
-  const { cabang, hak, urusan } = useRuang();
-  const router = useRouter();
+  const { cabang, hak } = useRuang();
   const { tepi } = useLayar();
   const atur = hak('toko_online') === 'kelola';
   /* Dari Beranda bisa langsung ke Chat atau Pesanan. */
@@ -89,14 +88,14 @@ function Isi({ t, onToko, onUlang }: { t: TokoKu; onToko: (t: TokoKu) => void; o
     <Kepala {...{ t, atur, onToko }} />
     <Keping label="Bagian toko" tepi={tepi} nilai={tab} onUbah={aturTab} opsi={TAB.filter(([k]) => atur || k === 'pesanan' || k === 'chat').map(([k, nama]) => ({ nilai: k, teks: angka[k] ? `${nama} (${angka[k]})` : nama }))} />
     {atur && (r.kotor || t.changed) && <Kotak baris gap={8}>{r.kotor && <Tombol penuh gaya="putih" mati={!!sibuk} teks={sibuk === 'simpan' ? 'Lagi disimpan' : 'Simpan'} onTekan={async () => { aturSibuk('simpan'); if (await simpan()) kabari('Disimpan. Pembeli belum lihat sebelum diterbitkan'); aturSibuk(null); }} />}<Tombol penuh mati={!!sibuk || t.status === 'blocked' || (t.status === 'waiting' && !r.kotor)} teks={sibuk === 'terbit' ? 'Sebentar' : 'Terbitkan'} onTekan={() => void terbit()} /></Kotak>}
-    {(tab === 'pesanan' || tab === 'chat') && !t.addon && !t.addon_ended ? <DuaKolom kiri={<ContohFitur kunci="storefront" />} kanan={<Kartu judul={tab === 'chat' ? 'Chat langsung dari tokomu' : 'Pesanan masuk ke sini'}><T>Sekarang pembeli bisa lihat tokomu dan pindah ke WA atau tempat jualanmu yang lain. Biar pesanan dan chatnya masuk langsung ke sini, tambah fitur Katalog dan pesanan online.</T>{urusan.length > 0 && <Tombol teks="Lihat harganya" onTekan={() => router.replace('/tambahan' as never)} />}</Kartu>} />
+    {(tab === 'pesanan' || tab === 'chat') && !t.addon && !t.addon_ended ? <DuaKolom kiri={<ContohFitur kunci="storefront" />} kanan={<Kartu judul={tab === 'chat' ? 'Chat langsung dari tokomu' : 'Pesanan masuk ke sini'}><T>Sekarang pembeli bisa lihat tokomu dan pindah ke WA atau tempat jualanmu yang lain. Pesanan dan chat yang masuk langsung ke sini ada di fitur tambahan Katalog dan pesanan online, dan belum aktif di usahamu.</T></Kartu>} />
       : tab === 'pesanan' ? <DaftarPesanan toko={t} onUbah={onUlang} /> : tab === 'chat' ? <DaftarChat key={saat} toko={t} onUbah={onUlang} minta={minta === 'chat' ? chat : undefined} /> : tab === 'barang' ? <Barang toko={t} onUbah={onUlang} />
         : tab === 'info' ? <Info {...{ r, salah, onToko }} toko={t} /> : <Tampilan {...{ r, salah }} toko={t} onBarang={() => aturTab('barang')} />}
     <Panel buka={alamat} onBuka={aturAlamat} judul="Alamat tokomu apa?">{alamat && <FormAlamat toko={t} tombol="Pakai dan terbitkan" onBeres={(x) => { aturAlamat(false); onToko(x); void terbit(x); }} />}</Panel>
   </>;
 }
 function Kepala({ t, atur, onToko }: { t: TokoKu; atur: boolean; onToko: (t: TokoKu) => void }) {
-  const { cabang, urusan } = useRuang(), router = useRouter();
+  const { cabang } = useRuang();
   const ketuk = t.clicks.filter((c) => c.clicks > 0);
   const [qr, aturQr] = useState(false);
   return (
@@ -107,7 +106,7 @@ function Kepala({ t, atur, onToko }: { t: TokoKu; atur: boolean; onToko: (t: Tok
       {!!t.live && !!t.url && t.status !== 'blocked' && <Tombol gaya="kedua" Ikon={QrCodeIcon} teks="QR toko" onTekan={() => aturQr(true)} />}
       <Panel buka={qr} onBuka={aturQr} judul="QR tokomu" ket="Tempel di meja, bungkus, atau brosur. Yang mindai langsung masuk ke tokomu.">{qr && <KartuQr isi={t.url} judul={t.draft.title} ajakan="Pindai buat belanja" bawah={t.url.replace(/^https?:\/\//, '')} nama={`qr-${t.slug || 'toko'}`} />}</Panel>
       {!!t.note && <Kotak alas="peach" r={22} px={18} py={13}><B>Pesan dari tim kami</B><T>{t.note}</T></Kotak>}
-      {!!habisToko(t) && <Kotak alas="krem" r={22} px={18} py={13} gap={12}><T>{habisToko(t)}</T>{atur && urusan.length > 0 && <Tombol teks="Perpanjang" onTekan={() => router.push('/tambahan' as never)} />}</Kotak>}
+      {!!habisToko(t) && <Kotak alas="krem" r={22} px={18} py={13} gap={12}><T>{habisToko(t)}</T></Kotak>}
       {t.status === 'waiting' && <Kotak alas="krem" r={22} px={18} py={13}><T>{t.live ? 'Nama tokomu yang baru lagi dicek. Yang lama tetap tampil dulu.' : 'Toko pertama dicek dulu biar pembeli aman. Biasanya nggak sampai sehari, nanti kami kabari.'}</T></Kotak>}
       {!!t.live && atur && t.status !== 'blocked' && <Saklar judul="Terima pesanan" ket={ketBuka(t)} nyala={t.open} onUbah={async (ya) => { const h = await layanan.bukaToko(cabang, ya); if (h.ok) onToko(h.data); else ingatkan(h.galat.pesan); }} />}
       {ketuk.length > 0 && <View style={{ gap: 6 }}><T s={16} w="sekunder">Ditekan pembeli 30 hari terakhir</T><Kotak baris lipat gap={18}>{ketuk.map((c) => <Kotak key={c.way} baris gap={6}><T x s={22}>{c.clicks}</T><T>{namaTujuan(c.way)}</T></Kotak>)}</Kotak></View>}

@@ -17,6 +17,8 @@ POLA = {
     "sandi di alamat database": r"postgres(?:ql)?://[a-z_]+:(?!GANTI@|postgres@)[A-Za-z0-9_-]{8,}@(?!127\.0\.0\.1|localhost)[a-z0-9.-]+",
 }
 
+KUNCI = re.compile(r"\.(?:jks|keystore|p12|pfx)$|(^|/)sandi-terkunci", re.I)
+
 
 def tiruan(teks: str) -> bool:
     """Contoh di uji biasanya satu huruf yang diulang. Kunci asli hurufnya beragam."""
@@ -38,6 +40,7 @@ def uji():
         assert list(cari(x)), "pola tidak menangkap contohnya: " + x[:8]
     for x in ("Mid-server-" + "a" * 20, "SECRET_KEY=", "SECRET_KEY: ${SECRET_KEY:?}", "postgres://bantu_app:GANTI@localhost:5432/x"):
         assert not list(cari(x)), "contoh aman ikut tertangkap: " + x[:12]
+    assert KUNCI.search("apps/mobile/unggah.p12") and KUNCI.search("a/rilis.JKS") and not KUNCI.search("docs/kunci.md")
 
 
 uji()
@@ -48,6 +51,8 @@ for nama in filter(None, daftar):
     p = akar / nama
     if re.search(r"(^|/)\.env($|\.(?!example$))", nama):
         temuan.append(f"{nama}: berkas rahasia ikut Git")
+    if KUNCI.search(nama):
+        temuan.append(f"{nama}: berkas kunci ikut Git")
     if p.is_file() and p.stat().st_size < 3_000_000:
         temuan += [f"{nama}:{baris}: {apa}" for apa, baris in cari(p.read_text("utf-8", "ignore"))]
 print("\n".join(temuan) if temuan else f"Bersih, {len(daftar) - 1} berkas dicek.")

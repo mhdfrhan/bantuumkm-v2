@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { HIAS_POLOS, rapikanHias, sosmedNota } from '@bantu/data/nota';
 import { cariTambahan } from '@bantu/data/tambahan';
 import type { HiasNota } from '@bantu/data/tipe';
 import { ADA_ALAT, pilihLogo } from '@/lib/alat-hp';
 import { layanan } from '@/lib/layanan';
 import { B, Judul, Kotak, T, Tombol } from '@/ui/dasar';
-import { rupiah } from '@/ui/gerak';
 import { GalatUmum, Isian } from '@/ui/isian';
 import { kabari } from '@/ui/kabar';
 import { Pilihan } from '@/ui/pilihan';
@@ -21,7 +19,6 @@ const BENTUK = [{ nilai: 'halus', teks: 'Halus' }, { nilai: 'gerigi', teks: 'Ber
 export function AturNota({ onBeres }: { onBeres: () => Promise<void> }) {
   const LISENSI = cariTambahan('brand_receipt');
   const { bisnis } = useRuang();
-  const router = useRouter();
   const lama = bisnis.nota;
   const [isi, aturIsi] = useState({ alamat: lama.alamat, telepon: lama.telepon, penutup: lama.penutup });
   const [hias, aturHias] = useState<HiasNota>(lama.hias ?? HIAS_POLOS);
@@ -57,7 +54,7 @@ export function AturNota({ onBeres }: { onBeres: () => Promise<void> }) {
       <Isian label="Alamat" opsional maks={120} {...tulis('alamat')} />
       <Isian label="Nomor telepon atau WA" opsional jenis="tel" maks={30} {...tulis('telepon')} />
       <Isian label="Ucapan di bawah nota" opsional maks={80} contoh="Makasih, datang lagi ya" {...tulis('penutup')} />
-      <View style={{ paddingTop: 10 }}><Judul s={21}>{LISENSI.nama}</Judul><T w="sekunder">{data && !punya ? `Coba dulu aja, hasilnya kelihatan di contoh. Sekali beli ${rupiah(LISENSI.harga)}.` : ADA_ALAT ? 'Logonya ikut kecetak di kertas nota.' : 'Logo dan gaya notanya dipasang lewat web.'}</T></View>
+      <View style={{ paddingTop: 10 }}><Judul s={21}>{LISENSI.nama}</Judul><T w="sekunder">{data && !punya ? 'Coba dulu aja, hasilnya kelihatan di contoh.' : ADA_ALAT ? 'Logonya ikut kecetak di kertas nota.' : 'Logo dan gaya notanya dipasang lewat web.'}</T></View>
       {ADA_ALAT && <View style={{ gap: 10 }}><B>Logo usaha</B><Kotak baris lipat gap={10}>
         {!!logo && <Image source={{ uri: logo }} accessibilityLabel="Logo sekarang" resizeMode="contain" style={{ width: 76, height: 76, borderRadius: 18, backgroundColor: W.putih }} />}
         <Tombol gaya="kedua" teks={logo ? 'Ganti logo' : 'Pilih gambar'} onTekan={() => void ambilLogo()} />{!!logo && <Tombol gaya="polos" teks="Lepas" onTekan={() => aturLogoBaru(lama.logo ? null : undefined)} />}
@@ -72,7 +69,7 @@ export function AturNota({ onBeres }: { onBeres: () => Promise<void> }) {
         {!!isi.penutup && <T s={16} rata="center" style={{ paddingTop: 16 }}>{isi.penutup}</T>}
       </Struk>
       <GalatUmum pesan={galat} />
-      {cobaPremium && <Kotak alas="krem" r={24} p={18} gap={12}><T>Desain yang kamu coba ini ada di {LISENSI.nama}, {rupiah(LISENSI.harga)} sekali beli.</T><Tombol teks="Lihat fiturnya" onTekan={() => router.replace('/tambahan' as never)} /></Kotak>}
+      {cobaPremium && <Kotak alas="krem" r={24} p={18} gap={12}><T>Desain yang kamu coba ini ada di {LISENSI.nama}, dan belum aktif di usahamu.</T></Kotak>}
       <Tombol u="besar" gaya={cobaPremium ? 'kedua' : 'utama'} mati={sibuk || !data} teks={sibuk ? 'Lagi disimpan' : cobaPremium ? 'Simpan isi notanya aja' : 'Simpan'} onTekan={() => void simpan()} />
     </View>
   );

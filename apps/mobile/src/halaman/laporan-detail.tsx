@@ -12,7 +12,7 @@ import { Pilihan } from '@/ui/pilihan';
 import { Tren } from '@/ui/struk';
 import { useLayar, W } from '@/ui/warna';
 import { Catatan } from '@/komponen/alat';
-import { Isi, PanelNaikPaket } from '@/komponen/beli-paket';
+import { Isi, PanelKunciPaket } from '@/komponen/kunci-paket';
 import { DuaKolom } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { TanyaLaporan } from '@/komponen/tanya-laporan';
@@ -27,7 +27,7 @@ export function DetailTerkunci({ kunci }: { kunci: FiturPaket }) {
       <View style={{ gap: 6 }}><Judul s={26}>Laporan yang lebih detail</Judul><T>Laporan biasa tetap kebuka. Yang ini buat kamu yang mau tahu sampai ke tiap barangnya.</T></View>
       <View style={{ gap: 12 }}>{ISI_DETAIL.map((t) => <Isi key={t} teks={t} />)}</View>
       <Tombol u="besar" teks={`Lihat paket ${kunci.paket}`} onTekan={() => aturNaik(kunci)} />
-      <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} />
+      <PanelKunciPaket fitur={naik} onTutup={() => aturNaik(null)} />
     </Kartu>
   );
 }

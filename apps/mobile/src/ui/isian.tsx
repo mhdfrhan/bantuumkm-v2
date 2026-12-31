@@ -8,6 +8,7 @@ import { B, Galat, Kotak, T, Tekan, Tombol, TombolIkon } from './dasar';
 import { Goyang } from './gerak';
 import { Panel } from './panel';
 import { HURUF, W, type Warna } from './warna';
+import { tanpaBeli } from '@/lib/paket';
 
 /* Pengganti FormData: tiap isian bernama mendaftar ke formulirnya, jadi cara mengirimnya sama dengan di web. */
 type Kolom = { nilai: () => string; fokus?: () => void };
@@ -44,7 +45,7 @@ export function Formulir<X>({ kirim, onBeres, tombol, sibukTeks = 'Lagi disimpan
   }
   return <KonteksFormulir value={useMemo(() => ({ daftar }), [daftar])}><View style={{ gap: 20 }}>{children(salah)}<GalatUmum pesan={umum} /><Tombol u="besar" mati={sibuk} teks={sibuk ? sibukTeks : tombol} onTekan={() => void ajukan()} /></View></KonteksFormulir>;
 }
-export const GalatUmum = ({ pesan }: { pesan: string | null }) => (pesan ? <Goyang kunci={pesan}><Kotak alas="peach" r={16} px={18} py={13} accessibilityRole="alert"><B>{pesan}</B></Kotak></Goyang> : null);
+export const GalatUmum = ({ pesan }: { pesan: string | null }) => (pesan ? <Goyang kunci={pesan}><Kotak alas="peach" r={16} px={18} py={13} accessibilityRole="alert"><B>{tanpaBeli(pesan)}</B></Kotak></Goyang> : null);
 
 export function useKolom(nama: string | undefined, nilai: string, fokus?: () => void) {
   const f = use(KonteksFormulir);

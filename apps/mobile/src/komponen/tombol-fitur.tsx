@@ -3,7 +3,7 @@ import { LockIcon, type LucideIcon } from 'lucide-react-native';
 import type { FiturPaket } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
 import { Tombol, type GayaTombol } from '@/ui/dasar';
-import { PanelNaikPaket } from './beli-paket';
+import { PanelKunciPaket } from './kunci-paket';
 import { useRuang } from './ruang';
 
 /** Tombol buat kemampuan yang ada di paket tertentu. Pasangannya di web ada di `komponen/tombol-fitur.tsx`. */
@@ -14,6 +14,6 @@ export function TombolFitur({ kunci, teks, Ikon, gaya = 'putih', penuh, onBuka }
   if (terkunci && peran !== PEMILIK) return null;
   return <>
     <Tombol gaya={gaya} penuh={penuh} teks={teks} label={terkunci ? `${teks}, ada di paket ${terkunci.paket}` : undefined} Ikon={terkunci ? LockIcon : Ikon} onTekan={() => (terkunci ? aturNaik(terkunci) : onBuka())} />
-    <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); onBuka(); }} />
+    <PanelKunciPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); onBuka(); }} />
   </>;
 }

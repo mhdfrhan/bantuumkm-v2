@@ -13,7 +13,7 @@ import { getar, ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
-import { PanelNaikPaket } from './beli-paket';
+import { PanelKunciPaket } from './kunci-paket';
 import { LayarAbsen } from './layar-absen';
 import { useAmbil, useRuang } from './ruang';
 
@@ -78,6 +78,6 @@ export function AjakanAbsensi() {
       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 190 }}><Judul s={19}>Absensi karyawan</Judul><T s={16} w="sekunder">{nyala ? 'Lihat siapa yang masuk, telat, atau izin.' : 'Catat jam masuk, pulang, dan izin. Nyalain kalau kamu butuh.'}</T></View>
       {nyala ? <Tombol gaya="kedua" teks="Buka absensi" onTekan={() => router.replace('/absensi' as never)} /> : kunci ? <Tombol gaya="kedua" Ikon={LockIcon} teks={`Paket ${kunci.paket}`} onTekan={() => aturNaik(kunci)} /> : <Tombol mati={sibuk} teks="Nyalain" onTekan={() => void nyalain()} />}
     </Naik>
-    <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={nyalain} />
+    <PanelKunciPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={nyalain} />
   </>;
 }

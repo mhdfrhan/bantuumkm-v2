@@ -22,7 +22,6 @@ import { AjukanBalik, AturanBalik, PakaiSaldo } from './uang-balik';
 import { tanyaMelar } from '@bantu/data/pendengar';
 
 export const NADA_BAYAR: Record<StatusBayar, 'aman' | 'tunggu' | 'penting' | 'biasa'> = { menunggu: 'tunggu', dicek: 'tunggu', lunas: 'aman', gagal: 'penting', lewat: 'biasa', batal: 'biasa', dikembalikan: 'penting' };
-export const BayarDitutup = () => <Kotak alas="krem" r={26} px={20} py={16}><B s={18}>Pembayarannya belum dibuka</B><T>Harganya udah bisa dilihat. Nanti kami kabarin kalau udah bisa bayar dari sini.</T></Kotak>;
 /** Cuma alamat https yang boleh dibuka, walau datangnya dari server sendiri. */
 const alamatAman = (a: string | null | undefined) => (a && /^https:\/\/[\w.-]+(:\d+)?(\/|$)/i.test(a) ? a : null);
 const bukaAlamat = (a: string) => void Linking.openURL(a).catch(() => ingatkan('Halamannya belum bisa dibuka'));
@@ -39,8 +38,8 @@ const naik = (baru: OngkosBayar, tadi: OngkosBayar) => Number(baru.biaya ?? 0) >
 const kabarNaik = (p: Pembayaran) => `Biaya bayarnya barusan berubah, jadi totalnya sekarang ${rupiah(totalBayar(p))}. Uangmu belum kepotong.`;
 const LEBIH_BATAS = 'QRIS cuma bisa sampai Rp10 juta sekali bayar. Chat kami lewat menu Bantuan, nanti dibantu bayar pakai transfer.';
 
-/** Tombol dari rincian ke tagihannya. Nomornya dibuat sekali, jadi ketekan dua kali tetap satu tagihan. */
-export function MulaiBayar({ untuk, tawaran, onTagihan, onBasi }: { untuk: UntukBayar; tawaran: (OngkosBayar & { total: string; berlaku: string }) | null | undefined; onTagihan: (p: Pembayaran) => void; onBasi: () => void }) {
+/** Cuma buat alat kasir, karena barangnya dikirim. Paket dan fitur tambahan nggak dijual di aplikasi, lihat `lib/paket.ts`. Tombol dari rincian ke tagihannya. Nomornya dibuat sekali, jadi ketekan dua kali tetap satu tagihan. */
+export function MulaiBayar({ untuk, tawaran, onTagihan, onBasi }: { untuk: Extract<UntukBayar, { jenis: 'alat' }>; tawaran: (OngkosBayar & { total: string; berlaku: string }) | null | undefined; onTagihan: (p: Pembayaran) => void; onBasi: () => void }) {
   const { bisnis } = useRuang();
   const [id_kirim] = useState(idBaru);
   const [sibuk, aturSibuk] = useState(false);
@@ -81,6 +80,18 @@ function KartuQris({ p, sibuk, onBaru }: { p: Pembayaran; sibuk: boolean; onBaru
     </Kotak>
   );
 }
+
+/** Tagihan yang cuma dilihat: rinciannya, uang baliknya, dan minta uang balik. */
+export function LihatTagihan({ p, onUbah }: { p: Pembayaran; onUbah: () => void }) {
+  return <>
+    <Kotak baris antara lipat gap={10}><T w="sekunder">{p.nomor}</T><Lencana nada={NADA_BAYAR[p.status]} teks={kataStatus(p)} /></Kotak>
+    <RincianBayar isi={p} label={p.dibayar ? 'Udah dibayar' : 'Totalnya'} />
+    <DibalikIn p={p} />
+    {!!p.dibayar && <AjukanBalik key={p.status} p={p} onUbah={onUbah} />}
+  </>;
+}
+/* Uang balik cuma disebut udah dikirim kalau tim ngisi nomor buktinya. */
+const DibalikIn = ({ p }: { p: Pembayaran }) => (p.balik ?? []).map((b, n) => <Catatan key={n} alas={b.bukti ? 'mint' : 'krem'}>{`${rupiah(Number(b.jumlah))} ${b.bukti ? `udah dibalikin. Bukti ${b.bukti}` : 'lagi disiapin buat dibalikin'}`}</Catatan>);
 
 /**
  * Layar bayar punya BantuUMKM sendiri. Kode QRIS-nya dari penyedia bayar, digambar di sini.
@@ -124,8 +135,7 @@ export function BayarTagihan({ awal, onLunas, onUlang, onUbah }: { awal: Pembaya
   );
   if (!masihBisaBayar(p)) return <>
     {kepala}{rinci}
-    {/* Uang balik cuma disebut udah dikirim kalau tim ngisi nomor buktinya. */}
-    {(p.balik ?? []).map((b, n) => <Catatan key={n} alas={b.bukti ? 'mint' : 'krem'}>{`${rupiah(Number(b.jumlah))} ${b.bukti ? `udah dibalikin. Bukti ${b.bukti}` : 'lagi disiapin buat dibalikin'}`}</Catatan>)}
+    <DibalikIn p={p} />
     {!!p.dibayar && <AjukanBalik key={p.status} p={p} onUbah={() => void cek()} />}
     {p.status !== 'lunas' && <Catatan>{p.status === 'dicek' ? 'Pembayaranmu lagi dicek. Kabarnya muncul di sini, jadi nggak usah bayar lagi.' : p.status === 'gagal' ? 'Pembayarannya ditolak. Uangmu nggak kepotong. Coba lagi, ya.' : p.status === 'dikembalikan' ? 'Tagihan ini udah ditutup karena uangnya dibalikin.' : 'Tagihan ini udah ditutup. Bikin yang baru kalau masih mau lanjut.'}</Catatan>}
     <GalatUmum pesan={galat} />

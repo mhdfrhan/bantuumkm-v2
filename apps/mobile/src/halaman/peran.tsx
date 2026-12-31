@@ -15,7 +15,7 @@ import { Panel } from '@/ui/panel';
 import { Saklar } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
 import { Catatan, TombolYakin } from '@/komponen/alat';
-import { PanelNaikPaket } from '@/komponen/beli-paket';
+import { PanelKunciPaket } from '@/komponen/kunci-paket';
 import { Inisial } from '@/komponen/foto-barang';
 import { ikonModul } from '@/komponen/ikon';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
@@ -36,7 +36,7 @@ export function DaftarPeran() {
       <>
         <T w="sekunder" style={{ paddingHorizontal: 12 }}>Kamu yang nentuin tiap peran bisa buka apa. Pilih satu buat diatur, atau bikin sendiri.</T>
         <Tombol Ikon={kunci ? LockIcon : PlusIcon} gaya={kunci ? 'kedua' : 'utama'} teks="Bikin peran" luar={lebar >= 600 && { alignSelf: 'flex-start' }} onTekan={() => (kunci ? aturNaik(kunci) : buka(KOSONG))} />
-        <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); buka(KOSONG); }} />
+        <PanelKunciPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); buka(KOSONG); }} />
         <Daftar>{isi.map((p, n) => {
           const menu = modul.filter((m) => cariModul(m.kunci)!.halaman && p.hak[m.kunci]).length;
           return <Baris key={p.id} n={n} onTekan={p.id === PEMILIK ? undefined : () => buka(p)} depan={<Inisial kotak nama={p.nama} n={p.bawaan ? 0 : 1} />} judul={p.nama} ket={p.id === PEMILIK ? 'Bisa semuanya, nggak bisa dikurangi.' : p.keterangan || `Bisa buka ${menu} menu`} kanan={p.id === PEMILIK ? <Lencana teks="Tetap" /> : <><B>{menu} menu</B><T s={16} w="sekunder">{p.dipakai ? `${p.dipakai} orang` : 'Belum dipakai'}</T></>} />;

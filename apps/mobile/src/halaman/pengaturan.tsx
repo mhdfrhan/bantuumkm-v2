@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { PlusIcon, Trash2Icon } from 'lucide-react-native';
 import { idBaru } from '@bantu/data/hitung';
 import { khas } from '@bantu/data/khas';
-import { PAPAN_DOKUMEN, kataLangganan } from '@bantu/data/langganan';
+import { PAPAN_DOKUMEN } from '@bantu/data/langganan';
 import { PEMILIK } from '@bantu/data/peran';
 import { cariModul, cariSub, semuaSub } from '@bantu/data/peta';
 import type { KelompokHarga } from '@bantu/data/tipe';
@@ -27,6 +27,7 @@ import { AturDokumen } from '@/komponen/dokumen';
 import { AturBiaya } from '@/komponen/biaya';
 import { AturPoin } from '@/komponen/poin';
 import { useAmbil, useRuang } from '@/komponen/ruang';
+import { kabarPaket } from '@/lib/paket';
 
 const CARA_SALES = [{ nilai: 'usaha', teks: 'Usaha' }, { nilai: 'bagi', teks: 'Dibagi' }, { nilai: 'sales', teks: 'Sales' }] as const;
 /** Kelompok harga dan aturan tambahan harga dari sales, disimpan sekaligus. */
@@ -64,7 +65,7 @@ export default function Pengaturan() {
   const jadwal = modul.some((m) => m.kunci === 'jadwal');
   const bisaBooking = useBisaBooking();
   const { pengguna, langganan } = sesi;
-  const kata = kataLangganan(langganan);
+  const kata = kabarPaket(langganan);
   /* Nota yang belum terkirim ikut hilang kalau datanya dihapus, jadi harus dikirim dulu. */
   const tertahan = () => { if (antre.length) ingatkan(`Masih ada ${antre.length} nota yang belum terkirim. Kirim dulu, ya.`); return antre.length > 0; };
   const profil: [string, string][] = [['Nama usaha', bisnis.nama], ['Jenis usaha', cariSub(bisnis.subkategori)?.nama ?? ''], ['Masuk sebagai', `${pengguna.nama}, ${sesi.penugasan[0]!.jabatan}`], ['Alamat di nota', bisnis.nota.alamat || 'Belum diisi'], ['Ucapan di nota', bisnis.nota.penutup || 'Belum diisi'], ['Nomor WA', pengguna.nomor_wa]];

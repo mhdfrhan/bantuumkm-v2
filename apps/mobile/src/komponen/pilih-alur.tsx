@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { BanknoteIcon, CheckIcon, ChevronRightIcon } from 'lucide-react-native';
 import { alurCabang, alurPapan, alurSub, cariAlur, diPapan, type Alur } from '@bantu/data/alur';
-import { katalogTambahan, masihJalan, rp, satuanHarga } from '@bantu/data/tambahan';
+import { masihJalan } from '@bantu/data/tambahan';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { layanan } from '@/lib/layanan';
 import { B, Galat, Judul, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
@@ -51,10 +50,8 @@ export function Cara({ k }: { k: Kerjaan }) {
 
 /** Satu cara utama, lalu cara lain yang kadang dipakai. Urutan pertama di `nilai` selalu yang utama. */
 export function PilihAlur({ sub, nilai, punya, onUbah }: { sub: string; nilai: string[]; /** Fitur tambahan yang masih jalan. Kosong waktu daftar, jadi cara yang butuh fitur nggak ditawarin. */ punya?: readonly string[]; onUbah: (n: string[]) => void }) {
-  const router = useRouter();
   const cocok = alurSub(sub);
   const semua = cocok.filter((a) => !a.tambahan || punya?.includes(a.tambahan) || nilai.includes(a.kunci));
-  const kunci = punya ? cocok.filter((a) => !semua.includes(a)) : [];
   const utama = nilai[0] ?? semua[0]?.kunci;
   const lain = semua.filter((a) => a.kunci !== utama);
   return (
@@ -73,9 +70,6 @@ export function PilihAlur({ sub, nilai, punya, onUbah }: { sub: string; nilai: s
       </View>
       {lain.length > 0 && <View style={{ gap: 9 }}><Judul s={20}>Kadang juga begini?</Judul><T w="sekunder" style={{ paddingBottom: 4 }}>Nyalain kalau kamu pakai lebih dari satu cara. Nanti tinggal dipilih waktu nyatet.</T>
         {lain.map((a) => <Saklar key={a.kunci} judul={a.nama} ket={a.bayar} nyala={nilai.includes(a.kunci)} onUbah={(v) => onUbah([utama!, ...lain.filter((x) => (x.kunci === a.kunci ? v : nilai.includes(x.kunci))).map((x) => x.kunci)])} />)}
-      </View>}
-      {kunci.length > 0 && <View style={{ gap: 11 }}><Judul s={20}>Butuh fitur tambahan</Judul>
-        {kunci.map((a) => { const t = katalogTambahan().find((x) => x.kunci === a.tambahan); return <Kotak key={a.kunci} alas="krem" r={26} p={18} gap={13}><View><T x s={19}>{a.nama}</T><T s={16}>{a.bayar}{t && `. ${rp(t.harga)} ${satuanHarga(t)}`}</T></View><Urutan alur={a} /><Tombol gaya="putih" teks="Lihat fiturnya" luar={{ alignSelf: 'flex-start' }} onTekan={() => router.replace('/tambahan' as never)} /></Kotak>; })}
       </View>}
     </View>
   );

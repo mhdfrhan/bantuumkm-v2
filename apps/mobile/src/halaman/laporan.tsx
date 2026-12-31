@@ -16,7 +16,7 @@ import { Panel } from '@/ui/panel';
 import { Pilihan } from '@/ui/pilihan';
 import { useLayar, W, type Warna } from '@/ui/warna';
 import { Catatan } from '@/komponen/alat';
-import { PanelNaikPaket } from '@/komponen/beli-paket';
+import { PanelKunciPaket } from '@/komponen/kunci-paket';
 import { DuaKolom, Halaman } from '@/komponen/kerangka';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { bagikan } from '@/komponen/struk-nota';
@@ -40,7 +40,7 @@ function BandingCabang({ l, onUlang }: { l: Laporan; onUlang: () => void }) {
   const { peran, kunciPaket, muatUlang } = useRuang();
   const [naik, aturNaik] = useState<FiturPaket | null>(null);
   const kunci = kunciPaket('banding_cabang');
-  if (kunci) return peran === PEMILIK && <><Tekan skala={0.985} onTekan={() => aturNaik(kunci)} style={{ backgroundColor: W.putih, borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}><Kotak isi><Judul s={20}>{kunci.nama}</Judul><T s={16} w="sekunder">{kunci.guna}</T></Kotak><Lencana nada="tunggu" teks={`Paket ${kunci.paket}`} /></Tekan><PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); onUlang(); }} /></>;
+  if (kunci) return peran === PEMILIK && <><Tekan skala={0.985} onTekan={() => aturNaik(kunci)} style={{ backgroundColor: W.putih, borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}><Kotak isi><Judul s={20}>{kunci.nama}</Judul><T s={16} w="sekunder">{kunci.guna}</T></Kotak><Lencana nada="tunggu" teks={`Paket ${kunci.paket}`} /></Tekan><PanelKunciPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={async () => { await muatUlang(); onUlang(); }} /></>;
   if (!l.cabang[0]!.banding) return null;
   const isi = [...l.cabang].sort((a, b) => Number(b.jual) - Number(a.jual));
   const atas = Math.max(...isi.map((c) => Number(c.jual)), 1);

@@ -1,5 +1,5 @@
 # Rencana task 12, aplikasi Android siap rilis
-> Ditulis 30 Des 2026. **Baru rencana, menunggu persetujuan pemilik.** Bagian dari [sisa MVP](rencana-sisa-mvp.md).
+> Ditulis 30 Des 2026. **Disetujui 31 Des 2026: akun pribadi, paket dibeli lewat web saja ([0040](../decisions/0040-rilis-android.md)).** Tahap 1, 2, 3, 5, dan naskah tahap 8 jadi, jalurnya terbukti dengan kunci percobaan. Menunggu pemilik: kunci sungguhan, akun Play, dan kabar soal ikon di Samsung. Langkahnya di [PANDUAN_PLAY_STORE](../project/PANDUAN_PLAY_STORE.md). Bagian dari [sisa MVP](rencana-sisa-mvp.md).
 
 ## Keadaan sekarang
 | Hal | Keadaan |

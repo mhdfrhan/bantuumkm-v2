@@ -10,7 +10,7 @@ import { Kartu, Lencana } from '@/ui/daftar';
 import { ingatkan, kabari } from '@/ui/kabar';
 import { Saklar } from '@/ui/pilihan';
 import { useLayar, W } from '@/ui/warna';
-import { PanelNaikPaket } from '@/komponen/beli-paket';
+import { PanelKunciPaket } from '@/komponen/kunci-paket';
 import { Halaman } from '@/komponen/kerangka';
 import { TanpaIzin, useRuang } from '@/komponen/ruang';
 
@@ -43,9 +43,8 @@ export default function Fitur() {
         return <Saklar key={k} alas="putih" judul={m.nama} ket={terkunci ? 'Dibutuhin menu lain, jadi tetap nyala.' : m.guna} nyala={aktif(k)} mati={ubah !== null || terkunci} onUbah={(v) => void atur(k, v)} />;
       })}</Petak>
       {!pilihan.length && <T style={{ paddingHorizontal: 12 }}>Semua yang kamu butuhin udah nyala.</T>}
-      <Kartu alas="krem" judul="Butuh yang lebih?"><T>Ada fitur tambahan yang cocok buat {sub.nama}. Dibeli satu-satu, sesuai yang kamu perlu.</T><Tombol teks="Lihat fitur tambahan" luar={{ alignSelf: 'flex-start' }} onTekan={() => router.replace('/tambahan' as never)} /></Kartu>
-      <Kartu judul={`Paket ${sesi.langganan.paket}`}><T w="sekunder">Lihat isinya dan bandingin sama paket lain.</T><Tombol gaya="kedua" teks="Lihat paketku" luar={{ alignSelf: 'flex-start' }} onTekan={() => router.replace('/paket' as never)} /></Kartu>
-      <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={(f) => atur(f.kunci, true)} />
+      <Kartu judul={`Paket ${sesi.langganan.paket}`}><T w="sekunder">Lihat yang kamu dapat dan sampai kapan.</T><Tombol gaya="kedua" teks="Lihat paketku" luar={{ alignSelf: 'flex-start' }} onTekan={() => router.replace('/paket' as never)} /></Kartu>
+      <PanelKunciPaket fitur={naik} onTutup={() => aturNaik(null)} onBeres={(f) => atur(f.kunci, true)} />
     </Halaman>
   );
 }

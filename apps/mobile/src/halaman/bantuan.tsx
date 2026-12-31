@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { KELOMPOK_BANTUAN } from '@bantu/data/pengaturan';
-import { PENGATURAN } from '@bantu/data/pengaturan';
 import { sesiKini } from '@bantu/data/atur-usaha';
-import { rp } from '@bantu/data/tambahan';
 import type { Bantuan } from '@bantu/data/tipe';
 import { kapan } from '@/lib/format';
 import { contoh, layanan } from '@/lib/layanan';
@@ -35,7 +33,7 @@ export default function HalamanBantuan() {
     <Halaman>
       <Petak kolom={lebar >= 720 ? 2 : 1} gap={14}>
         <Kartu alas="terang" style={{ flex: 1 }}><Judul s={26}>Ada yang bingung?</Judul><T>Tulis aja pakai bahasa sehari-hari. Jawabannya muncul di halaman ini.</T><Tombol teks="Tanya tim kami" luar={{ alignSelf: 'flex-start', marginTop: 'auto' }} onTekan={() => aturTulis(KELOMPOK_BANTUAN[0]!)} /></Kartu>
-        <Kartu alas="biru" n={1} style={{ flex: 1 }}><Judul s={26}>Alur usahamu beda sendiri?</Judul><T>Kami buatin modulnya. Mulai dari {rp(PENGATURAN.khusus.dari)} {PENGATURAN.khusus.ket}.</T><Tombol gaya="putih" teks="Ceritain alurnya" luar={{ alignSelf: 'flex-start', marginTop: 'auto' }} onTekan={() => aturTulis('Modul khusus')} /></Kartu>
+        <Kartu alas="biru" n={1} style={{ flex: 1 }}><Judul s={26}>Alur usahamu beda sendiri?</Judul><T>Ceritain dulu dari pelanggan datang sampai uangnya masuk. Nanti kami lihat bisa dibuatin atau nggak.</T><Tombol gaya="putih" teks="Ceritain alurnya" luar={{ alignSelf: 'flex-start', marginTop: 'auto' }} onTekan={() => aturTulis('Modul khusus')} /></Kartu>
       </Petak>
       <Judul style={{ paddingHorizontal: 12, paddingTop: 8 }}>Obrolanmu</Judul>
       <Ambil dari={dari}>{(isi) => (isi.length

@@ -8,7 +8,7 @@ import { Lencana } from '@/ui/daftar';
 import { ingatkan, kabari } from '@/ui/kabar';
 import { Panel } from '@/ui/panel';
 import { W } from '@/ui/warna';
-import { PanelNaikPaket } from './beli-paket';
+import { PanelKunciPaket } from './kunci-paket';
 import { useRuang } from './ruang';
 
 /** null berarti kabarnya udah disampaikan sendiri. */
@@ -35,6 +35,6 @@ export function TombolUnduh({ teks = 'Unduh', luar, ketCsv, onCsv, onExcel }: { 
       {pilih('Excel', 'Rapi, ada warna dan grafiknya.', () => { if (kunci) { aturBuka(false); aturNaik(kunci); } else void jalankan(onExcel); }, kunci?.paket)}
       {pilih('CSV', ketCsv ?? 'Angkanya aja, buat dipindah ke aplikasi lain.', () => void jalankan(onCsv))}
     </View></Panel>
-    <PanelNaikPaket fitur={naik} onTutup={() => aturNaik(null)} />
+    <PanelKunciPaket fitur={naik} onTutup={() => aturNaik(null)} />
   </>;
 }

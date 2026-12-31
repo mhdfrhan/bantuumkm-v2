@@ -19,3 +19,10 @@ AKUN-UJI.txt
 *firebase-adminsdk*.json
 kunci-notif*.json
 firebase-debug.log
+
+# Kunci tanda tangan aplikasi. Tempatnya di luar folder ini.
+*.jks
+*.keystore
+*.p12
+*.pfx
+sandi-terkunci*

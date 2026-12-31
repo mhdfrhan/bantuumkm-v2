@@ -69,6 +69,8 @@ jobs:
         with: { persist-credentials: false }
       - name: Tidak ada kunci rahasia
         run: python3 infrastructure/cek-rahasia.py
+      - name: Aplikasi HP tidak menjual paket
+        run: cd apps/mobile && node uji/uji-tanpa-beli.mjs
       - name: Dokumen dan katalog
         run: python3 -X utf8 docs/blueprint-v2/tools/validate.py
       - name: Urutan perintah pemasang

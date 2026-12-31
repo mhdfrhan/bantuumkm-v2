@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 31 Des 2026 — Persiapan Play Store
+- **Status:** Jadi di laptop, belum di-commit. Server tidak berubah.
+- **Keputusan pemilik:** akun Play pribadi, dan paket dibeli lewat web saja ([0040](../decisions/0040-rilis-android.md)).
+- **Pekerjaan yang selesai:** beli paket, fitur tambahan, dan modul khusus dilepas dari aplikasi HP. Pembuat kunci, pembangun kemasan rilis, dan pemeriksa isinya. Naskah, gambar, dan [panduan pemilik](PANDUAN_PLAY_STORE.md).
+- **Testing:** kemasan AAB dan APK jadi dari kunci percobaan: 61 MB, dua jenis prosesor, target Android 36, lolos syarat 16 KB. Penjaga beli dirusak tiga cara dan tertangkap semua. Layar paket dilihat di masa coba, aktif, dan habis.
+- **Kendala tersisa:** kemasan rilisnya belum dipasang di HP asli. Kebijakan privasi masih bertanda rancangan.
+- **Langkah berikutnya:** pemilik membuat kunci dan akun, lalu kemasan sungguhan dibangun.
+
 ## 31 Des 2026 — Alur toko online yang baru, jatuh tempo bon, dan catatan 60 hari
 - **Keputusan:** [0039](../decisions/0039-alur-toko-dan-jatuh-tempo.md), diserahkan pemilik ke saran.
 - **Yang berubah:** pembeli bisa menandai barangnya sampai, bilang ada masalah, dan minta batal. Penjual punya daftar Perlu dicek, uang muka, dan blokir nomor. Bon punya janji bayar. Aktivitas biasa dibuang sesudah 60 hari.
