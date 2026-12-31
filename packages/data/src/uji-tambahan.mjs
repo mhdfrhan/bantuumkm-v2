@@ -107,6 +107,10 @@ contoh.gantiPeran('pemilik');
 atur((r, s) => { s.bantuan = 'Petugas'; });
 cek(kode(await bayar(b.id, { ...minta('loyalty'), id_kirim: 'x', tagih: '29000' })) === 'tidak_diizinkan', 'petugas bantuan bisa membelikan');
 cek(peta.tambahan.length === 25, 'peta berubah');
+/* WA otomatis dan kuotanya dimatikan pemilik: nggak dipajang dan nggak disaranin, tapi balik sendiri kalau dibuka dari admin. */
+cek([...T.DISIMPAN].sort().join() === 'wa_auto,wa_credits', 'yang disimpan berubah');
+for (const kunci of T.DISIMPAN) { cek(!T.layakTampil({ kunci, dibuka: false }) && !T.layakTampil({ kunci, dibuka: false }, ['staff5']), `${kunci} masih dipajang`); cek(T.layakTampil({ kunci, dibuka: true }) && T.layakTampil({ kunci, dibuka: false }, [kunci]), `${kunci} nggak balik waktu dibuka`); }
+cek(semuaSub.every((s) => !T.saranTambahan(s, ['staff5', 'outlet1', 'brand_receipt', 'setup'], []).some((t) => T.DISIMPAN.has(t.kunci))), 'saran masih nawarin WA otomatis');
 /* Yang diubah tim dari admin harus sampai ke daftar beli: nama, harga, tulisannya, dan jasa baru. */
 const { pasangSetelan } = await import('./setelan.ts');
 const setelan = (tambahan, addons) => ({ settings: {}, plans: [], addons, changes: { tambahan } });
@@ -116,7 +120,7 @@ pasangSetelan(setelan([{ id: 'setup', hasil: 'Sesi 90 menit.', berhenti: 'Tutup.
 const siap = T.cariTambahan('setup'); cek(siap.nama === 'Disiapin bareng' && siap.harga === 160000, 'nama dan harga baru'); cek(siap.hasil === 'Sesi 90 menit.' && siap.berhenti === 'Tutup.' && siap.letak === 'Bantuan baru', 'tulisan dari admin');
 const tampil = (d) => T.perKelompok(T.katalogTambahan().filter((t) => T.layakTampil(t, d))); const bantu = (d) => tampil(d).find((k) => k.kunci === 'bantu').isi.map((t) => t.kunci);
 cek(bantu().includes('jasa_a') && !bantu().includes('jasa_b'), 'jasa baru masuk Dibantu tim kami'); cek(bantu(['jasa_b']).includes('jasa_b') && !bantu(['jasa_b']).includes('jasa_a'), 'peserta uji lihat punyanya');
-cek(T.cariTambahan('jasa_a').harga === 210000 && T.satuanHarga(T.cariTambahan('jasa_a')) === 'sekali sesi', 'harga jasa'); cek(tampil().reduce((n, k) => n + k.isi.length, 0) === 26 - T.MASUK_PAKET.size, 'nggak ada yang ketinggalan'); cek([...T.MASUK_PAKET].every((k) => T.katalogTambahan().some((t) => t.kunci === k)) && !T.layakTampil({ kunci: 'loyalty', dibuka: true }, ['loyalty']), 'yang masuk paket tetap di katalog tapi nggak dijual');
+cek(T.cariTambahan('jasa_a').harga === 210000 && T.satuanHarga(T.cariTambahan('jasa_a')) === 'sekali sesi', 'harga jasa'); cek(tampil().reduce((n, k) => n + k.isi.length, 0) === 26 - T.MASUK_PAKET.size - T.DISIMPAN.size, 'nggak ada yang ketinggalan'); cek([...T.MASUK_PAKET].every((k) => T.katalogTambahan().some((t) => t.kunci === k)) && !T.layakTampil({ kunci: 'loyalty', dibuka: true }, ['loyalty']), 'yang masuk paket tetap di katalog tapi nggak dijual');
 pasangSetelan(setelan([{ id: 'jasa_a', hapus: true }], [])); cek(T.cariTambahan('jasa_a').nama === 'Fitur lama', 'yang dihapus nggak bikin rusak'); cek(T.cariTambahan('setup').hasil === 'Satu sesi sampai 60 menit.', 'balik ke bawaan');
 console.log(salah ? `${salah} dari ${jumlah} gagal` : `Lolos: ${jumlah} pemeriksaan beli fitur tambahan`);
 process.exitCode = salah ? 1 : 0;

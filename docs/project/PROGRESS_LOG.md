@@ -1,6 +1,11 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 31 Des 2026 — Pesan WA otomatis dan kuotanya dimatikan dulu
+- **Keputusan pemilik:** Pesan WhatsApp otomatis dan Kuota pesan dimatikan dulu. Statusnya memang belum pernah dijual. Sekarang tidak dipajang lagi sebagai "Segera" di situs, dashboard, dan saran (`DISIMPAN` di `packages/data/src/tambahan.ts`). Muncul lagi kalau jualannya dibuka dari admin.
+- **Yang tidak ikut mati:** kode lupa kata sandi lewat WA, tombol kirim nota ke WA, dan obrolan WA yang dijawab AI.
+- **Testing:** 428 pemeriksaan beli fitur tambahan dan 458 pemeriksaan admin lolos. Ujinya gagal waktu penyembunyinya dilepas.
+
 ## 31 Des 2026 — Naskah privasi dan syarat
 - **Status:** Terpasang di server asli 31 Des 2026, versi `650203a97084`, atas perintah pemilik. Sepuluh pemeriksaan server beres, layanan tetangga tidak berubah, dan naskah barunya sudah tampil di situs.
 - **Isi baru di privasi:** siapa kami, data yang tercatat sendiri, karyawan, pembeli toko online, pembayaran, cara menjaga data, penutupan akun, anak-anak, dan perubahan aturan. **Di syarat:** toko online dan akses tim. Versi syarat jadi 2026-12-31.
