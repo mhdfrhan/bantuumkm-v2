@@ -1070,6 +1070,31 @@ paths:
         '422': { $ref: '#/components/responses/Rule' }
         '429': { $ref: '#/components/responses/TooMany' }
         '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/shops/{slug}/orders/tell:
+    parameters:
+      - { $ref: '#/components/parameters/ShopSlug' }
+    post:
+      operationId: tellShopOrder
+      summary: Pembeli bilang barangnya sampai, ada masalah, atau minta batal
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShopTellRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShopOrderState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/shops/{slug}/clicks:
     parameters:
       - { $ref: '#/components/parameters/ShopSlug' }
@@ -3789,6 +3814,62 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/RejectStoreOrderRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/RequestId' }
+    post:
+      operationId: answerStoreBuyer
+      summary: Jawab permintaan batal, atau tandai masalahnya beres
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnswerStoreBuyerRequest' }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Rule' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/block:
+    parameters:
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/BusinessId' }
+      - { $ref: '#/components/parameters/OutletId' }
+      - { $ref: '#/components/parameters/RequestId' }
+    post:
+      operationId: blockStoreBuyer
+      summary: Blokir atau buka nomor pembelinya, cuma di toko ini
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlockStoreBuyerRequest' }
       responses:
         '200':
           description: Berhasil
@@ -7334,7 +7415,7 @@ components:
         next: { type: string }
     UnreadCount:
       type: object
-      required: [unread, menus, store_orders, store_chats, store_ready]
+      required: [unread, menus, store_orders, store_chats, store_ready, store_checks]
       properties:
         unread: { type: integer, format: int64 }
         menus:
@@ -7344,6 +7425,7 @@ components:
         store_orders: { type: integer, format: int64, description: Pesanan toko online yang belum dijawab }
         store_chats: { type: integer, format: int64, description: Chat pembeli yang belum dibaca }
         store_ready: { type: integer, format: int64, description: Pesanan toko online yang udah diterima tapi belum mulai diproses }
+        store_checks: { type: integer, format: int64, description: Pesanan toko online yang perlu dicek orang }
     MenuCount:
       type: object
       required: [menu, count]
@@ -9288,6 +9370,14 @@ components:
         hours: { type: string, maxLength: 200 }
         address: { type: string, maxLength: 200 }
         ready_hours: { type: integer, format: int32 }
+        deposit: { $ref: '#/components/schemas/StoreDeposit' }
+    StoreDeposit:
+      type: object
+      additionalProperties: false
+      required: [from, percent]
+      properties:
+        from: { type: string, maxLength: 20, description: Harga barang paling kecil yang diminta uang muka }
+        percent: { type: integer, format: int32 }
     ShopUnit:
       type: object
       required: [id, name, price, available]
@@ -9378,6 +9468,7 @@ components:
         extra_name: { type: string }
         shipping: { $ref: '#/components/schemas/Rupiah' }
         total: { $ref: '#/components/schemas/Rupiah' }
+        deposit: { $ref: '#/components/schemas/Rupiah' }
         rates: { type: array, items: { $ref: '#/components/schemas/ShopRate' } }
     SendShopOrderRequest:
       type: object
@@ -9404,6 +9495,15 @@ components:
       properties:
         id: { type: string, format: uuid }
         key: { type: string, maxLength: 60 }
+    ShopTellRequest:
+      type: object
+      additionalProperties: false
+      required: [id, key, kind, text]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, maxLength: 60 }
+        kind: { type: string, enum: [received, trouble, cancel] }
+        text: { type: string, maxLength: 400, description: Ceritanya, atau alasannya. Kosong kalau barangnya sampai. }
     ShopPaymentState:
       type: object
       required: [status, amount, until]
@@ -9414,7 +9514,7 @@ components:
         until: { type: string, format: date-time }
     ShopOrderState:
       type: object
-      required: [id, number, status, receive, area, pay, lines, goods, extra, extra_name, total, at, paid]
+      required: [id, number, status, receive, area, pay, lines, goods, extra, extra_name, total, at, paid, deposit, received, trouble, can]
       properties:
         id: { type: string, format: uuid }
         number: { type: string }
@@ -9437,6 +9537,12 @@ components:
         shipped_with: { type: string }
         tracking: { type: string }
         payment: { $ref: '#/components/schemas/ShopPaymentState' }
+        deposit: { $ref: '#/components/schemas/Rupiah' }
+        received: { $ref: '#/components/schemas/Rupiah' }
+        trouble: { type: boolean, description: Pembelinya bilang ada masalah dan belum beres }
+        cancel: { type: string, enum: [asked, refused] }
+        can: { type: array, items: { type: string, enum: [received, trouble, cancel] }, description: Yang boleh ditekan pembelinya sekarang }
+        done_at: { type: string, format: date-time, description: Kapan pesanannya dianggap sampai sendiri }
     ShopClickRequest:
       type: object
       additionalProperties: false
@@ -9482,7 +9588,7 @@ components:
         clicks: { type: integer, format: int32 }
     Store:
       type: object
-      required: [here, outlet, slug, url, status, open, note, draft, changed, version, addon, recordable, pay_online, courier_ready, courier_connected, shown, shown_limit, images, images_limit, waiting_orders, unread_chats, clicks]
+      required: [here, outlet, slug, url, status, open, note, draft, changed, version, addon, recordable, pay_online, courier_ready, courier_connected, shown, shown_limit, images, images_limit, waiting_orders, checking_orders, unread_chats, clicks]
       properties:
         here: { type: boolean }
         outlet: { type: string }
@@ -9506,6 +9612,7 @@ components:
         images: { type: integer, format: int32 }
         images_limit: { type: integer, format: int32 }
         waiting_orders: { type: integer, format: int32 }
+        checking_orders: { type: integer, format: int32, description: Pesanan yang udah diterima tapi perlu dicek orang }
         unread_chats: { type: integer, format: int32 }
         slug_free_at: { type: string, format: date-time }
         clicks: { type: array, items: { $ref: '#/components/schemas/StoreClicks' } }
@@ -9599,7 +9706,7 @@ components:
         cost: { $ref: '#/components/schemas/Rupiah' }
     StoreOrder:
       type: object
-      required: [id, number, status, note, receive, area, pay, lines, goods, extra, extra_name, total, at, paid]
+      required: [id, number, status, note, receive, area, pay, lines, goods, extra, extra_name, total, at, paid, deposit, received]
       properties:
         id: { type: string, format: uuid }
         number: { type: string }
@@ -9629,6 +9736,15 @@ components:
         tracking: { type: string }
         payment: { $ref: '#/components/schemas/ShopPaymentState' }
         shipment: { $ref: '#/components/schemas/StoreShipment' }
+        deposit: { $ref: '#/components/schemas/Rupiah' }
+        received: { $ref: '#/components/schemas/Rupiah' }
+        need: { type: string, enum: [cancel, trouble, arrived, unpaid, waiting], description: Yang perlu dicek orang }
+        since: { type: string, format: date-time }
+        trouble: { type: string }
+        cancel_reason: { type: string }
+        earlier: { type: integer, format: int64, description: Berapa kali nomor ini pernah pesan di toko ini }
+        dropped: { type: integer, format: int64, description: Berapa kali pesanannya batal di toko ini }
+        blocked: { type: boolean }
     StoreOrders:
       type: object
       required: [items]
@@ -9648,6 +9764,19 @@ components:
       required: [reason]
       properties:
         reason: { type: string, maxLength: 320 }
+    AnswerStoreBuyerRequest:
+      type: object
+      additionalProperties: false
+      required: [answer]
+      properties:
+        answer: { type: string, enum: [cancel, keep, settled] }
+        refund_method: { type: string, enum: [cash, qris, transfer], description: Uang yang udah masuk dibalikin lewat apa. }
+    BlockStoreBuyerRequest:
+      type: object
+      additionalProperties: false
+      required: [blocked]
+      properties:
+        blocked: { type: boolean }
     TrackStoreOrderRequest:
       type: object
       additionalProperties: false
@@ -10323,6 +10452,7 @@ components:
         received: { type: string, maxLength: 20 }
         points: { type: string, maxLength: 20, description: Banyaknya poin yang dipakai. Total dan billed sudah dikurangi nilainya. }
         billed: { type: string, maxLength: 20 }
+        due_on: { type: string, maxLength: 10, description: Tanggal bonnya harus dibayar. Cuma dipakai kalau ada yang bayar nanti. }
         held_id: { type: string, format: uuid }
         salesperson_id: { type: string, format: uuid }
         details: { type: object, maxProperties: 20, additionalProperties: { type: string, maxLength: 300 } }
@@ -10345,6 +10475,7 @@ components:
         summary: { type: string }
         total: { $ref: '#/components/schemas/Rupiah' }
         debt: { $ref: '#/components/schemas/Rupiah' }
+        due_on: { $ref: '#/components/schemas/Day' }
         charges: { type: array, items: { $ref: '#/components/schemas/NoteCharge' } }
         method: { type: string, enum: [cash, qris, transfer, credit] }
         payments: { type: array, items: { $ref: '#/components/schemas/Payment' } }
@@ -10665,6 +10796,7 @@ components:
         note: { type: string }
         last_seen_at: { type: string, format: date-time }
         debt: { $ref: '#/components/schemas/Rupiah' }
+        debt_due_on: { $ref: '#/components/schemas/Day' }
         order_debt: { $ref: '#/components/schemas/Rupiah' }
         credit_limit: { $ref: '#/components/schemas/Rupiah' }
         price_group_id: { type: string, format: uuid }
@@ -11006,6 +11138,7 @@ components:
         id: { type: string, format: uuid }
         module: { type: string }
         flow: { type: string, description: Alur waktu kerjaan ini dicatat. Tidak pernah berubah. }
+        deposit_due: { $ref: '#/components/schemas/Rupiah' }
         stages: { type: array, items: { type: string }, description: Tahap yang dilewati kerjaan ini, urut. }
         planned: { type: array, items: { type: integer, format: int16 }, description: Urutan baris yang sudah masuk rencana produksi. }
         number: { type: string }
@@ -11416,6 +11549,7 @@ components:
               sold: { type: string, maxLength: 20 }
               returned: { type: string, maxLength: 20 }
               lost: { type: string, maxLength: 20 }
+        due_on: { type: string, maxLength: 10, description: Tanggal bonnya harus dibayar. Cuma dipakai kalau ada yang bayar nanti. }
         customer_id: { type: string, format: uuid, description: Pembelinya kalau dibawa sales. Yang dititip selalu ke warungnya. }
         method: { type: string, enum: [cash, qris, transfer, credit] }
         payments: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/PaymentInput' } }

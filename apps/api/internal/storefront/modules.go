@@ -242,7 +242,30 @@ func clean(in contract.StoreContent, mine map[uuid.UUID]bool) (out contract.Stor
 	if out.Record && !out.Receive.Pickup && !out.Receive.Courier && !out.Receive.Parcel {
 		f.Wrong("receive", "Pilih minimal satu cara barangnya sampai ke pembeli.")
 	}
+	if d := in.Deposit; d != nil {
+		from := f.Money("deposit", d.From, "Isi mulai dari harga berapa.")
+		if from < 0 || from > money.Max {
+			f.Wrong("deposit", "Isi mulai dari harga berapa.")
+		}
+		if d.Percent < 10 || d.Percent > 100 {
+			f.Wrong("deposit", "Uang mukanya 10 sampai 100 persen.")
+		}
+		out.Deposit = &contract.StoreDeposit{From: from.String(), Percent: d.Percent}
+	}
 	return out, f.Err()
+}
+
+// depositOf menghitung uang muka dari harga barangnya, dibulatkan naik ke ribuan supaya gampang ditransfer.
+func depositOf(c contract.StoreContent, goods money.Rupiah) money.Rupiah {
+	if c.Deposit == nil || goods <= 0 {
+		return 0
+	}
+	from, err := money.ParseRupiah(c.Deposit.From)
+	if err != nil || goods < from {
+		return 0
+	}
+	n := (goods*money.Rupiah(c.Deposit.Percent) + 99) / 100
+	return min((n+999)/1000*1000, goods)
 }
 
 func cleanBlocks(f workspace.Form, in []contract.StoreBlock, mine map[uuid.UUID]bool) []contract.StoreBlock {

@@ -55,7 +55,7 @@ Yang belum: printer asli, foto absen asli, dan notifikasi toko di aplikasi HP te
 4. Kontak asli BantuUMKM diisi di admin, Pengaturan. Sekarang kosong, jadi tidak tampil di situs.
 
 5. Coba aplikasi di HP Android dan printer asli: Bluetooth, sidik jari, kamera, dan internet putus. iPhone butuh Mac dan akun Apple.
-6. Bon pelanggan mau diberi tanggal jatuh tempo atau tidak. Tanpa itu kabar "Bon jatuh tempo" tidak jalan.
+6. Selesai: bon punya tanggal jatuh tempo, dan alur toko online yang baru sudah dibuat ([0039](../decisions/0039-alur-toko-dan-jatuh-tempo.md)).
 
 Sesudah itu Fase 9 dan 10.
 

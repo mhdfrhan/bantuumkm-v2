@@ -5,7 +5,9 @@ import { Isian } from '@bantu/ui/components/isian';
 import { Pilihan } from '@bantu/ui/components/pilihan';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
+import { habisGaransi, LAMA_BON } from '@bantu/data/alur';
 import type { Hasil } from '@bantu/data/tipe';
+import { hariIniTeks } from '@bantu/data/waktu';
 import { angkaSaja } from '@bantu/ui/components/alat';
 import { GalatUmum } from './galat-umum';
 
@@ -51,6 +53,10 @@ const CARA_UANG = [{ nilai: 'tunai', teks: 'Tunai' }, { nilai: 'qris', teks: 'QR
 export type CaraUang = (typeof CARA_UANG)[number]['nilai'];
 export const PilihCara = ({ nilai, onUbah, label = 'Bayar pakai apa?' }: { nilai: CaraUang; onUbah: (c: CaraUang) => void; label?: string }) => <Pilihan nama="cara_bayar" label={label} opsi={CARA_UANG} nilai={nilai} onUbah={onUbah} className="grid-cols-3" />;
 /** Uang muka dibiarkan kosong, supaya nggak kecatat lunas cuma karena langsung ditekan. */
+/** Kapan bonnya dijanjiin dibayar. Boleh dikosongin. */
+export function JanjiBayar({ nilai, onUbah, salah }: { nilai: string; onUbah: (t: string) => void; salah?: string }) {
+  return <div><Isian label="Janji bayarnya kapan?" opsional type="date" min={hariIniTeks()} value={nilai} onChange={(e) => onUbah(e.target.value)} bantu="Di hari itu kamu dikabarin." salah={salah} /><div className="grid grid-cols-3 gap-2 pt-2">{LAMA_BON.map((h) => <Button key={h} type="button" size="sm" variant="ghost" aria-pressed={nilai === habisGaransi(h)} className="bg-abu aria-pressed:bg-hijau aria-pressed:text-white" onClick={() => onUbah(nilai === habisGaransi(h) ? '' : habisGaransi(h))}>{h} hari</Button>)}</div></div>;
+}
 export function TerimaBayaran<T>({ sisa, muka, kirim, onBeres }: { sisa: number; muka?: boolean; kirim: (jumlah: string, cara: CaraUang) => Promise<Hasil<T>>; onBeres: (d: T) => void }) {
   const [cara, aturCara] = useState<CaraUang>('tunai');
   return (

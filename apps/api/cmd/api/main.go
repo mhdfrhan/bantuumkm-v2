@@ -60,7 +60,8 @@ func run() error {
 	go billing.Service{DB: d, Pay: pay}.Watch(ctx)
 	// Tanpa kunci dari Google, riwayatnya tetap jalan dan antreannya dibuang tanpa dikirim ke mana pun.
 	rooms := industry.NewSet(d.MaxConns(), all.Modules)
-	go notify.Service{DB: d, Box: cfg.Box, Send: notify.Through(cfg.Push), Peeks: storefront.Service{Box: cfg.Box}.Peeks(), Months: orders.Service{DB: d, Rooms: rooms, Box: cfg.Box}.BillMonths}.Watch(ctx)
+	work := orders.Service{DB: d, Rooms: rooms, Box: cfg.Box}
+	go notify.Service{DB: d, Box: cfg.Box, Send: notify.Through(cfg.Push), Peeks: storefront.Service{Box: cfg.Box}.Peeks(), Months: work.BillMonths, Arrivals: storefront.Service{DB: d, Box: cfg.Box, Orders: work}.Arrivals}.Watch(ctx)
 	if cfg.SMTP != nil {
 		post := &identity.Sender{DB: d, Box: cfg.Box, Post: cfg.SMTP}
 		cfg.MailReady = post.Ready

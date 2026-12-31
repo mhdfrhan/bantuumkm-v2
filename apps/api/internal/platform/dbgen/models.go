@@ -1426,6 +1426,7 @@ type Order struct {
 	SubscriptionID *uuid.UUID
 	BilledMonth    *money.Day
 	Materials      []contract.OrderMaterial
+	DepositDue     money.Rupiah
 }
 
 type OrderDocument struct {
@@ -1479,8 +1480,9 @@ type OrderStage struct {
 	ID        int64
 	FromStage *string
 	Stage     string
-	ActorID   uuid.UUID
+	ActorID   *uuid.UUID
 	CreatedAt time.Time
+	ByWhom    *string
 }
 
 type Outlet struct {
@@ -1944,6 +1946,7 @@ type Sale struct {
 	Charges         money.Charges
 	Charged         *money.Rupiah
 	Tax             *money.Rupiah
+	DueOn           *money.Day
 }
 
 type SaleLine struct {
@@ -2104,6 +2107,14 @@ type Store struct {
 	CreatedAt   time.Time
 }
 
+type StoreBlock struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	PhoneKey   []byte
+	BlockedBy  uuid.UUID
+	CreatedAt  time.Time
+}
+
 type StoreChat struct {
 	TenantID     uuid.UUID
 	BusinessID   uuid.UUID
@@ -2163,6 +2174,21 @@ type StoreMessage struct {
 	CreatedAt  time.Time
 }
 
+type StoreOpenOrder struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	RequestID  uuid.UUID
+	OrderID    *uuid.UUID
+	DecidedBy  *uuid.UUID
+	Receive    string
+	Stage      string
+	Paid       bool
+	TroubleAt  *time.Time
+	Since      time.Time
+	Need       string
+}
+
 type StorePayment struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID
@@ -2201,32 +2227,39 @@ type StoreReport struct {
 }
 
 type StoreRequest struct {
-	TenantID    uuid.UUID
-	BusinessID  uuid.UUID
-	OutletID    uuid.UUID
-	ID          uuid.UUID
-	Number      string
-	KeyHash     []byte
-	PhoneKey    []byte
-	SealedBuyer []byte
-	Note        string
-	Receive     string
-	Area        string
-	Pay         string
-	Goods       money.Rupiah
-	Extra       money.Rupiah
-	ExtraName   string
-	Shipping    *money.Rupiah
-	Total       money.Rupiah
-	Courier     []byte
-	Status      string
-	CreatedAt   time.Time
-	DecidedBy   *uuid.UUID
-	DecidedAt   *time.Time
-	Reason      *string
-	OrderID     *uuid.UUID
-	ShippedWith *string
-	Tracking    *string
+	TenantID        uuid.UUID
+	BusinessID      uuid.UUID
+	OutletID        uuid.UUID
+	ID              uuid.UUID
+	Number          string
+	KeyHash         []byte
+	PhoneKey        []byte
+	SealedBuyer     []byte
+	Note            string
+	Receive         string
+	Area            string
+	Pay             string
+	Goods           money.Rupiah
+	Extra           money.Rupiah
+	ExtraName       string
+	Shipping        *money.Rupiah
+	Total           money.Rupiah
+	Courier         []byte
+	Status          string
+	CreatedAt       time.Time
+	DecidedBy       *uuid.UUID
+	DecidedAt       *time.Time
+	Reason          *string
+	OrderID         *uuid.UUID
+	ShippedWith     *string
+	Tracking        *string
+	TroubleAt       *time.Time
+	TroubleNote     *string
+	SettledAt       *time.Time
+	CancelAskedAt   *time.Time
+	CancelReason    *string
+	CancelRefusedAt *time.Time
+	Deposit         money.Rupiah
 }
 
 type StoreRequestLine struct {

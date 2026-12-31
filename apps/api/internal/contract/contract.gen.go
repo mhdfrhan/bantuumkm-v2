@@ -74,6 +74,48 @@ func (e AddOrderRequestMethod) Valid() bool {
 	}
 }
 
+// Defines values for AnswerStoreBuyerRequestAnswer.
+const (
+	AnswerStoreBuyerRequestAnswerCancel  AnswerStoreBuyerRequestAnswer = "cancel"
+	AnswerStoreBuyerRequestAnswerKeep    AnswerStoreBuyerRequestAnswer = "keep"
+	AnswerStoreBuyerRequestAnswerSettled AnswerStoreBuyerRequestAnswer = "settled"
+)
+
+// Valid indicates whether the value is a known member of the AnswerStoreBuyerRequestAnswer enum.
+func (e AnswerStoreBuyerRequestAnswer) Valid() bool {
+	switch e {
+	case AnswerStoreBuyerRequestAnswerCancel:
+		return true
+	case AnswerStoreBuyerRequestAnswerKeep:
+		return true
+	case AnswerStoreBuyerRequestAnswerSettled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnswerStoreBuyerRequestRefundMethod.
+const (
+	AnswerStoreBuyerRequestRefundMethodCash     AnswerStoreBuyerRequestRefundMethod = "cash"
+	AnswerStoreBuyerRequestRefundMethodQris     AnswerStoreBuyerRequestRefundMethod = "qris"
+	AnswerStoreBuyerRequestRefundMethodTransfer AnswerStoreBuyerRequestRefundMethod = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the AnswerStoreBuyerRequestRefundMethod enum.
+func (e AnswerStoreBuyerRequestRefundMethod) Valid() bool {
+	switch e {
+	case AnswerStoreBuyerRequestRefundMethodCash:
+		return true
+	case AnswerStoreBuyerRequestRefundMethodQris:
+		return true
+	case AnswerStoreBuyerRequestRefundMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AppDevicePlatform.
 const (
 	Android AppDevicePlatform = "android"
@@ -2027,6 +2069,45 @@ func (e ShopMessageFrom) Valid() bool {
 	}
 }
 
+// Defines values for ShopOrderStateCan.
+const (
+	ShopOrderStateCanCancel   ShopOrderStateCan = "cancel"
+	ShopOrderStateCanReceived ShopOrderStateCan = "received"
+	ShopOrderStateCanTrouble  ShopOrderStateCan = "trouble"
+)
+
+// Valid indicates whether the value is a known member of the ShopOrderStateCan enum.
+func (e ShopOrderStateCan) Valid() bool {
+	switch e {
+	case ShopOrderStateCanCancel:
+		return true
+	case ShopOrderStateCanReceived:
+		return true
+	case ShopOrderStateCanTrouble:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShopOrderStateCancel.
+const (
+	ShopOrderStateCancelAsked   ShopOrderStateCancel = "asked"
+	ShopOrderStateCancelRefused ShopOrderStateCancel = "refused"
+)
+
+// Valid indicates whether the value is a known member of the ShopOrderStateCancel enum.
+func (e ShopOrderStateCancel) Valid() bool {
+	switch e {
+	case ShopOrderStateCancelAsked:
+		return true
+	case ShopOrderStateCancelRefused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ShopOrderStateCancelledBy.
 const (
 	ShopOrderStateCancelledByBuyer ShopOrderStateCancelledBy = "buyer"
@@ -2141,6 +2222,27 @@ func (e ShopReportRequestReason) Valid() bool {
 	}
 }
 
+// Defines values for ShopTellRequestKind.
+const (
+	ShopTellRequestKindCancel   ShopTellRequestKind = "cancel"
+	ShopTellRequestKindReceived ShopTellRequestKind = "received"
+	ShopTellRequestKindTrouble  ShopTellRequestKind = "trouble"
+)
+
+// Valid indicates whether the value is a known member of the ShopTellRequestKind enum.
+func (e ShopTellRequestKind) Valid() bool {
+	switch e {
+	case ShopTellRequestKindCancel:
+		return true
+	case ShopTellRequestKindReceived:
+		return true
+	case ShopTellRequestKindTrouble:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SimulatePaymentRequestResult.
 const (
 	SimulatePaymentRequestResultFailed SimulatePaymentRequestResult = "failed"
@@ -2237,6 +2339,33 @@ func (e StoreMessageFrom) Valid() bool {
 	case StoreMessageFromBuyer:
 		return true
 	case StoreMessageFromShop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreOrderNeed.
+const (
+	StoreOrderNeedArrived StoreOrderNeed = "arrived"
+	StoreOrderNeedCancel  StoreOrderNeed = "cancel"
+	StoreOrderNeedTrouble StoreOrderNeed = "trouble"
+	StoreOrderNeedUnpaid  StoreOrderNeed = "unpaid"
+	StoreOrderNeedWaiting StoreOrderNeed = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the StoreOrderNeed enum.
+func (e StoreOrderNeed) Valid() bool {
+	switch e {
+	case StoreOrderNeedArrived:
+		return true
+	case StoreOrderNeedCancel:
+		return true
+	case StoreOrderNeedTrouble:
+		return true
+	case StoreOrderNeedUnpaid:
+		return true
+	case StoreOrderNeedWaiting:
 		return true
 	default:
 		return false
@@ -3011,6 +3140,20 @@ type AddonNotice struct {
 	StartsAt time.Time `json:"starts_at"`
 }
 
+// AnswerStoreBuyerRequest defines model for AnswerStoreBuyerRequest.
+type AnswerStoreBuyerRequest struct {
+	Answer AnswerStoreBuyerRequestAnswer `json:"answer"`
+
+	// RefundMethod Uang yang udah masuk dibalikin lewat apa.
+	RefundMethod *AnswerStoreBuyerRequestRefundMethod `json:"refund_method,omitempty"`
+}
+
+// AnswerStoreBuyerRequestAnswer defines model for AnswerStoreBuyerRequest.Answer.
+type AnswerStoreBuyerRequestAnswer string
+
+// AnswerStoreBuyerRequestRefundMethod Uang yang udah masuk dibalikin lewat apa.
+type AnswerStoreBuyerRequestRefundMethod string
+
 // AnswerStoreChatRequest defines model for AnswerStoreChatRequest.
 type AnswerStoreChatRequest struct {
 	Id   openapi_types.UUID `json:"id"`
@@ -3536,6 +3679,11 @@ type BillingRequest struct {
 	TicketId *openapi_types.UUID   `json:"ticket_id,omitempty"`
 }
 
+// BlockStoreBuyerRequest defines model for BlockStoreBuyerRequest.
+type BlockStoreBuyerRequest struct {
+	Blocked bool `json:"blocked"`
+}
+
 // BlockStoreChatRequest defines model for BlockStoreChatRequest.
 type BlockStoreChatRequest struct {
 	Blocked bool `json:"blocked"`
@@ -3982,7 +4130,10 @@ type CheckCarryRequest struct {
 
 	// CustomerId Pembelinya kalau dibawa sales. Yang dititip selalu ke warungnya.
 	CustomerId *openapi_types.UUID `json:"customer_id,omitempty"`
-	Lines      []struct {
+
+	// DueOn Tanggal bonnya harus dibayar. Cuma dipakai kalau ada yang bayar nanti.
+	DueOn *string `json:"due_on,omitempty"`
+	Lines []struct {
 		Lost     string `json:"lost"`
 		Returned string `json:"returned"`
 		Sold     string `json:"sold"`
@@ -4384,7 +4535,10 @@ type Customer struct {
 	CreditLimit *Rupiah `json:"credit_limit,omitempty"`
 
 	// Debt Rupiah bulat
-	Debt       Rupiah             `json:"debt"`
+	Debt Rupiah `json:"debt"`
+
+	// DebtDueOn Tanggal di cabangnya
+	DebtDueOn  *Day               `json:"debt_due_on,omitempty"`
 	Id         openapi_types.UUID `json:"id"`
 	LastSeenAt time.Time          `json:"last_seen_at"`
 	Name       string             `json:"name"`
@@ -5389,9 +5543,12 @@ type Order struct {
 	Customer   *string             `json:"customer,omitempty"`
 	CustomerId *openapi_types.UUID `json:"customer_id,omitempty"`
 	Deposit    *OrderDeposit       `json:"deposit,omitempty"`
-	Details    map[string]string   `json:"details"`
-	Discount   *Discount           `json:"discount,omitempty"`
-	EndsAt     *time.Time          `json:"ends_at,omitempty"`
+
+	// DepositDue Rupiah bulat
+	DepositDue *Rupiah           `json:"deposit_due,omitempty"`
+	Details    map[string]string `json:"details"`
+	Discount   *Discount         `json:"discount,omitempty"`
+	EndsAt     *time.Time        `json:"ends_at,omitempty"`
 
 	// Extra Rupiah bulat
 	Extra Rupiah `json:"extra"`
@@ -6932,9 +7089,12 @@ type Sale struct {
 	CustomerId *openapi_types.UUID `json:"customer_id,omitempty"`
 
 	// Debt Rupiah bulat
-	Debt     Rupiah              `json:"debt"`
-	Details  map[string]string   `json:"details"`
-	Discount *Discount           `json:"discount,omitempty"`
+	Debt     Rupiah            `json:"debt"`
+	Details  map[string]string `json:"details"`
+	Discount *Discount         `json:"discount,omitempty"`
+
+	// DueOn Tanggal di cabangnya
+	DueOn    *Day                `json:"due_on,omitempty"`
 	GroupId  *openapi_types.UUID `json:"group_id,omitempty"`
 	Id       openapi_types.UUID  `json:"id"`
 	Kind     SaleKind            `json:"kind"`
@@ -7093,6 +7253,9 @@ type SellRequest struct {
 	Billed  *string            `json:"billed,omitempty"`
 	Cart    Cart               `json:"cart"`
 	Details *map[string]string `json:"details,omitempty"`
+
+	// DueOn Tanggal bonnya harus dibayar. Cuma dipakai kalau ada yang bayar nanti.
+	DueOn *string `json:"due_on,omitempty"`
 
 	// Flow Cara jualannya. Kosong berarti yang utama di kasir.
 	Flow     *string             `json:"flow,omitempty"`
@@ -7381,24 +7544,37 @@ type ShopOrderState struct {
 	Area string    `json:"area"`
 	At   time.Time `json:"at"`
 
+	// Can Yang boleh ditekan pembelinya sekarang
+	Can    []ShopOrderStateCan   `json:"can"`
+	Cancel *ShopOrderStateCancel `json:"cancel,omitempty"`
+
 	// CancelledBy Siapa yang membatalkan. Alasan yang ditulis staf tidak ikut
 	CancelledBy *ShopOrderStateCancelledBy `json:"cancelled_by,omitempty"`
+
+	// Deposit Rupiah bulat
+	Deposit Rupiah `json:"deposit"`
+
+	// DoneAt Kapan pesanannya dianggap sampai sendiri
+	DoneAt *time.Time `json:"done_at,omitempty"`
 
 	// Extra Rupiah bulat
 	Extra     Rupiah `json:"extra"`
 	ExtraName string `json:"extra_name"`
 
 	// Goods Rupiah bulat
-	Goods       Rupiah             `json:"goods"`
-	Id          openapi_types.UUID `json:"id"`
-	Lines       []ShopLine         `json:"lines"`
-	Number      string             `json:"number"`
-	Paid        bool               `json:"paid"`
-	Pay         string             `json:"pay"`
-	Payment     *ShopPaymentState  `json:"payment,omitempty"`
-	Reason      *string            `json:"reason,omitempty"`
-	Receive     string             `json:"receive"`
-	ShippedWith *string            `json:"shipped_with,omitempty"`
+	Goods   Rupiah             `json:"goods"`
+	Id      openapi_types.UUID `json:"id"`
+	Lines   []ShopLine         `json:"lines"`
+	Number  string             `json:"number"`
+	Paid    bool               `json:"paid"`
+	Pay     string             `json:"pay"`
+	Payment *ShopPaymentState  `json:"payment,omitempty"`
+	Reason  *string            `json:"reason,omitempty"`
+	Receive string             `json:"receive"`
+
+	// Received Rupiah bulat
+	Received    Rupiah  `json:"received"`
+	ShippedWith *string `json:"shipped_with,omitempty"`
 
 	// Shipping Rupiah bulat
 	Shipping *Rupiah              `json:"shipping,omitempty"`
@@ -7409,7 +7585,16 @@ type ShopOrderState struct {
 	// Total Rupiah bulat
 	Total    Rupiah  `json:"total"`
 	Tracking *string `json:"tracking,omitempty"`
+
+	// Trouble Pembelinya bilang ada masalah dan belum beres
+	Trouble bool `json:"trouble"`
 }
+
+// ShopOrderStateCan defines model for ShopOrderState.Can.
+type ShopOrderStateCan string
+
+// ShopOrderStateCancel defines model for ShopOrderState.Cancel.
+type ShopOrderStateCancel string
 
 // ShopOrderStateCancelledBy Siapa yang membatalkan. Alasan yang ditulis staf tidak ikut
 type ShopOrderStateCancelledBy string
@@ -7444,6 +7629,9 @@ type ShopPaymentStateStatus string
 
 // ShopQuote defines model for ShopQuote.
 type ShopQuote struct {
+	// Deposit Rupiah bulat
+	Deposit *Rupiah `json:"deposit,omitempty"`
+
 	// Extra Rupiah bulat
 	Extra     Rupiah `json:"extra"`
 	ExtraName string `json:"extra_name"`
@@ -7491,6 +7679,19 @@ type ShopReportRequest struct {
 
 // ShopReportRequestReason defines model for ShopReportRequest.Reason.
 type ShopReportRequestReason string
+
+// ShopTellRequest defines model for ShopTellRequest.
+type ShopTellRequest struct {
+	Id   openapi_types.UUID  `json:"id"`
+	Key  string              `json:"key"`
+	Kind ShopTellRequestKind `json:"kind"`
+
+	// Text Ceritanya
+	Text string `json:"text"`
+}
+
+// ShopTellRequestKind defines model for ShopTellRequest.Kind.
+type ShopTellRequestKind string
 
 // ShopUnit defines model for ShopUnit.
 type ShopUnit struct {
@@ -7578,8 +7779,11 @@ type Store struct {
 	Addon bool `json:"addon"`
 
 	// AddonEnded Kapan fitur tambahan Toko online terakhir habis. Kosong kalau masih jalan atau belum pernah punya.
-	AddonEnded       *time.Time    `json:"addon_ended,omitempty"`
-	Changed          bool          `json:"changed"`
+	AddonEnded *time.Time `json:"addon_ended,omitempty"`
+	Changed    bool       `json:"changed"`
+
+	// CheckingOrders Pesanan yang udah diterima tapi perlu dicek orang
+	CheckingOrders   int32         `json:"checking_orders"`
 	Clicks           []StoreClicks `json:"clicks"`
 	CourierConnected bool          `json:"courier_connected"`
 
@@ -7679,6 +7883,7 @@ type StoreContent struct {
 	Address    string              `json:"address"`
 	Blocks     []StoreBlock        `json:"blocks"`
 	Chat       bool                `json:"chat"`
+	Deposit    *StoreDeposit       `json:"deposit,omitempty"`
 	Hours      string              `json:"hours"`
 	Links      []StoreLink         `json:"links"`
 	Logo       *openapi_types.UUID `json:"logo,omitempty"`
@@ -7688,6 +7893,13 @@ type StoreContent struct {
 	Tagline    string              `json:"tagline"`
 	Theme      StoreTheme          `json:"theme"`
 	Title      string              `json:"title"`
+}
+
+// StoreDeposit defines model for StoreDeposit.
+type StoreDeposit struct {
+	// From Harga barang paling kecil yang diminta uang muka
+	From    string `json:"from"`
+	Percent int32  `json:"percent"`
 }
 
 // StoreImage defines model for StoreImage.
@@ -7730,23 +7942,37 @@ type StoreOpenRequest struct {
 
 // StoreOrder defines model for StoreOrder.
 type StoreOrder struct {
-	Address *string   `json:"address,omitempty"`
-	Area    string    `json:"area"`
-	At      time.Time `json:"at"`
+	Address      *string   `json:"address,omitempty"`
+	Area         string    `json:"area"`
+	At           time.Time `json:"at"`
+	Blocked      *bool     `json:"blocked,omitempty"`
+	CancelReason *string   `json:"cancel_reason,omitempty"`
 
 	// CurrentTotal Rupiah bulat
 	CurrentTotal *Rupiah `json:"current_total,omitempty"`
 	Decider      *string `json:"decider,omitempty"`
+
+	// Deposit Rupiah bulat
+	Deposit Rupiah `json:"deposit"`
+
+	// Dropped Berapa kali pesanannya batal di toko ini
+	Dropped *int64 `json:"dropped,omitempty"`
+
+	// Earlier Berapa kali nomor ini pernah pesan di toko ini
+	Earlier *int64 `json:"earlier,omitempty"`
 
 	// Extra Rupiah bulat
 	Extra     Rupiah `json:"extra"`
 	ExtraName string `json:"extra_name"`
 
 	// Goods Rupiah bulat
-	Goods       Rupiah              `json:"goods"`
-	Id          openapi_types.UUID  `json:"id"`
-	Lines       []ShopLine          `json:"lines"`
-	Name        *string             `json:"name,omitempty"`
+	Goods Rupiah             `json:"goods"`
+	Id    openapi_types.UUID `json:"id"`
+	Lines []ShopLine         `json:"lines"`
+	Name  *string            `json:"name,omitempty"`
+
+	// Need Yang perlu dicek orang
+	Need        *StoreOrderNeed     `json:"need,omitempty"`
 	Note        string              `json:"note"`
 	Number      string              `json:"number"`
 	OrderId     *openapi_types.UUID `json:"order_id,omitempty"`
@@ -7757,18 +7983,26 @@ type StoreOrder struct {
 	Phone       *string             `json:"phone,omitempty"`
 	Reason      *string             `json:"reason,omitempty"`
 	Receive     string              `json:"receive"`
-	Shipment    *StoreShipment      `json:"shipment,omitempty"`
-	ShippedWith *string             `json:"shipped_with,omitempty"`
+
+	// Received Rupiah bulat
+	Received    Rupiah         `json:"received"`
+	Shipment    *StoreShipment `json:"shipment,omitempty"`
+	ShippedWith *string        `json:"shipped_with,omitempty"`
 
 	// Shipping Rupiah bulat
 	Shipping *Rupiah          `json:"shipping,omitempty"`
+	Since    *time.Time       `json:"since,omitempty"`
 	Stage    *string          `json:"stage,omitempty"`
 	Status   StoreOrderStatus `json:"status"`
 
 	// Total Rupiah bulat
 	Total    Rupiah  `json:"total"`
 	Tracking *string `json:"tracking,omitempty"`
+	Trouble  *string `json:"trouble,omitempty"`
 }
+
+// StoreOrderNeed Yang perlu dicek orang
+type StoreOrderNeed string
 
 // StoreOrderStatus defines model for StoreOrder.Status.
 type StoreOrderStatus string
@@ -8229,6 +8463,9 @@ type UnreadCount struct {
 
 	// StoreChats Chat pembeli yang belum dibaca
 	StoreChats int64 `json:"store_chats"`
+
+	// StoreChecks Pesanan toko online yang perlu dicek orang
+	StoreChecks int64 `json:"store_checks"`
 
 	// StoreOrders Pesanan toko online yang belum dijawab
 	StoreOrders int64 `json:"store_orders"`
@@ -9305,6 +9542,9 @@ type ListenShopOrderJSONRequestBody = ShopKeyRequest
 // GetShopOrderJSONRequestBody defines body for GetShopOrder for application/json ContentType.
 type GetShopOrderJSONRequestBody = ShopKeyRequest
 
+// TellShopOrderJSONRequestBody defines body for TellShopOrder for application/json ContentType.
+type TellShopOrderJSONRequestBody = ShopTellRequest
+
 // QuoteShopOrderJSONRequestBody defines body for QuoteShopOrder for application/json ContentType.
 type QuoteShopOrderJSONRequestBody = ShopQuoteRequest
 
@@ -9670,6 +9910,12 @@ type OpenStoreJSONRequestBody = StoreOpenRequest
 
 // AcceptStoreOrderJSONRequestBody defines body for AcceptStoreOrder for application/json ContentType.
 type AcceptStoreOrderJSONRequestBody = AcceptStoreOrderRequest
+
+// AnswerStoreBuyerJSONRequestBody defines body for AnswerStoreBuyer for application/json ContentType.
+type AnswerStoreBuyerJSONRequestBody = AnswerStoreBuyerRequest
+
+// BlockStoreBuyerJSONRequestBody defines body for BlockStoreBuyer for application/json ContentType.
+type BlockStoreBuyerJSONRequestBody = BlockStoreBuyerRequest
 
 // RejectStoreOrderJSONRequestBody defines body for RejectStoreOrder for application/json ContentType.
 type RejectStoreOrderJSONRequestBody = RejectStoreOrderRequest

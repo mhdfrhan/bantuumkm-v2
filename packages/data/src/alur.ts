@@ -224,5 +224,7 @@ export const cariDigital = (isi: Kerjaan[], kata: string) => isi.filter((k) => [
 /** Garansi yang lewat ditandai, supaya nggak ada yang nerima klaim yang udah habis. */
 /** Lama garansi yang paling sering dipakai bengkel, dalam hari. Tanggal habisnya dihitung dari hari ini. */
 export const LAMA_GARANSI = [7, 30, 90];
+/** Janji bayar bon yang paling sering dipakai, dalam hari. */
+export const LAMA_BON = [7, 14, 30];
 export const habisGaransi = (hari: number) => hariIniTeks(awalHari(Date.now(), hari));
 export const kataGaransi = (sampai: string) => (sampai < hariIniTeks() ? `garansi habis ${sampai.split('-').reverse().join('/')}` : `garansi sampai ${sampai.split('-').reverse().join('/')}`);

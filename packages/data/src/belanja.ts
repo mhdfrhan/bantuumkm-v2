@@ -34,6 +34,7 @@ export function buatPembeli(alamat: string, slug: string): LayananPembeli {
     pesan: (isi) => kirim('/orders', isi),
     lihat: (k) => kirim('/orders/status', k),
     batal: (k) => kirim('/orders/cancel', k),
+    kabari: (isi) => kirim('/orders/tell', isi),
     /* Cuma hitungan, jadi pembelinya nggak pernah nunggu ini. `keepalive` supaya tetap terkirim walau halamannya langsung pindah. */
     tekan: (way) => { void fetch(`${alamat}${dasar}/clicks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ way }), credentials: 'omit', keepalive: true }).catch(() => {}); },
     lapor: (isi) => kirim('/reports', isi),

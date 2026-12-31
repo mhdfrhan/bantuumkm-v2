@@ -206,6 +206,9 @@ type ServerInterface interface {
 	// GetShopOrder Keadaan satu pesanan. Butuh nomor dan kunci yang cuma ada di HP pembelinya.
 	// (POST /v1/shops/{slug}/orders/status)
 	GetShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug)
+	// TellShopOrder Pembeli bilang barangnya sampai, ada masalah, atau minta batal
+	// (POST /v1/shops/{slug}/orders/tell)
+	TellShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug)
 	// QuoteShopOrder Hitung total sebelum dikirim. Semua angkanya dari server.
 	// (POST /v1/shops/{slug}/quote)
 	QuoteShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug)
@@ -794,6 +797,12 @@ type ServerInterface interface {
 	// AcceptStoreOrder Terima. Stoknya langsung ditahan dan masuk papan Pesanan.
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/accept)
 	AcceptStoreOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
+	// AnswerStoreBuyer Jawab permintaan batal, atau tandai masalahnya beres
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/answer)
+	AnswerStoreBuyer(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
+	// BlockStoreBuyer Blokir atau buka nomor pembelinya, cuma di toko ini
+	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/block)
+	BlockStoreBuyer(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
 	// RejectStoreOrder Tolak dengan alasan yang dibaca pembeli
 	// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/reject)
 	RejectStoreOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId)
@@ -1345,6 +1354,12 @@ func (_ Unimplemented) ListenShopOrder(w http.ResponseWriter, r *http.Request, s
 // GetShopOrder Keadaan satu pesanan. Butuh nomor dan kunci yang cuma ada di HP pembelinya.
 // (POST /v1/shops/{slug}/orders/status)
 func (_ Unimplemented) GetShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TellShopOrder Pembeli bilang barangnya sampai, ada masalah, atau minta batal
+// (POST /v1/shops/{slug}/orders/tell)
+func (_ Unimplemented) TellShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2521,6 +2536,18 @@ func (_ Unimplemented) ListStoreOrders(w http.ResponseWriter, r *http.Request, t
 // AcceptStoreOrder Terima. Stoknya langsung ditahan dan masuk papan Pesanan.
 // (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/accept)
 func (_ Unimplemented) AcceptStoreOrder(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AnswerStoreBuyer Jawab permintaan batal, atau tandai masalahnya beres
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/answer)
+func (_ Unimplemented) AnswerStoreBuyer(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// BlockStoreBuyer Blokir atau buka nomor pembelinya, cuma di toko ini
+// (POST /v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/block)
+func (_ Unimplemented) BlockStoreBuyer(w http.ResponseWriter, r *http.Request, tenantId TenantId, businessId BusinessId, outletId OutletId, requestId RequestId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4009,6 +4036,32 @@ func (siw *ServerInterfaceWrapper) GetShopOrder(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetShopOrder(w, r, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TellShopOrder operation middleware
+func (siw *ServerInterfaceWrapper) TellShopOrder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "slug" -------------
+	var slug ShopSlug
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TellShopOrder(w, r, slug)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14681,6 +14734,112 @@ func (siw *ServerInterfaceWrapper) AcceptStoreOrder(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// AnswerStoreBuyer operation middleware
+func (siw *ServerInterfaceWrapper) AnswerStoreBuyer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AnswerStoreBuyer(w, r, tenantId, businessId, outletId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BlockStoreBuyer operation middleware
+func (siw *ServerInterfaceWrapper) BlockStoreBuyer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "businessId" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "businessId", chi.URLParam(r, "businessId"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "businessId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "outletId" -------------
+	var outletId OutletId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "outletId", chi.URLParam(r, "outletId"), &outletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outletId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId RequestId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BlockStoreBuyer(w, r, tenantId, businessId, outletId, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RejectStoreOrder operation middleware
 func (siw *ServerInterfaceWrapper) RejectStoreOrder(w http.ResponseWriter, r *http.Request) {
 
@@ -17796,6 +17955,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/shops/{slug}/orders/cancel", wrapper.CancelShopOrder)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/shops/{slug}/orders/tell", wrapper.TellShopOrder)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/shops/{slug}/clicks", wrapper.CountShopClick)
 	})
 	r.Group(func(r chi.Router) {
@@ -18151,6 +18313,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/reject", wrapper.RejectStoreOrder)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/answer", wrapper.AnswerStoreBuyer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/block", wrapper.BlockStoreBuyer)
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/tracking", wrapper.TrackStoreOrder)

@@ -84,7 +84,7 @@ function Isi({ t, onToko, onUlang }: { t: TokoKu; onToko: (t: TokoKu) => void; o
     }
     aturSibuk(null);
   }
-  const angka: Partial<Record<Tab, number>> = { pesanan: t.waiting_orders, chat: t.unread_chats };
+  const angka: Partial<Record<Tab, number>> = { pesanan: t.waiting_orders + t.checking_orders, chat: t.unread_chats };
   return <>
     <Kepala {...{ t, atur, onToko }} />
     <Keping label="Bagian toko" tepi={tepi} nilai={tab} onUbah={aturTab} opsi={TAB.filter(([k]) => atur || k === 'pesanan' || k === 'chat').map(([k, nama]) => ({ nilai: k, teks: angka[k] ? `${nama} (${angka[k]})` : nama }))} />

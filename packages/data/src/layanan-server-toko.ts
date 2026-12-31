@@ -98,7 +98,7 @@ export const keBaris = (x: S['SaleLine']): Transaksi['baris'][number] => ({
 });
 const keNota = (t: S['Sale']): Transaksi => ({
   id: t.id, nomor: t.number, waktu: t.at, oleh: t.actor, ringkas: t.summary, total: t.total, cara_bayar: CARA[t.method], jenis: NOTA[t.kind], baris: t.lines.map(keBaris), rincian: t.details, pelanggan: t.customer ?? null, pelanggan_id: t.customer_id ?? null, kerjaan_id: t.order_id ?? null, asal: t.origin ?? null,
-  catatan: t.note ?? null, status: t.refunded ? 'dikembalikan' : 'selesai', utang: t.debt, diskon: t.discount ? kePotongan(t.discount) : null, penyetuju: t.approver ?? null, kelompok: t.group_id ?? null,
+  catatan: t.note ?? null, status: t.refunded ? 'dikembalikan' : 'selesai', utang: t.debt, jatuh_tempo: t.due_on ?? null, diskon: t.discount ? kePotongan(t.discount) : null, penyetuju: t.approver ?? null, kelompok: t.group_id ?? null,
   ...(t.payments.length > 1 && { bayar: t.payments.map((b): BagianBayar => ({ cara: CARA[b.method], jumlah: b.amount })) }), ...(t.salesperson && { sales: { nama: t.salesperson.name, selisih: t.salesperson.difference, hak: t.salesperson.share } }), ...(t.points !== undefined && { poin: t.points }), ...(t.points_earned !== undefined && { poin_dapat: t.points_earned }), ...keTambahan(t.charges),
 });
 type IsiKeranjang = { isi: PilihBarang[]; diskon?: Potongan | null; pelanggan_id?: string | null; asal_harga?: string | null; ongkir?: string };
@@ -136,7 +136,7 @@ const keShift = (s: S['Shift']): Shift => ({
 });
 const keKeluar = (p: S['Expense']): Pengeluaran => ({ id: p.id, waktu: p.at, untuk: p.description, kelompok: p.category, jumlah: p.amount, oleh: p.actor, cara: CARA[p.method], rutin_id: p.recurring_id ?? null, kerjaan_id: p.order_id ?? null, dibatalkan: p.cancel_reason ?? null });
 const kePelanggan = (p: S['Customer']): Pelanggan => ({
-  poin: p.points, poin_sampai: p.points_until ?? null, id: p.id, nama: p.name, nomor_wa: p.phone ? keWa(p.phone) : null, terakhir: p.last_seen_at, belum_bayar: p.debt, batas: p.credit_limit ?? null, kelompok: p.price_group_id ?? null, alamat: p.address ?? '', catatan: p.note, sisa_pesanan: p.order_debt ?? '0', wadah: p.containers.map((w) => ({ nama: w.name, sisa: w.held, jaminan: Number(w.deposit) })),
+  poin: p.points, poin_sampai: p.points_until ?? null, id: p.id, nama: p.name, nomor_wa: p.phone ? keWa(p.phone) : null, terakhir: p.last_seen_at, belum_bayar: p.debt, jatuh_tempo: p.debt_due_on ?? null, batas: p.credit_limit ?? null, kelompok: p.price_group_id ?? null, alamat: p.address ?? '', catatan: p.note, sisa_pesanan: p.order_debt ?? '0', wadah: p.containers.map((w) => ({ nama: w.name, sisa: w.held, jaminan: Number(w.deposit) })),
 });
 
 /** Riwayat pelanggan cuma membawa ringkasnya. */
@@ -255,8 +255,8 @@ export function buatToko(alat: Alat): Partial<Layanan> {
       return ubah(await minta<S['Carry']>('POST', cab(cabang, '/carries'), { isi: kirim, sekali: true, isian: { member_id: 'petugas', customer_id: 'pelanggan_id', note: 'catatan', lines: 'baris' } }), lihatBawaan);
     },
     async cekBawaan(cabang, id, k) {
-      const kirim: S['CheckCarryRequest'] = { version: versiBawaan.get(id) ?? 1, lines: k.baris.map((x) => ({ sold: x.laku || '0', returned: x.balik || '0', lost: x.hilang || '0' })), customer_id: isi(k.pelanggan_id), method: KE_CARA[k.cara_bayar], payments: k.bayar?.map((b) => ({ method: KE_CARA[b.cara], amount: b.jumlah })), received: k.diterima || '0', billed: k.tagih, reason: k.alasan };
-      return ubah(await minta<S['CarryResult']>('POST', cab(cabang, `/carries/${id}/checks`), { isi: kirim, sekali: true, isian: { lines: 'baris', reason: 'alasan', customer_id: 'pelanggan_id' } }), (h) => ({ bawaan: lihatBawaan(h.carry), nota: h.sale ? keNota(h.sale) : null, kembalian: h.change }));
+      const kirim: S['CheckCarryRequest'] = { version: versiBawaan.get(id) ?? 1, lines: k.baris.map((x) => ({ sold: x.laku || '0', returned: x.balik || '0', lost: x.hilang || '0' })), customer_id: isi(k.pelanggan_id), method: KE_CARA[k.cara_bayar], payments: k.bayar?.map((b) => ({ method: KE_CARA[b.cara], amount: b.jumlah })), received: k.diterima || '0', billed: k.tagih, due_on: isi(k.jatuh_tempo), reason: k.alasan };
+      return ubah(await minta<S['CarryResult']>('POST', cab(cabang, `/carries/${id}/checks`), { isi: kirim, sekali: true, isian: { lines: 'baris', reason: 'alasan', customer_id: 'pelanggan_id', due_on: 'jatuh_tempo' } }), (h) => ({ bawaan: lihatBawaan(h.carry), nota: h.sale ? keNota(h.sale) : null, kembalian: h.change }));
     },
     terimaStok: async (cabang, id, { diterima, alasan }) => ubah(await minta<S['Transfer']>('POST', cab(cabang, `/transfers/${id}/receive`), { isi: { received: diterima, reason: alasan } satisfies S['ReceiveStockRequest'], sekali: true }), kePindahan),
     batalkanPindahan: async (cabang, id) => ubah(await minta<S['Transfer']>('POST', cab(cabang, `/transfers/${id}/cancel`), { sekali: true }), kePindahan),
@@ -307,9 +307,9 @@ export function buatToko(alat: Alat): Partial<Layanan> {
       }
       const rincian = Object.fromEntries(Object.entries(k.rincian ?? {}).filter(([, n]) => n));
       const kirim: S['SellRequest'] = {
-        cart: dariKeranjang(k), flow: isi(k.alur), method: KE_CARA[k.cara_bayar], payments: k.bayar?.map((b) => ({ method: KE_CARA[b.cara], amount: b.jumlah })), received: k.diterima || '0', billed: k.tagih, points: isi(k.poin), held_id: isi(k.tahan_id), salesperson_id: sales, ...(Object.keys(rincian).length > 0 && { details: rincian }),
+        cart: dariKeranjang(k), flow: isi(k.alur), method: KE_CARA[k.cara_bayar], payments: k.bayar?.map((b) => ({ method: KE_CARA[b.cara], amount: b.jumlah })), received: k.diterima || '0', billed: k.tagih, due_on: isi(k.jatuh_tempo), points: isi(k.poin), held_id: isi(k.tahan_id), salesperson_id: sales, ...(Object.keys(rincian).length > 0 && { details: rincian }),
       };
-      return ubah(await minta<S['SaleResult']>('POST', cab(cabang, '/sales'), { isi: kirim, sekali: true, kunci: k.id_kirim, isian: { flow: 'alur' } }), (h) => ({ ...keNota(h.sale), kembalian: h.change }));
+      return ubah(await minta<S['SaleResult']>('POST', cab(cabang, '/sales'), { isi: kirim, sekali: true, kunci: k.id_kirim, isian: { flow: 'alur', due_on: 'jatuh_tempo' } }), (h) => ({ ...keNota(h.sale), kembalian: h.change }));
     },
     transaksi: (cabang) => ambil<S['Sale'], Transaksi>(cab(cabang, '/sales'), keNota, waktu),
     async kembalikan(cabang, id, k) { return ubah(await minta<S['Sale']>('POST', cab(cabang, `/sales/${id}/returns`), { isi: dariRetur(k), sekali: true }), keNota); },

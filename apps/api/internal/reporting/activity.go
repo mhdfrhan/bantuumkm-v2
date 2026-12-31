@@ -399,6 +399,15 @@ func (e entry) text(action string) string {
 			return "Sambungin akun kurir"
 		}
 		return "Lepas akun kurir"
+	case "store.settle":
+		return "Masalah pesanan online " + e.say("number") + " udah beres"
+	case "store.keep":
+		return "Nggak setuju pesanan online " + e.say("number") + " dibatalin"
+	case "store.buyer":
+		if on, _ := e.After["blocked"].(bool); on {
+			return "Blokir nomor pembeli dari pesanan " + e.say("number")
+		}
+		return "Buka blokir nomor pembeli dari pesanan " + e.say("number")
 	case "store.block":
 		if on, _ := e.After["blocked"].(bool); on {
 			return "Blokir chat pembeli"

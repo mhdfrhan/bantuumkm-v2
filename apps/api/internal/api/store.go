@@ -356,3 +356,27 @@ func (s server) ConnectStoreCourier(w http.ResponseWriter, r *http.Request, t Te
 func (s server) DisconnectStoreCourier(w http.ResponseWriter, r *http.Request, t TenantId, b BusinessId, o OutletId) {
 	s.done(w, r, s.shops.Disconnect(r.Context(), s.caller(r), at(t, b, o)))
 }
+
+func (s server) TellShopOrder(w http.ResponseWriter, r *http.Request, slug ShopSlug) {
+	var in ShopTellRequest
+	if decode(w, r, &in) {
+		out, err := s.shops.Tell(r.Context(), slug, in)
+		respond(w, r, err, out)
+	}
+}
+
+func (s server) AnswerStoreBuyer(w http.ResponseWriter, r *http.Request, t TenantId, b BusinessId, o OutletId, id RequestId) {
+	var in AnswerStoreBuyerRequest
+	if decode(w, r, &in) {
+		out, err := s.shops.AnswerBuyer(r.Context(), s.caller(r), at(t, b, o), id, in)
+		respond(w, r, err, out)
+	}
+}
+
+func (s server) BlockStoreBuyer(w http.ResponseWriter, r *http.Request, t TenantId, b BusinessId, o OutletId, id RequestId) {
+	var in BlockStoreBuyerRequest
+	if decode(w, r, &in) {
+		out, err := s.shops.BlockBuyer(r.Context(), s.caller(r), at(t, b, o), id, in)
+		respond(w, r, err, out)
+	}
+}

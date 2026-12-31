@@ -19,6 +19,7 @@ import { Pilihan } from '@/ui/pilihan';
 import { W } from '@/ui/warna';
 import { DaftarTambahan } from './biaya';
 import { useRuang } from './ruang';
+import { JanjiBayar } from './janji-bayar';
 import { StrukNota } from './struk-nota';
 import { FormWadah, tulisWadah } from './wadah';
 
@@ -37,6 +38,7 @@ export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: 
   const [uang, aturUang] = useState('');
   const [orang, aturOrang] = useState(kiriman.pelanggan_id ?? '');
   const [rincian, aturRincian] = useState<Record<string, string>>(meja ? { meja } : {});
+  const [tempo, aturTempo] = useState('');
   const [galat, aturGalat] = useState<string | null>(null);
   const [sibuk, aturSibuk] = useState(false);
   const [pakaiPoin, aturPakaiPoin] = useState(false);
@@ -69,7 +71,7 @@ export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: 
     if (belum) { aturGalat(alur!.wajib![belum.kunci]!); return; }
     kunci.current = true; aturSibuk(true); aturGalat(null);
     const bayar: BagianBayar[] | undefined = campur ? [{ cara: 'tunai', jumlah: String(tunai) }, { cara: sisanya, jumlah: String(lain) }] : undefined;
-    const isi = belumPasti?.isi ?? { ...kiriman, alur: alur?.kunci, id_kirim: idKirim, tagih: String(total), poin: poin ? String(poin) : undefined, rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) };
+    const isi = belumPasti?.isi ?? { ...kiriman, alur: alur?.kunci, id_kirim: idKirim, tagih: String(total), poin: poin ? String(poin) : undefined, rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), jatuh_tempo: (adaNanti && tempo) || undefined, pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) };
     const h = await bayarKasir(cabang, isi, belumPasti ? { ringkas: belumPasti.ringkas, total: String(belumPasti.total) } : { ringkas, total: String(total) });
     kunci.current = false; aturSibuk(false);
     if (!h.ok && h.galat.kode === 'belum_pasti') { aturBelumPasti((x) => ({ isi, total, ringkas, ...x, pesan: h.galat.pesan })); if (!belumPasti) onTerjual(); return; }
@@ -123,6 +125,7 @@ export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: 
       {adaNanti && (pelanggan.length
         ? <IsianPilih label="Siapa yang bayar nanti?" nilai={orang} onUbah={aturOrang} bantu={bisaDipilih.length < pelanggan.length && !kiriman.pelanggan_id ? 'Pelanggan yang punya harga khusus dipilih dari keranjang.' : undefined} opsi={(kiriman.pelanggan_id ? bisaDipilih.filter((p) => p.id === kiriman.pelanggan_id) : bisaDipilih).map((p) => ({ nilai: p.id, teks: p.nama, ket: Number(p.belum_bayar) ? `Masih ${rupiah(Number(p.belum_bayar))}` : undefined }))} />
         : <Kotak alas="krem" r={16} px={18} py={10}><T>Belum ada pelanggan yang dicatat.</T><Tautan teks="Tambah pelanggan" onTekan={() => { onBuka(false); router.replace('/pelanggan' as never); }} /></Kotak>)}
+      {adaNanti && pelanggan.length > 0 && <JanjiBayar nilai={tempo} onUbah={aturTempo} />}
       {((!campur && (cara === 'qris' || cara === 'transfer')) || (campur && sisanya !== 'nanti')) && <Kotak alas="krem" r={16} px={18} py={13}><T>Cek dulu uangnya udah masuk, baru tandai lunas. Pengecekan otomatis belum ada.</T></Kotak>}
     </Panel>
   );

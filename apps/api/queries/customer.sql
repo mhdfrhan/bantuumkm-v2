@@ -1,6 +1,8 @@
 -- name: ListCustomers :many
 SELECT c.id, c.name, c.sealed_contact, c.credit_limit, c.price_group_id, c.note, c.last_seen_at, c.version, c.created_at,
   (SELECT coalesce(sum(s.debt), 0) FROM sales s WHERE s.tenant_id = c.tenant_id AND s.customer_id = c.id AND s.debt > 0)::rupiah AS debt,
+  -- Yang paling dulu harus dibayar, dari bon yang masih ada sisanya.
+  (SELECT s.due_on FROM sales s WHERE s.tenant_id = c.tenant_id AND s.customer_id = c.id AND s.debt > 0 AND s.due_on IS NOT NULL ORDER BY s.due_on LIMIT 1) AS debt_due_on,
   -- Yang sudah hangus dibaca nol, walau catatan hangusnya baru ditulis waktu orangnya belanja lagi.
   coalesce((SELECT CASE WHEN a.expires_at <= now() THEN least(a.balance, 0) ELSE a.balance END FROM point_accounts a WHERE a.tenant_id = c.tenant_id AND a.customer_id = c.id), 0)::bigint AS points,
   (SELECT a.expires_at FROM point_accounts a WHERE a.tenant_id = c.tenant_id AND a.customer_id = c.id AND a.balance > 0 AND a.expires_at > now()) AS points_until

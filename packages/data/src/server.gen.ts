@@ -920,6 +920,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shops/{slug}/orders/tell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["ShopSlug"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pembeli bilang barangnya sampai, ada masalah, atau minta batal */
+        post: operations["tellShopOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shops/{slug}/clicks": {
         parameters: {
             query?: never;
@@ -2987,6 +3006,50 @@ export interface paths {
         put?: never;
         /** Tolak dengan alasan yang dibaca pembeli */
         post: operations["rejectStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Jawab permintaan batal, atau tandai masalahnya beres */
+        post: operations["answerStoreBuyer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/businesses/{businessId}/outlets/{outletId}/store/orders/{requestId}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Blokir atau buka nomor pembelinya, cuma di toko ini */
+        post: operations["blockStoreBuyer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5542,6 +5605,11 @@ export interface components {
              * @description Pesanan toko online yang udah diterima tapi belum mulai diproses
              */
             store_ready: number;
+            /**
+             * Format: int64
+             * @description Pesanan toko online yang perlu dicek orang
+             */
+            store_checks: number;
         };
         MenuCount: {
             menu: string;
@@ -7348,6 +7416,13 @@ export interface components {
             address: string;
             /** Format: int32 */
             ready_hours: number;
+            deposit?: components["schemas"]["StoreDeposit"];
+        };
+        StoreDeposit: {
+            /** @description Harga barang paling kecil yang diminta uang muka */
+            from: string;
+            /** Format: int32 */
+            percent: number;
         };
         ShopUnit: {
             /** Format: uuid */
@@ -7426,6 +7501,7 @@ export interface components {
             extra_name: string;
             shipping?: components["schemas"]["Rupiah"];
             total: components["schemas"]["Rupiah"];
+            deposit?: components["schemas"]["Rupiah"];
             rates?: components["schemas"]["ShopRate"][];
         };
         SendShopOrderRequest: {
@@ -7450,6 +7526,15 @@ export interface components {
             /** Format: uuid */
             id: string;
             key: string;
+        };
+        ShopTellRequest: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** @enum {string} */
+            kind: "received" | "trouble" | "cancel";
+            /** @description Ceritanya */
+            text: string;
         };
         ShopPaymentState: {
             /** @enum {string} */
@@ -7488,6 +7573,19 @@ export interface components {
             shipped_with?: string;
             tracking?: string;
             payment?: components["schemas"]["ShopPaymentState"];
+            deposit: components["schemas"]["Rupiah"];
+            received: components["schemas"]["Rupiah"];
+            /** @description Pembelinya bilang ada masalah dan belum beres */
+            trouble: boolean;
+            /** @enum {string} */
+            cancel?: "asked" | "refused";
+            /** @description Yang boleh ditekan pembelinya sekarang */
+            can: ("received" | "trouble" | "cancel")[];
+            /**
+             * Format: date-time
+             * @description Kapan pesanannya dianggap sampai sendiri
+             */
+            done_at?: string;
         };
         ShopClickRequest: {
             way: string;
@@ -7558,6 +7656,11 @@ export interface components {
             images_limit: number;
             /** Format: int32 */
             waiting_orders: number;
+            /**
+             * Format: int32
+             * @description Pesanan yang udah diterima tapi perlu dicek orang
+             */
+            checking_orders: number;
             /** Format: int32 */
             unread_chats: number;
             /** Format: date-time */
@@ -7674,6 +7777,28 @@ export interface components {
             tracking?: string;
             payment?: components["schemas"]["ShopPaymentState"];
             shipment?: components["schemas"]["StoreShipment"];
+            deposit: components["schemas"]["Rupiah"];
+            received: components["schemas"]["Rupiah"];
+            /**
+             * @description Yang perlu dicek orang
+             * @enum {string}
+             */
+            need?: "cancel" | "trouble" | "arrived" | "unpaid" | "waiting";
+            /** Format: date-time */
+            since?: string;
+            trouble?: string;
+            cancel_reason?: string;
+            /**
+             * Format: int64
+             * @description Berapa kali nomor ini pernah pesan di toko ini
+             */
+            earlier?: number;
+            /**
+             * Format: int64
+             * @description Berapa kali pesanannya batal di toko ini
+             */
+            dropped?: number;
+            blocked?: boolean;
         };
         StoreOrders: {
             items: components["schemas"]["StoreOrder"][];
@@ -7685,6 +7810,18 @@ export interface components {
         };
         RejectStoreOrderRequest: {
             reason: string;
+        };
+        AnswerStoreBuyerRequest: {
+            /** @enum {string} */
+            answer: "cancel" | "keep" | "settled";
+            /**
+             * @description Uang yang udah masuk dibalikin lewat apa.
+             * @enum {string}
+             */
+            refund_method?: "cash" | "qris" | "transfer";
+        };
+        BlockStoreBuyerRequest: {
+            blocked: boolean;
         };
         TrackStoreOrderRequest: {
             shipped_with: string;
@@ -8302,6 +8439,8 @@ export interface components {
             /** @description Banyaknya poin yang dipakai. Total dan billed sudah dikurangi nilainya. */
             points?: string;
             billed?: string;
+            /** @description Tanggal bonnya harus dibayar. Cuma dipakai kalau ada yang bayar nanti. */
+            due_on?: string;
             /** Format: uuid */
             held_id?: string;
             /** Format: uuid */
@@ -8327,6 +8466,7 @@ export interface components {
             summary: string;
             total: components["schemas"]["Rupiah"];
             debt: components["schemas"]["Rupiah"];
+            due_on?: components["schemas"]["Day"];
             charges?: components["schemas"]["NoteCharge"][];
             /** @enum {string} */
             method: "cash" | "qris" | "transfer" | "credit";
@@ -8622,6 +8762,7 @@ export interface components {
             /** Format: date-time */
             last_seen_at: string;
             debt: components["schemas"]["Rupiah"];
+            debt_due_on?: components["schemas"]["Day"];
             order_debt: components["schemas"]["Rupiah"];
             credit_limit?: components["schemas"]["Rupiah"];
             /** Format: uuid */
@@ -8927,6 +9068,7 @@ export interface components {
             module: string;
             /** @description Alur waktu kerjaan ini dicatat. Tidak pernah berubah. */
             flow?: string;
+            deposit_due?: components["schemas"]["Rupiah"];
             /** @description Tahap yang dilewati kerjaan ini */
             stages: string[];
             /** @description Urutan baris yang sudah masuk rencana produksi. */
@@ -9347,6 +9489,8 @@ export interface components {
                 returned: string;
                 lost: string;
             }[];
+            /** @description Tanggal bonnya harus dibayar. Cuma dipakai kalau ada yang bayar nanti. */
+            due_on?: string;
             /**
              * Format: uuid
              * @description Pembelinya kalau dibawa sales. Yang dititip selalu ke warungnya.
@@ -11658,6 +11802,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ShopKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopOrderState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    tellShopOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["ShopSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopTellRequest"];
             };
         };
         responses: {
@@ -15772,6 +15949,80 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RejectStoreOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    answerStoreBuyer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerStoreBuyerRequest"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            429: components["responses"]["TooMany"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    blockStoreBuyer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                businessId: components["parameters"]["BusinessId"];
+                outletId: components["parameters"]["OutletId"];
+                requestId: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockStoreBuyerRequest"];
             };
         };
         responses: {

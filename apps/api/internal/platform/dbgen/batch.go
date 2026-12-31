@@ -411,7 +411,7 @@ func (b *InsertOrderLinesBatchResults) Close() error {
 }
 
 const insertOrderStages = `-- name: InsertOrderStages :batchexec
-INSERT INTO order_stages (tenant_id, order_id, from_stage, stage, actor_id) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO order_stages (tenant_id, order_id, from_stage, stage, actor_id, by_whom) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertOrderStagesBatchResults struct {
@@ -425,7 +425,8 @@ type InsertOrderStagesParams struct {
 	OrderID   uuid.UUID
 	FromStage *string
 	Stage     string
-	ActorID   uuid.UUID
+	ActorID   *uuid.UUID
+	ByWhom    *string
 }
 
 func (q *Queries) InsertOrderStages(ctx context.Context, arg []InsertOrderStagesParams) *InsertOrderStagesBatchResults {
@@ -437,6 +438,7 @@ func (q *Queries) InsertOrderStages(ctx context.Context, arg []InsertOrderStages
 			a.FromStage,
 			a.Stage,
 			a.ActorID,
+			a.ByWhom,
 		}
 		batch.Queue(insertOrderStages, vals...)
 	}

@@ -35,7 +35,8 @@ Arahan 24 Des 2026: semua data di sisi customer dan admin yang dihapus masuk ke 
 | Kerjaan, kelas, dan data khas kategori | Masuk Sampah | 5 |
 | Semua data yang bisa dihapus di admin | Masuk Sampah | 7 |
 | Aplikasi HP | Tab Sampah yang sama, dari server yang sama | 8 |
-| **Uang yang sudah terjadi**: nota, retur, kas, pengeluaran, belanja, utang, tagihan, dan jejak aktivitas | Tidak bisa dihapus sama sekali. Salah catat diperbaiki dengan pembatalan, supaya laporan dan kas tidak selisih | Semua |
+| **Uang yang sudah terjadi**: nota, retur, kas, pengeluaran, belanja, utang, tagihan, dan jejak aktivitas soal uang dan akses | Tidak bisa dihapus sama sekali. Salah catat diperbaiki dengan pembatalan, supaya laporan dan kas tidak selisih | Semua |
+| **Jejak aktivitas biasa**, misalnya ganti alamat toko atau buka toko | Dibuang sendiri sesudah 60 hari. Diputuskan 31 Des 2026, daftarnya di [0039](../decisions/0039-alur-toko-dan-jatuh-tempo.md) | Server |
 
 - Hapus permanen hanya oleh pemilik (di admin oleh Admin Utama), selalu ditanya ulang, dan tidak bisa dibatalkan. Isi dan data orangnya benar-benar dibuang. Yang tersisa hanya baris kosong supaya catatan lama yang menunjuk ke sana tidak rusak.
 - Tidak ada yang terhapus permanen sendiri karena waktu, sampai pemilik menentukan batas harinya.

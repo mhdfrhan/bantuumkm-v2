@@ -50,6 +50,7 @@ function periksa(isi: IsiToko): { isi: IsiToko } | { salah: Record<string, strin
   x.links = x.links.filter((l) => l.value.trim()).flatMap((l) => { const v = periksaTautan(l); if (!v) { salah[`links.${l.kind}`] = SALAH_TAUTAN(l.kind); return []; } return [{ kind: l.kind, value: v }]; });
   if (x.receive.courier && !x.receive.areas.length) salah.areas = 'Tambah minimal satu wilayah antar.';
   if (x.receive.areas.some((a) => !a.name.trim() || !/^\d{1,8}$/.test(a.fee))) salah.areas = 'Isi nama wilayah dan ongkirnya. Kalau gratis, isi 0.';
+  if (x.deposit && (!/^\d{1,12}$/.test(x.deposit.from) || !(x.deposit.percent >= 10 && x.deposit.percent <= 100))) salah.deposit = /^\d{1,12}$/.test(x.deposit.from) ? 'Uang mukanya 10 sampai 100 persen.' : 'Isi mulai dari harga berapa.';
   if (x.record && !x.receive.pickup && !x.receive.courier && !x.receive.parcel) salah.receive = 'Pilih minimal satu cara barangnya sampai ke pembeli.';
   for (const b of x.blocks) {
     const m = modulToko(b.kind);
@@ -89,14 +90,16 @@ export function buatTokoContoh<I extends Izin>(a: AlatToko<I>) {
     return {
       here: !t || t.cabang === cabangId, outlet: i.bisnis.cabang.find((c) => c.id === (t?.cabang ?? cabangId))?.nama ?? '', slug: t?.slug ?? '', url: '', status: !t ? 'unmade' : t.live ? 'live' : 'draft', open: t?.buka ?? true, note: '', draft: t?.draft ?? awalToko(i.bisnis.nama), ...(t?.live && { live: t.live }),
       changed: !t?.live || JSON.stringify(t.live) !== JSON.stringify(t.draft), version: t?.versi ?? 0, addon: a.punya(i), recordable: bisaCatat(i), pay_online: false, courier_ready: false, courier_connected: false,
-      shown: t ? tampil(i, t).length : 0, shown_limit: batas(i), images: Object.keys(t?.foto ?? {}).length, images_limit: FOTO, waiting_orders: t?.pesanan.filter((p) => p.status === 'pending').length ?? 0, unread_chats: t?.chat.filter((c) => c.belum && !c.blokir).length ?? 0,
+      shown: t ? tampil(i, t).length : 0, shown_limit: batas(i), images: Object.keys(t?.foto ?? {}).length, images_limit: FOTO, waiting_orders: t?.pesanan.filter((p) => p.status === 'pending').length ?? 0, checking_orders: t?.pesanan.filter((p) => kini_(i, p).need).length ?? 0, unread_chats: t?.chat.filter((c) => c.belum && !c.blokir).length ?? 0,
       ...(t?.live && t.ganti && { slug_free_at: new Date(+new Date(t.ganti) + 30 * 86400000).toISOString() }), clicks: t?.live ? [{ way: 'whatsapp', clicks: 14 }, { way: 'shopee', clicks: 6 }] : [],
     };
   };
   const kini_ = (i: I, p: PesananToko): PesananToko => {
     const k = p.order_id ? i.d.kerjaan.find((x) => x.id === p.order_id) : undefined;
-    const { phone, address, name, ...sisa } = p;
-    return structuredClone({ ...(i.hak === 'lihat' ? sisa : p), ...(k && { stage: k.dibatalkan ? 'Dibatalkan' : k.tahap, paid: k.status_bayar === 'lunas', order_number: k.nomor }) });
+    const { phone, address, name, blocked, ...sisa } = p;
+    const lain = (i.r.toko?.pesanan ?? []).filter((x) => x.phone === p.phone && x.id !== p.id);
+    const batal = (x: PesananToko) => x.status === 'cancelled' || !!i.d.kerjaan.find((y) => y.id === x.order_id)?.dibatalkan;
+    return structuredClone({ ...(i.hak === 'lihat' ? sisa : { ...p, earlier: lain.filter((x) => x.at < p.at).length, dropped: lain.filter(batal).length, blocked: !!blocked }), ...(k && { stage: k.dibatalkan ? 'Dibatalkan' : k.tahap, paid: k.status_bayar === 'lunas', received: k.dibayar, order_number: k.nomor, ...(!k.dibatalkan && k.tahap === 'Diterima' && k.status_bayar !== 'lunas' && { need: 'arrived' as const }) }) });
   };
   const satu = (cabangId: string, id: string) => {
     const x = punya(cabangId, 'jawab');
@@ -114,7 +117,7 @@ export function buatTokoContoh<I extends Izin>(a: AlatToko<I>) {
   const isiAwal = (i: I, t: SimpananToko) => {
     if (t.pesanan.length || t.chat.length) return;
     const b = tampil(i, t).find((x) => x.units[0]?.available), u = b?.units[0];
-    if (b && u && bisaCatat(i)) t.pesanan.push({ id: idBaru(), number: 'T0001', status: 'pending', name: 'Rani (contoh)', phone: '+6281200000000', note: 'Tolong dibungkus rapi, ya.', receive: 'pickup', area: '', pay: 'whatsapp', at: kini(), paid: false, lines: [{ product_id: b.id, unit_id: u.id, name: b.name, unit: u.name, quantity: 1, price: u.price, total: u.price, note: '' }], goods: u.price, extra: '0', extra_name: '', shipping: '0', total: u.price, current_total: u.price });
+    if (b && u && bisaCatat(i)) t.pesanan.push({ id: idBaru(), number: 'T0001', status: 'pending', name: 'Rani (contoh)', phone: '+6281200000000', note: 'Tolong dibungkus rapi, ya.', receive: 'pickup', area: '', pay: 'whatsapp', at: kini(), paid: false, received: '0', lines: [{ product_id: b.id, unit_id: u.id, name: b.name, unit: u.name, quantity: 1, price: u.price, total: u.price, note: '' }], goods: u.price, extra: '0', extra_name: '', shipping: '0', total: u.price, current_total: u.price });
     t.chat.push({ id: idBaru(), nama: 'Dimas (contoh)', belum: 1, blokir: false, isi: [{ id: idBaru(), from: 'buyer', sender: 'Dimas', text: 'Halo kak, ini masih ada?', at: kini() }] });
   };
 
@@ -238,6 +241,15 @@ export function buatTokoContoh<I extends Izin>(a: AlatToko<I>) {
       if (!alasan.trim()) return gagal('isian_salah', 'Ada isian yang perlu dibetulin.', { reason: 'Kasih tahu alasannya, pembelinya bakal baca.' });
       Object.assign(x.p, { status: 'rejected', reason: rapi(alasan, 160), decider: a.pelaku(x.i) });
       a.catat(x.i, `Tolak pesanan toko online ${x.p.number}`);
+      return simpan(x.i.s, kini_(x.i, x.p));
+    },
+    async jawabPembeliToko() { await tunggu(100); return gagal('sudah_lewat', 'Pesanan ini udah dijawab.'); },
+    async blokirPembeliToko(c, id, blokir) {
+      await tunggu(150);
+      const x = satu(c, id);
+      if ('ok' in x) return x;
+      for (const p of x.t.pesanan) if (p.phone === x.p.phone) p.blocked = blokir;
+      a.catat(x.i, `${blokir ? 'Blokir' : 'Buka blokir'} nomor pembeli dari pesanan ${x.p.number}`);
       return simpan(x.i.s, kini_(x.i, x.p));
     },
     async resiToko(c, id, isi) {

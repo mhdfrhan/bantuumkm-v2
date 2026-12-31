@@ -597,6 +597,8 @@ func TestEveryRouteIsClosed(t *testing.T) {
 		{"GET", "/store/orders", ""},
 		{"POST", "/store/orders/{record}/accept", `{"total":"1"}`},
 		{"POST", "/store/orders/{record}/reject", `{"reason":"x"}`},
+		{"POST", "/store/orders/{record}/answer", `{"answer":"cancel"}`},
+		{"POST", "/store/orders/{record}/block", `{"blocked":true}`},
 		{"PUT", "/store/orders/{record}/tracking", `{"shipped_with":"JNE","tracking":"1"}`},
 		{"POST", "/store/orders/{record}/shipment", `{"weight_grams":1}`},
 		{"GET", "/store/chats", ""},

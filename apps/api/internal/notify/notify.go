@@ -240,8 +240,8 @@ func List(ctx context.Context, s *workspace.Space, b workspace.Business, cursor 
 
 // Waits adalah yang belum diurus orang ini. Menus berisi angka tiap menu yang memang boleh dia buka.
 type Waits struct {
-	Total, StoreOrders, StoreChats, StoreReady int64
-	Menus                                      map[string]int64
+	Total, StoreOrders, StoreChats, StoreReady, StoreChecks int64
+	Menus                                                   map[string]int64
 }
 
 func Unread(ctx context.Context, s *workspace.Space, b workspace.Business) (Waits, error) {
@@ -276,6 +276,7 @@ func Unread(ctx context.Context, s *workspace.Space, b workspace.Business) (Wait
 		if _, _, ok := visible(s, b, StoreChat, &r.OutletID, &menu); ok {
 			n.StoreOrders += r.Orders
 			n.StoreChats += r.Chats
+			n.StoreChecks += r.Checks
 		}
 		if _, _, ok := visible(s, b, NewOrder, &r.OutletID, &work); ok {
 			n.StoreReady += r.Ready
@@ -285,7 +286,7 @@ func Unread(ctx context.Context, s *workspace.Space, b workspace.Business) (Wait
 	if n.StoreReady > n.Menus[work] {
 		n.Menus[work] = n.StoreReady
 	}
-	if t := n.StoreOrders + n.StoreChats; t > 0 {
+	if t := n.StoreOrders + n.StoreChats + n.StoreChecks; t > 0 {
 		n.Menus[catalog.OnlineStore] = t
 	}
 	return n, nil
@@ -310,7 +311,7 @@ func Choices(ctx context.Context, s *workspace.Space, b workspace.Business) (out
 			modules = boards
 		}
 		// Kabar masuk dari perangkat baru tidak bisa dimatikan, jadi tidak ditawarkan.
-		if !k.Idle && k.Key != NewDevice && slices.ContainsFunc(at, func(o *uuid.UUID) bool {
+		if k.Key != NewDevice && slices.ContainsFunc(at, func(o *uuid.UUID) bool {
 			return slices.ContainsFunc(modules, func(m string) bool { _, _, ok := visible(s, b, k.Key, o, &m); return ok })
 		}) {
 			out = append(out, k)

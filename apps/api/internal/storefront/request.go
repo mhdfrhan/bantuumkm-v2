@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -163,7 +164,12 @@ func (s Service) BuyerPhone(ctx context.Context, c workspace.Caller, at workspac
 func (s Service) shown(ctx context.Context, p *workspace.Place, r *request) (contract.StoreOrder, error) {
 	x := r.row
 	out := contract.StoreOrder{Id: x.ID, Number: x.Number, Status: contract.StoreOrderStatus(r.status()), Note: x.Note, Receive: x.Receive, Area: x.Area, Pay: x.Pay, Lines: r.lines, Goods: x.Goods, Extra: x.Extra, ExtraName: x.ExtraName, Shipping: x.Shipping, Total: x.Total, At: x.CreatedAt,
-		Reason: x.Reason, Decider: x.Decider, OrderId: x.OrderID, OrderNumber: x.OrderNumber, Stage: x.OrderStage, Paid: r.paid(), ShippedWith: x.ShippedWith, Tracking: x.Tracking, Payment: r.payment()}
+		Reason: x.Reason, Decider: x.Decider, OrderId: x.OrderID, OrderNumber: x.OrderNumber, Stage: x.OrderStage, Paid: r.paid(), ShippedWith: x.ShippedWith, Tracking: x.Tracking, Payment: r.payment(),
+		Deposit: x.Deposit, Received: r.amount(), Since: x.Since}
+	if x.Need != nil {
+		need := contract.StoreOrderNeed(*x.Need)
+		out.Need = &need
+	}
 	// Nama dan alamat orang cuma buat yang memang menjawab pesanannya.
 	if x.SealedBuyer != nil && p.Can(access.StoreAnswer) {
 		b, err := s.buyer(p.Tenant, x.ID, x.SealedBuyer)
@@ -171,6 +177,9 @@ func (s Service) shown(ctx context.Context, p *workspace.Place, r *request) (con
 			return out, err
 		}
 		out.Name, out.Phone, out.Address = &b.Name, &b.Phone, &b.Address
+	}
+	if p.Can(access.StoreAnswer) {
+		out.Trouble, out.CancelReason, out.Earlier, out.Dropped, out.Blocked = x.TroubleNote, x.CancelReason, &x.Earlier, &x.Dropped, &x.Blocked
 	}
 	if r.shipment != nil {
 		out.Shipment = &contract.StoreShipment{Status: contract.StoreShipmentStatus(r.shipment.Status), Service: r.shipment.Service, Cost: r.shipment.Cost}
@@ -212,7 +221,22 @@ func (s Service) List(ctx context.Context, c workspace.Caller, at workspace.At, 
 		if err != nil {
 			return err
 		}
-		all, err := gather(ctx, p.Queries, p.Tenant, rows)
+		// Yang perlu dicek selalu ikut di halaman pertama, seberapa pun lamanya, jadi angkanya di menu selalu ketemu isinya.
+		shown := rows
+		if cursor == nil {
+			asks, err := p.ListStoreRequests(ctx, dbgen.ListStoreRequestsParams{TenantID: p.Tenant, BusinessID: p.Business.ID, Needing: true, Before: page.Before, BeforeID: page.ID, Size: 200})
+			if err != nil {
+				return err
+			}
+			for _, a := range asks {
+				if !slices.ContainsFunc(rows, func(r dbgen.ListStoreRequestsRow) bool { return r.ID == a.ID }) {
+					shown = append(shown, a)
+				}
+			}
+		} else {
+			shown = slices.DeleteFunc(slices.Clone(rows), func(r dbgen.ListStoreRequestsRow) bool { return r.Need != nil })
+		}
+		all, err := gather(ctx, p.Queries, p.Tenant, shown)
 		if err != nil {
 			return err
 		}
@@ -286,7 +310,7 @@ func (s Service) Accept(ctx context.Context, c workspace.Caller, at workspace.At
 		if err != nil {
 			return err
 		}
-		o := orders.Online{Number: r.row.Number, Buyer: b.Name, Address: b.Address, Note: r.row.Note, Lines: r.wanted(), Shipping: ship, ReadyBy: time.Now().Add(time.Duration(readyHours(x)) * time.Hour)}
+		o := orders.Online{Number: r.row.Number, Buyer: b.Name, Address: b.Address, Note: r.row.Note, Lines: r.wanted(), Shipping: ship, Deposit: r.row.Deposit, ReadyBy: time.Now().Add(time.Duration(readyHours(x)) * time.Hour)}
 		if r.row.Pay == "online" {
 			o.Paid = r.row.Total
 		}

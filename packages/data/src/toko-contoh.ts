@@ -41,7 +41,7 @@ export function buatPembeliContoh(nama: string, gambar: (id: string) => string):
       if (!h.ok) return h;
       if (h.data.total !== isi.total) return gagal('total_changed', 'Harganya barusan berubah. Cek lagi totalnya, ya.');
       const s = baca();
-      s.pesanan[isi.id] ??= { ...h.data, id: isi.id, number: `C${String(Object.keys(s.pesanan).length + 1).padStart(4, '0')}`, status: 'pending', receive: isi.receive, area: isi.area, pay: isi.pay, at: new Date().toISOString(), paid: false };
+      s.pesanan[isi.id] ??= { ...h.data, id: isi.id, number: `C${String(Object.keys(s.pesanan).length + 1).padStart(4, '0')}`, status: 'pending', receive: isi.receive, area: isi.area, pay: isi.pay, at: new Date().toISOString(), paid: false, received: '0', trouble: false, can: [] };
       tulis(s);
       return ok(s.pesanan[isi.id]!);
     },
@@ -49,14 +49,26 @@ export function buatPembeliContoh(nama: string, gambar: (id: string) => string):
       const s = baca(), p = s.pesanan[id];
       if (!p) return gagal('not_found', 'Pesanannya nggak ketemu.');
       /* Tokonya karangan, jadi pesanannya diterima sendiri sesudah sebentar. */
-      if (p.status === 'pending' && Date.now() - +new Date(p.at) > 8000) { Object.assign(p, { status: 'accepted', stage: 'Siapkan', stages: ['Pesan', 'Siapkan', 'Kirim', 'Selesai'] }); tulis(s); }
-      return ok(p);
+      const umur = Date.now() - +new Date(p.at), sampai = p.receive === 'pickup' ? 'Siap diambil' : 'Dikirim';
+      if (p.status === 'pending' && umur > 8000) { Object.assign(p, { status: 'accepted', stage: 'Dikemas', stages: ['Pesanan masuk', 'Dikemas', ...(p.receive === 'pickup' ? ['Siap diambil'] : ['Dikirim', 'Diterima']), 'Selesai'] }); tulis(s); }
+      if (p.status === 'accepted' && p.stage === 'Dikemas' && umur > 20000) { Object.assign(p, { stage: sampai, ...(sampai === 'Dikirim' && { can: ['received', 'trouble'], done_at: new Date(Date.now() + 2 * 86400000).toISOString() }) }); tulis(s); }
+      return ok({ ...p, can: p.can ?? [], received: p.received ?? '0' });
     },
     async batal({ id }) {
       const s = baca(), p = s.pesanan[id];
       if (!p) return gagal('not_found', 'Pesanannya nggak ketemu.');
       if (p.status !== 'pending') return gagal('too_late', 'Pesananmu udah diproses. Hubungi tokonya, ya.');
       p.status = 'cancelled'; tulis(s);
+      return ok(p);
+    },
+    async kabari({ id, kind, text }) {
+      await tunggu(300);
+      const s = baca(), p = s.pesanan[id];
+      if (!p) return gagal('not_found', 'Pesanannya nggak ketemu.');
+      if (!p.can?.includes(kind)) return gagal('too_late', 'Pesananmu udah berubah. Muat ulang halamannya, ya.');
+      if (kind === 'trouble' && !text.trim()) return gagal('invalid_input', 'Ada isian yang perlu dibetulin.', { text: 'Ceritain dulu masalahnya.' });
+      Object.assign(p, kind === 'trouble' ? { trouble: true, can: ['received'], done_at: undefined } : { stage: 'Selesai', trouble: false, can: [], done_at: undefined, paid: true, received: p.total });
+      tulis(s);
       return ok(p);
     },
     tekan() {}, lapor: async () => ok(null),

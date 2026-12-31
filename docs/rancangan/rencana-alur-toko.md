@@ -1,6 +1,6 @@
 # Rencana alur pesanan toko online, pesanan iseng, dan catatan lama
 
-Ditulis 30 Des 2026, dari percobaan pemilik di toko sungguhan. **Belum disetujui, belum ada kodenya.** Melengkapi [rencana toko online](rencana-toko-online.md). Yang perlu diputuskan ada di [bagian 7](#7-yang-perlu-kamu-putuskan).
+Ditulis 30 Des 2026, dari percobaan pemilik di toko sungguhan. **Disetujui dan sudah dibuat 31 Des 2026, lihat [0039](../decisions/0039-alur-toko-dan-jatuh-tempo.md).** Yang belum: tujuh jenis usaha lain (sesudah MVP) dan kode WA (menunggu nomor khusus). Melengkapi [rencana toko online](rencana-toko-online.md). Yang perlu diputuskan ada di [bagian 7](#7-yang-perlu-kamu-putuskan).
 
 ## 1. Yang kurang sekarang
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { PlusIcon, XIcon } from 'lucide-react-native';
-import { CARA_TERIMA, usulAlamat } from '@bantu/data/toko';
+import { CARA_TERIMA, KET_UANG_MUKA, usulAlamat } from '@bantu/data/toko';
 import type { IsiToko, TokoKu } from '@bantu/data/tipe';
 import { angkaSaja, formatPanjang } from '@/lib/format';
 import { layanan } from '@/lib/layanan';
@@ -39,6 +39,11 @@ export function Info({ toko, r, salah, onToko }: { toko: TokoKu; r: Rancangan; s
         <Isian panjang label="Jam buka" opsional nilai={t.hours} maks={200} onUbah={(hours) => set({ hours })} contoh="Senin sampai Sabtu, 08.00 sampai 17.00" salah={salah.hours} />
         <Isian panjang label="Alamat" opsional nilai={t.address} maks={200} onUbah={(address) => set({ address })} bantu="Semua orang bisa lihat. Kosongin kalau nggak nerima yang datang." salah={salah.address} />
       </Kartu>
+      {toko.addon && toko.recordable && t.record && <Kartu judul="Uang muka" n={2}>
+        <Saklar nyala={!!t.deposit} onUbah={(ya) => set({ deposit: ya ? { from: '100000', percent: 50 } : undefined })} judul="Minta uang muka" ket={KET_UANG_MUKA} />
+        {t.deposit && <><Isian label="Buat pesanan mulai dari" jenis="angka" nilai={t.deposit.from === '' ? '' : rupiah(Number(t.deposit.from))} onUbah={(x) => set({ deposit: { ...t.deposit!, from: angkaSaja(x).slice(0, 10) } })} bantu="Dihitung dari harga barangnya." /><Isian label="Berapa persen?" jenis="angka" nilai={t.deposit.percent ? String(t.deposit.percent) : ''} onUbah={(x) => set({ deposit: { ...t.deposit!, percent: Number(angkaSaja(x).slice(0, 3)) } })} bantu="10 sampai 100." /></>}
+        <Galat>{salah.deposit}</Galat>
+      </Kartu>}
     </>} kanan={<>
       <Kartu judul="Beli di tempat lain" n={2}><T w="sekunder">Pembeli bisa pindah ke WA, Instagram, atau marketplace-mu.</T><IsianTautan nilai={t.links} onUbah={(links) => set({ links })} salah={salah} /></Kartu>
       {toko.addon && <Kartu judul="Pesan dan chat di sini" n={3}>

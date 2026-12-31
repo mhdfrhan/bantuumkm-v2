@@ -34,6 +34,51 @@ func (q *Queries) AddStoreClick(ctx context.Context, arg AddStoreClickParams) er
 	return err
 }
 
+const askStoreCancel = `-- name: AskStoreCancel :execrows
+UPDATE store_requests SET cancel_asked_at = clock_timestamp(), cancel_reason = $4 WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND status = 'accepted' AND cancel_asked_at IS NULL
+`
+
+type AskStoreCancelParams struct {
+	TenantID     uuid.UUID
+	BusinessID   uuid.UUID
+	ID           uuid.UUID
+	CancelReason *string
+}
+
+func (q *Queries) AskStoreCancel(ctx context.Context, arg AskStoreCancelParams) (int64, error) {
+	result, err := q.db.Exec(ctx, askStoreCancel,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.ID,
+		arg.CancelReason,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const blockStoreBuyer = `-- name: BlockStoreBuyer :exec
+INSERT INTO store_blocks (tenant_id, business_id, phone_key, blocked_by) SELECT r.tenant_id, r.business_id, r.phone_key, $4::uuid FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.id = $3 ON CONFLICT DO NOTHING
+`
+
+type BlockStoreBuyerParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	BlockedBy  uuid.UUID
+}
+
+func (q *Queries) BlockStoreBuyer(ctx context.Context, arg BlockStoreBuyerParams) error {
+	_, err := q.db.Exec(ctx, blockStoreBuyer,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.ID,
+		arg.BlockedBy,
+	)
+	return err
+}
+
 const blockStoreChat = `-- name: BlockStoreChat :execrows
 UPDATE store_chats SET blocked_at = CASE WHEN $4::boolean THEN coalesce(blocked_at, clock_timestamp()) END WHERE tenant_id = $1 AND business_id = $2 AND id = $3
 `
@@ -71,6 +116,22 @@ type CountShownProductsParams struct {
 
 func (q *Queries) CountShownProducts(ctx context.Context, arg CountShownProductsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countShownProducts, arg.TenantID, arg.BusinessID, arg.Other)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countStoreChecks = `-- name: CountStoreChecks :one
+SELECT count(*) FROM store_open_orders WHERE tenant_id = $1 AND business_id = $2 AND need IS NOT NULL
+`
+
+type CountStoreChecksParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+}
+
+func (q *Queries) CountStoreChecks(ctx context.Context, arg CountStoreChecksParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countStoreChecks, arg.TenantID, arg.BusinessID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -716,8 +777,8 @@ func (q *Queries) InsertStoreReport(ctx context.Context, arg InsertStoreReportPa
 }
 
 const insertStoreRequest = `-- name: InsertStoreRequest :exec
-INSERT INTO store_requests (tenant_id, business_id, outlet_id, id, number, key_hash, phone_key, sealed_buyer, note, receive, area, pay, goods, extra, extra_name, shipping, total, courier)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+INSERT INTO store_requests (tenant_id, business_id, outlet_id, id, number, key_hash, phone_key, sealed_buyer, note, receive, area, pay, goods, extra, extra_name, shipping, total, courier, deposit)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 `
 
 type InsertStoreRequestParams struct {
@@ -739,6 +800,7 @@ type InsertStoreRequestParams struct {
 	Shipping    *money.Rupiah
 	Total       money.Rupiah
 	Courier     []byte
+	Deposit     money.Rupiah
 }
 
 func (q *Queries) InsertStoreRequest(ctx context.Context, arg InsertStoreRequestParams) error {
@@ -761,6 +823,7 @@ func (q *Queries) InsertStoreRequest(ctx context.Context, arg InsertStoreRequest
 		arg.Shipping,
 		arg.Total,
 		arg.Courier,
+		arg.Deposit,
 	)
 	return err
 }
@@ -790,6 +853,39 @@ func (q *Queries) InsertStoreShipment(ctx context.Context, arg InsertStoreShipme
 		arg.BookedBy,
 	)
 	return err
+}
+
+const isCancelAsked = `-- name: IsCancelAsked :one
+SELECT EXISTS (SELECT 1 FROM store_requests WHERE tenant_id = $1 AND order_id = $2 AND cancel_asked_at IS NOT NULL AND cancel_refused_at IS NULL)
+`
+
+type IsCancelAskedParams struct {
+	TenantID uuid.UUID
+	OrderID  *uuid.UUID
+}
+
+func (q *Queries) IsCancelAsked(ctx context.Context, arg IsCancelAskedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isCancelAsked, arg.TenantID, arg.OrderID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const isStoreBlocked = `-- name: IsStoreBlocked :one
+SELECT EXISTS (SELECT 1 FROM store_blocks WHERE tenant_id = $1 AND business_id = $2 AND phone_key = $3)
+`
+
+type IsStoreBlockedParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	PhoneKey   []byte
+}
+
+func (q *Queries) IsStoreBlocked(ctx context.Context, arg IsStoreBlockedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isStoreBlocked, arg.TenantID, arg.BusinessID, arg.PhoneKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const lastBuyerMessage = `-- name: LastBuyerMessage :one
@@ -830,6 +926,67 @@ func (q *Queries) LastStoreAddonEnd(ctx context.Context, arg LastStoreAddonEndPa
 	var column_1 time.Time
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const listArrivedOrders = `-- name: ListArrivedOrders :many
+SELECT business_id, outlet_id, request_id, order_id, decided_by, stage FROM store_open_orders WHERE tenant_id = $1 AND ($2::uuid IS NULL OR request_id = $2::uuid) AND trouble_at IS NULL AND need IS DISTINCT FROM 'cancel' AND receive <> 'pickup'
+  AND ((stage = 'Diterima' AND paid) OR (stage = 'Dikirim' AND since < $3::timestamptz - make_interval(hours => CASE WHEN receive = 'parcel' THEN $4::integer WHEN business_id = ANY($5::uuid[]) THEN $6::integer ELSE $7::integer END)))
+ORDER BY since LIMIT 200
+`
+
+type ListArrivedOrdersParams struct {
+	TenantID    uuid.UUID
+	One         *uuid.UUID
+	Now         time.Time
+	ParcelHours int32
+	Quick       []uuid.UUID
+	QuickHours  int32
+	OwnHours    int32
+}
+
+type ListArrivedOrdersRow struct {
+	BusinessID uuid.UUID
+	OutletID   uuid.UUID
+	RequestID  uuid.UUID
+	OrderID    *uuid.UUID
+	DecidedBy  *uuid.UUID
+	Stage      string
+}
+
+// Yang sudah boleh dianggap sampai, atau sudah sampai dan lunas. Yang diambil sendiri dan yang ada masalahnya tidak pernah ikut.
+func (q *Queries) ListArrivedOrders(ctx context.Context, arg ListArrivedOrdersParams) ([]ListArrivedOrdersRow, error) {
+	rows, err := q.db.Query(ctx, listArrivedOrders,
+		arg.TenantID,
+		arg.One,
+		arg.Now,
+		arg.ParcelHours,
+		arg.Quick,
+		arg.QuickHours,
+		arg.OwnHours,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListArrivedOrdersRow{}
+	for rows.Next() {
+		var i ListArrivedOrdersRow
+		if err := rows.Scan(
+			&i.BusinessID,
+			&i.OutletID,
+			&i.RequestID,
+			&i.OrderID,
+			&i.DecidedBy,
+			&i.Stage,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listProductImages = `-- name: ListProductImages :many
@@ -1232,53 +1389,73 @@ func (q *Queries) ListStoreProducts(ctx context.Context, arg ListStoreProductsPa
 }
 
 const listStoreRequests = `-- name: ListStoreRequests :many
-SELECT r.id, r.outlet_id, r.number, r.key_hash, r.sealed_buyer, r.note, r.receive, r.area, r.pay, r.goods, r.extra, r.extra_name, r.shipping, r.total, r.courier, r.status, r.created_at, r.decided_at, r.reason, r.order_id, r.shipped_with, r.tracking,
-  d.display_name AS decider, o.number AS order_number, o.stage AS order_stage, (o.cancelled_at IS NOT NULL OR o.deleted_at IS NOT NULL)::boolean AS order_cancelled, (o.paid IS NOT NULL AND o.paid >= o.total)::boolean AS order_paid, o.total AS order_total, o.flow AS order_flow
-FROM store_requests r LEFT JOIN memberships d ON d.tenant_id = r.tenant_id AND d.id = r.decided_by LEFT JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
+SELECT r.id, r.outlet_id, r.number, r.key_hash, r.sealed_buyer, r.note, r.receive, r.area, r.pay, r.goods, r.extra, r.extra_name, r.shipping, r.total, r.courier, r.status, r.created_at, r.decided_at, r.reason, r.order_id, r.decided_by, r.shipped_with, r.tracking,
+  d.display_name AS decider, o.number AS order_number, o.stage AS order_stage, (o.cancelled_at IS NOT NULL OR o.deleted_at IS NOT NULL)::boolean AS order_cancelled, (o.paid IS NOT NULL AND o.paid >= o.total)::boolean AS order_paid, o.total AS order_total, o.flow AS order_flow, coalesce(o.paid, 0)::rupiah AS order_received,
+  r.deposit, r.trouble_at, r.trouble_note, r.cancel_asked_at, r.cancel_reason, r.cancel_refused_at, v.need, v.since,
+  -- Catatan orang ini di toko ini saja: berapa kali pernah pesan sebelumnya, dan berapa yang batal.
+  (SELECT count(*) FROM store_requests x WHERE x.tenant_id = r.tenant_id AND x.business_id = r.business_id AND x.phone_key = r.phone_key AND x.created_at < r.created_at) AS earlier,
+  (SELECT count(*) FROM store_requests x LEFT JOIN orders y ON y.tenant_id = x.tenant_id AND y.id = x.order_id WHERE x.tenant_id = r.tenant_id AND x.business_id = r.business_id AND x.phone_key = r.phone_key AND x.id <> r.id AND (x.status = 'cancelled' OR y.cancelled_at IS NOT NULL)) AS dropped,
+  EXISTS (SELECT 1 FROM store_blocks b WHERE b.tenant_id = r.tenant_id AND b.business_id = r.business_id AND b.phone_key = r.phone_key) AS blocked
+FROM store_requests r LEFT JOIN store_open_orders v ON v.tenant_id = r.tenant_id AND v.request_id = r.id LEFT JOIN memberships d ON d.tenant_id = r.tenant_id AND d.id = r.decided_by LEFT JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
 WHERE r.tenant_id = $1 AND r.business_id = $2 AND ($3::uuid IS NULL OR r.id = $3::uuid)
   AND (r.pay = 'whatsapp' OR $3::uuid IS NOT NULL OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status IN ('paid', 'check')))
-  AND (r.created_at, r.id) < ($4::timestamptz, $5::uuid) ORDER BY r.created_at DESC, r.id DESC LIMIT $6
+  AND (NOT $4::boolean OR v.need IS NOT NULL)
+  AND (r.created_at, r.id) < ($5::timestamptz, $6::uuid) ORDER BY r.created_at DESC, r.id DESC LIMIT $7
 `
 
 type ListStoreRequestsParams struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID
 	One        *uuid.UUID
+	Needing    bool
 	Before     time.Time
 	BeforeID   uuid.UUID
 	Size       int32
 }
 
 type ListStoreRequestsRow struct {
-	ID             uuid.UUID
-	OutletID       uuid.UUID
-	Number         string
-	KeyHash        []byte
-	SealedBuyer    []byte
-	Note           string
-	Receive        string
-	Area           string
-	Pay            string
-	Goods          money.Rupiah
-	Extra          money.Rupiah
-	ExtraName      string
-	Shipping       *money.Rupiah
-	Total          money.Rupiah
-	Courier        []byte
-	Status         string
-	CreatedAt      time.Time
-	DecidedAt      *time.Time
-	Reason         *string
-	OrderID        *uuid.UUID
-	ShippedWith    *string
-	Tracking       *string
-	Decider        *string
-	OrderNumber    *string
-	OrderStage     *string
-	OrderCancelled bool
-	OrderPaid      bool
-	OrderTotal     *money.Rupiah
-	OrderFlow      *string
+	ID              uuid.UUID
+	OutletID        uuid.UUID
+	Number          string
+	KeyHash         []byte
+	SealedBuyer     []byte
+	Note            string
+	Receive         string
+	Area            string
+	Pay             string
+	Goods           money.Rupiah
+	Extra           money.Rupiah
+	ExtraName       string
+	Shipping        *money.Rupiah
+	Total           money.Rupiah
+	Courier         []byte
+	Status          string
+	CreatedAt       time.Time
+	DecidedAt       *time.Time
+	Reason          *string
+	OrderID         *uuid.UUID
+	DecidedBy       *uuid.UUID
+	ShippedWith     *string
+	Tracking        *string
+	Decider         *string
+	OrderNumber     *string
+	OrderStage      *string
+	OrderCancelled  bool
+	OrderPaid       bool
+	OrderTotal      *money.Rupiah
+	OrderFlow       *string
+	OrderReceived   money.Rupiah
+	Deposit         money.Rupiah
+	TroubleAt       *time.Time
+	TroubleNote     *string
+	CancelAskedAt   *time.Time
+	CancelReason    *string
+	CancelRefusedAt *time.Time
+	Need            *string
+	Since           *time.Time
+	Earlier         int64
+	Dropped         int64
+	Blocked         bool
 }
 
 func (q *Queries) ListStoreRequests(ctx context.Context, arg ListStoreRequestsParams) ([]ListStoreRequestsRow, error) {
@@ -1286,6 +1463,7 @@ func (q *Queries) ListStoreRequests(ctx context.Context, arg ListStoreRequestsPa
 		arg.TenantID,
 		arg.BusinessID,
 		arg.One,
+		arg.Needing,
 		arg.Before,
 		arg.BeforeID,
 		arg.Size,
@@ -1318,6 +1496,7 @@ func (q *Queries) ListStoreRequests(ctx context.Context, arg ListStoreRequestsPa
 			&i.DecidedAt,
 			&i.Reason,
 			&i.OrderID,
+			&i.DecidedBy,
 			&i.ShippedWith,
 			&i.Tracking,
 			&i.Decider,
@@ -1327,6 +1506,18 @@ func (q *Queries) ListStoreRequests(ctx context.Context, arg ListStoreRequestsPa
 			&i.OrderPaid,
 			&i.OrderTotal,
 			&i.OrderFlow,
+			&i.OrderReceived,
+			&i.Deposit,
+			&i.TroubleAt,
+			&i.TroubleNote,
+			&i.CancelAskedAt,
+			&i.CancelReason,
+			&i.CancelRefusedAt,
+			&i.Need,
+			&i.Since,
+			&i.Earlier,
+			&i.Dropped,
+			&i.Blocked,
 		); err != nil {
 			return nil, err
 		}
@@ -1574,6 +1765,24 @@ func (q *Queries) ReadStoreChatAsStaff(ctx context.Context, arg ReadStoreChatAsS
 	return err
 }
 
+const refuseStoreCancel = `-- name: RefuseStoreCancel :execrows
+UPDATE store_requests SET cancel_refused_at = clock_timestamp() WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND cancel_asked_at IS NOT NULL AND cancel_refused_at IS NULL
+`
+
+type RefuseStoreCancelParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) RefuseStoreCancel(ctx context.Context, arg RefuseStoreCancelParams) (int64, error) {
+	result, err := q.db.Exec(ctx, refuseStoreCancel, arg.TenantID, arg.BusinessID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const retireStoreAddress = `-- name: RetireStoreAddress :exec
 UPDATE identity.store_addresses SET is_current = false WHERE tenant_id = $1 AND business_id = $2 AND is_current
 `
@@ -1732,6 +1941,24 @@ func (q *Queries) SettleStorePayment(ctx context.Context, arg SettleStorePayment
 		arg.Status,
 		arg.Received,
 	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const settleStoreTrouble = `-- name: SettleStoreTrouble :execrows
+UPDATE store_requests SET trouble_at = NULL, trouble_note = NULL, settled_at = clock_timestamp() WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND trouble_at IS NOT NULL
+`
+
+type SettleStoreTroubleParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) SettleStoreTrouble(ctx context.Context, arg SettleStoreTroubleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, settleStoreTrouble, arg.TenantID, arg.BusinessID, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -2044,4 +2271,43 @@ func (q *Queries) TrackStoreRequest(ctx context.Context, arg TrackStoreRequestPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const troubleStoreRequest = `-- name: TroubleStoreRequest :execrows
+UPDATE store_requests SET trouble_at = clock_timestamp(), trouble_note = $4 WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND status = 'accepted' AND trouble_at IS NULL
+`
+
+type TroubleStoreRequestParams struct {
+	TenantID    uuid.UUID
+	BusinessID  uuid.UUID
+	ID          uuid.UUID
+	TroubleNote *string
+}
+
+func (q *Queries) TroubleStoreRequest(ctx context.Context, arg TroubleStoreRequestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, troubleStoreRequest,
+		arg.TenantID,
+		arg.BusinessID,
+		arg.ID,
+		arg.TroubleNote,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const unblockStoreBuyer = `-- name: UnblockStoreBuyer :exec
+DELETE FROM store_blocks b USING store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.id = $3 AND b.tenant_id = r.tenant_id AND b.business_id = r.business_id AND b.phone_key = r.phone_key
+`
+
+type UnblockStoreBuyerParams struct {
+	TenantID   uuid.UUID
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) UnblockStoreBuyer(ctx context.Context, arg UnblockStoreBuyerParams) error {
+	_, err := q.db.Exec(ctx, unblockStoreBuyer, arg.TenantID, arg.BusinessID, arg.ID)
+	return err
 }

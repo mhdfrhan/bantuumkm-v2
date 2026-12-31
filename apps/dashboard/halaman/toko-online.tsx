@@ -81,7 +81,7 @@ function Isi({ t, onToko, onUlang }: { t: TokoKu; onToko: (t: TokoKu) => void; o
     }
     aturSibuk(null);
   }
-  const angka: Partial<Record<Tab, number>> = { pesanan: t.waiting_orders, chat: t.unread_chats };
+  const angka: Partial<Record<Tab, number>> = { pesanan: t.waiting_orders + t.checking_orders, chat: t.unread_chats };
   const perlu = (tab === 'pesanan' || tab === 'chat') && !t.addon && !t.addon_ended;
   return (
     <div className="grid gap-5">

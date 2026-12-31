@@ -178,7 +178,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [ ] `aplikasi_min` di admin tidak boleh lebih tinggi dari versi di `apps/mobile/app.json`, atau semua orang tertolak.
 - [ ] Kode printer dan kamera buat iPhone dibangun di Mac. Swift-nya belum pernah dikompilasi.
 - [ ] Notifikasi iPhone menunggu akun Apple, dan notifikasi browser menunggu kunci VAPID. Android sudah jalan ([0036](../decisions/0036-notifikasi-hp.md)).
-- [ ] Bon pelanggan belum punya tanggal jatuh tempo, jadi kabar "Bon jatuh tempo" belum bisa jalan. Perlu keputusan pemilik.
+- [x] Bon pelanggan punya tanggal jatuh tempo, dan kabar "Bon jatuh tempo" jalan (31 Des 2026).
 - [ ] Harga alat kasir diisi, dan nomor kontak serta alamat pengiriman alat disimpan aman di server.
 
 ## Teknis

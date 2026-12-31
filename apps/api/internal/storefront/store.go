@@ -212,6 +212,11 @@ func (s Service) view(ctx context.Context, p *workspace.Place) (out contract.Sto
 	} else {
 		out.WaitingOrders = int32(n)
 	}
+	if n, err := p.CountStoreChecks(ctx, dbgen.CountStoreChecksParams{TenantID: p.Tenant, BusinessID: p.Business.ID}); err != nil {
+		return out, err
+	} else {
+		out.CheckingOrders = int32(n)
+	}
 	if n, err := p.CountUnreadStoreChats(ctx, dbgen.CountUnreadStoreChatsParams{TenantID: p.Tenant, BusinessID: p.Business.ID}); err != nil {
 		return out, err
 	} else {

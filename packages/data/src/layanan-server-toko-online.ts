@@ -3,7 +3,7 @@ import type { Alat, Metode } from './layanan-server-toko';
 import type { Hasil, Layanan } from './tipe';
 
 /** Isian toko memakai nama aslinya, jadi salahnya nempel di kolom yang benar. */
-const ASLI = Object.fromEntries(['title', 'tagline', 'hours', 'address', 'ready_hours', 'theme', 'links', 'areas', 'receive', 'blocks', 'slug', 'large', 'small', 'images', 'story', 'weight', 'shipping', 'reason', 'shipped_with', 'tracking', 'weight_grams', 'text', 'key', 'contact', 'phone', 'postal_code'].map((k) => [k, k]));
+const ASLI = Object.fromEntries(['title', 'tagline', 'hours', 'address', 'ready_hours', 'theme', 'links', 'areas', 'receive', 'blocks', 'slug', 'large', 'small', 'images', 'story', 'weight', 'shipping', 'reason', 'shipped_with', 'tracking', 'weight_grams', 'text', 'key', 'contact', 'phone', 'postal_code', 'deposit', 'answer', 'refund_method'].map((k) => [k, k]));
 const halaman = (lanjut?: string) => (lanjut ? `?cursor=${encodeURIComponent(lanjut)}` : '');
 
 export function buatTokoOnline({ minta, di, bisnisDari, gagal, gambar }: Pick<Alat, 'minta' | 'di' | 'bisnisDari' | 'gagal'> & { /** Gambar yang butuh izin orangnya, jadi nggak bisa dipasang lewat alamatnya langsung. */ gambar(jalur: string): ReturnType<Layanan['gambarToko']> }) {
@@ -27,6 +27,8 @@ export function buatTokoOnline({ minta, di, bisnisDari, gagal, gambar }: Pick<Al
     pesananToko: (c, lanjut) => minta_('GET', c, `/orders${halaman(lanjut)}`),
     terimaPesananToko: (c, id, isi) => minta_('POST', c, `/orders/${id}/accept`, isi),
     tolakPesananToko: (c, id, reason) => minta_('POST', c, `/orders/${id}/reject`, { reason }),
+    jawabPembeliToko: (c, id, isi) => minta_('POST', c, `/orders/${id}/answer`, isi),
+    blokirPembeliToko: (c, id, blocked) => minta_('POST', c, `/orders/${id}/block`, { blocked }),
     resiToko: (c, id, isi) => minta_('PUT', c, `/orders/${id}/tracking`, isi),
     kurirToko: (c, id, weight_grams) => minta_('POST', c, `/orders/${id}/shipment`, { weight_grams }),
     chatToko: (c, lanjut) => minta_('GET', c, `/chats${halaman(lanjut)}`),

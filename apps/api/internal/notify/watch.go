@@ -44,6 +44,8 @@ type Service struct {
 	Now  func() time.Time
 	// Months membuat tagihan langganan yang tanggalnya sudah sampai. Kosong berarti tidak ada yang ditagih otomatis.
 	Months func(ctx context.Context, tenant uuid.UUID, now time.Time) error
+	// Arrivals menganggap sampai pesanan toko online yang sudah lama dikirim. Kosong berarti tidak ada yang dimajukan sendiri.
+	Arrivals func(ctx context.Context, tenant uuid.UUID, now time.Time) error
 	// Peeks membaca isi kejadian yang tersimpan terkunci, misalnya chat pembeli, tepat sebelum ditampilkan.
 	Peeks map[string]Peek
 }
@@ -126,6 +128,9 @@ func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Tim
 		if err := w.ForgetTold(ctx, tenant); err != nil {
 			return err
 		}
+		if _, err := w.ForgetActivity(ctx, tenant); err != nil {
+			return err
+		}
 		// Data pembeli toko online tidak disimpan lebih lama dari yang dijanjikan di halaman tokonya.
 		if err := errors.Join(w.ForgetStoreBuyers(ctx, tenant), w.ForgetStoreChats(ctx, tenant)); err != nil {
 			return err
@@ -136,6 +141,11 @@ func (s Service) SweepTenant(ctx context.Context, tenant uuid.UUID, now time.Tim
 	}
 	if s.Months != nil && len(ids) > 0 {
 		if err := s.Months(ctx, tenant, now); err != nil {
+			return err
+		}
+	}
+	if s.Arrivals != nil && len(ids) > 0 {
+		if err := s.Arrivals(ctx, tenant, now); err != nil {
 			return err
 		}
 	}
@@ -327,7 +337,7 @@ func business(ctx context.Context, w *workspace.Space, id uuid.UUID, now time.Ti
 		for _, f := range []struct {
 			kind string
 			run  func(context.Context) error
-		}{{ShiftOpen, x.shifts}, {LowStock, x.stock}, {LateOrder, x.late}, {LatePurchase, x.purchases}, {DayDone, x.summary}, {StoreChat, x.chats}, {StoreOrder, x.requests}} {
+		}{{ShiftOpen, x.shifts}, {LowStock, x.stock}, {LateOrder, x.late}, {LatePurchase, x.purchases}, {DebtDue, x.debts}, {DayDone, x.summary}, {StoreChat, x.chats}, {StoreOrder, x.requests}} {
 			if err := safely(ctx, w.Tx(), f.kind, func() error { return f.run(ctx) }); err != nil {
 				return err
 			}
@@ -536,6 +546,43 @@ func (x sweep) purchases(ctx context.Context) error {
 	}
 	return x.tell(ctx, Event{Kind: LatePurchase, Key: uuid.NewString(), Title: title, Summary: "Dari " + more(from), Module: "pembelian",
 		Details: []Detail{{Label: "Pemasok", Value: more(from)}, {Label: "Perkiraan datang", Value: DayText(day)}, {Label: "Dihitung dari", Value: "Berapa hari sampai di Rencana belanja"}}})
+}
+
+// debts mengabari bon di hari harus dibayarnya, sekali tiap bon. Yang belum sempat dikabari, misalnya karena server mati, menyusul sampai seminggu.
+func (x sweep) debts(ctx context.Context) error {
+	if !x.on("pelanggan") || x.now.Hour() < quietUntil || x.now.Hour() >= quietFrom {
+		return nil
+	}
+	rows, err := x.w.ListDueDebts(ctx, dbgen.ListDueDebtsParams{TenantID: x.w.Tenant, OutletID: x.o.ID, Today: money.DayOf(x.now)})
+	if err != nil {
+		return err
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	fresh, err := x.fresh(ctx, DebtDue, ids)
+	if err != nil || len(fresh) == 0 {
+		return err
+	}
+	names, day, sum := []string{}, money.Day(""), money.Rupiah(0)
+	for _, r := range rows {
+		if !fresh[r.ID] {
+			continue
+		}
+		if day == "" {
+			day = r.DueOn
+		}
+		if sum += r.Debt; !slices.Contains(names, r.Customer) {
+			names = append(names, r.Customer)
+		}
+	}
+	title := fmt.Sprintf("Bon %d pelanggan waktunya dibayar", len(names))
+	if len(names) == 1 {
+		title = "Bon " + names[0] + " waktunya dibayar"
+	}
+	return x.tell(ctx, Event{Kind: DebtDue, Key: uuid.NewString(), Title: title, Summary: "Sisanya " + sum.Text(), Module: "pelanggan",
+		Details: []Detail{{Label: "Pelanggan", Value: more(names)}, {Label: "Belum dibayar", Value: sum.Text()}, {Label: "Janji bayarnya", Value: DayText(day)}}})
 }
 
 func (x sweep) summary(ctx context.Context) error {

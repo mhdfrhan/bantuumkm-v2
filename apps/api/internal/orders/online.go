@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"bantuumkm/api/internal/access"
 	"bantuumkm/api/internal/catalog"
 	"bantuumkm/api/internal/contract"
 	"bantuumkm/api/internal/money"
@@ -154,6 +155,8 @@ type Online struct {
 	ReadyBy                      time.Time
 	// Paid adalah uang yang sudah masuk lewat penyedia bayar. Harus pas dengan totalnya.
 	Paid money.Rupiah
+	// Deposit adalah uang muka yang harus masuk sebelum barangnya disiapkan.
+	Deposit money.Rupiah
 }
 
 // AcceptOnline membuat kerjaannya dan langsung menahan stoknya, jadi barang yang sudah dijanjikan tidak bisa terjual lagi di kasir.
@@ -184,6 +187,11 @@ func (s Service) AcceptOnline(ctx context.Context, p *workspace.Place, in Online
 	id, err = s.add(ctx, p, contract.AddOrderRequest{Module: OnlineBoard, Flow: flow, Customer: in.Buyer, Title: workspace.Cut(strings.TrimSpace("Toko online "+in.Number+" "+in.Note), 120), EndsAt: &in.ReadyBy, Details: &details, Delivery: &fee, Lines: &cart.Lines}, true)
 	if err != nil {
 		return id, "", 0, err
+	}
+	if in.Deposit > 0 {
+		if err := p.SetDepositDue(ctx, dbgen.SetDepositDueParams{TenantID: p.Tenant, ID: id, DepositDue: in.Deposit}); err != nil {
+			return id, "", 0, err
+		}
 	}
 	w, err := s.load(ctx, p, id)
 	if err != nil {
@@ -226,4 +234,65 @@ func (s Service) stillSold(ctx context.Context, p *workspace.Place, lines []Onli
 // OnlineStages adalah tahap yang dilihat pembeli, tanpa yang dilewati caranya.
 func OnlineStages(template catalog.Template, flow *string, pickup bool) []string {
 	return catalog.Path(template.Stages(OnlineBoard), wayOf(flow), pickup)
+}
+
+const (
+	shipped = "Dikirim"
+	arrived = "Diterima"
+)
+
+// Arrived menandai barangnya sudah sampai, lalu menutupnya kalau sudah lunas. by adalah buyer atau auto.
+// Yang memanggil sudah memegang kunci cabangnya dan sudah memastikan pesanannya memang boleh dimajukan. Yang belum lunas berhenti di Diterima.
+func (s Service) Arrived(ctx context.Context, p *workspace.Place, id uuid.UUID, by string) error {
+	o, err := s.any(ctx, p, id)
+	if err != nil {
+		return err
+	}
+	if o.Module != OnlineBoard || o.CancelledAt != nil || (o.Stage != shipped && o.Stage != arrived) {
+		return problem.Rule("ALREADY_DONE", "Pesanan ini nggak lagi di jalan.")
+	}
+	w, err := s.build(ctx, p, o)
+	if err != nil {
+		return err
+	}
+	w.by = by
+	for _, to := range []string{arrived, w.last()} {
+		if w.at(to) <= w.at(w.o.Stage) {
+			continue
+		}
+		if to == w.last() && w.o.Paid < w.o.Total {
+			break
+		}
+		if err := w.know(ctx); err != nil {
+			return err
+		}
+		if err := w.step(ctx, to); err != nil {
+			return err
+		}
+	}
+	if len(w.moves) == 0 {
+		return nil
+	}
+	return w.save(ctx)
+}
+
+// CancelOnline membatalkan karena pembelinya minta. Stok dan uangnya lewat jalan yang sama dengan pembatalan di papan.
+func (s Service) CancelOnline(ctx context.Context, p *workspace.Place, id uuid.UUID, reason string, method *contract.CancelOrderRequestRefundMethod) error {
+	w, err := s.load(ctx, p, id)
+	if err != nil {
+		return err
+	}
+	if err := w.may(access.Edit); err != nil {
+		return err
+	}
+	if w.o.Paid > 0 && method == nil {
+		return problem.Field("refund_method", "Uangnya udah masuk "+w.o.Paid.Text()+". Pilih dibalikin lewat apa.")
+	}
+	if w.o.Paid == 0 {
+		method = nil
+	}
+	if err := w.cancel(ctx, contract.CancelOrderRequest{Reason: reason, RefundMethod: method}); err != nil {
+		return err
+	}
+	return w.save(ctx)
 }

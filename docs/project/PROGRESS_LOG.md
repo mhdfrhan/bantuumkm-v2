@@ -1,6 +1,13 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 31 Des 2026 — Alur toko online yang baru, jatuh tempo bon, dan catatan 60 hari
+- **Keputusan:** [0039](../decisions/0039-alur-toko-dan-jatuh-tempo.md), diserahkan pemilik ke saran.
+- **Yang berubah:** pembeli bisa menandai barangnya sampai, bilang ada masalah, dan minta batal. Penjual punya daftar Perlu dicek, uang muka, dan blokir nomor. Bon punya janji bayar. Aktivitas biasa dibuang sesudah 60 hari.
+- **Perubahan database/API:** Migrasi 00067 dan 00068. Tiga jalur baru, semuanya ikut `TestEveryRouteIsClosed`.
+- **Testing:** uji server penuh 304, 49 uji data, enam pengaman dirusak satu per satu, dan layar web dicoba di 390 dan 1280.
+- **Kendala tersisa:** layar aplikasi HP untuk bagian ini belum dilihat di HP. Tanggal bon belum bisa diubah sesudah notanya jadi.
+
 ## 31 Des 2026 — UJI-01 — Uji menyeluruh sebelum rilis
 - **Status:** Uji selesai sebagian, belum ada perbaikan.
 - **Tujuan:** Tahu apa yang salah sebelum aplikasi dipakai orang.

@@ -346,7 +346,7 @@ func sellCarried(ctx context.Context, p *workspace.Place, k dbgen.Carry, lines [
 	if !p.Can(access.CashOperate) {
 		return nil, 0, problem.Forbidden
 	}
-	sell := contract.SellRequest{Cart: cart, Method: contract.SellRequestMethod(in.Method), Payments: in.Payments, Received: in.Received, Billed: in.Billed}
+	sell := contract.SellRequest{Cart: cart, Method: contract.SellRequestMethod(in.Method), Payments: in.Payments, Received: in.Received, Billed: in.Billed, DueOn: in.DueOn}
 	if k.MemberID != nil {
 		// Yang bawa tercatat sebagai penjualnya, selama masih kerja di sini.
 		if _, err := p.FindActiveMember(ctx, dbgen.FindActiveMemberParams{TenantID: p.Tenant, ID: *k.MemberID, BusinessID: p.Business.ID}); err == nil {

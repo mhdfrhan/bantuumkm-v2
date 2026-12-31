@@ -88,7 +88,14 @@ func (w *work) step(ctx context.Context, to string) error {
 
 func (w *work) note(to string) {
 	from := w.o.Stage
-	w.moves = append(w.moves, dbgen.InsertOrderStagesParams{TenantID: w.p.Tenant, OrderID: w.o.ID, FromStage: &from, Stage: to, ActorID: w.p.Me()})
+	m := dbgen.InsertOrderStagesParams{TenantID: w.p.Tenant, OrderID: w.o.ID, FromStage: &from, Stage: to}
+	if w.by != "" {
+		m.ByWhom = &w.by
+	} else {
+		me := w.p.Me()
+		m.ActorID = &me
+	}
+	w.moves = append(w.moves, m)
 	w.o.Stage = to
 }
 
@@ -99,6 +106,14 @@ func (w *work) forward(ctx context.Context, to string) error {
 	}
 	if err := w.gate(to); err != nil {
 		return err
+	}
+	if o.Module == OnlineBoard && w.at(o.Stage) == 0 {
+		// Barangnya jangan sampai disiapkan padahal pembelinya lagi minta batal.
+		if asked, err := w.p.IsCancelAsked(ctx, dbgen.IsCancelAskedParams{TenantID: w.p.Tenant, OrderID: &o.ID}); err != nil {
+			return err
+		} else if asked {
+			return problem.Rule("CANCEL_ASKED", "Pembelinya minta batal. Jawab dulu di menu Toko online, baru lanjut.")
+		}
 	}
 	if w.pending() && (to == w.flow.Paid || to == w.sold() || to == w.last()) {
 		return waiting
@@ -440,7 +455,8 @@ func (w *work) insert(ctx context.Context, prefix string) (err error) {
 		return err
 	}
 	w.repaid = false
-	w.moves = append(w.moves, dbgen.InsertOrderStagesParams{TenantID: p.Tenant, OrderID: o.ID, Stage: o.Stage, ActorID: p.Me()})
+	me := p.Me()
+	w.moves = append(w.moves, dbgen.InsertOrderStagesParams{TenantID: p.Tenant, OrderID: o.ID, Stage: o.Stage, ActorID: &me})
 	if o.MadeFor != nil {
 		return nil // Bikinan buat pesanan yang sudah dikabari.
 	}

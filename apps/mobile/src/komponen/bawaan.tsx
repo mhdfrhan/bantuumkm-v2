@@ -21,6 +21,7 @@ import { DaftarTambahan } from './biaya';
 import { Halaman, KepalaHalaman } from './kerangka';
 import { Lipat } from './lipat';
 import { PilihBanyak, type Pilih } from './pilih-banyak';
+import { JanjiBayar } from './janji-bayar';
 import { Ambil, useAmbil, useKabar, useRuang } from './ruang';
 import { StrukNota } from './struk-nota';
 
@@ -114,7 +115,7 @@ function CekBawaan({ x, onTutup, onUbah }: { x: Bawaan; onTutup: () => void; onU
   const kenal = useAmbil(`kenal|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const [isi, aturIsi] = useState<Hitungan[]>(() => x.baris.map(() => ({ laku: '', balik: '', hilang: '' })));
   const [cara, aturCara] = useState<(typeof CARA)[number]['nilai']>('tunai');
-  const [uang, aturUang] = useState('');
+  const [uang, aturUang] = useState(''), [tempo, aturTempo] = useState('');
   const [nota, aturNota] = useState<{ t: Transaksi; kembali: number; diterima: number } | null>(null);
   const angka = isi.map((y) => ({ laku: desimal(y.laku || '0'), balik: desimal(y.balik || '0'), hilang: desimal(y.hilang || '0') }));
   const { harga, tambahan, total } = tagihanBawaan(x.baris, angka.map((y) => y.laku), bisnis.biaya, cara === 'tunai');
@@ -125,7 +126,7 @@ function CekBawaan({ x, onTutup, onUbah }: { x: Bawaan; onTutup: () => void; onU
   return (
     <Formulir tombol={total > 0 ? 'Simpan dan bikin notanya' : 'Simpan hitungannya'} kirim={async (d) => {
       if (total > 0 && sebagian && (masuk <= 0 || masuk >= total)) return { ok: false, galat: { kode: 'isian_salah', pesan: 'Cek lagi isiannya.', request_id: '', isian: { bayar: 'Isi yang dibayar sekarang, kurang dari totalnya.' } } };
-      return layanan.cekBawaan(cabang, x.id, { baris: angka, alasan: d('alasan'), pelanggan_id: d('pelanggan_id') || null, cara_bayar: sebagian ? 'nanti' : cara, ...(sebagian && { bayar: [{ cara: 'tunai' as const, jumlah: String(masuk) }, { cara: 'nanti' as const, jumlah: String(total - masuk) }] }), diterima: cara === 'tunai' ? String(masuk || total) : sebagian ? String(masuk) : '0', ...(total > 0 && { tagih: String(total) }) });
+      return layanan.cekBawaan(cabang, x.id, { baris: angka, alasan: d('alasan'), pelanggan_id: d('pelanggan_id') || null, cara_bayar: sebagian ? 'nanti' : cara, jatuh_tempo: (utang && tempo) || undefined, ...(sebagian && { bayar: [{ cara: 'tunai' as const, jumlah: String(masuk) }, { cara: 'nanti' as const, jumlah: String(total - masuk) }] }), diterima: cara === 'tunai' ? String(masuk || total) : sebagian ? String(masuk) : '0', ...(total > 0 && { tagih: String(total) }) });
     }} onBeres={(h) => { onUbah(); if (h.nota) aturNota({ t: h.nota, kembali: Number(h.kembalian), diterima: cara === 'tunai' ? masuk || total : sebagian ? masuk : 0 }); else { onTutup(); kabari('Hitungannya disimpan'); } }}>
       {(salah) => <>
         <T w="sekunder">{sales ? 'Hitung semuanya. Laku, balik, dan hilang harus pas dengan yang dibawa.' : 'Isi yang laku dan yang kamu ambil lagi. Sisanya tetap di warung.'}</T>
@@ -140,6 +141,7 @@ function CekBawaan({ x, onTutup, onUbah }: { x: Bawaan; onTutup: () => void; onU
           <Pilihan label="Uangnya gimana?" kolom={lebar ? 3 : 2} opsi={CARA} nilai={cara} onUbah={(c) => { aturCara(c); aturUang(''); }} />
           {(cara === 'tunai' || sebagian) && <IsianUang label={sebagian ? 'Dibayar tunai sekarang' : 'Uang tunai yang diterima'} opsional={!sebagian} nilai={uang} onUbah={aturUang} contoh={sebagian ? 'Rp0' : rupiah(total)} bantu={sebagian ? (masuk > 0 && masuk < total ? `Sisanya ${rupiah(total - masuk)} jadi utang.` : undefined) : masuk > total ? `Kembaliannya ${rupiah(masuk - total)}.` : 'Kosongin kalau uangnya pas.'} salah={salah.bayar} />}
           {utang && (sales ? <IsianPilih label="Siapa yang bayar nanti?" name="pelanggan_id" awal="" opsi={(kenal.data?.isi ?? []).map((p) => ({ nilai: p.id, teks: p.nama }))} salah={salah.pelanggan_id} /> : <><Catatan>Dicatat jadi utang {x.pembawa}.</Catatan><Galat>{salah.pelanggan_id}</Galat></>)}
+          {utang && <JanjiBayar nilai={tempo} onUbah={aturTempo} salah={salah.jatuh_tempo} />}
           {(cara === 'qris' || cara === 'transfer') && <Catatan>Cek dulu uangnya udah masuk, baru disimpan. Pengecekan otomatis belum ada.</Catatan>}
         </>)}
       </>}

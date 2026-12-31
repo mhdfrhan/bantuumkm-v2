@@ -97,7 +97,7 @@ const keBisnis = (ruang: string, b: S['Business']): Bisnis => ({
 const keTugas = (d: S['Duty']): Penugasan => ({ bisnis_id: d.business_id, cabang_id: d.outlet_id, peran: idPeran(d.role), jabatan: d.role.name, khusus: keKhusus(d.specials), batas_diskon: d.max_discount_pct });
 const keLangganan = (p: S['Plan']): Langganan => ({ paket: p.name, status: STATUS[p.status], berakhir: p.end_at, ...(p.next_name && p.next_end_at && { berikut: { paket: p.next_name, mulai: p.end_at, berakhir: p.next_end_at } }) });
 
-const keBelum = (x: S['UnreadCount']): BelumNotif => ({ jumlah: x.unread, menu: Object.fromEntries(x.menus.map((m) => [m.menu, m.count])), toko: { pesanan: x.store_orders, chat: x.store_chats, proses: x.store_ready } });
+const keBelum = (x: S['UnreadCount']): BelumNotif => ({ jumlah: x.unread, menu: Object.fromEntries(x.menus.map((m) => [m.menu, m.count])), toko: { pesanan: x.store_orders, chat: x.store_chats, proses: x.store_ready, cek: x.store_checks } });
 const keAturanNotif = (h: Hasil<S['NotificationSettings']>): Hasil<AturanNotif> => (h.ok ? ok({ isi: h.data.items.map((x) => ({ kunci: x.kind, nama: x.name, nyala: x.on })), perangkat_ini: h.data.this_device, kiriman: h.data.delivery, biaya_besar: h.data.big_expense ?? null }) : h);
 
 export const buatLayananServer = (alamat: string, kait: Kait = {}): Layanan => buatServer(alamat, kait).layanan;

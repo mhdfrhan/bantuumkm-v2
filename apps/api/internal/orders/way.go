@@ -108,6 +108,9 @@ func (w *work) demand(f workspace.Form) {
 
 // gate adalah syarat uang dari alurnya sebelum masuk satu tahap. Aturan uang papannya tetap diperiksa terpisah.
 func (w *work) gate(to string) error {
+	if due := min(w.o.DepositDue, w.o.Total); w.at(to) > 0 && w.o.Paid < due {
+		return problem.Rule(nothing, "Uang mukanya belum masuk. Terima dulu "+(due-w.o.Paid).Text()+", baru disiapin.")
+	}
 	// Klaim garansi memang gratis, jadi tidak ditanya harganya.
 	if w.way == nil || (w.facts.Origin != nil && w.o.Total == 0) {
 		return nil

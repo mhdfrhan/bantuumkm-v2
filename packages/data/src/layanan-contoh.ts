@@ -618,6 +618,9 @@ const adaBulanan = (d: IsiCabang | undefined, pelanggan?: string) => !!d?.bulana
 
 /* Barang yang dibawa atau dititip. Aturannya sama dengan apps/api/internal/sales/carry.go. */
 const HARGA_BAWA = 'Harga waktu dibawa';
+const salahTempo = (utang: number, t?: string | null) => utang > 0 && !!t && (!TANGGAL.test(t) || t < hariIniTeks() || t > hariIniTeks(awalHari(Date.now(), 366)));
+const SALAH_TEMPO = () => isianSalah({ jatuh_tempo: 'Pilih hari ini sampai setahun ke depan.' });
+const tempoTerdekat = (r: Ruang, id: string) => Object.values(r.cabang).flatMap((d) => d.transaksi).filter((t) => t.pelanggan_id === id && Number(t.utang ?? 0) > 0 && t.jatuh_tempo).map((t) => t.jatuh_tempo!).sort()[0] ?? null;
 const adaBawaan = (d: IsiCabang | undefined, cocok: (x: Bawaan) => boolean = () => true) => !!d?.bawaan?.some((x) => !x.selesai && cocok(x));
 const tanpaAwal = ({ harga_awal: _, ...x }: NonNullable<IsiCabang['bawaan']>[number]): Bawaan => x;
 const polosBawaan = ({ ditagih: _, jenis_harga: _j, ...b }: BarisNota): BarisNota => ({ ...b, total: String(kaliRupiah(b.harga, b.jumlah)) });
@@ -642,13 +645,14 @@ function jualBawaan(i: Izin, cabangId: string, k: NonNullable<IsiCabang['bawaan'
   /* Barangnya udah di tangan mereka, jadi boleh dicatat utang walau bayar nanti nggak dinyalain. */
   if (utang && !p) return isianSalah({ pelanggan_id: 'Pilih dulu siapa yang bayar nanti.' });
   if (utang && p!.batas && Number(p!.belum_bayar) + sisaPesanan(i.r, p!) + utang > Number(p!.batas)) return isianSalah({ pelanggan_id: `Lewat batasnya ${p!.nama}.` });
+  if (salahTempo(utang, isi.jatuh_tempo)) return SALAH_TEMPO();
   const nomor = `A${String(d.urut + 1).padStart(3, '0')}`, kurang = kurangiStok(i, kebutuhan(d, aktif, baris), 'Terjual', nomor, true);
   if (kurang) return kurang;
   catatKeluar(d, aktif, baris);
   if (p) { p.belum_bayar = String(Number(p.belum_bayar) + utang); p.terakhir = sekarang(); }
   const selisih = selisihSales(baris), sales = !k.pelanggan_id && i.r.karyawan.some((x) => x.nama === k.pembawa && x.aktif) ? k.pembawa : null;
   const t = transaksiBaru(i, {
-    ringkas: ringkasBaris(baris), total: String(total), cara_bayar: [...bagian].sort((a, b) => Number(b.jumlah) - Number(a.jumlah))[0]?.cara ?? 'tunai', baris, pelanggan: p?.nama ?? null, pelanggan_id: p?.id ?? null, ...(bagian.length > 1 && { bayar: bagian }), ...(utang > 0 && { utang: String(utang) }), ...(tambahan.length > 0 && { tambahan }),
+    ringkas: ringkasBaris(baris), total: String(total), cara_bayar: [...bagian].sort((a, b) => Number(b.jumlah) - Number(a.jumlah))[0]?.cara ?? 'tunai', baris, pelanggan: p?.nama ?? null, pelanggan_id: p?.id ?? null, ...(bagian.length > 1 && { bayar: bagian }), ...(utang > 0 && { utang: String(utang), jatuh_tempo: isi.jatuh_tempo || null }), ...(tambahan.length > 0 && { tambahan }),
     ...(p && aktif.has('poin') && { poin_aturan: { belanja: (i.bisnis.poin ?? POIN_AWAL).belanja, poin: (i.bisnis.poin ?? POIN_AWAL).poin } }), ...(sales && { sales: { nama: sales, selisih: String(selisih), hak: String(hakSales(selisih, i.bisnis.sales ?? SALES_AWAL)) } }),
   });
   hadiahPoin(i, d, t);
@@ -2198,6 +2202,7 @@ export const layananContoh: Layanan = {
       if (!aktif.has('bayar_nanti')) return gagal('isian_salah', 'Bayar nanti belum dinyalain di menu Fitur.');
       if (!p) return isianSalah({ pelanggan_id: 'Pilih dulu siapa yang bayar nanti.' });
       if (p.batas && Number(p.belum_bayar) + sisaPesanan(i.r, p) + utang > Number(p.batas)) return isianSalah({ pelanggan_id: `Lewat batasnya ${p.nama}.` });
+      if (salahTempo(utang, k.jatuh_tempo)) return SALAH_TEMPO();
     }
     if (k.sales && !i.r.karyawan.some((x) => x.nama === k.sales && x.aktif)) return isianSalah({ sales: 'Pilih dari daftar karyawan.' });
     const nomor = `A${String(d.urut + 1).padStart(3, '0')}`;
@@ -2220,7 +2225,7 @@ export const layananContoh: Layanan = {
     const utama = [...bayar].sort((a, b) => Number(b.jumlah) - Number(a.jumlah))[0]?.cara ?? 'tunai';
     const t = transaksiBaru(i, {
       ringkas: ringkasBaris(baris), total: String(total), cara_bayar: utama, baris, rincian, pelanggan: p?.nama ?? null, pelanggan_id: p?.id ?? null,
-      ...(bayar.length > 1 && { bayar }), ...(utang > 0 && { utang: String(utang) }), ...(h.diskon && { diskon: h.diskon }), ...(disetujui && { penyetuju: disetujui, catatan: tahan!.izin!.alasan }), ...(h.kelompok && { kelompok: h.kelompok }),
+      ...(bayar.length > 1 && { bayar }), ...(utang > 0 && { utang: String(utang), jatuh_tempo: k.jatuh_tempo || null }), ...(h.diskon && { diskon: h.diskon }), ...(disetujui && { penyetuju: disetujui, catatan: tahan!.izin!.alasan }), ...(h.kelompok && { kelompok: h.kelompok }),
       ...(tambahan.length > 0 && { tambahan }), ...(k.id_kirim && { id_kirim: k.id_kirim }), ...(penjual && { oleh: penjual }), ...(k.putus && { catatan: `Dijual ${rapi(k.putus.oleh, 60)} waktu internet putus, ${new Date(k.putus.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}` }),
       ...(poin > 0 && { poin: String(poin), poin_nilai: nilaiPoin }), ...(p && aktif.has('poin') && { poin_aturan: { belanja: (i.bisnis.poin ?? POIN_AWAL).belanja, poin: (i.bisnis.poin ?? POIN_AWAL).poin } }),
       ...(k.sales && { sales: { nama: k.sales, selisih: String(selisih), hak: String(hakSales(selisih, i.bisnis.sales ?? SALES_AWAL)) } }),
@@ -2993,7 +2998,7 @@ export const layananContoh: Layanan = {
     const i = izin('pelanggan', false, { bisnisId });
     return i ? halaman((i.r.wadah ?? []).filter((x) => x.pelanggan_id === id).reverse()) : TANPA_IZIN();
   },
-  async pelanggan(bisnisId) { await tunggu(); const i = izin('pelanggan', false, { bisnisId }); return i ? halaman(i.r.pelanggan.map((p) => ({ ...p, sisa_pesanan: String(sisaPesanan(i.r, p)), wadah: hitungWadah(i.r.wadah, p.id) }))) : TANPA_IZIN(); },
+  async pelanggan(bisnisId) { await tunggu(); const i = izin('pelanggan', false, { bisnisId }); return i ? halaman(i.r.pelanggan.map((p) => ({ ...p, jatuh_tempo: tempoTerdekat(i.r, p.id), sisa_pesanan: String(sisaPesanan(i.r, p)), wadah: hitungWadah(i.r.wadah, p.id) }))) : TANPA_IZIN(); },
   async tambahPelanggan(bisnisId, isi) {
     await tunggu(300);
     const i = izin('pelanggan', true, { bisnisId });
@@ -4687,10 +4692,10 @@ function belumKu(bisnisId: string, isi: Notifikasi[]): BelumNotif {
   const belum = isi.filter((x) => !x.dibaca), i = izin('ringkasan', false, { bisnisId })!, menu: Record<string, number> = {};
   for (const x of belum) if (x.buka) menu[x.buka.modul] = (menu[x.buka.modul] ?? 0) + 1;
   const urus = ['buat', 'kelola'].includes(i.peran.hak.toko_online ?? '') && aktifDi(i.r).has('toko_online'), t = urus ? i.r.toko : undefined;
-  const toko = { pesanan: t?.pesanan.filter((p) => p.status === 'pending').length ?? 0, chat: t?.chat.filter((c) => c.belum && !c.blokir).length ?? 0, proses: t?.pesanan.filter((p) => { const k = p.status === 'accepted' && i.d.kerjaan.find((x) => x.id === p.order_id); return k && !k.dibatalkan && k.tahap === tahapKerja(i.bisnis.pola, k)[0]; }).length ?? 0 };
+  const toko = { pesanan: t?.pesanan.filter((p) => p.status === 'pending').length ?? 0, chat: t?.chat.filter((c) => c.belum && !c.blokir).length ?? 0, proses: t?.pesanan.filter((p) => { const k = p.status === 'accepted' && i.d.kerjaan.find((x) => x.id === p.order_id); return k && !k.dibatalkan && k.tahap === tahapKerja(i.bisnis.pola, k)[0]; }).length ?? 0, cek: t?.pesanan.filter((p) => { const k = p.status === 'accepted' && i.d.kerjaan.find((x) => x.id === p.order_id); return k && !k.dibatalkan && k.tahap === 'Diterima' && k.status_bayar !== 'lunas'; }).length ?? 0 };
   if (toko.proses > (menu.pesanan ?? 0)) menu.pesanan = toko.proses;
   delete menu.toko_online;
-  if (toko.pesanan + toko.chat) menu.toko_online = toko.pesanan + toko.chat;
+  if (toko.pesanan + toko.chat + toko.cek) menu.toko_online = toko.pesanan + toko.chat + toko.cek;
   return { jumlah: belum.length, menu, toko };
 }
 let emailBaru = '';

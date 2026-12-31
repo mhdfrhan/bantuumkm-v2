@@ -356,6 +356,9 @@ func (s Service) Quote(ctx context.Context, c workspace.Caller, slug string, in 
 		return out, err
 	}
 	out = contract.ShopQuote{Lines: q.Rows, Goods: q.Goods, Extra: q.Extra, ExtraName: tax, Shipping: fee, Total: q.Total}
+	if n := depositOf(*x.live, q.Goods); n > 0 {
+		out.Deposit = &n
+	}
 	if rates != nil {
 		out.Rates = &rates
 	}
@@ -424,7 +427,9 @@ func (s Service) state(ctx context.Context, x shop, id uuid.UUID, key string) (o
 			return err
 		}
 		out = contract.ShopOrderState{Id: id, Number: r.row.Number, Status: contract.ShopOrderStateStatus(r.status()), Reason: r.row.Reason, Receive: r.row.Receive, Area: r.row.Area, Pay: r.row.Pay, Lines: r.lines, Goods: r.row.Goods, Extra: r.row.Extra, ExtraName: r.row.ExtraName,
-			Shipping: r.row.Shipping, Total: r.row.Total, At: r.row.CreatedAt, Paid: r.paid(), ShippedWith: r.row.ShippedWith, Tracking: r.row.Tracking, Payment: r.payment()}
+			Shipping: r.row.Shipping, Total: r.row.Total, At: r.row.CreatedAt, Paid: r.paid(), ShippedWith: r.row.ShippedWith, Tracking: r.row.Tracking, Payment: r.payment(),
+			Deposit: r.row.Deposit, Received: r.amount(), Trouble: r.row.TroubleAt != nil, Can: r.can()}
+		r.promise(&out, b)
 		if out.Status == "cancelled" {
 			by := contract.ShopOrderStateCancelledByBuyer
 			if r.row.OrderCancelled {
@@ -502,6 +507,9 @@ func (s Service) Send(ctx context.Context, c workspace.Caller, ip netip.Addr, sl
 	}
 	row := dbgen.InsertStoreRequestParams{TenantID: x.tenant, BusinessID: x.business, OutletID: x.OutletID, ID: in.Id, Number: "TK-" + orderCode(), KeyHash: s.keyHash(x.tenant, in.Id, in.Key), PhoneKey: s.Box.Fingerprint("store.phone:"+x.business.String(), phone),
 		SealedBuyer: s.Box.Seal(buyerPurpose(x.tenant, in.Id), sealed), Note: note, Receive: t.how, Area: t.area, Pay: string(in.Pay), Goods: q.Goods, Extra: q.Extra, ExtraName: workspace.Cut(tax, 40), Shipping: fee, Total: q.Total}
+	if in.Pay == "whatsapp" {
+		row.Deposit = depositOf(*x.live, q.Goods)
+	}
 	if t.pick != nil {
 		if row.Courier, err = json.Marshal(t.pick); err != nil {
 			return out, err
@@ -518,6 +526,11 @@ func (s Service) Send(ctx context.Context, c workspace.Caller, ip netip.Addr, sl
 		n, err := w.CountStoreRequests(ctx, dbgen.CountStoreRequestsParams{TenantID: x.tenant, BusinessID: x.business, PhoneKey: row.PhoneKey, After: time.Now().Add(-requestAge)})
 		if err != nil {
 			return err
+		}
+		if no, err := w.IsStoreBlocked(ctx, dbgen.IsStoreBlockedParams{TenantID: x.tenant, BusinessID: x.business, PhoneKey: row.PhoneKey}); err != nil {
+			return err
+		} else if no {
+			return problem.Rule("SHOP_CLOSED", "Toko ini lagi nggak bisa nerima pesananmu. Hubungi tokonya langsung, ya.")
 		}
 		if n.SamePhone >= perPhone {
 			return problem.Rule("TOO_MANY", "Nomor ini masih punya 3 pesanan yang nunggu. Tunggu dijawab tokonya dulu, ya.")

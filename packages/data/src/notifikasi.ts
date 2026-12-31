@@ -54,7 +54,7 @@ export function dapatNotif(j: JenisNotif, l: LihatNotif): boolean {
   const h = m ? l.hak(m) : null;
   return !!h && (!j.hak || j.hak.includes(h));
 }
-export const BELUM_KOSONG: BelumNotif = { jumlah: 0, menu: {}, toko: { pesanan: 0, chat: 0, proses: 0 } };
+export const BELUM_KOSONG: BelumNotif = { jumlah: 0, menu: {}, toko: { pesanan: 0, chat: 0, proses: 0, cek: 0 } };
 /** Angka di tiap menu. Modul yang dipecah jadi beberapa menu, misalnya cucian, angkanya cuma di menu pertamanya supaya nggak dobel. */
 export function angkaMenu(b: BelumNotif, menu: readonly { kunci: string; modul: string }[]): Record<string, number> {
   const isi: Record<string, number> = {}, udah = new Set<string>();
@@ -66,6 +66,7 @@ export const teksAngka = (n: number) => (n > 99 ? '99+' : String(n));
 export const dicekToko = ({ toko }: BelumNotif): Ringkasan['perlu_dicek'] => [
   ...(toko.pesanan ? [{ id: 'toko-pesanan', modul: 'toko_online', teks: `${toko.pesanan} pesanan online belum dijawab`, tingkat: 'penting' as const, tautan: 'toko_online?bagian=pesanan' }] : []),
   ...(toko.chat ? [{ id: 'toko-chat', modul: 'toko_online', teks: `${toko.chat} chat pembeli belum dibaca`, tingkat: 'penting' as const, tautan: 'toko_online?bagian=chat' }] : []),
+  ...(toko.cek ? [{ id: 'toko-cek', modul: 'toko_online', teks: `${toko.cek} pesanan online perlu dicek`, tingkat: 'penting' as const, tautan: 'toko_online?bagian=pesanan' }] : []),
   ...(toko.proses ? [{ id: 'toko-proses', modul: 'pesanan', teks: `${toko.proses} pesanan online tinggal kamu proses`, tingkat: 'penting' as const, tautan: 'pesanan' }] : []),
 ];
 /** Judul kelompok harinya di riwayat. */

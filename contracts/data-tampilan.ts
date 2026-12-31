@@ -183,7 +183,7 @@ export interface BarisBawaan { barang_id: Id; nama: string; satuan: string; harg
 /** Barang yang dibawa sales atau dititip di warung. Notanya baru ada waktu dicek. */
 export interface Bawaan { id: Id; nomor: string; alur: string; /** Nama sales atau warungnya. */ pembawa: string; /** Terisi kalau dititip di warung. */ pelanggan_id: Id | null; catatan: string; oleh: string; waktu: Waktu; selesai: Waktu | null; baris: BarisBawaan[]; cek: { waktu: Waktu; oleh: string; alasan: string; nomor: string | null; total: Rupiah | null }[] }
 export interface KirimBawaan { alur: string; petugas: string | null; pelanggan_id: Id | null; catatan: string; baris: { barang_id: Id; jumlah: Desimal; /** Kosong berarti harga toko. */ harga?: Rupiah }[] }
-export interface CekBawaan { baris: { laku: Desimal; balik: Desimal; hilang: Desimal }[]; /** Wajib kalau ada yang bayar nanti dan barangnya dibawa sales. */ pelanggan_id?: Id | null; cara_bayar: CaraBayar; bayar?: BagianBayar[]; diterima: Rupiah; /** Total yang dilihat orangnya. */ tagih?: Rupiah; alasan: string }
+export interface CekBawaan { jatuh_tempo?: string | null; baris: { laku: Desimal; balik: Desimal; hilang: Desimal }[]; /** Wajib kalau ada yang bayar nanti dan barangnya dibawa sales. */ pelanggan_id?: Id | null; cara_bayar: CaraBayar; bayar?: BagianBayar[]; diterima: Rupiah; /** Total yang dilihat orangnya. */ tagih?: Rupiah; alasan: string }
 export interface LayarDapur { id: Id; nama: string; dipasang: Waktu; /** Kapan terakhir layarnya nyambung. */ terlihat: Waktu | null }
 /** Isi tablet dapur yang nggak punya akun. Harganya selalu nol, karena memang nggak pernah dikirim. */
 export interface IsiLayar { /** Salah berarti kodenya belum dimasukin pemilik. */ terpasang: boolean; nama: string; usaha: string; cabang: string; zona_waktu: string; kelompok: string[]; tiket: Kerjaan[]; /** Kelompok tiap baris barangnya, urut sesuai `barang`. */ bagian: Record<Id, (string | null)[]> }
@@ -209,7 +209,7 @@ export interface Transaksi {
   id: Id; nomor: string; waktu: Waktu; oleh: string; ringkas: string; total: Rupiah; cara_bayar: CaraBayar;
   jenis: 'jual' | 'pelunasan' | 'retur' | 'titipan'; baris: BarisNota[]; rincian: Record<string, string>; pelanggan: string | null;
   kerjaan_id: Id | null; asal: string | null; catatan: string | null; status: 'selesai' | 'dikembalikan';
-  pelanggan_id?: Id | null; /** Hanya ada kalau bayarnya lebih dari satu cara. */ bayar?: BagianBayar[]; /** Sisa yang belum dibayar dari nota ini. */ utang?: Rupiah;
+  pelanggan_id?: Id | null; /** Hanya ada kalau bayarnya lebih dari satu cara. */ bayar?: BagianBayar[]; /** Sisa yang belum dibayar dari nota ini. */ utang?: Rupiah; /** Tanggal bonnya harus dibayar, ditulis 2026-12-24. Kosong berarti nggak dijanjiin kapan. */ jatuh_tempo?: string | null;
   diskon?: Potongan | null; penyetuju?: string | null; /** Kelompok harga atau asal pesanan. */ kelompok?: string | null;
   sales?: { nama: string; selisih: Rupiah; hak: Rupiah } | null; id_kirim?: Id;
   /** Rupiah yang dibayar pakai poin, atau yang balik di nota retur. */ poin?: Rupiah; poin_dapat?: number; /** Aturan poin waktu notanya dibuat. */ poin_aturan?: Pick<AturanPoin, 'belanja' | 'poin'>; poin_nilai?: number;
@@ -225,7 +225,7 @@ export interface Tahanan {
 export type KirimTahan = Pick<Tahanan, 'nama' | 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'rincian' | 'ongkir'> & { /** Diisi kalau sekalian minta persetujuan. */ alasan?: string };
 /** Semua yang menunggu kata atasan, dari kasir, papan, dan retur. */
 export interface Permintaan { id: Id; jenis: 'harga' | 'kerjaan' | 'retur' | /** Nota tanpa internet yang ada bedanya. */ 'putus'; waktu: Waktu; oleh: string; judul: string; alasan: string; awal: Rupiah; total: Rupiah; persen: number; boleh: boolean }
-export interface KirimJual { /** Alur pesanannya. Kosong berarti alur utama. */ alur?: string; isi: PilihBarang[]; cara_bayar: CaraBayar; diterima: Rupiah; pelanggan_id?: Id | null; rincian?: Record<string, string>;
+export interface KirimJual { /** Cuma dipakai kalau ada yang bayar nanti. */ jatuh_tempo?: string | null; /** Alur pesanannya. Kosong berarti alur utama. */ alur?: string; isi: PilihBarang[]; cara_bayar: CaraBayar; diterima: Rupiah; pelanggan_id?: Id | null; rincian?: Record<string, string>;
   diskon?: Potongan | null; /** Bayar campur. `diterima` lalu berarti uang tunai yang diserahkan. */ bayar?: BagianBayar[]; tahan_id?: Id | null; /** Aplikasi pesan antar. */ asal_harga?: Id | null; sales?: string | null;
   /** Kunci sekali kirim. Dikirim ulang dengan kunci yang sama tidak pernah jadi nota kedua. */ id_kirim?: Id;
   /** Total yang sudah ditagih ke pembeli. Kalau hitungan server beda, notanya ditahan, bukan dicatat dengan angka lain. */ tagih?: Rupiah;
@@ -257,7 +257,7 @@ export interface RiwayatPelanggan { pelanggan: Pelanggan; kali: number; total: R
 export interface KirimBelanja { dari: string; jatuh_tempo?: string | null; baris: { barang_id: Id; jumlah: Desimal; total: Rupiah }[] }
 /** Riwayat stok. Sisanya selalu sama dengan jumlah semua gerakannya. */
 export interface MutasiStok { id: Id; waktu: Waktu; barang_id: Id; nama: string; satuan: string; jumlah: Desimal; sisa: Desimal; sebab: string; oleh: string; rujukan: string | null; /** Nilai belanja atau produksi, cuma untuk yang boleh melihat modal. */ nilai: Rupiah | null }
-export interface Pelanggan { poin?: number; /** Kosong berarti nggak hangus. */ poin_sampai?: Waktu | null; id: Id; nama: string; nomor_wa: string | null; terakhir: Waktu; belum_bayar: Rupiah; batas: Rupiah | null; kelompok?: Id | null; alamat?: string; catatan?: string; /** Sisa bayar pesanan atau kerjaan yang belum batal, dihitung layanan. Di luar belum_bayar. */ sisa_pesanan?: Rupiah; /** Wadah yang masih dibawa dan jaminannya, dihitung layanan. */ wadah?: { nama: string; sisa: number; jaminan: number }[] }
+export interface Pelanggan { /** Janji bayar paling dekat dari bon yang belum lunas. */ jatuh_tempo?: string | null; poin?: number; /** Kosong berarti nggak hangus. */ poin_sampai?: Waktu | null; id: Id; nama: string; nomor_wa: string | null; terakhir: Waktu; belum_bayar: Rupiah; batas: Rupiah | null; kelompok?: Id | null; alamat?: string; catatan?: string; /** Sisa bayar pesanan atau kerjaan yang belum batal, dihitung layanan. Di luar belum_bayar. */ sisa_pesanan?: Rupiah; /** Wadah yang masih dibawa dan jaminannya, dihitung layanan. */ wadah?: { nama: string; sisa: number; jaminan: number }[] }
 export interface Karyawan { /** Undangan yang belum dipakai. */ undangan?: Undangan | null; /** Kosong berarti belum menerima undangan. */ gabung?: Waktu | null; id: Id; nama: string; nomor_wa: string | null; jabatan: string; peran: string; cabang: string; aktif: boolean; /** Hari 0 adalah Minggu. Kosong berarti bisa kapan aja. */ jam?: JamKerja | null }
 export interface Absen {
   id: Id; karyawan_id: Id; cabang_id: Id; /** Tanggal di cabangnya, ditulis 2026-12-24. */ tanggal: string; jenis: 'hadir' | 'izin' | 'sakit'; masuk: Waktu | null; pulang: Waktu | null; /** Menit, setelah lewat toleransi. */ telat: number;
@@ -753,6 +753,10 @@ export interface Layanan {
   /** `shipping` cuma diisi kalau ongkirnya belum pasti waktu dipesan. */
   terimaPesananToko(cabangId: Id, id: Id, isi: { total: Rupiah; shipping?: Rupiah }): Promise<Hasil<PesananToko>>;
   tolakPesananToko(cabangId: Id, id: Id, alasan: string): Promise<Hasil<PesananToko>>;
+  /** Menjawab permintaan batal, atau menandai masalahnya beres. `refund_method` diisi kalau uangnya udah masuk. */
+  jawabPembeliToko(cabangId: Id, id: Id, isi: { answer: 'cancel' | 'keep' | 'settled'; refund_method?: 'cash' | 'qris' | 'transfer' }): Promise<Hasil<PesananToko>>;
+  /** Cuma berlaku di toko ini. */
+  blokirPembeliToko(cabangId: Id, id: Id, blokir: boolean): Promise<Hasil<PesananToko>>;
   resiToko(cabangId: Id, id: Id, isi: { shipped_with: string; tracking: string }): Promise<Hasil<PesananToko>>;
   kurirToko(cabangId: Id, id: Id, gram: number): Promise<Hasil<PesananToko>>;
   chatToko(cabangId: Id, lanjut?: string): Promise<Hasil<{ items: ChatToko[]; next?: string }>>;
@@ -842,7 +846,7 @@ export type Notifikasi = {
   buka: { modul: string; teks: string } | null;
 };
 /** Yang belum diurus. `menu` berisi angka tiap menu, dan `toko` yang benar-benar nunggu di toko online. */
-export type BelumNotif = { jumlah: number; menu: Record<string, number>; toko: { pesanan: number; chat: number; /** Udah diterima, belum mulai diproses. */ proses: number } };
+export type BelumNotif = { jumlah: number; menu: Record<string, number>; toko: { pesanan: number; chat: number; /** Udah diterima, belum mulai diproses. */ proses: number; /** Ada yang perlu dicek orang. */ cek: number } };
 export type HalNotifikasi = { isi: Notifikasi[]; belum: number; lanjut: string | null };
 export type AturanNotif = { isi: { kunci: string; nama: string; nyala: boolean }[]; /** Perangkat ini udah terdaftar. */ perangkat_ini: boolean; /** Kiriman ke perangkat udah dipasang di server. */ kiriman: boolean; /** Null kalau bukan pemilik. */ biaya_besar: Rupiah | null };
 export type IzinPutus = { id: Id; kunci: string; shift_id: Id; terbit: Waktu; habis: Waktu; maks_nota: number; maks_total: Rupiah };
@@ -859,7 +863,7 @@ export type BlokToko = { id: string; kind: string; style: string; /** Nada warna
 export type TerimaToko = { pickup: boolean; courier: boolean; parcel: boolean; areas: { name: string; fee: Rupiah }[] };
 export type IsiToko = {
   title: string; tagline: string; logo?: Id; theme: TemaToko; blocks: BlokToko[]; links: TautanToko[]; /** Pesanan dicatat di sini, bukan cuma pindah ke WA. */ record: boolean; chat: boolean;
-  receive: TerimaToko; hours: string; address: string; /** Berapa jam biasanya siap. */ ready_hours: number;
+  receive: TerimaToko; hours: string; address: string; /** Berapa jam biasanya siap. */ ready_hours: number; /** Uang muka buat pesanan yang harga barangnya mulai `from`. Kosong berarti nggak diminta. */ deposit?: { from: Rupiah; percent: number };
 };
 export type BarangTampil = { id: Id; name: string; category: string; story: string; images: Id[]; featured: boolean; links: TautanToko[]; units: { id: Id; name: string; price: Rupiah; available: boolean }[] };
 /** Yang dilihat pembeli. Jumlah stok, modal, dan nama orang nggak pernah ada di sini. */
@@ -867,7 +871,7 @@ export type HalamanToko = { slug: string; business: string; content: IsiToko; op
 export type TokoKu = {
   /** Diurus dari cabang yang lagi dibuka. */ here: boolean; outlet: string; slug: string; url: string; status: 'unmade' | 'draft' | 'waiting' | 'live' | 'blocked'; open: boolean; /** Pesan dari tim. */ note: string; draft: IsiToko; live?: IsiToko;
   /** Ada yang belum diterbitkan. */ changed: boolean; version: number; addon: boolean; /** Kapan fitur tambahannya habis. Kosong kalau masih jalan atau belum pernah punya. */ addon_ended?: Waktu; /** Pesanannya bisa dicatat buat jenis usaha ini. */ recordable: boolean; pay_online: boolean; courier_ready: boolean; courier_connected: boolean; courier_hook?: string;
-  shown: number; shown_limit: number; images: number; images_limit: number; waiting_orders: number; unread_chats: number; slug_free_at?: Waktu; clicks: { way: string; clicks: number }[];
+  shown: number; shown_limit: number; images: number; images_limit: number; waiting_orders: number; /** Udah diterima, tapi ada yang perlu dicek orang. */ checking_orders: number; unread_chats: number; slug_free_at?: Waktu; clicks: { way: string; clicks: number }[];
 };
 export type FotoToko = { id: Id; width: number; height: number; used: boolean; at: Waktu };
 export type BarangToko = { product_id: Id; name: string; category: string; price: Rupiah; shown: boolean; featured: boolean; story: string; images: Id[]; links: TautanToko[]; /** Gram. */ weight?: number };
@@ -875,9 +879,11 @@ export type AturBarangToko = Pick<BarangToko, 'shown' | 'featured' | 'story' | '
 export type BarisToko = { product_id: Id; unit_id: Id; name: string; unit: string; quantity: number; price: Rupiah; total: Rupiah; note: string };
 export type BayarToko = { status: 'waiting' | 'paid' | 'expired' | 'check'; amount: Rupiah; qr?: string; until: Waktu };
 type StatusPesananToko = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
-export type UangTokoIsi = { lines: BarisToko[]; goods: Rupiah; extra: Rupiah; extra_name: string; /** Kosong berarti ongkirnya belum pasti. */ shipping?: Rupiah; total: Rupiah };
+export type UangTokoIsi = { lines: BarisToko[]; goods: Rupiah; extra: Rupiah; extra_name: string; /** Kosong berarti ongkirnya belum pasti. */ shipping?: Rupiah; total: Rupiah; /** Uang muka yang diminta tokonya. */ deposit?: Rupiah };
+export type PerluCekToko = 'cancel' | 'trouble' | 'arrived' | 'unpaid' | 'waiting';
 export type PesananToko = UangTokoIsi & {
   id: Id; number: string; status: StatusPesananToko; name?: string; phone?: string; address?: string; note: string; receive: string; area: string; pay: string; current_total?: Rupiah; at: Waktu; reason?: string; decider?: string;
+  /** Uang yang udah tercatat masuk. */ received: Rupiah; need?: PerluCekToko; since?: Waktu; /** Cerita pembelinya. */ trouble?: string; cancel_reason?: string; /** Cuma dari catatan toko ini, dan cuma buat yang menjawab pesanan. */ earlier?: number; dropped?: number; blocked?: boolean;
   order_id?: Id; order_number?: string; stage?: string; paid: boolean; shipped_with?: string; tracking?: string; payment?: BayarToko; shipment?: { status: 'asking' | 'booked' | 'picked' | 'moving' | 'done' | 'trouble' | 'failed'; service: string; cost?: Rupiah };
 };
 export type ChatToko = { id: Id; name: string; last: string; mine: boolean; at: Waktu; unread: number; blocked: boolean };
@@ -891,7 +897,8 @@ export type PilihKurir = { company: string; service: string };
 export type HitungToko = { lines: { product_id: Id; unit_id: Id; quantity: number; note: string }[]; receive: 'pickup' | 'courier' | 'parcel'; area: string; postal_code?: string; courier?: PilihKurir };
 export type HasilHitung = UangTokoIsi & { rates?: (PilihKurir & { name: string; time: string; fee: Rupiah })[] };
 export type KirimPesananToko = HitungToko & Kunci & { name: string; phone: string; address: string; note: string; pay: 'whatsapp' | 'online'; total: Rupiah };
-export type KeadaanPesananToko = UangTokoIsi & { id: Id; number: string; status: StatusPesananToko; reason?: string; cancelled_by?: 'buyer' | 'shop'; stage?: string; stages?: string[]; receive: string; area: string; pay: string; at: Waktu; paid: boolean; shipped_with?: string; tracking?: string; payment?: BayarToko };
+export type KeadaanPesananToko = UangTokoIsi & { id: Id; number: string; status: StatusPesananToko; reason?: string; cancelled_by?: 'buyer' | 'shop'; stage?: string; stages?: string[]; receive: string; area: string; pay: string; at: Waktu; paid: boolean; shipped_with?: string; tracking?: string; payment?: BayarToko; received: Rupiah; trouble: boolean; cancel?: 'asked' | 'refused'; /** Yang boleh ditekan pembelinya sekarang. */ can: KabarPembeli[]; /** Kapan dianggap sampai sendiri. */ done_at?: Waktu };
+export type KabarPembeli = 'received' | 'trouble' | 'cancel';
 export type ObrolanToko = { messages: { id: Id; from: 'buyer' | 'shop'; text: string; at: Waktu }[]; blocked: boolean };
 export interface LayananPembeli {
   halaman(): Promise<Hasil<HalamanToko>>;
@@ -900,6 +907,8 @@ export interface LayananPembeli {
   pesan(isi: KirimPesananToko): Promise<Hasil<KeadaanPesananToko>>;
   lihat(kunci: Kunci): Promise<Hasil<KeadaanPesananToko>>;
   batal(kunci: Kunci): Promise<Hasil<KeadaanPesananToko>>;
+  /** Barangnya sampai, ada masalah, atau minta batal. */
+  kabari(isi: Kunci & { kind: KabarPembeli; text: string }): Promise<Hasil<KeadaanPesananToko>>;
   tekan(tujuan: string): void;
   lapor(isi: { reason: 'fraud' | 'fake' | 'forbidden' | 'other'; note: string }): Promise<Hasil<null>>;
   kirimChat(isi: Kunci & { name: string; message_id: Id; text: string }): Promise<Hasil<ObrolanToko>>;

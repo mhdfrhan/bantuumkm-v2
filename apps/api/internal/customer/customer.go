@@ -86,7 +86,7 @@ func (s Service) list(ctx context.Context, p *workspace.Place, page workspace.Pa
 	}
 	see := p.Can(access.CustomersRead)
 	for _, r := range rows {
-		x := contract.Customer{Id: r.ID, Name: r.Name, LastSeenAt: r.LastSeenAt, Debt: r.Debt, OrderDebt: orders[r.ID], Note: r.Note, CreditLimit: r.CreditLimit, PriceGroupId: r.PriceGroupID, Version: r.Version, Containers: by[r.ID], Points: r.Points, PointsUntil: r.PointsUntil}
+		x := contract.Customer{Id: r.ID, Name: r.Name, LastSeenAt: r.LastSeenAt, Debt: r.Debt, DebtDueOn: r.DebtDueOn, OrderDebt: orders[r.ID], Note: r.Note, CreditLimit: r.CreditLimit, PriceGroupId: r.PriceGroupID, Version: r.Version, Containers: by[r.ID], Points: r.Points, PointsUntil: r.PointsUntil}
 		if x.Containers == nil {
 			x.Containers = []contract.HeldContainer{}
 		}

@@ -55,8 +55,6 @@ type Kind struct {
 	Who             who
 	Reason          string
 	Important       bool
-	// Idle berarti datanya belum ada di sistem, jadi kejadiannya tidak pernah lahir dan pilihannya tidak ditampilkan.
-	Idle bool
 }
 
 var (
@@ -78,8 +76,7 @@ var Kinds = []Kind{
 	{Key: CashGap, Name: "Uang laci selisih", Menu: "kas", Levels: manage, Reason: "Kamu ngatur kas.", Important: true},
 	{Key: ShiftOpen, Name: "Kasir belum ditutup", Menu: "kas", Levels: own, Reason: "Kasir ini kamu yang buka."},
 	{Key: Returned, Name: "Barang dikembaliin", Menu: "transaksi", Levels: manage, Reason: "Kamu ngatur transaksi.", Important: true},
-	// Bon pelanggan belum punya tanggal jatuh tempo di mana pun, jadi belum ada yang bisa dikabari.
-	{Key: DebtDue, Name: "Bon jatuh tempo", Menu: "pelanggan", Levels: change, Reason: "Kamu ngurus pelanggan.", Idle: true},
+	{Key: DebtDue, Name: "Bon jatuh tempo", Menu: "pelanggan", Levels: change, Reason: "Kamu ngurus pelanggan."},
 	{Key: BigExpense, Name: "Pengeluaran besar", Menu: "pengeluaran", Levels: manage, Reason: "Kamu ngatur pengeluaran."},
 	{Key: DayDone, Name: "Ringkasan hari ini", Menu: "laporan", Reason: "Kamu boleh lihat laporan."},
 	{Key: LateStaff, Name: "Karyawan telat", Menu: "absensi", Levels: manage, Reason: "Kamu ngatur absensi."},

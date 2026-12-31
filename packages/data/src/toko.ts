@@ -1,7 +1,7 @@
 /** Toko online: pilihan modul dan tema, warna yang selalu terbaca, dan pesan yang dibawa ke WA. Pilihannya dari contracts/toko.json, sama dengan yang diperiksa server. */
 import isi from '../../../contracts/toko.json' with { type: 'json' };
 import { tautanWa } from './nota';
-import type { BarangTampil, BlokToko, HalamanToko, IsiToko, PesananToko, TautanToko, TemaToko, TokoKu } from './tipe';
+import type { BarangTampil, BlokToko, HalamanToko, IsiToko, PerluCekToko, PesananToko, TautanToko, TemaToko, TokoKu } from './tipe';
 import { formatPanjang } from './waktu';
 
 type Pilih = { kunci: string; nama: string };
@@ -167,7 +167,7 @@ export const STATUS_TOKO = { unmade: ['biasa', 'Belum dibuat'], draft: ['biasa',
 export const STATUS_PESANAN_TOKO = { pending: ['tunggu', 'Nunggu dijawab'], accepted: ['aman', 'Diterima'], rejected: ['penting', 'Ditolak'], cancelled: ['biasa', 'Dibatalin'], expired: ['biasa', 'Kelewat waktunya'] } as const;
 export const KURIR_TOKO = { asking: 'Lagi panggil kurir', booked: 'Kurirnya udah dipesan', picked: 'Udah diambil kurir', moving: 'Lagi di jalan', done: 'Udah sampai', trouble: 'Ada kendala di kurir', failed: 'Kurirnya batal' } as const;
 /** Isian mana yang ada di tab Info toko. Sisanya di tab Tampilan. */
-export const DI_INFO_TOKO = /^(title|tagline|hours|address|ready_hours|links|areas|receive|slug|logo)/;
+export const DI_INFO_TOKO = /^(title|tagline|hours|address|ready_hours|links|areas|receive|deposit|slug|logo)/;
 /** Kenapa satu bagian belum tampil. */
 export const KURANG_BLOK: Record<string, string> = { categories: 'Bagian ini tampil kalau barangmu ada di lebih dari satu kelompok.', story: 'Bagian ini tampil sesudah kamu tulis ceritamu sendiri.', products: 'Bagian ini tampil sesudah ada barang yang ditampilkan.', info: 'Isi dulu jam buka atau alamatnya di tab Info toko.', links: 'Isi dulu tempat jualanmu di tab Info toko.', featured: 'Pilih barangnya di bawah, atau tandai sebagai pilihan di tab Barang.' };
 export const WARNA_TOKO = [['primary', 'Utama', 'Tombol dan tanda'], ['accent', 'Aksen', 'Panel dan kejutan'], ['background', 'Latar', 'Seluruh halaman'], ['card', 'Kartu', 'Alas isian']] as const;
@@ -176,4 +176,24 @@ export const BENTUK_TOKO = [['shape', 'Sudut'], ['font', 'Huruf judul'], ['densi
 export const tujuanTombol = (isi: IsiToko, addon: boolean) => ['products', ...(addon && isi.chat ? ['chat'] : []), ...isi.links.filter((l) => l.value.trim() && tujuanToko(l.kind)).map((l) => l.kind)];
 export const barisPesananToko = (p: Pick<PesananToko, 'lines'>) => p.lines.map((l) => `${l.quantity} ${l.name}`).join(', ');
 export const terimaPesananToko = (p: Pick<PesananToko, 'receive' | 'area'>) => `${CARA_TERIMA[p.receive] ?? p.receive}${p.area ? `, ${p.area}` : ''}`;
+/** Pesanan yang udah diterima tapi nunggu keputusan orang: tandanya, lalu penjelasannya. */
+export const CEK_TOKO: Record<PerluCekToko, [tanda: string, isi: string]> = {
+  cancel: ['Minta batal', 'Pembelinya minta batal. Barangnya baru bisa disiapin sesudah kamu jawab.'],
+  trouble: ['Ada masalah', 'Pembelinya bilang ada masalah. Pesanannya nggak bakal selesai sendiri sebelum ini beres.'],
+  arrived: ['Belum dibayar', 'Barangnya udah sampai, tapi uangnya belum dicatat.'],
+  unpaid: ['Belum dibayar', 'Udah lewat sehari sejak kamu terima, dan belum ada uang masuk.'],
+  waiting: ['Belum diambil', 'Udah lebih dari 3 hari siap diambil.'],
+};
+/** Pesan WA yang tinggal dikirim, menurut apa yang lagi ditunggu. */
+export const pesanWaCek = (p: Pick<PesananToko, 'name' | 'number' | 'total' | 'received' | 'need'>, toko: string) => {
+  const sisa = uang(Math.max(Number(p.total) - Number(p.received), 0)), halo = `Halo ${p.name ?? ''}, soal pesanan ${p.number} di ${toko}.`;
+  return ({ unpaid: `${halo} Pembayarannya masih ${sisa}. Jadi diambil, kan? Kabari aku ya.`, arrived: `${halo} Barangnya udah sampai ya? Pembayarannya masih ${sisa}.`, waiting: `${halo} Barangnya udah siap dan nunggu kamu ambil.` } as Record<string, string>)[p.need ?? ''] ?? halo;
+};
+/** Catatan nomor ini, cuma dari toko ini sendiri. */
+export const tandaPembeli = (p: Pick<PesananToko, 'earlier' | 'dropped' | 'blocked'>) => [...(p.blocked ? ['Nomornya kamu blokir'] : []), ...(p.earlier === 0 ? ['Baru pertama pesan'] : []), ...(p.dropped ? [`Pernah batal ${p.dropped} kali`] : [])];
+/** Yang cukup diingatkan lewat WA. */
+export const tinggalIngatkan = (n?: PerluCekToko) => n === 'unpaid' || n === 'arrived' || n === 'waiting';
+export const BALIKIN_LEWAT = [{ nilai: 'transfer', teks: 'Transfer' }, { nilai: 'cash', teks: 'Tunai' }, { nilai: 'qris', teks: 'QRIS' }] as const;
+export const KET_BLOKIR = 'Nomor ini nggak bisa pesan lagi di tokomu. Orangnya tetap bisa pakai nomor lain, dan toko lain nggak ikut memblokir.';
+export const KET_UANG_MUKA = 'Pembeli lihat jumlahnya sebelum pesan. Barangnya baru bisa disiapin sesudah uang mukanya kamu catat.';
 export const JAWAB_TOKO = 'Pembelinya baca ini di HP-nya.';

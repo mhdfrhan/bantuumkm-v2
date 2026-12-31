@@ -983,7 +983,7 @@ func (q *Queries) ListOrderStages(ctx context.Context, arg ListOrderStagesParams
 }
 
 const listOrders = `-- name: ListOrders :many
-SELECT o.tenant_id, o.business_id, o.outlet_id, o.id, o.module, o.number, o.title, o.customer_id, o.customer_name, o.stage, o.starts_at, o.ends_at, o.hold_until, o.assignee_id, o.in_class, o.details, o.sealed_details, o.ticks, o.total, o.extra, o.paid, o.discount_kind, o.discount_value, o.price_group_id, o.approval, o.approval_reason, o.approval_by, o.decided_by, o.stock_in, o.sale_id, o.earned_from, o.earned_until, o.closed_at, o.created_by, o.created_at, o.version, o.cancelled_at, o.cancelled_by, o.cancel_reason, o.deleted_at, o.deleted_by, o.purged_at, o.flow, o.made_for, o.made_for_line, o.points_spend, o.points_each, o.charges, o.charged, o.tax, o.subscription_id, o.billed_month, o.materials, coalesce(c.name, o.customer_name, '')::text AS customer, m.display_name AS assignee, q.display_name AS asker, d.display_name AS decider, x.display_name AS canceller,
+SELECT o.tenant_id, o.business_id, o.outlet_id, o.id, o.module, o.number, o.title, o.customer_id, o.customer_name, o.stage, o.starts_at, o.ends_at, o.hold_until, o.assignee_id, o.in_class, o.details, o.sealed_details, o.ticks, o.total, o.extra, o.paid, o.discount_kind, o.discount_value, o.price_group_id, o.approval, o.approval_reason, o.approval_by, o.decided_by, o.stock_in, o.sale_id, o.earned_from, o.earned_until, o.closed_at, o.created_by, o.created_at, o.version, o.cancelled_at, o.cancelled_by, o.cancel_reason, o.deleted_at, o.deleted_by, o.purged_at, o.flow, o.made_for, o.made_for_line, o.points_spend, o.points_each, o.charges, o.charged, o.tax, o.subscription_id, o.billed_month, o.materials, o.deposit_due, coalesce(c.name, o.customer_name, '')::text AS customer, m.display_name AS assignee, q.display_name AS asker, d.display_name AS decider, x.display_name AS canceller,
   EXISTS (SELECT 1 FROM order_lines l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.stock_out) AS stock_out,
   ARRAY(SELECT p.made_for_line FROM orders p WHERE p.tenant_id = o.tenant_id AND p.made_for = o.id AND p.cancelled_at IS NULL AND p.deleted_at IS NULL ORDER BY p.made_for_line)::smallint[] AS planned
 FROM orders o LEFT JOIN customers c ON c.tenant_id = o.tenant_id AND c.id = o.customer_id
@@ -1068,6 +1068,7 @@ type ListOrdersRow struct {
 	SubscriptionID *uuid.UUID
 	BilledMonth    *money.Day
 	Materials      []contract.OrderMaterial
+	DepositDue     money.Rupiah
 	Customer       string
 	Assignee       *string
 	Asker          *string
@@ -1152,6 +1153,7 @@ func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]ListO
 			&i.SubscriptionID,
 			&i.BilledMonth,
 			&i.Materials,
+			&i.DepositDue,
 			&i.Customer,
 			&i.Assignee,
 			&i.Asker,
@@ -1487,6 +1489,21 @@ func (q *Queries) SaveOrder(ctx context.Context, arg SaveOrderParams) (int64, er
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setDepositDue = `-- name: SetDepositDue :exec
+UPDATE orders SET deposit_due = $3 WHERE tenant_id = $1 AND id = $2
+`
+
+type SetDepositDueParams struct {
+	TenantID   uuid.UUID
+	ID         uuid.UUID
+	DepositDue money.Rupiah
+}
+
+func (q *Queries) SetDepositDue(ctx context.Context, arg SetDepositDueParams) error {
+	_, err := q.db.Exec(ctx, setDepositDue, arg.TenantID, arg.ID, arg.DepositDue)
+	return err
 }
 
 const sumOrderDebt = `-- name: SumOrderDebt :one

@@ -77,19 +77,28 @@ SELECT count(*) FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id =
   AND (r.pay = 'whatsapp' OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid'));
 
 -- name: InsertStoreRequest :exec
-INSERT INTO store_requests (tenant_id, business_id, outlet_id, id, number, key_hash, phone_key, sealed_buyer, note, receive, area, pay, goods, extra, extra_name, shipping, total, courier)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18);
+INSERT INTO store_requests (tenant_id, business_id, outlet_id, id, number, key_hash, phone_key, sealed_buyer, note, receive, area, pay, goods, extra, extra_name, shipping, total, courier, deposit)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19);
 
 -- name: InsertStoreRequestLines :batchexec
 INSERT INTO store_request_lines (tenant_id, request_id, position, product_id, unit_id, name, unit, quantity, price, total, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
 
 -- name: ListStoreRequests :many
-SELECT r.id, r.outlet_id, r.number, r.key_hash, r.sealed_buyer, r.note, r.receive, r.area, r.pay, r.goods, r.extra, r.extra_name, r.shipping, r.total, r.courier, r.status, r.created_at, r.decided_at, r.reason, r.order_id, r.shipped_with, r.tracking,
-  d.display_name AS decider, o.number AS order_number, o.stage AS order_stage, (o.cancelled_at IS NOT NULL OR o.deleted_at IS NOT NULL)::boolean AS order_cancelled, (o.paid IS NOT NULL AND o.paid >= o.total)::boolean AS order_paid, o.total AS order_total, o.flow AS order_flow
-FROM store_requests r LEFT JOIN memberships d ON d.tenant_id = r.tenant_id AND d.id = r.decided_by LEFT JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
+SELECT r.id, r.outlet_id, r.number, r.key_hash, r.sealed_buyer, r.note, r.receive, r.area, r.pay, r.goods, r.extra, r.extra_name, r.shipping, r.total, r.courier, r.status, r.created_at, r.decided_at, r.reason, r.order_id, r.decided_by, r.shipped_with, r.tracking,
+  d.display_name AS decider, o.number AS order_number, o.stage AS order_stage, (o.cancelled_at IS NOT NULL OR o.deleted_at IS NOT NULL)::boolean AS order_cancelled, (o.paid IS NOT NULL AND o.paid >= o.total)::boolean AS order_paid, o.total AS order_total, o.flow AS order_flow, coalesce(o.paid, 0)::rupiah AS order_received,
+  r.deposit, r.trouble_at, r.trouble_note, r.cancel_asked_at, r.cancel_reason, r.cancel_refused_at, v.need, v.since,
+  -- Catatan orang ini di toko ini saja: berapa kali pernah pesan sebelumnya, dan berapa yang batal.
+  (SELECT count(*) FROM store_requests x WHERE x.tenant_id = r.tenant_id AND x.business_id = r.business_id AND x.phone_key = r.phone_key AND x.created_at < r.created_at) AS earlier,
+  (SELECT count(*) FROM store_requests x LEFT JOIN orders y ON y.tenant_id = x.tenant_id AND y.id = x.order_id WHERE x.tenant_id = r.tenant_id AND x.business_id = r.business_id AND x.phone_key = r.phone_key AND x.id <> r.id AND (x.status = 'cancelled' OR y.cancelled_at IS NOT NULL)) AS dropped,
+  EXISTS (SELECT 1 FROM store_blocks b WHERE b.tenant_id = r.tenant_id AND b.business_id = r.business_id AND b.phone_key = r.phone_key) AS blocked
+FROM store_requests r LEFT JOIN store_open_orders v ON v.tenant_id = r.tenant_id AND v.request_id = r.id LEFT JOIN memberships d ON d.tenant_id = r.tenant_id AND d.id = r.decided_by LEFT JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
 WHERE r.tenant_id = $1 AND r.business_id = $2 AND (sqlc.narg(one)::uuid IS NULL OR r.id = sqlc.narg(one)::uuid)
   AND (r.pay = 'whatsapp' OR sqlc.narg(one)::uuid IS NOT NULL OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status IN ('paid', 'check')))
+  AND (NOT sqlc.arg(needing)::boolean OR v.need IS NOT NULL)
   AND (r.created_at, r.id) < (sqlc.arg(before)::timestamptz, sqlc.arg(before_id)::uuid) ORDER BY r.created_at DESC, r.id DESC LIMIT sqlc.arg(size);
+
+-- name: CountStoreChecks :one
+SELECT count(*) FROM store_open_orders WHERE tenant_id = $1 AND business_id = $2 AND need IS NOT NULL;
 
 -- name: LoadStoreRequestLines :many
 SELECT request_id, product_id, unit_id, name, unit, quantity, price, total, note FROM store_request_lines WHERE tenant_id = $1 AND request_id = ANY(sqlc.arg(ids)::uuid[]) ORDER BY request_id, position;
@@ -104,6 +113,36 @@ WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND status = 'pending';
 
 -- name: TrackStoreRequest :execrows
 UPDATE store_requests SET shipped_with = $4, tracking = $5 WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND status = 'accepted';
+
+-- name: IsStoreBlocked :one
+SELECT EXISTS (SELECT 1 FROM store_blocks WHERE tenant_id = $1 AND business_id = $2 AND phone_key = $3);
+
+-- name: BlockStoreBuyer :exec
+INSERT INTO store_blocks (tenant_id, business_id, phone_key, blocked_by) SELECT r.tenant_id, r.business_id, r.phone_key, sqlc.arg(blocked_by)::uuid FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.id = $3 ON CONFLICT DO NOTHING;
+
+-- name: UnblockStoreBuyer :exec
+DELETE FROM store_blocks b USING store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.id = $3 AND b.tenant_id = r.tenant_id AND b.business_id = r.business_id AND b.phone_key = r.phone_key;
+
+-- name: TroubleStoreRequest :execrows
+UPDATE store_requests SET trouble_at = clock_timestamp(), trouble_note = $4 WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND status = 'accepted' AND trouble_at IS NULL;
+
+-- name: SettleStoreTrouble :execrows
+UPDATE store_requests SET trouble_at = NULL, trouble_note = NULL, settled_at = clock_timestamp() WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND trouble_at IS NOT NULL;
+
+-- name: AskStoreCancel :execrows
+UPDATE store_requests SET cancel_asked_at = clock_timestamp(), cancel_reason = $4 WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND status = 'accepted' AND cancel_asked_at IS NULL;
+
+-- name: RefuseStoreCancel :execrows
+UPDATE store_requests SET cancel_refused_at = clock_timestamp() WHERE tenant_id = $1 AND business_id = $2 AND id = $3 AND cancel_asked_at IS NOT NULL AND cancel_refused_at IS NULL;
+
+-- name: IsCancelAsked :one
+SELECT EXISTS (SELECT 1 FROM store_requests WHERE tenant_id = $1 AND order_id = $2 AND cancel_asked_at IS NOT NULL AND cancel_refused_at IS NULL);
+
+-- name: ListArrivedOrders :many
+-- Yang sudah boleh dianggap sampai, atau sudah sampai dan lunas. Yang diambil sendiri dan yang ada masalahnya tidak pernah ikut.
+SELECT business_id, outlet_id, request_id, order_id, decided_by, stage FROM store_open_orders WHERE tenant_id = $1 AND (sqlc.narg(one)::uuid IS NULL OR request_id = sqlc.narg(one)::uuid) AND trouble_at IS NULL AND need IS DISTINCT FROM 'cancel' AND receive <> 'pickup'
+  AND ((stage = 'Diterima' AND paid) OR (stage = 'Dikirim' AND since < sqlc.arg(now)::timestamptz - make_interval(hours => CASE WHEN receive = 'parcel' THEN sqlc.arg(parcel_hours)::integer WHEN business_id = ANY(sqlc.arg(quick)::uuid[]) THEN sqlc.arg(quick_hours)::integer ELSE sqlc.arg(own_hours)::integer END)))
+ORDER BY since LIMIT 200;
 
 -- name: ForgetStoreBuyers :exec
 -- Nama, nomor, dan alamatnya dilupakan 30 hari sesudah urusannya selesai.

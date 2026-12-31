@@ -170,7 +170,11 @@ func settleCart(ctx context.Context, p *workspace.Place, in contract.SellRequest
 	if err := b.owe(ctx, p, in.Cart.CustomerId, debt, fix != nil); err != nil {
 		return out, nil, err
 	}
-	r := dbgen.InsertSaleParams{Kind: "sale", Summary: b.summary(), Total: due, Charges: charges, Debt: debt, CustomerID: in.Cart.CustomerId, PriceGroupID: b.group, Details: details, Serials: serials, Note: note, ApproverID: approver, Points: points}
+	pledged, err := dueOn(p, in.DueOn, debt)
+	if err != nil {
+		return out, nil, err
+	}
+	r := dbgen.InsertSaleParams{Kind: "sale", DueOn: pledged, Summary: b.summary(), Total: due, Charges: charges, Debt: debt, CustomerID: in.Cart.CustomerId, PriceGroupID: b.group, Details: details, Serials: serials, Note: note, ApproverID: approver, Points: points}
 	if in.Cart.CustomerId != nil && p.On(Points) {
 		r.PointsSpend, r.PointsEach = p.Business.PointsSpend, p.Business.PointsEach
 	}
@@ -341,6 +345,22 @@ func readPayments(in contract.SellRequest, total money.Rupiah) (map[string]money
 		f.Wrong("payments", "Jumlah semua bagiannya harus sama dengan totalnya.")
 	}
 	return out, f.Err()
+}
+
+// dueOn membaca tanggal bonnya harus dibayar. Yang lunas tidak punya tanggal, jadi kirimannya diabaikan.
+func dueOn(p *workspace.Place, s *string, debt money.Rupiah) (*money.Day, error) {
+	if debt == 0 {
+		return nil, nil
+	}
+	f := workspace.Form{}
+	d := f.Day("due_on", s, "Pilih tanggalnya.")
+	if err := f.Err(); err != nil || d == nil {
+		return nil, err
+	}
+	if last := money.DayOf(time.Now().In(p.Zone()).AddDate(1, 0, 0)); *d < p.Today() || *d > last {
+		return nil, problem.Field("due_on", "Pilih hari ini sampai setahun ke depan.")
+	}
+	return d, nil
 }
 
 // owe memastikan yang bayar nanti memang orang yang dikenal dan belum lewat batasnya. taken berarti barangnya sudah di tangan pembelinya, jadi bonnya tetap dicatat walau fitur Bayar nanti tidak ada di usaha itu.

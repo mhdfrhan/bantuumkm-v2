@@ -59,6 +59,7 @@ type work struct {
 	way              *catalog.Flow // alur waktu kerjaannya dicatat, kosong berarti urutan lengkap kategorinya
 	path             []string
 	moves            []dbgen.InsertOrderStagesParams
+	by               string // yang menekan kalau bukan karyawan: buyer atau auto
 	units            product.Set
 	skip             bool // orang, jam, dan barangnya tidak berubah, jadi bentroknya tidak dicek ulang
 }
@@ -90,16 +91,25 @@ func sees(p *workspace.Place, o dbgen.ListOrdersRow) bool {
 	return true
 }
 
-func (s Service) row(ctx context.Context, p *workspace.Place, id uuid.UUID) (dbgen.ListOrdersRow, error) {
+// any membaca satu kerjaan tanpa memeriksa izin. Cuma buat pembeli yang kuncinya sudah dicek dan petugas latar.
+func (s Service) any(ctx context.Context, p *workspace.Place, id uuid.UUID) (dbgen.ListOrdersRow, error) {
 	first, _ := workspace.ParsePage(nil)
 	rows, err := p.ListOrders(ctx, dbgen.ListOrdersParams{TenantID: p.Tenant, BusinessID: p.Business.ID, OutletID: p.Outlet.ID, ID: &id, Before: first.Before, BeforeID: first.ID, Size: 1})
+	if err == nil && len(rows) == 0 {
+		err = access.ErrNotFound
+	}
 	if err != nil {
 		return dbgen.ListOrdersRow{}, err
 	}
-	if len(rows) == 0 || !sees(p, rows[0]) {
+	return rows[0], nil
+}
+
+func (s Service) row(ctx context.Context, p *workspace.Place, id uuid.UUID) (dbgen.ListOrdersRow, error) {
+	o, err := s.any(ctx, p, id)
+	if err == nil && !sees(p, o) {
 		return dbgen.ListOrdersRow{}, access.ErrNotFound
 	}
-	return rows[0], nil
+	return o, err
 }
 
 func (s Service) load(ctx context.Context, p *workspace.Place, id uuid.UUID) (*work, error) {
@@ -107,12 +117,16 @@ func (s Service) load(ctx context.Context, p *workspace.Place, id uuid.UUID) (*w
 	if err != nil {
 		return nil, err
 	}
+	return s.build(ctx, p, o)
+}
+
+func (s Service) build(ctx context.Context, p *workspace.Place, o dbgen.ListOrdersRow) (*work, error) {
 	w, err := s.blank(p, o.Module)
 	if err != nil {
 		return nil, err
 	}
 	w.o = o
-	lines, err := p.LoadOrderLines(ctx, dbgen.LoadOrderLinesParams{TenantID: p.Tenant, Ids: []uuid.UUID{id}})
+	lines, err := p.LoadOrderLines(ctx, dbgen.LoadOrderLinesParams{TenantID: p.Tenant, Ids: []uuid.UUID{o.ID}})
 	if err != nil {
 		return nil, err
 	}
@@ -359,6 +373,9 @@ func (s Service) head(p *workspace.Place, r dbgen.ListOrdersRow) (contract.Order
 	}
 	if r.HoldUntil != nil && r.HoldUntil.After(time.Now()) {
 		x.HoldUntil = r.HoldUntil
+	}
+	if r.DepositDue > 0 {
+		x.DepositDue = &r.DepositDue
 	}
 	if len(r.Planned) > 0 {
 		x.Planned = &r.Planned

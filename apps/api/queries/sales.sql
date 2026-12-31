@@ -4,8 +4,8 @@ ON CONFLICT (tenant_id, outlet_id) DO UPDATE SET last_number = outlet_counters.l
 
 -- name: InsertSale :exec
 INSERT INTO sales (tenant_id, business_id, outlet_id, id, number, kind, summary, total, debt, discount_kind, discount_value, customer_id, price_group_id, details, serials, origin_id, note, shift_id, actor_id, approver_id,
-  salesperson_id, sales_difference, sales_share, order_id, points_spend, points_each, points_worth, points, charges, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, coalesce(sqlc.narg(sold_at)::timestamptz, clock_timestamp()));
+  salesperson_id, sales_difference, sales_share, order_id, points_spend, points_each, points_worth, points, charges, due_on, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, sqlc.narg(due_on)::date, coalesce(sqlc.narg(sold_at)::timestamptz, clock_timestamp()));
 
 -- name: InsertSaleLines :batchexec
 INSERT INTO sale_lines (tenant_id, business_id, outlet_id, sale_id, position, product_id, name, quantity, unit, factor, price, list_price, price_kind, discount_kind, discount_value, note_discount, amount, billed_quantity,
@@ -26,7 +26,7 @@ UPDATE sale_lines SET returned = returned + sqlc.arg(quantity)::qty WHERE tenant
 
 -- name: ListSales :many
 SELECT s.id, s.number, s.created_at, a.display_name AS actor, s.actor_id, s.kind, s.summary, s.total, s.debt, s.discount_kind, s.discount_value, s.customer_id, c.name AS customer, s.price_group_id, s.details, s.note,
-  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number, s.points, s.charges,
+  o.number AS origin, v.display_name AS approver, p.display_name AS salesperson, s.sales_difference, s.sales_share, s.order_id, k.number AS order_number, s.points, s.charges, s.due_on,
   coalesce((SELECT sum(e.points) FROM point_entries e WHERE e.tenant_id = s.tenant_id AND e.sale_id = s.id AND e.kind IN ('earn', 'take')), 0)::bigint AS earned,
   EXISTS (SELECT 1 FROM sales r WHERE r.tenant_id = s.tenant_id AND r.origin_id = s.id) AS has_returns
 FROM sales s JOIN memberships a ON a.tenant_id = s.tenant_id AND a.id = s.actor_id

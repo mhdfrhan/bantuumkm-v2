@@ -47,6 +47,11 @@ export const formatTanggal = bentuk({ day: 'numeric', month: 'short' });
 export const formatPanjang = bentuk({ day: 'numeric', month: 'long', year: 'numeric' });
 export const formatHari = bentuk({ weekday: 'short' });
 export const formatHariPanjang = bentuk({ weekday: 'long', day: 'numeric', month: 'short' });
+/** Janji bayar bon, dibaca dari tanggalnya. */
+export function kataTempo(tanggal: string): string {
+  const beda = Math.round((+setempat(tanggal) - +setempat(hariIniTeks())) / 86400000);
+  return beda === 0 ? 'Harus dibayar hari ini' : beda < 0 ? `Lewat ${-beda} hari dari janjinya` : `Janji bayar ${formatTanggal(tanggal)}`;
+}
 export function kapan(w: string): string {
   const beda = Math.round((awalHari() - awalHari(w)) / 86400000);
   const jam = formatJam(w);

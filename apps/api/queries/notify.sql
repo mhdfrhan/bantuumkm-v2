@@ -113,6 +113,11 @@ WHERE p.tenant_id = $1 AND p.outlet_id = $2 AND p.status IN ('ordered', 'partial
 GROUP BY p.id, p.created_at, s.name HAVING (p.created_at AT TIME ZONE sqlc.arg(timezone)::text)::date + max(r.lead_days)::integer < (now() AT TIME ZONE sqlc.arg(timezone)::text)::date
 ORDER BY 3, p.id LIMIT 200;
 
+-- name: ListDueDebts :many
+-- Yang sudah lebih dari seminggu lewat tidak dikabari lagi. Yang lunas atau dikembalikan sudah tidak punya sisa.
+SELECT s.id, c.name AS customer, s.debt, s.due_on::date AS due_on FROM sales s JOIN customers c ON c.tenant_id = s.tenant_id AND c.id = s.customer_id
+WHERE s.tenant_id = $1 AND s.outlet_id = $2 AND s.debt > 0 AND s.due_on <= sqlc.arg(today)::date AND s.due_on > sqlc.arg(today)::date - 7 AND c.deleted_at IS NULL ORDER BY s.due_on, s.created_at, s.id LIMIT 500;
+
 -- name: ToldToday :one
 SELECT EXISTS (SELECT 1 FROM notifications WHERE tenant_id = $1 AND event_key = $2);
 
@@ -189,10 +194,14 @@ SELECT r.id, r.number, r.pay, r.created_at FROM store_requests r WHERE r.tenant_
 
 -- name: CountStoreWaits :many
 -- Pesanan dan chat toko online yang masih menunggu, tiap cabangnya. Syaratnya sama dengan angka di halaman Toko online.
-SELECT outlet_id, sum(orders)::bigint AS orders, sum(chats)::bigint AS chats, sum(ready)::bigint AS ready FROM (
-  SELECT r.outlet_id, count(*) AS orders, 0 AS chats, 0 AS ready FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'pending' AND r.created_at > sqlc.arg(after)::timestamptz
+SELECT outlet_id, sum(orders)::bigint AS orders, sum(chats)::bigint AS chats, sum(ready)::bigint AS ready, sum(checks)::bigint AS checks FROM (
+  SELECT r.outlet_id, count(*) AS orders, 0 AS chats, 0 AS ready, 0 AS checks FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'pending' AND r.created_at > sqlc.arg(after)::timestamptz
     AND (r.pay = 'whatsapp' OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid')) GROUP BY r.outlet_id
-  UNION ALL SELECT c.outlet_id, 0, count(*), 0 FROM store_chats c WHERE c.tenant_id = $1 AND c.business_id = $2 AND c.staff_unread > 0 AND c.blocked_at IS NULL GROUP BY c.outlet_id
-  UNION ALL SELECT o.outlet_id, 0, 0, count(*) FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
+  UNION ALL SELECT c.outlet_id, 0, count(*), 0, 0 FROM store_chats c WHERE c.tenant_id = $1 AND c.business_id = $2 AND c.staff_unread > 0 AND c.blocked_at IS NULL GROUP BY c.outlet_id
+  UNION ALL SELECT v.outlet_id, 0, 0, 0, count(*) FROM store_open_orders v WHERE v.tenant_id = $1 AND v.business_id = $2 AND v.need IS NOT NULL GROUP BY v.outlet_id
+  UNION ALL SELECT o.outlet_id, 0, 0, count(*), 0 FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
     WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'accepted' AND o.stage = sqlc.arg(first_stage)::text AND o.closed_at IS NULL AND o.cancelled_at IS NULL AND o.deleted_at IS NULL GROUP BY o.outlet_id
 ) x GROUP BY outlet_id;
+
+-- name: ForgetActivity :one
+SELECT forget_activity($1);

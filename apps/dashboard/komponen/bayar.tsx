@@ -14,7 +14,7 @@ import { cariModul } from '@bantu/data/peta';
 import { POIN_AWAL, poinBisa, sisaPoin, tulisPoin } from '@bantu/data/poin';
 import type { BagianBayar, CaraBayar, KirimJual, Pelanggan, Transaksi } from '@bantu/data/tipe';
 import { KolomFitur } from '@/halaman/papan';
-import { angkaSaja } from './alat';
+import { angkaSaja, JanjiBayar } from './alat';
 import { DaftarTambahan } from './biaya';
 import { GalatUmum } from './galat-umum';
 import { notaGantung } from './nota-gantung';
@@ -33,6 +33,7 @@ export function Bayar({ idKirim, buka, onBuka, nota: kiriman, total: semula, mej
   const [sebagian, aturSebagian] = useState('');
   const [uang, aturUang] = useState('');
   const [orang, aturOrang] = useState(kiriman.pelanggan_id ?? '');
+  const [tempo, aturTempo] = useState('');
   const [galat, aturGalat] = useState<string | null>(null);
   const [sibuk, aturSibuk] = useState(false);
   const [pakaiPoin, aturPakaiPoin] = useState(false);
@@ -63,7 +64,7 @@ export function Bayar({ idKirim, buka, onBuka, nota: kiriman, total: semula, mej
     const bayar: BagianBayar[] | undefined = campur ? [{ cara: 'tunai', jumlah: String(tunai) }, { cara: sisanya, jumlah: String(lain) }] : undefined;
     const rincian = Object.fromEntries(kolom.map((m) => [m.kunci, form.current?.querySelector<HTMLInputElement>(`[name="rincian.${m.kunci}"]`)?.value.trim() ?? '']));
     /* Pembeli yang mengubah harga sudah dipilih di keranjang, jadi totalnya tidak bergeser di sini. */
-    const h = await notaGantung.bayar({ cabang, user: sesi.pengguna.id, total: String(total), isi: { ...kiriman, alur: alur?.kunci, id_kirim: idKirim, tagih: String(total), poin: poin ? String(poin) : undefined, rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) } });
+    const h = await notaGantung.bayar({ cabang, user: sesi.pengguna.id, total: String(total), isi: { ...kiriman, alur: alur?.kunci, id_kirim: idKirim, tagih: String(total), poin: poin ? String(poin) : undefined, rincian: { ...kiriman.rincian, ...rincian }, cara_bayar: campur ? 'tunai' : cara, bayar, diterima: String(diterima), jatuh_tempo: (adaNanti && tempo) || undefined, pelanggan_id: kiriman.pelanggan_id || (adaNanti ? orang : null) } });
     kunci.current = false; aturSibuk(false);
     if (!h.ok) { aturGalat(h.galat.kode === 'harga_berubah' ? `${h.galat.pesan} Tutup dulu, terus tekan Bayar lagi.` : Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
     aturNota({ t: h.data, diterima });
@@ -99,6 +100,7 @@ export function Bayar({ idKirim, buka, onBuka, nota: kiriman, total: semula, mej
         </div>
       )}
       {adaNanti && pilihOrang}
+      {adaNanti && pelanggan.length > 0 && <JanjiBayar nilai={tempo} onUbah={aturTempo} />}
       {((!campur && (cara === 'qris' || cara === 'transfer')) || (campur && sisanya !== 'nanti')) && <p className="rounded-2xl bg-krem px-5 py-4">Cek dulu uangnya udah masuk, baru tandai lunas. Pengecekan otomatis belum ada.</p>}
       <GalatUmum pesan={galat} />
       <Button size="lg" disabled={kurang || sibuk} onClick={kirim}>{sibuk ? 'Lagi dicatat' : cara === 'nanti' ? 'Catat bayar nanti' : cara === 'tunai' ? 'Terima uangnya' : 'Uangnya udah masuk'}</Button>

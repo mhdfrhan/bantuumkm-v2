@@ -8,7 +8,7 @@ import { kabari } from '@bantu/ui/components/kabar';
 import { Panel } from '@bantu/ui/components/panel';
 import { Switch } from '@bantu/ui/components/switch';
 import { rupiah } from '@bantu/ui/gerak';
-import { CARA_TERIMA, usulAlamat } from '@bantu/data/toko';
+import { CARA_TERIMA, KET_UANG_MUKA, usulAlamat } from '@bantu/data/toko';
 import type { IsiToko, TokoKu } from '@bantu/data/tipe';
 import { angkaSaja, Formulir, formatPanjang } from '@/komponen/alat';
 import { layanan } from '@/komponen/layanan';
@@ -29,8 +29,8 @@ export function Info({ toko, r, salah, onToko }: { toko: TokoKu; r: Rancangan; s
   const t = r.isi, set = (x: Partial<IsiToko>) => r.ubah((y) => ({ ...y, ...x })), terima = (x: Partial<IsiToko['receive']>) => set({ receive: { ...t.receive, ...x } });
   const kunci = toko.slug_free_at && +new Date(toko.slug_free_at) > Date.now();
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-2">
-      <div className="grid gap-5">
+    <div className="grid gap-5 xl:grid-cols-2 xl:*:[&>*:last-child]:grow">
+      <div className="flex flex-col gap-5 *:content-start">
         <Kartu judul="Tentang tokomu">
           <Isian label="Nama toko" name="title" value={t.title} maxLength={40} onChange={(e) => set({ title: e.target.value })} bantu={toko.live ? 'Kalau diganti, dicek tim kami dulu sebelum tampil.' : undefined} salah={salah.title} />
           <Isian label="Kalimat singkat" opsional name="tagline" value={t.tagline} maxLength={100} onChange={(e) => set({ tagline: e.target.value })} placeholder="Roti hangat tiap pagi" salah={salah.tagline} />
@@ -41,8 +41,13 @@ export function Info({ toko, r, salah, onToko }: { toko: TokoKu; r: Rancangan; s
           <IsianPanjang label="Jam buka" opsional name="hours" value={t.hours} maxLength={200} onChange={(e) => set({ hours: e.target.value })} placeholder="Senin sampai Sabtu, 08.00 sampai 17.00" className="[&_textarea]:min-h-24" salah={salah.hours} />
           <IsianPanjang label="Alamat" opsional name="address" value={t.address} maxLength={200} onChange={(e) => set({ address: e.target.value })} bantu="Semua orang bisa lihat. Kosongin kalau nggak nerima yang datang." className="[&_textarea]:min-h-24" salah={salah.address} />
         </Kartu>
+        {toko.addon && toko.recordable && t.record && <Kartu judul="Uang muka">
+          <label className="flex min-h-16 cursor-pointer items-center justify-between gap-5 rounded-3xl bg-abu px-5 py-3.5 has-data-checked:bg-mint"><span><b className="block">Minta uang muka</b><span className="text-base">{KET_UANG_MUKA}</span></span><Switch checked={!!t.deposit} onCheckedChange={(ya) => set({ deposit: ya ? { from: '100000', percent: 50 } : undefined })} /></label>
+          {t.deposit && <div className="grid gap-4 sm:grid-cols-2"><Isian label="Buat pesanan mulai dari" name="deposit_from" inputMode="numeric" value={t.deposit.from === '' ? '' : rupiah(Number(t.deposit.from))} onChange={(e) => set({ deposit: { ...t.deposit!, from: angkaSaja(e.target.value).slice(0, 10) } })} bantu="Dihitung dari harga barangnya." /><Isian label="Berapa persen?" name="deposit_percent" inputMode="numeric" value={t.deposit.percent || ''} onChange={(e) => set({ deposit: { ...t.deposit!, percent: Number(angkaSaja(e.target.value).slice(0, 3)) } })} bantu="10 sampai 100." /></div>}
+          <p role="alert" className="font-bold text-bahaya empty:hidden">{salah.deposit}</p>
+        </Kartu>}
       </div>
-      <div className="grid gap-5">
+      <div className="flex flex-col gap-5 *:content-start">
         <Kartu judul="Beli di tempat lain" ket="Pembeli bisa pindah ke WA, Instagram, atau marketplace-mu."><IsianTautan nilai={t.links} onUbah={(links) => set({ links })} salah={salah} /></Kartu>
         {toko.addon && <Kartu judul="Pesan dan chat di sini">
           {toko.recordable ? <label className="flex min-h-16 cursor-pointer items-center justify-between gap-5 rounded-3xl bg-abu px-5 py-3.5 has-data-checked:bg-mint"><span><b className="block">Terima pesanan langsung</b><span className="text-base">{t.record ? 'Pesanannya masuk ke tab Pesanan dan stoknya dicek dulu.' : 'Pembeli diarahkan ke WA atau tempat jualanmu.'}</span></span><Switch checked={t.record} onCheckedChange={(record) => set({ record })} /></label>

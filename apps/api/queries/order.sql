@@ -44,7 +44,10 @@ UPDATE order_lines SET quantity = $4, billed_quantity = $5, price = $6, list_pri
 DELETE FROM order_lines WHERE tenant_id = $1 AND order_id = $2;
 
 -- name: InsertOrderStages :batchexec
-INSERT INTO order_stages (tenant_id, order_id, from_stage, stage, actor_id) VALUES ($1, $2, $3, $4, $5);
+INSERT INTO order_stages (tenant_id, order_id, from_stage, stage, actor_id, by_whom) VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: SetDepositDue :exec
+UPDATE orders SET deposit_due = $3 WHERE tenant_id = $1 AND id = $2;
 
 -- name: ListOrderStages :many
 -- Kapan tiap tahap terakhir dimasuki.

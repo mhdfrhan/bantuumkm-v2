@@ -16,7 +16,7 @@ import { barisTambahan } from '@bantu/data/biaya-nota';
 import { angkaBiasa, dariRibu } from '@bantu/data/hitung';
 import { nilaiBawaan, sisaBawaan, tagihanBawaan } from '@bantu/data/titip';
 import type { Bawaan, Transaksi } from '@bantu/data/tipe';
-import { angkaSaja, desimal, Formulir, kapan } from './alat';
+import { angkaSaja, desimal, Formulir, JanjiBayar, kapan } from './alat';
 import { DaftarTambahan } from './biaya';
 import { layanan } from './layanan';
 import { PilihBanyak, type Pilih } from './pilih-banyak';
@@ -109,7 +109,7 @@ function CekBawaan({ x, onTutup, onUbah }: { x: Bawaan; onTutup: () => void; onU
   const kenal = useAmbil(`kenal|${bisnis.id}`, () => layanan.pelanggan(bisnis.id));
   const [isi, aturIsi] = useState<Hitungan[]>(() => x.baris.map(() => ({ laku: '', balik: '', hilang: '' })));
   const [cara, aturCara] = useState<(typeof CARA)[number]['nilai']>('tunai');
-  const [uang, aturUang] = useState('');
+  const [uang, aturUang] = useState(''), [tempo, aturTempo] = useState('');
   const [nota, aturNota] = useState<{ t: Transaksi; kembali: number; diterima: number } | null>(null);
   const angka = isi.map((y) => ({ laku: desimal(y.laku || '0'), balik: desimal(y.balik || '0'), hilang: desimal(y.hilang || '0') }));
   const { harga, tambahan, total } = tagihanBawaan(x.baris, angka.map((y) => y.laku), bisnis.biaya, cara === 'tunai');
@@ -120,7 +120,7 @@ function CekBawaan({ x, onTutup, onUbah }: { x: Bawaan; onTutup: () => void; onU
   return (
     <Formulir tombol={total > 0 ? 'Simpan dan bikin notanya' : 'Simpan hitungannya'} kirim={async (d) => {
       if (total > 0 && sebagian && (masuk <= 0 || masuk >= total)) return { ok: false, galat: { kode: 'isian_salah', pesan: 'Cek lagi isiannya.', request_id: '', isian: { bayar: 'Isi yang dibayar sekarang, kurang dari totalnya.' } } };
-      return layanan.cekBawaan(cabang, x.id, { baris: angka, alasan: d('alasan'), pelanggan_id: d('pelanggan_id') || null, cara_bayar: sebagian ? 'nanti' : cara, ...(sebagian && { bayar: [{ cara: 'tunai' as const, jumlah: String(masuk) }, { cara: 'nanti' as const, jumlah: String(total - masuk) }] }), diterima: cara === 'tunai' ? String(masuk || total) : sebagian ? String(masuk) : '0', ...(total > 0 && { tagih: String(total) }) });
+      return layanan.cekBawaan(cabang, x.id, { baris: angka, alasan: d('alasan'), pelanggan_id: d('pelanggan_id') || null, cara_bayar: sebagian ? 'nanti' : cara, jatuh_tempo: (utang && tempo) || undefined, ...(sebagian && { bayar: [{ cara: 'tunai' as const, jumlah: String(masuk) }, { cara: 'nanti' as const, jumlah: String(total - masuk) }] }), diterima: cara === 'tunai' ? String(masuk || total) : sebagian ? String(masuk) : '0', ...(total > 0 && { tagih: String(total) }) });
     }} onBeres={(h) => { onUbah(); if (h.nota) aturNota({ t: h.nota, kembali: Number(h.kembalian), diterima: cara === 'tunai' ? masuk || total : sebagian ? masuk : 0 }); else { onTutup(); kabari('Hitungannya disimpan'); } }}>
       {(salah) => <>
         <p className="text-sekunder">{sales ? 'Hitung semuanya. Laku, balik, dan hilang harus pas dengan yang dibawa.' : 'Isi yang laku dan yang kamu ambil lagi. Sisanya tetap di warung.'}</p>
@@ -135,6 +135,7 @@ function CekBawaan({ x, onTutup, onUbah }: { x: Bawaan; onTutup: () => void; onU
           <Pilihan nama="cara_bayar" label="Uangnya gimana?" opsi={CARA} nilai={cara} onUbah={(c) => { aturCara(c); aturUang(''); }} className={petakPilihan(CARA.length)} kelasOpsi="max-sm:px-1" />
           {(cara === 'tunai' || sebagian) && <Isian label={sebagian ? 'Dibayar tunai sekarang' : 'Uang tunai yang diterima'} opsional={!sebagian} inputMode="numeric" autoComplete="off" placeholder={sebagian ? 'Rp0' : rupiah(total)} value={uang ? rupiah(masuk) : ''} onChange={(e) => aturUang(angkaSaja(e.target.value).slice(0, 11))} bantu={sebagian ? masuk > 0 && masuk < total ? `Sisanya ${rupiah(total - masuk)} jadi utang.` : undefined : masuk > total ? `Kembaliannya ${rupiah(masuk - total)}.` : 'Kosongin kalau uangnya pas.'} salah={salah.bayar} />}
           {utang && (sales ? <IsianPilih label="Siapa yang bayar nanti?" name="pelanggan_id" defaultValue="" salah={salah.pelanggan_id}><option value="" disabled>Pilih pelanggan</option>{kenal.data?.isi.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}</IsianPilih> : <p className="rounded-2xl bg-krem px-5 py-4">Dicatat jadi utang {x.pembawa}. {salah.pelanggan_id && <b className="text-bahaya">{salah.pelanggan_id}</b>}</p>)}
+          {utang && <JanjiBayar nilai={tempo} onUbah={aturTempo} salah={salah.jatuh_tempo} />}
           {(cara === 'qris' || cara === 'transfer') && <p className="rounded-2xl bg-krem px-5 py-4">Cek dulu uangnya udah masuk, baru disimpan. Pengecekan otomatis belum ada.</p>}
         </>)}
       </>}

@@ -59,7 +59,7 @@ func (s server) ListNotifications(w http.ResponseWriter, r *http.Request, tenant
 
 func waiting(ctx context.Context, x *workspace.Space, b workspace.Business) (UnreadCount, error) {
 	n, err := notify.Unread(ctx, x, b)
-	out := UnreadCount{Unread: n.Total, Menus: []MenuCount{}, StoreOrders: n.StoreOrders, StoreChats: n.StoreChats, StoreReady: n.StoreReady}
+	out := UnreadCount{Unread: n.Total, Menus: []MenuCount{}, StoreOrders: n.StoreOrders, StoreChats: n.StoreChats, StoreReady: n.StoreReady, StoreChecks: n.StoreChecks}
 	for _, m := range slices.Sorted(maps.Keys(n.Menus)) {
 		out.Menus = append(out.Menus, MenuCount{Menu: m, Count: n.Menus[m]})
 	}

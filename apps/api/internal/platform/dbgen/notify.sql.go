@@ -102,11 +102,12 @@ func (q *Queries) ClaimSweeps(ctx context.Context, arg ClaimSweepsParams) ([]uui
 }
 
 const countStoreWaits = `-- name: CountStoreWaits :many
-SELECT outlet_id, sum(orders)::bigint AS orders, sum(chats)::bigint AS chats, sum(ready)::bigint AS ready FROM (
-  SELECT r.outlet_id, count(*) AS orders, 0 AS chats, 0 AS ready FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'pending' AND r.created_at > $3::timestamptz
+SELECT outlet_id, sum(orders)::bigint AS orders, sum(chats)::bigint AS chats, sum(ready)::bigint AS ready, sum(checks)::bigint AS checks FROM (
+  SELECT r.outlet_id, count(*) AS orders, 0 AS chats, 0 AS ready, 0 AS checks FROM store_requests r WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'pending' AND r.created_at > $3::timestamptz
     AND (r.pay = 'whatsapp' OR EXISTS (SELECT 1 FROM store_payments p WHERE p.tenant_id = r.tenant_id AND p.request_id = r.id AND p.status = 'paid')) GROUP BY r.outlet_id
-  UNION ALL SELECT c.outlet_id, 0, count(*), 0 FROM store_chats c WHERE c.tenant_id = $1 AND c.business_id = $2 AND c.staff_unread > 0 AND c.blocked_at IS NULL GROUP BY c.outlet_id
-  UNION ALL SELECT o.outlet_id, 0, 0, count(*) FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
+  UNION ALL SELECT c.outlet_id, 0, count(*), 0, 0 FROM store_chats c WHERE c.tenant_id = $1 AND c.business_id = $2 AND c.staff_unread > 0 AND c.blocked_at IS NULL GROUP BY c.outlet_id
+  UNION ALL SELECT v.outlet_id, 0, 0, 0, count(*) FROM store_open_orders v WHERE v.tenant_id = $1 AND v.business_id = $2 AND v.need IS NOT NULL GROUP BY v.outlet_id
+  UNION ALL SELECT o.outlet_id, 0, 0, count(*), 0 FROM store_requests r JOIN orders o ON o.tenant_id = r.tenant_id AND o.id = r.order_id
     WHERE r.tenant_id = $1 AND r.business_id = $2 AND r.status = 'accepted' AND o.stage = $4::text AND o.closed_at IS NULL AND o.cancelled_at IS NULL AND o.deleted_at IS NULL GROUP BY o.outlet_id
 ) x GROUP BY outlet_id
 `
@@ -123,6 +124,7 @@ type CountStoreWaitsRow struct {
 	Orders   int64
 	Chats    int64
 	Ready    int64
+	Checks   int64
 }
 
 // Pesanan dan chat toko online yang masih menunggu, tiap cabangnya. Syaratnya sama dengan angka di halaman Toko online.
@@ -145,6 +147,7 @@ func (q *Queries) CountStoreWaits(ctx context.Context, arg CountStoreWaitsParams
 			&i.Orders,
 			&i.Chats,
 			&i.Ready,
+			&i.Checks,
 		); err != nil {
 			return nil, err
 		}
@@ -333,6 +336,17 @@ func (q *Queries) FinishPush(ctx context.Context, arg FinishPushParams) error {
 	return err
 }
 
+const forgetActivity = `-- name: ForgetActivity :one
+SELECT forget_activity($1)
+`
+
+func (q *Queries) ForgetActivity(ctx context.Context, pTenant uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, forgetActivity, pTenant)
+	var forget_activity int64
+	err := row.Scan(&forget_activity)
+	return forget_activity, err
+}
+
 const forgetNotifications = `-- name: ForgetNotifications :execrows
 DELETE FROM notifications WHERE tenant_id = $1 AND created_at < now() - make_interval(days => $2::integer)
 `
@@ -483,6 +497,50 @@ func (q *Queries) KnowsDevice(ctx context.Context, arg KnowsDeviceParams) (Knows
 	var i KnowsDeviceRow
 	err := row.Scan(&i.AnyDevice, &i.ThisDevice)
 	return i, err
+}
+
+const listDueDebts = `-- name: ListDueDebts :many
+SELECT s.id, c.name AS customer, s.debt, s.due_on::date AS due_on FROM sales s JOIN customers c ON c.tenant_id = s.tenant_id AND c.id = s.customer_id
+WHERE s.tenant_id = $1 AND s.outlet_id = $2 AND s.debt > 0 AND s.due_on <= $3::date AND s.due_on > $3::date - 7 AND c.deleted_at IS NULL ORDER BY s.due_on, s.created_at, s.id LIMIT 500
+`
+
+type ListDueDebtsParams struct {
+	TenantID uuid.UUID
+	OutletID uuid.UUID
+	Today    money.Day
+}
+
+type ListDueDebtsRow struct {
+	ID       uuid.UUID
+	Customer string
+	Debt     money.Rupiah
+	DueOn    money.Day
+}
+
+// Yang sudah lebih dari seminggu lewat tidak dikabari lagi. Yang lunas atau dikembalikan sudah tidak punya sisa.
+func (q *Queries) ListDueDebts(ctx context.Context, arg ListDueDebtsParams) ([]ListDueDebtsRow, error) {
+	rows, err := q.db.Query(ctx, listDueDebts, arg.TenantID, arg.OutletID, arg.Today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDueDebtsRow{}
+	for rows.Next() {
+		var i ListDueDebtsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Customer,
+			&i.Debt,
+			&i.DueOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listLatePurchases = `-- name: ListLatePurchases :many
