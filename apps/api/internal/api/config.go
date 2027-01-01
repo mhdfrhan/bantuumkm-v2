@@ -95,7 +95,7 @@ func (s server) team(next http.Handler) http.Handler {
 
 // Yang boleh dilihat semua orang. Aturan lain, stok gudang, dan daftar usaha yang ikut coba tidak pernah keluar.
 var (
-	openSettings = []string{"daftar_buka", "trial_hari", "coba_cepat", "ajukan_jenis", "kode_menit", "diskon_kasir", "diskon_manajer", "penutup_nota", "ingat_hari", "tenggang_hari", "khusus_dari", "khusus_tawar_hari", "khusus_coba_hari", "khusus_min_bulan", "syarat_versi", "balik_hari", "balik_cek_hari", "saldo_nyala", "saldo_cair_min", "saldo_rekening_jam", "alat_lapor_hari", "alat_sampai_hari", "alat_garansi_hari", "ai_nyala", "ai_batas", "rawat", "rawat_kabar", "aplikasi_min", "kuota_tipis", "kontak_wa", "kontak_email", "kontak_jam", "kontak_alamat"}
+	openSettings = []string{"daftar_buka", "trial_hari", "coba_cepat", "ajukan_jenis", "kode_kirim", "kode_menit", "diskon_kasir", "diskon_manajer", "penutup_nota", "ingat_hari", "tenggang_hari", "khusus_dari", "khusus_tawar_hari", "khusus_coba_hari", "khusus_min_bulan", "syarat_versi", "balik_hari", "balik_cek_hari", "saldo_nyala", "saldo_cair_min", "saldo_rekening_jam", "alat_lapor_hari", "alat_sampai_hari", "alat_garansi_hari", "ai_nyala", "ai_batas", "rawat", "rawat_kabar", "aplikasi_min", "kuota_tipis", "kontak_wa", "kontak_email", "kontak_jam", "kontak_alamat"}
 	openChanges  = []string{"kategori", "jenis", "pola", "modul", "fitur_paket", "tambahan", "perangkat", "set", "tulisan", "tanya"}
 	hiddenFields = []string{"stok", "pemasok", "sertifikat", "uji", "peserta", "hanya", "catatan"}
 )

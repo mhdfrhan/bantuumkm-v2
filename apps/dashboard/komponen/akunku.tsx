@@ -8,6 +8,7 @@ import { Panel } from '@bantu/ui/components/panel';
 import { cn } from '@bantu/ui/lib/utils';
 import { perluAjakEmail, tutupAjakanEmail } from '@bantu/data/ajakan-email';
 import { PEMILIK } from '@bantu/data/peran';
+import { kodeDimatikan } from '@bantu/data/pulih';
 import type { PesanWa } from '@bantu/data/tipe';
 import { formatPanjang } from '@bantu/data/waktu';
 import { Formulir, TombolYakin } from './alat';
@@ -104,7 +105,7 @@ export function Akunku() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-3">
-        <p className="min-w-0 flex-1 basis-56"><b className="block break-words">{pengguna.email ?? 'Email belum diisi'}</b><span className="text-base text-sekunder">{cara && !cara.email && (!pengguna.email || belumDicek) ? 'Belum bisa diisi dulu, karena kami belum bisa ngirim kodenya.' : !pengguna.email ? 'Isi biar gampang kalau suatu hari lupa kata sandi.' : belumDicek ? 'Belum dicek, jadi belum bisa dipakai buat lupa kata sandi.' : 'Dipakai buat lupa kata sandi.'}</span></p>
+        <p className="min-w-0 flex-1 basis-56"><b className="block break-words">{pengguna.email ?? 'Email belum diisi'}</b><span className="text-base text-sekunder">{cara && !cara.email && (!pengguna.email || belumDicek) ? (kodeDimatikan() ? 'Belum bisa diisi dulu, kode lewat email dimatikan selama testing.' : 'Belum bisa diisi dulu, karena kami belum bisa ngirim kodenya.') : !pengguna.email ? 'Isi biar gampang kalau suatu hari lupa kata sandi.' : belumDicek ? 'Belum dicek, jadi belum bisa dipakai buat lupa kata sandi.' : 'Dipakai buat lupa kata sandi.'}</span></p>
         {cara?.email && <Button variant="secondary" onClick={() => aturEmail(true)}>{!pengguna.email ? 'Isi email' : belumDicek ? 'Cek sekarang' : 'Ganti'}</Button>}
       </div>
       {(pengguna.nomor_dicek || cara?.wa || cara?.wa_berhenti) && <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-abu pt-5">

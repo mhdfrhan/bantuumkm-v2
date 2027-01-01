@@ -1,3 +1,4 @@
+import { isiSetelan } from './setelan';
 import type { BantuanMasuk, CaraPulih, Hasil } from './tipe';
 import { kapan } from './waktu';
 
@@ -12,6 +13,11 @@ export const TAHAP_PULIH = {
   mati: { judul: 'Kodenya belum bisa dikirim', ket: 'Lagi ada gangguan di kami, bukan di akunmu. Data usahamu aman.' },
   putus: { judul: 'Belum kesambung', ket: 'Cek internetmu, terus coba lagi.' },
 } as const;
+/** Selama testing, tim mematikan kode WA dan email dari admin. Beda dengan gangguan. */
+export const kodeDimatikan = () => isiSetelan('kode_kirim') === 'tidak';
+export const KODE_TESTING = 'Masih tahap testing, jadi kode lewat WA dan email dimatikan dulu. Simpan baik-baik kata sandimu, ya.';
+const MATI_TESTING = { judul: 'Belum bisa ganti sendiri', ket: 'Masih tahap testing, jadi lupa kata sandi lewat kode WA dan email dimatikan dulu. Tim kami bantu, ya.' } as const;
+export const isiTahap = (t: TahapPulih): { judul: string; ket: string } => (t === 'mati' && kodeDimatikan() ? MATI_TESTING : TAHAP_PULIH[t]);
 /** Dipakai waktu WA kami berhenti pas orangnya lagi nunggu balasan. */
 export const WA_BERHENTI = { judul: 'Kodenya udah masuk?', ket: 'Kalau udah ada di WA-mu, ketik di sini. Kalau belum, pakai jalan lain di bawah.' } as const;
 export type TahapPulih = keyof typeof TAHAP_PULIH;

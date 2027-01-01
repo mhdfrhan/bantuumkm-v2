@@ -7,6 +7,7 @@ import { aturan, catatanAturan } from '@bantu/data/aturan';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import { cariModul, cariPola, cariSub, modulAktif, peta } from '@bantu/data/peta';
 import { isiSetelan } from '@bantu/data/setelan';
+import { KODE_TESTING, kodeDimatikan } from '@bantu/data/pulih';
 import type { IsianUsaha, Sesi } from '@bantu/data/tipe';
 import { RuangAkun } from '@/komponen/akun';
 import { PilihAlur } from '@/komponen/pilih-alur';
@@ -111,6 +112,7 @@ export default function Pendaftaran() {
           return layanan.daftar({ usaha, pengajuan: null, nama: d('nama'), nomor_wa: d('nomor_wa'), email: d('email') || null, kata_sandi: d('kata_sandi'), setuju_syarat: true });
         }}>
           {(salah) => <>
+            {kodeDimatikan() && <Kotak alas="krem" r={16} px={18} py={13}><T>{KODE_TESTING}</T></Kotak>}
             <Isian label="Nama kamu" name="nama" maks={80} isiOtomatis="name" salah={salah.nama} />
             <Isian label="Nomor WA" name="nomor_wa" jenis="tel" isiOtomatis="tel" contoh="0812 0000 0000" bantu="Dipakai buat masuk, jadi pastikan benar." salah={salah.nomor_wa} />
             <Isian label="Email" opsional name="email" jenis="email" isiOtomatis="email" bantu="Berguna kalau suatu hari kamu lupa kata sandi." salah={salah.email} />

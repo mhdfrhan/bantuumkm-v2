@@ -14,10 +14,24 @@ Diminta pemilik 31 Des 2026. **Sekarang tahap testing**, buat tester dan UMKM ny
 - [ ] **7. Admin Utama kedua**, supaya tim tidak terkunci di luar.
 - [ ] **8. Hukum:** NIB, tanda daftar PSE Komdigi, pajak, lalu syarat dan privasi dibaca orang yang paham.
 
+### Yang dimatikan selama testing, nyalakan lagi waktu rilis
+Diminta pemilik 1 Jan 2027, supaya jatah gratis Resend dan nomor WA tidak terpakai. **Ikuti dari atas ke bawah.** Yang ditandai "admin" bisa dikerjakan pemilik sendiri tanpa memasang ulang.
+
+- [ ] **Kode lewat WA dan email.** Admin, Pengaturan sistem, kelompok Akun pelanggan, nyalakan "Kirim kode lewat WA dan email" (`kode_kirim`). Satu sakelar ini menghidupkan semuanya: lupa kata sandi lewat WA, lupa kata sandi lewat email, cek nomor WA, dan cek email di Akunku. Info "masih tahap testing" di halaman daftar dan lupa kata sandi hilang sendiri.
+- [ ] **Sebelum dinyalakan,** cek di admin nomor kodenya masih tersambung, dan di Resend jatah paketnya cukup.
+- [ ] **Sesudah dinyalakan,** coba satu lupa kata sandi lewat WA dan satu lewat email pakai akun sendiri.
+- [ ] **Ajak pelanggan lama** mengecek nomor WA atau emailnya di Akunku. Yang daftar selama testing belum pernah dicek, jadi belum bisa memakai kode waktu lupa kata sandi.
+- [ ] **Pembayaran asli.** Lihat syarat nomor 1 di atas dan [Menutup masa uji](#menutup-masa-uji).
+- [ ] **Tombol coba cepat.** Admin, Pengaturan sistem, kelompok Pendaftaran. Ini kebalikannya: dimatikan waktu rilis.
+- [ ] **Kurir, pesan WA otomatis, dan kuota pesan.** Memang belum dijual. Syaratnya di [Rencana menyalakan fitur tambahan](#rencana-menyalakan-fitur-tambahan).
+
+Selama mati, yang lupa kata sandi dibantu tim: dia menulis lewat halaman Kontak, tim memastikan orangnya, lalu membuat kode di admin, menu Usaha. Kalau timnya cuma satu orang, ada masa tunggu sebelum kodenya bisa dibuat. Kabar keamanan akun lewat email, misalnya kata sandi baru diganti, tetap dikirim ke email yang dulu sudah dicek. Jumlahnya sedikit.
+
 ### Yang dipakai waktu testing
 | Bagian | Sekarang | Yang perlu diketahui tester |
 |---|---|---|
-| Daftar, masuk, lupa sandi lewat WA dan email | Jalan | Coba gratis 14 hari |
+| Daftar dan masuk | Jalan, tanpa kode | Coba gratis 14 hari |
+| Lupa kata sandi, cek nomor WA, cek email | Dimatikan selama testing | Yang lupa kata sandi dibantu tim lewat halaman Kontak |
 | Kasir, stok, kas, pesanan, laporan, karyawan, absen | Jalan | Printer dan pemindai asli belum diuji di sini |
 | Isi paket Tumbuh dan Maju | Jalan | Selama masa coba boleh pindah paket gratis |
 | Toko online, pesanan, dan chat | Dibuka buat semua 31 Des 2026 | Toko pertama dicek tim dulu. Bayarnya diatur langsung penjual dan pembeli |
@@ -50,7 +64,7 @@ Urutannya dari yang paling dekat. Fitur dijual hanya sesudah kolom "Baru dijual 
 ## Perlu keputusan pemilik
 | Hal | Sekarang | Yang ditunggu |
 |---|---|---|
-| Kode untuk lupa kata sandi | **Dua jalan menyala di server asli sejak 30 Des 2026:** WA lewat GOWA, dan email lewat Resend. Pemilik sudah berhasil masuk lewat email | Pindah ke WhatsApp resmi waktu usaha aktif 50 atau ada peringatan pertama |
+| Kode untuk lupa kata sandi | WA lewat GOWA dan email lewat Resend sudah terbukti jalan 30 Des 2026. Sejak 1 Jan 2027 dimatikan selama testing, atas permintaan pemilik | Pindah ke WhatsApp resmi waktu usaha aktif 50 atau ada peringatan pertama |
 | Nomor WA pendaftar tidak dibuktikan | Daftar tetap tanpa kode. Nomor yang mau dipakai buat lupa kata sandi dicek sendiri di Akunku | Cukup begitu, atau semua nomor wajib dicek sebelum pilot berbayar |
 | HP dan kode cadangan hilang bersamaan | Belum ada jalannya, tim tidak bisa membuka | Cara membuktikan pemilik akun lewat tim |
 | Foto absen | Disimpan 30 hari. Dilihat pemilik, atasan yang mengurus absensi, dan orangnya sendiri | Setuju atau diubah, dan perlu lokasi atau tidak |

@@ -140,7 +140,7 @@ func start(m *testing.M) (int, error) {
 
 // plainSettings membuang pengaturan yang tersisa dari uji lain. Pendaftarannya dibuka, karena hampir semua uji mulai dari orang yang mendaftar.
 func plainSettings() {
-	settings.Use([]settings.Edit{{Collection: "sistem", ID: "daftar_buka", Body: []byte(`{"nilai":"ya"}`)}})
+	settings.Use([]settings.Edit{{Collection: "sistem", ID: "daftar_buka", Body: []byte(`{"nilai":"ya"}`)}, {Collection: "sistem", ID: "kode_kirim", Body: []byte(`{"nilai":"ya"}`)}})
 }
 
 func as(user string) string {

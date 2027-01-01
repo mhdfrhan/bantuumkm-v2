@@ -43,9 +43,9 @@ func Release(ctx context.Context, conn *pgx.Conn) error {
 	return err
 }
 
-// OpenSignup membuka pendaftaran di database lokal. Bawaannya tertutup, dan di produksi cuma tim yang membukanya dari admin.
+// OpenSignup membuka pendaftaran dan kode WA serta email di database lokal. Bawaannya tertutup, dan di produksi cuma tim yang membukanya dari admin.
 func OpenSignup(ctx context.Context, conn *pgx.Conn) error {
-	_, err := conn.Exec(ctx, `INSERT INTO backoffice.documents (collection, id, body) VALUES ('sistem', 'daftar_buka', '{"nilai":"ya"}') ON CONFLICT (collection, id) DO NOTHING`)
+	_, err := conn.Exec(ctx, `INSERT INTO backoffice.documents (collection, id, body) VALUES ('sistem', 'daftar_buka', '{"nilai":"ya"}'), ('sistem', 'kode_kirim', '{"nilai":"ya"}') ON CONFLICT (collection, id) DO NOTHING`)
 	return err
 }
 

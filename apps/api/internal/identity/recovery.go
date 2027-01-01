@@ -44,7 +44,10 @@ const mailEnd = "\n\nAda yang aneh atau butuh bantuan? Kabarin tim kami, ya.\n\n
 // noticeMinutes adalah umur kabar yang tidak memuat kode.
 const noticeMinutes = 24 * 60
 
-func (s Service) mailOn() bool { return s.Mail != nil && s.Mail() }
+// codesOn adalah sakelar tim buat semua kode ke pelanggan. Kabar keamanan akun tetap jalan walau ini mati.
+func codesOn() bool { return settings.Now().On("kode_kirim") }
+
+func (s Service) mailOn() bool { return codesOn() && s.Mail != nil && s.Mail() }
 
 func (s Service) send(ctx context.Context, q *dbgen.Queries, m Mail, minutes int) error {
 	raw, err := json.Marshal(m)

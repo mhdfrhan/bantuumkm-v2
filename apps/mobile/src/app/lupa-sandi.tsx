@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ALAMAT } from '@bantu/data/pengaturan';
-import { jalanPulih, LANGKAH_PULIH, TAHAP_PULIH as TAHAP, TULISAN_PULIH, WA_BERHENTI, type KeLain, type TahapPulih } from '@bantu/data/pulih';
+import { isiTahap, jalanPulih, kodeDimatikan, LANGKAH_PULIH, TAHAP_PULIH as TAHAP, TULISAN_PULIH, WA_BERHENTI, type KeLain, type TahapPulih } from '@bantu/data/pulih';
 import type { CaraPulih, Hasil, PesanWa } from '@bantu/data/tipe';
 import { KODE_CONTOH } from '@/lib/sumber';
 import { CheckIcon } from 'lucide-react-native';
@@ -52,11 +52,11 @@ export default function LupaSandi() {
   if (!tahap) return <RuangAkun judul={TAHAP.nomor.judul} ket="Tunggu sebentar, ya." gambar={['laptop', 'label', 'koin']} alas="biru"><View style={{ height: 160 }} /></RuangAkun>;
   const berhenti = tahap === 'wa' && !!cara && !cara.wa;
   return (
-    <RuangAkun kunci={tahap} arah={arah} langkah={LANGKAH_PULIH[tahap]} {...(berhenti ? WA_BERHENTI : TAHAP[tahap])} gambar={['laptop', 'label', 'koin']} alas="biru">
+    <RuangAkun kunci={tahap} arah={arah} langkah={LANGKAH_PULIH[tahap]} {...(berhenti ? WA_BERHENTI : isiTahap(tahap))} gambar={['laptop', 'label', 'koin']} alas="biru">
       {(tahap === 'mati' || tahap === 'putus') && <View style={{ gap: 16 }}>
         {tahap === 'mati' && <Kotak alas="krem" r={24} p={18} gap={10}><T>{TULISAN_PULIH.masih_masuk}</T><T>{TULISAN_PULIH.tim}</T></Kotak>}
-        <Tombol u="besar" teks={sibuk ? 'Lagi dicek' : 'Coba lagi'} mati={sibuk} onTekan={() => void cek()} />
-        {tahap === 'mati' && <Tombol gaya="kedua" u="besar" teks="Hubungi tim" onTekan={keTim} />}
+        {!(tahap === 'mati' && kodeDimatikan()) && <Tombol u="besar" teks={sibuk ? 'Lagi dicek' : 'Coba lagi'} mati={sibuk} onTekan={() => void cek()} />}
+        {tahap === 'mati' && <Tombol gaya={kodeDimatikan() ? undefined : 'kedua'} u="besar" teks="Hubungi tim" onTekan={keTim} />}
       </View>}
       {tahap === 'email' && !!cara?.wa_berhenti && <Kotak alas="krem" r={16} px={18} py={13} style={{ marginBottom: 16 }}><T>{TULISAN_PULIH.pindah_email}</T></Kotak>}
       {tahap === 'nomor' && <Formulir key="nomor" tombol="Lanjut" sibukTeks="Tunggu sebentar" kirim={() => jaga(layanan.mintaKodeWa(nomor.trim()))} onBeres={(p) => { aturPesan(p); aturTahap('wa'); }}>{(salah) => <Isian label="Nomor WA" name="nomor_wa" jenis="tel" isiOtomatis="tel" nilai={nomor} onUbah={aturNomor} contoh="0812 3456 7890" salah={salah.nomor_wa} />}</Formulir>}

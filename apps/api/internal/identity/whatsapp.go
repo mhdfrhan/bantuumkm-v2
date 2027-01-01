@@ -56,7 +56,7 @@ func (s Service) TestMessage(id uuid.UUID) string { return "Tes BantuUMKM: " + s
 
 // WhatsApp mengembalikan nomor yang siap menerima pesan, atau WhatsAppOff.
 func (s Service) WhatsApp(ctx context.Context) (to string, err error) {
-	if s.WA == nil {
+	if s.WA == nil || !codesOn() {
 		return "", WhatsAppOff
 	}
 	err = s.DB.Identity(ctx, func(q *dbgen.Queries) error {
@@ -86,7 +86,7 @@ func (s Service) Ways(ctx context.Context) (w Ways, err error) {
 		w.WhatsApp = true
 		return w, nil
 	}
-	if !errors.Is(err, WhatsAppOff) || s.WA == nil {
+	if !errors.Is(err, WhatsAppOff) || s.WA == nil || !codesOn() {
 		return w, except(err, WhatsAppOff)
 	}
 	return w, s.DB.Identity(ctx, func(q *dbgen.Queries) error {

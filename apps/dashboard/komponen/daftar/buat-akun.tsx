@@ -9,6 +9,7 @@ import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
 import { aturan, catatanAturan } from '@bantu/data/aturan';
 import { emailBenar, periksaSandi, rapikanWa } from '@bantu/data/hitung';
+import { KODE_TESTING, kodeDimatikan } from '@bantu/data/pulih';
 import { PENGATURAN } from '@bantu/data/pengaturan';
 import type { IsianUsaha, Sesi } from '@bantu/data/tipe';
 import { GalatUmum } from '@/komponen/galat-umum';
@@ -50,6 +51,7 @@ export function BuatAkun({ usaha, pengajuan, onSelesai }: { usaha: IsianUsaha; p
     <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
       <form method="post" ref={form} onSubmit={kirim} noValidate className="grid max-w-[560px] gap-5 py-3 lg:pr-6">
         <div className="animate-naik pb-2"><h1 className="text-[clamp(2.25rem,5vw,3.25rem)] leading-[1.06] font-extrabold tracking-[-0.045em]">Terakhir, akunmu</h1><p className="pt-2 text-lg text-sekunder">Nggak ada kode yang harus ditunggu.</p></div>
+        {kodeDimatikan() && <p role="note" className="rounded-2xl bg-krem px-5 py-3.5">{KODE_TESTING}</p>}
         <Isian label="Nama kamu" autoComplete="name" maxLength={80} {...kolom('nama')} />
         <Isian label="Nomor WA" type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 0000 0000" bantu="Dipakai buat masuk, jadi pastikan benar." {...kolom('nomor_wa')} />
         <Isian label="Email" opsional type="email" autoComplete="email" bantu="Berguna kalau suatu hari kamu lupa kata sandi." {...kolom('email')} />

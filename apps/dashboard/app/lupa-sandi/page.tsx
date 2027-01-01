@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ALAMAT } from '@bantu/data/pengaturan';
-import { jalanPulih, LANGKAH_PULIH, TAHAP_PULIH as TAHAP, TULISAN_PULIH, WA_BERHENTI, type KeLain, type TahapPulih } from '@bantu/data/pulih';
+import { isiTahap, jalanPulih, kodeDimatikan, LANGKAH_PULIH, TAHAP_PULIH as TAHAP, TULISAN_PULIH, WA_BERHENTI, type KeLain, type TahapPulih } from '@bantu/data/pulih';
 import type { CaraPulih, PesanWa } from '@bantu/data/tipe';
 import { Button } from '@bantu/ui/components/button';
 import { Isian, IsianSandi } from '@bantu/ui/components/isian';
@@ -63,12 +63,12 @@ export default function LupaSandi() {
   if (!tahap) return <RuangAkun judul={TAHAP.nomor.judul} ket="Tunggu sebentar, ya." gambar={['laptop', 'label', 'koin']} alas="bg-biru"><div className="h-40" /></RuangAkun>;
   const berhenti = tahap === 'wa' && !!cara && !cara.wa;
   return (
-    <RuangAkun kunci={tahap} langkah={LANGKAH_PULIH[tahap]} {...(berhenti ? WA_BERHENTI : TAHAP[tahap])} gambar={['laptop', 'label', 'koin']} alas="bg-biru">
+    <RuangAkun kunci={tahap} langkah={LANGKAH_PULIH[tahap]} {...(berhenti ? WA_BERHENTI : isiTahap(tahap))} gambar={['laptop', 'label', 'koin']} alas="bg-biru">
       {tahap === 'mati' || tahap === 'putus' ? (
         <div className="grid gap-5">
           {tahap === 'mati' && <div className="grid gap-3 rounded-3xl bg-krem p-5"><p>{TULISAN_PULIH.masih_masuk}</p><p>{TULISAN_PULIH.tim}</p></div>}
-          <Tombol size="lg" disabled={sibuk} onClick={async () => { aturSibuk(true); await cek(); aturSibuk(false); }} teks={sibuk ? 'Lagi dicek' : 'Coba lagi'} />
-          {tahap === 'mati' && <Button asChild variant="secondary" size="lg"><a href={KONTAK}>Hubungi tim</a></Button>}
+          {!(tahap === 'mati' && kodeDimatikan()) && <Tombol size="lg" disabled={sibuk} onClick={async () => { aturSibuk(true); await cek(); aturSibuk(false); }} teks={sibuk ? 'Lagi dicek' : 'Coba lagi'} />}
+          {tahap === 'mati' && <Button asChild variant={kodeDimatikan() ? 'default' : 'secondary'} size="lg"><a href={KONTAK}>Hubungi tim</a></Button>}
           <JalanLain tahap={tahap} cara={cara} onPilih={pilih} />
         </div>
       ) : (

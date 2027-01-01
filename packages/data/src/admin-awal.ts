@@ -31,6 +31,7 @@ const setelan = (): Setelan[] => [
   S('trial_hari', 'Pendaftaran', 'Lama masa coba', 'Berlaku buat yang daftar setelah ini.', 'angka', String(PENGATURAN.trialHari), { min: 1, maks: 90, akhiran: 'hari' }),
   S('coba_cepat', 'Pendaftaran', 'Tombol coba cepat', 'Orang bisa lihat usaha contoh tanpa daftar. Matikan sebelum rilis.', 'saklar', 'ya'),
   S('ajukan_jenis', 'Pendaftaran', 'Boleh ajukan jenis usaha', 'Pendaftar bisa minta jenis usaha yang belum ada.', 'saklar', 'ya'),
+  S('kode_kirim', 'Akun pelanggan', 'Kirim kode lewat WA dan email', 'Selama testing dimatikan. Kalau mati, lupa kata sandi cuma lewat bantuan tim. Nyalain sebelum rilis.', 'saklar', 'tidak', { sensitif: true }),
   S('wa_hari', 'Akun pelanggan', 'Jatah kode WA sehari', 'Makin sedikit makin aman dari pembatasan WhatsApp. Kalau habis, orangnya diarahkan ke email.', 'angka', '50', { min: 10, maks: 200, akhiran: 'kode', sensitif: true }),
   S('obrolan_hari', 'WA obrolan', 'Jatah balasan AI sehari', 'Mulai dari sedikit dulu. Makin sedikit makin aman dari pembatasan WhatsApp.', 'angka', '40', { min: 5, maks: 200, akhiran: 'balasan', sensitif: true }),
   S('obrolan_orang', 'WA obrolan', 'Paling banyak balasan per orang', 'Dihitung tiap jam. Lewat dari ini, AI diam dulu buat orang itu.', 'angka', '8', { min: 2, maks: 20, akhiran: 'balasan', sensitif: true }),

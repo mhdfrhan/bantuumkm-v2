@@ -8,6 +8,7 @@ import { matikanSidik, nyalakanSidik, useBisaSidik, useSidik } from '@/lib/sidik
 import { perluAjakEmail, tutupAjakanEmail } from '@bantu/data/ajakan-email';
 import { PEMILIK } from '@bantu/data/peran';
 import { KET_OPENCV, LISENSI_HURUF, LISENSI_OPENCV } from '@bantu/data/lisensi';
+import { kodeDimatikan } from '@bantu/data/pulih';
 import type { PesanWa } from '@bantu/data/tipe';
 import { hp, KODE_CONTOH } from '@/lib/sumber';
 import { KirimWa } from './kirim-wa';
@@ -87,7 +88,7 @@ export function Akunku({ tanpaKeluar }: { tanpaKeluar?: boolean }) {
   const baris = (judul: string, ket: string, teks: string, mau: Buka) => <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 170 }}><B>{judul}</B><T s={16} w="sekunder">{ket}</T></View><Tombol gaya="kedua" u="kecil" teks={teks} label={`${teks}, ${judul}`} onTekan={() => aturBuka(mau)} /></Kotak>;
   return (
     <View style={{ gap: 18 }}>
-      {cara && !cara.email ? <View><B>{pengguna.email ?? 'Email belum diisi'}</B><T s={16} w="sekunder">{pengguna.email && !belumDicek ? 'Dipakai buat lupa kata sandi.' : 'Belum bisa diisi dulu, karena kami belum bisa ngirim kodenya.'}</T></View> : baris(pengguna.email ?? 'Email belum diisi', !pengguna.email ? 'Isi biar gampang kalau lupa kata sandi.' : belumDicek ? 'Belum dicek, jadi belum bisa dipakai.' : 'Dipakai buat lupa kata sandi.', !pengguna.email ? 'Isi' : belumDicek ? 'Cek' : 'Ganti', 'email')}
+      {cara && !cara.email ? <View><B>{pengguna.email ?? 'Email belum diisi'}</B><T s={16} w="sekunder">{pengguna.email && !belumDicek ? 'Dipakai buat lupa kata sandi.' : kodeDimatikan() ? 'Belum bisa diisi dulu, kode lewat email dimatikan selama testing.' : 'Belum bisa diisi dulu, karena kami belum bisa ngirim kodenya.'}</T></View> : baris(pengguna.email ?? 'Email belum diisi', !pengguna.email ? 'Isi biar gampang kalau lupa kata sandi.' : belumDicek ? 'Belum dicek, jadi belum bisa dipakai.' : 'Dipakai buat lupa kata sandi.', !pengguna.email ? 'Isi' : belumDicek ? 'Cek' : 'Ganti', 'email')}
       {pengguna.nomor_dicek ? <View><B>WA {pengguna.nomor_wa}</B><T s={16} w="sekunder">Udah dicek, bisa dipakai buat lupa kata sandi.</T></View> : cara?.wa_berhenti && !cara.wa ? <View><B>WA {pengguna.nomor_wa}</B><T s={16} w="sekunder">Belum bisa dicek dulu, WA kami lagi berhenti. Masuk ke akunmu tetap seperti biasa.</T></View> : !!cara?.wa && baris(`WA ${pengguna.nomor_wa}`, 'Belum dicek, jadi belum bisa dipakai buat lupa kata sandi.', 'Cek', 'nomor')}
       {!!hp && baris('PIN di HP ini', aku?.pin ? 'Dipakai waktu gantian jaga.' : 'Belum dibuat.', aku?.pin ? 'Ganti' : 'Bikin', 'pin')}
       {(sidik || bisaSidik) && baris('Masuk pakai sidik jari', sidik ? 'Nyala di HP ini.' : 'Masuk tanpa ngetik kata sandi.', sidik ? 'Matiin' : 'Nyalain', 'sidik')}
