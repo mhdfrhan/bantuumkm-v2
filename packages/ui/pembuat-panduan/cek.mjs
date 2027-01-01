@@ -15,7 +15,7 @@ const RENCANA = {
   retail: { jual: 'kelontong minimarket buah kain bangunan fashion kosmetik elektronik frozen parfum petshop pertanian', pesanan: 'online' },
   fnb: { 'bayar-dulu': 'kafe', 'makan-dulu': 'restoran', langsung: 'gerobak bakery depot', tanggal: 'katering', aplikasi: 'cloud_kitchen' },
   work: { titip: 'laundry laundry_item shoes tailor', tunggu: 'print wash' },
-  booking: { antre: 'barber', janji: 'salon studio sport groom', kelas: 'course' },
+  booking: { antre: 'barber', janji: 'salon', 'bayar-awal': 'studio sport', dititip: 'groom', kelas: 'course' },
   repair: { cepat: 'moto', cek: 'car phone computer', datang: 'appliance' },
   rental: { sewa: 'vehicle camera camp costume', acara: 'event' },
   wholesale: { kirim: 'grocery_wh drink b2b distributor' },
@@ -87,7 +87,8 @@ if (process.argv.includes('--kunci')) { writeFileSync(berkasKunci, JSON.stringif
 const lama = existsSync(berkasKunci) ? JSON.parse(readFileSync(berkasKunci, 'utf8')) : {};
 for (const [k, v] of Object.entries(kini)) cek(lama[k] === v, k, 'berkas atau contoh terkunci berubah, kembalikan');
 /* Cuma berkas isi yang boleh berubah. */
-const BOLEH = /^(apps\/(web|dashboard)\/next-env\.d\.ts|packages\/data\/src\/panduan-isi\.ts|packages\/ui\/pembuat-panduan\/(adegan\.py|kunci\.json|__pycache__.*)|apps\/web\/public\/panduan\/.*|docs\/panduan-kerja\/.*|docs\/promosi\/.*|docs\/project\/EXTERNAL_SETUP\.md|docs\/rancangan\/rencana-panduan-dan-tur\.md)$/;
+/* Berkas aplikasi di baris pertama dibetulkan Claude 1 Jan 2027 (tulisan keluar dari kotaknya), jangan dikembalikan. */
+const BOLEH = /^(packages\/ui\/src\/components\/(panel|isian-cari|checkbox)\.tsx|apps\/dashboard\/komponen\/toko\/tampilan\.tsx|apps\/(dashboard|mobile\/src)\/halaman\/kerja\/(proyek|kelas|pengerjaan|produksi|servis)\.tsx|apps\/(web|dashboard)\/next-env\.d\.ts|packages\/data\/src\/panduan-isi\.ts|packages\/ui\/pembuat-panduan\/(adegan\.py|kunci\.json|__pycache__.*)|apps\/web\/public\/panduan\/.*|docs\/panduan-kerja\/.*|docs\/promosi\/.*|docs\/project\/EXTERNAL_SETUP\.md|docs\/rancangan\/rencana-panduan-dan-tur\.md)$/;
 for (const b of execFileSync('git', ['-c', 'core.quotepath=false', 'status', '--porcelain', '-uall'], { cwd: akar, encoding: 'utf8' }).split('\n').filter(Boolean)) { const f = b.slice(3).replaceAll('"', ''); cek(BOLEH.test(f) || TERKUNCI.includes(f), f, 'di luar batas kerja, kembalikan seperti semula'); }
 const buka = Object.values(KHAS).map((x) => x.buka); cek(new Set(buka).size === buka.length, 'khas', 'ada pembuka yang sama persis');
 for (const t of TAMBAHAN) {

@@ -48,7 +48,9 @@ Kuncinya harus persis. Judulnya kamu tulis sendiri.
 | work | `titip` | Laundry Bersih | Terima, hitung biaya, kerjakan, siap diambil, bayar | laundry, laundry_item, shoes, tailor |
 | work | `tunggu` | `jenis:print` | Masuk antrean, dikerjakan, bayar | print, wash |
 | booking | `antre` | Pangkas Rapi | Datang, dapat nomor, dilayani, bayar | barber |
-| booking | `janji` | Pangkas Rapi | Catat janji, datang, dilayani, bayar | salon, studio, sport, groom |
+| booking | `janji` | Pangkas Rapi | Catat janji, datang, dilayani, bayar | salon |
+| booking | `bayar-awal` | `jenis:sport` | Catat jam, bayar, datang, selesai. Dibuat Claude waktu memeriksa | studio, sport |
+| booking | `dititip` | `jenis:groom` | Catat janji, dititip, siap, dijemput, bayar. Dibuat Claude waktu memeriksa | groom |
 | booking | `kelas` | `jenis:course` | Bikin kelas, daftarkan peserta, catat hadir | course |
 | repair | `cepat` | Bengkel Maju Jaya | Servis ditunggu | moto |
 | repair | `cek` | Bengkel Maju Jaya | Dicek, biaya disetujui, dikerjakan, bayar | car, phone, computer |

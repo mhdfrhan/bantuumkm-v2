@@ -92,7 +92,8 @@ function Adonan({ k, n, kerja, onHasil }: { k: Kerjaan; n: number; kerja: Kerja;
   return (
     <article className="animate-naik rounded-[2rem] bg-white p-6" style={urut(n)}>
       <button type="button" onClick={() => kerja.aturBuka({ id: k.id, mode: 'lihat' })} className="flex w-full items-start justify-between gap-4 text-left"><b className="text-xl leading-tight">{k.judul}</b><span className="text-right text-base text-sekunder">{k.rincian.batch}<span className="block">{k.petugas}</span></span></button>
-      <ol className="flex gap-1.5 pt-5">{langkah.map((l) => { const s = beres.includes(l); return <li key={l} className="min-w-0 flex-1"><span className={cn('block h-3 rounded-full transition-colors duration-500', s ? 'bg-hijau' : l === kini ? 'bg-terang' : 'bg-abu')} /><span className={cn('block truncate pt-1.5 text-[0.9375rem]', l === kini ? 'font-bold' : 'text-sekunder')}>{l}</span></li>; })}</ol>
+      <ol className="flex gap-1.5 pt-5">{langkah.map((l) => { const s = beres.includes(l); return <li key={l} className="min-w-0 flex-1"><span className={cn('block h-3 rounded-full transition-colors duration-500', s ? 'bg-hijau' : l === kini ? 'bg-terang' : 'bg-abu')} /><span className={cn('block truncate pt-1.5 text-[0.9375rem] max-sm:sr-only', l === kini ? 'font-bold' : 'text-sekunder')}>{l}</span></li>; })}</ol>
+      <p className="pt-2 text-base text-sekunder sm:hidden" aria-hidden>{kini ? `Lagi ${kini.toLowerCase()}` : 'Tinggal dihitung'}</p>
       {kerja.bisaGerak && <Button size="lg" className="mt-5 w-full" variant={kini ? 'secondary' : 'default'} disabled={kerja.sibuk === k.id} onClick={() => (kini ? void kerja.catat(k, { centang: [...(k.centang ?? []), kini] }) : onHasil())}>{kini ? <><CheckIcon />{kini} beres</> : 'Hitung hasilnya'}</Button>}
     </article>
   );

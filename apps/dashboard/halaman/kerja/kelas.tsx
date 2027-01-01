@@ -40,7 +40,7 @@ export function DaftarKelas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
     <>
       {!kelas.length ? <Keadaan gambar="label" judul="Belum ada kelas" tindakan={bisaKelola && tambah}>Tentuin hari, jam, dan jumlah kursinya. Muridnya tinggal didaftarin.</Keadaan> : <>
         {bisaKelola && <div className="mb-5 flex justify-end">{tambah}</div>}
-        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">{kelas.map((k, n) => {
+        <ul className="grid gap-4 md:grid-cols-2 md:*:only:col-span-full 2xl:grid-cols-3">{kelas.map((k, n) => {
           const murid = pesertaKelas(isi, k.id);
           const kosong = k.kapasitas - murid.length;
           const berikut = sesiBerikut(k);
@@ -52,7 +52,7 @@ export function DaftarKelas({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
               <div role="img" aria-label={`${murid.length} dari ${k.kapasitas} kursi terisi`} className="my-5 flex flex-wrap gap-1.5">{k.kapasitas <= 40 ? Array.from({ length: k.kapasitas }, (_, i) => <span key={i} style={urut(i / 3)} className={cn('size-7 animate-lompat rounded-t-xl rounded-b-md', i < murid.length ? 'bg-hijau' : 'bg-abu')} />) : <span className="h-7 w-full overflow-hidden rounded-xl bg-abu"><span className="block h-full origin-left animate-panjang bg-hijau" style={{ width: `${(murid.length / k.kapasitas) * 100}%` }} /></span>}</div>
               <p className="pb-5"><b>{murid.length} dari {k.kapasitas}</b> kursi terisi</p>
               <div className="mt-auto grid gap-2">{murid.length > 0 && kerja.bisaGerak && <Button size="lg" variant={kini ? 'default' : 'secondary'} onClick={() => aturBuka({ mode: 'absen', id: k.id })}>{kini ? 'Absen hari ini' : 'Murid dan absen'}</Button>}
-                <div className="flex gap-2">{kerja.bisaAtur && <Button className="flex-1" variant={murid.length ? 'ghost' : 'default'} disabled={!kosong} onClick={() => aturBuka({ mode: 'daftar', id: k.id })}>Daftarin murid</Button>}{bisaKelola && <Button className="flex-1" variant="ghost" onClick={() => aturBuka({ mode: 'atur', id: k.id })}>Atur</Button>}</div></div>
+                <div className="flex gap-2">{kerja.bisaAtur && <Button className="flex-auto" variant={murid.length ? 'ghost' : 'default'} disabled={!kosong} onClick={() => aturBuka({ mode: 'daftar', id: k.id })}>Daftarin murid</Button>}{bisaKelola && <Button className="flex-auto" variant="ghost" onClick={() => aturBuka({ mode: 'atur', id: k.id })}>Atur</Button>}</div></div>
             </li>);
         })}</ul></>}
       <Panel buka={buka?.mode === 'absen' && !!x} onBuka={() => aturBuka(null)} judul={x?.nama ?? ''} ket={x ? `${namaHari(x.hari)}, ${jam(x.mulai)}` : undefined}>{x && <Absen kelas={x} isi={isi} kerja={kerja} />}</Panel>

@@ -25,7 +25,7 @@ const Badan = memo(function Badan({ judul, ket, tengah, luas, kaki, children }: 
         <SheetTitle className="pr-10 text-2xl leading-tight font-extrabold tracking-[-0.035em]">{judul}</SheetTitle>
         {ket && <SheetDescription className="pt-2 text-base text-sekunder">{ket}</SheetDescription>}
       </div>
-      <div className={cn('grid min-h-0 content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-9 md:pb-9', kaki && 'flex-auto pb-4 md:pb-5')}>{children}</div>
+      <div className={cn('grid min-h-0 auto-rows-max content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-9 md:pb-9', kaki && 'flex-auto pb-4 md:pb-5')}>{children}</div>
       {kaki && <div className="shrink-0 px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-7 md:pb-7">{kaki}</div>}
     </SheetContent>
   );

@@ -87,7 +87,7 @@ function Diproses({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
   const kini = useKini();
   const jalan = isi.filter((k) => DIPROSES.includes(k.tahap)).sort((a, b) => (a.dibuat ?? '').localeCompare(b.dibuat ?? ''));
   if (!jalan.length) return <Keadaan gambar="koin" judul="Nggak ada yang nunggu">Pesanan yang udah dibayar dan belum pasti masuk bakal nunggu di sini.</Keadaan>;
-  return <><JudulBagian jumlah={jalan.length}>Uangnya udah diterima, tinggal dikirim</JudulBagian><ul className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">{jalan.map((k, n) => <Satu key={k.id} k={k} n={n} kini={kini} kerja={kerja} />)}</ul></>;
+  return <><JudulBagian jumlah={jalan.length}>Uangnya udah diterima, tinggal dikirim</JudulBagian><ul className="grid items-start gap-4 lg:grid-cols-2 lg:*:only:col-span-full 2xl:grid-cols-3">{jalan.map((k, n) => <Satu key={k.id} k={k} n={n} kini={kini} kerja={kerja} />)}</ul></>;
 }
 /** Dibuka waktu pembelinya bilang belum masuk: nomor referensi pemasoknya jadi bukti. */
 function Beres({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
@@ -119,7 +119,7 @@ function Satu({ k, n, kini, kerja }: { k: Kerjaan; n: number; kini: number; kerj
       ) : jawab === 'gagal' ? (
         <div className="pt-4"><Formulir<Kerjaan> tombol={`Balikin ${rupiah(Number(k.dibayar))}`} onBeres={(h) => { kerja.taruh(h); kabari('Uangnya udah dibalikin'); }} kirim={(d) => layanan.batalkanKerjaan(kerja.cabang, k.id, { alasan: d('alasan') || 'Gagal dari pemasok', uang_kembali: Number(k.dibayar) > 0 ? cara : null })}>{(salah) => <><p className="rounded-2xl bg-peach px-5 py-4">Pastikan di aplikasi pemasok statusnya beneran gagal, bukan tertunda.</p><Isian label="Kenapa gagal?" opsional name="alasan" maxLength={200} salah={salah.alasan} /><PilihCara label="Dibalikin pakai apa?" nilai={cara} onUbah={aturCara} /></>}</Formulir></div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 pt-4"><Button className="col-span-2" size="lg" onClick={() => aturJawab('berhasil')}><CheckIcon />Udah masuk</Button>{!tertunda && <Button variant="secondary" onClick={() => kerja.majukan(k, 'Cek hasil', 'Ditunggu dulu. Jangan kirim ulang, ya')}>Belum pasti</Button>}{boleh('kas') && kerja.bisaAtur && <Button variant="ghost" className={cn('bg-abu', tertunda && 'col-span-2')} onClick={() => aturJawab('gagal')}>Gagal</Button>}</div>
+        <div className="grid grid-cols-2 gap-2 pt-4"><Button className="col-span-2" size="lg" onClick={() => aturJawab('berhasil')}><CheckIcon />Udah masuk</Button>{!tertunda && <Button variant="secondary" className="px-3 whitespace-nowrap" onClick={() => kerja.majukan(k, 'Cek hasil', 'Ditunggu dulu. Jangan kirim ulang, ya')}>Belum pasti</Button>}{boleh('kas') && kerja.bisaAtur && <Button variant="ghost" className={cn('bg-abu', tertunda && 'col-span-2')} onClick={() => aturJawab('gagal')}>Gagal</Button>}</div>
       ))}
       {jawab && <Button variant="ghost" className="mt-2 w-full" onClick={() => aturJawab(null)}>Nggak jadi</Button>}
       {tertunda && !jawab && <p className="pt-3 text-base">Jangan dikirim ulang sebelum pasti gagal, biar nggak keisi dua kali.</p>}

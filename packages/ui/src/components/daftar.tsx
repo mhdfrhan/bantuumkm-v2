@@ -24,7 +24,9 @@ const PANJANG = {
 /** Satu baris daftar. Kalau `onTekan` diisi, seluruh barisnya jadi tombol. */
 export function Baris({ n = 0, depan, judul, ket, kanan, bawah, onTekan, ringkas, lebar }: { n?: number; depan?: ReactNode; judul: ReactNode; ket?: ReactNode; kanan?: ReactNode; bawah?: ReactNode; onTekan?: () => void; /** Sebaris pendek. Gambar dan batangnya disembunyikan, angka dan tandanya tetap ada. */ ringkas?: boolean; /** Judulnya panjang tapi bukan tulisan biasa. */ lebar?: boolean }) {
   if (ringkas) { depan = undefined; bawah = undefined; }
-  const turun = !!ket && !!kanan, panjang = turun && (lebar ?? (typeof judul === 'string' && judul.length > 20));
+  const turun = !!ket && !!kanan, huruf = typeof judul === 'string' ? judul.length : 0;
+  /* Keterangan sependek "per hari" muat di samping angkanya, jadi judulnya boleh sebaris penuh lebih awal. */
+  const panjang = turun && (lebar ?? huruf > (typeof ket === 'string' && ket.length <= 12 ? 10 : 20));
   const isi = (
     <>
       {depan && <span className={cn('contents', turun && SEMPIT.depan, turun && '@max-[27rem]:block')}>{depan}</span>}

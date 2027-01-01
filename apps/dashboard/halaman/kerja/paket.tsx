@@ -37,7 +37,7 @@ export function DaftarPaket({ isi, kerja }: { isi: Kerjaan[]; kerja: Kerja }) {
       {paket.length > 0 && <Bilah><Cari nilai={cari} onUbah={aturCari} teks="Cari nama" />{bisaJual && <Button className="min-h-[52px]" onClick={() => aturJual(true)}><PlusIcon />Jual paket</Button>}</Bilah>}
       {!paket.length ? <Keadaan gambar="label" judul="Belum ada paket" tindakan={bisaJual && <Button onClick={() => aturJual(true)}>Jual paket pertama</Button>}>Pelanggan bayar sekali buat beberapa kali datang. Sisanya kami yang hitung.</Keadaan>
         : !cocok.length ? <p className="rounded-3xl border-2 border-dashed border-garis px-5 py-8 text-center text-sekunder">Nggak ada yang cocok</p> : <>
-          <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">{jalan.map((k, n) => {
+          <ul className="grid gap-4 md:grid-cols-2 md:*:only:col-span-full 2xl:grid-cols-3">{jalan.map((k, n) => {
             const sisa = sisaPaket(k);
             const hangus = paketHangus(k);
             const tahan = !!tertahan('booking', k, 'Konfirmasi');

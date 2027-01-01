@@ -38,7 +38,7 @@ export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tun
   const rincian = Object.entries(t.rincian).filter(([, n]) => n);
   const lembar = useRef<HTMLDivElement>(null);
   /* Yang barusan dibayar tombolnya di atas, karena itu yang ditunggu pembelinya. */
-  const aksi = <div className="grid grid-cols-2 gap-2"><Button variant="secondary" className={t.jenis === 'titipan' ? 'col-span-full' : undefined} onClick={() => cetak(lembar.current, bisnis.cabang.find((c) => c.id === cabang)?.perangkat?.find((p) => p.printer)?.printer)}><PrinterIcon />Cetak nota</Button>{t.jenis !== 'titipan' && <KirimNota jenis="transaksi" nota={t} teks="Kirim nota" bisaMatiin={lama} />}</div>;
+  const aksi = <div className="grid grid-cols-2 gap-2 [&_[data-slot=button]]:max-sm:px-2"><Button variant="secondary" className={t.jenis === 'titipan' ? 'col-span-full' : undefined} onClick={() => cetak(lembar.current, bisnis.cabang.find((c) => c.id === cabang)?.perangkat?.find((p) => p.printer)?.printer)}><PrinterIcon />Cetak nota</Button>{t.jenis !== 'titipan' && <KirimNota jenis="transaksi" nota={t} teks="Kirim nota" bisaMatiin={lama} />}</div>;
   return (<div className="grid gap-3">{!lama && aksi}<div ref={lembar}>
     <Struk gaya={bisnis.nota.gaya} bentuk={hias?.bentuk} logo={logo} tagline={hias?.tagline} sosmed={sosmedNota(hias)} penutup={bisnis.nota.penutup}
       nama={bisnis.nama} ket={[bisnis.nota.alamat, bisnis.nota.telepon, `${tempat}${formatPanjang(t.waktu)} ${formatJam(t.waktu)}`, t.nomor].filter(Boolean).join('\n')}

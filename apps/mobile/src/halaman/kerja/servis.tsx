@@ -115,7 +115,7 @@ function Lembar({ k, asal, kerja, onTutup }: { k: Kerjaan; asal?: Kerjaan; kerja
         {!kerja.bisaAtur || !hak('katalog') ? <T>Nanti diisi sama kepala bengkel.</T> : katalog.data ? <Biaya k={k} barang={katalog.data.isi} kerja={kerja} /> : <Memuat baris={2} />}
       </Langkah>
       {urutan >= 2 && k.barang.length > 0 && <Kotak alas="putih" r={26} p={10}><Lipat polos judul="Lihat rincian biayanya" ket={rupiah(Number(k.total))}><IsiKerja k={k} /></Lipat></Kotak>}
-      {!cepat && <Langkah n={3} judul="Tanya pelanggan" buka={urutan === 2} beres={urutan > 2} ringkas={k.rincian.persetujuan ? `Setuju, ${k.rincian.persetujuan.toLowerCase()}` : 'Setuju'}>
+      {!cepat && <Langkah n={3} judul="Tanya pelanggan" buka={urutan === 2} beres={urutan > 2} ringkas={k.rincian.persetujuan ? `Setuju, ${k.rincian.persetujuan[0]!.toLowerCase() + k.rincian.persetujuan.slice(1)}` : 'Setuju'}>
         <StatusHarga k={k} />
         <T s={18}>Kabarin {k.pelanggan}, biayanya <B angka>{rupiah(Number(k.total))}</B>.</T>
         {kerja.bisaAtur && <>

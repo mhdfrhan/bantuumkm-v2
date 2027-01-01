@@ -94,7 +94,7 @@ export function Lantai() {
   );
 }
 
-const SARING = [{ kunci: 'semua', teks: 'Semua' }, { kunci: 'Siap diantar', teks: 'Siap diantar' }, { kunci: 'Tinggal bayar', teks: 'Tinggal bayar' }, { kunci: 'Lagi dibikin', teks: 'Lagi dibikin' }, { kunci: 'Udah bayar', teks: 'Udah bayar' }, { kunci: 'kosong', teks: 'Kosong' }];
+const SARING = [{ kunci: 'semua', teks: 'Semua' }, { kunci: 'kosong', teks: 'Kosong' }, { kunci: 'Siap diantar', teks: 'Siap diantar' }, { kunci: 'Tinggal bayar', teks: 'Tinggal bayar' }, { kunci: 'Lagi dibikin', teks: 'Lagi dibikin' }, { kunci: 'Udah bayar', teks: 'Udah bayar' }];
 const GAMBAR_MEJA: Record<string, LucideIcon> = { 'Siap diantar': BellRingIcon, 'Tinggal dipanggil': BellRingIcon, 'Tinggal bayar': BanknoteIcon, 'Lagi dibikin': ChefHatIcon, 'Udah bayar': CheckIcon };
 /** Petaknya kecil supaya 50 meja pun kelihatan sekali pandang. Saringannya sekaligus jadi arti warnanya. */
 const BUNGKUS = '*bungkus';

@@ -36,7 +36,7 @@ export function PapanDapur({ isi: aktif, kerja }: { isi: Kerjaan[]; kerja: Gerak
     <div className="grid items-start gap-6 xl:grid-cols-[1fr_300px]">
       <section>
         <JudulBagian jumlah={masak.length}>Yang harus dibikin</JudulBagian>
-        <ul className="grid items-start gap-4 sm:grid-cols-2 2xl:grid-cols-3">{masak.map((k, n) => <Tiket key={k.id} k={k} n={n} kini={kini} kerja={kerja} />)}</ul>
+        <ul className="grid items-start gap-4 sm:grid-cols-2 sm:*:only:col-span-full 2xl:grid-cols-3">{masak.map((k, n) => <Tiket key={k.id} k={k} n={n} kini={kini} kerja={kerja} />)}</ul>
         {!masak.length && <p className="rounded-[2rem] bg-white px-6 py-9 text-center">Semua udah dibikin.</p>}
       </section>
       <section className="xl:sticky xl:top-6">

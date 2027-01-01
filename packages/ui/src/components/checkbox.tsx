@@ -20,7 +20,7 @@ export function Centang({ nyala, onUbah, children, ket, coret, mati, className, 
   return (
     <label className={cn('flex min-h-14 items-center gap-4 rounded-2xl bg-abu px-4 py-3 transition-[background-color,scale] duration-300 ease-lepas has-aria-checked:bg-mint', !mati && 'cursor-pointer active:scale-[0.985]', ket && 'items-start', className)}>
       <Checkbox checked={nyala} disabled={mati} onCheckedChange={(v) => onUbah(v === true)} {...props} />
-      <span className="min-w-0 flex-1"><b className={cn('bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_2px] bg-[0_55%] bg-no-repeat transition-[background-size,color] duration-300 ease-lepas', coret && nyala && 'bg-[length:100%_2px] text-sekunder')}>{children}</b>{ket && <span className="block pt-0.5">{ket}</span>}</span>
+      <span className="min-w-0 flex-1"><b className={cn('bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_2px] bg-[position:0_55%] bg-no-repeat transition-[background-size,color] duration-300 ease-lepas', coret && nyala && 'bg-[length:100%_2px] text-sekunder')}>{children}</b>{ket && <span className="block pt-0.5">{ket}</span>}</span>
     </label>
   );
 }

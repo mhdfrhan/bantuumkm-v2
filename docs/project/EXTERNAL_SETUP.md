@@ -9,7 +9,7 @@ Fitur di bawah ini tidak bisa jalan tanpa pihak luar. Kerjakan dari atas. Naskah
 | No | Langkah pemilik | Fitur yang terbuka | Yang kukerjakan sesudahnya |
 |---|---|---|---|
 | 1 | Putuskan daftar sebagai perorangan atau badan usaha. Boleh bertanya ke mitra sebagai perorangan dulu | Semua di bawah | Menyesuaikan naskahnya |
-| 2 | **Terkirim, tunggu balasan.** [Naskah Midtrans](../rancangan/draf-pesan-partner.md#midtrans) | QRIS otomatis atas nama usaha, dan bayar di toko online | Mencocokkan jawabannya dengan syarat kita |
+| 2 | **Dibalas Midtrans, minta data usaha (31 Des 2026). Jawaban pemilik belum dikirim.** [Naskah Midtrans](../rancangan/draf-pesan-partner.md#midtrans) | QRIS otomatis atas nama usaha, dan bayar di toko online | Mencocokkan jawabannya dengan syarat kita |
 | 3 | **Terkirim, tunggu balasan.** Merchant DOKU dan [formulir sales](../rancangan/draf-pesan-partner.md#doku) | Sama, jadi pembanding | Sama |
 | 4 | **Terkirim, tunggu balasan.** [Naskah GoFood](../rancangan/draf-pesan-partner.md#gofood) dan [naskah Grab](../rancangan/draf-pesan-partner.md#grab) | Pesanan GoFood dan GrabFood masuk ke kasir | Rencana sambungan dan usulan harga fitur tambahannya |
 | 5 | Hubungi Biteship lewat [tim sales](https://biteship.com/id/hubungi-sales), pertanyaannya di [rencana partnership](../rancangan/rencana-partnership.md#yang-ditanyakan-ke-gelombang-1) | Ongkir, kurir, dan resi otomatis | Mencoba sambungan yang sudah ada dengan akun asli |

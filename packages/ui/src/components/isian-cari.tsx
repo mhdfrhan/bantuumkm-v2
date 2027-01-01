@@ -37,7 +37,7 @@ export function IsianCari({ name, opsi, awal = '', teksCari, ...u }: Umum & { na
             <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-sekunder" aria-hidden />
             <input type="search" role="combobox" aria-expanded aria-controls={`${id}-daftar`} aria-activedescendant={tampil[sorot] ? `${id}-${sorot}` : undefined} aria-label={teksCari} placeholder={teksCari} autoComplete="off" value={cari} onKeyDown={tombol} onChange={(e) => { aturCari(e.target.value); aturSorot(0); daftar.current?.scrollTo({ top: 0 }); }} className="min-h-[52px] w-full rounded-full border-2 border-transparent bg-abu pr-4 pl-12 placeholder:text-sekunder focus:border-hijau" />
           </div>
-          <ul ref={daftar} id={`${id}-daftar`} role="listbox" aria-label={u.label} className="grid min-h-0 content-start gap-1 overflow-y-auto overscroll-contain">
+          <ul ref={daftar} id={`${id}-daftar`} role="listbox" aria-label={u.label} className="grid min-h-0 auto-rows-max content-start gap-1 overflow-y-auto overscroll-contain">
             {tampil.map((o, n) => <li key={o.nilai} id={`${id}-${n}`} role="option" aria-selected={o.nilai === isi} onClick={() => pilih(o.nilai)} onPointerMove={() => { if (n !== sorot) aturSorot(n); }} className={cn('flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2.5 font-bold', n === sorot && 'bg-abu', o.nilai === isi && 'bg-mint')}>{o.teks}{o.nilai === isi && <CheckIcon className="size-5 shrink-0 text-hijau" aria-hidden />}</li>)}
           </ul>
           {!tampil.length && <p className="px-4 pb-4 text-center text-sekunder">Nggak ketemu. Coba kata lain, ya.</p>}

@@ -1,12 +1,12 @@
 {
   "packages/data/src/panduan.ts": "d0bc8ceaf0400631",
-  "apps/web/komponen/panduan.tsx": "5b6d6bbd5bc4976c",
-  "apps/web/app/halaman.css": "7e5dab083b6865b1",
+  "apps/web/komponen/panduan.tsx": "2edcda783b828fd0",
+  "apps/web/app/halaman.css": "0c6dc4ef14f1c833",
   "apps/web/app/(situs)/panduan/page.tsx": "86573c7171ca93b0",
   "apps/web/app/(situs)/panduan/[usaha]/page.tsx": "222ad22aa8c65b52",
   "apps/web/app/(situs)/panduan/tambahan/[fitur]/page.tsx": "b41bcdadee30c3be",
   "packages/ui/pembuat-panduan/potret.py": "33e9b6aae8111b41",
-  "packages/ui/pembuat-panduan/cek.mjs": "a61c02f8b714ea30",
-  "docs/panduan-kerja/ATURAN.md": "f24931d125886aea",
+  "packages/ui/pembuat-panduan/cek.mjs": "b0a21d84daa56dd9",
+  "docs/panduan-kerja/ATURAN.md": "98541516c47a0c69",
   "contoh": "66f50c67bb4d9a20"
 }

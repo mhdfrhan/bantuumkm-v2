@@ -93,7 +93,7 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0 px-4 pb-36 sm:px-6 2xl:px-9 lg:pb-14">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-3 py-4 lg:py-7">
-          <h1 key={label} className="min-w-0 flex-1 basis-0 animate-samping text-[clamp(1.4rem,7.4vw,1.75rem)] sm:text-[clamp(1.75rem,3.4vw,2.5rem)] leading-tight font-extrabold tracking-[-0.045em]">{kini === 'ringkasan' ? bisnis.nama : label}</h1>
+          <h1 key={label} className={cn('min-w-0 flex-1 basis-0 animate-samping text-[clamp(1.4rem,7.4vw,1.75rem)] sm:text-[clamp(1.75rem,3.4vw,2.5rem)] leading-tight font-extrabold tracking-[-0.045em]', contoh && 'max-sm:text-[clamp(1.25rem,5.8vw,1.75rem)]')}>{kini === 'ringkasan' ? bisnis.nama : label}</h1>
           {contoh && <LihatSebagai alat={contoh} />}
           <Lonceng />
           <DropdownMenu>
@@ -117,7 +117,7 @@ export function KerangkaRuang({ children }: { children: ReactNode }) {
       <AjakNotifikasi />
       <Panel buka={akunku} onBuka={bukaAkunku} judul="Akunku"><div><Akunku /></div></Panel>
       <Panel buka={lainnya} onBuka={bukaLainnya} judul="Semua menu">
-        <div className="grid grid-cols-2 gap-2.5">{dalam.map((m, n) => <Link key={m.kunci} href={`/${m.kunci}`} onClick={() => bukaLainnya(false)} aria-current={m.kunci === idKini ? 'page' : undefined} style={urut(n)} className="grid min-h-24 animate-naik content-between gap-3 rounded-3xl bg-abu p-4 leading-tight font-bold transition-[scale] ease-pegas active:scale-96 aria-[current]:bg-mint"><span className="flex items-start justify-between gap-2"><Ikon modul={m.modul} className="size-6" /><AngkaMenu n={angka[m.kunci]} /></span>{m.label}</Link>)}</div>
+        <div className="grid grid-cols-2 gap-2.5">{dalam.map((m, n) => <Link key={m.kunci} href={`/${m.kunci}`} onClick={() => bukaLainnya(false)} aria-label={angka[m.kunci] ? `${m.label}, ${angka[m.kunci]} belum diurus` : undefined} aria-current={m.kunci === idKini ? 'page' : undefined} style={urut(n)} className="grid min-h-24 animate-naik content-between gap-3 rounded-3xl bg-abu p-4 leading-tight font-bold transition-[scale] ease-pegas active:scale-96 aria-[current]:bg-mint"><span className="flex items-start justify-between gap-2"><Ikon modul={m.modul} className="size-6" /><AngkaMenu n={angka[m.kunci]} /></span>{m.label}</Link>)}</div>
       </Panel>
     </div>
   );
