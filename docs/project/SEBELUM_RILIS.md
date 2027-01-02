@@ -287,7 +287,7 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 ## Play Store
 - [x] Naskah privasi dan syarat 31 Des 2026 terpasang di server asli, dan tulisan "Ini masih rancangan" sudah hilang.
 - [x] Tautan kebijakan privasi ada di keranjang toko online dan halaman booking, 31 Des 2026.
-- [x] Lokasi server (Singapura) dan larangan judi online ditulis di privasi dan syarat, 2 Jan 2027. Belum dipasang ke online. Kalau dipasang lewat tanggal itu, samakan dulu tanggal berlakunya.
+- [x] Lokasi server (Singapura) dan larangan judi online ditulis di privasi dan syarat, 2 Jan 2027. Sudah online, versi 79681c0c8273.
 - [ ] Orang yang melaporkan toko belum bisa dibalas, karena formulirnya tidak meminta kontak. Permenkominfo 5/2020 Pasal 10 meminta laporan ditanggapi.
 - [ ] Kontak di admin diisi.
 - [ ] Kunci unggah dibuat pemilik, dan salinannya ada di dua tempat.
