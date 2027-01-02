@@ -7594,6 +7594,8 @@ export interface components {
             /** @enum {string} */
             reason: "fraud" | "fake" | "forbidden" | "other";
             note: string;
+            /** @description Nomor WA atau email pelapor. Boleh kosong. */
+            contact?: string;
         };
         SendShopMessageRequest: {
             /** Format: uuid */

@@ -578,7 +578,7 @@ func (d *Desk) home() (any, error) {
 		for _, x := range rows {
 			if x.Status == "menunggu" {
 				add("toko-"+x.ID.String(), "Toko online "+x.Business+" nunggu dicek", "Belum tampil ke pembeli", true, "/usaha?bagian=toko&buka="+x.ID.String())
-			} else if string(x.Reports) != "[]" {
+			} else if len(x.Reports) > 0 {
 				add("lapor-"+x.ID.String(), "Toko online "+x.Business+" dilaporin", "Laporan pembeli", true, "/usaha?bagian=toko&buka="+x.ID.String())
 			}
 		}

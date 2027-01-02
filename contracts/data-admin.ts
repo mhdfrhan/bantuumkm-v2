@@ -273,7 +273,7 @@ export interface SampahAdmin { koleksi: Koleksi; id: string; nama: string; waktu
 export interface TokoTim {
   id: Id; usaha_id: Id; nama_usaha: string; alamat: string; status: 'menunggu' | 'tampil' | 'ditutup'; catatan: string; dikirim: Waktu | null; tampil_sejak: Waktu | null;
   /** Bentuknya sama dengan yang dibuat pemilik: IsiToko di data-tampilan.ts. */
-  diajukan: IsiToko | null; tampil: IsiToko | null; laporan: { id: Id; alasan: 'fraud' | 'fake' | 'forbidden' | 'other'; catatan: string; waktu: Waktu }[]; versi: number;
+  diajukan: IsiToko | null; tampil: IsiToko | null; laporan: { id: Id; alasan: 'fraud' | 'fake' | 'forbidden' | 'other'; catatan: string; waktu: Waktu; kontak: string | null }[]; versi: number;
 }
 export interface PutusanToko { putusan: 'setuju' | 'tolak' | 'tutup' | 'buka'; alasan: string; versi: number }
 export interface SuratSitus { id: Id; topik: 'umum' | 'modul'; nama: string; balas: string; usaha: string | null; pesan: string; waktu: Waktu; selesai: { waktu: Waktu; oleh: string } | null }

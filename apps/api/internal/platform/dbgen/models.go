@@ -2217,13 +2217,14 @@ type StoreProduct struct {
 }
 
 type StoreReport struct {
-	TenantID   uuid.UUID
-	BusinessID uuid.UUID
-	ID         uuid.UUID
-	Reason     string
-	Note       string
-	CreatedAt  time.Time
-	DoneAt     *time.Time
+	TenantID      uuid.UUID
+	BusinessID    uuid.UUID
+	ID            uuid.UUID
+	Reason        string
+	Note          string
+	CreatedAt     time.Time
+	DoneAt        *time.Time
+	SealedContact []byte
 }
 
 type StoreRequest struct {

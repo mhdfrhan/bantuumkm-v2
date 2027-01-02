@@ -655,7 +655,7 @@ function tokoContoh(s: Simpan): TokoTim[] {
   s.toko = usaha.map((u, n): TokoTim => ({
     id: `toko-${u.id}`, usaha_id: u.id, nama_usaha: profil(u.id)?.nama ?? 'Usaha contoh', alamat: ['dapur-rani', 'warung-rasa'][n]!, catatan: '', dikirim: n ? null : sekarang(), tampil_sejak: n ? sekarang() : null, versi: 1,
     status: n ? 'tampil' : 'menunggu', diajukan: n ? null : isi, tampil: n ? { ...isi, title: profil(u.id)?.nama ?? 'Usaha contoh' } : null,
-    laporan: n ? [{ id: 'lapor-1', alasan: 'fake', catatan: 'Fotonya beda sama yang datang.', waktu: sekarang() }] : [],
+    laporan: n ? [{ id: 'lapor-1', alasan: 'fake', catatan: 'Fotonya beda sama yang datang.', waktu: sekarang(), kontak: 'pelapor@contoh.id' }] : [],
   }));
   return s.toko;
 }
@@ -749,7 +749,7 @@ const lain: Pick<LayananAdmin, 'untung' | 'aturModal' | 'daftarPengeluaran' | 'c
     if (putusan === 'tolak') Object.assign(x, { diajukan: null, status: 'tampil', catatan: sebab });
     if (putusan === 'tutup') Object.assign(x, { status: 'ditutup', catatan: sebab });
     if (putusan === 'buka') Object.assign(x, { status: x.diajukan ? 'menunggu' : 'tampil', catatan: '' });
-    x.versi += 1; x.laporan = [];
+    x.versi += 1; x.laporan = x.laporan.filter((l) => l.kontak);
     if (!x.tampil && !x.diajukan) saya.s.toko = saya.s.toko!.filter((t) => t.id !== id);
     catat(saya.s, saya.a.nama, { menu: 'usaha', aksi: 'ubah', item: x.usaha_id, teks: `${{ setuju: 'Setujui', tolak: 'Minta perbaikan', tutup: 'Tutup', buka: 'Buka lagi' }[putusan]} toko online ${x.nama_usaha}` });
     return tulisAdmin(saya.s) ? ok(saya.s.toko!.find((t) => t.id === id) ?? null) : PENUH();

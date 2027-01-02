@@ -25,8 +25,45 @@ type Shop struct {
 	Live     *time.Time      `json:"tampil_sejak"`
 	Next     json.RawMessage `json:"diajukan"`
 	Shown    json.RawMessage `json:"tampil"`
-	Reports  json.RawMessage `json:"laporan"`
+	Reports  []ShopReport    `json:"laporan"`
 	Version  int32           `json:"versi"`
+}
+
+// ShopReport adalah laporan pembeli. Kontaknya cuma ada kalau pelapornya mau dikabari.
+type ShopReport struct {
+	ID      uuid.UUID `json:"id"`
+	Reason  string    `json:"alasan"`
+	Note    string    `json:"catatan"`
+	At      time.Time `json:"waktu"`
+	Contact *string   `json:"kontak"`
+}
+
+// reportPurpose sama dengan storefront.reportPurpose. Dijaga sama oleh uji.
+func reportPurpose(tenant, id uuid.UUID) string {
+	return "store.report:" + tenant.String() + ":" + id.String()
+}
+
+func (d *Desk) shopReports(tenant uuid.UUID, raw []byte) ([]ShopReport, error) {
+	out := []ShopReport{}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	for i, r := range out {
+		if r.Contact == nil {
+			continue
+		}
+		sealed, err := base64.StdEncoding.DecodeString(*r.Contact)
+		if err != nil {
+			return nil, err
+		}
+		plain, err := d.svc.Box.Open(reportPurpose(tenant, r.ID), sealed)
+		if err != nil {
+			return nil, err
+		}
+		text := string(plain)
+		out[i].Contact = &text
+	}
+	return out, nil
 }
 
 func (d *Desk) shops(id *uuid.UUID) ([]Shop, error) {
@@ -36,7 +73,11 @@ func (d *Desk) shops(id *uuid.UUID) ([]Shop, error) {
 	}
 	out := make([]Shop, len(rows))
 	for i, r := range rows {
-		x := Shop{ID: r.BusinessID, Tenant: r.TenantID, Business: r.Business, Slug: r.Slug, Status: "tampil", Note: r.ReviewNote, Sent: r.SentAt, Live: r.PublishedAt, Next: r.Next, Shown: r.Live, Reports: r.Reports, Version: r.Version}
+		reports, err := d.shopReports(r.TenantID, r.Reports)
+		if err != nil {
+			return nil, err
+		}
+		x := Shop{ID: r.BusinessID, Tenant: r.TenantID, Business: r.Business, Slug: r.Slug, Status: "tampil", Note: r.ReviewNote, Sent: r.SentAt, Live: r.PublishedAt, Next: r.Next, Shown: r.Live, Reports: reports, Version: r.Version}
 		switch {
 		case r.BlockedAt != nil:
 			x.Status = "ditutup"
@@ -116,7 +157,7 @@ func (d *Desk) ignoreReports(id uuid.UUID) (any, error) {
 	if len(rows) != 1 {
 		return nil, noThing
 	}
-	if err := d.TeamSettleStoreReports(d.ctx, dbgen.TeamSettleStoreReportsParams{TenantID: rows[0].Tenant, BusinessID: id}); err != nil {
+	if err := d.TeamSettleStoreReports(d.ctx, dbgen.TeamSettleStoreReportsParams{TenantID: rows[0].Tenant, BusinessID: id, Replied: true}); err != nil {
 		return nil, err
 	}
 	_, err = d.log(line{menu: "usaha", action: "ubah", item: rows[0].Tenant.String(), text: "Tandai laporan toko online " + rows[0].Business + " sudah dicek"})

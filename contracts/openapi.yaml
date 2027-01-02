@@ -9556,6 +9556,7 @@ components:
       properties:
         reason: { type: string, enum: [fraud, fake, forbidden, other] }
         note: { type: string, maxLength: 600 }
+        contact: { type: string, maxLength: 254, description: Nomor WA atau email pelapor. Boleh kosong. }
     SendShopMessageRequest:
       type: object
       additionalProperties: false

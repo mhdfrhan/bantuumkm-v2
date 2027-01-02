@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Mou
 import { ClipboardListIcon, MessageCircleIcon, ShoppingBagIcon, SwatchBookIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Logo } from '@bantu/ui/components/gambar';
-import { IsianPanjang } from '@bantu/ui/components/isian';
+import { Isian, IsianPanjang } from '@bantu/ui/components/isian';
 import { ingatkan, kabari, TempatKabar } from '@bantu/ui/components/kabar';
 import { Keadaan } from '@bantu/ui/components/keadaan';
 import { Panel } from '@bantu/ui/components/panel';
@@ -162,11 +162,14 @@ const ALASAN = [{ nilai: 'fraud', teks: 'Nipu atau barangnya nggak dikirim' }, {
 function Lapor({ kirim, onBeres }: { kirim: ReturnType<typeof buatPembeli>['lapor']; onBeres: () => void }) {
   const [alasan, atur] = useState<(typeof ALASAN)[number]['nilai']>('fraud');
   const [catatan, aturCatatan] = useState('');
+  const [kontak, aturKontak] = useState('');
+  const [salah, aturSalah] = useState('');
   const [sibuk, aturSibuk] = useState(false);
   return (
-    <form className="grid gap-6" onSubmit={async (e) => { e.preventDefault(); aturSibuk(true); const x = await kirim({ reason: alasan, note: catatan }); aturSibuk(false); if (x.ok) onBeres(); else ingatkan(Object.values(x.galat.isian)[0] ?? x.galat.pesan); }}>
+    <form className="grid gap-6" onSubmit={async (e) => { e.preventDefault(); aturSibuk(true); aturSalah(''); const x = await kirim({ reason: alasan, note: catatan, contact: kontak }); aturSibuk(false); if (x.ok) onBeres(); else if (x.galat.isian.contact) aturSalah(x.galat.isian.contact); else ingatkan(Object.values(x.galat.isian)[0] ?? x.galat.pesan); }}>
       <Pilihan nama="alasan" label="Kenapa?" opsi={ALASAN} nilai={alasan} onUbah={atur} kelasOpsi="justify-items-start px-5 text-left whitespace-normal" />
       <IsianPanjang label="Ceritanya" opsional maxLength={300} value={catatan} onChange={(e) => aturCatatan(e.target.value)} className="[&_textarea]:min-h-28" />
+      <Isian label="Nomor WA atau email" opsional bantu="Isi kalau mau dikabari hasilnya. Cuma tim kami yang lihat." salah={salah} maxLength={254} autoComplete="off" value={kontak} onChange={(e) => aturKontak(e.target.value)} />
       <Button type="submit" size="lg" disabled={sibuk}>{sibuk ? 'Lagi dikirim' : 'Kirim laporan'}</Button>
     </form>
   );

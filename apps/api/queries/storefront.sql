@@ -257,7 +257,7 @@ INSERT INTO store_clicks (tenant_id, business_id, day, way) VALUES ($1, $2, $3, 
 SELECT way, sum(clicks)::integer AS clicks FROM store_clicks WHERE tenant_id = $1 AND business_id = $2 AND day > $3 GROUP BY way ORDER BY clicks DESC;
 
 -- name: InsertStoreReport :exec
-INSERT INTO store_reports (tenant_id, business_id, reason, note) VALUES ($1, $2, $3, $4);
+INSERT INTO store_reports (tenant_id, business_id, id, reason, note, sealed_contact) VALUES ($1, $2, $3, $4, $5, $6);
 
 -- name: FindStoreRequestPlace :one
 SELECT r.business_id, r.outlet_id, r.number, (SELECT count(*) FROM store_request_lines l WHERE l.tenant_id = r.tenant_id AND l.request_id = r.id) AS kinds FROM store_requests r WHERE r.tenant_id = $1 AND r.id = $2;
@@ -269,7 +269,7 @@ SELECT count(*)::int FROM stores WHERE next IS NOT NULL AND blocked_at IS NULL;
 -- Buat admin: yang menunggu dicek dan yang punya laporan lebih dulu.
 SELECT s.tenant_id, s.business_id, b.name AS business, coalesce((SELECT a.slug FROM identity.store_addresses a WHERE a.tenant_id = s.tenant_id AND a.business_id = s.business_id AND a.is_current), '')::text AS slug,
   s.next, s.live, s.sent_at, s.published_at, s.blocked_at, s.review_note, s.version,
-  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'alasan', r.reason, 'catatan', r.note, 'waktu', r.created_at) ORDER BY r.created_at DESC), '[]') FROM store_reports r WHERE r.tenant_id = s.tenant_id AND r.business_id = s.business_id AND r.done_at IS NULL)::jsonb AS reports
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'alasan', r.reason, 'catatan', r.note, 'waktu', r.created_at, 'kontak', encode(r.sealed_contact, 'base64')) ORDER BY r.created_at DESC), '[]') FROM store_reports r WHERE r.tenant_id = s.tenant_id AND r.business_id = s.business_id AND r.done_at IS NULL)::jsonb AS reports
 FROM stores s JOIN businesses b ON b.tenant_id = s.tenant_id AND b.id = s.business_id
 WHERE (sqlc.narg(one)::uuid IS NULL OR s.business_id = sqlc.narg(one)::uuid) AND (s.next IS NOT NULL OR s.live IS NOT NULL OR s.blocked_at IS NOT NULL)
 ORDER BY s.sent_at NULLS LAST, s.published_at DESC NULLS LAST LIMIT 500;
@@ -284,7 +284,8 @@ UPDATE stores SET next = NULL, sent_at = NULL, review_note = $3, version = versi
 UPDATE stores SET blocked_at = CASE WHEN sqlc.arg(block)::boolean THEN clock_timestamp() END, review_note = $3, version = version + 1 WHERE tenant_id = $1 AND business_id = $2 AND version = sqlc.arg(was)::integer AND (blocked_at IS NULL) = sqlc.arg(block)::boolean;
 
 -- name: TeamSettleStoreReports :exec
-UPDATE store_reports SET done_at = clock_timestamp() WHERE tenant_id = $1 AND business_id = $2 AND done_at IS NULL;
+-- Yang meninggalkan kontak cuma ikut selesai kalau tim bilang sudah membalasnya. Kontaknya dibuang saat itu juga.
+UPDATE store_reports SET done_at = clock_timestamp(), sealed_contact = NULL WHERE tenant_id = $1 AND business_id = $2 AND done_at IS NULL AND (sqlc.arg(replied)::boolean OR sealed_contact IS NULL);
 
 -- name: TeamStoreItems :many
 -- Yang dipajang saja, dengan harga biasanya. Dipakai tim waktu mengecek toko.

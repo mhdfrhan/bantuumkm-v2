@@ -7673,8 +7673,10 @@ type ShopRate struct {
 
 // ShopReportRequest defines model for ShopReportRequest.
 type ShopReportRequest struct {
-	Note   string                  `json:"note"`
-	Reason ShopReportRequestReason `json:"reason"`
+	// Contact Nomor WA atau email pelapor. Boleh kosong.
+	Contact *string                 `json:"contact,omitempty"`
+	Note    string                  `json:"note"`
+	Reason  ShopReportRequestReason `json:"reason"`
 }
 
 // ShopReportRequestReason defines model for ShopReportRequest.Reason.

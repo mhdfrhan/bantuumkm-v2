@@ -767,22 +767,26 @@ func (q *Queries) InsertStorePayment(ctx context.Context, arg InsertStorePayment
 }
 
 const insertStoreReport = `-- name: InsertStoreReport :exec
-INSERT INTO store_reports (tenant_id, business_id, reason, note) VALUES ($1, $2, $3, $4)
+INSERT INTO store_reports (tenant_id, business_id, id, reason, note, sealed_contact) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertStoreReportParams struct {
-	TenantID   uuid.UUID
-	BusinessID uuid.UUID
-	Reason     string
-	Note       string
+	TenantID      uuid.UUID
+	BusinessID    uuid.UUID
+	ID            uuid.UUID
+	Reason        string
+	Note          string
+	SealedContact []byte
 }
 
 func (q *Queries) InsertStoreReport(ctx context.Context, arg InsertStoreReportParams) error {
 	_, err := q.db.Exec(ctx, insertStoreReport,
 		arg.TenantID,
 		arg.BusinessID,
+		arg.ID,
 		arg.Reason,
 		arg.Note,
+		arg.SealedContact,
 	)
 	return err
 }
@@ -2100,16 +2104,18 @@ func (q *Queries) TeamRefuseStore(ctx context.Context, arg TeamRefuseStoreParams
 }
 
 const teamSettleStoreReports = `-- name: TeamSettleStoreReports :exec
-UPDATE store_reports SET done_at = clock_timestamp() WHERE tenant_id = $1 AND business_id = $2 AND done_at IS NULL
+UPDATE store_reports SET done_at = clock_timestamp(), sealed_contact = NULL WHERE tenant_id = $1 AND business_id = $2 AND done_at IS NULL AND ($3::boolean OR sealed_contact IS NULL)
 `
 
 type TeamSettleStoreReportsParams struct {
 	TenantID   uuid.UUID
 	BusinessID uuid.UUID
+	Replied    bool
 }
 
+// Yang meninggalkan kontak cuma ikut selesai kalau tim bilang sudah membalasnya. Kontaknya dibuang saat itu juga.
 func (q *Queries) TeamSettleStoreReports(ctx context.Context, arg TeamSettleStoreReportsParams) error {
-	_, err := q.db.Exec(ctx, teamSettleStoreReports, arg.TenantID, arg.BusinessID)
+	_, err := q.db.Exec(ctx, teamSettleStoreReports, arg.TenantID, arg.BusinessID, arg.Replied)
 	return err
 }
 
@@ -2180,7 +2186,7 @@ func (q *Queries) TeamStoreItems(ctx context.Context, businessID uuid.UUID) ([]T
 const teamStores = `-- name: TeamStores :many
 SELECT s.tenant_id, s.business_id, b.name AS business, coalesce((SELECT a.slug FROM identity.store_addresses a WHERE a.tenant_id = s.tenant_id AND a.business_id = s.business_id AND a.is_current), '')::text AS slug,
   s.next, s.live, s.sent_at, s.published_at, s.blocked_at, s.review_note, s.version,
-  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'alasan', r.reason, 'catatan', r.note, 'waktu', r.created_at) ORDER BY r.created_at DESC), '[]') FROM store_reports r WHERE r.tenant_id = s.tenant_id AND r.business_id = s.business_id AND r.done_at IS NULL)::jsonb AS reports
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'alasan', r.reason, 'catatan', r.note, 'waktu', r.created_at, 'kontak', encode(r.sealed_contact, 'base64')) ORDER BY r.created_at DESC), '[]') FROM store_reports r WHERE r.tenant_id = s.tenant_id AND r.business_id = s.business_id AND r.done_at IS NULL)::jsonb AS reports
 FROM stores s JOIN businesses b ON b.tenant_id = s.tenant_id AND b.id = s.business_id
 WHERE ($1::uuid IS NULL OR s.business_id = $1::uuid) AND (s.next IS NOT NULL OR s.live IS NOT NULL OR s.blocked_at IS NOT NULL)
 ORDER BY s.sent_at NULLS LAST, s.published_at DESC NULLS LAST LIMIT 500

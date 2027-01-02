@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { FlagIcon } from 'lucide-react';
+import { FlagIcon, MailIcon, MessageCircleIcon } from 'lucide-react';
 import { Bilah, Cari } from '@bantu/ui/components/alat';
 import { Button } from '@bantu/ui/components/button';
 import { Baris, Daftar, Lencana } from '@bantu/ui/components/daftar';
@@ -15,6 +15,7 @@ import type { FotoToko } from '@bantu/ui/toko/alat';
 import { BingkaiToko } from '@bantu/ui/toko/bingkai';
 import { Etalase } from '@bantu/ui/toko/etalase';
 import { FotoPeraga } from '@bantu/ui/toko/foto-peraga';
+import { tautanWa } from '@bantu/data/nota';
 import { namaTujuan } from '@bantu/data/toko';
 import type { BarangTampil, HalamanToko } from '@bantu/data/tipe';
 import type { TokoTim } from '@bantu/data/tipe-admin';
@@ -64,6 +65,12 @@ function useFoto(toko: string): FotoToko {
   }, [toko]);
 }
 
+/** Balasannya dikirim tim sendiri dari WA atau email, jadi isinya bisa disesuaikan dulu. */
+function Balas({ kontak, toko }: { kontak: string; toko: string }) {
+  const surel = kontak.includes('@'), teks = `Halo, ini tim BantuUMKM. Makasih udah laporin toko ${toko}. Laporanmu udah kami cek. `;
+  return <Button asChild variant="putih" size="sm"><a href={surel ? `mailto:${encodeURIComponent(kontak)}?subject=${encodeURIComponent(`Laporanmu soal toko ${toko}`)}&body=${encodeURIComponent(teks)}` : tautanWa(kontak, teks)} target="_blank" rel="noopener noreferrer">{surel ? <MailIcon /> : <MessageCircleIcon />}{surel ? 'Tulis email' : 'Buka WhatsApp'}</a></Button>;
+}
+
 function Periksa({ x, onUbah }: { x: TokoTim; onUbah: () => void }) {
   const dari = useAmbil(`barang-toko|${x.id}`, () => layanan.barangToko(x.id));
   return <Ambil dari={dari}>{(barang) => <Isi {...{ x, barang, onUbah }} />}</Ambil>;
@@ -75,12 +82,13 @@ function Isi({ x, barang, onUbah }: { x: TokoTim; barang: BarangTampil[]; onUbah
   const [sibuk, aturSibuk] = useState(false);
   const isi = x.diajukan ?? x.tampil, ubah = boleh('usaha', 'ubah');
   const jalan = async (kerja: () => Promise<{ ok: true } | { ok: false; galat: { pesan: string } }>, pesan: string) => { aturSibuk(true); const h = await jalankan(kerja as () => ReturnType<typeof layanan.putuskanToko>); aturSibuk(false); if (h.ok) kabari(pesan); else ingatkan(h.galat.pesan); onUbah(); };
+  const minta = x.laporan.some((l) => l.kontak), beres = () => jalan(() => layanan.cekLaporanToko(x.id), 'Laporannya ditandai beres');
   const putuskan = (putusan: 'setuju' | 'buka', pesan: string) => jalan(() => layanan.putuskanToko(x.id, { putusan, alasan: '', versi: x.versi }), pesan);
   const h: HalamanToko | null = isi && { slug: x.alamat, business: x.nama_usaha, open: true, orders: isi.record, chat: isi.chat, pay_online: false, courier_rates: false, content: isi, items: barang };
   const tautan = isi ? [...isi.links, ...barang.flatMap((b) => b.links)] : [];
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3"><Lencana nada={STATUS[x.status][0]}>{STATUS[x.status][1]}</Lencana><Button asChild variant="secondary" size="sm"><Link href={`/usaha/${x.usaha_id}`}>Buka data usahanya</Link></Button></div>
-    {x.laporan.length > 0 && <section aria-label="Laporan pembeli" className="grid gap-4 rounded-3xl bg-peach p-5"><h3 className="flex items-center gap-2 text-lg font-extrabold"><FlagIcon className="size-5" aria-hidden />Laporan pembeli</h3><ul className="grid gap-3">{x.laporan.map((l) => <li key={l.id}><b>{LAPORAN[l.alasan]}</b>, {kapan(l.waktu)}{l.catatan && <span className="block wrap-anywhere">{l.catatan}</span>}</li>)}</ul>{ubah && <Button variant="putih" className="justify-self-start" disabled={sibuk} onClick={() => void jalan(() => layanan.cekLaporanToko(x.id), 'Laporannya ditandai beres')}>Udah dicek, aman</Button>}</section>}
+    {x.laporan.length > 0 && <section aria-label="Laporan pembeli" className="grid gap-4 rounded-3xl bg-peach p-5"><h3 className="flex items-center gap-2 text-lg font-extrabold"><FlagIcon className="size-5" aria-hidden />Laporan pembeli</h3><ul className="grid gap-3">{x.laporan.map((l) => <li key={l.id}><b>{LAPORAN[l.alasan]}</b>, {kapan(l.waktu)}{l.catatan && <span className="block wrap-anywhere">{l.catatan}</span>}{l.kontak && <span className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2"><span className="wrap-anywhere">Mau dikabari di <b>{l.kontak}</b></span>{ubah && <Balas kontak={l.kontak} toko={isi?.title ?? x.nama_usaha} />}</span>}</li>)}</ul>{ubah && minta && <p>Kabari pelapornya dulu. Begitu ditandai beres, kontaknya dihapus.</p>}{ubah && (minta ? <TombolYakin className="justify-self-start bg-white" teks="Udah dicek dan dikabari" yakin="Yakin? Kontaknya dihapus" disabled={sibuk} onYakin={beres} /> : <Button variant="putih" className="justify-self-start" disabled={sibuk} onClick={() => void beres()}>Udah dicek, aman</Button>)}</section>}
     {x.catatan && <p className="rounded-3xl bg-krem px-5 py-4"><b className="block">Pesan terakhir ke pemiliknya</b>{x.catatan}</p>}
     {x.diajukan && x.tampil && x.diajukan.title !== x.tampil.title && <p className="rounded-3xl bg-biru px-5 py-4">Namanya mau diganti dari <b>{x.tampil.title}</b> jadi <b>{x.diajukan.title}</b>. Yang lama masih tampil.</p>}
     {/* Pratinjaunya cuma buat dilihat, jadi tautan keluarnya ditahan. */}

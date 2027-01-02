@@ -620,9 +620,28 @@ func (s Service) Click(ctx context.Context, slug string, way string) error {
 	})
 }
 
+// reportPurpose sama dengan backoffice.reportPurpose. Dijaga sama oleh uji.
+func reportPurpose(tenant, id uuid.UUID) string {
+	return "store.report:" + tenant.String() + ":" + id.String()
+}
+
 func (s Service) Report(ctx context.Context, ip netip.Addr, slug string, in contract.ShopReportRequest) error {
 	f := workspace.Form{}
 	note := f.Text("note", in.Note, 300, "")
+	contact := ""
+	if in.Contact != nil {
+		contact = strings.TrimSpace(*in.Contact)
+	}
+	if contact != "" {
+		clean := identity.NormalizePhone
+		if strings.Contains(contact, "@") {
+			clean = identity.NormalizeEmail
+		}
+		var err error
+		if contact, err = clean(contact); err != nil {
+			f.Wrong("contact", "Nomor WA atau emailnya belum benar.")
+		}
+	}
 	if !in.Reason.Valid() {
 		f.Wrong("reason", "Pilih alasannya dulu.")
 	}
@@ -637,6 +656,10 @@ func (s Service) Report(ctx context.Context, ip netip.Addr, slug string, in cont
 		return err
 	}
 	return s.DB.Public(ctx, x.tenant, func(q *dbgen.Queries) error {
-		return q.InsertStoreReport(ctx, dbgen.InsertStoreReportParams{TenantID: x.tenant, BusinessID: x.business, Reason: string(in.Reason), Note: note})
+		r := dbgen.InsertStoreReportParams{TenantID: x.tenant, BusinessID: x.business, ID: uuid.New(), Reason: string(in.Reason), Note: note}
+		if contact != "" {
+			r.SealedContact = s.Box.Seal(reportPurpose(x.tenant, r.ID), []byte(contact))
+		}
+		return q.InsertStoreReport(ctx, r)
 	})
 }

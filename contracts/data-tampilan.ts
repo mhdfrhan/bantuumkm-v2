@@ -910,7 +910,7 @@ export interface LayananPembeli {
   /** Barangnya sampai, ada masalah, atau minta batal. */
   kabari(isi: Kunci & { kind: KabarPembeli; text: string }): Promise<Hasil<KeadaanPesananToko>>;
   tekan(tujuan: string): void;
-  lapor(isi: { reason: 'fraud' | 'fake' | 'forbidden' | 'other'; note: string }): Promise<Hasil<null>>;
+  lapor(isi: { reason: 'fraud' | 'fake' | 'forbidden' | 'other'; note: string; contact?: string }): Promise<Hasil<null>>;
   kirimChat(isi: Kunci & { name: string; message_id: Id; text: string }): Promise<Hasil<ObrolanToko>>;
   bacaChat(kunci: Kunci): Promise<Hasil<ObrolanToko>>;
   dengarChat(kunci: Kunci, kabar: KabarUbah): () => void;

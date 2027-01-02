@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -150,6 +151,11 @@ func (x mall) accept(id uuid.UUID, body m) *httptest.ResponseRecorder {
 }
 
 // Menyusun, alamat, dan terbit: isinya diperiksa server, dan tidak ada yang tampil sebelum disetujui.
+var anyID = regexp.MustCompile(`[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}`)
+
+// noIDs membuang nomor acak, yang kadang kebetulan memuat angka yang dicari.
+func noIDs(s string) string { return anyID.ReplaceAllString(s, "") }
+
 func TestStoreSetup(t *testing.T) {
 	x := newMall(t)
 	is(t, "keadaannya", []any{x.store().Status, x.store().Addon}, []any{"draft", false})
@@ -227,9 +233,10 @@ func TestStoreSetup(t *testing.T) {
 
 	a := newOffice(t).main()
 	type row struct {
-		ID     uuid.UUID
-		Status string
-		Versi  int32
+		ID      uuid.UUID
+		Status  string
+		Versi   int32
+		Laporan []struct{ Kontak *string }
 	}
 	find := func() row {
 		for _, r := range got[[]row](a, "daftarToko") {
@@ -244,7 +251,7 @@ func TestStoreSetup(t *testing.T) {
 	goods := a.call("barangToko", x.business().Id)
 	is(t, "barang di admin", []any{goods.OK, strings.Contains(string(goods.Data), "Teh"), strings.Contains(string(goods.Data), "5000")}, []any{true, true, true})
 	for _, s := range []string{"Rahasia", "4321", "cost", "stock"} {
-		if strings.Contains(string(goods.Data), s) {
+		if strings.Contains(noIDs(string(goods.Data)), s) {
 			t.Errorf("barang di admin membocorkan %q", s)
 		}
 	}
@@ -259,7 +266,7 @@ func TestStoreSetup(t *testing.T) {
 	page := read[contract.ShopPage](t, w)
 	is(t, "yang tampil", []any{page.Content.Title, len(page.Items), page.Items[0].Name, page.Items[0].Units[0].Price, page.Orders, page.Chat}, []any{"Warung Uji", 1, "Teh", "5000", false, false})
 	for _, s := range []string{"4321", "Rahasia", "stock", "cost", x.tenant.String(), x.phone} {
-		if strings.Contains(w.Body.String(), s) {
+		if strings.Contains(noIDs(w.Body.String()), s) || strings.Contains(w.Body.String(), x.tenant.String()) {
 			t.Errorf("halaman membocorkan %q", s)
 		}
 	}
@@ -282,8 +289,30 @@ func TestStoreSetup(t *testing.T) {
 	x.slug += "-2"
 
 	ok204(t, "lapor", x.buyer("POST", "/reports", m{"reason": "fraud", "note": "Barangnya nggak dikirim"}))
+	for _, bad := range []string{"12", "a@", "a@b.id\nBcc: c@d.id", "https://contoh.id"} {
+		want(t, "kontak ngawur "+bad, x.buyer("POST", "/reports", m{"reason": "fraud", "note": "", "contact": bad}), 400, "INVALID_INPUT")
+	}
+	ok204(t, "lapor pakai email", x.buyer("POST", "/reports", m{"reason": "fake", "note": "", "contact": " Pelapor@Contoh.id "}))
+	ok204(t, "lapor pakai nomor", x.buyer("POST", "/reports", m{"reason": "other", "note": "", "contact": "0812-3456-7890"}))
+	contacts := func() []string {
+		out := []string{}
+		for _, l := range find().Laporan {
+			if l.Kontak == nil {
+				out = append(out, "-")
+			} else {
+				out = append(out, *l.Kontak)
+			}
+		}
+		return out
+	}
+	is(t, "kontaknya sampai ke tim", contacts(), []string{"+6281234567890", "pelapor@contoh.id", "-"})
 	r = find()
 	is(t, "ditutup tim", decide("tutup", r.Versi, "Laporan penipuan lagi dicek").OK, true)
+	// Menutup toko membereskan yang tanpa kontak saja. Yang minta dikabari menunggu dibalas, lalu kontaknya dibuang.
+	is(t, "yang minta dikabari masih nunggu", contacts(), []string{"+6281234567890", "pelapor@contoh.id"})
+	is(t, "sudah dibalas", a.call("cekLaporanToko", r.ID).OK, true)
+	is(t, "laporannya beres", len(contacts()), 0)
+	force(t, `DO $$ BEGIN IF EXISTS (SELECT 1 FROM store_reports WHERE sealed_contact IS NOT NULL AND done_at IS NOT NULL) THEN RAISE EXCEPTION 'kontak pelapor tertinggal'; END IF; END $$`)
 	time.Sleep(10 * time.Millisecond)
 	want(t, "yang ditutup", x.buyer("GET", "", nil), 404, "SHOP_NOT_FOUND")
 	want(t, "terbit waktu ditutup", publish(), 422, "STORE_BLOCKED")
