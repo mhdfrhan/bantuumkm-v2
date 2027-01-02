@@ -291,7 +291,7 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 - [x] Naskah privasi dan syarat 31 Des 2026 terpasang di server asli, dan tulisan "Ini masih rancangan" sudah hilang.
 - [x] Tautan kebijakan privasi ada di keranjang toko online dan halaman booking, 31 Des 2026.
 - [x] Lokasi server (Singapura) dan larangan judi online ditulis di privasi dan syarat, 2 Jan 2027. Sudah online, versi 79681c0c8273.
-- [x] Pelapor toko bisa meninggalkan nomor WA atau email, dan tim membalasnya dari admin (migrasi 00070). Kontaknya terkunci, lalu dihapus waktu laporannya ditandai beres. Belum dipasang ke online. Permenkominfo 5/2020 Pasal 10 meminta laporan ditanggapi.
+- [x] Pelapor toko bisa meninggalkan nomor WA atau email, dan tim membalasnya dari admin (migrasi 00070). Kontaknya terkunci, lalu dihapus waktu laporannya ditandai beres. Sudah online, versi 0849c02e6e95. Permenkominfo 5/2020 Pasal 10 meminta laporan ditanggapi.
 - [ ] Kontak di admin diisi.
 - [ ] Kunci unggah dibuat pemilik, dan salinannya ada di dua tempat.
 - [ ] Usaha percobaan buat pemeriksa Google dibuat di server asli.
