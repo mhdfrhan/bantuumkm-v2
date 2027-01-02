@@ -1,5 +1,7 @@
 # Status sekarang
-Diperbarui 31 Des 2026.
+Diperbarui 2 Jan 2027.
+
+**Terpasang 2 Jan 2027, versi `b381f12f8d95`:** nomor meja opsional, pemindai dengan bunyi, cetak langsung ke printer 58 dan 80 mm dari web, dan denah meja yang lebih lega. Rinciannya di [PROGRESS_LOG](PROGRESS_LOG.md).
 
 **Terpasang 31 Des 2026, versi `4182a0bffd9c`:** semua perbaikan dari uji menyeluruh ([0038](../decisions/0038-aturan-pesanan-toko.md)), alur toko online yang baru, janji bayar bon, dan catatan aktivitas 60 hari ([0039](../decisions/0039-alur-toko-dan-jatuh-tempo.md)). Migrasi baru 00067 dan 00068. Sepuluh pemeriksaan dari luar beres dan aplikasi lain di server tidak berubah. Aplikasi HP-nya dibangun dari kode sesudahnya (satu perbaikan tampilan bon), menunggu dipasang pemilik di HP asli.
 

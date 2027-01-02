@@ -7,6 +7,8 @@ Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilak
 - **Pemindai:** di web ada bunyi benar dan salah, dan pindaian sesudah lunas langsung membuka keranjang baru. Di Android pemindai USB dan Bluetooth ditangkap `PembacaAlat.kt`, butuh APK baru.
 - **Printer web:** `apps/dashboard/komponen/printer.ts`, lewat port komputer atau Bluetooth hemat daya, cuma di Chrome dan Edge. Pilihannya diingat per komputer. Isi kertasnya satu sumber dengan aplikasi (`packages/data/src/isi-struk.ts`). Tanpa printer tersambung, cetaknya tetap lewat jendela browser.
 - **Denah:** saringan keadaan, tampilan, atur meja, dan pesan lewat QR dipindah ke satu tombol Atur.
+- **Status:** Terpasang di server asli 2 Jan 2027, versi `b381f12f8d95`, atas perintah pemilik. Sepuluh pemeriksaan beres, layanan tetangga tidak berubah. Aplikasi HP butuh APK baru.
+- **Testing:** 307 dari 307 uji server lolos. Alur mejanya dicoba di layar web dan HP. Cetak dicoba dengan port tiruan di kertas 80 mm, termasuk cetak sendiri habis bayar. Pemindai dicoba lewat papan ketik fisik di HP tiruan. Jalur Bluetooth di web belum pernah dijalankan.
 - **Kendala tersisa:** printer dan pemindai asli belum dicoba. Printer Bluetooth di browser perlu dipilih lagi sesudah halamannya dimuat ulang.
 
 ## 31 Des 2026 — Toko online dibuka, dan syarat production dikumpulkan

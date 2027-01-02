@@ -109,7 +109,7 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
       return ada < 0 ? [...k, baru] : k.map((x, i) => (i !== ada ? x : senilai || x.senilai ? { ...x, jumlah, senilai } : { ...x, jumlah: jumlah === '1' ? tambahSatu(x.jumlah, 1) : dariRibu(keRibu(desimal(x.jumlah)) + keRibu(desimal(jumlah))).replace('.', ',') }));
     });
   };
-  usePindaiAlat(pakaiKode(bisnis) && jualan.length > 0, (kode) => {
+  const terimaKode = (kode: string) => {
     /* Waktu lagi bayar atau minta izin, keranjangnya nggak boleh berubah diam-diam. Kalau udah lunas, pindaian berikutnya langsung buat pembeli berikutnya. */
     const lunas = bukaBayar && !keranjang.length;
     if ((bukaBayar && !lunas) || (panel && panel !== 'pindai') || timbang) { ingatkan('Tutup dulu yang lagi kebuka, baru pindai lagi'); return; }
@@ -118,7 +118,10 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
     if (lunas) { aturBukaBayar(false); tahanan.ulang(); orang.ulang(); pesanan?.onBeres(); }
     if (panel) aturPanel(null);
     masukin(x.barang, x.satuan); kabari(`${x.barang.nama} masuk keranjang`);
-  });
+  };
+  usePindaiAlat(pakaiKode(bisnis) && jualan.length > 0, terimaKode);
+  /* Kalau kolom carinya lagi aktif, Android memberikan pindaiannya ke papan ketik dulu. Jadi kode yang utuh di sini dianggap pindaian. */
+  const ketikCari = (t: string) => { const kode = t.trim(); if (pakaiKode(bisnis) && kode.length >= 6 && cariKode(jualan, kode)) { aturCari(''); terimaKode(kode); } else aturCari(t); };
   /* Barang timbangan langsung membuka papan angka, sisanya cukup sekali tekan. */
   const pilih = (b: Barang) => { if (aktif('timbang') && /^(kg|kilo|gram|ons)$/i.test(b.satuan[0]!.nama)) aturTimbang(b); else masukin(b, b.satuan[0]!.id); };
   const ubah = (i: number, isi: Partial<BarisKeranjang> | null) => draf.aturIsi((k) => (isi ? k.map((b, n) => (n === i ? { ...b, ...isi } : b)) : k.filter((_, n) => n !== i)));
@@ -180,7 +183,7 @@ function Rak({ barang, onUlang, pesanan }: { barang: Barang[]; onUlang: () => vo
     <View style={{ flex: 1, flexDirection: 'row', gap: 16, paddingHorizontal: tepi }}>
       <View style={dua ? { width: lebarRak } : { flex: 1, minWidth: 0 }}>
         <Kotak baris gap={8} style={{ paddingBottom: 10 }}>
-          <Cari nilai={cari} onUbah={aturCari} teks={pesanan ? 'Cari menu' : 'Cari barang'} kanan={pakaiKode(bisnis) && <TombolIkon Ikon={ScanLineIcon} label="Pindai kode barang" alas="mint" u={44} bulat onTekan={() => aturPanel('pindai')} />} />
+          <Cari nilai={cari} onUbah={ketikCari} teks={pesanan ? 'Cari menu' : 'Cari barang'} kanan={pakaiKode(bisnis) && <TombolIkon Ikon={ScanLineIcon} label="Pindai kode barang" alas="mint" u={44} bulat onTekan={() => aturPanel('pindai')} />} />
           {!!tahanan.data?.isi.length && !pesanan?.ke && <Tekan label={`Keranjang yang disimpan, ada ${tahanan.data.isi.length}`} onTekan={() => aturPanel('tahanan')} style={{ minHeight: 52, borderRadius: 26, backgroundColor: W.putih, paddingLeft: 16, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}><B s={16}>{lewatPelayan ? 'Nunggu bayar' : 'Disimpan'}</B><Kotak tengah alas="hijau" r={13} style={{ minWidth: 26, height: 26, paddingHorizontal: 6 }}><B s={15} w="putih">{tahanan.data.isi.length}</B></Kotak></Tekan>}
         </Kotak>
         <SiapPutus bawah={12} />
