@@ -16,11 +16,11 @@ function babSyarat(): Aturan['bab'] {
     ['Nggak ada potongan diam-diam', 'Uang balik nggak kami potong otomatis. Satu-satunya potongan adalah biaya yang beneran ditagih pemasok, kalau alatnya udah terlanjur dibeli. Angkanya kami kasih lihat. Ditolak? Kami tulis alasannya, dan kamu boleh minta cek ulang.'],
     ['Alat kasir', `Sebelum kami beli ke pemasok, pesanan boleh batal dan uangnya balik penuh. Datang rusak, salah, atau kurang? Lapor paling lama ${alat.laporHari} hari sejak sampai. Sesudah itu berlaku garansi tiap alat, lamanya ditulis di pesananmu. Rusak karena jatuh, kena air, atau dibongkar sendiri nggak ditanggung.`],
     ['Paket Khusus', `Modulnya dibikin sesuai tawaran yang kamu setujui dan disewa per bulan${khusus.minBulan > 1 ? `, paling sebentar ${khusus.minBulan} bulan` : ''}. Bulan pertama dibayar waktu setuju, tapi masanya baru dihitung waktu modulnya udah pas. Kalau kami gagal atau lewat dari tanggal jadinya, uangmu balik penuh. Modulnya punya BantuUMKM, datanya punya kamu. Minta tambahan di luar tawaran dihitung terpisah.`],
-    ['Toko online', 'Barang di toko online dijual sama usaha yang punya tokonya, bukan sama BantuUMKM. Harga, kiriman, dan uang balik ke pembeli diurus usaha itu.'],
+    ['Toko online', 'Barang di toko online dijual sama usaha yang punya tokonya, bukan sama BantuUMKM. Harga, kiriman, dan uang balik ke pembeli diurus usaha itu. Foto dan tulisan di toko jadi tanggung jawab yang masang. Nemu yang nggak beres? Tekan Laporkan toko ini di bagian bawah tokonya. Kami cek, dan toko yang melanggar bisa kami tutup.'],
     ['Kalau kami bantu kamu', 'Tim kami bisa membuka data usahamu waktu perlu bantu atau benerin masalah. Setiap kali dibuka, tercatat siapa dan kapan.'],
     ['Layanan luar', 'Akun WA, kurir, dan pembayaran dari pihak lain tetap punya usahamu. BantuUMKM cuma nyambungin, jadi biaya dan aturannya ikut layanan itu.'],
     ['Harga atau aturan berubah', 'Kami kabarin dulu. Yang udah kamu bayar tetap pakai harga dan aturan lama.'],
-    ['Yang nggak boleh', 'Jangan pakai layanan ini buat menipu, jual barang terlarang, atau buka data orang lain tanpa izin.'],
+    ['Yang nggak boleh', 'Jangan pakai layanan ini buat menipu, jual barang terlarang, atau buka data orang lain tanpa izin. Judi online dalam bentuk apa pun juga dilarang, termasuk promosinya, tautannya, dan jual chip atau koinnya.'],
     ['Kalau layanannya lagi gangguan', 'Kami kabarin kamu dan benerin secepat yang kami bisa.'],
     ['Kalau nggak sepakat', 'Kabarin kami dulu lewat Bantuan, biar dicari jalan tengahnya. Kalau belum ketemu juga, kamu berhak lapor ke Badan Penyelesaian Sengketa Konsumen di daerahmu.'],
     ['Mau berhenti', 'Boleh kapan aja. Unduh dulu catatan yang masih kamu perluin.'],
@@ -29,7 +29,7 @@ function babSyarat(): Aturan['bab'] {
 
 const PRIVASI: Aturan['bab'] = [
   ['Siapa kami', 'BantuUMKM, layanan buat nyatet jualan dan ngurus usaha di bantuumkm.id dan aplikasi HP. Ada yang mau ditanyain soal datamu? Tulis lewat halaman Kontak atau menu Bantuan.'],
-  ['Data yang kami simpan', 'Nama, nomor WA, email kalau kamu isi, dan data usahamu, misalnya barang, jualan, uang keluar, pelanggan, dan karyawan. Kalau kamu minta uang balik, nomor rekeningmu juga. Nomor HP pembeli nggak wajib diisi buat jualan biasa.'],
+  ['Data yang kami simpan', 'Nama, nomor WA, email kalau kamu isi, dan data usahamu, misalnya barang, jualan, uang keluar, catatan utang, pelanggan, dan karyawan. Kalau kamu minta uang balik, nomor rekeningmu juga. Nomor HP pembeli nggak wajib diisi buat jualan biasa.'],
   ['Data yang kecatat sendiri', 'Waktu ada yang coba masuk, kami catat jam dan alamat internetnya, supaya ketahuan kalau ada yang nebak-nebak sandi. Kalau kamu pakai aplikasi HP, nama HP-nya juga kecatat, buat jaga akunmu. Kuki cuma dipakai supaya kamu tetap masuk dan perangkatmu dikenali. Nggak ada iklan, dan datamu nggak kami jual.'],
   ['Buat apa', 'Biar akunmu bisa dipakai, catatan usahanya tersimpan, akunmu aman, dan kami bisa bantu kalau ada masalah.'],
   ['Kalau kamu karyawan', 'Usaha tempatmu kerja bisa lihat namamu, nomormu, jam masuk dan pulang, izin, dan jualan yang kamu catat. Kalau absennya pakai foto, wajahnya dicari di HP kamu sendiri. Yang dikirim cuma satu foto kecil, bukan videonya.'],
@@ -46,6 +46,7 @@ const PRIVASI: Aturan['bab'] = [
   ['Gimana kami jaga', 'Data dikirim lewat sambungan yang terkunci. Kata sandi nggak bisa kami baca. Nomor pelanggan, foto absen, dan nomor rekening dikunci lagi waktu disimpan. Kalau sampai ada data yang bocor, kami kabarin kamu dan bilang apa yang kena.'],
   ['Hak kamu', 'Kamu bisa minta salinan data, benerin yang salah, atau minta datanya dihapus. Kamu juga boleh berhenti pakai fitur yang butuh izinmu, kayak foto absen, AI, dan notifikasi.'],
   ['Kalau akunnya ditutup', 'Akun bisa kamu tutup sendiri dari Akunku. Ada waktu 30 hari buat berubah pikiran. Sesudah itu nama, nomor, alamat, foto, dan logo dihapus. Yang tersisa catatan angka tanpa nama, karena catatan uang perlu disimpan. Caranya ada di bantuumkm.id/tutup-akun.'],
+  ['Disimpan di mana', 'Server utama kami ada di Singapura, jadi datamu disimpan dan diproses di luar Indonesia. Layanan pihak lain yang kami sebut di halaman ini juga bisa memprosesnya di negara lain.'],
   ['Disimpan berapa lama', 'Catatan usahamu disimpan selama akunnya ada. Riwayat coba masuk dibuang sesudah 30 hari, dan pesan dari formulir situs dibuang 180 hari sesudah selesai dibalas.'],
   ['Salinan cadangan', 'Tiap hari catatan di server kami disalin, supaya nggak hilang kalau servernya rusak. Salinannya dikunci dulu sebelum disimpan, dan dibuang sendiri paling lama sesudah 90 hari. Jadi data yang udah dihapus masih bisa ada di salinan lama sampai waktunya dibuang. Kalau salinannya kami titip juga di Cloudflare, perusahaan penyimpanan dari luar negeri, yang dititip tetap yang terkunci dan mereka nggak bisa bukanya.'],
   ['Bukan buat anak-anak', 'BantuUMKM dibuat buat pemilik usaha dan karyawannya. Kami nggak sengaja ngumpulin data anak-anak.'],
@@ -54,6 +55,6 @@ const PRIVASI: Aturan['bab'] = [
 
 export const aturan = (yang: 'syarat' | 'privasi'): Aturan => yang === 'syarat'
   ? { judul: 'Syarat pemakaian', ringkas: 'Aturan mainnya, kami tulis sependek mungkin.', bab: babSyarat(), versi: formatPanjang(PENGATURAN.syaratVersi) }
-  : { judul: 'Kebijakan privasi', ringkas: 'Data apa yang kami pakai, buat apa, dan apa aja hak kamu.', bab: PRIVASI, versi: '31 Desember 2026' };
+  : { judul: 'Kebijakan privasi', ringkas: 'Data apa yang kami pakai, buat apa, dan apa aja hak kamu.', bab: PRIVASI, versi: '2 Januari 2027' };
 /** Ditulis di bawah isinya, di mana pun dibaca. */
 export const catatanAturan = (versi: string) => `Berlaku sejak ${versi}.`;

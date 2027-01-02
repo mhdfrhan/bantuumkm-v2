@@ -12,7 +12,10 @@ Diminta pemilik 31 Des 2026. **Sekarang tahap testing**, buat tester dan UMKM ny
 - [ ] **5. Kunci AI diganti** dan ketentuan pemakaiannya cocok buat production. Kunci lamanya pernah dikirim lewat chat.
 - [ ] **6. Cadangan dipulihkan sungguhan** ke database kosong di server, dicatat lamanya. Sekalian server sendiri dan pemantau dari luar, sebelum menerima uang.
 - [ ] **7. Admin Utama kedua**, supaya tim tidak terkunci di luar.
-- [ ] **8. Hukum:** NIB, tanda daftar PSE Komdigi, pajak, lalu syarat dan privasi dibaca orang yang paham.
+- [ ] **8. Hukum:** tanda daftar PSE Komdigi, pajak, lalu syarat dan privasi dibaca orang yang paham.
+  - [x] NIB perorangan terbit 2 Jan 2027, KBLI 62199, risiko menengah rendah. Dokumennya disimpan pemilik di luar repo.
+  - [ ] Kewajiban dari Sertifikat Standar: SOP keamanan data, struktur organisasi, sertifikat pelatihan, dan lapor data industri tiap 6 bulan.
+  - [ ] Jawaban OSS soal KBLI 58290, dan apakah fitur Toko online termasuk penyelenggara perdagangan elektronik.
 
 ### Yang dimatikan selama testing, nyalakan lagi waktu rilis
 Diminta pemilik 1 Jan 2027, supaya jatah gratis Resend dan nomor WA tidak terpakai. **Ikuti dari atas ke bawah.** Yang ditandai "admin" bisa dikerjakan pemilik sendiri tanpa memasang ulang.
@@ -284,7 +287,8 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 ## Play Store
 - [x] Naskah privasi dan syarat 31 Des 2026 terpasang di server asli, dan tulisan "Ini masih rancangan" sudah hilang.
 - [x] Tautan kebijakan privasi ada di keranjang toko online dan halaman booking, 31 Des 2026.
-- [ ] Lokasi server ditulis di kebijakan privasi, sesudah pemilik memastikan negaranya.
+- [x] Lokasi server (Singapura) dan larangan judi online ditulis di privasi dan syarat, 2 Jan 2027. Belum dipasang ke online. Kalau dipasang lewat tanggal itu, samakan dulu tanggal berlakunya.
+- [ ] Orang yang melaporkan toko belum bisa dibalas, karena formulirnya tidak meminta kontak. Permenkominfo 5/2020 Pasal 10 meminta laporan ditanggapi.
 - [ ] Kontak di admin diisi.
 - [ ] Kunci unggah dibuat pemilik, dan salinannya ada di dua tempat.
 - [ ] Usaha percobaan buat pemeriksa Google dibuat di server asli.

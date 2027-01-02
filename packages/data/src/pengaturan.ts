@@ -49,7 +49,7 @@ export const PENGATURAN = {
   saldo: { nyala: false, cairMin: 10000, rekeningJam: 24 },
   alat: { laporHari: 7, sampaiHari: 7, garansiHari: 7 },
   /** Tanggal naskah Syarat. Disimpan di tiap tagihan. */
-  syaratVersi: '2026-12-31',
+  syaratVersi: '2027-01-02',
 } as const;
 
 /** Yang masih bisa dibeli. Paket yang berhenti dijual tetap dikenal, karena ada yang masih memakainya. */
