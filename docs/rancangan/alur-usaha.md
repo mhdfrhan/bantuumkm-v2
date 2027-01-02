@@ -36,9 +36,9 @@ Acuannya [Blueprint v2 usaha](../blueprint-v2/usaha/) dan cerita pemilik. Isinya
 ## 2. Makanan & minuman
 | Kode | Alur | Urutannya | Bayarnya | Asal |
 |---|---|---|---|---|
-| M1 | **Bayar dulu, diantar ke meja** | Pesan di kasir → bayar → dapat nomor meja → dibikin → diantar ke meja → selesai | Di awal | Dari kamu |
+| M1 | **Bayar dulu, diantar ke meja** | Pesan di kasir → bayar → nomor mejanya dicatat, boleh kosong → dibikin → diantar ke meja → selesai | Di awal | Dari kamu |
 | M2 | **Bayar dulu, ambil sendiri** | Pesan di kasir → bayar → dapat nomor antrean → dibikin → nomornya dipanggil → diambil | Di awal | Dari kamu |
-| M3 | **Makan dulu, bayar di akhir** | Pilih meja → pesan → dimasak → diantar → boleh nambah → bayar, boleh dibagi → meja kosong lagi | Di akhir | Dari kamu |
+| M3 | **Makan dulu, bayar di akhir** | Pilih meja atau menunya dulu, mejanya boleh kosong → pesan → dimasak → diantar → boleh nambah → bayar, boleh dibagi → meja kosong lagi | Di akhir | Dari kamu |
 | M4 | **Pilih, bayar, langsung dibawa** | Pembeli sebut atau ambil pilihannya → dihitung → bayar → diserahkan. Tanpa meja dan tanpa layar dapur | Langsung | Planning |
 | M5 | **Pesan buat tanggal tertentu** | Pesan jumlah, tanggal, dan alamat → uang muka → batas ubah pesanan → belanja dan masak → diantar atau diambil → lunas | Uang muka, lalu dilunasi | Planning |
 | M6 | **Pesanan aplikasi** | Pesanan masuk dari aplikasi atau chat → nomornya dicatat → dibikin → kurir ambil → selesai | Lewat aplikasi, atau langsung kalau dari chat | Planning |
@@ -211,7 +211,7 @@ Tabel alurnya ada di satu tempat, `packages/data/src/alur.ts`, dan dipakai semua
 | Pengaturan | Kartu cara kerja: ganti yang utama, tambah, lepas, dan atur per cabang |
 | Form kerjaan | Muncul "Caranya gimana?" kalau alurnya lebih dari satu. Isiannya ikut alur yang dipilih |
 | Papan kerja | Tahap yang tidak dipakai dilewati. Kalau belum dibayar atau belum ada harganya, layar bayar atau harganya langsung terbuka |
-| Kasir makanan | Bayar dulu: nomor meja wajib, atau dapat nomor antrean. Bayar di akhir: pakai denah meja |
+| Kasir makanan | Bayar dulu: nomor meja boleh kosong sejak 2 Jan 2027, tanpa meja dipanggil pakai nomor nota. Bayar di akhir: pakai denah meja |
 
 ### Yang dijaga server
 - Alur usaha dan alur per cabang disimpan, dengan izin pemilik, dan dicatat siapa yang mengubah.

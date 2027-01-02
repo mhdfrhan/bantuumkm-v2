@@ -11,7 +11,7 @@ import { Panel } from '@bantu/ui/components/panel';
 import { rupiah } from '@bantu/ui/gerak';
 import { cn } from '@bantu/ui/lib/utils';
 import { urut } from '@bantu/ui/lib/urut';
-import { alurCabang, bolehBelakangan, type Alur } from '@bantu/data/alur';
+import { alurCabang, bolehBelakangan, kolomAlur, type Alur } from '@bantu/data/alur';
 import { hargaBerlaku } from '@bantu/data/harga';
 import { layakJual } from '@bantu/data/batch';
 import { angkaBiasa, dariRibu, idBaru, keRibu } from '@bantu/data/hitung';
@@ -23,7 +23,9 @@ import { BelumJelas, useNotaGantung } from '@/komponen/nota-gantung';
 import { BukaKasir } from '@/komponen/buka-kasir';
 import { bukaTahanan, DaftarTahanan, hitungKeranjang, jumlahSah, Keranjang, kirimBaris, kirimNota, NOTA_POLOS, rincianNota, tambahSatu, type AturanNota, type BarisKeranjang } from '@/komponen/keranjang';
 import { layanan } from '@/komponen/layanan';
+import { bunyi } from '@/komponen/bunyi';
 import { usePindai } from '@/komponen/pindai';
+import { PilihMeja } from '@/komponen/pilih-meja';
 import { MintaIzin } from '@/komponen/potongan';
 import { Ambil, useAmbil, useRuang } from '@/komponen/ruang';
 import { Susun } from '@/komponen/susun';
@@ -32,7 +34,7 @@ import { gambarBarang } from '@/komponen/tema';
 import { Lantai } from './kerja/lantai';
 
 /** Pesanan makan: dikirim ke dapur dulu, bayarnya belakangan, atau ditambahkan ke tagihan yang sudah jalan. */
-export type Pesanan = { meja: string | null; ke?: Kerjaan; bayarDulu?: boolean; /** Cara pesanan ini. Kosong berarti cara utama cabangnya. */ cara?: Alur; onBeres: () => void };
+export type Pesanan = { meja: string | null; /** Tagihan yang masih jalan per meja. Kalau mejanya dipilih, pesanannya ikut ke situ. */ tagihan?: Map<number, Kerjaan>; ke?: Kerjaan; bayarDulu?: boolean; /** Cara pesanan ini. Kosong berarti cara utama cabangnya. */ cara?: Alur; onBeres: () => void };
 
 export default function Kasir() {
   const { cabang, bisnis } = useRuang();
@@ -55,7 +57,7 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
   const [lihat, aturLihat] = useState(false);
   const [bayar, aturBayar] = useState(false);
   const [sibuk, aturSibuk] = useState(false);
-  const [aturan, aturAturan] = useState<AturanNota>(NOTA_POLOS);
+  const [aturan, aturAturan] = useState<AturanNota>(() => ({ ...NOTA_POLOS, meja: pesanan?.meja ?? undefined }));
   const [tahanId, aturTahanId] = useState<string | null>(null);
   const [panel, aturPanel] = useState<'simpan' | 'izin' | 'tahanan' | null>(null);
   const { aktif, bisnis, boleh, cabang, hak } = useRuang();
@@ -71,6 +73,7 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
   const kosongkan = () => { aturNomor(idBaru()); aturKeranjang([]); aturAturan(NOTA_POLOS); aturTahanId(null); };
   const nunggu = useNotaGantung();
   /* Kalau yang ternyata kecatat itu keranjang ini, isinya dikosongkan supaya nggak dijual dua kali. */
+  const notaSelesai = () => { tahanan.ulang(); orang.ulang(); onTerjual(); };
   const sudahMasuk = (masuk: string[]) => { if (masuk.includes(nomor)) kosongkan(); tahanan.ulang(); orang.ulang(); onTerjual(); };
   const sisaLayak = (b: Barang) => (aktif('kedaluwarsa') ? layakJual(b) : b.stok === null ? null : keRibu(b.stok));
   const tambah = (barang: Barang, s = barang.satuan[0]!.id) => aturKeranjang((k) => {
@@ -79,13 +82,20 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
   });
   const ubah = (i: number, isi: Partial<BarisKeranjang> | null) => aturKeranjang((k) => (isi ? k.map((b, n) => (n === i ? { ...b, ...isi } : b)) : k.filter((_, n) => n !== i)));
   const kirimNotanya = kirimNota(keranjang, aturan);
+  /* Mejanya boleh dipilih duluan, belakangan, atau nggak sama sekali. */
+  const pakaiMeja = !!pesanan && !pesanan.ke && aktif('meja') && kolomAlur(bisnis, cabang, pesanan.cara, 'meja');
+  const ke = pesanan?.ke ?? pesanan?.tagihan?.get(Number(aturan.meja));
   usePindai(pakaiKode(bisnis) && !!shift.data?.buka, (kode) => {
-    /* Waktu lagi bayar atau minta izin, keranjangnya nggak boleh berubah diam-diam. */
-    if (bayar || panel) { ingatkan('Tutup dulu yang lagi kebuka, baru pindai lagi'); return; }
+    /* Waktu lagi bayar atau minta izin, keranjangnya nggak boleh berubah diam-diam. Kalau udah lunas, pindaian berikutnya langsung buat pembeli berikutnya. */
+    const lunas = bayar && !keranjang.length;
+    const gagal = (pesan: string) => { bunyi(false); ingatkan(pesan); };
+    if ((bayar && !lunas) || panel) { gagal('Tutup dulu yang lagi kebuka, baru pindai lagi'); return; }
     const x = cariKode(jualan, kode);
-    if (!x) { ingatkan('Kode ini belum ada di daftar barang'); return; }
+    if (!x) { gagal('Kode ini belum ada di daftar barang'); return; }
     const sisa = sisaLayak(x.barang);
-    if (sisa !== null && sisa <= 0) { ingatkan(`${x.barang.nama} lagi habis`); return; }
+    if (sisa !== null && sisa <= 0) { gagal(`${x.barang.nama} lagi habis`); return; }
+    if (lunas) { aturBayar(false); notaSelesai(); }
+    bunyi(true);
     tambah(x.barang, x.satuan);
     kabari(`${x.barang.nama} masuk keranjang`);
   });
@@ -99,7 +109,7 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
   if (!jualan.length) return <Keadaan gambar="label" judul="Belum ada yang bisa dijual" tindakan={<Button asChild><Link href="/katalog">Isi jualanmu</Link></Button>}>Isi dulu barang atau menunya, nanti langsung muncul di sini.</Keadaan>;
   async function kirimDapur() {
     aturSibuk(true);
-    const h = pesanan!.ke ? await layanan.tambahPesanan(cabang, pesanan!.ke.id, kirimBaris(keranjang)) : await layanan.pesan(cabang, { isi: kirimBaris(keranjang), diskon: kirimNotanya.diskon, asal_harga: kirimNotanya.asal_harga, ongkir: kirimNotanya.ongkir, alur: pesanan!.cara?.kunci, rincian: { ...rincianNota(aturan), ...(pesanan!.meja && { meja: pesanan!.meja }) } });
+    const h = ke ? await layanan.tambahPesanan(cabang, ke.id, kirimBaris(keranjang)) : await layanan.pesan(cabang, { isi: kirimBaris(keranjang), diskon: kirimNotanya.diskon, asal_harga: kirimNotanya.asal_harga, ongkir: kirimNotanya.ongkir, alur: pesanan!.cara?.kunci, rincian: rincianNota(aturan) });
     aturSibuk(false);
     if (!h.ok) { ingatkan(Object.values(h.galat.isian)[0] ?? h.galat.pesan); return; }
     kosongkan(); aturLihat(false); kabari(`${h.data.nomor} udah masuk dapur`); onTerjual();
@@ -131,8 +141,10 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
   const lewatPelayan = !pesanan && cara.some((a) => a.kunci === 'T2');
   const pelayanDulu = lewatPelayan && cara[0]!.kunci === 'T2';
   const simpan = () => { if (nunggu.length) { ingatkan('Nota sebelumnya belum jelas kecatat. Tekan Cek lagi dulu, ya.'); return; } aturLihat(false); aturPanel('simpan'); };
-  const kirim = pesanan ? (pesanan.ke || bolehBelakangan(pesanan.cara) ? { teks: pesanan.bayarDulu ? 'Bikin dulu, bayar belakangan' : 'Kirim ke dapur', sibuk, onTekan: kirimDapur } : undefined) : pelayanDulu ? { teks: 'Kirim ke kasir', sibuk, onTekan: simpan } : undefined;
-  const isiKeranjang = <Keranjang isi={keranjang} hitung={hitung} aturan={aturan} onAturan={pesanan?.ke ? undefined : aturAturan} onUbah={ubah} pelanggan={pelanggan} petugas={petugas.data ?? []} sibuk={sibuk} onSimpan={!boleh('kasir') || pesanan?.ke || pesanan?.meja || pelayanDulu ? undefined : simpan} teksSimpan={lewatPelayan ? 'Kirim ke kasir' : undefined} kirim={kirim} utamaKirim={pelayanDulu || (!!kirim && !pesanan?.bayarDulu)} onBayar={pesanan?.ke || !boleh('kasir') ? undefined : keBayar} />;
+  const kirim = pesanan ? (ke || bolehBelakangan(pesanan.cara) ? { teks: ke ? 'Tambahin ke tagihan' : pesanan.bayarDulu ? 'Bikin dulu, bayar belakangan' : 'Kirim ke dapur', sibuk, onTekan: kirimDapur } : undefined) : pelayanDulu ? { teks: 'Kirim ke kasir', sibuk, onTekan: simpan } : undefined;
+  const isiKeranjang = <Keranjang isi={keranjang} hitung={hitung} aturan={aturan} onAturan={ke ? undefined : aturAturan} onUbah={ubah} pelanggan={pelanggan} petugas={petugas.data ?? []} sibuk={sibuk} onSimpan={!boleh('kasir') || ke || pesanan?.meja || pelayanDulu ? undefined : simpan} teksSimpan={lewatPelayan ? 'Kirim ke kasir' : undefined} kirim={kirim} utamaKirim={pelayanDulu || (!!kirim && !pesanan?.bayarDulu)} onBayar={ke || !boleh('kasir') ? undefined : keBayar} />;
+  /* Potongannya diatur di tagihan mejanya, jadi yang telanjur diisi di sini nggak ikut. */
+  const pilihMeja = pakaiMeja && <PilihMeja nilai={aturan.meja} tagihan={pesanan?.tagihan} onUbah={(meja) => aturAturan((a) => (pesanan?.tagihan?.has(Number(meja)) ? { ...NOTA_POLOS, meja } : { ...a, meja }))} />;
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[1fr_400px]">
       <div className="min-w-0">
@@ -161,9 +173,9 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
         </Susun>
         {!tampil.length && <p className="py-10 text-center text-lg">Nggak ketemu. Coba kata lain.</p>}
       </div>
-      <aside className="sticky top-3 hidden max-h-[max(420px,calc(100dvh-196px))] flex-col rounded-[2rem] bg-white p-6 xl:flex [&>*]:shrink-0" aria-label="Keranjang"><h2 className="pb-3 text-2xl font-extrabold tracking-[-0.035em]">{pesanan ? 'Pesanannya' : 'Keranjang'}</h2>{isiKeranjang}</aside>
+      <aside className="sticky top-3 hidden max-h-[max(420px,calc(100dvh-196px))] flex-col rounded-[2rem] bg-white p-6 xl:flex [&>*]:shrink-0" aria-label="Keranjang"><h2 className="pb-3 text-2xl font-extrabold tracking-[-0.035em]">{pesanan ? 'Pesanannya' : 'Keranjang'}</h2>{pilihMeja}{isiKeranjang}</aside>
       {keranjang.length > 0 && <button type="button" onClick={() => aturLihat(true)} className="fixed inset-x-4 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+84px)] z-30 flex min-h-16 animate-lompat items-center justify-between rounded-full bg-hijau px-7 text-lg font-bold text-white transition-[scale] duration-100 active:scale-98 lg:bottom-6 lg:left-[312px] xl:hidden"><span>{keranjang.length} jenis barang</span><span className="tabular-nums">{rupiah(hitung.tagihan)}</span></button>}
-      <Panel buka={lihat} onBuka={aturLihat} judul="Keranjang">{isiKeranjang}</Panel>
+      <Panel buka={lihat} onBuka={aturLihat} judul="Keranjang">{pilihMeja}{isiKeranjang}</Panel>
       <Panel buka={panel === 'tahanan'} onBuka={() => aturPanel(null)} judul={lewatPelayan ? 'Yang nunggu dibayar' : 'Keranjang yang disimpan'}><DaftarTahanan isi={tahanan.data?.isi ?? []} onBuka={bukaLagi} onHapus={async (t) => { const h = await layanan.hapusTahanan(cabang, t.id); if (h.ok) { if (t.id === tahanId) aturTahanId(null); tahanan.ulang(); kabari('Keranjangnya dipindah ke Sampah'); } else ingatkan(h.galat.pesan); }} />{panel === 'tahanan' && <SampahKeranjang onBalik={tahanan.ulang} />}</Panel>
       <Panel buka={panel === 'simpan'} onBuka={() => aturPanel(null)} tengah judul={lewatPelayan ? 'Kirim ke kasir' : 'Simpan dulu'} ket={lewatPelayan ? 'Muncul di tombol Nunggu bayar. Barangnya diserahin setelah dibayar, ya.' : 'Layani pembeli lain. Keranjangnya nggak hilang dan stoknya belum berkurang.'}>
         <Formulir tombol={lewatPelayan ? 'Kirim' : 'Simpan'} kirim={(d) => simpanKeranjang(d('nama'))} onBeres={() => kabari(lewatPelayan ? 'Udah masuk ke kasir' : 'Keranjangnya disimpan')}>{() => <Isian label="Punya siapa?" name="nama" opsional maxLength={40} autoComplete="off" placeholder="Misalnya: Bu Wati" />}</Formulir>
@@ -171,7 +183,7 @@ function Rak({ data, pesanan, onTerjual }: { data: Halaman<Barang>; pesanan?: Pe
       <Panel buka={panel === 'izin'} onBuka={() => aturPanel(null)} tengah judul="Harga ini perlu persetujuan" ket={`Total ${rupiah(hitung.tagihan)}. Begitu disetujui, keranjangnya muncul di tombol Disimpan.`}>
         <MintaIzin onKirim={async (alasan) => { const h = await simpanKeranjang(pelanggan.find((p) => p.id === aturan.pelanggan)?.nama ?? '', alasan); return h.ok ? null : Object.values(h.galat.isian)[0] ?? h.galat.pesan; }} />
       </Panel>
-      <Bayar key={String(bayar)} idKirim={nomor} buka={bayar} onBuka={aturBayar} nota={{ ...kirimNotanya, sales: aturan.sales || null, tahan_id: tahanId, rincian: rincianNota(aturan) }} total={hitung.total} meja={pesanan?.meja} cara={pesanan?.cara} pelanggan={pelanggan} onTerjual={kosongkan} onSelesai={() => { tahanan.ulang(); orang.ulang(); onTerjual(); }} />
+      <Bayar key={String(bayar)} idKirim={nomor} buka={bayar} onBuka={aturBayar} nota={{ ...kirimNotanya, sales: aturan.sales || null, tahan_id: tahanId, rincian: rincianNota(aturan) }} total={hitung.total} meja={aturan.meja} cara={pesanan?.cara} pelanggan={pelanggan} onTerjual={kosongkan} onSelesai={notaSelesai} />
     </div>
   );
 }

@@ -21,7 +21,7 @@ import { useRuang } from './ruang';
 
 export type BarisKeranjang = { barang: Barang; satuan: string; jumlah: string; catatan?: string; diskon?: Potongan | null; harga?: string; alasan?: string; senilai?: string };
 /** Yang berlaku untuk seluruh nota. `asal` adalah aplikasi pesan antar. */
-export type AturanNota = { diskon: Potongan | null; pelanggan: string; asal: string; sales: string; /** Nomor dari aplikasi pesan antar. */ app?: string; /** Angka polos. */ ongkir?: string };
+export type AturanNota = { diskon: Potongan | null; pelanggan: string; asal: string; sales: string; /** Nomor dari aplikasi pesan antar. */ app?: string; /** Nomor meja atau "Bungkus". Teks kosong berarti sengaja tanpa meja. */ meja?: string; /** Angka polos. */ ongkir?: string };
 export const NOTA_POLOS: AturanNota = { diskon: null, pelanggan: '', asal: '', sales: '' };
 export type HitunganKeranjang = { baris: BarisNota[]; awal: number; /** Harga barangnya aja. */ total: number; /** Layanan, ongkir, dan pajak. Pembulatan baru dihitung waktu milih cara bayar. */ tambahan: Tambahan[]; tagihan: number; salah: string | null };
 
@@ -31,7 +31,7 @@ const barisSah = (b: BarisKeranjang) => !!Number(b.senilai) || jumlahSah(b.jumla
 export const tambahSatu = (n: string, beda: number) => dariRibu(Math.max(keRibu(jumlahSah(n) ? desimal(n) : '0') + beda * 1000, 0)).replace('.', ',');
 export const kirimBaris = (isi: BarisKeranjang[]) => isi.map((b) => ({ barang_id: b.barang.id, satuan_id: b.satuan, jumlah: b.senilai ? '0' : desimal(b.jumlah), catatan: b.catatan, diskon: rapikanPotongan(b.diskon), harga: b.harga || null, alasan: b.alasan, senilai: b.senilai || null }));
 export const kirimNota = (isi: BarisKeranjang[], a: AturanNota): Pick<KirimJual, 'isi' | 'diskon' | 'pelanggan_id' | 'asal_harga' | 'ongkir'> => ({ isi: kirimBaris(isi), diskon: rapikanPotongan(a.diskon), pelanggan_id: a.pelanggan || null, asal_harga: a.asal || null, ...(Number(a.ongkir) > 0 && { ongkir: a.ongkir }) });
-export const rincianNota = (a: AturanNota): Record<string, string> => (a.app?.trim() ? { [PESANAN_APP]: a.app.trim() } : {});
+export const rincianNota = (a: AturanNota): Record<string, string> => ({ ...(a.app?.trim() && { [PESANAN_APP]: a.app.trim() }), ...(a.meja && { meja: a.meja }) });
 
 /** Angka di layar. Rumusnya sama persis dengan yang dipakai saat menyimpan, dan saat dibayar tetap dihitung ulang. */
 export function hitungKeranjang(isi: BarisKeranjang[], a: AturanNota, cara: { bertingkat: boolean; kelompok?: string | null; ramai?: CaraHarga['ramai']; biaya?: AturanBiaya }): HitunganKeranjang {
@@ -175,5 +175,5 @@ export function DaftarTahanan({ isi, onBuka, onHapus }: { isi: Tahanan[]; onBuka
 export function bukaTahanan(t: Tahanan, barang: Barang[]): { isi: BarisKeranjang[]; aturan: AturanNota } {
   const isi = t.isi.flatMap((x): BarisKeranjang[] => { const b = barang.find((y) => y.id === x.barang_id && !y.arsip); return b?.satuan.some((s) => s.id === x.satuan_id) ? [{ barang: b, satuan: x.satuan_id, jumlah: x.senilai ? '1' : x.jumlah.replace('.', ','), catatan: x.catatan, diskon: x.diskon, harga: x.harga ?? undefined, alasan: x.alasan, senilai: x.senilai ?? undefined }] : []; });
   if (isi.length < t.isi.length) ingatkan('Ada barang yang udah nggak dijual, jadi dilewati');
-  return { isi, aturan: { diskon: t.diskon, pelanggan: t.pelanggan_id ?? '', asal: t.asal_harga ?? '', sales: '', app: t.rincian[PESANAN_APP], ongkir: t.ongkir } };
+  return { isi, aturan: { diskon: t.diskon, pelanggan: t.pelanggan_id ?? '', asal: t.asal_harga ?? '', sales: '', app: t.rincian[PESANAN_APP], meja: t.rincian.meja, ongkir: t.ongkir } };
 }

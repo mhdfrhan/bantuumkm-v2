@@ -15,7 +15,7 @@ import { contoh, DARI_SERVER, hp, inti, simulasi } from './sumber';
 export { BATAS_JAM, contoh, DARI_SERVER, keTransaksi, stokKurang, type AntreNota };
 
 /** Pengaturan perangkat ini saja. Kunci otomatis mati dari awal supaya kasir yang ditinggal sebentar tetap bisa langsung melayani. */
-export const perangkat = buatSimpanan<{ printer: '58' | '80' | null; kunciSetelah: number; /** Alamat printer Bluetooth. */ alamat?: PrinterHp | null; /** HP ini dipakai sebagai perangkat yang mana di tiap cabang. */ sebagai?: Record<string, string> }>('perangkat', { printer: null, kunciSetelah: 0 });
+export const perangkat = buatSimpanan<{ printer: '58' | '80' | null; kunciSetelah: number; /** Alamat printer Bluetooth. */ alamat?: PrinterHp | null; /** Nota yang barusan dibayar langsung dicetak. */ otomatis?: boolean; /** HP ini dipakai sebagai perangkat yang mana di tiap cabang. */ sebagai?: Record<string, string> }>('perangkat', { printer: null, kunciSetelah: 0 });
 
 const galat = (pesan: string, kode = 'tanpa_internet'): Hasil<never> => ({ ok: false, galat: { kode, pesan, request_id: '', isian: {} } });
 const BUTUH = 'Bagian ini butuh internet. Sambungin dulu, ya.';

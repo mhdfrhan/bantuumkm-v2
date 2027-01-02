@@ -7,14 +7,14 @@ import { urut } from '@bantu/ui/lib/urut';
 import { cariAlur } from '@bantu/data/alur';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { PESANAN_APP } from '@bantu/data/khas';
-import { AREA_MEJA } from '@bantu/data/meja';
+import { AREA_MEJA, tanpaMeja } from '@bantu/data/meja';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { AturLayar } from '@/komponen/layar-dapur';
 import { Ambil, Terputus } from '@/komponen/ruang';
 import { isiKerjaan, JudulBagian, lama, useKerja, useKini, type Kerja } from './dasar';
 
 /** Pembeli atau kurir yang ambil sendiri, jadi dipanggil nomornya, bukan diantar. */
-export const diambil = (k: Kerjaan) => !!cariAlur(k.alur)?.diambil;
+export const diambil = (k: Kerjaan) => !!cariAlur(k.alur)?.diambil || tanpaMeja(k);
 const GERIGI = 'conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%';
 export const namaMeja = (k: Kerjaan) => { const n = k.rincian.meja ?? k.pelanggan ?? ''; return k.rincian[PESANAN_APP] ? k.rincian[PESANAN_APP] : !k.rincian.meja && diambil(k) ? k.nomor : /^\d+$/.test(n) ? `Meja ${n}` : n || 'Bungkus'; };
 const umur = (k: Kerjaan, kini: number) => kini - +new Date(k.jejak?.Konfirmasi ?? k.dibuat ?? kini);

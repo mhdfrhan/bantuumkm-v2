@@ -20,19 +20,20 @@ import { bolehCatatMakan } from '@bantu/data/meja';
 const isiMinta = (m: MintaMeja) => m.baris.map((b) => `${b.nama} ${b.jumlah}${b.catatan ? ` (${b.catatan})` : ''}`).join(', ');
 
 /** Tombol di denah dan kasir. Kalau ada yang nunggu, tulisannya jadi jumlahnya. */
-export function PermintaanMeja({ onMasuk }: { onMasuk: () => void }) {
+export function PermintaanMeja({ onMasuk, kendali }: { onMasuk: () => void; /** Dibuka dari tombol lain, jadi tombolnya sendiri nggak ditampilkan. */ kendali?: [boolean, (b: boolean) => void]; }) {
   const { cabang, bisnis, aktif, boleh, hak, kunciPaket } = useRuang();
   const bisa = aktif('meja') && (bolehCatatMakan(bisnis.pola, hak) || boleh('pesanan'));
   const jalan = bisa && !kunciPaket('pesan_meja');
   const dari = useAmbil(`minta-meja|${cabang}|${jalan}`, async (): Promise<Hasil<PermintaanMejaIni>> => (jalan ? layanan.permintaanMeja(cabang) : { ok: true, data: { buka: false, siap: false, isi: [] } }));
-  const [buka, aturBuka] = useState(false);
+  const sendiri = useState(false);
+  const [buka, aturBuka] = kendali ?? sendiri;
   const terima = !!dari.data?.buka;
   useKabar('meja', dari.ulang, terima);
   if (!bisa) return null;
   const nunggu = dari.data?.isi.filter((m) => m.status === 'menunggu') ?? [];
   return <>
     {nunggu.length > 0 ? <button type="button" onClick={() => aturBuka(true)} className="mb-5 flex min-h-20 w-full animate-naik items-center justify-between gap-4 rounded-[2rem] bg-peach px-7 py-5 text-left transition-[scale] ease-pegas active:scale-[0.98]"><span><b className="block text-xl font-extrabold tracking-[-0.03em]">{nunggu.length} pesanan nunggu diterima</b>Dari meja {[...new Set(nunggu.map((m) => m.meja))].join(', ')}</span><span className="font-bold">Cek</span></button>
-      : <div className="mb-4"><TombolFitur kunci="pesan_meja" teks="Pesan dari meja" ikon={<QrCodeIcon />} onBuka={() => aturBuka(true)} /></div>}
+      : !kendali && <div className="mb-4"><TombolFitur kunci="pesan_meja" teks="Pesan dari meja" ikon={<QrCodeIcon />} onBuka={() => aturBuka(true)} /></div>}
     <Panel buka={buka} onBuka={aturBuka} judul="Pesan dari meja" ket="Pembeli scan QR di mejanya. Belum masuk dapur sebelum kamu terima.">{buka && <Isi dari={dari} onMasuk={onMasuk} />}</Panel>
   </>;
 }

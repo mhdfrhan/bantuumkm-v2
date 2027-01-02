@@ -70,9 +70,11 @@ export function Bayar({ idKirim, buka, onBuka, nota: kiriman, total: semula, mej
     aturNota({ t: h.data, diterima });
     onTerjual();
   }
+  /* Tanpa nomor meja, yang dipanggil nomor notanya. */
+  const diantar = !alur?.diambil && /\d/.test(nota?.t.rincian.meja ?? '');
   if (nota) return (
     <Panel buka={buka} onBuka={(b) => { onBuka(b); if (!b) onSelesai(); }} judul={Number(nota.t.utang) ? 'Udah dicatat' : 'Lunas!'} ket={Number(nota.t.utang) ? `${nota.t.pelanggan} masih punya sisa ${rupiah(Number(nota.t.utang))}.` : Number(nota.t.kembalian) ? `Kembaliannya ${rupiah(Number(nota.t.kembalian))}` : 'Uangnya pas.'}>
-      {alur?.lunas && <p className="animate-lompat rounded-[1.75rem] bg-terang p-6 text-center">{alur.diambil ? 'Nomor antreannya' : 'Diantar ke meja'}<b className="block text-6xl leading-tight font-extrabold tracking-[-0.055em] tabular-nums">{alur.diambil ? nota.t.nomor : nota.t.rincian.meja}</b>{alur.diambil ? 'Dipanggil kalau udah jadi.' : `Nota ${nota.t.nomor}`}</p>}
+      {alur?.lunas && <p className="animate-lompat rounded-[1.75rem] bg-terang p-6 text-center">{diantar ? 'Diantar ke meja' : 'Nomor antreannya'}<b className="block text-6xl leading-tight font-extrabold tracking-[-0.055em] tabular-nums">{diantar ? nota.t.rincian.meja : nota.t.nomor}</b>{diantar ? `Nota ${nota.t.nomor}` : 'Dipanggil kalau udah jadi.'}</p>}
       {daftarWadah(bisnis).length > 0 && pelanggan.length > 0 && boleh('pelanggan') && (wadah === 'isi'
         ? <section className="rounded-3xl bg-biru p-5"><h3 className="pb-3 text-lg font-extrabold">Wadahnya gimana?</h3><FormWadah pelanggan={pelanggan} awal={{ pelanggan_id: nota.t.pelanggan_id, tukar: Math.min(Math.trunc((nota.t.baris).reduce((a, b) => a + keRibu(b.jumlah), 0) / 1000), 99) }} onBeres={(p) => { aturWadah(p.wadah?.length ? `${p.nama} sekarang bawa ${tulisWadah(p)}` : `${p.nama} nggak bawa wadah`); onTerjual(); }} /></section>
         : wadah === 'tanya' ? <Button variant="secondary" onClick={() => aturWadah('isi')}>Catat {daftarWadah(bisnis).map((w) => w.nama.toLowerCase()).join(' atau ')} yang dibawa</Button> : <p role="status" className="rounded-2xl bg-mint px-5 py-4 font-bold">{wadah}</p>)}

@@ -1,6 +1,14 @@
 # Catatan kemajuan
 Terbaru di atas. Yang dicatat hanya tugas besar, keamanan, dan perubahan perilaku.
 
+## 2 Jan 2027 — Nomor meja opsional, pemindai di HP, dan cetak langsung dari web
+- **Permintaan pemilik:** nomor meja boleh dipilih dulu, belakangan, atau tidak sama sekali dalam satu alur. Pemindai langsung jalan tanpa menekan kolom cari. Cetak langsung ke printer struk, bukan cuma 58 mm. Acuannya Escaluc OS. Denah mejanya dilonggarkan karena terlalu padat.
+- **Meja:** M1 tidak lagi mewajibkan meja, M3 punya "Pilih menu dulu". Tanpa meja dipanggil pakai nomor nota, dan mejanya bisa dikasih belakangan. Kalau meja yang dipilih masih punya tagihan, pesanannya masuk ke tagihan itu, sama seperti QR meja.
+- **Pemindai:** di web ada bunyi benar dan salah, dan pindaian sesudah lunas langsung membuka keranjang baru. Di Android pemindai USB dan Bluetooth ditangkap `PembacaAlat.kt`, butuh APK baru.
+- **Printer web:** `apps/dashboard/komponen/printer.ts`, lewat port komputer atau Bluetooth hemat daya, cuma di Chrome dan Edge. Pilihannya diingat per komputer. Isi kertasnya satu sumber dengan aplikasi (`packages/data/src/isi-struk.ts`). Tanpa printer tersambung, cetaknya tetap lewat jendela browser.
+- **Denah:** saringan keadaan, tampilan, atur meja, dan pesan lewat QR dipindah ke satu tombol Atur.
+- **Kendala tersisa:** printer dan pemindai asli belum dicoba. Printer Bluetooth di browser perlu dipilih lagi sesudah halamannya dimuat ulang.
+
 ## 31 Des 2026 — Toko online dibuka, dan syarat production dikumpulkan
 - **Keputusan pemilik:** tetap tahap testing dengan pembayaran simulasi. Toko online dibuka buat semua usaha.
 - **Pekerjaan:** migrasi 00069 membuka penjualannya. Tim dikabari lewat email kalau ada toko yang menunggu dicek, paling sering sehari sekali. Tautan privasi dipasang di keranjang toko dan halaman booking. Jawaban AI soal toko online disesuaikan.

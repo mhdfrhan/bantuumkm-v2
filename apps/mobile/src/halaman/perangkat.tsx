@@ -35,7 +35,7 @@ const BANTUAN: [string, string][] = [
 export default function HpIni() {
   const { bisnis, peran, cabang, user, boleh } = useRuang();
   const { putus, sejak, isi, hasil, halangan, macet } = antrean.usePakai();
-  const { printer, kunciSetelah, alamat, sebagai } = perangkat.usePakai();
+  const { printer, kunciSetelah, alamat, sebagai, otomatis } = perangkat.usePakai();
   const [contoh, aturContoh] = useState(false);
   const { kunciLayar, gantiPetugas } = useKunci();
   const [sibuk, aturSibuk] = useState(false);
@@ -100,6 +100,7 @@ export default function HpIni() {
             {printer === '58' && <T s={16} w="sekunder">Pas buat printer 58 mm, kayak CMT-58 (RPP02N) dan Iware C58BT-PRO.</T>}
             {ADA_ALAT ? alamat ? <Kotak alas="mint" r={22} p={16} gap={12}><View><B>{alamat.nama}</B><T s={16}>Dipakai buat nyetak nota dari HP ini</T></View><Kotak baris lipat gap={8}><Tombol gaya="putih" mati={sibuk} teks={sibuk ? 'Lagi nyetak' : 'Tes cetak'} onTekan={() => void tes()} /><Tombol gaya="polos" teks="Ganti printer" onTekan={() => void cariAlat()} /></Kotak></Kotak>
               : <Tombol gaya="kedua" mati={nyari} teks={nyari ? 'Lagi nyari' : 'Sambungin printer'} onTekan={() => void cariAlat()} /> : null}
+            {ADA_ALAT && !!alamat && <Saklar judul="Langsung cetak habis bayar" nyala={!!otomatis} onUbah={(n) => { perangkat.ubah((x) => ({ ...x, otomatis: n })); }} />}
             {contoh ? <KertasCetak kertas={printer} isi={CONTOH(bisnis.nama)} /> : null}
             <Tombol gaya="polos" teks={contoh ? 'Tutup contoh' : 'Lihat contoh cetak'} onTekan={() => aturContoh(!contoh)} />
           </>}</Kartu>

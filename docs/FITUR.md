@@ -671,9 +671,9 @@ Waktu daftar, pilih jenis usaha dan cara kerjanya. Satu usaha boleh memakai lebi
 
 | Cara | Urutannya | Bayarnya |
 |---|---|---|
-| **Bayar dulu, diantar ke meja** | Pesan di kasir → bayar → dapat nomor meja → dibikin → diantar ke meja → selesai | Di awal |
+| **Bayar dulu, diantar ke meja** | Pesan di kasir → bayar → nomor mejanya dicatat, boleh kosong → dibikin → diantar ke meja → selesai | Di awal |
 | **Bayar dulu, ambil sendiri** | Pesan di kasir → bayar → dapat nomor antrean → dibikin → nomornya dipanggil → diambil | Di awal |
-| **Makan dulu, bayar di akhir** | Pilih meja → pesan → dimasak → diantar → boleh nambah → bayar, boleh dibagi → meja kosong lagi | Di akhir |
+| **Makan dulu, bayar di akhir** | Pilih meja atau menunya dulu, mejanya boleh kosong → pesan → dimasak → diantar → boleh nambah → bayar, boleh dibagi → meja kosong lagi | Di akhir |
 | **Pilih, bayar, langsung dibawa** | Pembeli sebut atau ambil pilihannya → dihitung → bayar → diserahkan. Tanpa meja dan tanpa layar dapur | Langsung |
 | **Pesan buat tanggal tertentu** | Pesan jumlah, tanggal, dan alamat → uang muka → batas ubah pesanan → belanja dan masak → diantar atau diambil → lunas | Uang muka, lalu dilunasi |
 | **Pesanan aplikasi** | Pesanan masuk dari aplikasi atau chat → nomornya dicatat → dibikin → kurir ambil → selesai | Lewat aplikasi, atau langsung kalau dari chat |

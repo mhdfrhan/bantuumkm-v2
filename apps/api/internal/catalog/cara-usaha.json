@@ -3,7 +3,7 @@
   {"kunci":"T2","pola":"retail","nama":"Dilayani dulu, bayar di kasir","papan":""},
   {"kunci":"T3","pola":"retail","nama":"Pesan dulu, diambil atau diantar","papan":"pesanan","lunas":"Selesai","modul":["kirim"],"ambil":true},
   {"kunci":"T4","pola":"retail","nama":"Pesanan marketplace","papan":"pesanan","lunas":"Selesai","modul":["kirim"],"wajib":{"khas.pesanan_app":"Isi dulu nomor pesanannya."}},
-  {"kunci":"M1","pola":"fnb","nama":"Bayar dulu, diantar ke meja","papan":"dapur","lunas":"Siapkan","modul":["meja"],"wajib":{"meja":"Kasih nomor mejanya dulu."}},
+  {"kunci":"M1","pola":"fnb","nama":"Bayar dulu, diantar ke meja","papan":"dapur","lunas":"Siapkan","modul":["meja"]},
   {"kunci":"M2","pola":"fnb","nama":"Bayar dulu, ambil sendiri","papan":"dapur","lunas":"Siapkan"},
   {"kunci":"M3","pola":"fnb","nama":"Makan dulu, bayar di akhir","papan":"dapur","modul":["meja"]},
   {"kunci":"M4","pola":"fnb","nama":"Pilih, bayar, langsung dibawa","papan":""},

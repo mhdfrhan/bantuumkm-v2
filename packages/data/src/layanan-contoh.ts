@@ -4762,7 +4762,7 @@ function denganArea(b: Bisnis, cabangId: string, rincian: Record<string, string>
   return area ? { ...sisa, [AREA_MEJA]: area } : sisa;
 }
 function kerjaDapur(b: Bisnis, cabangId: string, nomor: string, t: Pick<Transaksi, 'ringkas' | 'total' | 'baris' | 'rincian'>, dibayar: number): Kerjaan {
-  return { id: idBaru(), cabang_id: cabangId, modul: 'dapur', nomor, judul: t.ringkas, pelanggan: t.rincian.meja ?? 'Bungkus', tahap: cariPola('fnb').alur[1]!, mulai: null, tenggat: null, petugas: null, barang: structuredClone(t.baris), rincian: denganArea(b, cabangId, t.rincian), total: t.total, dibuat: sekarang(), dibayar: String(dibayar), status_bayar: statusBayar(dibayar, Number(t.total)), stok_keluar: false, stok_masuk: false, dibatalkan: null };
+  return { id: idBaru(), cabang_id: cabangId, modul: 'dapur', nomor, judul: t.ringkas, pelanggan: t.rincian.meja || 'Bungkus', tahap: cariPola('fnb').alur[1]!, mulai: null, tenggat: null, petugas: null, barang: structuredClone(t.baris), rincian: denganArea(b, cabangId, t.rincian), total: t.total, dibuat: sekarang(), dibayar: String(dibayar), status_bayar: statusBayar(dibayar, Number(t.total)), stok_keluar: false, stok_masuk: false, dibatalkan: null };
 }
 const bolehAturHarga = (i: Izin) => i.peran.id === PEMILIK || i.peran.khusus.includes('harga');
 function periksaPelanggan(i: Izin, isi: Pick<Pelanggan, 'nama' | 'nomor_wa'> & Partial<Pick<Pelanggan, 'batas' | 'kelompok' | 'alamat' | 'catatan'>>): Pick<Pelanggan, 'nama' | 'nomor_wa' | 'batas'> & Partial<Pelanggan> | Gagal {

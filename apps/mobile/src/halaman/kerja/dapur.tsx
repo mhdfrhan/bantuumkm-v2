@@ -4,7 +4,7 @@ import { CheckIcon } from 'lucide-react-native';
 import { cariAlur } from '@bantu/data/alur';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { PESANAN_APP } from '@bantu/data/khas';
-import { AREA_MEJA } from '@bantu/data/meja';
+import { AREA_MEJA, tanpaMeja } from '@bantu/data/meja';
 import type { Kerjaan } from '@bantu/data/tipe';
 import { B, Kotak, T, Tekan, Tombol } from '@/ui/dasar';
 import { Keadaan } from '@/ui/daftar';
@@ -17,7 +17,7 @@ import { Ambil, Terputus } from '@/komponen/ruang';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, Sepi, useKerja, useKini, type Kerja } from './dasar';
 
 /** Pembeli atau kurir yang ambil sendiri, jadi dipanggil nomornya, bukan diantar. */
-export const diambil = (k: Kerjaan) => !!cariAlur(k.alur)?.diambil;
+export const diambil = (k: Kerjaan) => !!cariAlur(k.alur)?.diambil || tanpaMeja(k);
 export const namaMeja = (k: Kerjaan) => { const n = k.rincian.meja ?? k.pelanggan ?? ''; return k.rincian[PESANAN_APP] ? k.rincian[PESANAN_APP] : !k.rincian.meja && diambil(k) ? k.nomor : /^\d+$/.test(n) ? `Meja ${n}` : n || 'Bungkus'; };
 /** Meja, dapur, dan bayaran dibaca jadi satu keadaan yang gampang dilihat pelayan. */
 export function keadaan(k: Kerjaan): { teks: string; alas: Warna; urutan: number } {

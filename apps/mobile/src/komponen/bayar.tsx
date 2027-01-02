@@ -64,6 +64,8 @@ export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: 
   const adaNanti = cara === 'nanti' || (campur && sisanya === 'nanti');
   const diterima = Number(uang || 0) || (total === 0 ? 0 : campur ? tunai : 0);
   const kurang = (tunai > 0 && diterima < tunai) || (adaNanti && !orang) || (campur && (tunai <= 0 || lain <= 0));
+  /* Tanpa nomor meja, yang dipanggil nomor notanya. */
+  const diantar = !alur?.diambil && /\d/.test(nota?.t.rincian.meja ?? '');
   async function kirim() {
     if (kunci.current) return;
     /* Dicek sebelum uangnya diterima. Tanpa internet, servernya baru bisa nolak belakangan. */
@@ -88,7 +90,7 @@ export function Bayar({ idKirim, ringkas, meja, cara: alur, buka, onBuka, nota: 
     const selesai = () => { onBuka(false); onSelesai(); };
     return (
       <Panel buka={buka} onBuka={(b) => { if (!b) selesai(); }} judul={utang ? 'Udah dicatat' : 'Lunas!'} ket={utang ? `${nota.t.pelanggan} masih punya sisa ${rupiah(utang)}.` : diHp ? 'Kesimpen di HP ini, dikirim begitu internetnya nyambung.' : undefined} kaki={<Tombol u="besar" teks="Pembeli berikutnya" onTekan={selesai} />}>
-        {!!alur?.lunas && !diHp && <Lompat><Kotak alas="krem" r={24} p={20} tengah><T rata="center">{alur.diambil ? 'Nomor antreannya' : 'Diantar ke meja'}</T><T x s={54} angka rata="center">{alur.diambil ? nota.t.nomor : nota.t.rincian.meja}</T><T rata="center">{alur.diambil ? 'Dipanggil kalau udah jadi.' : `Nota ${nota.t.nomor}`}</T></Kotak></Lompat>}
+        {!!alur?.lunas && !diHp && <Lompat><Kotak alas="krem" r={24} p={20} tengah><T rata="center">{diantar ? 'Diantar ke meja' : 'Nomor antreannya'}</T><T x s={54} angka rata="center">{diantar ? nota.t.rincian.meja : nota.t.nomor}</T><T rata="center">{diantar ? `Nota ${nota.t.nomor}` : 'Dipanggil kalau udah jadi.'}</T></Kotak></Lompat>}
         {!utang && <Lompat><Kotak alas="terang" r={24} px={20} py={16}><T>{kembali ? 'Kembaliannya' : 'Uangnya pas'}</T>{kembali > 0 && <T x s={46} angka>{rupiah(kembali)}</T>}</Kotak></Lompat>}
         {!diHp && daftarWadah(bisnis).length > 0 && pelanggan.length > 0 && boleh('pelanggan') && (wadah === 'isi'
           ? <Kotak alas="biru" r={24} p={16} gap={14}><T x s={20}>Wadahnya gimana?</T><FormWadah pelanggan={pelanggan} awal={{ pelanggan_id: nota.t.pelanggan_id, tukar: Math.min(Math.trunc(nota.t.baris.reduce((a, b) => a + keRibu(b.jumlah), 0) / 1000), 99) }} onBeres={(p) => { aturWadah(p.wadah?.length ? `${p.nama} sekarang bawa ${tulisWadah(p)}` : `${p.nama} nggak bawa wadah`); onTerjual(); }} /></Kotak>

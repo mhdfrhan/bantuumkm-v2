@@ -186,7 +186,7 @@ Diminta pemilik 22 Des 2026. Cek langsung ke sumber resmi waktu itu juga, karena
 - [x] Peran buatan pemilik disimpan dan diperiksa server, tidak bisa memberi lebih dari miliknya, dan perubahannya tercatat. Task T04, ujinya lulus lagi 30 Des 2026.
 - [ ] Undangan karyawan terkirim sendiri. Sekarang tautannya disalin. Perangkat dan foto barang di toko online sudah bisa, foto barang di kasir belum dicek.
 - [ ] QRIS dan transfer masih dicek manual oleh kasir.
-- [ ] Cetak struk dan surat jalan ke printer asli. Di web lewat cetak browser, di aplikasi baru contoh hasilnya.
+- [ ] Cetak struk dan surat jalan ke printer asli. Web dan aplikasi sudah bisa langsung ke printer 58 dan 80 mm, tapi baru dicoba dengan printer tiruan.
 - [x] Aplikasi: jual tanpa internet, pindai kamera, dan PIN tiap orang sudah sungguhan sejak Fase 8, 27 Des 2026. Lulus di emulator dan lawan server asli yang dimatikan. HP asli masih ada di bagian "Dites ulang".
 - [x] Tombol coba usaha contoh tidak ikut di versi rilis aplikasi. `contoh` kosong kalau datanya dari server (`apps/mobile/src/lib/sumber.ts`).
 - [x] Server menegakkan aturan MOB-02: unit sewa tidak dobel, pesanan grosir tidak diterima sebelum lengkap, jaminan kembali sebelum sewa ditutup, bahan terpakai masuk barang rusak, dan pulsa tidak dikirim ulang selama statusnya belum pasti. 25 Des 2026.
@@ -279,7 +279,7 @@ Keputusan pemilik 23 Des 2026: selama masih tampilan, cukup dicatat di sini.
 - [ ] Admin yang belum dicoba di layar: tambah dan hapus fitur, simpan tawaran, lepas fitur, tambah hari, perpanjang satu fitur, jual per cabang, jual set komplit, batal pesanan, unduh CSV, persetujuan dua orang, tambah orang dan peran, batal nota, lebar 1440. Aturan datanya sudah diuji, kecuali unduh CSV.
 - [ ] Tampilan HP dicoba di HP asli, terutama Riwayat, Pelanggan, dan Belanja yang susunan barisnya diubah 24 Des 2026.
 - [ ] Absen foto muka di HP murah asli: kecepatan, cahaya redup, berjilbab, berkacamata, dan bermasker. Sekarang baru dicoba dengan gambar.
-- [ ] Scanner barcode USB dan Bluetooth asli, di layar Barang, Kasir, Stok, dan Belanja. Sekarang baru ketikan tiruan.
+- [ ] Scanner barcode USB dan Bluetooth asli, di layar Barang, Kasir, Stok, dan Belanja, juga di kasir aplikasi Android. Sekarang baru ketikan tiruan.
 - [ ] Dua orang mengubah data yang sama bersamaan, dan internet putus di tengah jalan.
 - [x] Syarat menjelaskan bahwa tim BantuUMKM bisa membuka data usaha untuk membantu. Kebijakan privasi sudah.
 - [ ] Formulir modul khusus benar-benar terkirim ke tim.

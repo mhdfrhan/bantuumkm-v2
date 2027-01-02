@@ -25,6 +25,7 @@ import (
 const (
 	kitchen  = "dapur"
 	takeaway = "Bungkus"
+	noSeat   = "Tanpa meja"
 	table    = "meja"
 )
 
@@ -57,6 +58,8 @@ func (s Service) ticket(ctx context.Context, p *workspace.Place, b *sales.Bill, 
 	name := takeaway
 	if at := w.details[table]; at != "" {
 		name = workspace.Cut(at, 80)
+	} else if way != nil && slices.Contains(way.Modules, table) {
+		name = noSeat // nomor mejanya boleh kosong, jadi belum tentu dibawa pulang
 	}
 	w.o.CustomerName, w.o.Customer = &name, name
 	return w, w.recount()

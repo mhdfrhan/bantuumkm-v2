@@ -1,5 +1,5 @@
 'use client';
-import { useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { PrinterIcon } from 'lucide-react';
 import { Button } from '@bantu/ui/components/button';
 import { Struk } from '@bantu/ui/components/struk';
@@ -11,20 +11,23 @@ import { sosmedNota } from '@bantu/data/nota';
 import { cariKhas } from '@bantu/data/khas';
 import { cariModul } from '@bantu/data/peta';
 import { barisPoin, tulisPoin } from '@bantu/data/poin';
-import type { CaraBayar, Transaksi } from '@bantu/data/tipe';
+import { isiStrukNota, NAMA_CARA } from '@bantu/data/isi-struk';
+import type { Transaksi } from '@bantu/data/tipe';
 import { formatJam, formatPanjang } from './alat';
-import { cetak } from './cetak';
+import { AturPrinter, useCetak } from './atur-printer';
 import { KirimNota } from './kirim-nota';
 import { layanan } from './layanan';
 import { useAmbil, useRuang } from './ruang';
 
-export const NAMA_CARA: Record<CaraBayar, string> = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', nanti: 'Bayar nanti' };
+export { NAMA_CARA };
 /** Logo usaha buat dicetak. Diambil sekali, lalu diingat sampai logonya ganti. */
 export function useLogo(): string | undefined {
   const { bisnis } = useRuang();
   const ada = bisnis.nota.logo;
   return useAmbil(`logo|${ada ?? ''}`, async () => (ada ? layanan.logoUsaha(bisnis.id) : { ok: true as const, data: '' })).data || undefined;
 }
+const pernah = new Set<string>();
+const sekali = (id: string) => !pernah.has(id) && !!pernah.add(id);
 /** Isi nota dibaca dari catatan transaksinya, bukan dari keranjang yang sedang terbuka. */
 export const namaBayar = (t: Pick<Transaksi, 'bayar' | 'cara_bayar' | 'total'>) => bagianBayar(t).map((b) => NAMA_CARA[b.cara]).join(' + ');
 export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tunai?: number; kembalian?: number; /** Dibuka dari riwayat, bukan yang barusan dibayar. */ lama?: boolean }) {
@@ -37,8 +40,15 @@ export function StrukNota({ t, tunai, kembalian = 0, lama }: { t: Transaksi; tun
   const tempat = bisnis.cabang.length > 1 ? `${bisnis.cabang.find((c) => c.id === cabang)!.nama}, ` : '';
   const rincian = Object.entries(t.rincian).filter(([, n]) => n);
   const lembar = useRef<HTMLDivElement>(null);
+  const printer = useCetak();
+  const [atur, aturAtur] = useState(false);
+  const cetak = () => printer.cetak(isiStrukNota(t, bisnis, cabang, { rupiah, formatPanjang, formatJam }, tunai, kembalian), lembar.current, logo);
+  /* Cuma sekali, cuma buat yang barusan dibayar, dan cuma kalau dinyalain di komputer ini. */
+  const sendiri = useEffectEvent(() => { if (!lama && printer.pakai?.otomatis && sekali(t.id)) void cetak(); });
+  useEffect(() => { const n = window.setTimeout(sendiri, 0); return () => window.clearTimeout(n); }, []);
   /* Yang barusan dibayar tombolnya di atas, karena itu yang ditunggu pembelinya. */
-  const aksi = <div className="grid grid-cols-2 gap-2 [&_[data-slot=button]]:max-sm:px-2"><Button variant="secondary" className={t.jenis === 'titipan' ? 'col-span-full' : undefined} onClick={() => cetak(lembar.current, bisnis.cabang.find((c) => c.id === cabang)?.perangkat?.find((p) => p.printer)?.printer)}><PrinterIcon />Cetak nota</Button>{t.jenis !== 'titipan' && <KirimNota jenis="transaksi" nota={t} teks="Kirim nota" bisaMatiin={lama} />}</div>;
+  const aksi = <div className="grid grid-cols-2 gap-2 [&_[data-slot=button]]:max-sm:px-2"><Button variant="secondary" className={t.jenis === 'titipan' ? 'col-span-full' : undefined} disabled={printer.sibuk} onClick={() => void cetak()}><PrinterIcon />{printer.sibuk ? 'Lagi nyetak' : 'Cetak nota'}</Button>{t.jenis !== 'titipan' && <KirimNota jenis="transaksi" nota={t} teks="Kirim nota" bisaMatiin={lama} />}
+    <button type="button" onClick={() => aturAtur(true)} className="col-span-full min-h-11 text-base font-bold underline underline-offset-4">{printer.pakai ? `Printer: ${printer.pakai.nama}, ${printer.pakai.kertas} mm` : 'Sambungin printer struk'}</button><AturPrinter buka={atur} onBuka={aturAtur} /></div>;
   return (<div className="grid gap-3">{!lama && aksi}<div ref={lembar}>
     <Struk gaya={bisnis.nota.gaya} bentuk={hias?.bentuk} logo={logo} tagline={hias?.tagline} sosmed={sosmedNota(hias)} penutup={bisnis.nota.penutup}
       nama={bisnis.nama} ket={[bisnis.nota.alamat, bisnis.nota.telepon, `${tempat}${formatPanjang(t.waktu)} ${formatJam(t.waktu)}`, t.nomor].filter(Boolean).join('\n')}

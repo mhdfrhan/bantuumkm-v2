@@ -46,6 +46,7 @@ private class FotoGagal(sebab: String) : CodedException("FOTO", sebab, null)
 /** Bluetooth biasa (SPP) buat printer struk, dan mengecilkan foto absen. Nggak ada data yang keluar dari HP lewat sini selain ke printer yang dipilih. */
 class AlatKasirModule : Module() {
   private val giliran = Mutex()
+  private val pemindai = PembacaAlat { kode -> sendEvent("onKode", mapOf("kode" to kode)) }
   private val context: Context get() = requireNotNull(appContext.reactContext)
   private val adapter: BluetoothAdapter? get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
 
@@ -54,6 +55,14 @@ class AlatKasirModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AlatKasir")
+    Events("onKode")
+
+    /** Pemindai yang dicolok atau lewat Bluetooth. Dinyalain layar kasir, dimatiin begitu layarnya ditinggal. */
+    Function("pindai") { nyala: Boolean ->
+      appContext.currentActivity?.let { layar -> layar.runOnUiThread { pemindai.pasang(layar); pemindai.nyala = nyala } }
+      Unit
+    }
+    OnActivityEntersForeground { appContext.currentActivity?.let(pemindai::pasang) }
 
     AsyncFunction("siap") {
       val a = adapter

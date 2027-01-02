@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import { ArrowLeftIcon, BanknoteIcon, BellRingIcon, CheckIcon, ChefHatIcon, PlusIcon, type LucideIcon } from 'lucide-react-native';
+import { ArrowLeftIcon, BanknoteIcon, BellRingIcon, CheckIcon, ChefHatIcon, PlusIcon, QrCodeIcon, SlidersHorizontalIcon, type LucideIcon } from 'lucide-react-native';
 import { alurCabang, alurKasir, bolehBelakangan } from '@bantu/data/alur';
 import { selisihBulat, TANPA_ATURAN } from '@bantu/data/biaya-nota';
 import { hitungNota, nilaiAwal, persenPotongan, tambahanBaris } from '@bantu/data/harga';
 import { angkaBiasa } from '@bantu/data/hitung';
 import { biasanyaTerpakai } from '@bantu/data/sebagian';
-import { areaCabang, bolehCatatMakan, denahMeja, nomorMeja, semuaMeja } from '@bantu/data/meja';
+import { areaCabang, bolehCatatMakan, BUNGKUS as DIBUNGKUS, denahMeja, nomorMeja, sebutMeja, semuaMeja, tagihanMeja, tanpaMeja } from '@bantu/data/meja';
 import type { Kerjaan, Potongan } from '@bantu/data/tipe';
 import { angkaSaja } from '@/lib/format';
 import { rapikanPotongan } from '@/lib/keranjang';
@@ -30,6 +30,7 @@ import { Ambil, useRuang } from '@/komponen/ruang';
 import { Etalase } from '../etalase';
 import { isiKerjaan, JudulBagian, lama, sisaBayar, useKembali, useKerja, useKini, type Kerja } from './dasar';
 import { PermintaanMeja } from '@/komponen/permintaan-meja';
+import { TombolFitur } from '@/komponen/tombol-fitur';
 import { AturMeja } from './atur-meja';
 import { diambil, keadaan, namaMeja } from './dapur';
 
@@ -37,7 +38,9 @@ type Pesan = { meja: string | null; ke?: Kerjaan };
 
 /** Layar pertama usaha makan, ngikutin caranya: denah meja kalau bayarnya di akhir, kasir dan antrean kalau bayar dulu. */
 export function Lantai() {
-  const { aktif, bisnis, boleh, cabang } = useRuang();
+  const { aktif, bisnis, boleh, cabang, hak } = useRuang();
+  const [qr, aturQr] = useState(false);
+  const bisaPesanMeja = aktif('meja') && (bolehCatatMakan(bisnis.pola, hak) || boleh('pesanan'));
   const kerja = useKerja('dapur');
   const kini = useKini();
   const { isi: lebar, tepi, pendek } = useLayar();
@@ -55,8 +58,8 @@ export function Lantai() {
   if (kerja.dari.galat?.kode === 'tanpa_internet') return <Etalase pesanan={bayarDulu && { meja: null, bayarDulu: true, cara: bayarDulu, onBeres: kerja.dari.ulang }} />;
   if (pesan) return (
     <View style={{ flex: 1 }}>
-      <Kotak baris gap={12} style={{ paddingHorizontal: tepi, paddingBottom: 10 }}><TombolIkon Ikon={ArrowLeftIcon} alas="putih" u={50} label="Balik ke denah" onTekan={() => aturPesan(null)} /><Kotak isi><Judul s={22}>{pesan.meja ? `Meja ${pesan.meja}` : pesan.ke ? namaMeja(pesan.ke) : 'Bungkus'}</Judul>{!pendek && <T s={16} w="sekunder">{pesan.ke ? 'Tambahan masuk ke tagihan yang sama' : 'Pesanan baru'}</T>}</Kotak></Kotak>
-      <Etalase pesanan={{ ...pesan, cara, onBeres: () => { aturPesan(null); kerja.dari.ulang(); } }} />
+      <Kotak baris gap={12} style={{ paddingHorizontal: tepi, paddingBottom: 10 }}><TombolIkon Ikon={ArrowLeftIcon} alas="putih" u={50} label="Balik ke denah" onTekan={() => aturPesan(null)} /><Kotak isi><Judul s={22}>{pesan.meja ? sebutMeja(pesan.meja) : pesan.ke ? namaMeja(pesan.ke) : 'Pesanan baru'}</Judul>{!pendek && <T s={16} w="sekunder">{pesan.ke ? 'Tambahan masuk ke tagihan yang sama' : pesan.meja ? 'Pesanan baru' : 'Nomor mejanya boleh belakangan, boleh kosong'}</T>}</Kotak></Kotak>
+      <Etalase pesanan={{ ...pesan, cara, tagihan: tagihanMeja(kerja.aktif(kerja.dari.data?.isi ?? [])), onBeres: () => { aturPesan(null); kerja.dari.ulang(); } }} />
     </View>
   );
   const semua = kerja.dari.data?.isi;
@@ -80,14 +83,14 @@ export function Lantai() {
     </View>
   );
   const luas = lebar >= 820;
-  const bungkus = <Tombol u="besar" Ikon={PlusIcon} teks="Pesanan bungkus" onTekan={() => aturPesan({ meja: null })} />;
+  const bungkus = <Kotak baris gap={8}><Tombol u="besar" penuh Ikon={PlusIcon} teks="Pilih menu dulu" onTekan={() => aturPesan({ meja: null })} style={{ paddingHorizontal: 10 }} /><Tombol u="besar" gaya="kedua" teks="Bungkus" onTekan={() => aturPesan({ meja: DIBUNGKUS })} style={{ paddingHorizontal: 18 }} /></Kotak>;
   const daftarLuar = luar.map((k, n) => <Nomor key={k.id} k={k} n={n} kini={kini} ringkas={tampilan.ringkas} onTekan={() => aturLihat({ judul: namaMeja(k), ids: [k.id], meja: null })} />);
-  const denah = <Denah tampilan={tampilan} waktu={kini} jalan={jalan} jumlahBungkus={luar.length} bungkus={luas ? undefined : luar.length ? <View style={{ gap: 10 }}>{daftarLuar}</View> : <Catatan>Belum ada pesanan bungkus.</Catatan>} lebar={luas ? lebar - 306 : lebar} onKosong={(n) => aturPesan({ meja: String(n) })} onIsi={(n, k) => aturLihat({ judul: `Meja ${n}`, ids: k.map((x) => x.id), meja: String(n) })} />;
+  const denah = <Denah onQr={bisaPesanMeja ? () => aturQr(true) : undefined} tampilan={tampilan} waktu={kini} jalan={jalan} jumlahBungkus={luar.length} bungkus={luas ? undefined : luar.length ? <View style={{ gap: 10 }}>{daftarLuar}</View> : <Catatan>Belum ada pesanan tanpa meja.</Catatan>} lebar={luas ? lebar - 306 : lebar} onKosong={(n) => aturPesan({ meja: String(n) })} onIsi={(n, k) => aturLihat({ judul: `Meja ${n}`, ids: k.map((x) => x.id), meja: String(n) })} />;
   return (
     <Halaman>
       {pilihCara}
-      <PermintaanMeja onMasuk={kerja.dari.ulang} />
-      {luas ? <Kotak baris gap={18} style={{ alignItems: 'flex-start' }}><Kotak isi>{denah}</Kotak><View style={{ width: 288, gap: 12 }}><JudulBagian jumlah={luar.length}>Bungkus</JudulBagian>{bungkus}{daftarLuar}</View></Kotak>
+      <PermintaanMeja onMasuk={kerja.dari.ulang} kendali={[qr, aturQr]} />
+      {luas ? <Kotak baris gap={18} style={{ alignItems: 'flex-start' }}><Kotak isi>{denah}</Kotak><View style={{ width: 288, gap: 12 }}><JudulBagian jumlah={luar.length}>Tanpa meja</JudulBagian>{bungkus}{daftarLuar}</View></Kotak>
         : <>{bungkus}{denah}</>}
       {panel}
     </Halaman>
@@ -98,12 +101,13 @@ const SARING = [{ kunci: 'semua', teks: 'Semua' }, { kunci: 'kosong', teks: 'Kos
 const GAMBAR_MEJA: Record<string, LucideIcon> = { 'Siap diantar': BellRingIcon, 'Tinggal dipanggil': BellRingIcon, 'Tinggal bayar': BanknoteIcon, 'Lagi dibikin': ChefHatIcon, 'Udah bayar': CheckIcon };
 /** Petaknya kecil supaya 50 meja pun kelihatan sekali pandang. Saringannya sekaligus jadi arti warnanya. */
 const BUNGKUS = '*bungkus';
-function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKosong, onIsi }: { tampilan: ReturnType<typeof useTampilan>; waktu: number; jalan: Kerjaan[]; lebar: number; /** Cuma di HP. Di layar lebar bungkusnya punya kolom sendiri. */ bungkus?: ReactNode; jumlahBungkus?: number; onKosong: (n: number) => void; onIsi: (n: number, k: Kerjaan[]) => void }) {
+function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKosong, onIsi, onQr }: { /** Buka pengaturan pesan lewat QR. */ onQr?: () => void; tampilan: ReturnType<typeof useTampilan>; waktu: number; jalan: Kerjaan[]; lebar: number; /** Cuma di HP. Di layar lebar bungkusnya punya kolom sendiri. */ bungkus?: ReactNode; jumlahBungkus?: number; onKosong: (n: number) => void; onIsi: (n: number, k: Kerjaan[]) => void }) {
   const { bisnis, cabang, boleh, hak, muatUlang } = useRuang();
   const [pilih, aturPilih] = useState('');
   const { tepi } = useLayar();
   const [saring, aturSaring] = useState('semua');
   const [atur, bukaAtur] = useState(false);
+  const [menu, aturMenu] = useState(false);
   const per = new Map<number, Kerjaan[]>();
   for (const k of jalan) { const n = nomorMeja(k); if (n) per.set(n, [...(per.get(n) ?? []), k]); }
   const daftar = areaCabang(bisnis, cabang);
@@ -123,20 +127,17 @@ function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKo
   const rapat = banyak > 20 && lebar < 600;
   const kolom = rapat ? Math.max(5, Math.floor(lebar / 56)) : Math.max(4, Math.floor(lebar / 78));
   return (
-    <View style={{ gap: 14 }}>
-      <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 }}><JudulBagian>{per.size ? `${per.size} meja keisi` : 'Semua meja kosong'}</JudulBagian></View>{boleh('kasir') && hak('kasir') !== 'sendiri' && <Tombol u="kecil" gaya="putih" teks="Atur meja" onTekan={() => bukaAtur(true)} />}</Kotak>
+    <View style={{ gap: 18 }}>
+      <Kotak baris antara lipat gap={10}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 }}><JudulBagian>{per.size ? `${per.size} meja keisi` : 'Semua meja kosong'}</JudulBagian></View><Tombol u="kecil" gaya={kini === 'semua' ? 'putih' : 'utama'} Ikon={SlidersHorizontalIcon} teks={SARING.find((x) => x.kunci === kini && kini !== 'semua')?.teks ?? 'Atur'} onTekan={() => aturMenu(true)} /></Kotak>
       {(area.length > 1 || bungkus) && <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Pilih area" style={{ marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
         <Tombol u="kecil" gaya={!lihatBungkus && !dipilih ? 'utama' : 'putih'} teks={`${area.length > 1 ? 'Semua' : 'Meja'} ${per.size}/${semuaMeja(area).length}`} onTekan={() => aturPilih('')} />
-        {bungkus && <Tombol u="kecil" gaya={lihatBungkus ? 'utama' : 'putih'} teks={`Bungkus ${jumlahBungkus}`} onTekan={() => aturPilih(BUNGKUS)} />}
+        {bungkus && <Tombol u="kecil" gaya={lihatBungkus ? 'utama' : 'putih'} teks={`Tanpa meja ${jumlahBungkus}`} onTekan={() => aturPilih(BUNGKUS)} />}
         {area.length > 1 && area.map((a) => <Tombol key={a.nama} u="kecil" gaya={!lihatBungkus && a.nama === dipilih ? 'utama' : 'putih'} teks={`${a.nama} ${a.meja.filter((n) => per.has(n)).length}/${a.meja.length}`} onTekan={() => aturPilih(a.nama)} />)}
       </ScrollView>}
       {lihatBungkus ? bungkus : <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Saring meja" style={{ flexGrow: 0, marginHorizontal: -tepi }} contentContainerStyle={{ gap: 8, paddingHorizontal: tepi }}>
-        {SARING.filter((x) => jumlah(x.kunci)).map((x) => { const ya = x.kunci === kini; const s = isi.find((y) => y.jenis === x.kunci)?.s; const I = GAMBAR_MEJA[x.kunci]; return <Tekan key={x.kunci} keadaan={{ selected: ya }} onTekan={() => aturSaring(x.kunci)} style={{ minHeight: 46, borderRadius: 23, paddingLeft: I ? 8 : 16, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: ya ? W.hijau : W.putih }}>{I && s && <Kotak tengah alas={s.alas} r={15} style={{ width: 30, height: 30 }}><I size={16} color={W.teks} strokeWidth={2.4} /></Kotak>}<B s={16} w={ya ? 'putih' : 'teks'}>{x.teks} {jumlah(x.kunci)}</B></Tekan>; })}
-      </ScrollView>
-      {area.filter((a) => isi.some((x) => x.area === a.nama && (kini === 'semua' || x.jenis === kini))).map((a, ke) => <View key={a.nama} style={{ gap: 10 }}>
-        {ke === 0 ? <Kotak baris antara gap={12}><B>{area.length > 1 ? a.nama : 'Semua meja'}</B><PilihTampilan dari={tampilan} /></Kotak> : <B>{a.nama}</B>}
-      {!tampilan.ringkas && <Petak kolom={Math.max(1, Math.floor(lebar / 280))} gap={10}>{isi.filter((x) => x.area === a.nama && x.s && (kini === 'semua' || x.jenis === kini)).map(({ n, k }) => <MejaIsi key={n} n={n} k={k} waktu={waktu} onTekan={() => onIsi(n, k)} />)}</Petak>}
+      {area.filter((a) => isi.some((x) => x.area === a.nama && (kini === 'semua' || x.jenis === kini))).map((a) => <View key={a.nama} style={{ gap: 10 }}>
+        {area.length > 1 && !dipilih && <B>{a.nama}</B>}
+      {!tampilan.ringkas && <Petak kolom={Math.max(1, Math.floor(lebar / 280))} gap={14}>{isi.filter((x) => x.area === a.nama && x.s && (kini === 'semua' || x.jenis === kini)).map(({ n, k }) => <MejaIsi key={n} n={n} k={k} waktu={waktu} onTekan={() => onIsi(n, k)} />)}</Petak>}
       <Petak kolom={kolom} gap={rapat ? 7 : 8}>
         {isi.filter((x) => x.area === a.nama && (tampilan.ringkas || !x.s) && (kini === 'semua' || x.jenis === kini)).map(({ n, k, s }) => { const I = s && GAMBAR_MEJA[s.teks]; return (
           <Tekan key={n} skala={0.92} label={`Meja ${n}, ${s ? `${s.teks}, sisa tagihan ${rupiah(k.reduce((a, x) => a + sisaBayar(x), 0))}` : 'kosong'}`} onTekan={() => (k.length ? onIsi(n, k) : onKosong(n))} style={{ height: rapat ? 48 : 66, borderRadius: rapat ? 15 : 20, alignItems: 'center', justifyContent: 'center', backgroundColor: W[s?.alas ?? 'putih'] }}>
@@ -146,6 +147,14 @@ function Denah({ tampilan, waktu, jalan, lebar, bungkus, jumlahBungkus = 0, onKo
       </Petak>
       </View>)}
       </>}
+      <Panel buka={menu} onBuka={aturMenu} judul="Atur tampilan">
+        {per.size > 0 && <View style={{ gap: 10 }}><B>Tampilin meja yang</B><Kotak baris lipat gap={8}>
+        {SARING.filter((x) => jumlah(x.kunci)).map((x) => { const ya = x.kunci === kini; const s = isi.find((y) => y.jenis === x.kunci)?.s; const I = GAMBAR_MEJA[x.kunci]; return <Tekan key={x.kunci} keadaan={{ selected: ya }} onTekan={() => { aturSaring(x.kunci); aturMenu(false); }} style={{ minHeight: 46, borderRadius: 23, paddingLeft: I ? 8 : 16, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: ya ? W.hijau : W.abu }}>{I && s && <Kotak tengah alas={s.alas} r={15} style={{ width: 30, height: 30 }}><I size={16} color={W.teks} strokeWidth={2.4} /></Kotak>}<B s={16} w={ya ? 'putih' : 'teks'}>{x.teks} {jumlah(x.kunci)}</B></Tekan>; })}
+        </Kotak></View>}
+        <Kotak baris antara gap={12}><B>Isi pesanannya</B><PilihTampilan dari={tampilan} /></Kotak>
+        {boleh('kasir') && hak('kasir') !== 'sendiri' && <Tombol gaya="kedua" teks="Atur meja" onTekan={() => { aturMenu(false); bukaAtur(true); }} />}
+        {onQr && <TombolFitur kunci="pesan_meja" teks="Pesan dari meja" Ikon={QrCodeIcon} onBuka={() => { aturMenu(false); onQr(); }} />}
+      </Panel>
       <Panel buka={atur} onBuka={bukaAtur} judul="Atur meja" ket="Isi semua areanya, terus simpan sekali."><AturMeja terpakai={[...per.keys()].filter((n) => semuaMeja(daftar).includes(n))} onBeres={async () => { await muatUlang(); bukaAtur(false); kabari('Mejanya udah diatur'); }} /></Panel>
     </View>
   );
@@ -167,10 +176,10 @@ function MejaIsi({ n, k, waktu, onTekan }: { n: number; k: Kerjaan[]; waktu: num
   const I = GAMBAR_MEJA[s.teks]!;
   const sisa = k.reduce((a, x) => a + sisaBayar(x), 0);
   return (
-    <Tekan skala={0.98} label={`Meja ${n}, ${s.teks}, ${isiKerjaan(utama).map((b) => `${b.jumlah} ${b.nama}`).join(', ')}, ${sisa ? `belum dibayar ${rupiah(sisa)}` : 'lunas'}`} onTekan={onTekan} style={{ borderRadius: 24, backgroundColor: W[s.alas], padding: 16, gap: 12 }}>
+    <Tekan skala={0.98} label={`Meja ${n}, ${s.teks}, ${isiKerjaan(utama).map((b) => `${b.jumlah} ${b.nama}`).join(', ')}, ${sisa ? `belum dibayar ${rupiah(sisa)}` : 'lunas'}`} onTekan={onTekan} style={{ borderRadius: 24, backgroundColor: W[s.alas], padding: 20, gap: 14 }}>
       <Kotak baris gap={10}><T x s={28} angka>{n}</T><Kotak baris gap={6} alas="putih" r={16} px={11} py={4}><I size={16} color={W.teks} strokeWidth={2.4} /><B s={16}>{s.teks}</B></Kotak>{!!utama.dibuat && <T s={16} style={{ marginLeft: 'auto' }}>{lama(waktu - +new Date(utama.dibuat))}</T>}</Kotak>
       <IsiPesanan pesanan={k} />
-      <Kotak baris antara gap={10} style={{ borderTopWidth: 2, borderColor: 'rgba(0,0,0,0.1)', paddingTop: 10 }}><T>{sisa ? 'Belum dibayar' : 'Lunas'}</T>{sisa > 0 && <B s={18} angka>{rupiah(sisa)}</B>}</Kotak>
+      <Kotak baris antara gap={10}><T>{sisa ? 'Belum dibayar' : 'Lunas'}</T>{sisa > 0 && <B s={18} angka>{rupiah(sisa)}</B>}</Kotak>
     </Tekan>
   );
 }
@@ -216,12 +225,13 @@ function Tagihan({ k, n, kerja, jalan, meja, onTambah }: { k: Kerjaan; n: number
   if (mode === 'batal') return <View style={gaya}><BatalPesanan k={k} kerja={kerja} />{balik}</View>;
   if (mode === 'pindah') {
     const kosong = areaCabang(bisnis, cabang).map((a) => ({ ...a, meja: a.meja.filter((m) => !jalan.some((x) => nomorMeja(x) === m)) })).filter((a) => a.meja.length);
-    return <View style={gaya}><B>Pindah ke meja mana?</B>{kosong.length ? kosong.map((a) => <View key={a.nama} style={{ gap: 8 }}>{!!a.nama && <T w="sekunder">{a.nama}</T>}<Petak kolom={5} gap={8}>{a.meja.map((m) => <Tombol key={m} gaya="abu" label={`Meja ${m}`} teks={String(m)} style={{ paddingHorizontal: 6 }} mati={kerja.sibuk === k.id} onTekan={async () => { if (await kerja.catat(k, { rincian: { meja: String(m) } }, `Pindah ke meja ${m}`)) aturMode('lihat'); }} />)}</Petak></View>) : <Catatan>Semua mejanya lagi dipakai.</Catatan>}{balik}</View>;
+    return <View style={gaya}><B>{meja ? 'Pindah ke meja mana?' : 'Di meja berapa?'}</B>{kosong.length ? kosong.map((a) => <View key={a.nama} style={{ gap: 8 }}>{!!a.nama && <T w="sekunder">{a.nama}</T>}<Petak kolom={5} gap={8}>{a.meja.map((m) => <Tombol key={m} gaya="abu" label={`Meja ${m}`} teks={String(m)} style={{ paddingHorizontal: 6 }} mati={kerja.sibuk === k.id} onTekan={async () => { if (await kerja.catat(k, { rincian: { meja: String(m) } }, meja ? `Pindah ke meja ${m}` : `Sekarang di meja ${m}`)) aturMode('lihat'); }} />)}</Petak></View>) : <Catatan>Semua mejanya lagi dipakai.</Catatan>}{balik}</View>;
   }
   const isi = k.barang.length ? k.barang.map((b) => ({ nama: b.nama, jumlah: b.jumlah, catatan: b.catatan, nilai: nilaiAwal(b) + tambahanBaris(b) })) : isiKerjaan(k).map((b) => ({ ...b, nilai: null }));
   const lain = [
     sisa > 0 && k.barang.length > 0 && boleh('kasir') && { teks: k.diskon ? 'Ubah diskon' : 'Kasih diskon', tekan: () => aturMode('diskon') },
     meja && kerja.bisaGerak && { teks: 'Pindah meja', tekan: () => aturMode('pindah') },
+    !meja && tanpaMeja(k) && kerja.bisaGerak && { teks: 'Kasih nomor meja', tekan: () => aturMode('pindah') },
     kerja.bisaAtur && { teks: 'Batalin', tekan: () => aturMode('batal') },
   ].filter((x) => !!x);
   return (

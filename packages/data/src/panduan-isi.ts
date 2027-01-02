@@ -94,7 +94,7 @@ export const POLA: Record<string, Panduan[]> = {
       langkah: [
         { teks: 'Buka menu **Pesanan**, terus tekan makanan atau minuman yang dipesan.', gambar: 'pilih' },
         { teks: 'Tekan hijau di bawah buat lihat pesanannya, terus tekan **Bayar**.', laptop: 'Pesanannya muncul di kanan. Udah pas? Tekan **Bayar**.', gambar: 'keranjang' },
-        { teks: 'Isi **Nomor meja**, terus pilih **Tunai** dan isi uang yang kamu terima.', gambar: 'meja' },
+        { teks: 'Isi **Nomor meja**, boleh juga dikosongin, terus pilih **Tunai** dan isi uang yang kamu terima.', gambar: 'meja' },
         { teks: 'Tekan **Terima uangnya**. Pesanannya langsung masuk ke dapur.', gambar: 'terima' },
         { teks: 'Buka menu **Dapur**, terus tekan **Mulai bikin** waktu pesanannya dikerjain.', gambar: 'dapur' },
       ],

@@ -147,7 +147,6 @@ func TestFlowSettings(t *testing.T) {
 func TestFlowPayFirst(t *testing.T) {
 	s, p := newFlowShop(t, "kafe", "M1", "M2")
 	two := cart(line(p, 0, "2", nil))
-	want(t, "tanpa nomor meja", s.do("POST", "/sales", sell(two, "cash", "20000", nil)), 400, "INVALID_INPUT")
 	want(t, "dibikin sebelum dibayar", s.do("POST", "/kitchen-orders", m{"cart": two, "details": m{"meja": "4"}}), 422, "NOT_PAID")
 	want(t, "dibikin sebelum dibayar, caranya disebut", s.do("POST", "/kitchen-orders", m{"cart": two, "details": m{"meja": "4"}, "flow": "M1"}), 422, "NOT_PAID")
 	want(t, "cara yang tidak dipakai cabangnya", s.do("POST", "/kitchen-orders", m{"cart": two, "flow": "M3"}), 400, "INVALID_INPUT")
@@ -160,6 +159,15 @@ func TestFlowPayFirst(t *testing.T) {
 	is(t, "sudah lunas", o.Paid, "20000")
 	s.move(&o, "Siap disajikan", "Serahkan", "Tutup pesanan")
 	s.done(o)
+
+	// Nomor mejanya boleh kosong. Mejanya bisa dikasih belakangan dari tiketnya.
+	s.sold(sell(cart(line(p, 0, "1", nil)), "cash", "10000", nil))
+	n := read[contract.OrderPage](t, s.do("GET", "/orders?module=dapur&state=open", nil)).Items[0]
+	is(t, "bayar dulu tanpa nomor meja", fmt.Sprint(*n.Flow, " ", *n.Customer), "M1 Tanpa meja")
+	want(t, "mejanya menyusul", s.do("POST", "/orders/"+n.Id.String()+"/notes", m{"version": n.Version, "details": m{"meja": "7"}}), 200, "")
+	n = read[contract.OrderPage](t, s.do("GET", "/orders?module=dapur&state=open", nil)).Items[0]
+	is(t, "sesudah dikasih meja", *n.Customer, "7")
+	s.move(&n, "Siap disajikan", "Serahkan", "Tutup pesanan")
 
 	s.sold(sell(cart(line(p, 0, "1", nil)), "cash", "10000", m{"flow": "M2"}))
 	x := read[contract.OrderPage](t, s.do("GET", "/orders?module=dapur&state=open", nil)).Items[0]

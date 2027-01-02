@@ -1,4 +1,5 @@
 /** Area dan nomor meja. Dipakai layanan dan layar web maupun HP, supaya aturannya sama. */
+import { cariAlur } from './alur';
 import type { AreaMeja, Bisnis, Hak, Kerjaan } from './tipe';
 
 export const MAKS_MEJA = 100;
@@ -12,6 +13,18 @@ export const semuaMeja = (a: AreaMeja[]) => a.flatMap((x) => x.meja).sort((x, y)
 export const areaDari = (a: AreaMeja[], n: number | null) => (n ? a.find((x) => x.nama && x.meja.includes(n))?.nama : undefined);
 export const nomorDari = (teks: string) => { const m = /\d+/.exec(teks); return m ? Number(m[0]) : null; };
 export const nomorMeja = (k: Pick<Kerjaan, 'rincian' | 'pelanggan'>) => nomorDari(k.rincian.meja ?? (/^meja/i.test(k.pelanggan ?? '') ? k.pelanggan! : ''));
+
+/** Nomor meja boleh kosong. Yang dibawa pulang ditandai sendiri, supaya dapur tahu harus dibungkus. */
+export const BUNGKUS = 'Bungkus';
+/** Dicatat tanpa meja di cara yang sebenarnya pakai meja, jadi dipanggil pakai nomor notanya. */
+export const tanpaMeja = (k: Pick<Kerjaan, 'rincian' | 'alur'>) => !k.rincian.meja && !!cariAlur(k.alur)?.modul?.includes('meja');
+export const sebutMeja = (meja: string) => (/^\d+$/.test(meja) ? `Meja ${meja}` : meja);
+/** Pesanan yang masih boleh ditambah, per nomor meja. Pesanan susulan masuk ke tagihan yang sama, sama seperti pesanan dari QR meja. Nomor A berarti notanya sudah jadi di kasir, jadi nggak bisa ditambah lagi. */
+export function tagihanMeja<K extends Pick<Kerjaan, 'rincian' | 'pelanggan' | 'nomor' | 'status_bayar'>>(jalan: K[]): Map<number, K> {
+  const per = new Map<number, K>();
+  for (const k of jalan) { const n = nomorMeja(k); if (n && !per.has(n) && !k.nomor.startsWith('A') && k.status_bayar !== 'lunas') per.set(n, k); }
+  return per;
+}
 
 /** "1-8, 12". Yang berurutan diringkas. */
 export function tulisNomor(meja: number[]): string {

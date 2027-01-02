@@ -1,5 +1,7 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { File } from 'expo-file-system';
 import { keEscPos, LOGO_CETAK, logoCetak, susunStruk, type IsiStruk, type LebarKertas } from '@bantu/data/cetak';
 
@@ -20,12 +22,26 @@ type Modul = {
   jagaDariCadangan(berkas: string): boolean;
   /** Cuma ada di Android. */
   kunciKabar?(): Promise<string>;
+  /** Cuma ada di Android, di aplikasi yang dibuat sejak 2 Jan 2027. */
+  pindai?(nyala: boolean): void;
+  addListener(nama: 'onKode', f: (x: { kode: string }) => void): { remove(): void };
 };
 const alatHp = requireOptionalNativeModule<Modul>('AlatKasir');
 export const ADA_ALAT = alatHp !== null;
 export const jagaDariCadangan = (berkas: string) => { try { alatHp?.jagaDariCadangan(berkas); } catch { /* Isinya tetap terkunci, dan kuncinya nggak ikut dicadangkan. */ } };
 /** Tanpa kunci ini notifikasinya tetap datang, cuma kalimatnya umum. */
 export async function kunciKabar(): Promise<string | undefined> { try { return await alatHp?.kunciKabar?.(); } catch { return undefined; } }
+/** Pemindai yang dicolok atau lewat Bluetooth langsung jalan selama layarnya kebuka, tanpa menekan kolom apa pun. */
+export function usePindaiAlat(nyala: boolean, onKode: (kode: string) => void) {
+  const terbaru = useRef(onKode);
+  useEffect(() => { terbaru.current = onKode; });
+  useFocusEffect(useCallback(() => {
+    if (!nyala || !alatHp?.pindai) return;
+    const dengar = alatHp.addListener('onKode', ({ kode }) => terbaru.current(kode));
+    alatHp.pindai(true);
+    return () => { dengar.remove(); alatHp.pindai?.(false); };
+  }, [nyala]));
+}
 /** Batas badan kiriman ke server 64 KB. */
 export async function kecilkanFoto(berkas: string): Promise<string | null> { try { return await alatHp?.kecilkan(berkas, 58000) ?? null; } catch { return null; } }
 

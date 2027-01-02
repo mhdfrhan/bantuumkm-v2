@@ -23,19 +23,21 @@ import { bolehCatatMakan } from '@bantu/data/meja';
 const isiMinta = (m: MintaMeja) => m.baris.map((b) => `${b.nama} ${b.jumlah}${b.catatan ? ` (${b.catatan})` : ''}`).join(', ');
 
 /** Tombol di denah dan kasir. Kalau ada yang nunggu, tulisannya jadi jumlahnya. */
-export function PermintaanMeja({ onMasuk, jarak }: { onMasuk: () => void; /** Dipakai di atas etalase, yang nggak punya jarak sendiri. */ jarak?: boolean }) {
+export function PermintaanMeja({ onMasuk, jarak, kendali }: { onMasuk: () => void; /** Dibuka dari tombol lain, jadi tombolnya sendiri nggak ditampilkan. */ kendali?: [boolean, (b: boolean) => void]; /** Dipakai di atas etalase, yang nggak punya jarak sendiri. */ jarak?: boolean }) {
   const { cabang, bisnis, aktif, boleh, hak, kunciPaket } = useRuang();
   const bisa = aktif('meja') && (bolehCatatMakan(bisnis.pola, hak) || boleh('pesanan'));
   const jalan = bisa && !kunciPaket('pesan_meja');
   const dari = useAmbil(`minta-meja|${cabang}|${jalan}`, async (): Promise<Hasil<PermintaanMejaIni>> => (jalan ? layanan.permintaanMeja(cabang) : { ok: true, data: { buka: false, siap: false, isi: [] } }));
-  const [buka, aturBuka] = useState(false);
+  const sendiri = useState(false);
+  const [buka, aturBuka] = kendali ?? sendiri;
   const terima = !!dari.data?.buka;
   useKabar('meja', dari.ulang, terima);
   if (!bisa) return null;
   const nunggu = dari.data?.isi.filter((m) => m.status === 'menunggu') ?? [];
+  if (kendali && !buka && !nunggu.length) return null;
   return <View style={jarak ? { paddingBottom: 12 } : undefined}>
     {nunggu.length > 0 ? <Tekan label={`${nunggu.length} pesanan nunggu diterima`} onTekan={() => aturBuka(true)} style={{ borderRadius: 26, backgroundColor: W.peach, paddingHorizontal: 20, paddingVertical: 16 }}><Judul s={19}>{nunggu.length} pesanan nunggu diterima</Judul><T>Dari meja {[...new Set(nunggu.map((m) => m.meja))].join(', ')}</T></Tekan>
-      : <TombolFitur kunci="pesan_meja" teks="Pesan dari meja" Ikon={QrCodeIcon} onBuka={() => aturBuka(true)} />}
+      : !kendali && <TombolFitur kunci="pesan_meja" teks="Pesan dari meja" Ikon={QrCodeIcon} onBuka={() => aturBuka(true)} />}
     <Panel buka={buka} onBuka={aturBuka} judul="Pesan dari meja" ket="Pembeli scan QR di mejanya. Belum masuk dapur sebelum kamu terima.">{buka && <Isi dari={dari} onMasuk={onMasuk} />}</Panel>
   </View>;
 }

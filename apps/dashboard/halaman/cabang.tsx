@@ -13,6 +13,7 @@ import { urut } from '@bantu/ui/lib/urut';
 import { PEMILIK } from '@bantu/data/peran';
 import { idBaru } from '@bantu/data/hitung';
 import type { Cabang, Perangkat } from '@bantu/data/tipe';
+import { AturPrinter } from '@/komponen/atur-printer';
 import { Bilah, Formulir, TombolYakin } from '@/komponen/alat';
 import { GalatUmum } from '@/komponen/galat-umum';
 import { layanan } from '@/komponen/layanan';
@@ -62,6 +63,7 @@ function FormAlat({ c, onBeres }: { c: Cabang; onBeres: (c: Cabang) => void }) {
   const { bisnis } = useRuang();
   const [buka, aturBuka] = useState(!!c.jam);
   const [alat, aturAlat] = useState<Perangkat[]>(c.perangkat ?? []);
+  const [printer, aturPrinter] = useState(false);
   const ubah = (n: number, isi: Partial<Perangkat>) => aturAlat(alat.map((x, i) => (i === n ? { ...x, ...isi } : x)));
   return (
     <Formulir tombol="Simpan" kirim={(d) => layanan.aturCabang(bisnis.id, c.id, { zona_waktu: d('zona_waktu'), jam: buka ? { buka: d('jam'), tutup: d('tutup') } : null, perangkat: alat })} onBeres={onBeres}>
@@ -69,9 +71,9 @@ function FormAlat({ c, onBeres }: { c: Cabang; onBeres: (c: Cabang) => void }) {
         <IsianPilih label="Zona waktunya" name="zona_waktu" defaultValue={c.zona_waktu} salah={salah.zona_waktu}>{ZONA.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</IsianPilih>
         <label className="flex min-h-16 cursor-pointer items-center justify-between gap-5 rounded-3xl bg-abu px-5 py-3.5 has-data-checked:bg-mint"><span><b className="block">Punya jam buka tetap</b><span className="text-base text-sekunder">Kalau dimatiin, dianggap buka terus.</span></span><Switch checked={buka} onCheckedChange={aturBuka} /></label>
         {buka && <div className="grid grid-cols-2 gap-3"><Isian label="Buka" name="jam" type="time" defaultValue={c.jam?.buka ?? '08:00'} salah={salah.jam} /><Isian label="Tutup" name="tutup" type="time" defaultValue={c.jam?.tutup ?? '21:00'} /></div>}
-        <fieldset className="min-w-0"><legend className="pb-2 font-bold">Perangkat kasir</legend><p className="pb-3 text-base text-sekunder">Lebar kertasnya dipakai waktu nyetak nota lewat browser. Printer Bluetooth langsung dari aplikasi menyusul.</p>
+        <fieldset className="min-w-0"><legend className="pb-2 font-bold">Perangkat kasir</legend><p className="pb-3 text-base text-sekunder">Lebar kertasnya dipakai waktu nyetak nota dari dashboard.</p>
           <ul className="grid gap-2">{alat.map((p, n) => <li key={p.id} className="grid grid-cols-[1fr_3rem] gap-2 rounded-3xl bg-abu p-3"><input aria-label={`Nama perangkat ${n + 1}`} placeholder="Tablet kasir" maxLength={40} value={p.nama} onChange={(e) => ubah(n, { nama: e.target.value })} className="h-12 min-w-0 rounded-xl border-2 border-transparent bg-white px-3 font-bold focus:border-hijau" /><Button type="button" variant="ghost" size="icon" className="size-12 bg-white" aria-label={`Hapus perangkat ${n + 1}`} onClick={() => aturAlat(alat.filter((_, i) => i !== n))}><Trash2Icon /></Button><select aria-label={`Printer perangkat ${n + 1}`} value={p.printer ?? ''} onChange={(e) => ubah(n, { printer: (e.target.value || null) as Perangkat['printer'] })} className="col-span-2 h-12 rounded-xl border-2 border-transparent bg-white px-3 font-bold focus:border-hijau"><option value="">Tanpa printer</option><option value="58">Printer kertas 58 mm</option><option value="80">Printer kertas 80 mm</option></select></li>)}</ul>
-          <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => aturAlat([...alat, { id: idBaru(), nama: '', printer: null, dicatat: new Date().toISOString() }])}><PlusIcon />Tambah perangkat</Button><p role="alert" className="font-bold text-bahaya not-empty:pt-2">{salah.perangkat}</p></fieldset>
+          <Button type="button" variant="ghost" size="sm" className="mt-2 mr-2 bg-abu" onClick={() => aturPrinter(true)}>Sambungin printer di komputer ini</Button><AturPrinter buka={printer} onBuka={aturPrinter} /><Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => aturAlat([...alat, { id: idBaru(), nama: '', printer: null, dicatat: new Date().toISOString() }])}><PlusIcon />Tambah perangkat</Button><p role="alert" className="font-bold text-bahaya not-empty:pt-2">{salah.perangkat}</p></fieldset>
       </>}
     </Formulir>
   );
